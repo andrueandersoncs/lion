@@ -1,0 +1,59 @@
+[
+  "begin",
+  ["relation", "edge", ["from", "to"]],
+  ["relation", "reach", ["from", "to"]],
+  ["rule", ["reach", "?x", "?y"], ["edge", "?x", "?y"]],
+  ["rule", ["reach", "?x", "?z"], ["edge", "?x", "?y"], ["reach", "?y", "?z"]],
+  [
+    "relation",
+    "metric",
+    ["k", "v"],
+    { "key": "k", "merge": { "v": "aggregate/max" } }
+  ],
+  [
+    "define",
+    "forward",
+    [
+      "assuming",
+      [
+        "fact",
+        ["edge", "a", "b"],
+        ["edge", "b", "c"],
+        ["edge", "c", "d"],
+        ["metric", "cpu", 10],
+        ["metric", "cpu", 42],
+        ["metric", "cpu", 25]
+      ],
+      {
+        "reach": ["find", { "from": "?x", "to": "?y" }, ["reach", "?x", "?y"]],
+        "metric": ["find", { "k": "?k", "v": "?v" }, ["metric", "?k", "?v"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "reversed_with_dups",
+    [
+      "assuming",
+      [
+        "fact",
+        ["metric", "cpu", 25],
+        ["edge", "c", "d"],
+        ["metric", "cpu", 42],
+        ["edge", "a", "b"],
+        ["metric", "cpu", 42],
+        ["edge", "b", "c"],
+        ["metric", "cpu", 10],
+        ["edge", "a", "b"]
+      ],
+      {
+        "reach": ["find", { "from": "?x", "to": "?y" }, ["reach", "?x", "?y"]],
+        "metric": ["find", { "k": "?k", "v": "?v" }, ["metric", "?k", "?v"]]
+      }
+    ]
+  ],
+  {
+    "confluent": ["value/equals?", "forward", "reversed_with_dups"],
+    "forward": "forward"
+  }
+]

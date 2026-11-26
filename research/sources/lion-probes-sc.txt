@@ -1,0 +1,111 @@
+Lion programs run for research with @lionlang/cli 0.18.0 built at commit e71fe90 (core 0.19.0), 2026-11-26.
+
+== program sc-lattice-order.json
+[
+  "begin",
+  ["relation", "edge", ["from", "to"]],
+  ["relation", "reach", ["from", "to"]],
+  ["rule", ["reach", "?x", "?y"], ["edge", "?x", "?y"]],
+  ["rule", ["reach", "?x", "?z"], ["edge", "?x", "?y"], ["reach", "?y", "?z"]],
+  ["relation", "metric", ["k", "v"], {"key": "k", "merge": {"v": "aggregate/max"}}],
+  ["define", "forward", ["assuming",
+    ["fact",
+      ["edge", "a", "b"], ["edge", "b", "c"], ["edge", "c", "d"],
+      ["metric", "cpu", 10], ["metric", "cpu", 42], ["metric", "cpu", 25]],
+    {"reach": ["find", {"from": "?x", "to": "?y"}, ["reach", "?x", "?y"]], "metric": ["find", {"k": "?k", "v": "?v"}, ["metric", "?k", "?v"]]}]],
+  ["define", "reversed_with_dups", ["assuming",
+    ["fact",
+      ["metric", "cpu", 25], ["edge", "c", "d"], ["metric", "cpu", 42],
+      ["edge", "a", "b"], ["metric", "cpu", 42], ["edge", "b", "c"],
+      ["metric", "cpu", 10], ["edge", "a", "b"]],
+    {"reach": ["find", {"from": "?x", "to": "?y"}, ["reach", "?x", "?y"]], "metric": ["find", {"k": "?k", "v": "?v"}, ["metric", "?k", "?v"]]}]],
+  {"confluent": ["value/equals?", "forward", "reversed_with_dups"], "forward": "forward"}
+]
+== gives
+{
+  "confluent": true,
+  "forward": {
+    "reach": [
+      {
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "from": "a",
+        "to": "c"
+      },
+      {
+        "from": "a",
+        "to": "d"
+      },
+      {
+        "from": "b",
+        "to": "c"
+      },
+      {
+        "from": "b",
+        "to": "d"
+      },
+      {
+        "from": "c",
+        "to": "d"
+      }
+    ],
+    "metric": [
+      {
+        "k": "cpu",
+        "v": 42
+      }
+    ]
+  }
+}
+
+== program sc-nonmonotonic-order.json
+[
+  "begin",
+  ["relation", "item", ["k", "v"], {"key": "k"}],
+  ["define", "order_ab", ["assuming",
+    ["fact", ["item", "x", 1]], ["fact", ["item", "x", 2]],
+    ["find", {"k": "?k", "v": "?v"}, ["item", "?k", "?v"]]]],
+  ["define", "order_ba", ["assuming",
+    ["fact", ["item", "x", 2]], ["fact", ["item", "x", 1]],
+    ["find", {"k": "?k", "v": "?v"}, ["item", "?k", "?v"]]]],
+  ["define", "add_then_retract", ["assuming",
+    ["fact", ["item", "x", 1]], ["retract", ["item", "x", 1]],
+    ["find", {"k": "?k", "v": "?v"}, ["item", "?k", "?v"]]]],
+  ["define", "retract_then_add", ["assuming",
+    ["retract", ["item", "x", 1]], ["fact", ["item", "x", 1]],
+    ["find", {"k": "?k", "v": "?v"}, ["item", "?k", "?v"]]]],
+  {
+    "upsert_order_dependent": ["not", ["value/equals?", "order_ab", "order_ba"]],
+    "retract_order_dependent": ["not", ["value/equals?", "add_then_retract", "retract_then_add"]],
+    "order_ab": "order_ab",
+    "order_ba": "order_ba",
+    "add_then_retract": "add_then_retract",
+    "retract_then_add": "retract_then_add"
+  }
+]
+== gives
+{
+  "upsert_order_dependent": true,
+  "retract_order_dependent": true,
+  "order_ab": [
+    {
+      "k": "x",
+      "v": 2
+    }
+  ],
+  "order_ba": [
+    {
+      "k": "x",
+      "v": 1
+    }
+  ],
+  "add_then_retract": [],
+  "retract_then_add": [
+    {
+      "k": "x",
+      "v": 1
+    }
+  ]
+}

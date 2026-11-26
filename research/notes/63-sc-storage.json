@@ -1,0 +1,451 @@
+{
+  "sources": [
+    {
+      "id": "sc-slatedb-readme",
+      "url": "https://raw.githubusercontent.com/slatedb/slatedb/main/README.md",
+      "title": "SlateDB README",
+      "publisher": "SlateDB",
+      "kind": "primary",
+      "published": 20261126,
+      "for": ["sc-lead-object-store", "sc-lead-branch-diff"]
+    },
+    {
+      "id": "sc-slatedb-manifest",
+      "url": "https://raw.githubusercontent.com/slatedb/slatedb/main/rfcs/0001-manifest.md",
+      "title": "SlateDB RFC 0001: Manifest Design",
+      "publisher": "SlateDB",
+      "kind": "primary",
+      "published": 20261126,
+      "for": ["sc-lead-object-store", "sc-lead-read-scale"]
+    },
+    {
+      "id": "sc-litestream-how",
+      "url": "https://litestream.io/how-it-works/",
+      "title": "Litestream: How it works",
+      "publisher": "Litestream",
+      "kind": "primary",
+      "published": 20261126,
+      "for": ["sc-lead-object-store"]
+    },
+    {
+      "id": "sc-neon-arch",
+      "url": "https://neon.tech/docs/introduction/architecture-overview",
+      "title": "Neon Architecture Overview (Lakebase Postgres)",
+      "publisher": "Neon",
+      "kind": "primary",
+      "published": 20261121,
+      "for": [
+        "sc-lead-object-store",
+        "sc-lead-branch-diff",
+        "sc-lead-multitenant"
+      ]
+    },
+    {
+      "id": "sc-dolt-prolly",
+      "url": "https://docs.dolthub.com/architecture/storage-engine/prolly-tree",
+      "title": "Dolt Architecture: Prolly Tree",
+      "publisher": "DoltHub",
+      "kind": "primary",
+      "published": 20261126,
+      "for": ["sc-lead-branch-diff"]
+    },
+    {
+      "id": "sc-feldera-storage",
+      "url": "https://www.feldera.com/blog/feldera-storage",
+      "title": "Meet the Feldera storage engine",
+      "publisher": "Feldera",
+      "kind": "primary",
+      "published": 20240806,
+      "for": ["sc-lead-out-of-core"]
+    },
+    {
+      "id": "sc-cozodb-readme",
+      "url": "https://raw.githubusercontent.com/cozodb/cozo/main/README.md",
+      "title": "CozoDB README",
+      "publisher": "CozoDB",
+      "kind": "primary",
+      "published": 20261126,
+      "for": ["sc-lead-out-of-core"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "sc-s1",
+      "source": "sc-slatedb-readme",
+      "quote": "Unlike traditional LSM-tree storage engines, SlateDB writes data to object storage (S3, GCS, ABS, MinIO, Tigris, and so on). Leveraging object storage allows SlateDB to provide bottomless storage capacity, high durability, and easy replication.",
+      "says": {
+        "covers": "durable WAL and checkpoints on object storage without local disk",
+        "by": "object-store WAL and manifest",
+        "is": true
+      },
+      "where": "Introduction"
+    },
+    {
+      "id": "sc-s2",
+      "source": "sc-slatedb-readme",
+      "quote": "Unlike traditional LSM-tree storage engines, SlateDB writes data to object storage (S3, GCS, ABS, MinIO, Tigris, and so on).",
+      "says": { "adopted": "object-store WAL and manifest", "in": "SlateDB" },
+      "where": "Introduction"
+    },
+    {
+      "id": "sc-s3",
+      "source": "sc-slatedb-readme",
+      "quote": "The trade-off is that object storage has a higher latency and higher API cost than local disk.",
+      "says": {
+        "covers": "single-digit millisecond object-store write latency",
+        "by": "object-store WAL and manifest",
+        "is": false
+      },
+      "where": "Introduction"
+    },
+    {
+      "id": "sc-s4",
+      "source": "sc-slatedb-readme",
+      "quote": "- [x] Clones ([#49](https://github.com/slatedb/slatedb/issues/49))",
+      "says": { "adopted": "copy-on-write branching", "in": "SlateDB" },
+      "where": "Features"
+    },
+    {
+      "id": "sc-s5",
+      "source": "sc-slatedb-manifest",
+      "quote": "The `writer_epoch` is used to prevent split-brain and fence zombie writers.",
+      "says": {
+        "covers": "single-writer fencing without an external consensus cluster",
+        "by": "CAS writer fencing",
+        "is": true
+      },
+      "where": "Writers"
+    },
+    {
+      "id": "sc-s6",
+      "source": "sc-slatedb-manifest",
+      "quote": "All updates to the manifest will be done using [compare-and-swap](https://en.wikipedia.org/wiki/Compare-and-swap) (CAS).",
+      "says": { "adopted": "CAS writer fencing", "in": "SlateDB" },
+      "where": "Proposal"
+    },
+    {
+      "id": "sc-s7",
+      "source": "sc-slatedb-manifest",
+      "quote": "* Work with a single writer, multiple readers, and a single compactor",
+      "says": {
+        "covers": "horizontal read scaling across independent reader processes",
+        "by": "single-writer multi-reader replication",
+        "is": true
+      },
+      "where": "Goals"
+    },
+    {
+      "id": "sc-s8",
+      "source": "sc-slatedb-manifest",
+      "quote": "* Allow the writer, compactor, and all readers to run on separate machines",
+      "says": {
+        "covers": "background WAL compaction off the write path",
+        "by": "tiered WAL compaction",
+        "is": true
+      },
+      "where": "Goals"
+    },
+    {
+      "id": "sc-s9",
+      "source": "sc-slatedb-manifest",
+      "quote": "1. Merge SSTs from the `wal` into `leveled_ssts`",
+      "says": { "adopted": "tiered WAL compaction", "in": "SlateDB" },
+      "where": "Compactors"
+    },
+    {
+      "id": "sc-s10",
+      "source": "sc-slatedb-manifest",
+      "quote": "* Work with a single writer, multiple readers, and a single compactor",
+      "says": {
+        "covers": "per-database horizontal write scaling",
+        "by": "single-writer multi-reader replication",
+        "is": false
+      },
+      "where": "Goals"
+    },
+    {
+      "id": "sc-s11",
+      "source": "sc-slatedb-manifest",
+      "quote": "The reader will then periodically refresh its state by:\n\n1. Polling the `wal` directory to detect new `wal` SSTs",
+      "says": {
+        "adopted": "single-writer multi-reader replication",
+        "in": "SlateDB"
+      },
+      "where": "Reader Protocol"
+    },
+    {
+      "id": "sc-s12",
+      "source": "sc-litestream-how",
+      "quote": "Litestream is a streaming replication tool for SQLite databases. It runs as a\nseparate background process and continuously copies write-ahead log pages from\ndisk to a replica.",
+      "says": {
+        "covers": "durable WAL and checkpoints on object storage without local disk",
+        "by": "object-store WAL and manifest",
+        "is": true
+      },
+      "where": "How it works"
+    },
+    {
+      "id": "sc-s13",
+      "source": "sc-litestream-how",
+      "quote": "To keep restores fast, a\nbackground compaction process periodically merges files from one level into\nlarger files at the next level:",
+      "says": {
+        "covers": "background WAL compaction off the write path",
+        "by": "tiered WAL compaction",
+        "is": true
+      },
+      "where": "Compaction & snapshots"
+    },
+    {
+      "id": "sc-s14",
+      "source": "sc-litestream-how",
+      "quote": "L1, L2, L3 — compacted files, merged every 30 seconds, 5 minutes, and\n1 hour by default.",
+      "says": { "adopted": "tiered WAL compaction", "in": "Litestream" },
+      "where": "Compaction & snapshots"
+    },
+    {
+      "id": "sc-s15",
+      "source": "sc-neon-arch",
+      "quote": "When you create a branch , the engine does not duplicate files or pages. Instead, the new branch points to an existing point in history and begins diverging from there using copy-on-write semantics. Only new or modified data consumes additional storage.",
+      "says": {
+        "covers": "metadata-only branching without copying the database",
+        "by": "copy-on-write branching",
+        "is": true
+      },
+      "where": "What this architecture enables"
+    },
+    {
+      "id": "sc-s16",
+      "source": "sc-neon-arch",
+      "quote": "When you create a branch , the engine does not duplicate files or pages. Instead, the new branch points to an existing point in history and begins diverging from there using copy-on-write semantics.",
+      "says": { "adopted": "copy-on-write branching", "in": "Neon" },
+      "where": "What this architecture enables"
+    },
+    {
+      "id": "sc-s17",
+      "source": "sc-neon-arch",
+      "quote": "A transaction is considered committed once a quorum of safekeepers has acknowledged the WAL record via the Paxos protocol .",
+      "says": {
+        "covers": "zero-RPO write durability surviving single-machine failure",
+        "by": "quorum WAL replication",
+        "is": true
+      },
+      "where": "Safekeepers and WAL quorum"
+    },
+    {
+      "id": "sc-s18",
+      "source": "sc-neon-arch",
+      "quote": "A transaction is considered committed once a quorum of safekeepers has acknowledged the WAL record via the Paxos protocol .",
+      "says": { "adopted": "quorum WAL replication", "in": "Neon" },
+      "where": "Safekeepers and WAL quorum"
+    },
+    {
+      "id": "sc-s19",
+      "source": "sc-neon-arch",
+      "quote": "A transaction is considered committed once a quorum of safekeepers has acknowledged the WAL record via the Paxos protocol .",
+      "says": {
+        "covers": "zero external coordination cluster",
+        "by": "quorum WAL replication",
+        "is": false
+      },
+      "where": "Safekeepers and WAL quorum"
+    },
+    {
+      "id": "sc-s20",
+      "source": "sc-neon-arch",
+      "quote": "If a compute node dies → queries stop, but data is safe. A new compute attaches immediately and continues from the same history.",
+      "says": {
+        "covers": "stateless compute failover without moving data",
+        "by": "decoupled pageserver reconstruction",
+        "is": true
+      },
+      "where": "Durability"
+    },
+    {
+      "id": "sc-s21",
+      "source": "sc-neon-arch",
+      "quote": "The pageserver sits between WAL and data pages . Its job is to materialize page versions by combining previously materialized base pages and committed WAL records.",
+      "says": {
+        "adopted": "decoupled pageserver reconstruction",
+        "in": "Neon"
+      },
+      "where": "Pageserver and page materialization"
+    },
+    {
+      "id": "sc-s22",
+      "source": "sc-neon-arch",
+      "quote": "Because durable state lives outside the compute layer, compute endpoints can automatically scale up and down according to load , or scale to zero entirely.",
+      "says": {
+        "covers": "zero-infrastructure idle hibernation with durable local state",
+        "by": "scale-to-zero hibernation",
+        "is": true
+      },
+      "where": "What this architecture enables"
+    },
+    {
+      "id": "sc-s23",
+      "source": "sc-neon-arch",
+      "quote": "Because durable state lives outside the compute layer, compute endpoints can automatically scale up and down according to load , or scale to zero entirely.",
+      "says": { "adopted": "scale-to-zero hibernation", "in": "Neon" },
+      "where": "What this architecture enables"
+    },
+    {
+      "id": "sc-s24",
+      "source": "sc-dolt-prolly",
+      "quote": "Prolly Trees can also structurally share portions of the tree between versions due to the content-addressed nature of their intermediary storage.",
+      "says": {
+        "covers": "structural sharing across snapshots and branches",
+        "by": "prolly trees",
+        "is": true
+      },
+      "where": "Motivation"
+    },
+    {
+      "id": "sc-s25",
+      "source": "sc-dolt-prolly",
+      "quote": "Dolt can compute diffs in time proportional to the size of the differences . Dolt structurally shares data across versions .",
+      "says": {
+        "covers": "diff and state hashing proportional to change size",
+        "by": "prolly trees",
+        "is": true
+      },
+      "where": "Prolly Trees In Practice"
+    },
+    {
+      "id": "sc-s26",
+      "source": "sc-dolt-prolly",
+      "quote": "In Dolt, all data in the database is stored in Prolly Trees .",
+      "says": { "adopted": "prolly trees", "in": "Dolt" },
+      "where": "How Prolly Trees are used in Dolt"
+    },
+    {
+      "id": "sc-s27",
+      "source": "sc-dolt-prolly",
+      "quote": "A key property of a Prolly tree that enables fast diff and structural sharing is history independence. No matter which order you insert, update, or delete values, the Prolly tree is the same.",
+      "says": {
+        "covers": "metadata-only branching without copying the database",
+        "by": "prolly trees",
+        "is": true
+      },
+      "where": "History Independence"
+    },
+    {
+      "id": "sc-s28",
+      "source": "sc-feldera-storage",
+      "quote": "Thus, we were able to convert our in-memory spines into on-storage LSM-like trees by implementing a batch type that was stored on disk rather than in memory.",
+      "says": {
+        "covers": "incremental view maintenance on datasets larger than RAM",
+        "by": "lsm-backed weighted spines",
+        "is": true
+      },
+      "where": "Rolling our own"
+    },
+    {
+      "id": "sc-s29",
+      "source": "sc-feldera-storage",
+      "quote": "Thus, we were able to convert our in-memory spines into on-storage LSM-like trees by implementing a batch type that was stored on disk rather than in memory.",
+      "says": { "adopted": "lsm-backed weighted spines", "in": "Feldera" },
+      "where": "Rolling our own"
+    },
+    {
+      "id": "sc-s30",
+      "source": "sc-feldera-storage",
+      "quote": "As a result of our work on storage, Feldera can now run queries that store data using 25% to 75% less memory, for the queries that use the most memory.",
+      "says": {
+        "covers": "bounded memory by spilling sorted weighted runs to disk",
+        "by": "lsm-backed weighted spines",
+        "is": true
+      },
+      "where": "Results"
+    },
+    {
+      "id": "sc-s31",
+      "source": "sc-feldera-storage",
+      "quote": "As a result of our work on storage, Feldera can now run queries that store data using 25% to 75% less memory, for the queries that use the most memory.",
+      "says": {
+        "result": "lsm-backed weighted spines",
+        "measure": "peak memory reduction on Nexmark queries",
+        "bound": "up to",
+        "percent": 75
+      },
+      "where": "Results"
+    },
+    {
+      "id": "sc-s32",
+      "source": "sc-feldera-storage",
+      "quote": "Queries that use substantial storage do run up to 2× to 3× slower.",
+      "says": {
+        "result": "lsm-backed weighted spines",
+        "measure": "runtime slowdown when spilling to disk",
+        "bound": "up to",
+        "times": 3
+      },
+      "where": "Results"
+    },
+    {
+      "id": "sc-s33",
+      "source": "sc-feldera-storage",
+      "quote": "RocksDB . We experimented extensively with RocksDB, integrating it into our code base, but we rejected it for reasons already explained in a prior blog post .",
+      "says": {
+        "covers": "low incremental maintenance overhead over general KV",
+        "by": "transactional kv-backed relation storage",
+        "is": false
+      },
+      "where": "Requirements"
+    },
+    {
+      "id": "sc-s34",
+      "source": "sc-feldera-storage",
+      "quote": "FoundationDB . We were eager for FoundationDB to work, since as a distributed database it would have given Feldera fault tolerance against hardware failure “for free”, but we rejected it for some of the same reasons as RocksDB, including data alignment difficulties.",
+      "says": {
+        "covers": "low incremental maintenance overhead over general KV",
+        "by": "transactional kv-backed relation storage",
+        "is": false
+      },
+      "where": "Requirements"
+    },
+    {
+      "id": "sc-s35",
+      "source": "sc-cozodb-readme",
+      "quote": "The storage engine defines a storage `trait` for the storage backend, which is an interface\nwith required operations, mainly the provision of a key-value store for binary data\nwith range scan capabilities.",
+      "says": {
+        "covers": "multi-engine pluggable disk and distributed KV persistence",
+        "by": "transactional kv-backed relation storage",
+        "is": true
+      },
+      "where": "Storage engine"
+    },
+    {
+      "id": "sc-s36",
+      "source": "sc-cozodb-readme",
+      "quote": "* In-memory, non-persistent backend\n* [SQLite](https://www.sqlite.org/) storage backend\n* [RocksDB](http://rocksdb.org/) storage backend\n* [Sled](https://github.com/spacejam/sled) storage backend\n* [TiKV](https://tikv.org/) distributed storage backend",
+      "says": {
+        "adopted": "transactional kv-backed relation storage",
+        "in": "CozoDB"
+      },
+      "where": "Storage engine"
+    },
+    {
+      "id": "sc-s37",
+      "source": "sc-cozodb-readme",
+      "quote": "The time a query takes scales roughly with the number of rows the query touches, with memory usage\ndetermined mainly by the size of the return set.",
+      "says": {
+        "covers": "out-of-core relation queries with bounded query memory",
+        "by": "transactional kv-backed relation storage",
+        "is": true
+      },
+      "where": "How performant?"
+    },
+    {
+      "id": "sc-s38",
+      "source": "sc-cozodb-readme",
+      "quote": "Running OLTP queries for a relation with 1.6M rows, you can expect around 100K QPS (queries per second) for mixed\n  read/write/update transactional queries, and more than 250K QPS for read-only queries, with database peak memory usage\n  around 50MB.",
+      "says": {
+        "result": "transactional kv-backed relation storage",
+        "measure": "read-only QPS on 1.6M-row relation in CozoDB RocksDB",
+        "bound": "at least",
+        "count": 250
+      },
+      "where": "How performant?"
+    }
+  ]
+}
