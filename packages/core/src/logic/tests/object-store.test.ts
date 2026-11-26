@@ -1,0 +1,155 @@
+import { describe, expect, it } from "@effect/vitest";
+import { Arbitrary, Effect, Exit, Schema } from "effect";
+import { openJournal, openReadReplica } from "@/logic/journal";
+import {
+  MemoryObjectStore,
+  openObjectStoreJournal,
+} from "@/logic/object-store";
+import { sameValue } from "@/logic/terms";
+import { safeStdlib } from "@/modules";
+
+const smallInt = Arbitrary.schema(
+  Schema.Int.check(Schema.isBetween({ minimum: -50, maximum: 50 }))
+);
+
+describe("ObjectStoreJournalStore (SlateDB manifest, fencing, GC, clones) and SWMR ReadReplica", () => {
+  it.effect.prop(
+    "persists WAL and checkpoints, fences zombie writers by writerEpoch, and syncs SWMR read replicas incrementally",
+    {
+      batchA: Arbitrary.array(smallInt, { maxLength: 4, minLength: 1 }),
+      batchB: Arbitrary.array(smallInt, { maxLength: 4, minLength: 1 }),
+      zombieVal: smallInt,
+    },
+    ({ batchA, batchB, zombieVal }) =>
+      Effect.gen(function* () {
+        const objectStore = new MemoryObjectStore();
+        const writer1Store = yield* openObjectStoreJournal(
+          objectStore,
+          "tenant-a"
+        );
+        const writer1 = yield* openJournal(writer1Store, safeStdlib);
+
+        yield* writer1.commit([
+          "begin",
+          ["relation", "item", ["idx", "val"], { key: ["idx"] }],
+          ["relation", "doubled", ["idx", "val"]],
+          [
+            "rule",
+            ["doubled", "?i", ["number/multiply", "?v", 2]],
+            ["item", "?i", "?v"],
+          ],
+        ]);
+
+        // Open an SWMR read replica before committing batchA.
+        const replica = yield* openReadReplica(writer1Store, safeStdlib);
+        expect(replica.revision).toBe(writer1.revision);
+
+        for (const [i, v] of batchA.entries()) {
+          yield* writer1.commit(["fact", ["item", i, ["number/divide", v, 3]]]);
+        }
+
+        // Read replica refuses mutations.
+        const writeAttempt = yield* Effect.exit(
+          replica.read(["fact", ["item", 999, 1]])
+        );
+        expect(Exit.isFailure(writeAttempt)).toBe(true);
+
+        // Incremental SWMR sync catches replica up to writer1.
+        const sync1 = yield* replica.sync();
+        expect(sync1.appliedEntries).toBe(batchA.length);
+        expect(replica.revision).toBe(writer1.revision);
+
+        const q = ["query", ["doubled", "?i", "?v"], { order: "i" }];
+        expect(sameValue(yield* replica.read(q), yield* writer1.read(q))).toBe(
+          true
+        );
+
+        // A new writer claims the prefix, bumping writerEpoch and fencing writer1.
+        const writer2Store = yield* openObjectStoreJournal(
+          objectStore,
+          "tenant-a"
+        );
+        expect(writer2Store.writerEpoch).toBeGreaterThan(
+          writer1Store.writerEpoch
+        );
+        const writer2 = yield* openJournal(writer2Store, safeStdlib);
+
+        const zombieExit = yield* Effect.exit(
+          writer1.commit(["fact", ["item", 999, zombieVal]])
+        );
+        expect(Exit.isFailure(zombieExit)).toBe(true);
+        expect(writer1Store.fenced).toBe(true);
+
+        // Writer2 commits batchB cleanly and replica tails those WAL entries.
+        for (const [i, v] of batchB.entries()) {
+          yield* writer2.commit([
+            "fact",
+            ["item", batchA.length + i, ["number/divide", v, 3]],
+          ]);
+        }
+        const sync2 = yield* replica.sync();
+        expect(sync2.appliedEntries).toBe(batchB.length);
+        expect(sameValue(yield* replica.read(q), yield* writer2.read(q))).toBe(
+          true
+        );
+      })
+  );
+
+  it.effect.prop(
+    "protects pinned snapshots during compaction GC and supports zero-copy prefix clones",
+    {
+      values: Arbitrary.array(smallInt, { maxLength: 5, minLength: 2 }),
+      cloneVal: smallInt,
+      sourceVal: smallInt,
+    },
+    ({ values, cloneVal, sourceVal }) =>
+      Effect.gen(function* () {
+        const objectStore = new MemoryObjectStore();
+        const store = yield* openObjectStoreJournal(objectStore, "prod");
+        const journal = yield* openJournal(store, safeStdlib);
+
+        yield* journal.commit(["relation", "v", ["id", "n"], { key: ["id"] }]);
+        for (const [i, v] of values.entries()) {
+          yield* journal.commit(["fact", ["v", i, v]]);
+        }
+
+        // Pin snapshot before compaction & GC.
+        const pin = yield* store.pinSnapshot("reader-1");
+        yield* journal.compact();
+        const gcPinned = yield* store.gc();
+        // Pin keeps WALs needed to check out pinned revision intact.
+        const pinnedDb = yield* journal.checkout(pin.revision);
+        expect(pinnedDb.revision).toBeGreaterThan(0);
+
+        // Zero-copy clone shares the compacted checkpoint without copying it.
+        const objectsBeforeClone = objectStore.size;
+        const cloneStore = yield* store.cloneToPrefix("staging");
+        // Only the clone's manifest + updated source pin manifest are written.
+        expect(objectStore.size - objectsBeforeClone).toBeLessThanOrEqual(2);
+
+        const cloneJournal = yield* openJournal(cloneStore, safeStdlib);
+        yield* cloneJournal.commit(["fact", ["v", 100, cloneVal]]);
+        yield* journal.commit(["fact", ["v", 200, sourceVal]]);
+
+        // Source and clone diverge independently.
+        expect(yield* journal.read(["find", "?n", ["v", 100, "?n"]])).toEqual(
+          []
+        );
+        expect(
+          yield* cloneJournal.read(["find", "?n", ["v", 200, "?n"]])
+        ).toEqual([]);
+        expect(
+          yield* cloneJournal.read(["find", "?n", ["v", 100, "?n"]])
+        ).toEqual([cloneVal]);
+
+        // Unpinning reader-1 allows subsequent GC after another compaction.
+        yield* store.unpinSnapshot("reader-1");
+        yield* store.unpinSnapshot("clone:staging");
+        yield* journal.compact();
+        const gcUnpinned = yield* store.gc();
+        expect(
+          gcUnpinned.deletedWalObjects + gcPinned.deletedWalObjects
+        ).toBeGreaterThan(0);
+      })
+  );
+});

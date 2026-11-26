@@ -145,6 +145,8 @@ export interface CreateEnvelopeOptions {
   readonly issuer?: string;
   readonly keyPair?: SigningKeyPair;
   readonly meta?: Readonly<Record<string, unknown>>;
+  /** Optional precomputed Merkle root hash (e.g. from `snapshotDatabaseToProlly`). */
+  readonly modelHash?: string;
   readonly proof?: unknown;
   readonly query: unknown;
   readonly result: unknown;
@@ -159,8 +161,9 @@ export const createProofEnvelope = (
   options: CreateEnvelopeOptions
 ): Effect.Effect<ProofEnvelope, LogicError> =>
   Effect.gen(function* () {
-    const snapshot = yield* saveDatabase(options.database);
-    const modelHash = yield* sha256Hex(canonicalJson(snapshot));
+    const modelHash =
+      options.modelHash ??
+      (yield* sha256Hex(canonicalJson(yield* saveDatabase(options.database))));
     const payload: EnvelopePayload = {
       ...(options.claim === undefined
         ? {}

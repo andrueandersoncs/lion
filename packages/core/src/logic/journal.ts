@@ -18,6 +18,7 @@ import type {
 } from "@/evaluation/sandbox";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { LogicDatabase } from "@/logic/database";
+import { TupleSet } from "@/logic/model";
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import type { EvaluationError } from "@/types/evaluation";
 
@@ -127,6 +128,107 @@ export interface Branch {
   readonly name: string;
 }
 
+/**
+ * Shallow-clones a `LogicDatabase`'s base relations, schemas, persisted
+ * definitions, facts, rules, and invariants without snapshot serialization.
+ */
+const cloneDatabase = (source: LogicDatabase): LogicDatabase => {
+  const copy = new LogicDatabase({ goalDirected: source.goalDirected });
+  for (const [key, value] of source.relations) {
+    copy.relations.set(key, value);
+  }
+  for (const [key, value] of source.schemas) {
+    copy.schemas.set(key, value);
+  }
+  for (const [key, value] of source.definitions) {
+    copy.definitions.set(key, value);
+  }
+  for (const [name, rows] of source.facts) {
+    const cloned = new TupleSet();
+    for (const tuple of rows.values()) {
+      cloned.add(tuple);
+    }
+    copy.facts.set(name, cloned);
+  }
+  copy.rules = [...source.rules];
+  copy.invariants = [...source.invariants];
+  copy.revision = source.revision;
+  return copy;
+};
+
+/**
+ * Copy-on-write `JournalStore` overlay for forked branches: reads parent
+ * history up to `baseRevision` without duplicating checkpoints or WAL entries,
+ * and writes all branch commits/checkpoints to `overlay`.
+ */
+class ForkedJournalStore implements JournalStore {
+  private readonly parent: JournalStore;
+  private readonly baseRevision: number;
+  private readonly overlay: JournalStore;
+
+  constructor(
+    parent: JournalStore,
+    baseRevision: number,
+    overlay: JournalStore
+  ) {
+    this.parent = parent;
+    this.baseRevision = baseRevision;
+    this.overlay = overlay;
+  }
+
+  append(entry: JournalEntry): Effect.Effect<void, LogicError> {
+    return this.overlay.append(entry);
+  }
+
+  latestCheckpoint(
+    atOrBeforeRevision?: number
+  ): Effect.Effect<JournalCheckpoint | undefined, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const overlayCp =
+        yield* self.overlay.latestCheckpoint(atOrBeforeRevision);
+      if (overlayCp !== undefined) {
+        return overlayCp;
+      }
+      const cap =
+        atOrBeforeRevision === undefined
+          ? self.baseRevision
+          : Math.min(atOrBeforeRevision, self.baseRevision);
+      return yield* self.parent.latestCheckpoint(cap);
+    });
+  }
+
+  readRange(
+    afterRevision: number,
+    upToRevision?: number
+  ): Effect.Effect<readonly JournalEntry[], LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const parentEntries =
+        afterRevision < self.baseRevision
+          ? yield* self.parent.readRange(
+              afterRevision,
+              upToRevision === undefined
+                ? self.baseRevision
+                : Math.min(upToRevision, self.baseRevision)
+            )
+          : [];
+      const overlayAfter = Math.max(afterRevision, self.baseRevision);
+      const overlayEntries =
+        upToRevision === undefined || upToRevision > self.baseRevision
+          ? yield* self.overlay.readRange(overlayAfter, upToRevision)
+          : [];
+      return [...parentEntries, ...overlayEntries];
+    });
+  }
+
+  saveCheckpoint(
+    checkpoint: JournalCheckpoint
+  ): Effect.Effect<void, LogicError> {
+    return this.overlay.saveCheckpoint(checkpoint);
+  }
+}
+
 /** Rebuilds a `LogicDatabase` from a checkpoint and subsequent journal entries. */
 const replayIntoDatabase = (
   store: JournalStore,
@@ -231,16 +333,6 @@ export class JournaledDatabase {
         );
       }
 
-      // Take a lightweight rollback snapshot only when multi-form programs
-      // could partially mutate before a later form fails.
-      const needsRollbackGuard =
-        Array.isArray(program) && program[0] === "begin" && program.length > 2;
-      const rollbackSnapshot = needsRollbackGuard
-        ? yield* saveDatabase(self._database, {
-            isBound: (name) => Object.hasOwn(self.environment, name),
-          })
-        : undefined;
-
       const dbRevisionBefore = self._database.revision;
       const runOptions: Omit<RunOptions, "onMetrics"> = {
         database: self._database,
@@ -255,14 +347,15 @@ export class JournaledDatabase {
       );
 
       if (Exit.isFailure(outcome)) {
-        if (
-          rollbackSnapshot !== undefined &&
-          self._database.revision !== dbRevisionBefore
-        ) {
-          self._database = yield* loadDatabase(
-            rollbackSnapshot,
-            self.environment
+        // Only pay rollback cost on the rare failure path where an earlier form
+        // inside a multi-form `begin` mutated the database before a later error.
+        if (self._database.revision !== dbRevisionBefore) {
+          const restored = yield* replayIntoDatabase(
+            self.store,
+            self.environment,
+            self._revision
           );
+          self._database = restored.database;
         }
         return yield* Effect.failCause(outcome.cause);
       }
@@ -340,30 +433,27 @@ export class JournaledDatabase {
   }
 
   /**
-   * Creates an independent, durable copy-on-write branch rooted at the current
-   * revision (backed by a fresh store seeded with a checkpoint of this state).
+   * Creates an independent copy-on-write branch rooted at the current revision.
+   * Shares parent journal history up to `baseRevision` without serializing or
+   * reloading a snapshot, and writes new branch commits into `branchStore`.
    */
   fork(
     name = "branch",
     branchStore: JournalStore = new MemoryJournalStore()
   ): Effect.Effect<Branch, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const snapshot = yield* saveDatabase(self._database, {
-        isBound: (nameKey) => Object.hasOwn(self.environment, nameKey),
-      });
-      const baseRevision = self._revision;
-      const forkedDb = yield* loadDatabase(snapshot, self.environment);
-      yield* branchStore.saveCheckpoint({
-        revision: baseRevision,
-        snapshot: encodeWire(snapshot),
-        timestampMs: Date.now(),
-      });
+    return Effect.sync(() => {
+      const baseRevision = this._revision;
+      const forkedDb = cloneDatabase(this._database);
+      const cowStore = new ForkedJournalStore(
+        this.store,
+        baseRevision,
+        branchStore
+      );
       return {
         baseRevision,
         journal: new JournaledDatabase(
-          branchStore,
-          self.environment,
+          cowStore,
+          this.environment,
           forkedDb,
           baseRevision
         ),
@@ -423,4 +513,93 @@ export const openJournal = (
     replayIntoDatabase(store, environment),
     ({ database, revision }) =>
       new JournaledDatabase(store, environment, database, revision)
+  );
+
+export interface ReplicaSyncResult {
+  readonly appliedEntries: number;
+  readonly fromRevision: number;
+  readonly toRevision: number;
+}
+
+/**
+ * Single-writer, multi-reader (SWMR) read-only replica backed by any shared
+ * `JournalStore` (Datomic / SlateDB pattern).
+ *
+ * Serves Datalog queries, `find`, `why`, `proof/*`, and `assuming` locally in
+ * memory with zero writer contention, and tails only new WAL entries via
+ * `sync()` into the incremental `weights.ts` engine.
+ */
+export class ReadReplica {
+  private readonly _database: LogicDatabase;
+  private _revision: number;
+  readonly store: JournalStore;
+  private readonly environment: Record<string, unknown>;
+
+  constructor(
+    store: JournalStore,
+    environment: Record<string, unknown>,
+    database: LogicDatabase,
+    revision: number
+  ) {
+    this.store = store;
+    this.environment = environment;
+    this._database = database;
+    this._revision = revision;
+  }
+
+  get database(): LogicDatabase {
+    return this._database;
+  }
+
+  get revision(): number {
+    return this._revision;
+  }
+
+  /** Evaluates a read-only expression locally without contacting the writer. */
+  read(
+    expression: unknown,
+    options: Pick<RunOptions, "limits" | "onMetrics"> = {}
+  ): Effect.Effect<unknown, EvaluationError> {
+    return run(expression, this.environment, {
+      ...options,
+      database: this._database,
+      permissions: { readOnly: true },
+    });
+  }
+
+  /**
+   * Incrementally pulls newly committed WAL entries past `revision` and
+   * applies them to the local `LogicDatabase`.
+   */
+  sync(
+    upToRevision?: number
+  ): Effect.Effect<ReplicaSyncResult, EvaluationError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const fromRevision = self._revision;
+      const entries = yield* self.store.readRange(fromRevision, upToRevision);
+      for (const entry of entries) {
+        const program = yield* decodeWire(entry.program);
+        yield* run(program, self.environment, { database: self._database });
+        self._revision = entry.revision;
+      }
+      return {
+        appliedEntries: entries.length,
+        fromRevision,
+        toRevision: self._revision,
+      };
+    });
+  }
+}
+
+/** Opens a read-only SWMR `ReadReplica` hydrated from `store`. */
+export const openReadReplica = (
+  store: JournalStore,
+  environment: Record<string, unknown>,
+  upToRevision?: number
+): Effect.Effect<ReadReplica, EvaluationError> =>
+  Effect.map(
+    replayIntoDatabase(store, environment, upToRevision),
+    ({ database, revision }) =>
+      new ReadReplica(store, environment, database, revision)
   );

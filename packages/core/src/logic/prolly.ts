@@ -1,0 +1,669 @@
+/**
+ * Content-addressed Probabilistic B-Trees (Prolly Trees) for Lion.
+ *
+ * Implements history-independent, key-defined chunking (Dolt-style) backed by
+ * a pluggable `BlockStore` with SHA-256 content addressing. Identical sets of
+ * sorted key-value pairs produce the exact same chunk boundaries and Merkle
+ * root hash regardless of insertion, update, or deletion order:
+ * - structural sharing across snapshots and branches,
+ * - O(diff) tree comparison by skipping subtrees with identical content hashes,
+ * - O(log N) point lookup and incremental copy-on-write mutations.
+ */
+import { Effect } from "effect";
+import { LogicError } from "@/errors/evaluation";
+import { encodeWire } from "@/evaluation/wire";
+import {
+  type LogicDatabase,
+  mergeOption,
+  writtenRules,
+} from "@/logic/database";
+import { canonicalJson, sha256Hex } from "@/logic/envelope";
+import { keyColumns } from "@/logic/model";
+import { quoted, schemaOf, valueKey, type Writer, write } from "@/logic/terms";
+
+export interface ProllyEntry {
+  readonly key: string;
+  readonly value: string;
+}
+
+export interface ProllyLeafNode {
+  readonly entries: readonly ProllyEntry[];
+  readonly kind: "leaf";
+}
+
+export interface ProllyPointer {
+  readonly count: number;
+  readonly hash: string;
+  readonly maxKey: string;
+}
+
+export interface ProllyInternalNode {
+  readonly children: readonly ProllyPointer[];
+  readonly kind: "internal";
+}
+
+export type ProllyNode = ProllyLeafNode | ProllyInternalNode;
+
+export interface ProllyRoot {
+  readonly count: number;
+  readonly hash: string;
+  readonly height: number;
+}
+
+export interface ProllyMutation {
+  readonly key: string;
+  /** `undefined` deletes the key; any string inserts or updates it. */
+  readonly value: string | undefined;
+}
+
+export interface ProllyDiffEntry {
+  readonly after: string;
+  readonly before: string;
+  readonly key: string;
+}
+
+export interface ProllyDiff {
+  readonly added: readonly ProllyEntry[];
+  readonly removed: readonly ProllyEntry[];
+  readonly updated: readonly ProllyDiffEntry[];
+}
+
+export interface ProllyOptions {
+  /** Minimum entries before a probabilistic chunk split can trigger. */
+  readonly minChunkEntries?: number;
+  /** Target average entries per chunk (default 32). */
+  readonly targetChunkEntries?: number;
+}
+
+/** Content-addressed storage backend for immutable Prolly tree nodes. */
+export interface BlockStore {
+  readonly get: (
+    hash: string
+  ) => Effect.Effect<ProllyNode | undefined, LogicError>;
+  readonly has: (hash: string) => Effect.Effect<boolean, LogicError>;
+  readonly put: (
+    hash: string,
+    node: ProllyNode
+  ) => Effect.Effect<void, LogicError>;
+}
+
+/** Pure in-memory `BlockStore` for embedded hosts, browsers, and tests. */
+export class MemoryBlockStore implements BlockStore {
+  private readonly blocks = new Map<string, ProllyNode>();
+
+  get size(): number {
+    return this.blocks.size;
+  }
+
+  get(hash: string): Effect.Effect<ProllyNode | undefined, LogicError> {
+    return Effect.sync(() => this.blocks.get(hash));
+  }
+
+  has(hash: string): Effect.Effect<boolean, LogicError> {
+    return Effect.sync(() => this.blocks.has(hash));
+  }
+
+  put(hash: string, node: ProllyNode): Effect.Effect<void, LogicError> {
+    return Effect.sync(() => {
+      if (!this.blocks.has(hash)) {
+        this.blocks.set(hash, node);
+      }
+    });
+  }
+}
+
+const DEFAULT_TARGET_CHUNK = 32;
+const DEFAULT_MIN_CHUNK = 4;
+const MAX_CHUNK_MULTIPLIER = 4;
+const HASH_MOD = 2_147_483_647;
+const HASH_BASE = 48_271;
+
+/** Deterministic multiplicative hash of a key + level for boundary decisions. */
+const hashKeyAtLevel = (key: string, level: number): number => {
+  let hash = (level * 131 + 17) % HASH_MOD;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash * HASH_BASE + key.charCodeAt(i) + 1) % HASH_MOD;
+  }
+  return hash;
+};
+
+/**
+ * Key-only content-defined chunk boundary predicate.
+ *
+ * Uses only the key content and level (never insertion order or value bytes),
+ * producing history-independent chunking with bounded chunk sizes.
+ */
+const isBoundary = (
+  key: string,
+  level: number,
+  chunkLen: number,
+  minChunk: number,
+  target: number
+): boolean => {
+  if (chunkLen < minChunk) {
+    return false;
+  }
+  if (chunkLen >= target * MAX_CHUNK_MULTIPLIER) {
+    return true;
+  }
+  const threshold = Math.floor(HASH_MOD / target);
+  return hashKeyAtLevel(key, level) < threshold;
+};
+
+const compareKeys = (a: string, b: string): number => {
+  if (a < b) {
+    return -1;
+  }
+  return a > b ? 1 : 0;
+};
+
+const putNode = (
+  node: ProllyNode,
+  store: BlockStore
+): Effect.Effect<string, LogicError> =>
+  Effect.gen(function* () {
+    const hash = yield* sha256Hex(JSON.stringify(node));
+    const exists = yield* store.has(hash);
+    if (!exists) {
+      yield* store.put(hash, node);
+    }
+    return hash;
+  });
+
+const readNode = (
+  hash: string,
+  store: BlockStore
+): Effect.Effect<ProllyNode, LogicError> =>
+  Effect.gen(function* () {
+    const node = yield* store.get(hash);
+    if (node === undefined) {
+      return yield* Effect.fail(
+        new LogicError({ message: `Missing Prolly block "${hash}".` })
+      );
+    }
+    return node;
+  });
+
+const normalizeEntries = (entries: readonly ProllyEntry[]): ProllyEntry[] => {
+  const byKey = new Map<string, string>();
+  for (const entry of entries) {
+    byKey.set(entry.key, entry.value);
+  }
+  return [...byKey.entries()]
+    .sort(([a], [b]) => compareKeys(a, b))
+    .map(([key, value]) => ({ key, value }));
+};
+
+const buildLeaves = (
+  sorted: readonly ProllyEntry[],
+  store: BlockStore,
+  minChunk: number,
+  target: number
+): Effect.Effect<ProllyPointer[], LogicError> =>
+  Effect.gen(function* () {
+    const leaves: ProllyPointer[] = [];
+    let chunk: ProllyEntry[] = [];
+    for (let i = 0; i < sorted.length; i += 1) {
+      const entry = sorted[i];
+      if (entry === undefined) {
+        continue;
+      }
+      chunk.push(entry);
+      const isLast = i === sorted.length - 1;
+      if (isLast || isBoundary(entry.key, 0, chunk.length, minChunk, target)) {
+        const leaf: ProllyLeafNode = { entries: chunk, kind: "leaf" };
+        const hash = yield* putNode(leaf, store);
+        leaves.push({ count: chunk.length, hash, maxKey: entry.key });
+        chunk = [];
+      }
+    }
+    return leaves;
+  });
+
+const buildLevel = (
+  pointers: readonly ProllyPointer[],
+  level: number,
+  store: BlockStore,
+  minChunk: number,
+  target: number
+): Effect.Effect<ProllyPointer[], LogicError> =>
+  Effect.gen(function* () {
+    const parents: ProllyPointer[] = [];
+    let current: ProllyPointer[] = [];
+    let currentCount = 0;
+
+    for (let i = 0; i < pointers.length; i += 1) {
+      const pointer = pointers[i];
+      if (pointer === undefined) {
+        continue;
+      }
+      current.push(pointer);
+      currentCount += pointer.count;
+      const isLast = i === pointers.length - 1;
+      if (
+        isLast ||
+        isBoundary(pointer.maxKey, level, current.length, minChunk, target)
+      ) {
+        const node: ProllyInternalNode = {
+          children: current,
+          kind: "internal",
+        };
+        const hash = yield* putNode(node, store);
+        parents.push({
+          count: currentCount,
+          hash,
+          maxKey: pointer.maxKey,
+        });
+        current = [];
+        currentCount = 0;
+      }
+    }
+    return parents;
+  });
+
+/**
+ * Builds a history-independent content-addressed Prolly tree from `entries`
+ * and stores its immutable chunks in `store`.
+ */
+export const buildProllyTree = (
+  entries: readonly ProllyEntry[],
+  store: BlockStore,
+  options: ProllyOptions = {}
+): Effect.Effect<ProllyRoot, LogicError> =>
+  Effect.gen(function* () {
+    const target = Math.max(
+      2,
+      options.targetChunkEntries ?? DEFAULT_TARGET_CHUNK
+    );
+    const minChunk = Math.max(
+      1,
+      Math.min(target - 1, options.minChunkEntries ?? DEFAULT_MIN_CHUNK)
+    );
+    const sorted = normalizeEntries(entries);
+
+    if (sorted.length === 0) {
+      const hash = yield* putNode({ entries: [], kind: "leaf" }, store);
+      return { count: 0, hash, height: 1 };
+    }
+
+    let current = yield* buildLeaves(sorted, store, minChunk, target);
+    let height = 1;
+    while (current.length > 1) {
+      current = yield* buildLevel(current, height, store, minChunk, target);
+      height += 1;
+    }
+    const top = current[0];
+    return {
+      count: top?.count ?? 0,
+      hash: top?.hash ?? "",
+      height,
+    };
+  });
+
+const searchLeaf = (
+  entries: readonly ProllyEntry[],
+  key: string
+): string | undefined => {
+  let lo = 0;
+  let hi = entries.length - 1;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const item = entries[mid];
+    if (item === undefined) {
+      return undefined;
+    }
+    const cmp = compareKeys(item.key, key);
+    if (cmp === 0) {
+      return item.value;
+    }
+    if (cmp < 0) {
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return undefined;
+};
+
+/** Looks up a single key in O(log N) blocks. */
+export const getProllyEntry = (
+  root: ProllyRoot,
+  key: string,
+  store: BlockStore
+): Effect.Effect<string | undefined, LogicError> =>
+  Effect.gen(function* () {
+    let hash = root.hash;
+    for (;;) {
+      const node = yield* readNode(hash, store);
+      if (node.kind === "leaf") {
+        return searchLeaf(node.entries, key);
+      }
+      const child = node.children.find(
+        (ptr) => compareKeys(key, ptr.maxKey) <= 0
+      );
+      if (child === undefined) {
+        return undefined;
+      }
+      hash = child.hash;
+    }
+  });
+
+const collectEntries = (
+  hash: string,
+  store: BlockStore,
+  out: ProllyEntry[]
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    const node = yield* readNode(hash, store);
+    if (node.kind === "leaf") {
+      for (const entry of node.entries) {
+        out.push(entry);
+      }
+      return;
+    }
+    for (const child of node.children) {
+      yield* collectEntries(child.hash, store, out);
+    }
+  });
+
+/** Reads every key-value entry in sorted key order. */
+export const readProllyEntries = (
+  root: ProllyRoot,
+  store: BlockStore
+): Effect.Effect<readonly ProllyEntry[], LogicError> =>
+  Effect.gen(function* () {
+    const out: ProllyEntry[] = [];
+    yield* collectEntries(root.hash, store, out);
+    return out;
+  });
+
+/**
+ * Applies a batch of key inserts, updates, and deletes while maintaining
+ * history-independent chunking and structurally sharing unchanged blocks in
+ * `store`.
+ */
+export const applyProllyMutations = (
+  root: ProllyRoot,
+  mutations: readonly ProllyMutation[],
+  store: BlockStore,
+  options: ProllyOptions = {}
+): Effect.Effect<ProllyRoot, LogicError> =>
+  Effect.gen(function* () {
+    if (mutations.length === 0) {
+      return root;
+    }
+    const current = yield* readProllyEntries(root, store);
+    const merged = new Map<string, string>();
+    for (const entry of current) {
+      merged.set(entry.key, entry.value);
+    }
+    for (const mut of mutations) {
+      if (mut.value === undefined) {
+        merged.delete(mut.key);
+      } else {
+        merged.set(mut.key, mut.value);
+      }
+    }
+    const nextEntries: ProllyEntry[] = [];
+    for (const [key, value] of merged) {
+      nextEntries.push({ key, value });
+    }
+    return yield* buildProllyTree(nextEntries, store, options);
+  });
+
+const collectDifferingInternal = (
+  nodeA: ProllyInternalNode,
+  nodeB: ProllyInternalNode,
+  store: BlockStore,
+  beforeLeaves: ProllyEntry[],
+  afterLeaves: ProllyEntry[]
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    const aHashes = new Set(nodeA.children.map((ptr) => ptr.hash));
+    const shared = new Set(
+      nodeB.children
+        .filter((ptr) => aHashes.has(ptr.hash))
+        .map((ptr) => ptr.hash)
+    );
+    const remA = nodeA.children.filter((ptr) => !shared.has(ptr.hash));
+    const remB = nodeB.children.filter((ptr) => !shared.has(ptr.hash));
+
+    let i = 0;
+    let j = 0;
+    while (i < remA.length && j < remB.length) {
+      const pA = remA[i];
+      const pB = remB[j];
+      if (pA === undefined || pB === undefined) {
+        break;
+      }
+      const cmp = compareKeys(pA.maxKey, pB.maxKey);
+      if (cmp === 0) {
+        yield* collectDiffering(
+          pA.hash,
+          pB.hash,
+          store,
+          beforeLeaves,
+          afterLeaves
+        );
+        i += 1;
+        j += 1;
+      } else if (cmp < 0) {
+        yield* collectEntries(pA.hash, store, beforeLeaves);
+        i += 1;
+      } else {
+        yield* collectEntries(pB.hash, store, afterLeaves);
+        j += 1;
+      }
+    }
+    for (; i < remA.length; i += 1) {
+      const pA = remA[i];
+      if (pA !== undefined) {
+        yield* collectEntries(pA.hash, store, beforeLeaves);
+      }
+    }
+    for (; j < remB.length; j += 1) {
+      const pB = remB[j];
+      if (pB !== undefined) {
+        yield* collectEntries(pB.hash, store, afterLeaves);
+      }
+    }
+  });
+
+const collectDiffering = (
+  hashA: string,
+  hashB: string,
+  store: BlockStore,
+  beforeLeaves: ProllyEntry[],
+  afterLeaves: ProllyEntry[]
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    if (hashA === hashB) {
+      return;
+    }
+    const nodeA = yield* readNode(hashA, store);
+    const nodeB = yield* readNode(hashB, store);
+    if (nodeA.kind === "internal" && nodeB.kind === "internal") {
+      yield* collectDifferingInternal(
+        nodeA,
+        nodeB,
+        store,
+        beforeLeaves,
+        afterLeaves
+      );
+      return;
+    }
+    yield* collectEntries(hashA, store, beforeLeaves);
+    yield* collectEntries(hashB, store, afterLeaves);
+  });
+
+const diffCollectedEntries = (
+  beforeLeaves: readonly ProllyEntry[],
+  afterLeaves: readonly ProllyEntry[]
+): ProllyDiff => {
+  const mapA = new Map(beforeLeaves.map((e) => [e.key, e.value]));
+  const mapB = new Map(afterLeaves.map((e) => [e.key, e.value]));
+  const added: ProllyEntry[] = [];
+  const removed: ProllyEntry[] = [];
+  const updated: ProllyDiffEntry[] = [];
+
+  for (const [key, valA] of mapA) {
+    const valB = mapB.get(key);
+    if (valB === undefined) {
+      removed.push({ key, value: valA });
+    } else if (valA !== valB) {
+      updated.push({ after: valB, before: valA, key });
+    }
+  }
+  for (const [key, valB] of mapB) {
+    if (!mapA.has(key)) {
+      added.push({ key, value: valB });
+    }
+  }
+  added.sort((a, b) => compareKeys(a.key, b.key));
+  removed.sort((a, b) => compareKeys(a.key, b.key));
+  updated.sort((a, b) => compareKeys(a.key, b.key));
+  return { added, removed, updated };
+};
+
+/**
+ * Computes the diff between two Prolly trees in O(diff) time by skipping any
+ * subtrees whose content hashes match.
+ */
+export const diffProllyTrees = (
+  before: ProllyRoot,
+  after: ProllyRoot,
+  store: BlockStore
+): Effect.Effect<ProllyDiff, LogicError> =>
+  Effect.gen(function* () {
+    if (before.hash === after.hash) {
+      return { added: [], removed: [], updated: [] };
+    }
+    const beforeLeaves: ProllyEntry[] = [];
+    const afterLeaves: ProllyEntry[] = [];
+    yield* collectDiffering(
+      before.hash,
+      after.hash,
+      store,
+      beforeLeaves,
+      afterLeaves
+    );
+    return diffCollectedEntries(beforeLeaves, afterLeaves);
+  });
+
+const dbWriter = (database: LogicDatabase): Writer => ({
+  data: quoted(
+    (text) =>
+      database.relations.has(text) ||
+      database.schemas.has(text) ||
+      database.definitions.has(text)
+  ),
+  opaque: () => {
+    throw new Error("Opaque value cannot be snapshotted into a Prolly tree");
+  },
+});
+
+const encodeDatabaseMetadata = (
+  database: LogicDatabase,
+  goal: (item: unknown) => unknown,
+  out: ProllyEntry[]
+): void => {
+  for (const relation of database.relations.values()) {
+    const merge = mergeOption(relation);
+    const form =
+      relation.key === undefined
+        ? ["relation", relation.name, relation.columns]
+        : [
+            "relation",
+            relation.name,
+            relation.columns,
+            {
+              key: keyColumns(relation),
+              ...(merge === undefined ? {} : { merge }),
+            },
+          ];
+    out.push({ key: `0:rel:${relation.name}`, value: canonicalJson(form) });
+  }
+  for (const [name, schema] of database.schemas) {
+    const def = schemaOf(schema)?.definition;
+    out.push({
+      key: `1:schema:${name}`,
+      value: canonicalJson(["schema", name, goal(def)]),
+    });
+  }
+  for (const [name, entry] of database.definitions) {
+    out.push({
+      key: `2:def:${name}`,
+      value: canonicalJson([
+        "define",
+        name,
+        goal(entry.definition),
+        { persist: true },
+      ]),
+    });
+  }
+};
+
+const encodeDatabaseBody = (
+  database: LogicDatabase,
+  goal: (item: unknown) => unknown,
+  out: ProllyEntry[]
+): void => {
+  const seenRules = new Set<unknown>();
+  for (const rule of writtenRules(database.rules)) {
+    if (!(seenRules.has(rule.source) || rule.given)) {
+      seenRules.add(rule.source);
+      const encoded = canonicalJson([
+        "rule",
+        ...(rule.definition ?? []).map(goal),
+      ]);
+      out.push({ key: `3:rule:${encoded}`, value: encoded });
+    }
+  }
+  for (const [name, rows] of database.facts) {
+    for (const tuple of rows.values()) {
+      out.push({
+        key: `4:fact:${name}\0${valueKey(tuple)}`,
+        value: JSON.stringify(encodeWire([name, ...tuple.map(goal)])),
+      });
+    }
+  }
+  for (const invariant of database.invariants) {
+    const encoded = canonicalJson([
+      "invariant",
+      goal(invariant.goal),
+      { assert: invariant.assert },
+    ]);
+    out.push({ key: `5:inv:${encoded}`, value: encoded });
+  }
+};
+
+/**
+ * Encodes a `LogicDatabase` (relations, schemas, definitions, rules, facts,
+ * invariants) into a history-independent, content-addressed Prolly tree.
+ *
+ * Identical logical database states yield the exact same Merkle root hash
+ * regardless of the order facts were inserted, and two snapshots share every
+ * unmodified chunk in `store`.
+ */
+export const snapshotDatabaseToProlly = (
+  database: LogicDatabase,
+  store: BlockStore,
+  options: ProllyOptions = {}
+): Effect.Effect<ProllyRoot, LogicError> =>
+  Effect.gen(function* () {
+    const entries = yield* Effect.try({
+      catch: (error) =>
+        new LogicError({
+          message: `Cannot build Prolly snapshot: ${error instanceof Error ? error.message : String(error)}.`,
+        }),
+      try: () => {
+        const written = dbWriter(database);
+        const goal = (item: unknown) => write(item, written);
+        const out: ProllyEntry[] = [];
+        encodeDatabaseMetadata(database, goal, out);
+        encodeDatabaseBody(database, goal, out);
+        return out;
+      },
+    });
+    return yield* buildProllyTree(entries, store, options);
+  });

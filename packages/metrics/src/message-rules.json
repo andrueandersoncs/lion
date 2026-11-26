@@ -3448,6 +3448,133 @@
       "reads",
       ["quote", "wrap multiple goals in [\"and\", ...]"],
       "lint-warning"
+    ],
+    [
+      "stated",
+      "prolly-storage",
+      "data",
+      [
+        "quote",
+        "Prolly tree snapshots require writable data and present content-addressed blocks"
+      ]
+    ],
+    ["reads", ["quote", "Missing Prolly block \"…\"."], "prolly-storage"],
+    ["reads", ["quote", "Cannot build Prolly snapshot: …."], "prolly-storage"],
+    [
+      "reads",
+      ["quote", "Opaque value cannot be snapshotted into a Prolly tree"],
+      "prolly-storage"
+    ],
+    [
+      "kept",
+      "prolly-storage",
+      ["quote", "each names a distinct Prolly block or snapshot failure"]
+    ],
+    [
+      "stated",
+      "object-store-journal",
+      "data",
+      [
+        "quote",
+        "Object-store journals enforce CAS manifest updates, single-writer fencing, and intact objects"
+      ]
+    ],
+    [
+      "reads",
+      ["quote", "Object \"…\" already exists (CAS failed)."],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      ["quote", "Manifest CAS update failed after maximum retries."],
+      "object-store-journal"
+    ],
+    ["reads", ["quote", "Writer epoch … is fenced."], "object-store-journal"],
+    [
+      "reads",
+      ["quote", "Missing checkpoint object \"…\"."],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      ["quote", "Clone prefix \"…\" already initialized."],
+      "object-store-journal"
+    ],
+    [
+      "kept",
+      "object-store-journal",
+      [
+        "quote",
+        "each names a distinct CAS, fencing, clone, or missing-object failure"
+      ]
+    ],
+    [
+      "stated",
+      "calm-sync",
+      "logic",
+      [
+        "quote",
+        "CALM analysis identifies non-monotonic coordination points and restricts coordination-free sync to confluent relations"
+      ]
+    ],
+    [
+      "reads",
+      ["quote", "Rule for \"…\" uses negation (\"not\")."],
+      "calm-sync"
+    ],
+    [
+      "reads",
+      ["quote", "Rule for \"…\" evaluates counterfactual \"assuming\"."],
+      "calm-sync"
+    ],
+    [
+      "reads",
+      ["quote", "Rule for \"…\" calls an opaque host function."],
+      "calm-sync"
+    ],
+    [
+      "reads",
+      ["quote", "Rule for \"…\" uses non-lattice aggregate \"…\"."],
+      "calm-sync"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Keyed relation \"…\" overwrites non-key columns without a lattice merge."
+      ],
+      "calm-sync"
+    ],
+    [
+      "reads",
+      ["quote", "Relation \"…\" depends on coordinated relation \"…\"."],
+      "calm-sync"
+    ],
+    [
+      "reads",
+      ["quote", "Invariant #… enforces a global assertion across commits."],
+      "calm-sync"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Relation \"…\" is not CALM-confluent and cannot be synced coordination-free."
+      ],
+      "calm-sync"
+    ],
+    [
+      "reads",
+      ["quote", "Cannot merge delta fact for non-confluent relation \"…\"."],
+      "calm-sync"
+    ],
+    [
+      "kept",
+      "calm-sync",
+      [
+        "quote",
+        "each identifies a distinct non-monotonic point of order or rejected sync"
+      ]
     ]
   ]
 ]
