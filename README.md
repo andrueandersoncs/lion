@@ -92,6 +92,25 @@ to change the bind address. The published CLI includes the production editor,
 so an end-user project does not need the Lion monorepo or a separate REPL
 installation.
 
+Run a durable HTTP + SSE + Streamable MCP server (`lion serve`) or stdio MCP server (`lion mcp`) backed by a local directory (`file://`), SQLite (`sqlite://`), or S3/R2/MinIO/Tigris/GCS (`s3://bucket/prefix`), with single-writer epoch fencing, SWMR read replicas (`--replica`), multi-tenant actor hibernation (`--multi-tenant`), WAL group commit (`--group-commit-ms`), incremental Prolly checkpoints (`--compact-every`), O(diff) Prolly Merkle peer-to-peer anti-entropy gossip (`--peer`), and bearer-token auth (`--auth-token`):
+
+```bash
+# Durable single-writer server with WAL group commit and auto-compaction
+bun run lion serve --store sqlite:///tmp/lion.db --group-commit-ms 10 --compact-every 100 --port 4040
+
+# Read-only SWMR replica tailing the same store without fencing the writer
+bun run lion serve --store file:///tmp/lion-store --replica --sync-ms 500 --port 4041
+
+# Multi-tenant actor host (/v1/tenants/:id/...) with LRU + idle hibernation
+bun run lion serve --multi-tenant --store sqlite:///tmp/tenants.db --max-tenants 64 --idle-ms 60000
+
+# Authenticated peer-to-peer mesh with background Prolly anti-entropy gossip
+bun run lion serve --auth-token "$LION_AUTH_TOKEN" --peer http://127.0.0.1:4041 --peer-sync-ms 2000
+
+# Model Context Protocol (MCP) server over stdio
+bun run lion mcp --store sqlite:///tmp/lion.db
+```
+
 Print the command's own Lion as a Web Worker script, for a page that runs Lion in a browser:
 
 ```bash

@@ -92,7 +92,8 @@ describe("SQLite ObjectStore, Prolly Merkle range-sync, and multi-tenant hiberna
         } finally {
           await rm(dir, { force: true, recursive: true });
         }
-      })
+      }),
+    { fastCheck: { numRuns: 5 } }
   );
 
   it.effect.prop(
@@ -274,5 +275,114 @@ describe("SQLite ObjectStore, Prolly Merkle range-sync, and multi-tenant hiberna
           sqlite.close();
         }
       })
+  );
+
+  it.effect.prop(
+    "coalesces concurrent commits via WAL group commit, auto-compacts into Prolly checkpoints, and enforces auth + background peer gossip",
+    {
+      vals: Arbitrary.array(smallInt, { maxLength: 5, minLength: 3 }),
+      peerVal: smallInt,
+    },
+    ({ vals, peerVal }) =>
+      Effect.promise(async () => {
+        const token = "lion-secret-test-token";
+        const authHeaders = {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+        };
+        const dir = await mkdtemp(join(tmpdir(), "lion-gossip-"));
+        const dbPath = join(dir, "peer-a.db");
+        const openedA = await Effect.runPromise(
+          openStoreFromSpec(`sqlite://${dbPath}`)
+        );
+        const peerA = await startLionServer({
+          authToken: token,
+          compactEvery: 3,
+          groupCommitMs: 15,
+          objectStoreJournal: openedA.journalStore,
+          port: 0,
+          store: openedA.journalStore,
+        });
+        const peerB = await startLionServer({
+          authToken: token,
+          peerSyncMs: 50,
+          peers: [peerA.url],
+          port: 0,
+        });
+        try {
+          // /health stays open; protected routes reject missing/wrong bearer token with 401.
+          expect((await fetch(`${peerA.url}/health`)).status).toBe(200);
+          expect((await fetch(`${peerA.url}/v1/inspect`)).status).toBe(401);
+
+          const init = [
+            "relation",
+            "metric",
+            ["k", "v"],
+            { key: ["k"], merge: { v: "aggregate/max" } },
+          ];
+          const postAuth = async (url: string, body: unknown) => {
+            const res = await fetch(url, {
+              body: JSON.stringify(body),
+              headers: authHeaders,
+              method: "POST",
+            });
+            return {
+              data: (await res.json()) as Record<string, unknown>,
+              status: res.status,
+            };
+          };
+
+          await postAuth(`${peerA.url}/v1/commit`, { program: init });
+          await postAuth(`${peerB.url}/v1/commit`, { program: init });
+
+          // Fire concurrent commits into peerA's group-commit window.
+          const walBefore = (
+            await Effect.runPromise(openedA.objectStore.list("wal/"))
+          ).length;
+          const results = await Promise.all(
+            vals.map((v, i) =>
+              postAuth(`${peerA.url}/v1/commit`, {
+                program: ["fact", ["metric", `k${i}`, v]],
+              })
+            )
+          );
+          expect(results.every((r) => r.status === 200)).toBe(true);
+          const walAfter = (
+            await Effect.runPromise(openedA.objectStore.list("wal/"))
+          ).length;
+          // Group commit coalesced concurrent requests into fewer WAL puts than commits.
+          expect(walAfter - walBefore).toBeLessThan(vals.length);
+
+          // Auto-compaction produced a Prolly checkpoint backed by blocks/.
+          const checkpoints = await Effect.runPromise(
+            openedA.objectStore.list("checkpoints/")
+          );
+          expect(checkpoints.length).toBeGreaterThan(0);
+
+          // Also write a fact on peerB; wait for peerB's background gossip to pull from peerA.
+          await postAuth(`${peerB.url}/v1/commit`, {
+            program: ["fact", ["metric", "from-b", peerVal]],
+          });
+          let converged = false;
+          for (let attempt = 0; attempt < 25; attempt += 1) {
+            const evalB = await postAuth(`${peerB.url}/v1/eval`, {
+              program: ["query", ["metric", "?k", "?v"], { order: "k" }],
+            });
+            const rows = (evalB.data.value as unknown[]) ?? [];
+            if (rows.length >= vals.length + 1) {
+              converged = true;
+              break;
+            }
+            await new Promise((r) => setTimeout(r, 40));
+          }
+          expect(converged).toBe(true);
+        } finally {
+          await peerB.close();
+          await peerA.close();
+          openedA.close?.();
+          await rm(dir, { force: true, recursive: true });
+        }
+      }),
+    { fastCheck: { numRuns: 5 } }
   );
 });

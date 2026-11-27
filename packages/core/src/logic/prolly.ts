@@ -11,7 +11,7 @@
  */
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
-import { encodeWire } from "@/evaluation/wire";
+import { decodeWire, encodeWire } from "@/evaluation/wire";
 import {
   type LogicDatabase,
   mergeOption,
@@ -19,7 +19,9 @@ import {
 } from "@/logic/database";
 import { canonicalJson, sha256Hex } from "@/logic/envelope";
 import { keyColumns } from "@/logic/model";
+import { loadDatabase, type SnapshotOptions } from "@/logic/snapshot";
 import { quoted, schemaOf, valueKey, type Writer, write } from "@/logic/terms";
+import type { EvaluationError } from "@/types/evaluation";
 
 export interface ProllyEntry {
   readonly key: string;
@@ -840,12 +842,16 @@ export const diffProllyTrees = (
     return diffCollectedEntries(beforeLeaves, afterLeaves);
   });
 
-const dbWriter = (database: LogicDatabase): Writer => ({
+const dbWriter = (
+  database: LogicDatabase,
+  options: SnapshotOptions = {}
+): Writer => ({
   data: quoted(
     (text) =>
       database.relations.has(text) ||
       database.schemas.has(text) ||
-      database.definitions.has(text)
+      database.definitions.has(text) ||
+      (options.isBound?.(text) ?? false)
   ),
   opaque: () => {
     throw new Error("Opaque value cannot be snapshotted into a Prolly tree");
@@ -871,29 +877,39 @@ const encodeDatabaseMetadata = (
               ...(merge === undefined ? {} : { merge }),
             },
           ];
-    out.push({ key: `0:rel:${relation.name}`, value: canonicalJson(form) });
-  }
-  for (const [name, schema] of database.schemas) {
-    const def = schemaOf(schema)?.definition;
     out.push({
-      key: `1:schema:${name}`,
-      value: canonicalJson(["schema", name, goal(def)]),
+      key: `0:rel:${relation.name}`,
+      value: canonicalJson(encodeWire(form)),
     });
+  }
+  const writtenSchemas = new Set<string>();
+  for (const schema of database.schemas.values()) {
+    const group = schemaOf(schema)?.group ?? [];
+    if (group.length > 0 && !group.some((name) => writtenSchemas.has(name))) {
+      const form = [
+        "schema",
+        ...group.flatMap((name) => {
+          writtenSchemas.add(name);
+          return [name, goal(schemaOf(database.schemas.get(name))?.definition)];
+        }),
+      ];
+      out.push({
+        key: `1:schema:${group.join(",")}`,
+        value: canonicalJson(encodeWire(form)),
+      });
+    }
   }
   for (const [name, entry] of database.definitions) {
     out.push({
       key: `2:def:${name}`,
-      value: canonicalJson([
-        "define",
-        name,
-        goal(entry.definition),
-        { persist: true },
-      ]),
+      value: canonicalJson(
+        encodeWire(["define", name, goal(entry.definition), { persist: true }])
+      ),
     });
   }
 };
 
-const encodeDatabaseBody = (
+const encodeDatabaseRulesAndInvariants = (
   database: LogicDatabase,
   goal: (item: unknown) => unknown,
   out: ProllyEntry[]
@@ -902,34 +918,55 @@ const encodeDatabaseBody = (
   for (const rule of writtenRules(database.rules)) {
     if (!(seenRules.has(rule.source) || rule.given)) {
       seenRules.add(rule.source);
-      const encoded = canonicalJson([
-        "rule",
-        ...(rule.definition ?? []).map(goal),
-      ]);
+      const encoded = canonicalJson(
+        encodeWire(["rule", ...(rule.definition ?? []).map(goal)])
+      );
       out.push({ key: `3:rule:${encoded}`, value: encoded });
     }
   }
-  for (const [name, rows] of database.facts) {
-    for (const tuple of rows.values()) {
-      out.push({
-        key: `4:fact:${name}\0${valueKey(tuple)}`,
-        value: JSON.stringify(encodeWire([name, ...tuple.map(goal)])),
-      });
-    }
-  }
   for (const invariant of database.invariants) {
-    const encoded = canonicalJson([
-      "invariant",
-      goal(invariant.goal),
-      { assert: invariant.assert },
-    ]);
+    const encoded = canonicalJson(
+      encodeWire([
+        "invariant",
+        goal(invariant.goal),
+        { assert: invariant.assert },
+      ])
+    );
     out.push({ key: `5:inv:${encoded}`, value: encoded });
   }
 };
 
+const encodeDatabaseFacts = (
+  database: LogicDatabase,
+  goal: (item: unknown) => unknown,
+  out: ProllyEntry[]
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    for (const [name, rows] of database.facts) {
+      const spine = database.spines.get(name);
+      if (spine !== undefined && !database.hydratedSpines.has(name)) {
+        const scanned = yield* spine.scan();
+        for (const { tuple } of scanned) {
+          out.push({
+            key: `4:fact:${name}\0${valueKey(tuple)}`,
+            value: JSON.stringify(encodeWire([name, ...tuple.map(goal)])),
+          });
+        }
+        continue;
+      }
+      for (const tuple of rows.values()) {
+        out.push({
+          key: `4:fact:${name}\0${valueKey(tuple)}`,
+          value: JSON.stringify(encodeWire([name, ...tuple.map(goal)])),
+        });
+      }
+    }
+  });
+
 /**
  * Encodes a `LogicDatabase` (relations, schemas, definitions, rules, facts,
- * invariants) into a history-independent, content-addressed Prolly tree.
+ * invariants — including unhydrated spilled spines) into a history-independent,
+ * content-addressed Prolly tree.
  *
  * Identical logical database states yield the exact same Merkle root hash
  * regardless of the order facts were inserted, and two snapshots share every
@@ -938,24 +975,63 @@ const encodeDatabaseBody = (
 export const snapshotDatabaseToProlly = (
   database: LogicDatabase,
   store: BlockStore,
-  options: ProllyOptions = {}
+  options: ProllyOptions & SnapshotOptions = {}
 ): Effect.Effect<ProllyRoot, LogicError> =>
   Effect.gen(function* () {
-    const entries = yield* Effect.try({
+    const written = dbWriter(database, options);
+    const goal = (item: unknown) => write(item, written);
+    const out: ProllyEntry[] = [];
+    yield* Effect.try({
       catch: (error) =>
         new LogicError({
           message: `Cannot build Prolly snapshot: ${error instanceof Error ? error.message : String(error)}.`,
         }),
       try: () => {
-        const written = dbWriter(database);
-        const goal = (item: unknown) => write(item, written);
-        const out: ProllyEntry[] = [];
         encodeDatabaseMetadata(database, goal, out);
-        encodeDatabaseBody(database, goal, out);
-        return out;
+        encodeDatabaseRulesAndInvariants(database, goal, out);
       },
     });
-    return yield* buildProllyTree(entries, store, options);
+    yield* encodeDatabaseFacts(database, goal, out);
+    return yield* buildProllyTree(out, store, options);
+  });
+
+/**
+ * Reconstructs a `LogicDatabase` directly from an incremental content-addressed
+ * Prolly checkpoint root stored in `store`.
+ */
+export const loadDatabaseFromProlly = (
+  root: ProllyRoot,
+  store: BlockStore,
+  environment: Record<string, unknown>
+): Effect.Effect<LogicDatabase, EvaluationError> =>
+  Effect.gen(function* () {
+    const entries = yield* readProllyEntries(root, store);
+    const prelude: unknown[] = [];
+    const facts: unknown[] = [];
+    const invariants: unknown[] = [];
+    for (const entry of entries) {
+      const parsed = yield* Effect.try({
+        catch: (error) =>
+          new LogicError({
+            message: `Cannot build Prolly snapshot: ${error instanceof Error ? error.message : String(error)}.`,
+          }),
+        try: () => JSON.parse(entry.value) as unknown,
+      });
+      const decoded = yield* decodeWire(parsed);
+      if (entry.key.startsWith("4:fact:")) {
+        facts.push(decoded);
+      } else if (entry.key.startsWith("5:inv:")) {
+        invariants.push(decoded);
+      } else {
+        prelude.push(decoded);
+      }
+    }
+    const forms: unknown[] = [
+      ...prelude,
+      ...(facts.length > 0 ? [["fact", ...facts]] : []),
+      ...invariants,
+    ];
+    return yield* loadDatabase(["begin", ...forms], environment);
   });
 
 /** Batch fetcher returning content-addressed Prolly nodes from a remote peer. */

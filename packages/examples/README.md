@@ -14,6 +14,7 @@ The example script demonstrates:
 - TypeSafe AI Jev evaluation from a standalone Lion JSON program
 - relations, recursive rules, negation, queries, and `why` explanations in `logic.json`
 - schemas, patterns that take data apart, and a relation that refuses rows that do not fit in `schemas.json`
+- Cloudflare Workers Durable Object actor (`LionTenantActor`) backed by `DurableObjectObjectStore` and incremental Prolly checkpoints in `cloudflare-do.ts`
 
 ## Run
 
@@ -33,6 +34,12 @@ Run the schemas example:
 
 ```bash
 bun run --cwd packages/examples schemas
+```
+
+Run the Cloudflare Durable Object actor example locally:
+
+```bash
+bun run --cwd packages/examples cloudflare-do
 ```
 
 Run the Jev example with the API key stored in `packages/typesafe-ai/.env`:

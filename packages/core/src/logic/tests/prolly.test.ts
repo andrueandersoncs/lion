@@ -9,6 +9,7 @@ import {
   diffProllyTrees,
   extractProllyDeltaFacts,
   getProllyEntry,
+  loadDatabaseFromProlly,
   MemoryBlockStore,
   type ProllyEntry,
   type ProllyMutation,
@@ -255,6 +256,15 @@ describe("content-addressed Prolly trees", () => {
         );
         expect(extracted.facts.length).toBe(1);
         expect(extracted.skippedRelations).toEqual([]);
+
+        // Round-trip loadDatabaseFromProlly reproduces identical state and Merkle root.
+        const reloaded = yield* loadDatabaseFromProlly(
+          rootNext,
+          store,
+          safeStdlib
+        );
+        const reloadedRoot = yield* snapshotDatabaseToProlly(reloaded, store);
+        expect(reloadedRoot.hash).toBe(rootNext.hash);
       })
   );
 

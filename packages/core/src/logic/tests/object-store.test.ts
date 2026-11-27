@@ -225,4 +225,68 @@ describe("ObjectStoreJournalStore (SlateDB manifest, fencing, GC, clones) and SW
         );
       })
   );
+
+  it.effect.prop(
+    "stores incremental Prolly checkpoints and batches group commits into one WAL object",
+    {
+      batchValues: Arbitrary.array(smallInt, { maxLength: 6, minLength: 3 }),
+      extraVal: smallInt,
+    },
+    ({ batchValues, extraVal }) =>
+      Effect.gen(function* () {
+        const objectStore = new MemoryObjectStore();
+        const jStore = yield* openObjectStoreJournal(objectStore, "gc-test");
+        const journal = yield* openJournal(jStore, safeStdlib);
+
+        yield* journal.commit([
+          "begin",
+          ["relation", "item", ["id", "val"], { key: ["id"] }],
+          ["invariant", ["item", 999, "?v"], { assert: "none" }],
+        ]);
+
+        // Group-commit valid items alongside one invariant-violating item in ONE WAL write.
+        const walBefore = (yield* objectStore.list("gc-test/wal/")).length;
+        const batchItems = [
+          ...batchValues.map((v, i) => ({
+            program: ["fact", ["item", i, ["number/divide", v, 3]]],
+          })),
+          // Violates invariant -> fails individually without aborting valid items.
+          { program: ["fact", ["item", 999, -2000]] },
+        ];
+        const exits = yield* journal.commitBatch(batchItems);
+        const walAfter = (yield* objectStore.list("gc-test/wal/")).length;
+
+        expect(walAfter - walBefore).toBe(1);
+        for (let i = 0; i < batchValues.length; i += 1) {
+          const itemExit = exits[i];
+          expect(itemExit !== undefined && Exit.isSuccess(itemExit)).toBe(true);
+        }
+        const failedExit = exits[batchValues.length];
+        expect(failedExit !== undefined && Exit.isFailure(failedExit)).toBe(
+          true
+        );
+
+        // Compact produces a tiny Prolly-root checkpoint backed by shared blocks/.
+        const cp1 = yield* journal.compact();
+        expect(cp1.prollyRoot).toBeDefined();
+        expect(cp1.snapshot).toBeUndefined();
+        const blocksAfterCp1 = (yield* objectStore.list("blocks/")).length;
+        expect(blocksAfterCp1).toBeGreaterThan(0);
+
+        // Adding one more fact + re-compacting reuses shared blocks and reloads cleanly.
+        yield* journal.commit(["fact", ["item", 500, extraVal]]);
+        const cp2 = yield* journal.compact();
+        expect(cp2.prollyRoot?.hash).not.toBe(cp1.prollyRoot?.hash);
+
+        const reloadedStore = yield* openObjectStoreJournal(
+          objectStore,
+          "gc-test"
+        );
+        const reloaded = yield* openJournal(reloadedStore, safeStdlib);
+        const q = ["query", ["item", "?id", "?v"], { order: "id" }];
+        expect(sameValue(yield* reloaded.read(q), yield* journal.read(q))).toBe(
+          true
+        );
+      })
+  );
 });

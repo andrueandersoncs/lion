@@ -3,11 +3,13 @@ import { Arbitrary, Effect, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
 import { LogicDatabase } from "@/logic/database";
 import { MemoryObjectStore, ObjectStoreBlockStore } from "@/logic/object-store";
-import { MemoryBlockStore } from "@/logic/prolly";
+import { MemoryBlockStore, snapshotDatabaseToProlly } from "@/logic/prolly";
 import {
+  evictSpilledRelations,
   hydrateRelationSlice,
   LsmSpine,
   spillDatabaseRelation,
+  spillRelation,
 } from "@/logic/spine";
 import { valueKey } from "@/logic/terms";
 import { safeStdlib } from "@/modules";
@@ -157,6 +159,86 @@ describe("out-of-core paged LSM relation spine", () => {
         const expected = yield* run(q, safeStdlib, { database: sourceDb });
         const actual = yield* run(q, safeStdlib, { database: targetDb });
         expect(actual).toEqual(expected);
+      })
+  );
+
+  it.effect.prop(
+    "evaluates direct indexed queries without full hydration and matches in-memory databases on rules, mutations, and Merkle roots",
+    {
+      edges: Arbitrary.array(Arbitrary.all({ a: groupArb, b: groupArb }), {
+        maxLength: 20,
+        minLength: 3,
+      }),
+      extraTo: groupArb,
+      probe: groupArb,
+    },
+    ({ edges, extraTo, probe }) =>
+      Effect.gen(function* () {
+        const memDb = new LogicDatabase();
+        const spilledDb = new LogicDatabase();
+        const setup = [
+          "begin",
+          ["relation", "edge", ["from", "to"]],
+          ["relation", "reach", ["from", "to"]],
+          ["rule", ["reach", "?x", "?y"], ["edge", "?x", "?y"]],
+          [
+            "rule",
+            ["reach", "?x", "?z"],
+            ["edge", "?x", "?y"],
+            ["reach", "?y", "?z"],
+          ],
+          ["fact", ...edges.map(({ a, b }) => ["edge", `n${a}`, `n${b}`])],
+        ];
+        yield* run(setup, safeStdlib, { database: memDb });
+        yield* run(setup, safeStdlib, { database: spilledDb });
+
+        // Spill `edge` out of heap into an LSM spine.
+        yield* spillRelation(spilledDb, "edge", new MemoryBlockStore(), {
+          maxCachedBlocks: 4,
+          memtableLimit: 4,
+          prollyOptions: { minChunkEntries: 2, targetChunkEntries: 4 },
+        });
+        expect(spilledDb.facts.get("edge")?.size).toBe(0);
+        expect(spilledDb.hydratedSpines.has("edge")).toBe(false);
+
+        // 1. Direct indexed query answers via O(log N + K) spine lookup WITHOUT full hydration.
+        const directQ = [
+          "query",
+          ["edge", `n${probe}`, "?to"],
+          { order: "to" },
+        ];
+        expect(
+          yield* run(directQ, safeStdlib, { database: spilledDb })
+        ).toEqual(yield* run(directQ, safeStdlib, { database: memDb }));
+        expect(spilledDb.hydratedSpines.has("edge")).toBe(false);
+        expect(spilledDb.facts.get("edge")?.size).toBe(0);
+
+        // 2. Prolly Merkle root matches even while unhydrated.
+        const store = new MemoryBlockStore();
+        expect((yield* snapshotDatabaseToProlly(spilledDb, store)).hash).toBe(
+          (yield* snapshotDatabaseToProlly(memDb, store)).hash
+        );
+
+        // 3. Transitive Datalog rules transparently hydrate and match in-memory results.
+        const reachQ = [
+          "query",
+          ["reach", `n${probe}`, "?to"],
+          { order: "to" },
+        ];
+        expect(yield* run(reachQ, safeStdlib, { database: spilledDb })).toEqual(
+          yield* run(reachQ, safeStdlib, { database: memDb })
+        );
+
+        // 4. Subsequent fact mutations mirror cleanly into the attached spine, surviving eviction.
+        const addForm = ["fact", ["edge", `n${probe}`, `n${extraTo}`]];
+        yield* run(addForm, safeStdlib, { database: memDb });
+        yield* run(addForm, safeStdlib, { database: spilledDb });
+        expect(evictSpilledRelations(spilledDb)).toBe(1);
+        expect(spilledDb.facts.get("edge")?.size).toBe(0);
+
+        expect(yield* run(reachQ, safeStdlib, { database: spilledDb })).toEqual(
+          yield* run(reachQ, safeStdlib, { database: memDb })
+        );
       })
   );
 });

@@ -447,6 +447,56 @@ export const spillDatabaseRelation = (
 };
 
 /**
+ * Spills `relationName` into an attached `LsmSpine` and clears its in-memory
+ * `TupleSet` so Datalog queries can run transparently over out-of-core paged
+ * storage with O(log N + K) direct indexed lookups and demand hydration.
+ */
+export const spillRelation = (
+  database: LogicDatabase,
+  relationName: string,
+  backing: BlockStore = new MemoryBlockStore(),
+  options: SpineOptions = {}
+): Effect.Effect<LsmSpine, LogicError> =>
+  Effect.gen(function* () {
+    const spine = yield* spillDatabaseRelation(
+      database,
+      relationName,
+      backing,
+      options
+    );
+    database.spines.set(relationName, spine);
+    database.hydratedSpines.delete(relationName);
+    database.facts.set(relationName, new TupleSet());
+    database.model = undefined;
+    database.goals.clear();
+    return spine;
+  });
+
+/**
+ * Evicts hydrated tuples of spilled relations back out of `database.facts`
+ * (and clears derived models) so resident heap returns to bounded LRU cache.
+ */
+export const evictSpilledRelations = (
+  database: LogicDatabase,
+  relationNames?: readonly string[]
+): number => {
+  const targets = relationNames ?? [...database.hydratedSpines];
+  let evicted = 0;
+  for (const name of targets) {
+    if (database.spines.has(name) && database.hydratedSpines.has(name)) {
+      database.facts.set(name, new TupleSet());
+      database.hydratedSpines.delete(name);
+      evicted += 1;
+    }
+  }
+  if (evicted > 0) {
+    database.model = undefined;
+    database.goals.clear();
+  }
+  return evicted;
+};
+
+/**
  * Hydrates a paged slice (matching `positions = values`, or all rows when
  * omitted) from `spine` into `database`'s base facts for `relationName`.
  */

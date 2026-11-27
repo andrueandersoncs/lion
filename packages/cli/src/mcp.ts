@@ -75,7 +75,13 @@ export interface JsonRpcResponse {
 }
 
 export interface LionMcpOptions {
+  /** Optional bearer token forwarded when syncing with authenticated peers. */
+  readonly authToken?: string;
+  /** Auto-compact the journal after every N committed revisions (0 disables). */
+  readonly compactEvery?: number;
   readonly environment?: Record<string, unknown>;
+  /** Coalesce concurrent main-branch commits within this window (ms) into one batched WAL write. */
+  readonly groupCommitMs?: number;
   readonly limits?: ExecutionLimits;
   /** Optional object-store journal handle enabling GC and zero-copy cloning. */
   readonly objectStoreJournal?: ObjectStoreJournalStore;
@@ -249,32 +255,55 @@ const replicaWriteError = (action: string) =>
     message: `Action "${action}" is not allowed on a read-only SWMR replica.`,
   });
 
+interface QueuedCommit {
+  readonly options: {
+    readonly expectedRevision?: number;
+    readonly meta?: Readonly<Record<string, unknown>>;
+  };
+  readonly program: unknown;
+  readonly reject: (err: unknown) => void;
+  readonly resolve: (res: Record<string, unknown>) => void;
+}
+
 /** Stateful sandboxed Lion session shared by both MCP and HTTP servers. */
 export class LionRuntimeSession {
+  readonly authToken: string | undefined;
   readonly branches = new Map<string, Branch>();
+  readonly compactEvery: number;
   readonly environment: Record<string, unknown>;
+  readonly groupCommitMs: number;
   readonly journal: JournaledDatabase | undefined;
   readonly limits: ExecutionLimits | undefined;
   readonly mode: "replica" | "writer";
   readonly objectStoreJournal: ObjectStoreJournalStore | undefined;
   readonly permissions: DatabasePermissions | undefined;
   readonly replica: ReadReplica | undefined;
+  private lastCompactRevision: number;
+  private readonly pendingGroup: QueuedCommit[] = [];
+  private groupTimer: ReturnType<typeof setTimeout> | undefined;
 
   private constructor(params: {
+    readonly authToken?: string;
+    readonly compactEvery?: number;
     readonly environment: Record<string, unknown>;
+    readonly groupCommitMs?: number;
     readonly journal?: JournaledDatabase;
     readonly limits?: ExecutionLimits;
     readonly objectStoreJournal?: ObjectStoreJournalStore;
     readonly permissions?: DatabasePermissions;
     readonly replica?: ReadReplica;
   }) {
+    this.authToken = params.authToken;
+    this.compactEvery = Math.max(0, params.compactEvery ?? 0);
     this.environment = params.environment;
+    this.groupCommitMs = Math.max(0, params.groupCommitMs ?? 0);
     this.journal = params.journal;
     this.replica = params.replica;
     this.mode = params.replica === undefined ? "writer" : "replica";
     this.limits = params.limits;
     this.permissions = params.permissions;
     this.objectStoreJournal = params.objectStoreJournal;
+    this.lastCompactRevision = params.journal?.revision ?? 0;
   }
 
   get revision(): number {
@@ -314,7 +343,16 @@ export class LionRuntimeSession {
       openJournal(store, environment),
       (journal) =>
         new LionRuntimeSession({
+          ...(options.authToken === undefined
+            ? {}
+            : { authToken: options.authToken }),
+          ...(options.compactEvery === undefined
+            ? {}
+            : { compactEvery: options.compactEvery }),
           environment,
+          ...(options.groupCommitMs === undefined
+            ? {}
+            : { groupCommitMs: options.groupCommitMs }),
           journal,
           ...(options.limits === undefined ? {} : { limits: options.limits }),
           ...(options.objectStoreJournal === undefined
@@ -415,6 +453,71 @@ export class LionRuntimeSession {
     });
   }
 
+  private maybeAutoCompact(): Effect.Effect<void, unknown> {
+    if (
+      this.journal === undefined ||
+      this.compactEvery <= 0 ||
+      this.journal.revision - this.lastCompactRevision < this.compactEvery
+    ) {
+      return Effect.void;
+    }
+    return Effect.map(this.journal.compact(), (cp) => {
+      this.lastCompactRevision = cp.revision;
+    });
+  }
+
+  private flushGroupCommits(): void {
+    this.groupTimer = undefined;
+    const batch = this.pendingGroup.splice(0, this.pendingGroup.length);
+    const journal = this.journal;
+    if (batch.length === 0 || journal === undefined) {
+      return;
+    }
+    const items = batch.map((entry) => ({
+      options: {
+        ...(entry.options.expectedRevision === undefined
+          ? {}
+          : { expectedRevision: entry.options.expectedRevision }),
+        ...(this.limits === undefined ? {} : { limits: this.limits }),
+        ...(entry.options.meta === undefined
+          ? {}
+          : { meta: entry.options.meta }),
+        ...(this.permissions === undefined
+          ? {}
+          : { permissions: this.permissions }),
+      },
+      program: entry.program,
+    }));
+    Effect.runPromise(
+      journal.commitBatch(items).pipe(Effect.tap(() => this.maybeAutoCompact()))
+    ).then(
+      (exits) => {
+        for (let i = 0; i < batch.length; i += 1) {
+          const item = batch[i];
+          const exit = exits[i];
+          if (item === undefined || exit === undefined) {
+            continue;
+          }
+          if (Exit.isSuccess(exit)) {
+            item.resolve({
+              changed: exit.value.changed,
+              metrics: exit.value.metrics,
+              revision: exit.value.revision,
+              value: exit.value.value,
+            });
+          } else {
+            item.reject(Cause.squash(exit.cause));
+          }
+        }
+      },
+      (err) => {
+        for (const item of batch) {
+          item.reject(err);
+        }
+      }
+    );
+  }
+
   commit(
     program: unknown,
     options: {
@@ -435,6 +538,31 @@ export class LionRuntimeSession {
         );
       }
       const decoded = yield* decodeWire(program);
+      if (options.branch === undefined && self.groupCommitMs > 0) {
+        return yield* Effect.tryPromise({
+          catch: (err) => err,
+          try: () =>
+            new Promise<Record<string, unknown>>((resolve, reject) => {
+              self.pendingGroup.push({
+                options: {
+                  ...(options.expectedRevision === undefined
+                    ? {}
+                    : { expectedRevision: options.expectedRevision }),
+                  ...(options.meta === undefined ? {} : { meta: options.meta }),
+                },
+                program: decoded,
+                reject,
+                resolve,
+              });
+              if (self.groupTimer === undefined) {
+                self.groupTimer = setTimeout(
+                  () => self.flushGroupCommits(),
+                  self.groupCommitMs
+                );
+              }
+            }),
+        });
+      }
       const result = yield* target.commit(decoded, {
         ...(options.expectedRevision === undefined
           ? {}
@@ -445,6 +573,9 @@ export class LionRuntimeSession {
           ? {}
           : { permissions: self.permissions }),
       });
+      if (options.branch === undefined && result.changed) {
+        yield* self.maybeAutoCompact();
+      }
       return {
         changed: result.changed,
         metrics: result.metrics,
@@ -535,6 +666,10 @@ export class LionRuntimeSession {
 
       if (options.peerUrl !== undefined) {
         const base = options.peerUrl.replace(TRAILING_SLASHES, "");
+        const authHeader: Record<string, string> =
+          self.authToken === undefined
+            ? {}
+            : { authorization: `Bearer ${self.authToken}` };
         if (remoteRoot === undefined) {
           remoteRoot = yield* Effect.tryPromise({
             catch: (err) =>
@@ -542,7 +677,9 @@ export class LionRuntimeSession {
                 message: `Prolly sync root fetch failed: ${err instanceof Error ? err.message : String(err)}.`,
               }),
             try: async () => {
-              const res = await fetchFn(`${base}/v1/merkle`);
+              const res = await fetchFn(`${base}/v1/merkle`, {
+                headers: authHeader,
+              });
               if (!res.ok) {
                 throw new Error(`HTTP ${res.status} ${res.statusText}`);
               }
@@ -559,7 +696,10 @@ export class LionRuntimeSession {
             try: async () => {
               const res = await fetchFn(`${base}/v1/prolly/blocks`, {
                 body: JSON.stringify({ hashes }),
-                headers: { "content-type": "application/json" },
+                headers: {
+                  ...authHeader,
+                  "content-type": "application/json",
+                },
                 method: "POST",
               });
               if (!res.ok) {

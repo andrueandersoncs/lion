@@ -117,7 +117,8 @@ export interface ObjectStoreManifest {
 }
 
 interface StoredWalRecord {
-  readonly entry: JournalEntry;
+  readonly entries?: readonly JournalEntry[];
+  readonly entry?: JournalEntry;
   readonly writerEpoch: number;
 }
 
@@ -176,11 +177,30 @@ const EMPTY_MANIFEST: ObjectStoreManifest = {
   writerEpoch: 0,
 };
 
+const collectWalEntries = (
+  rec: StoredWalRecord,
+  afterRevision: number,
+  upToRevision: number | undefined,
+  out: JournalEntry[]
+): void => {
+  const batch = rec.entries ?? (rec.entry === undefined ? [] : [rec.entry]);
+  for (const item of batch) {
+    if (
+      item.revision > afterRevision &&
+      (upToRevision === undefined || item.revision <= upToRevision)
+    ) {
+      out.push(item);
+    }
+  }
+};
+
 /**
  * `JournalStore` backed by an `ObjectStore` using SlateDB's manifest,
  * `writerEpoch` CAS fencing, snapshot pins, and background compaction/GC.
  */
 export class ObjectStoreJournalStore implements JournalStore {
+  /** Shared content-addressed Prolly block store for incremental checkpoints and zero-copy clones. */
+  readonly blockStore: ObjectStoreBlockStore;
   readonly objectStore: ObjectStore;
   readonly prefix: string;
   private _writerEpoch: number;
@@ -190,6 +210,7 @@ export class ObjectStoreJournalStore implements JournalStore {
     this.objectStore = objectStore;
     this.prefix = normalizePrefix(prefix);
     this._writerEpoch = writerEpoch;
+    this.blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
   }
 
   get writerEpoch(): number {
@@ -299,16 +320,30 @@ export class ObjectStoreJournalStore implements JournalStore {
   }
 
   append(entry: JournalEntry): Effect.Effect<void, LogicError> {
+    return this.appendBatch([entry]);
+  }
+
+  /**
+   * Persists a group-committed batch of journal entries in a single atomic
+   * object-store PUT (`wal/<lastRev>.json`) and one manifest update.
+   */
+  appendBatch(
+    entries: readonly JournalEntry[]
+  ): Effect.Effect<void, LogicError> {
     const self = this;
+    const last = entries.at(-1);
+    if (last === undefined) {
+      return Effect.void;
+    }
     return Effect.gen(function* () {
       yield* self.ensureActiveWriter();
-      const record: StoredWalRecord = {
-        entry,
-        writerEpoch: self._writerEpoch,
-      };
+      const record: StoredWalRecord =
+        entries.length === 1
+          ? { entry: last, writerEpoch: self._writerEpoch }
+          : { entries, writerEpoch: self._writerEpoch };
       const putResult = yield* Effect.result(
         self.objectStore.putIfNotExists(
-          self.walPath(entry.revision),
+          self.walPath(last.revision),
           encodeJson(record)
         )
       );
@@ -321,7 +356,7 @@ export class ObjectStoreJournalStore implements JournalStore {
       }
       yield* self.updateManifest((current) => ({
         ...current,
-        latestRevision: Math.max(current.latestRevision, entry.revision),
+        latestRevision: Math.max(current.latestRevision, last.revision),
       }));
     });
   }
@@ -369,20 +404,18 @@ export class ObjectStoreJournalStore implements JournalStore {
       const files = yield* self.objectStore.list(`${self.prefix}wal/`);
       const entries: JournalEntry[] = [];
       for (const path of files) {
-        const rev = parseSeqFromPath(path);
-        if (
-          rev > afterRevision &&
-          (upToRevision === undefined || rev <= upToRevision)
-        ) {
-          const bytes = yield* self.objectStore.get(path);
-          if (bytes === undefined) {
-            continue;
-          }
-          const rec = yield* decodeJson<StoredWalRecord>(bytes, `WAL ${path}`);
-          entries.push(rec.entry);
+        const maxRev = parseSeqFromPath(path);
+        if (maxRev <= afterRevision) {
+          continue;
         }
+        const bytes = yield* self.objectStore.get(path);
+        if (bytes === undefined) {
+          continue;
+        }
+        const rec = yield* decodeJson<StoredWalRecord>(bytes, `WAL ${path}`);
+        collectWalEntries(rec, afterRevision, upToRevision, entries);
       }
-      return entries;
+      return entries.sort((a, b) => a.revision - b.revision);
     });
   }
 

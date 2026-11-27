@@ -60,6 +60,37 @@ lion repl [--host &lt;address&gt;] [--port &lt;number&gt;]
   </tbody>
 </table>
 
+<h2 id="cli-serve"><code>lion serve</code></h2>
+<code-block lang="shell">
+lion serve [--host &lt;address&gt;] [--port &lt;number&gt;] [--store &lt;spec&gt;] [--replica] [--sync-ms &lt;ms&gt;]
+  [--multi-tenant] [--idle-ms &lt;ms&gt;] [--max-tenants &lt;n&gt;]
+  [--group-commit-ms &lt;ms&gt;] [--compact-every &lt;n&gt;]
+  [--peer &lt;url&gt;]... [--peer-sync-ms &lt;ms&gt;] [--auth-token &lt;secret&gt;]
+</code-block>
+<p>Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes <code>GET /health</code>, <code>GET /v1/inspect</code>, <code>GET /v1/calm</code>, <code>GET /v1/merkle</code>, <code>GET/POST /v1/delta</code>, <code>POST /v1/check</code>, <code>POST /v1/eval</code>, <code>POST /v1/commit</code>, <code>POST /v1/branches</code>, <code>POST /v1/sync</code>, <code>POST /v1/prolly/blocks</code>, <code>POST /v1/sync/prolly</code>, <code>POST /v1/compact</code>, <code>POST /v1/clone</code>, <code>POST /v1/watch</code>, and <code>POST /v1/mcp</code>. With <code>--multi-tenant</code>, also exposes <code>GET /v1/tenants</code>, <code>POST /v1/tenants/:id/hibernate</code>, and <code>/v1/tenants/:id/&lt;route&gt;</code>.</p>
+<table>
+  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr data-entry="lion serve --store"><td><code>--store &lt;spec&gt;</code></td><td>in-memory</td><td>Durable object store: local directory, <code>file:///path</code>, <code>sqlite:///path.db</code>, <code>sqlite://:memory:</code>, or <code>s3://bucket/prefix</code>.</td></tr>
+    <tr data-entry="lion serve --replica"><td><code>--replica</code></td><td><code>false</code></td><td>Open <code>--store</code> as a read-only SWMR replica without fencing the writer.</td></tr>
+    <tr data-entry="lion serve --sync-ms"><td><code>--sync-ms</code></td><td><code>1000</code></td><td>Background WAL sync interval in ms when <code>--replica</code> is set (0 disables).</td></tr>
+    <tr data-entry="lion serve --multi-tenant"><td><code>--multi-tenant</code></td><td><code>false</code></td><td>Enable prefix-isolated per-tenant actors under <code>/v1/tenants/:id/...</code> with automatic hibernation.</td></tr>
+    <tr data-entry="lion serve --idle-ms"><td><code>--idle-ms</code></td><td><code>60000</code></td><td>Idle timeout in ms before hibernating inactive tenants.</td></tr>
+    <tr data-entry="lion serve --max-tenants"><td><code>--max-tenants</code></td><td><code>128</code></td><td>Maximum active tenants kept in memory before LRU hibernation.</td></tr>
+    <tr data-entry="lion serve --group-commit-ms"><td><code>--group-commit-ms</code></td><td><code>0</code></td><td>Coalesce concurrent commits within this window into a single batched WAL write.</td></tr>
+    <tr data-entry="lion serve --compact-every"><td><code>--compact-every</code></td><td><code>0</code></td><td>Automatically compact into a content-addressed Prolly checkpoint every N commits.</td></tr>
+    <tr data-entry="lion serve --peer"><td><code>--peer &lt;url&gt;</code></td><td>none</td><td>Peer Lion server URL for background O(diff) Prolly anti-entropy gossip (repeatable).</td></tr>
+    <tr data-entry="lion serve --peer-sync-ms"><td><code>--peer-sync-ms</code></td><td><code>5000</code></td><td>Background anti-entropy gossip interval in ms when <code>--peer</code> is set.</td></tr>
+    <tr data-entry="lion serve --auth-token"><td><code>--auth-token &lt;secret&gt;</code></td><td><code>$LION_AUTH_TOKEN</code></td><td>Require <code>Authorization: Bearer &lt;secret&gt;</code> on all routes except <code>/health</code>.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="cli-mcp"><code>lion mcp</code></h2>
+<code-block lang="shell">
+lion mcp [--store &lt;spec&gt;] [--replica] [--read-only] [--max-steps &lt;n&gt;] [--max-facts &lt;n&gt;]
+</code-block>
+<p>Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing <code>lion_check</code>, <code>lion_eval</code>, <code>lion_commit</code>, <code>lion_inspect</code>, <code>lion_branch</code>, <code>lion_calm</code>, <code>lion_sync</code> (<code>extract</code>, <code>merge</code>, <code>prolly</code>, <code>pull</code>), and <code>lion_compact</code>.</p>
+
 <h2 id="cli-worker"><code>lion worker</code></h2>
 <code-block lang="shell">
 lion worker &gt; lion-worker.js

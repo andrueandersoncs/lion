@@ -9596,6 +9596,39 @@ Serves the Fold Map graph editor bundled with the command, and prints its addres
 | `--host` | `127.0.0.1` | Address to listen on. |
 | `--port` | `3000` | Port to listen on, from 1 to 65535. |
 
+### `lion serve`
+
+```shell
+lion serve [--host <address>] [--port <number>] [--store <spec>] [--replica] [--sync-ms <ms>]
+  [--multi-tenant] [--idle-ms <ms>] [--max-tenants <n>]
+  [--group-commit-ms <ms>] [--compact-every <n>]
+  [--peer <url>]... [--peer-sync-ms <ms>] [--auth-token <secret>]
+```
+
+Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, and `/v1/tenants/:id/`.
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--store ` | in-memory | Durable object store: local directory, `file:///path`, `sqlite:///path.db`, `sqlite://:memory:`, or `s3://bucket/prefix`. |
+| `--replica` | `false` | Open `--store` as a read-only SWMR replica without fencing the writer. |
+| `--sync-ms` | `1000` | Background WAL sync interval in ms when `--replica` is set (0 disables). |
+| `--multi-tenant` | `false` | Enable prefix-isolated per-tenant actors under `/v1/tenants/:id/...` with automatic hibernation. |
+| `--idle-ms` | `60000` | Idle timeout in ms before hibernating inactive tenants. |
+| `--max-tenants` | `128` | Maximum active tenants kept in memory before LRU hibernation. |
+| `--group-commit-ms` | `0` | Coalesce concurrent commits within this window into a single batched WAL write. |
+| `--compact-every` | `0` | Automatically compact into a content-addressed Prolly checkpoint every N commits. |
+| `--peer ` | none | Peer Lion server URL for background O(diff) Prolly anti-entropy gossip (repeatable). |
+| `--peer-sync-ms` | `5000` | Background anti-entropy gossip interval in ms when `--peer` is set. |
+| `--auth-token ` | `$LION_AUTH_TOKEN` | Require `Authorization: Bearer ` on all routes except `/health`. |
+
+### `lion mcp`
+
+```shell
+lion mcp [--store <spec>] [--replica] [--read-only] [--max-steps <n>] [--max-facts <n>]
+```
+
+Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), and `lion_compact`.
+
 ### `lion worker`
 
 ```shell
@@ -9739,6 +9772,28 @@ Returns an `Effect` of the database as a snapshot program. Recursive and mutuall
 #### `loadDatabase(program, environment)`
 
 Evaluates `program` into a new `LogicDatabase` and returns an `Effect` of it.
+
+### Scaling, persistence, and sync modules
+
+#### `@lionlang/core/logic/journal` — `openJournal`, `openReadReplica`
+
+WAL-backed `JournaledDatabase` with atomic transactions, optimistic concurrency (`expectedRevision`), WAL group commit (`commitBatch`), incremental Prolly checkpoints (`compact`), time-travel (`checkout`), CoW branching (`fork` / `merge`), revision-cached `merkleRoot()`, and single-writer multi-reader `ReadReplica`.
+
+#### `@lionlang/core/logic/prolly` — `buildProllyTree`, `applyProllyMutations`, `diffProllyTrees`, `syncProllyTrees`, `snapshotDatabaseToProlly`, `loadDatabaseFromProlly`, `CachedBlockStore`
+
+History-independent, SHA-256 content-addressed Prolly trees with localized prefix reuse, O(log N + K) range scans (`scanProllyRange`), O(diff) Merkle range-sync with hash verification, and bounded LRU block caching.
+
+#### `@lionlang/core/logic/object-store` — `openObjectStoreJournal`, `ObjectStoreJournalStore`, `ObjectStoreBlockStore`, `DurableObjectObjectStore`
+
+SlateDB-inspired object-store journal using numbered CAS manifests, `writerEpoch` zombie-writer fencing, snapshot pinning, compaction GC, zero-copy prefix cloning (`cloneToPrefix`), shared content-addressed Prolly blocks, and a Cloudflare Durable Objects adapter.
+
+#### `@lionlang/core/logic/calm` — `analyzeCalm`, `extractMonotonicDelta`, `mergeMonotonicDelta`
+
+Static CALM monotonicity analysis partitioning coordination-free confluent relations (including lattice-merged keys) from non-monotonic points of order, plus order-independent monotonic delta exchange.
+
+#### `@lionlang/core/logic/spine` — `LsmSpine`, `spillRelation`, `evictSpilledRelations`
+
+Out-of-core paged LSM Z-set relation spine backed by immutable Prolly SST runs, bounded LRU block cache, lazy paged secondary column indexes, and transparent Datalog integration (direct O(log N + K) indexed queries without full hydration, plus demand hydration and mutation mirroring).
 
 ### `@lionlang/core/logic/algorithms`
 

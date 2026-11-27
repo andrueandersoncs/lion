@@ -1082,16 +1082,124 @@ const maxTenantsFlag = Flag.Int("max-tenants").pipe(
   ),
   Flag.withDefault(128)
 );
+const authTokenFlag = Flag.String("auth-token").pipe(
+  Flag.withDescription(
+    "Require Authorization: Bearer <token> on all routes except /health (also reads LION_AUTH_TOKEN)"
+  ),
+  Flag.optional
+);
+const groupCommitMsFlag = Flag.Int("group-commit-ms").pipe(
+  Flag.withDescription(
+    "Coalesce concurrent commits within this window in ms into a single batched WAL write (0 disables)"
+  ),
+  Flag.withDefault(0)
+);
+const compactEveryFlag = Flag.Int("compact-every").pipe(
+  Flag.withDescription(
+    "Automatically compact the journal into a Prolly checkpoint every N commits (0 disables)"
+  ),
+  Flag.withDefault(0)
+);
+const peerFlag = Flag.String("peer").pipe(
+  Flag.withDescription(
+    "Peer Lion server URL for background Prolly anti-entropy gossip (repeatable)"
+  ),
+  Flag.atLeast(0)
+);
+const peerSyncMsFlag = Flag.Int("peer-sync-ms").pipe(
+  Flag.withDescription(
+    "Background anti-entropy gossip interval in ms when --peer is set"
+  ),
+  Flag.withDefault(5000)
+);
+
+const buildServeOptions = (params: {
+  readonly authToken: Option.Option<string>;
+  readonly compactEvery: number;
+  readonly groupCommitMs: number;
+  readonly host: string;
+  readonly idleMs: number;
+  readonly limits:
+    | { readonly maxFacts?: number; readonly maxSteps?: number }
+    | undefined;
+  readonly maxTenants: number;
+  readonly multiTenant: boolean;
+  readonly opened:
+    | Awaited<
+        ReturnType<
+          typeof Effect.runPromise<
+            Effect.Effect.Success<ReturnType<typeof openStoreFromSpec>>
+          >
+        >
+      >
+    | undefined;
+  readonly openedMulti:
+    | Awaited<
+        ReturnType<
+          typeof Effect.runPromise<
+            Effect.Effect.Success<ReturnType<typeof openObjectStoreFromSpec>>
+          >
+        >
+      >
+    | undefined;
+  readonly peerSyncMs: number;
+  readonly peers: readonly string[];
+  readonly port: number;
+  readonly readOnly: boolean;
+  readonly replica: boolean;
+  readonly syncMs: number;
+}) => {
+  const resolvedAuth =
+    Option.getOrUndefined(params.authToken) ?? process.env.LION_AUTH_TOKEN;
+  return {
+    ...(resolvedAuth === undefined ? {} : { authToken: resolvedAuth }),
+    ...(params.compactEvery > 0 ? { compactEvery: params.compactEvery } : {}),
+    ...(params.groupCommitMs > 0
+      ? { groupCommitMs: params.groupCommitMs }
+      : {}),
+    host: params.host,
+    ...(params.multiTenant
+      ? {
+          idleTimeoutMs: params.idleMs,
+          maxActiveTenants: params.maxTenants,
+          multiTenant: true,
+          ...(params.openedMulti === undefined
+            ? {}
+            : { objectStore: params.openedMulti.objectStore }),
+        }
+      : {}),
+    ...(params.limits === undefined ? {} : { limits: params.limits }),
+    ...(params.opened === undefined
+      ? {}
+      : {
+          objectStoreJournal: params.opened.journalStore,
+          store: params.opened.journalStore,
+        }),
+    ...(params.peers.length > 0
+      ? { peerSyncMs: params.peerSyncMs, peers: params.peers }
+      : {}),
+    ...(params.readOnly || params.replica
+      ? { permissions: { readOnly: true } }
+      : {}),
+    port: params.port,
+    ...(params.replica ? { replica: true, replicaSyncMs: params.syncMs } : {}),
+  };
+};
 
 const serveCommand = Command.make(
   "serve",
   {
+    authToken: authTokenFlag,
+    compactEvery: compactEveryFlag,
+    groupCommitMs: groupCommitMsFlag,
     host,
     idleMs: idleMsFlag,
     maxFacts: maxFactsFlag,
     maxSteps: maxStepsFlag,
     maxTenants: maxTenantsFlag,
     multiTenant: multiTenantFlag,
+    peerSyncMs: peerSyncMsFlag,
+    peers: peerFlag,
     port: servePort,
     readOnly: serveReadOnly,
     replica: replicaFlag,
@@ -1099,12 +1207,17 @@ const serveCommand = Command.make(
     syncMs: syncMsFlag,
   },
   Effect.fn(function* ({
+    authToken,
+    compactEvery,
+    groupCommitMs,
     host,
     idleMs,
     maxFacts,
     maxSteps,
     maxTenants,
     multiTenant,
+    peerSyncMs,
+    peers,
     port,
     readOnly,
     replica,
@@ -1143,31 +1256,26 @@ const serveCommand = Command.make(
             ...(maxFactsVal === undefined ? {} : { maxFacts: maxFactsVal }),
           }
         : undefined;
+    const serverOpts = buildServeOptions({
+      authToken,
+      compactEvery,
+      groupCommitMs,
+      host,
+      idleMs,
+      limits,
+      maxTenants,
+      multiTenant,
+      opened,
+      openedMulti,
+      peerSyncMs,
+      peers,
+      port,
+      readOnly,
+      replica,
+      syncMs,
+    });
     const running = yield* Effect.tryPromise({
-      try: () =>
-        startLionServer({
-          host,
-          ...(multiTenant
-            ? {
-                idleTimeoutMs: idleMs,
-                maxActiveTenants: maxTenants,
-                multiTenant: true,
-                ...(openedMulti === undefined
-                  ? {}
-                  : { objectStore: openedMulti.objectStore }),
-              }
-            : {}),
-          ...(limits === undefined ? {} : { limits }),
-          ...(opened === undefined
-            ? {}
-            : {
-                objectStoreJournal: opened.journalStore,
-                store: opened.journalStore,
-              }),
-          ...(readOnly || replica ? { permissions: { readOnly: true } } : {}),
-          port,
-          ...(replica ? { replica: true, replicaSyncMs: syncMs } : {}),
-        }),
+      try: () => startLionServer(serverOpts),
       catch: (cause) => new CliError.UserError({ cause }),
     });
     const modeLabel = multiTenant ? "multi-tenant" : running.session.mode;
@@ -1178,7 +1286,7 @@ const serveCommand = Command.make(
   })
 ).pipe(
   Command.withDescription(
-    "Serve a sandboxed, journaled Lion HTTP + SSE + Streamable MCP API (with optional --store durability, --replica SWMR mode, and --multi-tenant hibernation)"
+    "Serve a sandboxed, journaled Lion HTTP + SSE + Streamable MCP API (with --store, --replica, --multi-tenant, --group-commit-ms, --compact-every, --peer gossip, and --auth-token)"
   )
 );
 

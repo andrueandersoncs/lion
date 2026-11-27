@@ -12,6 +12,7 @@
  * - `ResourceLimitError` -> 429 Too Many Requests
  * - other evaluation errors -> 400 Bad Request
  */
+import { timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { watch } from "@lionlang/core/evaluation/evaluate";
 import { decodeWire, stringifyWire } from "@lionlang/core/evaluation/wire";
@@ -45,6 +46,10 @@ export interface LionServerOptions extends LionMcpOptions {
   readonly multiTenant?: boolean;
   /** Shared `ObjectStore` backing multi-tenant actors (defaults to `MemoryObjectStore`). */
   readonly objectStore?: ObjectStore;
+  /** Anti-entropy gossip interval in ms when `peers` is non-empty (default 5000). */
+  readonly peerSyncMs?: number;
+  /** Peer Lion server URLs to periodically anti-entropy sync via Prolly Merkle diff. */
+  readonly peers?: readonly string[];
   readonly port?: number;
   /** Optional background WAL sync interval in ms when `replica: true`. */
   readonly replicaSyncMs?: number;
@@ -415,15 +420,30 @@ const startPeriodicTask = (
   return timer;
 };
 
-/** Starts a stateful Lion HTTP + SSE + Streamable MCP server. */
-export const startLionServer = async (
-  options: LionServerOptions = {}
-): Promise<RunningLionServer> => {
-  const host = options.host ?? "127.0.0.1";
-  const port = options.port ?? 4100;
-  const session = await Effect.runPromise(LionRuntimeSession.create(options));
-  const tenantHost = buildTenantHost(options);
+const isAuthorizedRequest = (
+  req: http.IncomingMessage,
+  pathname: string,
+  expectedToken: string | undefined
+): boolean => {
+  if (expectedToken === undefined || pathname === "/health") {
+    return true;
+  }
+  const header = req.headers.authorization;
+  if (typeof header !== "string" || !header.startsWith("Bearer ")) {
+    return false;
+  }
+  const provided = Buffer.from(header.slice("Bearer ".length), "utf8");
+  const expected = Buffer.from(expectedToken, "utf8");
+  return (
+    provided.length === expected.length && timingSafeEqual(provided, expected)
+  );
+};
 
+const setupBackgroundTimers = (
+  options: LionServerOptions,
+  session: LionRuntimeSession,
+  tenantHost: TenantHost | undefined
+): ReturnType<typeof setInterval>[] => {
   const timers: ReturnType<typeof setInterval>[] = [];
   if (
     options.replica &&
@@ -445,11 +465,41 @@ export const startLionServer = async (
       startPeriodicTask(checkInterval, () => tenantHost.hibernateIdle())
     );
   }
+  const peers = options.peers ?? [];
+  const peerSyncMs = options.peerSyncMs ?? 5000;
+  if (!options.replica && peers.length > 0 && peerSyncMs > 0) {
+    timers.push(
+      startPeriodicTask(peerSyncMs, async () => {
+        for (const peerUrl of peers) {
+          await Effect.runPromiseExit(session.syncProllyFromPeer({ peerUrl }));
+        }
+      })
+    );
+  }
+  return timers;
+};
+
+/** Starts a stateful Lion HTTP + SSE + Streamable MCP server. */
+export const startLionServer = async (
+  options: LionServerOptions = {}
+): Promise<RunningLionServer> => {
+  const host = options.host ?? "127.0.0.1";
+  const port = options.port ?? 4100;
+  const session = await Effect.runPromise(LionRuntimeSession.create(options));
+  const tenantHost = buildTenantHost(options);
+  const timers = setupBackgroundTimers(options, session, tenantHost);
 
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", `http://${host}`);
       const method = req.method ?? "GET";
+      if (!isAuthorizedRequest(req, url.pathname, options.authToken)) {
+        sendJson(res, 401, {
+          error: "Missing or invalid bearer token.",
+          tag: "UnauthorizedError",
+        });
+        return;
+      }
       if (
         tenantHost !== undefined &&
         (await handleTenantRoute(tenantHost, method, url, req, res))

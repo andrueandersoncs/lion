@@ -21,6 +21,7 @@ import { LogicDatabase } from "@/logic/database";
 import { TupleSet } from "@/logic/model";
 import {
   type BlockStore,
+  loadDatabaseFromProlly,
   MemoryBlockStore,
   type ProllyNode,
   type ProllyRoot,
@@ -41,15 +42,23 @@ export interface JournalEntry {
 
 /** A compacted full-database snapshot at a specific journal revision. */
 export interface JournalCheckpoint {
+  /** Content-addressed Prolly Merkle root when backed by a `BlockStore`. */
+  readonly prollyRoot?: ProllyRoot;
   readonly revision: number;
-  /** Wire-encoded Lion snapshot program produced by `saveDatabase`. */
-  readonly snapshot: unknown;
+  /** Wire-encoded Lion snapshot program produced by `saveDatabase` (legacy/in-memory fallback). */
+  readonly snapshot?: unknown;
   readonly timestampMs: number;
 }
 
 /** Pluggable storage backend for journal entries and compacted checkpoints. */
 export interface JournalStore {
   readonly append: (entry: JournalEntry) => Effect.Effect<void, LogicError>;
+  /** Optional group-commit batch append (falls back to sequential `append`). */
+  readonly appendBatch?: (
+    entries: readonly JournalEntry[]
+  ) => Effect.Effect<void, LogicError>;
+  /** Optional content-addressed block store enabling incremental Prolly checkpoints. */
+  readonly blockStore?: BlockStore | undefined;
   readonly latestCheckpoint: (
     atOrBeforeRevision?: number
   ) => Effect.Effect<JournalCheckpoint | undefined, LogicError>;
@@ -183,6 +192,10 @@ class ForkedJournalStore implements JournalStore {
     this.overlay = overlay;
   }
 
+  get blockStore(): BlockStore | undefined {
+    return this.overlay.blockStore ?? this.parent.blockStore;
+  }
+
   append(entry: JournalEntry): Effect.Effect<void, LogicError> {
     return this.overlay.append(entry);
   }
@@ -250,8 +263,19 @@ const replayIntoDatabase = (
     let database = new LogicDatabase();
     let revision = 0;
     if (checkpoint !== undefined) {
-      const snapshot = yield* decodeWire(checkpoint.snapshot);
-      database = yield* loadDatabase(snapshot, environment);
+      if (
+        checkpoint.prollyRoot !== undefined &&
+        store.blockStore !== undefined
+      ) {
+        database = yield* loadDatabaseFromProlly(
+          checkpoint.prollyRoot,
+          store.blockStore,
+          environment
+        );
+      } else {
+        const snapshot = yield* decodeWire(checkpoint.snapshot);
+        database = yield* loadDatabase(snapshot, environment);
+      }
       revision = checkpoint.revision;
     }
     const entries = yield* store.readRange(revision, upToRevision);
@@ -460,18 +484,173 @@ export class JournaledDatabase {
     });
   }
 
-  /** Saves a compacted snapshot checkpoint at the current revision. */
+  private replayWithPending(
+    pendingEntries: readonly JournalEntry[]
+  ): Effect.Effect<void, EvaluationError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const restored = yield* replayIntoDatabase(
+        self.store,
+        self.environment,
+        self._revision
+      );
+      self._database = restored.database;
+      for (const prior of pendingEntries) {
+        const decoded = yield* decodeWire(prior.program);
+        yield* run(decoded, self.environment, { database: self._database });
+      }
+    });
+  }
+
+  private runBatchItem(
+    item: { readonly options?: CommitOptions; readonly program: unknown },
+    nextRev: number,
+    pendingEntries: readonly JournalEntry[]
+  ): Effect.Effect<
+    {
+      readonly entry?: JournalEntry;
+      readonly exit: Exit.Exit<CommitResult, EvaluationError>;
+    },
+    EvaluationError
+  > {
+    const self = this;
+    return Effect.gen(function* () {
+      const opts = item.options ?? {};
+      if (
+        opts.expectedRevision !== undefined &&
+        opts.expectedRevision !== nextRev
+      ) {
+        return {
+          exit: Exit.fail(
+            new ConflictError({
+              actual: nextRev,
+              expected: opts.expectedRevision,
+              message: `Expected revision ${opts.expectedRevision}, but database is at revision ${nextRev}.`,
+            })
+          ),
+        };
+      }
+      const dbRevBefore = self._database.revision;
+      const runOptions: Omit<RunOptions, "onMetrics"> = {
+        database: self._database,
+        ...(opts.limits === undefined ? {} : { limits: opts.limits }),
+        ...(opts.permissions === undefined
+          ? {}
+          : { permissions: opts.permissions }),
+      };
+      const outcome = yield* Effect.exit(
+        runWithMetrics(item.program, self.environment, runOptions)
+      );
+      if (Exit.isFailure(outcome)) {
+        if (self._database.revision !== dbRevBefore) {
+          yield* self.replayWithPending(pendingEntries);
+        }
+        return { exit: Exit.failCause(outcome.cause) };
+      }
+      const { metrics, value } = outcome.value;
+      if (self._database.revision === dbRevBefore) {
+        return {
+          exit: Exit.succeed({
+            changed: false,
+            entry: undefined,
+            metrics,
+            revision: nextRev,
+            value,
+          }),
+        };
+      }
+      const entry: JournalEntry = {
+        baseRevision: nextRev,
+        ...(opts.meta === undefined ? {} : { meta: opts.meta }),
+        program: encodeWire(item.program),
+        revision: nextRev + 1,
+        timestampMs: Date.now(),
+      };
+      return {
+        entry,
+        exit: Exit.succeed({
+          changed: true,
+          entry,
+          metrics,
+          revision: entry.revision,
+          value,
+        }),
+      };
+    });
+  }
+
+  /**
+   * Executes a group of transactions sequentially in memory (preserving
+   * per-item `expectedRevision` OCC and atomic rollback on individual failure)
+   * and flushes all committed entries in one batched WAL write (`appendBatch`).
+   */
+  commitBatch(
+    items: readonly {
+      readonly options?: CommitOptions;
+      readonly program: unknown;
+    }[]
+  ): Effect.Effect<
+    readonly Exit.Exit<CommitResult, EvaluationError>[],
+    EvaluationError
+  > {
+    const self = this;
+    return Effect.gen(function* () {
+      const outcomes: Exit.Exit<CommitResult, EvaluationError>[] = [];
+      const pendingEntries: JournalEntry[] = [];
+      let nextRev = self._revision;
+
+      for (const item of items) {
+        const res = yield* self.runBatchItem(item, nextRev, pendingEntries);
+        outcomes.push(res.exit);
+        if (res.entry !== undefined) {
+          pendingEntries.push(res.entry);
+          nextRev = res.entry.revision;
+        }
+      }
+
+      if (pendingEntries.length > 0) {
+        if (self.store.appendBatch === undefined) {
+          for (const entry of pendingEntries) {
+            yield* self.store.append(entry);
+          }
+        } else {
+          yield* self.store.appendBatch(pendingEntries);
+        }
+        self._revision = nextRev;
+      }
+      return outcomes;
+    });
+  }
+
+  /**
+   * Saves a compacted checkpoint at the current revision. When `store` exposes
+   * a content-addressed `blockStore`, writes an incremental structurally shared
+   * Prolly checkpoint instead of a monolithic JSON blob.
+   */
   compact(): Effect.Effect<JournalCheckpoint, LogicError> {
     const self = this;
     return Effect.gen(function* () {
-      const snapshot = yield* saveDatabase(self._database, {
-        isBound: (name) => Object.hasOwn(self.environment, name),
-      });
-      const checkpoint: JournalCheckpoint = {
-        revision: self._revision,
-        snapshot: encodeWire(snapshot),
-        timestampMs: Date.now(),
-      };
+      const isBound = (name: string) => Object.hasOwn(self.environment, name);
+      let checkpoint: JournalCheckpoint;
+      if (self.store.blockStore === undefined) {
+        const snapshot = yield* saveDatabase(self._database, { isBound });
+        checkpoint = {
+          revision: self._revision,
+          snapshot: encodeWire(snapshot),
+          timestampMs: Date.now(),
+        };
+      } else {
+        const prollyRoot = yield* snapshotDatabaseToProlly(
+          self._database,
+          self.store.blockStore,
+          { isBound }
+        );
+        checkpoint = {
+          prollyRoot,
+          revision: self._revision,
+          timestampMs: Date.now(),
+        };
+      }
       yield* self.store.saveCheckpoint(checkpoint);
       return checkpoint;
     });

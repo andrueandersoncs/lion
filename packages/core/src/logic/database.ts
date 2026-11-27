@@ -145,6 +145,31 @@ export interface PersistedDefinition {
   readonly value: unknown;
 }
 
+/**
+ * Minimal out-of-core relation spine contract implemented by `LsmSpine` so
+ * `LogicDatabase` can evaluate queries and mirror mutations over spilled
+ * relations without coupling `database.ts` to storage internals.
+ */
+export interface RelationSpine {
+  readonly add: (
+    tuple: Tuple,
+    weight?: number
+  ) => Effect.Effect<void, LogicError>;
+  readonly lookup: (
+    positions: readonly number[],
+    values: readonly unknown[]
+  ) => Effect.Effect<readonly Tuple[], LogicError>;
+  readonly remove: (
+    tuple: Tuple,
+    weight?: number
+  ) => Effect.Effect<void, LogicError>;
+  readonly scan: () => Effect.Effect<
+    readonly { readonly tuple: Tuple; readonly weight: number }[],
+    LogicError
+  >;
+  readonly toTupleSet: () => Effect.Effect<TupleSet, LogicError>;
+}
+
 export class LogicDatabase {
   readonly relations = new Map<string, RelationInfo>();
   /** The schemas declared with a name, each a predicate on one value. */
@@ -152,6 +177,10 @@ export class LogicDatabase {
   /** Named helpers persisted in the database with `{"persist": true}`. */
   readonly definitions = new Map<string, PersistedDefinition>();
   readonly facts = new Map<string, TupleSet>();
+  /** Out-of-core paged spines backing spilled base relations. */
+  readonly spines = new Map<string, RelationSpine>();
+  /** Spilled relations whose tuples are currently hydrated in `facts`. */
+  readonly hydratedSpines = new Set<string>();
   rules: readonly CompiledRule[] = [];
   invariants: readonly Invariant[] = [];
   /** The rows derived so far from the current facts and rules. */
@@ -169,6 +198,52 @@ export class LogicDatabase {
     this.goalDirected = options.goalDirected ?? true;
   }
 }
+
+/**
+ * Hydrates any unhydrated spilled relations from their attached `RelationSpine`
+ * into `database.facts`. Zero-cost fast path when no spines are attached.
+ */
+export const ensureSpinesHydrated = (
+  database: LogicDatabase
+): Effect.Effect<void, LogicError> =>
+  database.spines.size === 0 ||
+  database.hydratedSpines.size >= database.spines.size
+    ? Effect.void
+    : Effect.gen(function* () {
+        for (const [name, spine] of database.spines) {
+          if (!database.hydratedSpines.has(name)) {
+            database.facts.set(name, yield* spine.toTupleSet());
+            database.hydratedSpines.add(name);
+          }
+        }
+      });
+
+const applySpineRows = (
+  spines: ReadonlyMap<string, RelationSpine>,
+  rowsByRelation: Rows,
+  add: boolean
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    for (const [name, rows] of rowsByRelation) {
+      const spine = spines.get(name);
+      if (spine === undefined) {
+        continue;
+      }
+      for (const tuple of rows.values()) {
+        yield* add ? spine.add(tuple, 1) : spine.remove(tuple, 1);
+      }
+    }
+  });
+
+const syncSpinesAfterChange = (
+  database: LogicDatabase,
+  net: Net
+): Effect.Effect<void, LogicError> =>
+  database.spines.size === 0
+    ? Effect.void
+    : applySpineRows(database.spines, net.gained, true).pipe(
+        Effect.andThen(applySpineRows(database.spines, net.lost, false))
+      );
 
 /** A name is a relation or a schema, never both. */
 const namedTwice = (name: string, kind: string, other: string) =>
@@ -967,6 +1042,11 @@ const commit = (
       ),
       // Kept, the change leaves the rows it was not followed through stale.
       Effect.tap(() =>
+        facts === undefined || database.spines.size === 0
+          ? Effect.void
+          : syncSpinesAfterChange(database, facts.net())
+      ),
+      Effect.tap(() =>
         Effect.sync(() => {
           database.revision += 1;
           if (database.model !== undefined) {
@@ -1018,7 +1098,8 @@ const changeDatabase = (
     log =
       (program?.invariants ?? invariants).length === 0 &&
       database.model === undefined &&
-      checkLimit === undefined
+      checkLimit === undefined &&
+      database.spines.size === 0
         ? undefined
         : [];
     const changed = write((relation) => {
@@ -1072,13 +1153,17 @@ const changeDatabase = (
           ),
           undone: Effect.sync(() => touch(database)),
         };
-  return commit(
-    database,
-    describe,
-    change,
-    upkeep,
-    program === undefined ? facts : undefined,
-    checkLimit
+  return ensureSpinesHydrated(database).pipe(
+    Effect.andThen(
+      commit(
+        database,
+        describe,
+        change,
+        upkeep,
+        program === undefined ? facts : undefined,
+        checkLimit
+      )
+    )
   );
 };
 
@@ -1777,16 +1862,20 @@ const reading = <A>(
   database: LogicDatabase,
   use: (model: Model) => LogicEffect<A>
 ): LogicEffect<A> =>
-  Effect.suspend(() => {
-    database.model ??= modelOf(database);
-    const model = database.model;
-    return use(model).pipe(
-      Effect.provideService(LionAskerService, {
-        answer: (question) => answer(model, question),
-        since: madeNow(),
+  ensureSpinesHydrated(database).pipe(
+    Effect.andThen(
+      Effect.suspend(() => {
+        database.model ??= modelOf(database);
+        const model = database.model;
+        return use(model).pipe(
+          Effect.provideService(LionAskerService, {
+            answer: (question) => answer(model, question),
+            since: madeNow(),
+          })
+        );
       })
-    );
-  });
+    )
+  );
 
 /**
  * The model to answer some bodies with, and the bodies to run on it. A body
@@ -1865,35 +1954,107 @@ const solve = <A>(
     );
   });
 
+const directSpilledLookup = (
+  database: LogicDatabase,
+  bodies: readonly (readonly Literal[])[]
+):
+  | {
+      readonly atom: Atom;
+      readonly positions: readonly number[];
+      readonly spine: RelationSpine;
+      readonly values: readonly unknown[];
+    }
+  | undefined => {
+  if (database.spines.size === 0 || bodies.length !== 1) {
+    return undefined;
+  }
+  const body = bodies[0];
+  if (body === undefined || body.length !== 1 || !(body[0] instanceof Atom)) {
+    return undefined;
+  }
+  const atom = body[0];
+  const name = atom.relation.name;
+  const spine = database.spines.get(name);
+  if (spine === undefined || database.hydratedSpines.has(name)) {
+    return undefined;
+  }
+  const hasRule = database.rules.some((rule) =>
+    headsOf(rule).some((head) => head.relation.name === name)
+  );
+  if (hasRule) {
+    return undefined;
+  }
+  const positions: number[] = [];
+  const values: unknown[] = [];
+  for (let i = 0; i < atom.args.length; i += 1) {
+    const arg = atom.args[i];
+    if (isGroundValue(arg)) {
+      positions.push(i);
+      values.push(arg);
+    }
+  }
+  if (positions.length === 0) {
+    return undefined;
+  }
+  return { atom, positions, spine, values };
+};
+
+const runQueryBodies = (
+  database: LogicDatabase,
+  model: Model,
+  bodies: readonly (readonly Literal[])[],
+  outputs: readonly string[]
+) =>
+  Effect.map(
+    solve(database, model, bodies, () => {
+      const rows = new Map<string, Record<string, unknown>>();
+      const sink: Sink = (answers) => {
+        for (const vars of answers) {
+          // An alternative of "or" may leave some of the variables unbound.
+          const row = Object.fromEntries(
+            outputs.flatMap((name) =>
+              vars.has(name) ? [[name, vars.get(name)]] : []
+            )
+          );
+          if (!isGroundValue(row)) {
+            return logicError(producedNonData("The query", row));
+          }
+          rows.set(valueKey(row), row);
+        }
+        return Effect.void;
+      };
+      return [rows, sink] as const;
+    }),
+    (rows) => [...rows.values()]
+  );
+
 /** Runs a query and returns one record per distinct answer. */
 export const queryDatabase = (
   database: LogicDatabase,
   { bodies, outputs }: CompiledQuery
-) =>
-  reading(database, (model) =>
-    Effect.map(
-      solve(database, model, bodies, () => {
-        const rows = new Map<string, Record<string, unknown>>();
-        const sink: Sink = (answers) => {
-          for (const vars of answers) {
-            // An alternative of "or" may leave some of the variables unbound.
-            const row = Object.fromEntries(
-              outputs.flatMap((name) =>
-                vars.has(name) ? [[name, vars.get(name)]] : []
-              )
-            );
-            if (!isGroundValue(row)) {
-              return logicError(producedNonData("The query", row));
-            }
-            rows.set(valueKey(row), row);
-          }
-          return Effect.void;
-        };
-        return [rows, sink] as const;
-      }),
-      (rows) => [...rows.values()]
-    )
+) => {
+  const direct = directSpilledLookup(database, bodies);
+  if (direct !== undefined) {
+    return Effect.gen(function* () {
+      const matched = yield* direct.spine.lookup(
+        direct.positions,
+        direct.values
+      );
+      const slice = new TupleSet();
+      for (const tuple of matched) {
+        slice.add(tuple);
+      }
+      const scopedModel = new Model(
+        new Map([[direct.atom.relation.name, slice]]),
+        []
+      );
+      return yield* runQueryBodies(database, scopedModel, bodies, outputs);
+    });
+  }
+  return reading(database, (model) =>
+    runQueryBodies(database, model, bodies, outputs)
   );
+};
 
 /**
  * Answers a question asked outside of any rule or query, where no variable

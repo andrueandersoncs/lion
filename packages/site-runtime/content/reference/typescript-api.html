@@ -80,6 +80,20 @@ stop();
   <dd><p>Evaluates <code>program</code> into a new <code>LogicDatabase</code> and returns an <code>Effect</code> of it.</p></dd>
 </dl>
 
+<h2 id="api-scaling">Scaling, persistence, and sync modules</h2>
+<dl class="entries">
+  <dt data-entry="openJournal"><code>@lionlang/core/logic/journal</code> — <code>openJournal</code>, <code>openReadReplica</code></dt>
+  <dd><p>WAL-backed <code>JournaledDatabase</code> with atomic transactions, optimistic concurrency (<code>expectedRevision</code>), WAL group commit (<code>commitBatch</code>), incremental Prolly checkpoints (<code>compact</code>), time-travel (<code>checkout</code>), CoW branching (<code>fork</code> / <code>merge</code>), revision-cached <code>merkleRoot()</code>, and single-writer multi-reader <code>ReadReplica</code>.</p></dd>
+  <dt data-entry="buildProllyTree"><code>@lionlang/core/logic/prolly</code> — <code>buildProllyTree</code>, <code>applyProllyMutations</code>, <code>diffProllyTrees</code>, <code>syncProllyTrees</code>, <code>snapshotDatabaseToProlly</code>, <code>loadDatabaseFromProlly</code>, <code>CachedBlockStore</code></dt>
+  <dd><p>History-independent, SHA-256 content-addressed Prolly trees with localized prefix reuse, O(log N + K) range scans (<code>scanProllyRange</code>), O(diff) Merkle range-sync with hash verification, and bounded LRU block caching.</p></dd>
+  <dt data-entry="openObjectStoreJournal"><code>@lionlang/core/logic/object-store</code> — <code>openObjectStoreJournal</code>, <code>ObjectStoreJournalStore</code>, <code>ObjectStoreBlockStore</code>, <code>DurableObjectObjectStore</code></dt>
+  <dd><p>SlateDB-inspired object-store journal using numbered CAS manifests, <code>writerEpoch</code> zombie-writer fencing, snapshot pinning, compaction GC, zero-copy prefix cloning (<code>cloneToPrefix</code>), shared content-addressed Prolly blocks, and a Cloudflare Durable Objects adapter.</p></dd>
+  <dt data-entry="analyzeCalm"><code>@lionlang/core/logic/calm</code> — <code>analyzeCalm</code>, <code>extractMonotonicDelta</code>, <code>mergeMonotonicDelta</code></dt>
+  <dd><p>Static CALM monotonicity analysis partitioning coordination-free confluent relations (including lattice-merged keys) from non-monotonic points of order, plus order-independent monotonic delta exchange.</p></dd>
+  <dt data-entry="LsmSpine"><code>@lionlang/core/logic/spine</code> — <code>LsmSpine</code>, <code>spillRelation</code>, <code>evictSpilledRelations</code></dt>
+  <dd><p>Out-of-core paged LSM Z-set relation spine backed by immutable Prolly SST runs, bounded LRU block cache, lazy paged secondary column indexes, and transparent Datalog integration (direct O(log N + K) indexed queries without full hydration, plus demand hydration and mutation mirroring).</p></dd>
+</dl>
+
 <h2 id="api-algorithms"><code>@lionlang/core/logic/algorithms</code></h2>
 <dl class="entries">
   <dt data-entry="defineAlgorithm"><code>defineAlgorithm({ name, inputs, columns, run })</code></dt>
