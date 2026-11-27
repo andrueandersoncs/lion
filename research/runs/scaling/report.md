@@ -134,3 +134,14 @@ Two assumptions were **confirmed** by Lion probes:
    - Build read-only Lion replicas that tail the object-store manifest/WAL and feed deltas into local `weights.ts` views (Datomic + SlateDB SWMR).
    - When single-database state exceeds RAM, add Feldera-style optional LSM-backed disk-spilling runs to `weights.ts` while preserving the default 100% in-memory mode.
    - Add Paxos/Raft WAL safekeepers only for deployments requiring zero-RPO sub-second write failover beyond object-store durability.
+
+## Post-Implementation Verification (`c239708`)
+
+Re-running `research/probes/scaling/run.mjs` on `c239708` (`research/sources/lion-scaling-probe-after.txt`, recorded in `research/steps/65-sc-implemented.json`) after implementing commits `0f17393`, `fa45cf2`, `4ee9b2e`, and `c239708`:
+
+| Metric (N = 20,000 facts) | Baseline (`e71fe90`) | Implemented (`c239708`) | Improvement |
+|---|---:|---:|---:|
+| `multi_begin_commit` | 5.41 ms (`n^0.95`) | **0.25 ms** (`n^0.19`) | **21.6× faster** |
+| `JournaledDatabase.fork()` | 33.35 ms | **2.47 ms** | **13.5× faster** |
+| `JournalStore` implementations | 1 (`MemoryJournalStore`) | **3** (`ObjectStoreJournalStore`, `ForkedJournalStore`, `MemoryJournalStore`) | Durable CAS + CoW |
+| Storage/scaling modules in `packages/` | 1 | **10** (`prolly`, `object-store`, `calm`, `spine`, `storage`, `tenants`, `server`, `mcp`, `index`, `cloudflare-do`) | Full 4-dimension stack |
