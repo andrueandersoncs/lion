@@ -16,6 +16,7 @@ import type {
   JournalEntry,
   JournalStore,
 } from "@/logic/journal";
+import type { BlockStore, ProllyNode } from "@/logic/prolly";
 
 /** Minimal object storage contract modeled on SlateDB / `object_store`. */
 export interface ObjectStore {
@@ -560,3 +561,186 @@ export const openObjectStoreJournal = (
     yield* store.claimWriter();
     return store;
   });
+
+/**
+ * Bridges any `ObjectStore` (S3, R2, FS, SQLite, Durable Object) into a
+ * content-addressed `BlockStore` for persistent Prolly trees and LSM spines.
+ */
+export class ObjectStoreBlockStore implements BlockStore {
+  private readonly known = new Set<string>();
+  private readonly objectStore: ObjectStore;
+  private readonly prefix: string;
+
+  constructor(objectStore: ObjectStore, prefix = "blocks/") {
+    this.objectStore = objectStore;
+    this.prefix = normalizePrefix(prefix);
+  }
+
+  private blockPath(hash: string): string {
+    return `${this.prefix}${hash}.json`;
+  }
+
+  get(hash: string): Effect.Effect<ProllyNode | undefined, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const bytes = yield* self.objectStore.get(self.blockPath(hash));
+      if (bytes === undefined) {
+        return undefined;
+      }
+      self.known.add(hash);
+      return yield* decodeJson<ProllyNode>(bytes, `Prolly block ${hash}`);
+    });
+  }
+
+  has(hash: string): Effect.Effect<boolean, LogicError> {
+    if (this.known.has(hash)) {
+      return Effect.succeed(true);
+    }
+
+    return Effect.map(this.objectStore.get(this.blockPath(hash)), (bytes) => {
+      if (bytes !== undefined) {
+        this.known.add(hash);
+        return true;
+      }
+      return false;
+    });
+  }
+
+  put(hash: string, node: ProllyNode): Effect.Effect<void, LogicError> {
+    if (this.known.has(hash)) {
+      return Effect.void;
+    }
+
+    return Effect.map(
+      this.objectStore.put(this.blockPath(hash), encodeJson(node)),
+      () => {
+        this.known.add(hash);
+      }
+    );
+  }
+}
+
+/**
+ * Minimal subset of Cloudflare Durable Objects `DurableObjectStorage` KV API
+ * needed to run Lion's `ObjectStore` inside a Cloudflare Worker actor.
+ */
+export interface DurableObjectStorageLike {
+  readonly delete: (key: string) => Promise<boolean> | boolean;
+  readonly get: <T = Uint8Array>(
+    key: string
+  ) => Promise<T | undefined> | T | undefined;
+  readonly list: <T = Uint8Array>(options?: {
+    readonly prefix?: string;
+  }) => Promise<Map<string, T>> | Map<string, T>;
+  readonly put: (key: string, value: Uint8Array) => Promise<void> | void;
+  readonly transaction: <T>(
+    closure: (txn: DurableObjectStorageLike) => Promise<T>
+  ) => Promise<T>;
+}
+
+/**
+ * `ObjectStore` backed by a Cloudflare Durable Object's transactional KV
+ * storage (`ctx.storage`), enforcing `putIfNotExists` CAS inside `transaction`.
+ */
+export class DurableObjectObjectStore implements ObjectStore {
+  private readonly storage: DurableObjectStorageLike;
+  private readonly prefix: string;
+
+  constructor(storage: DurableObjectStorageLike, prefix = "") {
+    this.storage = storage;
+    this.prefix = prefix;
+  }
+
+  private fullKey(path: string): string {
+    return `${this.prefix}${path}`;
+  }
+
+  get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
+    return Effect.tryPromise({
+      catch: (error) =>
+        new LogicError({
+          message: `Object store error: ${error instanceof Error ? error.message : String(error)}.`,
+        }),
+      try: async () => {
+        const value = await this.storage.get<Uint8Array>(this.fullKey(path));
+        return value === undefined ? undefined : new Uint8Array(value);
+      },
+    });
+  }
+
+  put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
+    return Effect.tryPromise({
+      catch: (error) =>
+        new LogicError({
+          message: `Object store error: ${error instanceof Error ? error.message : String(error)}.`,
+        }),
+      try: async () => {
+        await this.storage.put(this.fullKey(path), new Uint8Array(data));
+      },
+    });
+  }
+
+  putIfNotExists(
+    path: string,
+    data: Uint8Array
+  ): Effect.Effect<void, ConflictError | LogicError> {
+    const key = this.fullKey(path);
+    const self = this;
+    return Effect.gen(function* () {
+      const inserted = yield* Effect.tryPromise({
+        catch: (error) =>
+          new LogicError({
+            message: `Object store error: ${error instanceof Error ? error.message : String(error)}.`,
+          }),
+        try: () =>
+          self.storage.transaction(async (txn) => {
+            const existing = await txn.get<Uint8Array>(key);
+            if (existing !== undefined) {
+              return false;
+            }
+            await txn.put(key, new Uint8Array(data));
+            return true;
+          }),
+      });
+      if (!inserted) {
+        return yield* Effect.fail(
+          new ConflictError({
+            actual: 1,
+            expected: 0,
+            message: `Object "${path}" already exists (CAS failed).`,
+          })
+        );
+      }
+    });
+  }
+
+  list(prefix: string): Effect.Effect<readonly string[], LogicError> {
+    const fullPrefix = this.fullKey(prefix);
+    return Effect.tryPromise({
+      catch: (error) =>
+        new LogicError({
+          message: `Object store error: ${error instanceof Error ? error.message : String(error)}.`,
+        }),
+      try: async () => {
+        const entries = await this.storage.list<Uint8Array>({
+          prefix: fullPrefix,
+        });
+        return [...entries.keys()]
+          .map((k) => k.slice(this.prefix.length))
+          .sort();
+      },
+    });
+  }
+
+  delete(path: string): Effect.Effect<void, LogicError> {
+    return Effect.tryPromise({
+      catch: (error) =>
+        new LogicError({
+          message: `Object store error: ${error instanceof Error ? error.message : String(error)}.`,
+        }),
+      try: async () => {
+        await this.storage.delete(this.fullKey(path));
+      },
+    });
+  }
+}

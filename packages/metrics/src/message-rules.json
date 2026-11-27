@@ -3459,7 +3459,18 @@
       ]
     ],
     ["reads", ["quote", "Missing Prolly block \"…\"."], "prolly-storage"],
+    [
+      "reads",
+      ["quote", "Corrupt Prolly block \"…\": hash mismatch."],
+      "prolly-storage"
+    ],
     ["reads", ["quote", "Cannot build Prolly snapshot: …."], "prolly-storage"],
+    [
+      "reads",
+      ["quote", "Cannot extract Prolly delta facts: …."],
+      "prolly-storage"
+    ],
+    ["reads", ["quote", "Corrupt spine row: …."], "prolly-storage"],
     [
       "reads",
       ["quote", "Opaque value cannot be snapshotted into a Prolly tree"],
@@ -3468,7 +3479,10 @@
     [
       "kept",
       "prolly-storage",
-      ["quote", "each names a distinct Prolly block or snapshot failure"]
+      [
+        "quote",
+        "each names a distinct Prolly block, spine, or snapshot failure"
+      ]
     ],
     [
       "stated",
@@ -3479,6 +3493,7 @@
         "Object-store journals enforce CAS manifest updates, single-writer fencing, and intact objects"
       ]
     ],
+    ["reads", ["quote", "Object store error: …."], "object-store-journal"],
     [
       "reads",
       ["quote", "Object \"…\" already exists (CAS failed)."],

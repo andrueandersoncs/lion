@@ -112,6 +112,90 @@ export class MemoryBlockStore implements BlockStore {
   }
 }
 
+export interface BlockCacheStats {
+  readonly evictions: number;
+  readonly hits: number;
+  readonly maxBlocks: number;
+  readonly misses: number;
+  readonly size: number;
+}
+
+/**
+ * Bounded LRU `BlockStore` cache wrapper so out-of-core spines and Prolly
+ * readers keep resident heap memory strictly capped at `maxBlocks`.
+ */
+export class CachedBlockStore implements BlockStore {
+  private readonly cache = new Map<string, ProllyNode>();
+  private readonly maxBlocks: number;
+  private readonly backing: BlockStore;
+  private _hits = 0;
+  private _misses = 0;
+  private _evictions = 0;
+
+  constructor(backing: BlockStore, maxBlocks = 256) {
+    this.backing = backing;
+    this.maxBlocks = Math.max(1, maxBlocks);
+  }
+
+  stats(): BlockCacheStats {
+    return {
+      evictions: this._evictions,
+      hits: this._hits,
+      maxBlocks: this.maxBlocks,
+      misses: this._misses,
+      size: this.cache.size,
+    };
+  }
+
+  clear(): void {
+    this.cache.clear();
+  }
+
+  private remember(hash: string, node: ProllyNode): void {
+    if (this.cache.has(hash)) {
+      this.cache.delete(hash);
+    } else if (this.cache.size >= this.maxBlocks) {
+      const oldest = this.cache.keys().next().value;
+      if (oldest !== undefined) {
+        this.cache.delete(oldest);
+        this._evictions += 1;
+      }
+    }
+    this.cache.set(hash, node);
+  }
+
+  get(hash: string): Effect.Effect<ProllyNode | undefined, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const cached = self.cache.get(hash);
+      if (cached !== undefined) {
+        self._hits += 1;
+        self.remember(hash, cached);
+        return cached;
+      }
+      self._misses += 1;
+      const loaded = yield* self.backing.get(hash);
+      if (loaded !== undefined) {
+        self.remember(hash, loaded);
+      }
+      return loaded;
+    });
+  }
+
+  has(hash: string): Effect.Effect<boolean, LogicError> {
+    if (this.cache.has(hash)) {
+      return Effect.succeed(true);
+    }
+    return this.backing.has(hash);
+  }
+
+  put(hash: string, node: ProllyNode): Effect.Effect<void, LogicError> {
+    return Effect.map(this.backing.put(hash, node), () => {
+      this.remember(hash, node);
+    });
+  }
+}
+
 const DEFAULT_TARGET_CHUNK = 32;
 const DEFAULT_MIN_CHUNK = 4;
 const MAX_CHUNK_MULTIPLIER = 4;
@@ -374,6 +458,105 @@ export const readProllyEntries = (
   Effect.gen(function* () {
     const out: ProllyEntry[] = [];
     yield* collectEntries(root.hash, store, out);
+    return out;
+  });
+
+export interface ProllyRangeOptions {
+  /** Exclusive upper bound on keys. */
+  readonly endKey?: string;
+  /** Maximum number of entries to return. */
+  readonly limit?: number;
+  /** Convenience prefix filter (equivalent to `[prefix, prefix + "\uffff")`). */
+  readonly prefix?: string;
+  /** Inclusive lower bound on keys. */
+  readonly startKey?: string;
+}
+
+const isBelowRange = (key: string, options: ProllyRangeOptions): boolean => {
+  if (
+    options.startKey !== undefined &&
+    compareKeys(key, options.startKey) < 0
+  ) {
+    return true;
+  }
+  return (
+    options.prefix !== undefined &&
+    !key.startsWith(options.prefix) &&
+    compareKeys(key, options.prefix) < 0
+  );
+};
+
+const isPastRange = (key: string, options: ProllyRangeOptions): boolean => {
+  if (options.endKey !== undefined && compareKeys(key, options.endKey) >= 0) {
+    return true;
+  }
+  return (
+    options.prefix !== undefined &&
+    !key.startsWith(options.prefix) &&
+    compareKeys(key, options.prefix) > 0
+  );
+};
+
+const collectLeafRange = (
+  entries: readonly ProllyEntry[],
+  options: ProllyRangeOptions,
+  out: ProllyEntry[]
+): void => {
+  for (const entry of entries) {
+    if (options.limit !== undefined && out.length >= options.limit) {
+      return;
+    }
+    if (isBelowRange(entry.key, options)) {
+      continue;
+    }
+    if (isPastRange(entry.key, options)) {
+      return;
+    }
+    out.push(entry);
+  }
+};
+
+const collectRangeEntries = (
+  hash: string,
+  store: BlockStore,
+  options: ProllyRangeOptions,
+  out: ProllyEntry[]
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    if (options.limit !== undefined && out.length >= options.limit) {
+      return;
+    }
+    const node = yield* readNode(hash, store);
+    if (node.kind === "leaf") {
+      collectLeafRange(node.entries, options, out);
+      return;
+    }
+    for (const child of node.children) {
+      if (options.limit !== undefined && out.length >= options.limit) {
+        return;
+      }
+      if (isBelowRange(child.maxKey, options)) {
+        continue;
+      }
+      yield* collectRangeEntries(child.hash, store, options, out);
+      if (isPastRange(child.maxKey, options)) {
+        return;
+      }
+    }
+  });
+
+/**
+ * Scans entries within `[startKey, endKey)` or matching `prefix` in O(log N + K)
+ * blocks by pruning Prolly subtrees outside the requested key bounds.
+ */
+export const scanProllyRange = (
+  root: ProllyRoot,
+  store: BlockStore,
+  options: ProllyRangeOptions = {}
+): Effect.Effect<readonly ProllyEntry[], LogicError> =>
+  Effect.gen(function* () {
+    const out: ProllyEntry[] = [];
+    yield* collectRangeEntries(root.hash, store, options, out);
     return out;
   });
 
@@ -773,4 +956,161 @@ export const snapshotDatabaseToProlly = (
       },
     });
     return yield* buildProllyTree(entries, store, options);
+  });
+
+/** Batch fetcher returning content-addressed Prolly nodes from a remote peer. */
+export type ProllyBlockFetcher = (
+  hashes: readonly string[]
+) => Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError>;
+
+export interface ProllySyncResult {
+  readonly diff: ProllyDiff;
+  readonly fetchedBlocks: number;
+  readonly roundTrips: number;
+}
+
+const verifyAndStoreBlock = (
+  hash: string,
+  node: ProllyNode | undefined,
+  store: BlockStore
+): Effect.Effect<ProllyNode, LogicError> =>
+  Effect.gen(function* () {
+    if (node === undefined) {
+      return yield* Effect.fail(
+        new LogicError({ message: `Missing Prolly block "${hash}".` })
+      );
+    }
+    const actual = yield* sha256Hex(JSON.stringify(node));
+    if (actual !== hash) {
+      return yield* Effect.fail(
+        new LogicError({
+          message: `Corrupt Prolly block "${hash}": hash mismatch.`,
+        })
+      );
+    }
+    yield* store.put(hash, node);
+    return node;
+  });
+
+const findMissingHashes = (
+  pending: readonly string[],
+  store: BlockStore
+): Effect.Effect<string[], LogicError> =>
+  Effect.gen(function* () {
+    const missing: string[] = [];
+    const seen = new Set<string>();
+    for (const hash of pending) {
+      if (seen.has(hash)) {
+        continue;
+      }
+      seen.add(hash);
+      if (!(yield* store.has(hash))) {
+        missing.push(hash);
+      }
+    }
+    return missing;
+  });
+
+const fetchSyncLevel = (
+  missing: readonly string[],
+  store: BlockStore,
+  fetchRemoteBlocks: ProllyBlockFetcher
+): Effect.Effect<string[], LogicError> =>
+  Effect.gen(function* () {
+    const received = yield* fetchRemoteBlocks(missing);
+    const nextLevel: string[] = [];
+    for (const hash of missing) {
+      const node = yield* verifyAndStoreBlock(hash, received[hash], store);
+      if (node.kind === "internal") {
+        for (const child of node.children) {
+          nextLevel.push(child.hash);
+        }
+      }
+    }
+    return nextLevel;
+  });
+
+/**
+ * Synchronizes a remote Prolly tree into `localStore` in O(height) round-trips
+ * and O(diff) blocks by level-walking `remoteRoot`, skipping every subtree
+ * whose content hash already exists in `localStore`, verifying each fetched
+ * block's SHA-256 hash, and computing the exact diff against `localRoot`.
+ */
+export const syncProllyTrees = (
+  localRoot: ProllyRoot,
+  remoteRoot: ProllyRoot,
+  localStore: BlockStore,
+  fetchRemoteBlocks: ProllyBlockFetcher
+): Effect.Effect<ProllySyncResult, LogicError> =>
+  Effect.gen(function* () {
+    if (localRoot.hash === remoteRoot.hash) {
+      return {
+        diff: { added: [], removed: [], updated: [] },
+        fetchedBlocks: 0,
+        roundTrips: 0,
+      };
+    }
+
+    let pending: string[] = [remoteRoot.hash];
+    let fetchedBlocks = 0;
+    let roundTrips = 0;
+
+    while (pending.length > 0) {
+      const missing = yield* findMissingHashes(pending, localStore);
+      if (missing.length === 0) {
+        break;
+      }
+      roundTrips += 1;
+      pending = yield* fetchSyncLevel(missing, localStore, fetchRemoteBlocks);
+      fetchedBlocks += missing.length;
+    }
+
+    const diff = yield* diffProllyTrees(localRoot, remoteRoot, localStore);
+    return { diff, fetchedBlocks, roundTrips };
+  });
+
+export interface ExtractedProllyFacts {
+  readonly facts: readonly (readonly unknown[])[];
+  readonly skippedRelations: readonly string[];
+}
+
+/**
+ * Extracts wire-encoded `[relation, ...args]` fact entries from a `ProllyDiff`
+ * (added and updated entries under `4:fact:`), optionally restricted to
+ * `allowedRelations` (such as CALM-confluent relations).
+ */
+export const extractProllyDeltaFacts = (
+  diff: ProllyDiff,
+  allowedRelations?: ReadonlySet<string>
+): Effect.Effect<ExtractedProllyFacts, LogicError> =>
+  Effect.try({
+    catch: (error) =>
+      new LogicError({
+        message: `Cannot extract Prolly delta facts: ${error instanceof Error ? error.message : String(error)}.`,
+      }),
+    try: () => {
+      const facts: (readonly unknown[])[] = [];
+      const skipped = new Set<string>();
+      const candidates = [
+        ...diff.added.map((entry) => ({ key: entry.key, raw: entry.value })),
+        ...diff.updated.map((entry) => ({ key: entry.key, raw: entry.after })),
+      ];
+      for (const { key, raw } of candidates) {
+        if (!key.startsWith("4:fact:")) {
+          continue;
+        }
+        const rest = key.slice("4:fact:".length);
+        const sepIdx = rest.indexOf("\0");
+        const relName = sepIdx >= 0 ? rest.slice(0, sepIdx) : rest;
+        if (allowedRelations !== undefined && !allowedRelations.has(relName)) {
+          skipped.add(relName);
+          continue;
+        }
+        facts.push(JSON.parse(raw) as readonly unknown[]);
+      }
+      return {
+        facts,
+        skippedRelations: [...skipped].sort(),
+      };
+    },
   });

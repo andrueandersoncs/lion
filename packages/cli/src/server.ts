@@ -16,6 +16,11 @@ import http from "node:http";
 import { watch } from "@lionlang/core/evaluation/evaluate";
 import { decodeWire, stringifyWire } from "@lionlang/core/evaluation/wire";
 import type { MonotonicDelta } from "@lionlang/core/logic/calm";
+import {
+  MemoryObjectStore,
+  type ObjectStore,
+} from "@lionlang/core/logic/object-store";
+import type { ProllyNode, ProllyRoot } from "@lionlang/core/logic/prolly";
 import { Effect, Exit } from "effect";
 import {
   extractErrorInfo,
@@ -24,18 +29,34 @@ import {
   type LionMcpOptions,
   LionRuntimeSession,
 } from "./mcp.ts";
+import { TenantHost } from "./tenants.ts";
+
+const TENANT_ROUTE_PREFIX = "/v1/tenants/";
 
 export interface LionServerOptions extends LionMcpOptions {
+  /** Compact tenant journals before hibernating when `multiTenant: true` (default true). */
+  readonly compactOnHibernate?: boolean;
   readonly host?: string;
+  /** Idle timeout in ms before background hibernation when `multiTenant: true` (default 60_000). */
+  readonly idleTimeoutMs?: number;
+  /** Maximum active tenants in memory when `multiTenant: true` (default 128). */
+  readonly maxActiveTenants?: number;
+  /** Enable multi-tenant actor routing under `/v1/tenants/:id/...`. */
+  readonly multiTenant?: boolean;
+  /** Shared `ObjectStore` backing multi-tenant actors (defaults to `MemoryObjectStore`). */
+  readonly objectStore?: ObjectStore;
   readonly port?: number;
   /** Optional background WAL sync interval in ms when `replica: true`. */
   readonly replicaSyncMs?: number;
+  /** Optional pre-configured `TenantHost` instance. */
+  readonly tenantHost?: TenantHost;
 }
 
 export interface RunningLionServer {
   readonly close: () => Promise<void>;
   readonly port: number;
   readonly session: LionRuntimeSession;
+  readonly tenantHost?: TenantHost;
   readonly url: string;
 }
 
@@ -247,6 +268,27 @@ const handlePostRoute = async (
     case "/v1/sync":
       await handleEffect(res, session.syncReplica());
       return true;
+    case "/v1/prolly/blocks": {
+      const body = JSON.parse(await readBody(req)) as {
+        readonly branch?: string;
+        readonly hashes: readonly string[];
+      };
+      await handleEffect(
+        res,
+        session.getProllyBlocks(body.hashes ?? [], body.branch)
+      );
+      return true;
+    }
+    case "/v1/sync/prolly": {
+      const body = JSON.parse(await readBody(req)) as {
+        readonly blocks?: Readonly<Record<string, ProllyNode>>;
+        readonly branch?: string;
+        readonly peerUrl?: string;
+        readonly remoteRoot?: ProllyRoot;
+      };
+      await handleEffect(res, session.syncProllyFromPeer(body));
+      return true;
+    }
     case "/v1/compact": {
       const body = await readOptionalJson(req);
       await handleEffect(res, session.compact(body.gc === true));
@@ -279,6 +321,100 @@ const handlePostRoute = async (
   }
 };
 
+const handleTenantRoute = async (
+  tenantHost: TenantHost,
+  method: string,
+  url: URL,
+  req: http.IncomingMessage,
+  res: http.ServerResponse
+): Promise<boolean> => {
+  if (method === "GET" && url.pathname === "/v1/tenants") {
+    sendJson(res, 200, await tenantHost.listTenants());
+    return true;
+  }
+  if (!url.pathname.startsWith(TENANT_ROUTE_PREFIX)) {
+    return false;
+  }
+  const rest = url.pathname.slice(TENANT_ROUTE_PREFIX.length);
+  const slash = rest.indexOf("/");
+  if (slash <= 0) {
+    sendJson(res, 400, {
+      error: "Expected /v1/tenants/<tenantId>/<route>.",
+      tag: "BadRequestError",
+    });
+    return true;
+  }
+  const tenantId = decodeURIComponent(rest.slice(0, slash));
+  const subPath = rest.slice(slash);
+  if (method === "POST" && subPath === "/hibernate") {
+    sendJson(res, 200, await tenantHost.hibernate(tenantId));
+    return true;
+  }
+  const tenantSession = await tenantHost.getOrWake(tenantId);
+  const subUrl = new URL(`${subPath}${url.search}`, url.origin);
+  if (method === "GET" && (await handleGetRoute(tenantSession, subUrl, res))) {
+    return true;
+  }
+  if (
+    method === "POST" &&
+    (await handlePostRoute(tenantSession, subUrl.pathname, req, res))
+  ) {
+    return true;
+  }
+  return false;
+};
+
+const buildTenantHost = (
+  options: LionServerOptions
+): TenantHost | undefined => {
+  if (options.tenantHost !== undefined) {
+    return options.tenantHost;
+  }
+  if (!options.multiTenant) {
+    return undefined;
+  }
+  return new TenantHost({
+    ...(options.compactOnHibernate === undefined
+      ? {}
+      : { compactOnHibernate: options.compactOnHibernate }),
+    ...(options.environment === undefined
+      ? {}
+      : { environment: options.environment }),
+    ...(options.idleTimeoutMs === undefined
+      ? {}
+      : { idleTimeoutMs: options.idleTimeoutMs }),
+    ...(options.limits === undefined ? {} : { limits: options.limits }),
+    ...(options.maxActiveTenants === undefined
+      ? {}
+      : { maxActiveTenants: options.maxActiveTenants }),
+    objectStore:
+      options.objectStore ??
+      options.objectStoreJournal?.objectStore ??
+      new MemoryObjectStore(),
+    ...(options.permissions === undefined
+      ? {}
+      : { permissions: options.permissions }),
+  });
+};
+
+const startPeriodicTask = (
+  intervalMs: number,
+  run: () => Promise<unknown>
+): ReturnType<typeof setInterval> => {
+  let busy = false;
+  const timer = setInterval(() => {
+    if (busy) {
+      return;
+    }
+    busy = true;
+    run().finally(() => {
+      busy = false;
+    });
+  }, intervalMs);
+  timer.unref();
+  return timer;
+};
+
 /** Starts a stateful Lion HTTP + SSE + Streamable MCP server. */
 export const startLionServer = async (
   options: LionServerOptions = {}
@@ -286,30 +422,40 @@ export const startLionServer = async (
   const host = options.host ?? "127.0.0.1";
   const port = options.port ?? 4100;
   const session = await Effect.runPromise(LionRuntimeSession.create(options));
+  const tenantHost = buildTenantHost(options);
 
-  let syncTimer: ReturnType<typeof setInterval> | undefined;
+  const timers: ReturnType<typeof setInterval>[] = [];
   if (
     options.replica &&
     options.replicaSyncMs !== undefined &&
     options.replicaSyncMs > 0
   ) {
-    let syncing = false;
-    syncTimer = setInterval(() => {
-      if (syncing) {
-        return;
-      }
-      syncing = true;
-      Effect.runPromise(session.syncReplica()).finally(() => {
-        syncing = false;
-      });
-    }, options.replicaSyncMs);
-    syncTimer.unref();
+    timers.push(
+      startPeriodicTask(options.replicaSyncMs, () =>
+        Effect.runPromise(session.syncReplica())
+      )
+    );
+  }
+  if (tenantHost !== undefined && tenantHost.idleTimeoutMs > 0) {
+    const checkInterval = Math.min(
+      30_000,
+      Math.max(100, Math.floor(tenantHost.idleTimeoutMs / 2))
+    );
+    timers.push(
+      startPeriodicTask(checkInterval, () => tenantHost.hibernateIdle())
+    );
   }
 
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", `http://${host}`);
       const method = req.method ?? "GET";
+      if (
+        tenantHost !== undefined &&
+        (await handleTenantRoute(tenantHost, method, url, req, res))
+      ) {
+        return;
+      }
       if (method === "GET" && (await handleGetRoute(session, url, res))) {
         return;
       }
@@ -339,15 +485,20 @@ export const startLionServer = async (
   const actualPort =
     typeof addr === "object" && addr !== null ? addr.port : port;
   return {
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        if (syncTimer !== undefined) {
-          clearInterval(syncTimer);
-        }
+    close: async () => {
+      for (const timer of timers) {
+        clearInterval(timer);
+      }
+      if (tenantHost !== undefined) {
+        await tenantHost.close();
+      }
+      await new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
-      }),
+      });
+    },
     port: actualPort,
     session,
+    ...(tenantHost === undefined ? {} : { tenantHost }),
     url: `http://${host}:${actualPort}`,
   };
 };

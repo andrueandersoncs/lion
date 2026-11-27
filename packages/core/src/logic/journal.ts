@@ -20,7 +20,9 @@ import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { LogicDatabase } from "@/logic/database";
 import { TupleSet } from "@/logic/model";
 import {
+  type BlockStore,
   MemoryBlockStore,
+  type ProllyNode,
   type ProllyRoot,
   snapshotDatabaseToProlly,
 } from "@/logic/prolly";
@@ -261,6 +263,45 @@ const replayIntoDatabase = (
     return { database, revision };
   });
 
+/** Shared revision-keyed Prolly Merkle root & block-fetch helper. */
+class MerkleTracker {
+  private cached:
+    | { readonly dbRevision: number; readonly root: ProllyRoot }
+    | undefined;
+  readonly blockStore: BlockStore = new MemoryBlockStore();
+
+  rootOf(database: LogicDatabase): Effect.Effect<ProllyRoot, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const dbRev = database.revision;
+      if (self.cached !== undefined && self.cached.dbRevision === dbRev) {
+        return self.cached.root;
+      }
+      const root = yield* snapshotDatabaseToProlly(database, self.blockStore);
+      self.cached = { dbRevision: dbRev, root };
+      return root;
+    });
+  }
+
+  getBlocks(
+    database: LogicDatabase,
+    hashes: readonly string[]
+  ): Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      yield* self.rootOf(database);
+      const out: Record<string, ProllyNode> = {};
+      for (const hash of hashes) {
+        const node = yield* self.blockStore.get(hash);
+        if (node !== undefined) {
+          out[hash] = node;
+        }
+      }
+      return out;
+    });
+  }
+}
+
 /**
  * A `LogicDatabase` backed by an append-only `JournalStore` with:
  * - whole-transaction atomicity (multi-form `begin` rolls back on failure),
@@ -272,10 +313,7 @@ const replayIntoDatabase = (
 export class JournaledDatabase {
   private _database: LogicDatabase;
   private _revision: number;
-  private _merkle:
-    | { readonly dbRevision: number; readonly root: ProllyRoot }
-    | undefined;
-  private readonly _blockStore = new MemoryBlockStore();
+  private readonly _merkle = new MerkleTracker();
   readonly store: JournalStore;
   private readonly environment: Record<string, unknown>;
 
@@ -299,25 +337,24 @@ export class JournaledDatabase {
     return this._revision;
   }
 
+  get prollyBlockStore(): BlockStore {
+    return this._merkle.blockStore;
+  }
+
   /**
    * Returns the order-independent Prolly Merkle root of the current database
    * state, cached per database revision for O(1) repeated `ProofEnvelope`
    * hashing and sync comparisons.
    */
   merkleRoot(): Effect.Effect<ProllyRoot, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const dbRev = self._database.revision;
-      if (self._merkle !== undefined && self._merkle.dbRevision === dbRev) {
-        return self._merkle.root;
-      }
-      const root = yield* snapshotDatabaseToProlly(
-        self._database,
-        self._blockStore
-      );
-      self._merkle = { dbRevision: dbRev, root };
-      return root;
-    });
+    return this._merkle.rootOf(this._database);
+  }
+
+  /** Fetches content-addressed Prolly nodes by hash for Merkle range sync. */
+  getProllyBlocks(
+    hashes: readonly string[]
+  ): Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError> {
+    return this._merkle.getBlocks(this._database, hashes);
   }
 
   /**
@@ -562,10 +599,7 @@ export interface ReplicaSyncResult {
 export class ReadReplica {
   private readonly _database: LogicDatabase;
   private _revision: number;
-  private _merkle:
-    | { readonly dbRevision: number; readonly root: ProllyRoot }
-    | undefined;
-  private readonly _blockStore = new MemoryBlockStore();
+  private readonly _merkle = new MerkleTracker();
   readonly store: JournalStore;
   private readonly environment: Record<string, unknown>;
 
@@ -589,25 +623,24 @@ export class ReadReplica {
     return this._revision;
   }
 
+  get prollyBlockStore(): BlockStore {
+    return this._merkle.blockStore;
+  }
+
   /**
    * Returns the order-independent Prolly Merkle root of the current database
    * state, cached per database revision for O(1) repeated `ProofEnvelope`
    * hashing and sync comparisons.
    */
   merkleRoot(): Effect.Effect<ProllyRoot, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const dbRev = self._database.revision;
-      if (self._merkle !== undefined && self._merkle.dbRevision === dbRev) {
-        return self._merkle.root;
-      }
-      const root = yield* snapshotDatabaseToProlly(
-        self._database,
-        self._blockStore
-      );
-      self._merkle = { dbRevision: dbRev, root };
-      return root;
-    });
+    return this._merkle.rootOf(this._database);
+  }
+
+  /** Fetches content-addressed Prolly nodes by hash for Merkle range sync. */
+  getProllyBlocks(
+    hashes: readonly string[]
+  ): Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError> {
+    return this._merkle.getBlocks(this._database, hashes);
   }
 
   /** Evaluates a read-only expression locally without contacting the writer. */

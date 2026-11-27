@@ -45,6 +45,13 @@ import {
 } from "@lionlang/core/logic/journal";
 import { databaseToJsonSchema } from "@lionlang/core/logic/json-schema";
 import type { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
+import {
+  extractProllyDeltaFacts,
+  type ProllyBlockFetcher,
+  type ProllyNode,
+  type ProllyRoot,
+  syncProllyTrees,
+} from "@lionlang/core/logic/prolly";
 import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Cause, Effect, Exit } from "effect";
@@ -79,6 +86,7 @@ export interface LionMcpOptions {
 }
 
 const PROTOCOL_VERSION = "2024-11-05";
+const TRAILING_SLASHES = /\/+$/;
 
 const TOOL_DEFINITIONS = [
   {
@@ -180,14 +188,21 @@ const TOOL_DEFINITIONS = [
   },
   {
     description:
-      "Synchronize state: extract or merge coordination-free CALM monotonic deltas between peers, or pull new WAL entries on a read replica.",
+      "Synchronize state: extract or merge coordination-free CALM monotonic deltas, run O(diff) Prolly Merkle range-sync against a peer URL, or pull new WAL entries on a read replica.",
     inputSchema: {
       properties: {
-        action: { enum: ["extract", "merge", "pull"], type: "string" },
+        action: {
+          enum: ["extract", "merge", "prolly", "pull"],
+          type: "string",
+        },
         branch: { type: "string" },
         delta: {
           description: "MonotonicDelta payload for action='merge'.",
           type: "object",
+        },
+        peerUrl: {
+          description: "Remote Lion server base URL for action='prolly'.",
+          type: "string",
         },
         relations: {
           description:
@@ -484,6 +499,130 @@ export class LionRuntimeSession {
     }));
   }
 
+  getProllyBlocks(hashes: readonly string[], branchName?: string) {
+    const target = this.resolveReadable(branchName);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
+    }
+    return Effect.map(target.getProllyBlocks(hashes), (blocks) => ({
+      blocks,
+      revision: target.revision,
+    }));
+  }
+
+  syncProllyFromPeer(options: {
+    readonly blocks?: Readonly<Record<string, ProllyNode>>;
+    readonly branch?: string;
+    readonly fetchFn?: typeof fetch;
+    readonly peerUrl?: string;
+    readonly remoteRoot?: ProllyRoot;
+  }): Effect.Effect<Record<string, unknown>, unknown> {
+    const self = this;
+    const fetchFn = options.fetchFn ?? globalThis.fetch;
+    return Effect.gen(function* () {
+      if (self.mode === "replica") {
+        return yield* Effect.fail(replicaWriteError("syncProlly"));
+      }
+      const target = self.resolveJournal(options.branch);
+      if (target === undefined) {
+        return yield* Effect.fail(
+          new Error(`Unknown branch "${options.branch}".`)
+        );
+      }
+      const localRoot = yield* target.merkleRoot();
+      let remoteRoot = options.remoteRoot;
+      let fetcher: ProllyBlockFetcher;
+
+      if (options.peerUrl !== undefined) {
+        const base = options.peerUrl.replace(TRAILING_SLASHES, "");
+        if (remoteRoot === undefined) {
+          remoteRoot = yield* Effect.tryPromise({
+            catch: (err) =>
+              new LogicError({
+                message: `Prolly sync root fetch failed: ${err instanceof Error ? err.message : String(err)}.`,
+              }),
+            try: async () => {
+              const res = await fetchFn(`${base}/v1/merkle`);
+              if (!res.ok) {
+                throw new Error(`HTTP ${res.status} ${res.statusText}`);
+              }
+              return (await res.json()) as ProllyRoot;
+            },
+          });
+        }
+        fetcher = (hashes) =>
+          Effect.tryPromise({
+            catch: (err) =>
+              new LogicError({
+                message: `Prolly sync block fetch failed: ${err instanceof Error ? err.message : String(err)}.`,
+              }),
+            try: async () => {
+              const res = await fetchFn(`${base}/v1/prolly/blocks`, {
+                body: JSON.stringify({ hashes }),
+                headers: { "content-type": "application/json" },
+                method: "POST",
+              });
+              if (!res.ok) {
+                throw new Error(`HTTP ${res.status} ${res.statusText}`);
+              }
+              const payload = (await res.json()) as {
+                readonly blocks: Readonly<Record<string, ProllyNode>>;
+              };
+              return payload.blocks;
+            },
+          });
+      } else if (remoteRoot !== undefined && options.blocks !== undefined) {
+        const inlineBlocks = options.blocks;
+        fetcher = (hashes) =>
+          Effect.sync(() => {
+            const out: Record<string, ProllyNode> = {};
+            for (const hash of hashes) {
+              const node = inlineBlocks[hash];
+              if (node !== undefined) {
+                out[hash] = node;
+              }
+            }
+            return out;
+          });
+      } else {
+        return yield* Effect.fail(
+          new LogicError({
+            message:
+              "Prolly sync requires either peerUrl or both remoteRoot and blocks.",
+          })
+        );
+      }
+
+      const synced = yield* syncProllyTrees(
+        localRoot,
+        remoteRoot,
+        target.prollyBlockStore,
+        fetcher
+      );
+      const analysis = analyzeCalm(target.database);
+      const confluentSet = new Set(analysis.confluentRelations);
+      const extracted = yield* extractProllyDeltaFacts(
+        synced.diff,
+        confluentSet
+      );
+      const merged = yield* self.mergeDelta(
+        {
+          facts: extracted.facts,
+          kind: "lion-monotonic-delta",
+          version: 1,
+        },
+        options.branch
+      );
+      return {
+        ...merged,
+        fetchedBlocks: synced.fetchedBlocks,
+        remoteRoot,
+        roundTrips: synced.roundTrips,
+        skippedRelations: extracted.skippedRelations,
+      };
+    });
+  }
+
   extractDelta(relations?: readonly string[], branchName?: string) {
     const target = this.resolveReadable(branchName);
     if (target === undefined) {
@@ -717,6 +856,13 @@ const dispatchSyncTool = (
     }
     case "merge":
       return session.mergeDelta(args.delta as MonotonicDelta, branch);
+    case "prolly": {
+      const peerUrl = optionalString(args.peerUrl);
+      return session.syncProllyFromPeer({
+        ...(branch === undefined ? {} : { branch }),
+        ...(peerUrl === undefined ? {} : { peerUrl }),
+      });
+    }
     case "pull":
       return session.syncReplica();
     default:

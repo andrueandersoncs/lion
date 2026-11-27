@@ -26,7 +26,7 @@ import { Argument, CliError, Command, Flag } from "effect/cli";
 
 import { serveMcpStdio } from "./mcp.ts";
 import { startLionServer } from "./server.ts";
-import { openStoreFromSpec } from "./storage.ts";
+import { openObjectStoreFromSpec, openStoreFromSpec } from "./storage.ts";
 
 export const VERSION = "0.18.0";
 
@@ -1048,7 +1048,7 @@ const serveReadOnly = Flag.Boolean("read-only").pipe(
 );
 const storeFlag = Flag.String("store").pipe(
   Flag.withDescription(
-    "Durable object store backing the journal: local directory path, file:///path, or s3://bucket/prefix"
+    "Durable object store backing the journal: local dir, file:///path, sqlite:///path.db, sqlite://:memory:, or s3://bucket/prefix"
   ),
   Flag.optional
 );
@@ -1064,13 +1064,34 @@ const syncMsFlag = Flag.Int("sync-ms").pipe(
   ),
   Flag.withDefault(1000)
 );
+const multiTenantFlag = Flag.Boolean("multi-tenant").pipe(
+  Flag.withDescription(
+    "Enable multi-tenant actor routing (/v1/tenants/:id/...) with automatic hibernation"
+  ),
+  Flag.withDefault(false)
+);
+const idleMsFlag = Flag.Int("idle-ms").pipe(
+  Flag.withDescription(
+    "Idle timeout in milliseconds before hibernating inactive tenants when --multi-tenant is enabled"
+  ),
+  Flag.withDefault(60_000)
+);
+const maxTenantsFlag = Flag.Int("max-tenants").pipe(
+  Flag.withDescription(
+    "Maximum concurrently active tenants kept in memory before LRU hibernation"
+  ),
+  Flag.withDefault(128)
+);
 
 const serveCommand = Command.make(
   "serve",
   {
     host,
+    idleMs: idleMsFlag,
     maxFacts: maxFactsFlag,
     maxSteps: maxStepsFlag,
+    maxTenants: maxTenantsFlag,
+    multiTenant: multiTenantFlag,
     port: servePort,
     readOnly: serveReadOnly,
     replica: replicaFlag,
@@ -1079,8 +1100,11 @@ const serveCommand = Command.make(
   },
   Effect.fn(function* ({
     host,
+    idleMs,
     maxFacts,
     maxSteps,
+    maxTenants,
+    multiTenant,
     port,
     readOnly,
     replica,
@@ -1095,15 +1119,21 @@ const serveCommand = Command.make(
     const storeSpec = Option.getOrUndefined(store);
     if (replica && storeSpec === undefined) {
       return yield* new CliError.UserError({
-        cause: new Error("--replica requires --store <path-or-s3-url>."),
+        cause: new Error("--replica requires --store <path-or-url>."),
       });
     }
-    const opened =
-      storeSpec === undefined
-        ? undefined
-        : yield* openStoreFromSpec(storeSpec, { replica }).pipe(
+    const openedMulti =
+      multiTenant && storeSpec !== undefined
+        ? yield* openObjectStoreFromSpec(storeSpec).pipe(
             Effect.mapError((cause) => new CliError.UserError({ cause }))
-          );
+          )
+        : undefined;
+    const opened =
+      !multiTenant && storeSpec !== undefined
+        ? yield* openStoreFromSpec(storeSpec, { replica }).pipe(
+            Effect.mapError((cause) => new CliError.UserError({ cause }))
+          )
+        : undefined;
     const maxStepsVal = Option.getOrUndefined(maxSteps);
     const maxFactsVal = Option.getOrUndefined(maxFacts);
     const limits =
@@ -1117,6 +1147,16 @@ const serveCommand = Command.make(
       try: () =>
         startLionServer({
           host,
+          ...(multiTenant
+            ? {
+                idleTimeoutMs: idleMs,
+                maxActiveTenants: maxTenants,
+                multiTenant: true,
+                ...(openedMulti === undefined
+                  ? {}
+                  : { objectStore: openedMulti.objectStore }),
+              }
+            : {}),
           ...(limits === undefined ? {} : { limits }),
           ...(opened === undefined
             ? {}
@@ -1130,14 +1170,15 @@ const serveCommand = Command.make(
         }),
       catch: (cause) => new CliError.UserError({ cause }),
     });
+    const modeLabel = multiTenant ? "multi-tenant" : running.session.mode;
     yield* Console.log(
-      `Lion server (${running.session.mode}) listening at ${running.url}`
+      `Lion server (${modeLabel}) listening at ${running.url}`
     );
     return yield* Effect.never;
   })
 ).pipe(
   Command.withDescription(
-    "Serve a sandboxed, journaled Lion HTTP + SSE + Streamable MCP API (with optional --store durability and --replica SWMR mode)"
+    "Serve a sandboxed, journaled Lion HTTP + SSE + Streamable MCP API (with optional --store durability, --replica SWMR mode, and --multi-tenant hibernation)"
   )
 );
 

@@ -2,9 +2,13 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Exit, Schema } from "effect";
 import { openJournal, openReadReplica } from "@/logic/journal";
 import {
+  DurableObjectObjectStore,
+  type DurableObjectStorageLike,
   MemoryObjectStore,
+  ObjectStoreBlockStore,
   openObjectStoreJournal,
 } from "@/logic/object-store";
+import { buildProllyTree, readProllyEntries } from "@/logic/prolly";
 import { sameValue } from "@/logic/terms";
 import { safeStdlib } from "@/modules";
 
@@ -150,6 +154,75 @@ describe("ObjectStoreJournalStore (SlateDB manifest, fencing, GC, clones) and SW
         expect(
           gcUnpinned.deletedWalObjects + gcPinned.deletedWalObjects
         ).toBeGreaterThan(0);
+      })
+  );
+
+  it.effect.prop(
+    "supports DurableObjectObjectStore and ObjectStoreBlockStore with CAS fencing",
+    {
+      values: Arbitrary.array(smallInt, { maxLength: 5, minLength: 1 }),
+    },
+    ({ values }) =>
+      Effect.gen(function* () {
+        // In-memory mock matching Cloudflare Durable Objects `ctx.storage`.
+        const kv = new Map<string, Uint8Array>();
+        const doStorage: DurableObjectStorageLike = {
+          delete: (k) => kv.delete(k),
+          get: <T = Uint8Array>(k: string) => kv.get(k) as T | undefined,
+          list: <T = Uint8Array>(opts?: { readonly prefix?: string }) => {
+            const p = opts?.prefix ?? "";
+            const out = new Map<string, T>();
+            for (const [k, v] of kv) {
+              if (k.startsWith(p)) {
+                out.set(k, v as T);
+              }
+            }
+            return out;
+          },
+          put: (k, v) => {
+            kv.set(k, new Uint8Array(v));
+          },
+          transaction: (closure) => closure(doStorage),
+        };
+
+        const backing = new DurableObjectObjectStore(doStorage, "do:");
+        // CAS putIfNotExists fails on duplicate.
+        const key = "cas/test";
+        yield* backing.putIfNotExists(key, new Uint8Array([1, 2, 3]));
+        const dup = yield* Effect.exit(
+          backing.putIfNotExists(key, new Uint8Array([4]))
+        );
+        expect(Exit.isFailure(dup)).toBe(true);
+
+        // Full journal persistence + reload works over the adapter.
+        const jStore = yield* openObjectStoreJournal(backing, "tenant-1");
+        const journal = yield* openJournal(jStore, safeStdlib);
+        yield* journal.commit(["relation", "n", ["i", "v"], { key: ["i"] }]);
+        for (const [i, v] of values.entries()) {
+          yield* journal.commit(["fact", ["n", i, v]]);
+        }
+
+        const reloadedStore = yield* openObjectStoreJournal(
+          backing,
+          "tenant-1"
+        );
+        const reloaded = yield* openJournal(reloadedStore, safeStdlib);
+        expect(reloaded.revision).toBe(journal.revision);
+
+        // ObjectStoreBlockStore persists Prolly trees through the same adapter.
+        const blockStore = new ObjectStoreBlockStore(backing, "prolly/");
+        const entries = values.map((v, i) => ({
+          key: `k:${i}`,
+          value: String(v),
+        }));
+        const root = yield* buildProllyTree(entries, blockStore, {
+          minChunkEntries: 1,
+          targetChunkEntries: 3,
+        });
+        const freshBlockStore = new ObjectStoreBlockStore(backing, "prolly/");
+        expect(yield* readProllyEntries(root, freshBlockStore)).toEqual(
+          entries
+        );
       })
   );
 });

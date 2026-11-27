@@ -553,14 +553,280 @@ export class S3ObjectStore implements ObjectStore {
   }
 }
 
-export interface OpenedStore {
-  readonly journalStore: ObjectStoreJournalStore;
+/** Minimal SQL driver contract compatible with `bun:sqlite`, `node:sqlite`, D1, and DO SQLite. */
+export interface SqlStorageDriver {
+  readonly execute: (
+    sql: string,
+    params?: readonly unknown[]
+  ) => { readonly changes: number } | Promise<{ readonly changes: number }>;
+  readonly query: <Row extends Record<string, unknown>>(
+    sql: string,
+    params?: readonly unknown[]
+  ) => readonly Row[] | Promise<readonly Row[]>;
+}
+
+/**
+ * `ObjectStore` backed by any SQLite-compatible `SqlStorageDriver`, using a
+ * single `PRIMARY KEY` table (`lion_objects`) and `INSERT OR IGNORE` for
+ * ACID-enforced `putIfNotExists` CAS.
+ */
+export class SqlObjectStore implements ObjectStore {
+  private readonly driver: SqlStorageDriver;
+  private readonly tableName: string;
+  private initialized = false;
+
+  constructor(driver: SqlStorageDriver, tableName = "lion_objects") {
+    this.driver = driver;
+    this.tableName = tableName;
+  }
+
+  private async ensureTable(): Promise<void> {
+    if (this.initialized) {
+      return;
+    }
+    await this.driver.execute(
+      `CREATE TABLE IF NOT EXISTS ${this.tableName} (path TEXT PRIMARY KEY, data BLOB NOT NULL)`
+    );
+    this.initialized = true;
+  }
+
+  get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
+    return Effect.tryPromise({
+      catch: (error) => toLogicError(`SqlObjectStore.get("${path}")`, error),
+      try: async () => {
+        await this.ensureTable();
+        const rows = await this.driver.query<{ readonly data: Uint8Array }>(
+          `SELECT data FROM ${this.tableName} WHERE path = ?`,
+          [path]
+        );
+        const data = rows[0]?.data;
+        return data === undefined ? undefined : new Uint8Array(data);
+      },
+    });
+  }
+
+  put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
+    return Effect.tryPromise({
+      catch: (error) => toLogicError(`SqlObjectStore.put("${path}")`, error),
+      try: async () => {
+        await this.ensureTable();
+        await this.driver.execute(
+          `INSERT OR REPLACE INTO ${this.tableName} (path, data) VALUES (?, ?)`,
+          [path, new Uint8Array(data)]
+        );
+      },
+    });
+  }
+
+  putIfNotExists(
+    path: string,
+    data: Uint8Array
+  ): Effect.Effect<void, ConflictError | LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const result = yield* Effect.tryPromise({
+        catch: (error) =>
+          toLogicError(`SqlObjectStore.putIfNotExists("${path}")`, error),
+        try: async () => {
+          await self.ensureTable();
+          return self.driver.execute(
+            `INSERT OR IGNORE INTO ${self.tableName} (path, data) VALUES (?, ?)`,
+            [path, new Uint8Array(data)]
+          );
+        },
+      });
+      if (result.changes === 0) {
+        return yield* Effect.fail(
+          new ConflictError({
+            actual: 1,
+            expected: 0,
+            message: `Object "${path}" already exists (CAS failed).`,
+          })
+        );
+      }
+    });
+  }
+
+  list(prefix: string): Effect.Effect<readonly string[], LogicError> {
+    return Effect.tryPromise({
+      catch: (error) => toLogicError(`SqlObjectStore.list("${prefix}")`, error),
+      try: async () => {
+        await this.ensureTable();
+        const rows =
+          prefix === ""
+            ? await this.driver.query<{ readonly path: string }>(
+                `SELECT path FROM ${this.tableName} ORDER BY path`
+              )
+            : await this.driver.query<{ readonly path: string }>(
+                `SELECT path FROM ${this.tableName} WHERE substr(path, 1, ?) = ? ORDER BY path`,
+                [prefix.length, prefix]
+              );
+        return rows.map((row) => row.path);
+      },
+    });
+  }
+
+  delete(path: string): Effect.Effect<void, LogicError> {
+    return Effect.tryPromise({
+      catch: (error) => toLogicError(`SqlObjectStore.delete("${path}")`, error),
+      try: async () => {
+        await this.ensureTable();
+        await this.driver.execute(
+          `DELETE FROM ${this.tableName} WHERE path = ?`,
+          [path]
+        );
+      },
+    });
+  }
+}
+
+interface RawSqliteStatement {
+  readonly all: (...params: unknown[]) => unknown[];
+  readonly run: (...params: unknown[]) => {
+    readonly changes?: number | bigint;
+  };
+}
+
+interface RawSqliteDb {
+  readonly close: () => void;
+  readonly exec: (sql: string) => void;
+  readonly prepare: (sql: string) => RawSqliteStatement;
+}
+
+const openNativeSqlite = async (dbPath: string): Promise<RawSqliteDb> => {
+  if (dbPath !== ":memory:") {
+    await mkdir(dirname(resolve(dbPath)), { recursive: true });
+  }
+  const isBun =
+    typeof (globalThis as { readonly Bun?: unknown }).Bun !== "undefined";
+  if (isBun) {
+    const modName = "bun:sqlite";
+    const mod = (await import(modName)) as {
+      readonly Database: new (path: string) => RawSqliteDb;
+    };
+    const db = new mod.Database(dbPath);
+    if (dbPath !== ":memory:") {
+      db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+    }
+    return db;
+  }
+  const modName = "node:sqlite";
+  const mod = (await import(modName)) as {
+    readonly DatabaseSync: new (path: string) => RawSqliteDb;
+  };
+  const db = new mod.DatabaseSync(dbPath);
+  if (dbPath !== ":memory:") {
+    db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+  }
+  return db;
+};
+
+/**
+ * Zero-dependency SQLite-backed `ObjectStore` using `bun:sqlite` under Bun or
+ * built-in `node:sqlite` under Node 22+, with WAL mode and ACID primary-key CAS.
+ */
+export class SqliteObjectStore extends SqlObjectStore {
+  private readonly rawDb: RawSqliteDb;
+
+  private constructor(rawDb: RawSqliteDb, driver: SqlStorageDriver) {
+    super(driver);
+    this.rawDb = rawDb;
+  }
+
+  static open(dbPath: string): Effect.Effect<SqliteObjectStore, LogicError> {
+    return Effect.tryPromise({
+      catch: (error) =>
+        toLogicError(`SqliteObjectStore.open("${dbPath}")`, error),
+      try: async () => {
+        const rawDb = await openNativeSqlite(dbPath);
+        const driver: SqlStorageDriver = {
+          execute: (sql, params = []) => {
+            const stmt = rawDb.prepare(sql);
+            const info = stmt.run(...params);
+            return { changes: Number(info?.changes ?? 0) };
+          },
+          query: <Row extends Record<string, unknown>>(
+            sql: string,
+            params: readonly unknown[] = []
+          ) => {
+            const stmt = rawDb.prepare(sql);
+            return stmt.all(...params) as readonly Row[];
+          },
+        };
+        return new SqliteObjectStore(rawDb, driver);
+      },
+    });
+  }
+
+  close(): void {
+    this.rawDb.close();
+  }
+}
+
+export interface OpenedObjectStore {
+  readonly close?: () => void;
   readonly objectStore: ObjectStore;
   readonly prefix: string;
 }
 
 /**
+ * Parses a `--store` specification into a concrete `ObjectStore` + prefix:
+ * - `sqlite:///path/to/store.db` or `sqlite://:memory:` -> `SqliteObjectStore`
+ * - `s3://bucket/optional/prefix` -> `S3ObjectStore`
+ * - `file:///path/to/dir` or local path -> `FsObjectStore`
+ */
+export const openObjectStoreFromSpec = (
+  spec: string,
+  options: { readonly s3?: Partial<S3ObjectStoreOptions> } = {}
+): Effect.Effect<OpenedObjectStore, LogicError> =>
+  Effect.gen(function* () {
+    if (spec.startsWith("sqlite://")) {
+      const dbPath = spec.slice("sqlite://".length);
+      if (dbPath === "") {
+        return yield* Effect.fail(
+          new LogicError({
+            message: `Invalid SQLite store URL "${spec}": expected sqlite://<path> or sqlite://:memory:.`,
+          })
+        );
+      }
+      const sqlite = yield* SqliteObjectStore.open(dbPath);
+      return {
+        close: () => sqlite.close(),
+        objectStore: sqlite,
+        prefix: "",
+      };
+    }
+    if (spec.startsWith("s3://")) {
+      const rest = spec.slice("s3://".length);
+      const slash = rest.indexOf("/");
+      const bucket = slash < 0 ? rest : rest.slice(0, slash);
+      const prefix = slash < 0 ? "" : rest.slice(slash + 1);
+      if (bucket === "") {
+        return yield* Effect.fail(
+          new LogicError({
+            message: `Invalid S3 store URL "${spec}": expected s3://<bucket>[/<prefix>].`,
+          })
+        );
+      }
+      return {
+        objectStore: new S3ObjectStore({ ...options.s3, bucket }),
+        prefix,
+      };
+    }
+    const dir = spec.startsWith("file://") ? fileURLToPath(spec) : spec;
+    return {
+      objectStore: new FsObjectStore(dir),
+      prefix: "",
+    };
+  });
+
+export interface OpenedStore extends OpenedObjectStore {
+  readonly journalStore: ObjectStoreJournalStore;
+}
+
+/**
  * Parses a `--store` specification into a concrete `ObjectStoreJournalStore`:
+ * - `sqlite:///path/to/store.db` or `sqlite://:memory:` -> `SqliteObjectStore`
  * - `s3://bucket/optional/prefix` -> `S3ObjectStore`
  * - `file:///path/to/dir` or local path -> `FsObjectStore`
  *
@@ -575,30 +841,9 @@ export const openStoreFromSpec = (
   } = {}
 ): Effect.Effect<OpenedStore, LogicError> =>
   Effect.gen(function* () {
-    let objectStore: ObjectStore;
-    let prefix = "";
-
-    if (spec.startsWith("s3://")) {
-      const rest = spec.slice("s3://".length);
-      const slash = rest.indexOf("/");
-      const bucket = slash < 0 ? rest : rest.slice(0, slash);
-      prefix = slash < 0 ? "" : rest.slice(slash + 1);
-      if (bucket === "") {
-        return yield* Effect.fail(
-          new LogicError({
-            message: `Invalid S3 store URL "${spec}": expected s3://<bucket>[/<prefix>].`,
-          })
-        );
-      }
-      objectStore = new S3ObjectStore({ ...options.s3, bucket });
-    } else {
-      const dir = spec.startsWith("file://") ? fileURLToPath(spec) : spec;
-      objectStore = new FsObjectStore(dir);
-    }
-
+    const opened = yield* openObjectStoreFromSpec(spec, options);
     const journalStore = options.replica
-      ? new ObjectStoreJournalStore(objectStore, prefix)
-      : yield* openObjectStoreJournal(objectStore, prefix);
-
-    return { journalStore, objectStore, prefix };
+      ? new ObjectStoreJournalStore(opened.objectStore, opened.prefix)
+      : yield* openObjectStoreJournal(opened.objectStore, opened.prefix);
+    return { ...opened, journalStore };
   });
