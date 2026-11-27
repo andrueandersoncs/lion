@@ -1,13 +1,17 @@
 /**
  * First-class Model Context Protocol (MCP) JSON-RPC 2.0 server for Lion.
  *
- * Exposes a sandboxed, journaled Lion logic database to AI agents over stdio
- * (`lion mcp`) or HTTP (`POST /v1/mcp` in `lion serve`) with tools for:
+ * Exposes a sandboxed, journaled Lion logic database (writer or SWMR read
+ * replica) to AI agents over stdio (`lion mcp`) or HTTP (`POST /v1/mcp` in
+ * `lion serve`) with tools for:
  * - `lion_check`: static analysis, Lion lints, and RFC 6902 auto-fix patches
  * - `lion_eval`: read-only expression, query, `find`, `why`, `proof/*`, and `assuming`
  * - `lion_commit`: atomic WAL-backed mutation with optional `expectedRevision` OCC
  * - `lion_inspect`: ontology, counts, revision, and Draft 2020-12 JSON Schemas
  * - `lion_branch`: persistent copy-on-write branching (`fork`, `eval`, `commit`, `merge`)
+ * - `lion_calm`: static CALM monotonicity analysis (confluent vs. coordinated relations)
+ * - `lion_sync`: coordination-free monotonic delta extract/merge and SWMR replica pull
+ * - `lion_compact`: checkpoint compaction and optional object-store garbage collection
  */
 import { createInterface } from "node:readline";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
@@ -16,6 +20,7 @@ import {
   suggestFixes,
 } from "@lionlang/core/analysis/autofix";
 import { lint } from "@lionlang/core/analysis/lint";
+import { LogicError, PermissionError } from "@lionlang/core/errors/evaluation";
 import { runWithMetrics } from "@lionlang/core/evaluation/evaluate";
 import type {
   DatabasePermissions,
@@ -24,13 +29,22 @@ import type {
 import { countBaseFacts } from "@lionlang/core/evaluation/sandbox";
 import { decodeWire, encodeWire } from "@lionlang/core/evaluation/wire";
 import {
+  analyzeCalm,
+  extractMonotonicDelta,
+  type MonotonicDelta,
+} from "@lionlang/core/logic/calm";
+import type { LogicDatabase } from "@lionlang/core/logic/database";
+import {
   type Branch,
   type JournaledDatabase,
   type JournalStore,
   MemoryJournalStore,
   openJournal,
+  openReadReplica,
+  type ReadReplica,
 } from "@lionlang/core/logic/journal";
 import { databaseToJsonSchema } from "@lionlang/core/logic/json-schema";
+import type { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
 import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Cause, Effect, Exit } from "effect";
@@ -56,7 +70,11 @@ export interface JsonRpcResponse {
 export interface LionMcpOptions {
   readonly environment?: Record<string, unknown>;
   readonly limits?: ExecutionLimits;
+  /** Optional object-store journal handle enabling GC and zero-copy cloning. */
+  readonly objectStoreJournal?: ObjectStoreJournalStore;
   readonly permissions?: DatabasePermissions;
+  /** When true, opens an SWMR read-only `ReadReplica` instead of a writer. */
+  readonly replica?: boolean;
   readonly store?: JournalStore;
 }
 
@@ -149,6 +167,54 @@ const TOOL_DEFINITIONS = [
     },
     name: "lion_branch",
   },
+  {
+    description:
+      "Run static CALM monotonicity analysis on the database to partition coordination-free confluent relations from non-monotonic points of order.",
+    inputSchema: {
+      properties: {
+        branch: { type: "string" },
+      },
+      type: "object",
+    },
+    name: "lion_calm",
+  },
+  {
+    description:
+      "Synchronize state: extract or merge coordination-free CALM monotonic deltas between peers, or pull new WAL entries on a read replica.",
+    inputSchema: {
+      properties: {
+        action: { enum: ["extract", "merge", "pull"], type: "string" },
+        branch: { type: "string" },
+        delta: {
+          description: "MonotonicDelta payload for action='merge'.",
+          type: "object",
+        },
+        relations: {
+          description:
+            "Optional subset of confluent relation names for extract.",
+          items: { type: "string" },
+          type: "array",
+        },
+      },
+      required: ["action"],
+      type: "object",
+    },
+    name: "lion_sync",
+  },
+  {
+    description:
+      "Compact the journal into a snapshot checkpoint and optionally garbage-collect unpinned obsolete WAL/manifest objects.",
+    inputSchema: {
+      properties: {
+        gc: {
+          description: "If true, also run object-store garbage collection.",
+          type: "boolean",
+        },
+      },
+      type: "object",
+    },
+    name: "lion_compact",
+  },
 ] as const;
 
 export const extractErrorInfo = (
@@ -162,46 +228,102 @@ export const extractErrorInfo = (
   return { message: String(err), tag: "Error" };
 };
 
+const replicaWriteError = (action: string) =>
+  new PermissionError({
+    action,
+    message: `Action "${action}" is not allowed on a read-only SWMR replica.`,
+  });
+
 /** Stateful sandboxed Lion session shared by both MCP and HTTP servers. */
 export class LionRuntimeSession {
   readonly branches = new Map<string, Branch>();
   readonly environment: Record<string, unknown>;
-  readonly journal: JournaledDatabase;
+  readonly journal: JournaledDatabase | undefined;
   readonly limits: ExecutionLimits | undefined;
+  readonly mode: "replica" | "writer";
+  readonly objectStoreJournal: ObjectStoreJournalStore | undefined;
   readonly permissions: DatabasePermissions | undefined;
+  readonly replica: ReadReplica | undefined;
 
-  private constructor(
-    journal: JournaledDatabase,
-    environment: Record<string, unknown>,
-    limits: ExecutionLimits | undefined,
-    permissions: DatabasePermissions | undefined
-  ) {
-    this.journal = journal;
-    this.environment = environment;
-    this.limits = limits;
-    this.permissions = permissions;
+  private constructor(params: {
+    readonly environment: Record<string, unknown>;
+    readonly journal?: JournaledDatabase;
+    readonly limits?: ExecutionLimits;
+    readonly objectStoreJournal?: ObjectStoreJournalStore;
+    readonly permissions?: DatabasePermissions;
+    readonly replica?: ReadReplica;
+  }) {
+    this.environment = params.environment;
+    this.journal = params.journal;
+    this.replica = params.replica;
+    this.mode = params.replica === undefined ? "writer" : "replica";
+    this.limits = params.limits;
+    this.permissions = params.permissions;
+    this.objectStoreJournal = params.objectStoreJournal;
+  }
+
+  get revision(): number {
+    return this.replica?.revision ?? this.journal?.revision ?? 0;
+  }
+
+  get database(): LogicDatabase {
+    const db = this.replica?.database ?? this.journal?.database;
+    if (db === undefined) {
+      throw new Error("Session has no backing database.");
+    }
+    return db;
   }
 
   static create(
     options: LionMcpOptions = {}
   ): Effect.Effect<LionRuntimeSession, unknown> {
     const environment = options.environment ?? { ...safeStdlib };
-    const store = options.store ?? new MemoryJournalStore();
+    const store =
+      options.store ?? options.objectStoreJournal ?? new MemoryJournalStore();
+    if (options.replica) {
+      return Effect.map(
+        openReadReplica(store, environment),
+        (replica) =>
+          new LionRuntimeSession({
+            environment,
+            ...(options.limits === undefined ? {} : { limits: options.limits }),
+            ...(options.objectStoreJournal === undefined
+              ? {}
+              : { objectStoreJournal: options.objectStoreJournal }),
+            permissions: { readOnly: true },
+            replica,
+          })
+      );
+    }
     return Effect.map(
       openJournal(store, environment),
       (journal) =>
-        new LionRuntimeSession(
-          journal,
+        new LionRuntimeSession({
           environment,
-          options.limits,
-          options.permissions
-        )
+          journal,
+          ...(options.limits === undefined ? {} : { limits: options.limits }),
+          ...(options.objectStoreJournal === undefined
+            ? {}
+            : { objectStoreJournal: options.objectStoreJournal }),
+          ...(options.permissions === undefined
+            ? {}
+            : { permissions: options.permissions }),
+        })
     );
   }
 
   resolveJournal(branchName?: string): JournaledDatabase | undefined {
     if (branchName === undefined) {
       return this.journal;
+    }
+    return this.branches.get(branchName)?.journal;
+  }
+
+  resolveReadable(
+    branchName?: string
+  ): JournaledDatabase | ReadReplica | undefined {
+    if (branchName === undefined) {
+      return this.replica ?? this.journal;
     }
     return this.branches.get(branchName)?.journal;
   }
@@ -213,14 +335,11 @@ export class LionRuntimeSession {
     const self = this;
     return Effect.gen(function* () {
       const decoded = yield* decodeWire(program);
+      const db = self.database;
       const env: Record<string, unknown> = {
         ...self.environment,
-        ...Object.fromEntries(
-          [...self.journal.database.relations.keys()].map((k) => [k, null])
-        ),
-        ...Object.fromEntries(
-          [...self.journal.database.schemas.keys()].map((k) => [k, null])
-        ),
+        ...Object.fromEntries([...db.relations.keys()].map((k) => [k, null])),
+        ...Object.fromEntries([...db.schemas.keys()].map((k) => [k, null])),
       };
       const tree = analyze(decoded as LionExpressionType, env);
       const diagnostics = flattenAnalysis(tree)
@@ -230,7 +349,7 @@ export class LionRuntimeSession {
           ...(n.diagnostic === undefined ? {} : { error: n.diagnostic }),
           ...(n.warning === undefined ? {} : { warning: n.warning }),
         }));
-      const declared = [...self.journal.database.relations.keys()];
+      const declared = [...db.relations.keys()];
       const lints = yield* lint(decoded, declared);
       const fixes = yield* suggestFixes(decoded, {
         declared,
@@ -259,7 +378,7 @@ export class LionRuntimeSession {
   ): Effect.Effect<Record<string, unknown>, unknown> {
     const self = this;
     return Effect.gen(function* () {
-      const target = self.resolveJournal(branchName);
+      const target = self.resolveReadable(branchName);
       if (target === undefined) {
         return yield* Effect.fail(new Error(`Unknown branch "${branchName}".`));
       }
@@ -291,6 +410,9 @@ export class LionRuntimeSession {
   ): Effect.Effect<Record<string, unknown>, unknown> {
     const self = this;
     return Effect.gen(function* () {
+      if (self.mode === "replica") {
+        return yield* Effect.fail(replicaWriteError("commit"));
+      }
       const target = self.resolveJournal(options.branch);
       if (target === undefined) {
         return yield* Effect.fail(
@@ -318,7 +440,7 @@ export class LionRuntimeSession {
   }
 
   inspect(branchName?: string) {
-    const target = this.resolveJournal(branchName);
+    const target = this.resolveReadable(branchName);
     if (target === undefined) {
       return Effect.fail(new Error(`Unknown branch "${branchName}".`));
     }
@@ -327,6 +449,7 @@ export class LionRuntimeSession {
       branches: [...this.branches.keys()].sort(),
       invariants: db.invariants.length,
       jsonSchemas: databaseToJsonSchema(db),
+      mode: this.mode,
       relations: [...db.relations.values()].map((r) => ({
         columns: r.columns,
         facts: db.facts.get(r.name)?.size ?? 0,
@@ -339,11 +462,159 @@ export class LionRuntimeSession {
     });
   }
 
+  calm(branchName?: string) {
+    const target = this.resolveReadable(branchName);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
+    }
+    return Effect.succeed({
+      ...analyzeCalm(target.database),
+      revision: target.revision,
+    });
+  }
+
+  merkle(branchName?: string) {
+    const target = this.resolveReadable(branchName);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
+    }
+    return Effect.map(target.merkleRoot(), (root) => ({
+      ...root,
+      revision: target.revision,
+    }));
+  }
+
+  extractDelta(relations?: readonly string[], branchName?: string) {
+    const target = this.resolveReadable(branchName);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
+    }
+    return Effect.map(
+      extractMonotonicDelta(target.database, relations),
+      (delta) => ({
+        delta,
+        revision: target.revision,
+      })
+    );
+  }
+
+  mergeDelta(
+    delta: MonotonicDelta,
+    branchName?: string
+  ): Effect.Effect<Record<string, unknown>, unknown> {
+    const self = this;
+    return Effect.gen(function* () {
+      if (self.mode === "replica") {
+        return yield* Effect.fail(replicaWriteError("mergeDelta"));
+      }
+      const target = self.resolveJournal(branchName);
+      if (target === undefined) {
+        return yield* Effect.fail(new Error(`Unknown branch "${branchName}".`));
+      }
+      if (delta.facts.length === 0) {
+        return {
+          changed: false,
+          mergedFacts: 0,
+          revision: target.revision,
+        };
+      }
+      const analysis = analyzeCalm(target.database);
+      const confluentSet = new Set(analysis.confluentRelations);
+      const factForms: unknown[] = [];
+      for (const raw of delta.facts) {
+        const decoded = (yield* decodeWire(raw)) as readonly unknown[];
+        const relName = decoded[0];
+        if (typeof relName !== "string" || !confluentSet.has(relName)) {
+          return yield* Effect.fail(
+            new LogicError({
+              message: `Cannot merge delta fact for non-confluent relation "${String(relName)}".`,
+            })
+          );
+        }
+        factForms.push([
+          relName,
+          ...decoded.slice(1).map((arg) => ["quote", arg]),
+        ]);
+      }
+      const committed = yield* target.commit(["fact", ...factForms], {
+        ...(self.limits === undefined ? {} : { limits: self.limits }),
+        meta: { source: "calm-delta" },
+        ...(self.permissions === undefined
+          ? {}
+          : { permissions: self.permissions }),
+      });
+      return {
+        changed: committed.changed,
+        mergedFacts: committed.changed ? factForms.length : 0,
+        revision: committed.revision,
+      };
+    });
+  }
+
+  syncReplica(): Effect.Effect<Record<string, unknown>, unknown> {
+    if (this.replica === undefined) {
+      return Effect.succeed({
+        appliedEntries: 0,
+        fromRevision: this.revision,
+        mode: this.mode,
+        toRevision: this.revision,
+      });
+    }
+    return Effect.map(this.replica.sync(), (res) => ({
+      ...res,
+      mode: this.mode,
+    }));
+  }
+
+  compact(gc = false): Effect.Effect<Record<string, unknown>, unknown> {
+    const self = this;
+    return Effect.gen(function* () {
+      if (self.journal === undefined) {
+        return yield* Effect.fail(replicaWriteError("compact"));
+      }
+      const checkpoint = yield* self.journal.compact();
+      const gcResult =
+        gc && self.objectStoreJournal !== undefined
+          ? yield* self.objectStoreJournal.gc()
+          : undefined;
+      return {
+        checkpointRevision: checkpoint.revision,
+        ...(gcResult === undefined ? {} : { gc: gcResult }),
+      };
+    });
+  }
+
+  cloneStore(prefix: string): Effect.Effect<Record<string, unknown>, unknown> {
+    const self = this;
+    return Effect.gen(function* () {
+      if (self.journal === undefined) {
+        return yield* Effect.fail(replicaWriteError("clone"));
+      }
+      if (self.objectStoreJournal === undefined) {
+        return yield* Effect.fail(
+          new LogicError({
+            message:
+              "Zero-copy cloning requires an ObjectStoreJournalStore (--store).",
+          })
+        );
+      }
+      const cp = yield* self.journal.compact();
+      const cloned = yield* self.objectStoreJournal.cloneToPrefix(prefix);
+      return {
+        baseRevision: cp.revision,
+        prefix: cloned.prefix,
+      };
+    });
+  }
+
   private forkBranch(
     name?: string
   ): Effect.Effect<Record<string, unknown>, unknown> {
     const self = this;
     return Effect.gen(function* () {
+      if (self.journal === undefined) {
+        return yield* Effect.fail(replicaWriteError("fork"));
+      }
       const branchName = name ?? `branch-${self.branches.size + 1}`;
       if (self.branches.has(branchName)) {
         return yield* Effect.fail(
@@ -366,6 +637,9 @@ export class LionRuntimeSession {
   ): Effect.Effect<Record<string, unknown>, unknown> {
     const self = this;
     return Effect.gen(function* () {
+      if (self.journal === undefined) {
+        return yield* Effect.fail(replicaWriteError("merge"));
+      }
       if (name === undefined) {
         return yield* Effect.fail(
           new Error("Branch name is required for merge.")
@@ -396,6 +670,9 @@ export class LionRuntimeSession {
     readonly name?: string;
     readonly requireBaseRevision?: boolean;
   }): Effect.Effect<Record<string, unknown>, unknown> {
+    if (this.mode === "replica" && args.action !== "list") {
+      return Effect.fail(replicaWriteError(`branch:${args.action}`));
+    }
     switch (args.action) {
       case "list":
         return Effect.succeed({
@@ -425,6 +702,29 @@ export class LionRuntimeSession {
 
 const optionalString = (value: unknown): string | undefined =>
   typeof value === "string" ? value : undefined;
+
+const dispatchSyncTool = (
+  session: LionRuntimeSession,
+  args: Record<string, unknown>
+): Effect.Effect<unknown, unknown> => {
+  const branch = optionalString(args.branch);
+  switch (args.action) {
+    case "extract": {
+      const relations = Array.isArray(args.relations)
+        ? args.relations.filter((r): r is string => typeof r === "string")
+        : undefined;
+      return session.extractDelta(relations, branch);
+    }
+    case "merge":
+      return session.mergeDelta(args.delta as MonotonicDelta, branch);
+    case "pull":
+      return session.syncReplica();
+    default:
+      return Effect.fail(
+        new Error(`Unknown sync action "${String(args.action)}".`)
+      );
+  }
+};
 
 const dispatchTool = (
   session: LionRuntimeSession,
@@ -466,6 +766,12 @@ const dispatchTool = (
         ...(reqBase === undefined ? {} : { requireBaseRevision: reqBase }),
       });
     }
+    case "lion_calm":
+      return session.calm(optionalString(args.branch));
+    case "lion_sync":
+      return dispatchSyncTool(session, args);
+    case "lion_compact":
+      return session.compact(args.gc === true);
     default:
       return undefined;
   }

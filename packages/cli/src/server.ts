@@ -2,7 +2,11 @@
  * Embeddable HTTP + SSE + Streamable MCP server for Lion (`lion serve`).
  *
  * Zero external HTTP framework dependencies (pure `node:http`, works in both
- * Bun and Node). Maps Lion's sandbox errors directly to semantic HTTP codes:
+ * Bun and Node). Supports durable object-store journals, SWMR read replicas,
+ * CALM monotonicity analysis & peer-to-peer monotonic delta sync, compaction
+ * & GC, zero-copy prefix cloning, and Merkle root inspection.
+ *
+ * Maps Lion's sandbox errors directly to semantic HTTP codes:
  * - `ConflictError` -> 409 Conflict
  * - `PermissionError` -> 403 Forbidden
  * - `ResourceLimitError` -> 429 Too Many Requests
@@ -11,6 +15,7 @@
 import http from "node:http";
 import { watch } from "@lionlang/core/evaluation/evaluate";
 import { decodeWire, stringifyWire } from "@lionlang/core/evaluation/wire";
+import type { MonotonicDelta } from "@lionlang/core/logic/calm";
 import { Effect, Exit } from "effect";
 import {
   extractErrorInfo,
@@ -23,6 +28,8 @@ import {
 export interface LionServerOptions extends LionMcpOptions {
   readonly host?: string;
   readonly port?: number;
+  /** Optional background WAL sync interval in ms when `replica: true`. */
+  readonly replicaSyncMs?: number;
 }
 
 export interface RunningLionServer {
@@ -52,6 +59,13 @@ const readBody = (req: http.IncomingMessage): Promise<string> =>
     req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
     req.on("error", reject);
   });
+
+const readOptionalJson = async (
+  req: http.IncomingMessage
+): Promise<Record<string, unknown>> => {
+  const raw = (await readBody(req)).trim();
+  return raw === "" ? {} : (JSON.parse(raw) as Record<string, unknown>);
+};
 
 const sendJson = (
   res: http.ServerResponse,
@@ -88,7 +102,7 @@ const handleWatchRoute = async (
     readonly branch?: string;
     readonly query: unknown;
   };
-  const target = session.resolveJournal(body.branch);
+  const target = session.resolveReadable(body.branch);
   if (target === undefined) {
     sendJson(res, 404, {
       error: `Unknown branch "${body.branch}".`,
@@ -126,6 +140,46 @@ const handleWatchRoute = async (
   req.on("close", () => {
     stop();
   });
+};
+
+const handleGetRoute = async (
+  session: LionRuntimeSession,
+  url: URL,
+  res: http.ServerResponse
+): Promise<boolean> => {
+  const branch = url.searchParams.get("branch") ?? undefined;
+  switch (url.pathname) {
+    case "/health":
+      sendJson(res, 200, {
+        mode: session.mode,
+        ok: true,
+        revision: session.revision,
+      });
+      return true;
+    case "/v1/inspect":
+      await handleEffect(res, session.inspect(branch));
+      return true;
+    case "/v1/calm":
+      await handleEffect(res, session.calm(branch));
+      return true;
+    case "/v1/merkle":
+      await handleEffect(res, session.merkle(branch));
+      return true;
+    case "/v1/delta": {
+      const relParam = url.searchParams.get("relations");
+      const relations =
+        relParam === null || relParam.trim() === ""
+          ? undefined
+          : relParam
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+      await handleEffect(res, session.extractDelta(relations, branch));
+      return true;
+    }
+    default:
+      return false;
+  }
 };
 
 const handlePostRoute = async (
@@ -182,6 +236,29 @@ const handlePostRoute = async (
       await handleEffect(res, session.manageBranch(body));
       return true;
     }
+    case "/v1/delta": {
+      const body = JSON.parse(await readBody(req)) as {
+        readonly branch?: string;
+        readonly delta: MonotonicDelta;
+      };
+      await handleEffect(res, session.mergeDelta(body.delta, body.branch));
+      return true;
+    }
+    case "/v1/sync":
+      await handleEffect(res, session.syncReplica());
+      return true;
+    case "/v1/compact": {
+      const body = await readOptionalJson(req);
+      await handleEffect(res, session.compact(body.gc === true));
+      return true;
+    }
+    case "/v1/clone": {
+      const body = JSON.parse(await readBody(req)) as {
+        readonly prefix: string;
+      };
+      await handleEffect(res, session.cloneStore(body.prefix));
+      return true;
+    }
     case "/v1/watch":
       await handleWatchRoute(session, req, res);
       return true;
@@ -210,17 +287,30 @@ export const startLionServer = async (
   const port = options.port ?? 4100;
   const session = await Effect.runPromise(LionRuntimeSession.create(options));
 
+  let syncTimer: ReturnType<typeof setInterval> | undefined;
+  if (
+    options.replica &&
+    options.replicaSyncMs !== undefined &&
+    options.replicaSyncMs > 0
+  ) {
+    let syncing = false;
+    syncTimer = setInterval(() => {
+      if (syncing) {
+        return;
+      }
+      syncing = true;
+      Effect.runPromise(session.syncReplica()).finally(() => {
+        syncing = false;
+      });
+    }, options.replicaSyncMs);
+    syncTimer.unref();
+  }
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", `http://${host}`);
       const method = req.method ?? "GET";
-      if (method === "GET" && url.pathname === "/health") {
-        sendJson(res, 200, { ok: true, revision: session.journal.revision });
-        return;
-      }
-      if (method === "GET" && url.pathname === "/v1/inspect") {
-        const branch = url.searchParams.get("branch") ?? undefined;
-        await handleEffect(res, session.inspect(branch));
+      if (method === "GET" && (await handleGetRoute(session, url, res))) {
         return;
       }
       if (
@@ -251,6 +341,9 @@ export const startLionServer = async (
   return {
     close: () =>
       new Promise<void>((resolve, reject) => {
+        if (syncTimer !== undefined) {
+          clearInterval(syncTimer);
+        }
         server.close((err) => (err ? reject(err) : resolve()));
       }),
     port: actualPort,

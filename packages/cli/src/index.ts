@@ -26,6 +26,7 @@ import { Argument, CliError, Command, Flag } from "effect/cli";
 
 import { serveMcpStdio } from "./mcp.ts";
 import { startLionServer } from "./server.ts";
+import { openStoreFromSpec } from "./storage.ts";
 
 export const VERSION = "0.18.0";
 
@@ -1045,6 +1046,24 @@ const serveReadOnly = Flag.Boolean("read-only").pipe(
   Flag.withDescription("Disallow all persistent database mutations"),
   Flag.withDefault(false)
 );
+const storeFlag = Flag.String("store").pipe(
+  Flag.withDescription(
+    "Durable object store backing the journal: local directory path, file:///path, or s3://bucket/prefix"
+  ),
+  Flag.optional
+);
+const replicaFlag = Flag.Boolean("replica").pipe(
+  Flag.withDescription(
+    "Run as a read-only SWMR replica tailing --store without fencing the writer"
+  ),
+  Flag.withDefault(false)
+);
+const syncMsFlag = Flag.Int("sync-ms").pipe(
+  Flag.withDescription(
+    "Background WAL sync interval in milliseconds when running with --replica (0 disables polling)"
+  ),
+  Flag.withDefault(1000)
+);
 
 const serveCommand = Command.make(
   "serve",
@@ -1054,13 +1073,37 @@ const serveCommand = Command.make(
     maxSteps: maxStepsFlag,
     port: servePort,
     readOnly: serveReadOnly,
+    replica: replicaFlag,
+    store: storeFlag,
+    syncMs: syncMsFlag,
   },
-  Effect.fn(function* ({ host, maxFacts, maxSteps, port, readOnly }) {
+  Effect.fn(function* ({
+    host,
+    maxFacts,
+    maxSteps,
+    port,
+    readOnly,
+    replica,
+    store,
+    syncMs,
+  }) {
     if (port < 1 || port > 65_535) {
       return yield* new CliError.UserError({
         cause: new Error("Port must be between 1 and 65535."),
       });
     }
+    const storeSpec = Option.getOrUndefined(store);
+    if (replica && storeSpec === undefined) {
+      return yield* new CliError.UserError({
+        cause: new Error("--replica requires --store <path-or-s3-url>."),
+      });
+    }
+    const opened =
+      storeSpec === undefined
+        ? undefined
+        : yield* openStoreFromSpec(storeSpec, { replica }).pipe(
+            Effect.mapError((cause) => new CliError.UserError({ cause }))
+          );
     const maxStepsVal = Option.getOrUndefined(maxSteps);
     const maxFactsVal = Option.getOrUndefined(maxFacts);
     const limits =
@@ -1075,17 +1118,26 @@ const serveCommand = Command.make(
         startLionServer({
           host,
           ...(limits === undefined ? {} : { limits }),
-          ...(readOnly ? { permissions: { readOnly: true } } : {}),
+          ...(opened === undefined
+            ? {}
+            : {
+                objectStoreJournal: opened.journalStore,
+                store: opened.journalStore,
+              }),
+          ...(readOnly || replica ? { permissions: { readOnly: true } } : {}),
           port,
+          ...(replica ? { replica: true, replicaSyncMs: syncMs } : {}),
         }),
       catch: (cause) => new CliError.UserError({ cause }),
     });
-    yield* Console.log(`Lion server listening at ${running.url}`);
+    yield* Console.log(
+      `Lion server (${running.session.mode}) listening at ${running.url}`
+    );
     return yield* Effect.never;
   })
 ).pipe(
   Command.withDescription(
-    "Serve a sandboxed, journaled Lion HTTP + SSE + Streamable MCP API"
+    "Serve a sandboxed, journaled Lion HTTP + SSE + Streamable MCP API (with optional --store durability and --replica SWMR mode)"
   )
 );
 
@@ -1095,8 +1147,22 @@ const mcpCommand = Command.make(
     maxFacts: maxFactsFlag,
     maxSteps: maxStepsFlag,
     readOnly: serveReadOnly,
+    replica: replicaFlag,
+    store: storeFlag,
   },
-  Effect.fn(function* ({ maxFacts, maxSteps, readOnly }) {
+  Effect.fn(function* ({ maxFacts, maxSteps, readOnly, replica, store }) {
+    const storeSpec = Option.getOrUndefined(store);
+    if (replica && storeSpec === undefined) {
+      return yield* new CliError.UserError({
+        cause: new Error("--replica requires --store <path-or-s3-url>."),
+      });
+    }
+    const opened =
+      storeSpec === undefined
+        ? undefined
+        : yield* openStoreFromSpec(storeSpec, { replica }).pipe(
+            Effect.mapError((cause) => new CliError.UserError({ cause }))
+          );
     const maxStepsVal = Option.getOrUndefined(maxSteps);
     const maxFactsVal = Option.getOrUndefined(maxFacts);
     const limits =
@@ -1108,12 +1174,19 @@ const mcpCommand = Command.make(
         : undefined;
     yield* serveMcpStdio({
       ...(limits === undefined ? {} : { limits }),
-      ...(readOnly ? { permissions: { readOnly: true } } : {}),
+      ...(opened === undefined
+        ? {}
+        : {
+            objectStoreJournal: opened.journalStore,
+            store: opened.journalStore,
+          }),
+      ...(readOnly || replica ? { permissions: { readOnly: true } } : {}),
+      ...(replica ? { replica: true } : {}),
     }).pipe(Effect.mapError((cause) => new CliError.UserError({ cause })));
   })
 ).pipe(
   Command.withDescription(
-    "Run a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio"
+    "Run a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio (with optional --store durability and --replica SWMR mode)"
   )
 );
 

@@ -52,6 +52,13 @@ describe("incremental WAL journal, compaction, OCC, time-travel, and branching",
         const reopened = yield* openJournal(store, safeStdlib);
         expect(reopened.revision).toBe(journal.revision);
 
+        // Cached Prolly Merkle roots match across live and reopened journals.
+        const liveRoot = yield* journal.merkleRoot();
+        const cachedRoot = yield* journal.merkleRoot();
+        const reopenedRoot = yield* reopened.merkleRoot();
+        expect(cachedRoot.hash).toBe(liveRoot.hash);
+        expect(reopenedRoot.hash).toBe(liveRoot.hash);
+
         const q = ["query", ["ratio", "?i", "?q"], { order: "i" }];
         const liveRows = yield* journal.read(q);
         const reopenedRows = yield* reopened.read(q);

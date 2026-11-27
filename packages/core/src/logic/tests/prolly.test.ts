@@ -141,6 +141,16 @@ describe("content-addressed Prolly trees", () => {
           }
         }
 
+        // Localized incremental splice must match a fresh full build bit-for-bit.
+        const freshAfter = yield* buildProllyTree(
+          [...afterMap.entries()].map(([key, value]) => ({ key, value })),
+          new MemoryBlockStore(),
+          opts
+        );
+        expect(after.hash).toBe(freshAfter.hash);
+        expect(after.count).toBe(freshAfter.count);
+        expect(after.height).toBe(freshAfter.height);
+
         const diff = yield* diffProllyTrees(before, after, store);
 
         const expectedAdded: ProllyEntry[] = [];

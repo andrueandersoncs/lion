@@ -19,6 +19,11 @@ import type {
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { LogicDatabase } from "@/logic/database";
 import { TupleSet } from "@/logic/model";
+import {
+  MemoryBlockStore,
+  type ProllyRoot,
+  snapshotDatabaseToProlly,
+} from "@/logic/prolly";
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import type { EvaluationError } from "@/types/evaluation";
 
@@ -267,6 +272,10 @@ const replayIntoDatabase = (
 export class JournaledDatabase {
   private _database: LogicDatabase;
   private _revision: number;
+  private _merkle:
+    | { readonly dbRevision: number; readonly root: ProllyRoot }
+    | undefined;
+  private readonly _blockStore = new MemoryBlockStore();
   readonly store: JournalStore;
   private readonly environment: Record<string, unknown>;
 
@@ -288,6 +297,27 @@ export class JournaledDatabase {
 
   get revision(): number {
     return this._revision;
+  }
+
+  /**
+   * Returns the order-independent Prolly Merkle root of the current database
+   * state, cached per database revision for O(1) repeated `ProofEnvelope`
+   * hashing and sync comparisons.
+   */
+  merkleRoot(): Effect.Effect<ProllyRoot, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const dbRev = self._database.revision;
+      if (self._merkle !== undefined && self._merkle.dbRevision === dbRev) {
+        return self._merkle.root;
+      }
+      const root = yield* snapshotDatabaseToProlly(
+        self._database,
+        self._blockStore
+      );
+      self._merkle = { dbRevision: dbRev, root };
+      return root;
+    });
   }
 
   /**
@@ -532,6 +562,10 @@ export interface ReplicaSyncResult {
 export class ReadReplica {
   private readonly _database: LogicDatabase;
   private _revision: number;
+  private _merkle:
+    | { readonly dbRevision: number; readonly root: ProllyRoot }
+    | undefined;
+  private readonly _blockStore = new MemoryBlockStore();
   readonly store: JournalStore;
   private readonly environment: Record<string, unknown>;
 
@@ -553,6 +587,27 @@ export class ReadReplica {
 
   get revision(): number {
     return this._revision;
+  }
+
+  /**
+   * Returns the order-independent Prolly Merkle root of the current database
+   * state, cached per database revision for O(1) repeated `ProofEnvelope`
+   * hashing and sync comparisons.
+   */
+  merkleRoot(): Effect.Effect<ProllyRoot, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const dbRev = self._database.revision;
+      if (self._merkle !== undefined && self._merkle.dbRevision === dbRev) {
+        return self._merkle.root;
+      }
+      const root = yield* snapshotDatabaseToProlly(
+        self._database,
+        self._blockStore
+      );
+      self._merkle = { dbRevision: dbRev, root };
+      return root;
+    });
   }
 
   /** Evaluates a read-only expression locally without contacting the writer. */

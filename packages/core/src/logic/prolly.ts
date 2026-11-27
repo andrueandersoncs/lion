@@ -377,10 +377,89 @@ export const readProllyEntries = (
     return out;
   });
 
+const collectLeafPointers = (
+  hash: string,
+  store: BlockStore,
+  out: ProllyPointer[]
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    const node = yield* readNode(hash, store);
+    if (node.kind === "leaf") {
+      const last = node.entries.at(-1);
+      if (last !== undefined) {
+        out.push({ count: node.entries.length, hash, maxKey: last.key });
+      }
+      return;
+    }
+    for (const child of node.children) {
+      const childNode = yield* readNode(child.hash, store);
+      if (childNode.kind === "leaf") {
+        out.push(child);
+      } else {
+        yield* collectLeafPointers(child.hash, store, out);
+      }
+    }
+  });
+
+const mergeAffectedEntries = (
+  entries: readonly ProllyEntry[],
+  mutations: ReadonlyMap<string, string | undefined>
+): ProllyEntry[] => {
+  const merged = new Map<string, string>();
+  for (const entry of entries) {
+    merged.set(entry.key, entry.value);
+  }
+  for (const [key, value] of mutations) {
+    if (value === undefined) {
+      merged.delete(key);
+    } else {
+      merged.set(key, value);
+    }
+  }
+  return [...merged.entries()]
+    .sort(([a], [b]) => compareKeys(a, b))
+    .map(([key, value]) => ({ key, value }));
+};
+
+const splitPrefixAndTail = (
+  leafPtrs: readonly ProllyPointer[],
+  minMutKey: string,
+  store: BlockStore
+): Effect.Effect<
+  {
+    readonly prefixLeaves: readonly ProllyPointer[];
+    readonly tailEntries: readonly ProllyEntry[];
+  },
+  LogicError
+> =>
+  Effect.gen(function* () {
+    const prefixLeaves: ProllyPointer[] = [];
+    const tailEntries: ProllyEntry[] = [];
+    let splitReached = false;
+    for (let i = 0; i < leafPtrs.length; i += 1) {
+      const ptr = leafPtrs[i];
+      if (ptr === undefined) {
+        continue;
+      }
+      const isLastLeaf = i === leafPtrs.length - 1;
+      if (
+        !(splitReached || isLastLeaf) &&
+        compareKeys(ptr.maxKey, minMutKey) < 0
+      ) {
+        prefixLeaves.push(ptr);
+      } else {
+        splitReached = true;
+        yield* collectEntries(ptr.hash, store, tailEntries);
+      }
+    }
+    return { prefixLeaves, tailEntries };
+  });
+
 /**
  * Applies a batch of key inserts, updates, and deletes while maintaining
  * history-independent chunking and structurally sharing unchanged blocks in
- * `store`.
+ * `store`. Untouched leaf chunks strictly before the first mutated key are
+ * reused directly as pointers without reading or re-hashing their contents.
  */
 export const applyProllyMutations = (
   root: ProllyRoot,
@@ -392,23 +471,51 @@ export const applyProllyMutations = (
     if (mutations.length === 0) {
       return root;
     }
-    const current = yield* readProllyEntries(root, store);
-    const merged = new Map<string, string>();
-    for (const entry of current) {
-      merged.set(entry.key, entry.value);
+    const target = Math.max(
+      2,
+      options.targetChunkEntries ?? DEFAULT_TARGET_CHUNK
+    );
+    const minChunk = Math.max(
+      1,
+      Math.min(target - 1, options.minChunkEntries ?? DEFAULT_MIN_CHUNK)
+    );
+    const mutMap = new Map(mutations.map((m) => [m.key, m.value]));
+    const minMutKey = [...mutMap.keys()].sort(compareKeys)[0];
+    if (minMutKey === undefined) {
+      return root;
     }
-    for (const mut of mutations) {
-      if (mut.value === undefined) {
-        merged.delete(mut.key);
-      } else {
-        merged.set(mut.key, mut.value);
-      }
+
+    const leafPtrs: ProllyPointer[] = [];
+    yield* collectLeafPointers(root.hash, store, leafPtrs);
+    const { prefixLeaves, tailEntries } = yield* splitPrefixAndTail(
+      leafPtrs,
+      minMutKey,
+      store
+    );
+
+    const updatedTail = mergeAffectedEntries(tailEntries, mutMap);
+    const tailLeaves =
+      updatedTail.length === 0
+        ? []
+        : yield* buildLeaves(updatedTail, store, minChunk, target);
+    let current: ProllyPointer[] = [...prefixLeaves, ...tailLeaves];
+
+    if (current.length === 0) {
+      const hash = yield* putNode({ entries: [], kind: "leaf" }, store);
+      return { count: 0, hash, height: 1 };
     }
-    const nextEntries: ProllyEntry[] = [];
-    for (const [key, value] of merged) {
-      nextEntries.push({ key, value });
+
+    let height = 1;
+    while (current.length > 1) {
+      current = yield* buildLevel(current, height, store, minChunk, target);
+      height += 1;
     }
-    return yield* buildProllyTree(nextEntries, store, options);
+    const top = current[0];
+    return {
+      count: top?.count ?? 0,
+      hash: top?.hash ?? "",
+      height,
+    };
   });
 
 const collectDifferingInternal = (
