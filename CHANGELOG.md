@@ -2,7 +2,9 @@
 
 # Changelog
 
-## Unreleased
+## 2026-11-28 — @lionlang/core 0.20.0, @lionlang/cli 0.19.0
+
+Lion ships the complete distributed scaling architecture across `@lionlang/core` 0.20.0 and `@lionlang/cli` 0.19.0. Core adds history-independent SHA-256 Prolly trees (`@lionlang/core/logic/prolly`) with localized prefix reuse, bounded LRU `CachedBlockStore`, O(log N + K) `scanProllyRange`, crash-atomic O(diff) `syncProllyTrees`, and incremental Prolly checkpoints (`snapshotDatabaseToProlly` / `loadDatabaseFromProlly`); a SlateDB-inspired `ObjectStoreJournalStore` (`@lionlang/core/logic/object-store`) with numbered CAS manifests, `writerEpoch` zombie-writer fencing, snapshot pinning, global mark-and-sweep GC (`sweepUnreferencedBlocks`), zero-copy prefix cloning, `ObjectStoreBlockStore`, and `DurableObjectObjectStore`; batched WAL group commit (`commitBatch`), 21.6x faster multi-form `begin` commits, 13.5x faster CoW `fork()`, and SWMR `ReadReplica`; static CALM monotonicity analysis and coordination-free lattice delta sync (`@lionlang/core/logic/calm`); and out-of-core paged LSM Z-set relation spines (`@lionlang/core/logic/spine`) integrated transparently into Datalog (`spillRelation`, persistent manifests, direct indexed `query`/`find` lookups without full hydration). `@lionlang/cli` adds zero-dependency `FsObjectStore`, `S3ObjectStore` (Web Crypto SigV4 + `If-None-Match` CAS), and `SqliteObjectStore` (`bun:sqlite` / `node:sqlite`), durable `--store` / `--replica` / `--multi-tenant` actor hibernation (`TenantHost`), WAL group commit (`--group-commit-ms`), auto-compaction (`--compact-every`), `--spill-threshold`, background Prolly anti-entropy gossip (`--peer`), bearer-token auth (`--auth-token`), and the typed HTTP+SSE `@lionlang/cli/client` SDK (`LionClient`).
 
 ### Added
 
