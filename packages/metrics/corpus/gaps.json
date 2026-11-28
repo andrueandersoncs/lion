@@ -1,4 +1,1 @@
-{
-  "datalog-win-move-well-founded": "Lion's rules allow only stratified negation: a rule cannot ask a question about a relation that depends on its own head, so win(x) :- move(x, y), not win(y) is refused, and the well-founded semantics that tells won, lost, and drawn positions apart is not built. Computing it by hand with an alternating fixpoint in plain code would be bending the task.",
-  "induction-sorting-every-length": "Lion proves claims over unbounded lists by structural induction when the inductive hypothesis suffices, but proving an insertion-sort built with array/reduce over every length needs a separate helper lemma (that inserting into a sorted list keeps it sorted) or accumulator generalization."
-}
+{}

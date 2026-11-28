@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 237 questions have been decided, 111 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 399 are stated but not checked by running Lion, and 34 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 238 questions have been decided, 112 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 402 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -243,6 +243,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-22 | [`too-few-arguments`](#too-few-arguments) | `error` | [Lion curries only when a program asks: a call with too few arguments fails](#explicit-currying-only) |
 | 2026-11-22 | [`playground-api-key-storage`](#playground-api-key-storage) | `tab-memory` | [The editor's Jev playground holds the user's own API key in the tab, and its server only passes it on](#playground-key-in-the-tab) |
 | 2026-11-23 | [`recursive-lambda-closing`](#recursive-lambda-closing) | `scoped-scc-block` | [Close recursive and mutually recursive lambdas into self-contained blocks for rules and snapshots](#recursive-lambda-snapshots) |
+| 2026-11-28 | [`negation-through-recursion`](#negation-through-recursion) | `well-founded-semantics` | [Pure recursive negation uses well-founded semantics, and list folds induct by snoc](#well-founded-and-fold-induction) |
 
 <a id="program-representation"></a>
 
@@ -1624,7 +1625,7 @@ Recorded 2026-11-10 in `history/notes/datalog-logic-layer.json`.
 - Stated, not checked by running Lion: decided `logic-syntax`: `ordinary-forms-and-values`. "In Lion a goal is a value, so it can be stored, passed to a function, built by a lambda, and combined with `and`, `or`, and `not`, and answers come back as ordinary records."
 - Holds when Lion is run: `rule-safety-check-time` is `when-added`. "Rules are checked for safety when they are added"
 - Holds when Lion is run: `why-derived-fact` is `explanation-tree`. "`why` explains any derived fact as a tree of rules, facts, checks, and absences"
-- Holds when Lion is run: `negation-through-recursion` is `error`. "A rule that negates its own head, directly or through others, has no stratum and is rejected when it is added."
+- Replaced by a later word: `negation-through-recursion` is `error`. "A rule that negates its own head, directly or through others, has no stratum and is rejected when it is added."
 - Holds when Lion is run: `rule-order-answers` is `independent`. "the answer does not depend on the order rules are written in"
 - Holds when Lion is run: `run-logic-database` is `fresh-per-run`. "Each `run` gets its own database"
 - Stated, not checked by running Lion: `run-database-option` exists. "a host passes `{ database }` as the third argument of `run` to share one across runs"
@@ -2229,7 +2230,7 @@ Recorded 2026-11-12 in `history/notes/asking-rule.json`.
 - Stated, not checked by running Lion: `core-code-lines-increase-percent` is 4.7. "The core grew 4.7% in code lines"
 - Stated, not checked by running Lion: `slowdown-list-callbacks-percent` is 10. "list callbacks run about 10% slower"
 - Holds when Lion is run: rule `question-variables-scoped` holds. "When a question is asked, the variables the rule or query around it has bound are fixed, and every other variable is the question's own."
-- Holds when Lion is run: rule `stratified-questions` holds. "The rule against negation through recursion now covers every question."
+- Replaced by a later word: rule `stratified-questions` holds. "The rule against negation through recursion now covers every question."
 - Holds when Lion is run: `find` exists. "`["find", template, goal]` returns the template's value for every match of the goal as a sorted list."
 - Holds when Lion is run: `find-result-order` is `sorted`. "`["find", template, goal]` returns the template's value for every match of the goal as a sorted list."
 - Holds when Lion is run: `relation-goal-as-value` is `asked`. "as a value it is `true` when it has a match and `false` when it has none"
@@ -5510,3 +5511,36 @@ Recorded 2026-11-23 in `history/notes/recursive-lambda-snapshots.json`.
 - Stated, not checked by running Lion: decided `recursive-lambda-closing`: `scoped-scc-block`. "Detect strongly connected cycles of lambdas (including cycles passing through `func/partial`, arrays, records, or aliases) when closing values for rules, invariants, and snapshots, and rewrite each cycle into a lexically hygienic self-contained block `[[lambda, outerNames, [begin, [define, ...], ..., root]], ...outerValues]`."
 - Holds when Lion is run: `recursive-lambda-name-in-rule` is `closed`. "Self-recursive and mutually recursive lambdas are closed into self-contained blocks when a rule is written, so redefining a name later does not change the rule"
 - Holds when Lion is run: `snapshot-rule-holding-recursive-lambda` is `written`. "a snapshot writes a rule holding a recursive or mutually recursive lambda as a self-contained block that reloads, deduplicates, and retracts cleanly."
+
+<a id="negation-through-recursion"></a>
+
+## negation-through-recursion
+
+Now: `well-founded-semantics`.
+
+- 2026-11-28 `negation-through-recursion`: `well-founded-semantics` over `stratified-only`, `unrestricted-questions`: "Pure negative goals (`["not", goal]` whose recursive mentions appear strictly positively) are allowed through recursion in plain Datalog strata and evaluate under three-valued Well-Founded Semantics (Van Gelder, Ross, and Schlipf's alternating fixpoint)" (`well-founded-and-fold-induction.json`)
+
+<a id="well-founded-and-fold-induction"></a>
+
+### Pure recursive negation uses well-founded semantics, and list folds induct by snoc
+
+Recorded 2026-11-28 in `history/notes/well-founded-and-fold-induction.json`.
+
+**Context.** Under `stratified-questions`, every question—including a goal under `not`—was refused through recursion, so classic well-founded Datalog programs such as the win-move game (`win(x) :- move(x, y), not win(y)`) could not be written as rules. Independently, structural induction over unbounded `schema/arrayOf` lists only supported one-lookahead cons recursion and scalar/truth return sorts, so proving an `array/reduce` insertion sort over every list length required a helper lemma that the prover did not synthesize.
+
+**Decision.** Pure negative goals (`["not", goal]` whose recursive mentions appear strictly positively) are allowed through recursion in plain Datalog strata and evaluate under three-valued Well-Founded Semantics (Van Gelder, Ross, and Schlipf's alternating fixpoint): positive atoms read the definitely-true set `T`, `not` reads the complement of the possibly-true upper bound `U`, and cyclic tuples in `U \ T` remain undecided. Other questions (`find`, `why`, `assuming`, goals used as values, relations handed to functions, and negation inside cycles with aggregates, existential invention, or equality rules) remain stratified and refused through recursion. For universal proofs over unbounded `schema/arrayOf` lists, structural induction now supports list-returning recursive helpers, two-lookahead list constructors (`[]`, `[h]`, `[h1, h2 | t2]`), snoc-fold induction for pure `array/reduce` folds with nested structural induction on the accumulator, and bounded list counterexample search up to length 8.
+
+**Consequences.** Every stratified program is unaffected (with `U === T` and zero overhead). Recursive negation has a unique, order-independent three-valued model that integrates with downstream rules, `find`, `why` (marking undecided negative stops instead of falsely marking them `given`), incremental `maintain` / `assuming`, goal-directed queries, and CALM analysis (`negation` coordination point). Insertion sort over arbitrary integer lists is proved automatically while buggy threshold or comparison variants are disproved, bringing the public capability corpus to 57/57 (100%).
+
+**Alternatives considered.**
+
+- Keep `not` stratified and require users to hand-code an alternating fixpoint in plain code. Win-move and other well-founded Datalog rules could not be expressed declaratively as rules.
+- Allow arbitrary questions (`find`, goals used as values, or aggregates) through recursive negation. Non-pure questions and aggregates are not antimonotone in general, so Van Gelder's alternating fixpoint would not converge to a unique well-founded model.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `negation-through-recursion`: `well-founded-semantics`. "Pure negative goals (`["not", goal]` whose recursive mentions appear strictly positively) are allowed through recursion in plain Datalog strata and evaluate under three-valued Well-Founded Semantics (Van Gelder, Ross, and Schlipf's alternating fixpoint)"
+- Holds when Lion is run: rule `well-founded-negation` holds. "Pure negative goals (`["not", goal]` whose recursive mentions appear strictly positively) are allowed through recursion in plain Datalog strata and evaluate under three-valued Well-Founded Semantics (Van Gelder, Ross, and Schlipf's alternating fixpoint): positive atoms read the definitely-true set `T`, `not` reads the complement of the possibly-true upper bound `U`, and cyclic tuples in `U \ T` remain undecided."
+- Stated, not checked by running Lion: rule `stratified-questions` is withdrawn. "Under `stratified-questions`, every question—including a goal under `not`—was refused through recursion"
+- Holds when Lion is run: `negation-through-recursion` is `accepted`. "Pure negative goals (`["not", goal]` whose recursive mentions appear strictly positively) are allowed through recursion in plain Datalog strata"
+- Stated, not checked by running Lion: `list-snoc-fold-induction` is `supported`. "For universal proofs over unbounded `schema/arrayOf` lists, structural induction now supports list-returning recursive helpers, two-lookahead list constructors (`[]`, `[h]`, `[h1, h2 | t2]`), snoc-fold induction for pure `array/reduce` folds with nested structural induction on the accumulator, and bounded list counterexample search up to length 8."

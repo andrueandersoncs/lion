@@ -179,6 +179,67 @@ export const asked = (
     ...values,
   ].flatMap(mentioned);
 
+/**
+ * True when every mention of a relation in `members` inside `term` appears
+ * strictly positively (never nested under another `not`, in a `find`, as a
+ * value, or inside a function call). Such a goal under a top-level `not` is
+ * antimonotone in `members` and therefore well-founded under Van Gelder's
+ * alternating fixpoint.
+ */
+const purePositiveIn = (
+  term: unknown,
+  members: ReadonlySet<string>
+): boolean => {
+  if (term instanceof Atom) {
+    return !term.args.flatMap(mentioned).some(({ name }) => members.has(name));
+  }
+  if (isForm(term, "and", "or")) {
+    return term.parts.every((part) => purePositiveIn(part, members));
+  }
+  if (isForm(term, "exists")) {
+    return purePositiveIn(term.parts[1], members);
+  }
+  return !mentioned(term).some(({ name }) => members.has(name));
+};
+
+/**
+ * The relations a rule asks about in a way that cannot go through recursion:
+ * every question other than a pure negative goal (`["not", g]` where every
+ * member of `members` inside `g` appears strictly positively).
+ */
+export const forbiddenQuestions = (
+  body: readonly Literal[],
+  values: readonly unknown[],
+  members: ReadonlySet<string>
+): readonly RelationInfo[] =>
+  [
+    ...body.flatMap((literal) => {
+      if (literal instanceof Atom) {
+        return literal.args;
+      }
+      if (isForm(literal, "not") && purePositiveIn(literal.parts[0], members)) {
+        return [];
+      }
+      return [literal];
+    }),
+    ...values,
+  ]
+    .flatMap(mentioned)
+    .filter(({ name }) => members.has(name));
+
+/** True when any rule in `rules` negates a member of `members`. */
+export const hasRecursiveNegation = (
+  rules: readonly CompiledRule[],
+  members: ReadonlySet<string>
+): boolean =>
+  rules.some((rule) =>
+    rule.body.some(
+      (literal) =>
+        isForm(literal, "not") &&
+        mentioned(literal.parts[0]).some(({ name }) => members.has(name))
+    )
+  );
+
 /** A value a rule puts in a column of its head, and where it comes from. */
 export interface Flow {
   readonly arg: unknown;
@@ -429,6 +490,8 @@ export const equalityHome = (
 export interface Stratum {
   readonly members: ReadonlySet<string>;
   readonly rules: readonly CompiledRule[];
+  /** True when the stratum contains recursion through `not` (3-valued WFS). */
+  readonly wellFounded: boolean;
 }
 
 /**
@@ -457,10 +520,14 @@ export const strataOf = (
   }
   const strata = new Map<
     string,
-    { readonly members: ReadonlySet<string>; readonly rules: CompiledRule[] }
+    {
+      readonly members: ReadonlySet<string>;
+      readonly rules: CompiledRule[];
+      wellFounded: boolean;
+    }
   >();
   for (const members of components(rules)) {
-    const stratum = { members, rules: [] };
+    const stratum = { members, rules: [], wellFounded: false };
     for (const name of members) {
       strata.set(name, stratum);
     }
@@ -477,6 +544,11 @@ export const strataOf = (
   for (const [name, stratum] of strata) {
     if (stratum.rules.length === 0) {
       strata.delete(name);
+    } else if (!stratum.wellFounded) {
+      stratum.wellFounded = hasRecursiveNegation(
+        stratum.rules,
+        stratum.members
+      );
     }
   }
   STRATA.set(rules, strata);

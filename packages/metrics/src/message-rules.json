@@ -708,7 +708,7 @@
       "recursion",
       [
         "quote",
-        "A question, such as a goal under not, cannot go through recursion"
+        "A question, such as a find or a goal used as a value, cannot go through recursion"
       ]
     ],
     [
@@ -1330,7 +1330,7 @@
       "reads",
       [
         "quote",
-        "\"…\" was asked about while its own rows were being derived. A question, such as a goal under \"not\", cannot go through recursion."
+        "\"…\" was asked about while its own rows were being derived. A question, such as a find or a goal used as a value, cannot go through recursion."
       ],
       "question-through-recursion"
     ],
@@ -1666,7 +1666,7 @@
       "reads",
       [
         "quote",
-        "Rule … asks about \"…\", which depends on \"…\". A question, such as a goal under \"not\", cannot go through recursion."
+        "Rule … asks about \"…\", which depends on \"…\". A question, such as a find or a goal used as a value, cannot go through recursion."
       ],
       "question-through-recursion"
     ],

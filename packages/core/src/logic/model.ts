@@ -53,7 +53,7 @@ import {
   solve as solveConstraints,
   cases as splitCases,
 } from "@/logic/solver";
-import { mentioned, type Stratum, strataOf } from "@/logic/strata";
+import { mentioned, reads, type Stratum, strataOf } from "@/logic/strata";
 import {
   formulaOf,
   members,
@@ -546,6 +546,18 @@ export class Model {
   /** The rows of each relation derived so far, by relation name. */
   readonly relations = new Map<string, TupleSet>();
   /**
+   * For relations with undefined (3-valued well-founded) rows: the upper-bound
+   * possibly-true rows (`U`). Absent whenever a relation is 2-valued (`U === T`).
+   */
+  readonly possible = new Map<string, TupleSet>();
+  /** True when any stratum in this model uses recursive negation (WFS). */
+  readonly hasWellFounded: boolean;
+  /**
+   * During an alternating-fixpoint pass of a well-founded stratum, the
+   * assumed-blocking sets for the stratum's own members under `not`.
+   */
+  negatedView: ReadonlyMap<string, TupleSet> | undefined;
+  /**
    * How the rows of a group that made values one came about, by relation
    * name and row, once `why` asked, until the group changes.
    */
@@ -620,6 +632,9 @@ export class Model {
     this.rules = rules;
     this.base = base;
     this.strata = strataOf(rules);
+    this.hasWellFounded = [...this.strata.values()].some(
+      (stratum) => stratum.wellFounded
+    );
   }
 }
 
@@ -669,9 +684,30 @@ export const rowsOf = (model: Model, relation: string): TupleSet =>
     : rowsOf(model.base, relation)) ??
   EMPTY;
 
+/**
+ * A relation's possibly-true rows (`U`) under well-founded semantics,
+ * falling back to its definite rows (`T`) when the relation is 2-valued.
+ */
+export const possibleOf = (model: Model, relation: string): TupleSet =>
+  model.possible.get(relation) ??
+  model.relations.get(relation) ??
+  (model.base === undefined
+    ? model.facts.get(factsOf(relation) ?? relation)
+    : possibleOf(model.base, relation)) ??
+  EMPTY;
+
 /** What a goal reads of a relation: its rows, or the rows a view gives. */
-const seen = (model: Model, name: string): Rows =>
-  (model.view ?? model.base?.view)?.(name) ?? rowsOf(model, name);
+const seen = (model: Model, name: string, optimistic = false): Rows => {
+  const negated = (model.negatedView ?? model.base?.negatedView)?.get(name);
+  if (negated !== undefined) {
+    return negated;
+  }
+  const viewed = (model.view ?? model.base?.view)?.(name);
+  if (viewed !== undefined) {
+    return viewed;
+  }
+  return optimistic ? possibleOf(model, name) : rowsOf(model, name);
+};
 
 /**
  * The facts a relation starts from when its rules derive it: none for a
@@ -1169,7 +1205,8 @@ const distinct = (answers: readonly Vars[]) => [
 const solve = (
   model: Model,
   question: LogicValue,
-  vars: Vars
+  vars: Vars,
+  optimistic = false
 ): LogicEffect<readonly Vars[]> =>
   Effect.gen(function* () {
     const plans = yield* compiling(() =>
@@ -1177,11 +1214,11 @@ const solve = (
     );
     const [only] = plans;
     if (plans.length === 1 && only !== undefined) {
-      return yield* matches(model, only.body, vars);
+      return yield* matches(model, only.body, vars, optimistic);
     }
     const found: Vars[] = [];
     for (const { body } of plans) {
-      for (const match of yield* matches(model, body, vars)) {
+      for (const match of yield* matches(model, body, vars, optimistic)) {
         found.push(match);
       }
     }
@@ -1219,11 +1256,16 @@ const findAll = (model: Model, find: LogicForm, vars: Vars) =>
   );
 
 /** Like the plain forms, "and" stops at the first false and "or" at the first true. */
-const decide = (model: Model, goal: LogicForm, vars: Vars) =>
+const decide = (
+  model: Model,
+  goal: LogicForm,
+  vars: Vars,
+  optimistic = false
+) =>
   Effect.gen(function* () {
     const stop = goal.form === "or";
     for (const part of goal.parts as Goal[]) {
-      if ((yield* holds(model, part, vars)) === stop) {
+      if ((yield* holds(model, part, vars, optimistic)) === stop) {
         return stop;
       }
     }
@@ -1234,23 +1276,37 @@ const decide = (model: Model, goal: LogicForm, vars: Vars) =>
 const matchesAny = (
   model: Model,
   atom: Atom,
-  vars: Vars
+  vars: Vars,
+  optimistic = false
 ): LogicEffect<boolean> => {
   if (!atom.plain || atom.relation.computed !== undefined) {
-    return Effect.map(solve(model, atom, vars), (found) => found.length > 0);
+    return Effect.map(
+      solve(model, atom, vars, optimistic),
+      (found) => found.length > 0
+    );
   }
-  const pending = toRead(model, atom.relation);
+  const negated = (model.negatedView ?? model.base?.negatedView)?.get(
+    atom.relation.name
+  );
+  const pending =
+    negated === undefined ? toRead(model, atom.relation) : undefined;
   if (pending !== undefined) {
-    return Effect.flatMap(pending, () => matchesAny(model, atom, vars));
+    return Effect.flatMap(pending, () =>
+      matchesAny(model, atom, vars, optimistic)
+    );
   }
   // Nothing to compute: look the rows up directly.
-  const found = candidates(atom, vars, seen(model, atom.relation.name));
+  const found = candidates(
+    atom,
+    vars,
+    negated ?? seen(model, atom.relation.name, optimistic)
+  );
   if (typeof found === "string") {
     return logicError(found);
   }
   if (found.patterns.length > 0) {
     return Effect.map(
-      solve(model, atom, vars),
+      solve(model, atom, vars, optimistic),
       (matched) => matched.length > 0
     );
   }
@@ -1272,26 +1328,33 @@ const matchesAny = (
 export const holds = (
   model: Model,
   goal: Goal,
-  vars: Vars
+  vars: Vars,
+  optimistic = false
 ): LogicEffect<boolean> => {
   if (typeof goal === "boolean") {
     return Effect.succeed(goal);
   }
   if (goal instanceof Atom) {
-    return matchesAny(model, goal, vars);
+    return matchesAny(model, goal, vars, optimistic);
   }
   const [first, second] = goal.parts;
   switch (goal instanceof LogicForm ? goal.form : undefined) {
     case "not":
-      return Effect.map(holds(model, first as Goal, vars), (held) => !held);
+      return Effect.map(
+        holds(model, first as Goal, vars, !optimistic),
+        (held) => !held
+      );
     case "and":
     case "or":
       return isRelational(goal)
-        ? Effect.map(solve(model, goal, vars), (found) => found.length > 0)
-        : decide(model, goal as LogicForm, vars);
+        ? Effect.map(
+            solve(model, goal, vars, optimistic),
+            (found) => found.length > 0
+          )
+        : decide(model, goal as LogicForm, vars, optimistic);
     case "exists":
       return Effect.map(
-        solve(model, goal as LogicForm, vars),
+        solve(model, goal as LogicForm, vars, optimistic),
         (found) => found.length > 0
       );
     case "assuming":
@@ -2302,7 +2365,12 @@ export type Sink = (answers: readonly Vars[]) => LogicEffect<void>;
  * "schema/fits?" bind the variables that have no value yet, and everything
  * else is a test that keeps the answer or drops it.
  */
-const testEach = (model: Model, literal: Literal, answers: readonly Vars[]) =>
+const testEach = (
+  model: Model,
+  literal: Literal,
+  answers: readonly Vars[],
+  optimistic = false
+) =>
   Effect.gen(function* () {
     const out: Vars[] = [];
     for (const vars of answers) {
@@ -2315,7 +2383,7 @@ const testEach = (model: Model, literal: Literal, answers: readonly Vars[]) =>
         : undefined;
       if (found !== undefined) {
         out.push(...found);
-      } else if (yield* holds(model, literal, vars)) {
+      } else if (yield* holds(model, literal, vars, optimistic)) {
         out.push(vars);
       }
     }
@@ -2418,15 +2486,18 @@ const latersOf = (
   model: Model,
   body: readonly Literal[],
   at: number,
-  reader: Reader | undefined
+  reader: Reader | undefined,
+  optimistic = false
 ) => {
   const laters: Later[] = [];
   for (const place of laterOf(body, at)) {
     const atom = body[place] as Atom;
     const { name } = atom.relation;
+    const negated = (model.negatedView ?? model.base?.negatedView)?.get(name);
     const rows =
       reader?.rows?.(place) ??
-      (readNow(model, name) ? seen(model, name) : undefined);
+      negated ??
+      (readNow(model, name) ? seen(model, name, optimistic) : undefined);
     if (rows === undefined) {
       break;
     }
@@ -2578,7 +2649,8 @@ const flow = (
   at: number,
   answers: readonly Vars[],
   reader: Reader | undefined,
-  sink: Sink
+  sink: Sink,
+  optimistic = false
 ): LogicEffect<void> => {
   if (answers.length === 0) {
     return Effect.void;
@@ -2588,11 +2660,14 @@ const flow = (
     return sink(answers);
   }
   const on = (out: readonly Vars[]) =>
-    flow(model, body, at + 1, out, reader, sink);
+    flow(model, body, at + 1, out, reader, sink, optimistic);
   if (!(literal instanceof Atom)) {
-    return Effect.flatMap(testEach(model, literal, answers), on);
+    return Effect.flatMap(testEach(model, literal, answers, optimistic), on);
   }
-  const rows = reader?.rows?.(at);
+  const negated = (model.negatedView ?? model.base?.negatedView)?.get(
+    literal.relation.name
+  );
+  const rows = reader?.rows?.(at) ?? negated;
   const meeting = reader?.meet;
   const meet: Meet | undefined =
     meeting === undefined
@@ -2607,10 +2682,10 @@ const flow = (
       model,
       literal,
       answers,
-      rows ?? seen(model, literal.relation.name),
+      rows ?? seen(model, literal.relation.name, optimistic),
       on,
       meet,
-      latersOf(model, body, at, reader)
+      latersOf(model, body, at, reader, optimistic)
     )
   );
   return pending === undefined ? match : Effect.andThen(pending, match);
@@ -2625,8 +2700,9 @@ export const each = (
   body: readonly Literal[],
   sink: Sink,
   start: Vars = NO_VARS,
-  reader?: Reader
-) => flow(model, body, 0, [start], reader, sink);
+  reader?: Reader,
+  optimistic = false
+) => flow(model, body, 0, [start], reader, sink, optimistic);
 
 /** A sink that keeps every answer it gets in `into`. */
 const keeping =
@@ -2642,10 +2718,14 @@ const keeping =
 export const matches = (
   model: Model,
   body: readonly Literal[],
-  start: Vars = NO_VARS
+  start: Vars = NO_VARS,
+  optimistic = false
 ) => {
   const found: Vars[] = [];
-  return Effect.as(each(model, body, keeping(found), start), found);
+  return Effect.as(
+    each(model, body, keeping(found), start, undefined, optimistic),
+    found
+  );
 };
 
 /**
@@ -3182,6 +3262,7 @@ export const forget = (model: Model, members: ReadonlySet<string>) => {
   for (const name of members) {
     model.state.delete(name);
     model.relations.delete(name);
+    model.possible.delete(name);
     model.told.delete(name);
     model.support.delete(name);
     model.behind.delete(name);
@@ -3218,6 +3299,129 @@ const failsOn = (model: Model, name: string) => {
   return problem === undefined ? undefined : logicError(problem);
 };
 
+/** True when two relation maps hold the exact same set of tuples. */
+const sameTupleMaps = (
+  a: ReadonlyMap<string, TupleSet>,
+  b: ReadonlyMap<string, TupleSet>
+) => {
+  for (const [name, setA] of a) {
+    const setB = b.get(name);
+    if (setB === undefined || setA.size !== setB.size) {
+      return false;
+    }
+    for (const tuple of setA.values()) {
+      if (!setB.has(tuple)) {
+        return false;
+      }
+    }
+  }
+  return true;
+};
+
+/**
+ * Derives a stratum under 3-valued Well-Founded Semantics using Van Gelder's
+ * alternating fixpoint: `U_{k+1} = lfp_opt(T_k)` (shrinking upper bound of
+ * possibly-true tuples) and `T_{k+1} = lfp_def(U_{k+1})` (growing lower bound
+ * of definitely-true tuples), stopping when `T` and `U` stabilize.
+ */
+const deriveWellFounded = (model: Model, stratum: Stratum) =>
+  Effect.gen(function* () {
+    const { members } = stratum;
+    const reset = () => {
+      for (const name of members) {
+        const facts = startingFacts(model, name);
+        model.relations.set(name, facts?.clone() ?? new TupleSet());
+      }
+    };
+    const snapshot = () =>
+      new Map(
+        [...members].map(
+          (name) => [name, model.relations.get(name) ?? new TupleSet()] as const
+        )
+      );
+    let knownTrue = new Map(
+      [...members].map((name) => [name, new TupleSet()] as const)
+    );
+    let prevPossible: ReadonlyMap<string, TupleSet> | undefined;
+    for (;;) {
+      reset();
+      model.negatedView = knownTrue;
+      yield* deriveRows(model, stratum, true);
+      const nextPossible = snapshot();
+
+      reset();
+      model.negatedView = nextPossible;
+      yield* deriveRows(model, stratum, false);
+      const nextTrue = snapshot();
+
+      const converged =
+        !stratum.wellFounded ||
+        (sameTupleMaps(nextTrue, knownTrue) &&
+          prevPossible !== undefined &&
+          sameTupleMaps(nextPossible, prevPossible));
+      if (converged) {
+        for (const name of members) {
+          const u = nextPossible.get(name);
+          const t = nextTrue.get(name);
+          if (u !== undefined && t !== undefined && u.size > t.size) {
+            model.possible.set(name, u);
+          } else {
+            model.possible.delete(name);
+          }
+        }
+        return;
+      }
+      knownTrue = nextTrue;
+      prevPossible = nextPossible;
+    }
+  }).pipe(
+    Effect.ensuring(
+      Effect.sync(() => {
+        model.negatedView = undefined;
+      })
+    )
+  );
+
+const hasPossible = (model: Model, name: string): boolean =>
+  model.possible.has(name) ||
+  (model.base !== undefined && hasPossible(model.base, name));
+
+const isPlainStratum = (stratum: Stratum) =>
+  stratum.rules.every(
+    (rule) =>
+      rule.aggregates.length === 0 &&
+      rule.invents === undefined &&
+      rule.equates !== true
+  );
+
+const externalDependenciesOf = (stratum: Stratum): Set<RelationInfo> => {
+  const externals = new Set<RelationInfo>();
+  for (const rule of stratum.rules) {
+    const headArgs = headsOf(rule).flatMap((h) => h.args);
+    for (const relation of reads(rule.body, headArgs)) {
+      if (
+        !stratum.members.has(relation.name) &&
+        relation.computed === undefined
+      ) {
+        externals.add(relation);
+      }
+    }
+  }
+  return externals;
+};
+
+const ensureThreeValuedInputs = (model: Model, stratum: Stratum) =>
+  Effect.gen(function* () {
+    let found = false;
+    for (const relation of externalDependenciesOf(stratum)) {
+      yield* ensure(model, relation);
+      if (hasPossible(model, relation.name)) {
+        found = true;
+      }
+    }
+    return found;
+  });
+
 /**
  * Derives the rows of relations that depend on each other, by running their
  * rules on top of their facts, and keeps how each row came about. A
@@ -3227,12 +3431,23 @@ const failsOn = (model: Model, name: string) => {
 export const derive = (model: Model, stratum: Stratum) =>
   Effect.gen(function* () {
     const { members } = stratum;
+    const mayBeThreeValued =
+      stratum.wellFounded ||
+      model.hasWellFounded ||
+      model.base?.hasWellFounded === true;
+    const threeValuedInput = mayBeThreeValued
+      ? yield* ensureThreeValuedInputs(model, stratum)
+      : false;
     for (const name of members) {
       model.state.set(name, "running");
       const facts = startingFacts(model, name);
       model.relations.set(name, facts?.clone() ?? new TupleSet());
     }
-    yield* deriveRows(model, stratum);
+    if ((stratum.wellFounded || threeValuedInput) && isPlainStratum(stratum)) {
+      yield* deriveWellFounded(model, stratum);
+    } else {
+      yield* deriveRows(model, stratum);
+    }
     for (const name of members) {
       model.state.set(name, "done");
     }
@@ -3266,7 +3481,7 @@ const deriving = (
   }
   return state === "running"
     ? logicError(
-        `"${originalName(name)}" was asked about while its own rows were being derived. A question, such as a goal under "not", cannot go through recursion.`
+        `"${originalName(name)}" was asked about while its own rows were being derived. A question, such as a find or a goal used as a value, cannot go through recursion.`
       )
     : Effect.andThen(
         derive(model, stratum),

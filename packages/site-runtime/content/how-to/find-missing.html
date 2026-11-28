@@ -46,8 +46,24 @@
   ["query", ["and", ["order", "?id", "?_"], ["not", ["number/greaterThan", "?amount", 100]]]]]
 </lion-example>
 
-<h2>Know what negation cannot do</h2>
-<p>A rule cannot ask about a relation that depends on the rule's own head, directly or through other rules, because then it would have no single answer. Lion rejects such a rule when you add it. See <a href="#logic-guarantees">Logic database guarantees</a>.</p>
+<h2>Recurse through negation with well-founded semantics</h2>
+<p>In plain Datalog rules, a pure <code>not</code> goal can recurse through its own relation. Lion evaluates such cycles under three-valued well-founded semantics (Van Gelder's alternating fixpoint): a positive atom matches definitely true rows, <code>not</code> matches definitely false rows, and cyclic rows that are neither true nor false stay undecided:</p>
+<lion-example name="Win-move game (well-founded semantics)">
+["begin",
+  ["relation", "move", ["from", "to"]],
+  ["relation", "pos", ["node"]],
+  ["relation", "win", ["node"]],
+  ["fact",
+    ["move", "a", "b"], ["move", "b", "a"], ["move", "b", "c"],
+    ["move", "c", "d"], ["move", "e", "f"], ["move", "f", "g"], ["move", "g", "e"]],
+  ["rule", ["pos", "?x"], ["move", "?x", "?_"]],
+  ["rule", ["pos", "?y"], ["move", "?_", "?y"]],
+  ["rule", ["win", "?x"], ["move", "?x", "?y"], ["not", ["win", "?y"]]],
+  {"won": ["find", "?x", ["win", "?x"]],
+   "lost": ["find", "?x", ["and", ["pos", "?x"], ["not", ["win", "?x"]]]],
+   "drawn": ["find", "?x", ["and", ["pos", "?x"], ["boolean/not", ["win", "?x"]], ["boolean/not", ["not", ["win", "?x"]]]]]}]
+</lion-example>
+<p>Other questions (<code>find</code>, <code>why</code>, <code>assuming</code>, goals used as values, or negation mixed with aggregation or existential rules) still cannot go through recursion. See <a href="#logic-guarantees">Logic database guarantees</a>.</p>
 
 <h2>Related</h2>
 <ul>

@@ -1,0 +1,24 @@
+[
+  "begin",
+  ["relation", "move", ["from", "to"]],
+  ["relation", "pos", ["node"]],
+  ["relation", "win", ["node"]],
+  ["rule", ["move", "?x", "?y"], ["in", ["array/make", "?x", "?y"], "moves"]],
+  ["rule", ["pos", "?x"], ["move", "?x", "?_"]],
+  ["rule", ["pos", "?y"], ["move", "?_", "?y"]],
+  ["rule", ["win", "?x"], ["move", "?x", "?y"], ["not", ["win", "?y"]]],
+  {
+    "won": ["find", "?x", ["win", "?x"]],
+    "lost": ["find", "?x", ["and", ["pos", "?x"], ["not", ["win", "?x"]]]],
+    "drawn": [
+      "find",
+      "?x",
+      [
+        "and",
+        ["pos", "?x"],
+        ["boolean/not", ["win", "?x"]],
+        ["boolean/not", ["not", ["win", "?x"]]]
+      ]
+    ]
+  }
+]

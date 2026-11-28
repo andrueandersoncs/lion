@@ -89,7 +89,7 @@
 <p>A case that needs the Omega test's dark and grey shadows over whole numbers receives a binary integer split tree (<code>kind: "split"</code>) whose leaves are linear certificates. Lion also provides <a href="#module-proof"><code>proof/valid?</code></a>, a small trusted kernel that checks linear certificates, split trees, induction proofs, lemmas, and <code>why</code> derivations with plain arithmetic and without invoking the solver.</p>
 
 <h2>Prove properties by induction</h2>
-<p>For universal questions (<code>["not", ["exists", ...]]</code>) over recursive named schemas, unbounded lists (<code>schema/arrayOf</code>), or lower-bounded integers, the solver proves by structural or numeric induction whenever the recursive functions involved are pure, strictly decrease on a structural sub-part or lower-bounded integer measure, and return a uniform sort. Products of unknowns are tracked as exact polynomials so matching nonlinear terms cancel in induction steps:</p>
+<p>For universal questions (<code>["not", ["exists", ...]]</code>) over recursive named schemas, unbounded lists (<code>schema/arrayOf</code>), or lower-bounded integers, the solver proves by structural or numeric induction whenever the recursive functions involved are pure, strictly decrease on a structural sub-part or lower-bounded integer measure, and return a uniform sort (number, truth, or list). For folds written with <code>array/reduce</code> over unbounded lists, the prover applies snoc-fold induction and proves the fold-step lemma by nested two-lookahead structural induction on the accumulator. Products of unknowns are tracked as exact polynomials so matching nonlinear terms cancel in induction steps:</p>
 <lion-example name="Structural and numeric induction">
 ["begin",
   ["schema", "PosInt", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThanOrEqualTo", "n", 1]]]],
@@ -111,6 +111,25 @@
      ["and", ["schema/fits?", "?n", "value/integer?"],
              ["number/greaterThanOrEqualTo", "?n", 0],
              ["not", ["number/equals?", ["sum-odd", "?n"], ["number/multiply", "?n", "?n"]]]]]]]}]
+</lion-example>
+<lion-example name="Insertion sort over every list length">
+["begin",
+  ["define", "insert", ["lambda", ["x", "sorted"],
+    ["cond",
+      [["=", "sorted", ["quote", []]], ["array/make", "x"]],
+      [["number/lessThanOrEqualTo", "x", ["array/head", "sorted"]], ["array/concat", ["array/make", "x"], "sorted"]],
+      ["else", ["array/concat", ["array/make", ["array/head", "sorted"]], ["insert", "x", ["array/tail", "sorted"]]]]]]],
+  ["define", "insertion-sort", ["lambda", ["xs"],
+    ["array/reduce", "xs", ["quote", []], ["lambda", ["done", "x"], ["insert", "x", "done"]]]]],
+  ["define", "ascending?", ["lambda", ["xs"],
+    ["cond",
+      [["number/lessThan", ["array/length", "xs"], 2], true],
+      ["else", ["and", ["number/lessThanOrEqualTo", ["array/head", "xs"], ["array/head", ["array/tail", "xs"]]], ["ascending?", ["array/tail", "xs"]]]]]]],
+  ["value/identity",
+    ["not", ["exists", ["?xs"],
+      ["and",
+        ["schema/fits?", "?xs", ["schema/arrayOf", "value/integer?"]],
+        ["not", [["lambda", ["out"], ["and", ["=", ["array/length", "out"], ["array/length", "?xs"]], ["ascending?", "out"]]], ["insertion-sort", "?xs"]]]]]]]]
 </lion-example>
 
 <h2>Prove properties of rules by rule induction</h2>

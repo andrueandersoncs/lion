@@ -68,6 +68,7 @@ import {
   equalityHome,
   type Flow,
   flowsOf,
+  forbiddenQuestions,
   isOpaque,
   mentioned,
   stronglyConnected,
@@ -933,6 +934,10 @@ const keep = (
     next.state.set(name, "done");
     next.relations.set(name, rows);
   }
+  const possible = before.possible.get(name);
+  if (held && possible !== undefined) {
+    next.possible.set(name, possible);
+  }
   const support = before.support.get(name);
   if (held && same && support !== undefined) {
     next.support.set(name, support);
@@ -1417,7 +1422,8 @@ const recursionProblem = (
   rules: readonly CompiledRule[],
   rule: CompiledRule,
   ordered: Components,
-  recursive: [CompiledRule, ReadonlySet<string>][]
+  recursive: [CompiledRule, ReadonlySet<string>][],
+  nonPlainRelations: ReadonlySet<string>
 ) => {
   const head = rule.head.relation.name;
   const component = componentOf(ordered, head) ?? new Set();
@@ -1428,14 +1434,21 @@ const recursionProblem = (
   if (reads !== undefined) {
     recursive.push([rule, component]);
   }
-  const question = asked(
-    rule.body,
+  const headArgs =
     rule.invents === undefined
       ? rule.head.args
-      : headsOf(rule).flatMap((head) => head.args)
-  ).find(inCycle);
+      : headsOf(rule).flatMap((h) => h.args);
+  // Aggregates, existential invention, and equality rules require stratified
+  // negation; plain Datalog components allow recursive `not` under 3-valued
+  // well-founded semantics while still refusing other recursive questions.
+  const nonPlainComponent =
+    nonPlainRelations.size > 0 &&
+    [...component].some((name) => nonPlainRelations.has(name));
+  const question = nonPlainComponent
+    ? asked(rule.body, headArgs).find(inCycle)
+    : forbiddenQuestions(rule.body, headArgs, component)[0];
   if (question !== undefined) {
-    return `Rule ${show(rule.source)} asks about "${question.name}", which depends on "${head}". A question, such as a goal under "not", cannot go through recursion.`;
+    return `Rule ${show(rule.source)} asks about "${question.name}", which depends on "${head}". A question, such as a find or a goal used as a value, cannot go through recursion.`;
   }
   return reads === undefined || rule.aggregates.length === 0
     ? undefined
@@ -1459,7 +1472,7 @@ const equalityProblem = (
   );
   return question === undefined
     ? undefined
-    : `Rule ${show(rule.source)} asks about "${question.name}", which depends on "${home}". A question, such as a goal under "not", cannot go through recursion.`;
+    : `Rule ${show(rule.source)} asks about "${question.name}", which depends on "${home}". A question, such as a find or a goal used as a value, cannot go through recursion.`;
 };
 
 const checkProgram = (rules: readonly CompiledRule[]) => {
@@ -1469,11 +1482,26 @@ const checkProgram = (rules: readonly CompiledRule[]) => {
   if (problem !== undefined) {
     return problem;
   }
+  const nonPlainRelations = new Set<string>();
+  for (const rule of rules) {
+    if (
+      rule.aggregates.length > 0 ||
+      rule.invents !== undefined ||
+      rule.equates === true
+    ) {
+      const owner = rule.equates
+        ? equalityHome(rule, rules)
+        : rule.head.relation.name;
+      if (owner !== undefined) {
+        nonPlainRelations.add(owner);
+      }
+    }
+  }
   const recursive: [CompiledRule, ReadonlySet<string>][] = [];
   for (const rule of rules) {
     const recursion = rule.equates
       ? equalityProblem(rule, rules, ordered)
-      : recursionProblem(rules, rule, ordered, recursive);
+      : recursionProblem(rules, rule, ordered, recursive, nonPlainRelations);
     if (recursion !== undefined) {
       return recursion;
     }

@@ -714,7 +714,10 @@ const missing = (
 ): LogicEffect<unknown> =>
   Effect.gen(function* () {
     if (isForm(goal, "not")) {
-      return yield* held(telling, goal.parts[0], vars);
+      const inner = goal.parts[0];
+      return (yield* holds(telling.model, inner as never, vars))
+        ? yield* held(telling, inner, vars)
+        : { undecided: asAsked(inner, vars) };
     }
     const absent = asAsked(goal, vars);
     const node = marked({ absent }, yield* opens(telling, goal, vars));

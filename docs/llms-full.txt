@@ -2409,9 +2409,35 @@ Error:
 LogicError: Unsafe goal ["not",["number/greaterThan","?amount",100]]: ?amount must first be bound by a relation, "=", "in", or "schema/fits?", or typed by a schema that says what kind its values are, such as value/integer?.
 ```
 
-### Know what negation cannot do
+### Recurse through negation with well-founded semantics
 
-A rule cannot ask about a relation that depends on the rule's own head, directly or through other rules, because then it would have no single answer. Lion rejects such a rule when you add it. See [Logic database guarantees](https://lionlang.dev/docs.html#logic-guarantees).
+In plain Datalog rules, a pure `not` goal can recurse through its own relation. Lion evaluates such cycles under three-valued well-founded semantics (Van Gelder's alternating fixpoint): a positive atom matches definitely true rows, `not` matches definitely false rows, and cyclic rows that are neither true nor false stay undecided:
+
+**Example: Win-move game (well-founded semantics)**
+
+```json
+["begin",
+  ["relation", "move", ["from", "to"]],
+  ["relation", "pos", ["node"]],
+  ["relation", "win", ["node"]],
+  ["fact",
+    ["move", "a", "b"], ["move", "b", "a"], ["move", "b", "c"],
+    ["move", "c", "d"], ["move", "e", "f"], ["move", "f", "g"], ["move", "g", "e"]],
+  ["rule", ["pos", "?x"], ["move", "?x", "?_"]],
+  ["rule", ["pos", "?y"], ["move", "?_", "?y"]],
+  ["rule", ["win", "?x"], ["move", "?x", "?y"], ["not", ["win", "?y"]]],
+  {"won": ["find", "?x", ["win", "?x"]],
+   "lost": ["find", "?x", ["and", ["pos", "?x"], ["not", ["win", "?x"]]]],
+   "drawn": ["find", "?x", ["and", ["pos", "?x"], ["boolean/not", ["win", "?x"]], ["boolean/not", ["not", ["win", "?x"]]]]]}]
+```
+
+Result:
+
+```json
+{"won":["c"],"lost":["d"],"drawn":["a","b","e","f","g"]}
+```
+
+Other questions (`find`, `why`, `assuming`, goals used as values, or negation mixed with aggregation or existential rules) still cannot go through recursion. See [Logic database guarantees](https://lionlang.dev/docs.html#logic-guarantees).
 
 ### Related
 
@@ -2941,7 +2967,7 @@ A question about those relations, such as a goal under `not`, would then go thro
 Error:
 
 ```text
-LogicError: Rule ["rule",["listed","?c","?m"],["mother","?c","?m"],["not",["private","?c"]]] asks about "private", which depends on "listed". A question, such as a goal under "not", cannot go through recursion.
+LogicError: Rule ["rule",["listed","?c","?m"],["mother","?c","?m"],["not",["private","?c"]]] asks about "private", which depends on "listed". A question, such as a find or a goal used as a value, cannot go through recursion.
 ```
 
 Lion follows each value through the columns of the rules, so a question beside the unknowns, about columns no invented value reaches, is allowed. An unknown that a fact holds is a stated value, and no equality rule changes it; the invariant reports such a pair.
@@ -4180,7 +4206,7 @@ A case that needs the Omega test's dark and grey shadows over whole numbers rece
 
 ### Prove properties by induction
 
-For universal questions (`["not", ["exists", ...]]`) over recursive named schemas, unbounded lists (`schema/arrayOf`), or lower-bounded integers, the solver proves by structural or numeric induction whenever the recursive functions involved are pure, strictly decrease on a structural sub-part or lower-bounded integer measure, and return a uniform sort. Products of unknowns are tracked as exact polynomials so matching nonlinear terms cancel in induction steps:
+For universal questions (`["not", ["exists", ...]]`) over recursive named schemas, unbounded lists (`schema/arrayOf`), or lower-bounded integers, the solver proves by structural or numeric induction whenever the recursive functions involved are pure, strictly decrease on a structural sub-part or lower-bounded integer measure, and return a uniform sort (number, truth, or list). For folds written with `array/reduce` over unbounded lists, the prover applies snoc-fold induction and proves the fold-step lemma by nested two-lookahead structural induction on the accumulator. Products of unknowns are tracked as exact polynomials so matching nonlinear terms cancel in induction steps:
 
 **Example: Structural and numeric induction**
 
@@ -4214,6 +4240,34 @@ Result:
   "every tree sum is positive": [{}],
   "sum of first n odd numbers is n^2": [{}]
 }
+```
+
+**Example: Insertion sort over every list length**
+
+```json
+["begin",
+  ["define", "insert", ["lambda", ["x", "sorted"],
+    ["cond",
+      [["=", "sorted", ["quote", []]], ["array/make", "x"]],
+      [["number/lessThanOrEqualTo", "x", ["array/head", "sorted"]], ["array/concat", ["array/make", "x"], "sorted"]],
+      ["else", ["array/concat", ["array/make", ["array/head", "sorted"]], ["insert", "x", ["array/tail", "sorted"]]]]]]],
+  ["define", "insertion-sort", ["lambda", ["xs"],
+    ["array/reduce", "xs", ["quote", []], ["lambda", ["done", "x"], ["insert", "x", "done"]]]]],
+  ["define", "ascending?", ["lambda", ["xs"],
+    ["cond",
+      [["number/lessThan", ["array/length", "xs"], 2], true],
+      ["else", ["and", ["number/lessThanOrEqualTo", ["array/head", "xs"], ["array/head", ["array/tail", "xs"]]], ["ascending?", ["array/tail", "xs"]]]]]]],
+  ["value/identity",
+    ["not", ["exists", ["?xs"],
+      ["and",
+        ["schema/fits?", "?xs", ["schema/arrayOf", "value/integer?"]],
+        ["not", [["lambda", ["out"], ["and", ["=", ["array/length", "out"], ["array/length", "?xs"]], ["ascending?", "out"]]], ["insertion-sort", "?xs"]]]]]]]]
+```
+
+Result:
+
+```json
+true
 ```
 
 ### Prove properties of rules by rule induction
@@ -9218,7 +9272,7 @@ A rule, query, or invariant that breaks a safety rule fails when it is added or 
 
 ### Questions and aggregation
 
-- A rule cannot ask a [question](https://lionlang.dev/docs.html#logic-asking) about a relation that depends on the rule's own head, directly or through other rules. That covers a goal under `not`, a goal used as a value, a `find`, and a relation handed to a function. A question that a rule only builds when it runs, as with `eval`, fails then instead.
+- Pure negative goals (`not` over positive relational goals) can go through recursion in plain Datalog strata: Lion computes their unique three-valued well-founded model (Van Gelder's alternating fixpoint), where positive atoms match definitely true rows, `not` matches definitely false rows, and cyclic facts remain undecided. Other [questions](https://lionlang.dev/docs.html#logic-asking)—a goal used as a value, a `find`, `why`, `assuming`, a relation handed to a function, or negation inside a cycle with aggregation, existential invention, or equality rules—cannot go through recursion. A question that a rule only builds when it runs, as with `eval`, fails then instead.
 - An aggregate runs once its inputs are complete. Aggregation may go through recursion only with the lattice aggregates `aggregate/min`, `aggregate/max`, `aggregate/shortest`, and `aggregate/union`, and only when every relation in the recursive cycle aggregates.
 - Every rule for an aggregated relation must aggregate the same columns in the same way. Its facts, and the rows of its rules with plain heads, are candidates its aggregates combine, as a [merge](https://lionlang.dev/docs.html#form-relation) combines them.
 - A rule that [invents](https://lionlang.dev/docs.html#form-exists) cannot aggregate. Rules that invent wait until every rule that invents nothing has finished, then every one whose head does not hold invents, all at once, and the other rules run on what was invented, until nothing more is.
@@ -10324,7 +10378,7 @@ A goal is a question, and Lion has one answer to "who may ask it": anything. A r
 
 Wherever a question is asked, the same thing happens to its variables: the ones the surroundings have bound keep their values, and the rest belong to the question. In plain code nothing is bound, so the question is asked as it stands. In a rule, it is asked once for each answer of the rule. That one rule replaced three special ones. `not` no longer has its own restriction on variables. A relation works as a predicate without being marked as one. And an aggregate needs no second meaning to be used in a query or to count zero: it combines the list that `find` gives it.
 
-One limit follows from asking, and it is the limit negation always had: a rule cannot ask about a relation that depends on the rule's own head, because the answer would not be settled when the rule needs it.
+One limit follows from asking: a rule cannot ask a value-returning question—such as a `find`, a goal used as a value, `why`, or `assuming`—about a relation that depends on the rule's own head, because the answer would not be settled when the rule needs it. Pure negative goals (`not`) in plain Datalog rules are the one exception: Lion gives them their unique three-valued well-founded model via alternating fixpoint.
 
 ### One rule for what fits
 

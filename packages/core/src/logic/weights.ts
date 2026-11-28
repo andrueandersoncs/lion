@@ -354,6 +354,8 @@ interface Run {
   readonly model: Model;
   /** How often each row joined the rows that hold, less how often it left. */
   readonly net: Map<string, Map<string, [Tuple, number]>>;
+  /** True during the upper-bound (optimistic) pass of well-founded derivation. */
+  readonly optimistic: boolean;
   /** The order of each rule among the group's. */
   readonly order: Map<CompiledRule, number>;
   /** The relations the group's rules give rows of, by name. */
@@ -390,7 +392,8 @@ const runOf = (
   model: Model,
   stratum: Stratum,
   support: Support,
-  fresh = false
+  fresh = false,
+  optimistic = false
 ): Run => {
   const relations = new Map<string, RelationInfo>();
   const inventors = new Map<string, Inventor[]>();
@@ -420,6 +423,7 @@ const runOf = (
     links: new Set(),
     model,
     net: new Map(),
+    optimistic,
     order: new Map(stratum.rules.map((rule, at) => [rule, at])),
     relations,
     retracting: [],
@@ -1466,7 +1470,8 @@ const using = (run: Run, rule: CompiledRule, batch: Batch, sink: Sink) =>
           planned,
           sink,
           NO_VARS,
-          readerOf(run, rule.body, planned, batch, index)
+          readerOf(run, rule.body, planned, batch, index),
+          run.optimistic
         );
       }
     }
@@ -2284,7 +2289,11 @@ const isFlat = ({ members, rules }: Stratum) => {
  * rule is a candidate, and the levels are settled lowest first. Rows that
  * break a key are kept, with why, as following a change keeps them.
  */
-export const deriveRows = (model: Model, stratum: Stratum) =>
+export const deriveRows = (
+  model: Model,
+  stratum: Stratum,
+  optimistic = false
+) =>
   Effect.gen(function* () {
     const support: Support = {
       answers: new Map(),
@@ -2300,7 +2309,7 @@ export const deriveRows = (model: Model, stratum: Stratum) =>
     for (const name of stratum.members) {
       model.support.set(name, support);
     }
-    const run = runOf(model, stratum, support, true);
+    const run = runOf(model, stratum, support, true, optimistic);
     if (!support.flat) {
       startFrom(run);
     }
@@ -2310,7 +2319,8 @@ export const deriveRows = (model: Model, stratum: Stratum) =>
         rule.body,
         give(run, rule, 1),
         NO_VARS,
-        readerOf(run, rule.body)
+        readerOf(run, rule.body),
+        optimistic
       );
     }
     yield* settle(run);

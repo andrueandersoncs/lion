@@ -626,7 +626,6 @@ describe("an aggregate of a find", () => {
 
 /** Ways for a rule to ask about the relation `b` for the member `?x`. */
 const QUESTIONS: Record<string, Form> = {
-  "a goal under not": ["not", ["b", "?x"]],
   "a goal as a value": ["=", "?t", ["b", "?x"]],
   "a find": ["=", "?found", ["find", "?y", ["b", "?y"]]],
   "a find inside a call": [

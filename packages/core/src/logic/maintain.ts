@@ -277,7 +277,16 @@ export const readingOf = (rule: CompiledRule): Reading => {
 
 /** True when a group's rows can be followed through a change. */
 const follows = (pass: Pass, stratum: Stratum) => {
+  if (stratum.wellFounded) {
+    return false;
+  }
   const { members, rules } = stratum;
+  if (
+    [...members].some((name) => pass.model.possible.has(name)) ||
+    readBy(rules).some(({ name }) => pass.model.possible.has(name))
+  ) {
+    return false;
+  }
   const moves = (name: string) => members.has(name) || changed(pass, name);
   return (
     rules.every((rule) => {
@@ -292,15 +301,35 @@ const follows = (pass: Pass, stratum: Stratum) => {
   );
 };
 
+const sameTupleSet = (a: TupleSet | undefined, b: TupleSet | undefined) => {
+  if (a === b) {
+    return true;
+  }
+  if (a === undefined || b === undefined || a.size !== b.size) {
+    return false;
+  }
+  for (const row of a.values()) {
+    if (!b.has(row)) {
+      return false;
+    }
+  }
+  return true;
+};
+
 /**
  * Derives a group again from nothing and compares it with what it was, so
  * the groups that read it can be followed.
  */
 const deriveAgain = (pass: Pass, stratum: Stratum) =>
   Effect.gen(function* () {
-    const { gained, lost, model } = pass;
+    const { gained, lost, model, unknown } = pass;
     const was = new Map(
       [...stratum.members].map((name) => [name, rowsOf(model, name)] as const)
+    );
+    const wasPossible = new Map(
+      [...stratum.members].map(
+        (name) => [name, model.possible.get(name)] as const
+      )
     );
     forget(model, stratum.members);
     yield* derive(model, stratum);
@@ -320,6 +349,9 @@ const deriveAgain = (pass: Pass, stratum: Stratum) =>
       }
       gained.set(name, plus);
       lost.set(name, minus);
+      if (!sameTupleSet(wasPossible.get(name), model.possible.get(name))) {
+        unknown.add(name);
+      }
     }
   });
 

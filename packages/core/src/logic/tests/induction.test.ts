@@ -6,7 +6,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { type Certificate, checks } from "@/logic/certificate";
 import { LogicDatabase } from "@/logic/database";
-import { attempt } from "./programs";
+import { attempt, element } from "./programs";
 
 const OPTIONS = { timeout: 120_000 };
 
@@ -640,5 +640,224 @@ describe("structural and numeric induction", () => {
         });
       }),
     OPTIONS
+  );
+
+  it.effect.prop(
+    "proves insertion-sort over unbounded integer lists and disproves threshold-buggy or broken-insert sorts",
+    {
+      bugKind: element(["threshold", "reverse-cmp", "drop-elem"] as const),
+      threshold: int(2, 6),
+    },
+    ({ bugKind, threshold }) =>
+      Effect.gen(function* () {
+        const buggySorts = {
+          "drop-elem": [
+            "lambda",
+            ["xs"],
+            [
+              "array/reduce",
+              "xs",
+              ["quote", []],
+              ["lambda", ["done", "x"], ["insert-drop", "x", "done"]],
+            ],
+          ],
+          "reverse-cmp": [
+            "lambda",
+            ["xs"],
+            [
+              "array/reduce",
+              "xs",
+              ["quote", []],
+              ["lambda", ["done", "x"], ["insert-desc", "x", "done"]],
+            ],
+          ],
+          threshold: [
+            "lambda",
+            ["xs"],
+            [
+              "cond",
+              [["number/greaterThan", ["array/length", "xs"], threshold], "xs"],
+              ["else", ["insertion-sort", "xs"]],
+            ],
+          ],
+        } as const;
+        const buggySort = buggySorts[bugKind];
+        const outcome = yield* attempt(
+          [
+            "begin",
+            [
+              "define",
+              "insert",
+              [
+                "lambda",
+                ["x", "sorted"],
+                [
+                  "cond",
+                  [
+                    ["=", "sorted", ["quote", []]],
+                    ["array/make", "x"],
+                  ],
+                  [
+                    ["number/lessThanOrEqualTo", "x", ["array/head", "sorted"]],
+                    ["array/concat", ["array/make", "x"], "sorted"],
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/concat",
+                      ["array/make", ["array/head", "sorted"]],
+                      ["insert", "x", ["array/tail", "sorted"]],
+                    ],
+                  ],
+                ],
+              ],
+            ],
+            [
+              "define",
+              "insert-desc",
+              [
+                "lambda",
+                ["x", "sorted"],
+                [
+                  "cond",
+                  [
+                    ["=", "sorted", ["quote", []]],
+                    ["array/make", "x"],
+                  ],
+                  [
+                    [
+                      "number/greaterThanOrEqualTo",
+                      "x",
+                      ["array/head", "sorted"],
+                    ],
+                    ["array/concat", ["array/make", "x"], "sorted"],
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/concat",
+                      ["array/make", ["array/head", "sorted"]],
+                      ["insert-desc", "x", ["array/tail", "sorted"]],
+                    ],
+                  ],
+                ],
+              ],
+            ],
+            [
+              "define",
+              "insert-drop",
+              [
+                "lambda",
+                ["x", "sorted"],
+                [
+                  "cond",
+                  [
+                    ["=", "sorted", ["quote", []]],
+                    ["array/make", "x"],
+                  ],
+                  [
+                    ["number/lessThanOrEqualTo", "x", ["array/head", "sorted"]],
+                    ["array/concat", ["array/make", "x"], "sorted"],
+                  ],
+                  ["else", "sorted"],
+                ],
+              ],
+            ],
+            [
+              "define",
+              "insertion-sort",
+              [
+                "lambda",
+                ["xs"],
+                [
+                  "array/reduce",
+                  "xs",
+                  ["quote", []],
+                  ["lambda", ["done", "x"], ["insert", "x", "done"]],
+                ],
+              ],
+            ],
+            [
+              "define",
+              "ascending?",
+              [
+                "lambda",
+                ["xs"],
+                [
+                  "cond",
+                  [["number/lessThan", ["array/length", "xs"], 2], true],
+                  [
+                    "else",
+                    [
+                      "and",
+                      [
+                        "number/lessThanOrEqualTo",
+                        ["array/head", "xs"],
+                        ["array/head", ["array/tail", "xs"]],
+                      ],
+                      ["ascending?", ["array/tail", "xs"]],
+                    ],
+                  ],
+                ],
+              ],
+            ],
+            [
+              "define",
+              "proves",
+              [
+                "lambda",
+                ["sort"],
+                [
+                  "value/identity",
+                  [
+                    "not",
+                    [
+                      "exists",
+                      ["?xs"],
+                      [
+                        "and",
+                        [
+                          "schema/fits?",
+                          "?xs",
+                          ["schema/arrayOf", "value/integer?"],
+                        ],
+                        [
+                          "not",
+                          [
+                            [
+                              "lambda",
+                              ["out"],
+                              [
+                                "and",
+                                [
+                                  "=",
+                                  ["array/length", "out"],
+                                  ["array/length", "?xs"],
+                                ],
+                                ["ascending?", "out"],
+                              ],
+                            ],
+                            ["sort", "?xs"],
+                          ],
+                        ],
+                      ],
+                    ],
+                  ],
+                ],
+              ],
+            ],
+            {
+              good: ["proves", "insertion-sort"],
+              buggy: ["proves", buggySort],
+            },
+          ],
+          new LogicDatabase()
+        );
+        expect(outcome).toEqual({
+          ok: true,
+          value: { buggy: false, good: true },
+        });
+      }),
+    { ...OPTIONS, arbitrary: { runs: 15 } }
   );
 });

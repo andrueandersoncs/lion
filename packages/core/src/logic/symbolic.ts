@@ -145,6 +145,18 @@ export interface InductiveContext {
    * captured, or undefined to refuse.
    */
   readonly polyEqual?: (a: NumberSym, b: NumberSym) => Formula | undefined;
+  /**
+   * Optional hook invoked when `array/reduce` encounters an inductive list
+   * during snoc-fold induction; returns symbolic result cases, or undefined
+   * to fall back to concrete folding.
+   */
+  readonly reduce?: (
+    list: Sym,
+    initial: Sym,
+    fn: Sym,
+    context: Context,
+    depth: number
+  ) => Effect.Effect<Cases | undefined, Error>;
   /** Polynomial substitutions (`var -> poly`) learned from IH equalities. */
   readonly substitutions?: ReadonlyMap<string, NumberSym>;
 }
@@ -1692,7 +1704,7 @@ const withGuard = (context: Context, guard: Formula): Context =>
     ? context
     : { ...context, guard: and(context.guard ?? TRUE, guard) };
 
-const applyCallable = (
+export const applyCallable = (
   fn: unknown,
   args: readonly Sym[],
   context: Context,
@@ -2226,6 +2238,9 @@ const ARRAYS: Readonly<
           one({
             items: [...all.flat(), ...(last.kind === "list" ? last.items : [])],
             kind: "list",
+            ...(last.kind === "list" && last.rest !== undefined
+              ? { rest: last.rest }
+              : {}),
             ...(tail === undefined ? {} : { tail }),
           })
       );
@@ -2262,14 +2277,32 @@ const ARRAYS: Readonly<
           )
         )
     ),
-  "array/reduce": ([list, initial, fn], name, context, depth) =>
-    Effect.flatMap(
-      Effect.all([listOf(list, name), functionOf(fn, name)]),
-      ([items, f]) =>
-        Effect.map(fold(items, initial as Sym, f, context, depth), (ways) =>
-          ways.map(({ states, when }) => ({ sym: states.at(-1) as Sym, when }))
-        )
-    ),
+  "array/reduce": ([list, initial, fn], name, context, depth) => {
+    const runConcrete = () =>
+      Effect.flatMap(
+        Effect.all([listOf(list, name), functionOf(fn, name)]),
+        ([items, f]) =>
+          Effect.map(fold(items, initial as Sym, f, context, depth), (ways) =>
+            ways.map(({ states, when }) => ({
+              sym: states.at(-1) as Sym,
+              when,
+            }))
+          )
+      );
+    if (
+      context.inductive?.reduce !== undefined &&
+      list !== undefined &&
+      initial !== undefined &&
+      fn !== undefined
+    ) {
+      return Effect.flatMap(
+        context.inductive.reduce(list, initial, fn, context, depth),
+        (handled) =>
+          handled === undefined ? runConcrete() : Effect.succeed(handled)
+      );
+    }
+    return runConcrete();
+  },
   "array/some?": (args, name, context, depth) =>
     quantified(args, name, context, depth, true),
   "array/every?": (args, name, context, depth) =>

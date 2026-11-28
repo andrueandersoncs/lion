@@ -29,6 +29,7 @@ import {
   planLiterals,
   scopeOf,
 } from "@/logic/compile";
+import { dependencyEdges, strataOf } from "@/logic/strata";
 import {
   Atom,
   isGroundValue,
@@ -313,20 +314,56 @@ class Rewrite {
  * `isComplete` says which relations the database has derived in full, which
  * the rewritten rules read as they are.
  */
+/** Relations in or downstream of any well-founded (recursive-`not`) stratum. */
+const threeValuedRelations = (rules: readonly CompiledRule[]): Set<string> => {
+  const strata = strataOf(rules);
+  const threeValued = new Set<string>();
+  const seeds = [...strata.values()]
+    .filter((stratum) => stratum.wellFounded)
+    .flatMap((stratum) => [...stratum.members]);
+  if (seeds.length === 0) {
+    return threeValued;
+  }
+  const reverse = new Map<string, string[]>();
+  for (const [from, targets] of dependencyEdges(rules)) {
+    for (const to of targets) {
+      const list = reverse.get(to);
+      if (list === undefined) {
+        reverse.set(to, [from]);
+      } else {
+        list.push(from);
+      }
+    }
+  }
+  for (const name of seeds) {
+    if (!threeValued.has(name)) {
+      threeValued.add(name);
+      seeds.push(...(reverse.get(name) ?? []));
+    }
+  }
+  return threeValued;
+};
+
 export const rewriteQueries = (
   rules: readonly CompiledRule[],
   bodies: readonly (readonly Literal[])[],
   hasFacts: (relation: string) => boolean,
   isComplete: (relation: string) => boolean
 ): MagicProgram | undefined => {
-  // A relation with a copy is one that rules derive without aggregating.
-  // A relation that rules aggregate into, or invent rows of, is derived in
-  // full, since what such a rule adds depends on every row.
+  // A relation with a copy is one that rules derive without aggregating,
+  // inventing, or participating in / depending on well-founded recursive
+  // negation, which must be derived in full under 3-valued semantics.
+  const threeValued = threeValuedRelations(rules);
   const derived = new Map<string, boolean>();
   for (const rule of rules) {
     const plain = rule.aggregates.length === 0 && rule.invents === undefined;
     for (const { relation } of headsOf(rule)) {
-      derived.set(relation.name, plain && derived.get(relation.name) !== false);
+      derived.set(
+        relation.name,
+        plain &&
+          !threeValued.has(relation.name) &&
+          derived.get(relation.name) !== false
+      );
     }
   }
   const rewrite = new Rewrite(

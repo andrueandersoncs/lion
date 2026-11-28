@@ -196,18 +196,46 @@ describe("rules", () => {
     })
   );
 
-  it.effect("reject negation through recursion", () =>
+  it.effect(
+    "evaluate mutually recursive negation under well-founded semantics",
+    () =>
+      Effect.gen(function* () {
+        const outcome = yield* run(
+          [
+            "begin",
+            ["relation", "node", ["id"]],
+            ["relation", "p", ["id"]],
+            ["relation", "q", ["id"]],
+            ["fact", ["node", "a"]],
+            ["rule", ["p", "?x"], ["node", "?x"], ["not", ["q", "?x"]]],
+            ["rule", ["q", "?x"], ["node", "?x"], ["not", ["p", "?x"]]],
+            {
+              pTrue: ["find", "?x", ["p", "?x"]],
+              pFalse: [
+                "find",
+                "?x",
+                ["and", ["node", "?x"], ["not", ["p", "?x"]]],
+              ],
+            },
+          ],
+          stdlib
+        );
+        expect(outcome).toEqual({ pTrue: [], pFalse: [] });
+      })
+  );
+
+  it.effect("reject non-negation questions through recursion", () =>
     Effect.gen(function* () {
       const error = yield* logicError([
         "begin",
         ["relation", "node", ["id"]],
         ["relation", "p", ["id"]],
         ["relation", "q", ["id"]],
-        ["rule", ["p", "?x"], ["node", "?x"], ["not", ["q", "?x"]]],
-        ["rule", ["q", "?x"], ["node", "?x"], ["not", ["p", "?x"]]],
+        ["rule", ["p", "?x"], ["node", "?x"], ["=", "?v", ["q", "?x"]]],
+        ["rule", ["q", "?x"], ["node", "?x"], ["p", "?x"]],
       ]);
       expect(error.message).toContain(
-        'A question, such as a goal under "not", cannot go through recursion'
+        "A question, such as a find or a goal used as a value, cannot go through recursion"
       );
     })
   );
