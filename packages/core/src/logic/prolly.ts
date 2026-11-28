@@ -463,6 +463,36 @@ export const readProllyEntries = (
     return out;
   });
 
+const walkBlockHashes = (
+  hash: string,
+  store: BlockStore,
+  visited: Set<string>
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    if (visited.has(hash)) {
+      return;
+    }
+    visited.add(hash);
+    const node = yield* store.get(hash);
+    if (node === undefined || node.kind === "leaf") {
+      return;
+    }
+    for (const child of node.children) {
+      yield* walkBlockHashes(child.hash, store, visited);
+    }
+  });
+
+/**
+ * Collects every content-addressed block hash reachable from `root` into
+ * `visited` (skipping subtrees already marked). Used by mark-and-sweep GC.
+ */
+export const collectProllyBlockHashes = (
+  root: ProllyRoot,
+  store: BlockStore,
+  visited = new Set<string>()
+): Effect.Effect<ReadonlySet<string>, LogicError> =>
+  Effect.map(walkBlockHashes(root.hash, store, visited), () => visited);
+
 export interface ProllyRangeOptions {
   /** Exclusive upper bound on keys. */
   readonly endKey?: string;
@@ -1045,10 +1075,9 @@ export interface ProllySyncResult {
   readonly roundTrips: number;
 }
 
-const verifyAndStoreBlock = (
+const verifyBlock = (
   hash: string,
-  node: ProllyNode | undefined,
-  store: BlockStore
+  node: ProllyNode | undefined
 ): Effect.Effect<ProllyNode, LogicError> =>
   Effect.gen(function* () {
     if (node === undefined) {
@@ -1064,7 +1093,6 @@ const verifyAndStoreBlock = (
         })
       );
     }
-    yield* store.put(hash, node);
     return node;
   });
 
@@ -1091,26 +1119,38 @@ const fetchSyncLevel = (
   missing: readonly string[],
   store: BlockStore,
   fetchRemoteBlocks: ProllyBlockFetcher
-): Effect.Effect<string[], LogicError> =>
+): Effect.Effect<
+  {
+    readonly internals: readonly (readonly [string, ProllyNode])[];
+    readonly nextLevel: string[];
+  },
+  LogicError
+> =>
   Effect.gen(function* () {
     const received = yield* fetchRemoteBlocks(missing);
+    const internals: (readonly [string, ProllyNode])[] = [];
     const nextLevel: string[] = [];
     for (const hash of missing) {
-      const node = yield* verifyAndStoreBlock(hash, received[hash], store);
-      if (node.kind === "internal") {
+      const node = yield* verifyBlock(hash, received[hash]);
+      if (node.kind === "leaf") {
+        // Persist verified leaf blocks immediately (no children to dangle).
+        yield* store.put(hash, node);
+      } else {
+        internals.push([hash, node]);
         for (const child of node.children) {
           nextLevel.push(child.hash);
         }
       }
     }
-    return nextLevel;
+    return { internals, nextLevel };
   });
 
 /**
  * Synchronizes a remote Prolly tree into `localStore` in O(height) round-trips
  * and O(diff) blocks by level-walking `remoteRoot`, skipping every subtree
  * whose content hash already exists in `localStore`, verifying each fetched
- * block's SHA-256 hash, and computing the exact diff against `localRoot`.
+ * block's SHA-256 hash, persisting internal nodes bottom-up so no aborted sync
+ * can leave dangling pointers, and computing the exact diff against `localRoot`.
  */
 export const syncProllyTrees = (
   localRoot: ProllyRoot,
@@ -1130,6 +1170,8 @@ export const syncProllyTrees = (
     let pending: string[] = [remoteRoot.hash];
     let fetchedBlocks = 0;
     let roundTrips = 0;
+    const deferredInternals: (readonly (readonly [string, ProllyNode])[])[] =
+      [];
 
     while (pending.length > 0) {
       const missing = yield* findMissingHashes(pending, localStore);
@@ -1137,8 +1179,23 @@ export const syncProllyTrees = (
         break;
       }
       roundTrips += 1;
-      pending = yield* fetchSyncLevel(missing, localStore, fetchRemoteBlocks);
+      const level = yield* fetchSyncLevel(
+        missing,
+        localStore,
+        fetchRemoteBlocks
+      );
+      if (level.internals.length > 0) {
+        deferredInternals.push(level.internals);
+      }
+      pending = level.nextLevel;
       fetchedBlocks += missing.length;
+    }
+
+    // Commit internal nodes strictly bottom-up after all descendants are present.
+    for (let i = deferredInternals.length - 1; i >= 0; i -= 1) {
+      for (const [hash, node] of deferredInternals[i] ?? []) {
+        yield* localStore.put(hash, node);
+      }
     }
 
     const diff = yield* diffProllyTrees(localRoot, remoteRoot, localStore);

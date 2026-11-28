@@ -2,12 +2,18 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
 import { LogicDatabase } from "@/logic/database";
-import { MemoryObjectStore, ObjectStoreBlockStore } from "@/logic/object-store";
+import {
+  MemoryObjectStore,
+  ObjectStoreBlockStore,
+  sweepUnreferencedBlocks,
+} from "@/logic/object-store";
 import { MemoryBlockStore, snapshotDatabaseToProlly } from "@/logic/prolly";
 import {
   evictSpilledRelations,
   hydrateRelationSlice,
   LsmSpine,
+  loadSpineFromObjectStore,
+  saveSpineToObjectStore,
   spillDatabaseRelation,
   spillRelation,
 } from "@/logic/spine";
@@ -201,7 +207,7 @@ describe("out-of-core paged LSM relation spine", () => {
         expect(spilledDb.facts.get("edge")?.size).toBe(0);
         expect(spilledDb.hydratedSpines.has("edge")).toBe(false);
 
-        // 1. Direct indexed query answers via O(log N + K) spine lookup WITHOUT full hydration.
+        // 1. Direct indexed `query` AND `find` (including multi-atom joins) run WITHOUT full hydration.
         const directQ = [
           "query",
           ["edge", `n${probe}`, "?to"],
@@ -210,8 +216,51 @@ describe("out-of-core paged LSM relation spine", () => {
         expect(
           yield* run(directQ, safeStdlib, { database: spilledDb })
         ).toEqual(yield* run(directQ, safeStdlib, { database: memDb }));
+        const directFind = ["find", "?to", ["edge", `n${probe}`, "?to"]];
+        expect(
+          yield* run(directFind, safeStdlib, { database: spilledDb })
+        ).toEqual(yield* run(directFind, safeStdlib, { database: memDb }));
+        const multiAtomQ = [
+          "query",
+          [
+            "and",
+            ["edge", `n${probe}`, "?mid"],
+            ["edge", `n${extraTo}`, "?end"],
+          ],
+          { order: ["mid", "end"] },
+        ];
+        expect(
+          yield* run(multiAtomQ, safeStdlib, { database: spilledDb })
+        ).toEqual(yield* run(multiAtomQ, safeStdlib, { database: memDb }));
         expect(spilledDb.hydratedSpines.has("edge")).toBe(false);
         expect(spilledDb.facts.get("edge")?.size).toBe(0);
+
+        // 1b. Persistent SpineManifest round-trips across restarts and is protected by sweepUnreferencedBlocks.
+        const persistObj = new MemoryObjectStore();
+        const persistBlocks = new ObjectStoreBlockStore(persistObj, "blocks/");
+        const persistedSpine = yield* spillDatabaseRelation(
+          memDb,
+          "edge",
+          persistBlocks,
+          { maxCachedBlocks: 4, memtableLimit: 4 }
+        );
+        yield* saveSpineToObjectStore(
+          persistedSpine,
+          persistObj,
+          "spines/edge.json"
+        );
+        expect(yield* sweepUnreferencedBlocks(persistObj)).toBe(0);
+        const restoredSpine = yield* loadSpineFromObjectStore(
+          persistObj,
+          "spines/edge.json",
+          { maxCachedBlocks: 4 }
+        );
+        expect(restoredSpine).toBeDefined();
+        if (restoredSpine !== undefined) {
+          expect(yield* restoredSpine.lookup([0], [`n${probe}`])).toEqual(
+            yield* persistedSpine.lookup([0], [`n${probe}`])
+          );
+        }
 
         // 2. Prolly Merkle root matches even while unhydrated.
         const store = new MemoryBlockStore();

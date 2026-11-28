@@ -542,6 +542,7 @@ export const startLionServer = async (
       if (tenantHost !== undefined) {
         await tenantHost.close();
       }
+      server.closeAllConnections();
       await new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
       });

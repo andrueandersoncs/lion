@@ -16,7 +16,12 @@ import type {
   JournalEntry,
   JournalStore,
 } from "@/logic/journal";
-import type { BlockStore, ProllyNode } from "@/logic/prolly";
+import {
+  type BlockStore,
+  collectProllyBlockHashes,
+  type ProllyNode,
+  type ProllyRoot,
+} from "@/logic/prolly";
 
 /** Minimal object storage contract modeled on SlateDB / `object_store`. */
 export interface ObjectStore {
@@ -123,6 +128,8 @@ interface StoredWalRecord {
 }
 
 export interface CompactionGcResult {
+  readonly deletedBlocks: number;
+  readonly deletedCheckpoints: number;
   readonly deletedManifests: number;
   readonly deletedWalObjects: number;
   readonly manifestId: number;
@@ -193,6 +200,165 @@ const collectWalEntries = (
     }
   }
 };
+
+const retainedCheckpointsFor = (manifest: ObjectStoreManifest): Set<string> => {
+  const retained = new Set<string>();
+  const latest = manifest.checkpoints.at(-1);
+  if (latest !== undefined) {
+    retained.add(latest.path);
+  }
+  for (const pin of manifest.pins) {
+    const pinCp = manifest.checkpoints
+      .filter((cp) => cp.revision <= pin.revision)
+      .at(-1);
+    if (pinCp !== undefined) {
+      retained.add(pinCp.path);
+    }
+  }
+  return retained;
+};
+
+const isManifestObjectPath = (path: string): boolean =>
+  (path.startsWith("manifest/") || path.includes("/manifest/")) &&
+  path.endsWith(".json");
+
+const markCheckpointRoots = (
+  objectStore: ObjectStore,
+  blockStore: ObjectStoreBlockStore,
+  checkpointPaths: ReadonlySet<string>,
+  liveHashes: Set<string>
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    for (const cpPath of checkpointPaths) {
+      const bytes = yield* objectStore.get(cpPath);
+      if (bytes === undefined) {
+        continue;
+      }
+      const cp = yield* decodeJson<JournalCheckpoint>(
+        bytes,
+        `checkpoint ${cpPath}`
+      );
+      if (cp.prollyRoot !== undefined) {
+        yield* collectProllyBlockHashes(cp.prollyRoot, blockStore, liveHashes);
+      }
+    }
+  });
+
+const markSpineRoots = (
+  objectStore: ObjectStore,
+  blockStore: ObjectStoreBlockStore,
+  allKeys: readonly string[],
+  liveHashes: Set<string>
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    for (const path of allKeys) {
+      if (
+        !(
+          (path.startsWith("spines/") || path.includes("/spines/")) &&
+          path.endsWith(".json")
+        )
+      ) {
+        continue;
+      }
+      const bytes = yield* objectStore.get(path);
+      if (bytes === undefined) {
+        continue;
+      }
+      const parsed = yield* decodeJson<{
+        readonly runs?: readonly ProllyRoot[];
+      }>(bytes, `spine ${path}`);
+      for (const run of parsed.runs ?? []) {
+        yield* collectProllyBlockHashes(run, blockStore, liveHashes);
+      }
+    }
+  });
+
+/**
+ * Global mark-and-sweep garbage collector for shared content-addressed
+ * `blocks/<hash>.json` Prolly chunks across all prefixes (clones, tenants,
+ * checkpoints, and persisted spines) in `objectStore`.
+ */
+export const sweepUnreferencedBlocks = (
+  objectStore: ObjectStore
+): Effect.Effect<number, LogicError> =>
+  Effect.gen(function* () {
+    const allKeys = yield* objectStore.list("");
+    const blockPaths = allKeys.filter(
+      (k) => k.startsWith("blocks/") && k.endsWith(".json")
+    );
+    if (blockPaths.length === 0) {
+      return 0;
+    }
+
+    const referencedCheckpoints = new Set<string>();
+    for (const path of allKeys) {
+      if (!isManifestObjectPath(path)) {
+        continue;
+      }
+      const bytes = yield* objectStore.get(path);
+      if (bytes === undefined) {
+        continue;
+      }
+      const manifest = yield* decodeJson<ObjectStoreManifest>(
+        bytes,
+        `manifest ${path}`
+      );
+      for (const cp of manifest.checkpoints) {
+        referencedCheckpoints.add(cp.path);
+      }
+    }
+
+    const blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
+    const liveHashes = new Set<string>();
+    yield* markCheckpointRoots(
+      objectStore,
+      blockStore,
+      referencedCheckpoints,
+      liveHashes
+    );
+    yield* markSpineRoots(objectStore, blockStore, allKeys, liveHashes);
+
+    let deletedBlocks = 0;
+    for (const path of blockPaths) {
+      const hash = path.slice("blocks/".length, -".json".length);
+      if (!liveHashes.has(hash)) {
+        yield* objectStore.delete(path);
+        deletedBlocks += 1;
+      }
+    }
+    return deletedBlocks;
+  });
+
+const computeWalCutoff = (manifest: ObjectStoreManifest): number => {
+  let walCutoff = manifest.lastCompactedRevision;
+  for (const pin of manifest.pins) {
+    const pinCp = manifest.checkpoints
+      .filter((cp) => cp.revision <= pin.revision)
+      .at(-1);
+    const neededFrom = pinCp?.revision ?? 0;
+    if (neededFrom < walCutoff) {
+      walCutoff = neededFrom;
+    }
+  }
+  return walCutoff;
+};
+
+const deleteMatchingFiles = (
+  store: ObjectStore,
+  prefix: string,
+  shouldDelete: (seq: number) => boolean
+): Effect.Effect<number, LogicError> =>
+  Effect.gen(function* () {
+    let deleted = 0;
+    const files = yield* store.list(prefix);
+    for (const path of files) {
+      if (shouldDelete(parseSeqFromPath(path))) {
+        yield* store.delete(path);
+        deleted += 1;
+      }
+    }
+    return deleted;
+  });
 
 /**
  * `JournalStore` backed by an `ObjectStore` using SlateDB's manifest,
@@ -486,53 +652,61 @@ export class ObjectStoreJournalStore implements JournalStore {
   }
 
   /**
-   * Deletes obsolete unpinned manifests and WAL objects strictly older than
-   * `lastCompactedRevision` and every active snapshot pin.
+   * Deletes obsolete unpinned manifests, WAL objects, obsolete checkpoints, and
+   * (by default) sweeps unreachable content-addressed Prolly chunks in `blocks/`
+   * after marking every live checkpoint and persisted spine across the store.
    */
-  gc(): Effect.Effect<CompactionGcResult, LogicError> {
+  gc(
+    options: { readonly sweepBlocks?: boolean } = {}
+  ): Effect.Effect<CompactionGcResult, LogicError> {
     const self = this;
     return Effect.gen(function* () {
-      const manifest = yield* self.readLatestManifest();
+      let manifest = yield* self.readLatestManifest();
+      const retainedCheckpoints = retainedCheckpointsFor(manifest);
+      const obsoleteCheckpoints = manifest.checkpoints.filter(
+        (cp) => !retainedCheckpoints.has(cp.path)
+      );
+
+      let deletedCheckpoints = 0;
+      if (obsoleteCheckpoints.length > 0 && manifest.manifestId > 0) {
+        manifest = yield* self.updateManifest((current) => ({
+          ...current,
+          checkpoints: current.checkpoints.filter((cp) =>
+            retainedCheckpoints.has(cp.path)
+          ),
+        }));
+        for (const cp of obsoleteCheckpoints) {
+          if (cp.path.startsWith(`${self.prefix}checkpoints/`)) {
+            yield* self.objectStore.delete(cp.path);
+            deletedCheckpoints += 1;
+          }
+        }
+      }
+
       const activeManifestIds = new Set<number>([
         manifest.manifestId,
         ...manifest.pins.map((p) => p.manifestId),
       ]);
+      const walCutoff = computeWalCutoff(manifest);
 
-      // Retain WAL entries needed by the lowest pinned revision (or latest checkpoint).
-      let walCutoff = manifest.lastCompactedRevision;
-      for (const pin of manifest.pins) {
-        const pinCp = manifest.checkpoints
-          .filter((cp) => cp.revision <= pin.revision)
-          .at(-1);
-        const neededFrom = pinCp?.revision ?? 0;
-        if (neededFrom < walCutoff) {
-          walCutoff = neededFrom;
-        }
-      }
-
-      let deletedManifests = 0;
-      const manifestFiles = yield* self.objectStore.list(
-        `${self.prefix}manifest/`
+      const deletedManifests = yield* deleteMatchingFiles(
+        self.objectStore,
+        `${self.prefix}manifest/`,
+        (id) => !activeManifestIds.has(id)
       );
-      for (const path of manifestFiles) {
-        const id = parseSeqFromPath(path);
-        if (!activeManifestIds.has(id)) {
-          yield* self.objectStore.delete(path);
-          deletedManifests += 1;
-        }
-      }
-
-      let deletedWalObjects = 0;
-      const walFiles = yield* self.objectStore.list(`${self.prefix}wal/`);
-      for (const path of walFiles) {
-        const rev = parseSeqFromPath(path);
-        if (rev <= walCutoff) {
-          yield* self.objectStore.delete(path);
-          deletedWalObjects += 1;
-        }
-      }
+      const deletedWalObjects = yield* deleteMatchingFiles(
+        self.objectStore,
+        `${self.prefix}wal/`,
+        (rev) => rev <= walCutoff
+      );
+      const deletedBlocks =
+        options.sweepBlocks === false
+          ? 0
+          : yield* sweepUnreferencedBlocks(self.objectStore);
 
       return {
+        deletedBlocks,
+        deletedCheckpoints,
         deletedManifests,
         deletedWalObjects,
         manifestId: manifest.manifestId,

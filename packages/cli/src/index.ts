@@ -1112,6 +1112,12 @@ const peerSyncMsFlag = Flag.Int("peer-sync-ms").pipe(
   ),
   Flag.withDefault(5000)
 );
+const spillThresholdFlag = Flag.Int("spill-threshold").pipe(
+  Flag.withDescription(
+    "Automatically spill any base relation reaching this many facts into an out-of-core LsmSpine (0 disables)"
+  ),
+  Flag.withDefault(0)
+);
 
 const buildServeOptions = (params: {
   readonly authToken: Option.Option<string>;
@@ -1147,6 +1153,7 @@ const buildServeOptions = (params: {
   readonly port: number;
   readonly readOnly: boolean;
   readonly replica: boolean;
+  readonly spillThreshold: number;
   readonly syncMs: number;
 }) => {
   const resolvedAuth =
@@ -1183,6 +1190,9 @@ const buildServeOptions = (params: {
       : {}),
     port: params.port,
     ...(params.replica ? { replica: true, replicaSyncMs: params.syncMs } : {}),
+    ...(params.spillThreshold > 0
+      ? { spillThreshold: params.spillThreshold }
+      : {}),
   };
 };
 
@@ -1203,6 +1213,7 @@ const serveCommand = Command.make(
     port: servePort,
     readOnly: serveReadOnly,
     replica: replicaFlag,
+    spillThreshold: spillThresholdFlag,
     store: storeFlag,
     syncMs: syncMsFlag,
   },
@@ -1221,6 +1232,7 @@ const serveCommand = Command.make(
     port,
     readOnly,
     replica,
+    spillThreshold,
     store,
     syncMs,
   }) {
@@ -1272,6 +1284,7 @@ const serveCommand = Command.make(
       port,
       readOnly,
       replica,
+      spillThreshold,
       syncMs,
     });
     const running = yield* Effect.tryPromise({

@@ -47,11 +47,13 @@ import { databaseToJsonSchema } from "@lionlang/core/logic/json-schema";
 import type { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
 import {
   extractProllyDeltaFacts,
+  MemoryBlockStore,
   type ProllyBlockFetcher,
   type ProllyNode,
   type ProllyRoot,
   syncProllyTrees,
 } from "@lionlang/core/logic/prolly";
+import { spillRelation } from "@lionlang/core/logic/spine";
 import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Cause, Effect, Exit } from "effect";
@@ -88,6 +90,8 @@ export interface LionMcpOptions {
   readonly permissions?: DatabasePermissions;
   /** When true, opens an SWMR read-only `ReadReplica` instead of a writer. */
   readonly replica?: boolean;
+  /** Automatically spill any base relation with at least this many facts into an out-of-core `LsmSpine` (0 disables). */
+  readonly spillThreshold?: number;
   readonly store?: JournalStore;
 }
 
@@ -278,6 +282,7 @@ export class LionRuntimeSession {
   readonly objectStoreJournal: ObjectStoreJournalStore | undefined;
   readonly permissions: DatabasePermissions | undefined;
   readonly replica: ReadReplica | undefined;
+  readonly spillThreshold: number;
   private lastCompactRevision: number;
   private readonly pendingGroup: QueuedCommit[] = [];
   private groupTimer: ReturnType<typeof setTimeout> | undefined;
@@ -292,6 +297,7 @@ export class LionRuntimeSession {
     readonly objectStoreJournal?: ObjectStoreJournalStore;
     readonly permissions?: DatabasePermissions;
     readonly replica?: ReadReplica;
+    readonly spillThreshold?: number;
   }) {
     this.authToken = params.authToken;
     this.compactEvery = Math.max(0, params.compactEvery ?? 0);
@@ -303,6 +309,7 @@ export class LionRuntimeSession {
     this.limits = params.limits;
     this.permissions = params.permissions;
     this.objectStoreJournal = params.objectStoreJournal;
+    this.spillThreshold = Math.max(0, params.spillThreshold ?? 0);
     this.lastCompactRevision = params.journal?.revision ?? 0;
   }
 
@@ -361,6 +368,9 @@ export class LionRuntimeSession {
           ...(options.permissions === undefined
             ? {}
             : { permissions: options.permissions }),
+          ...(options.spillThreshold === undefined
+            ? {}
+            : { spillThreshold: options.spillThreshold }),
         })
     );
   }
@@ -454,15 +464,28 @@ export class LionRuntimeSession {
   }
 
   private maybeAutoCompact(): Effect.Effect<void, unknown> {
-    if (
-      this.journal === undefined ||
-      this.compactEvery <= 0 ||
-      this.journal.revision - this.lastCompactRevision < this.compactEvery
-    ) {
-      return Effect.void;
-    }
-    return Effect.map(this.journal.compact(), (cp) => {
-      this.lastCompactRevision = cp.revision;
+    const self = this;
+    return Effect.gen(function* () {
+      if (self.journal === undefined) {
+        return;
+      }
+      if (self.spillThreshold > 0) {
+        const db = self.journal.database;
+        const backing =
+          self.objectStoreJournal?.blockStore ?? new MemoryBlockStore();
+        for (const [name, rows] of db.facts) {
+          if (!db.spines.has(name) && rows.size >= self.spillThreshold) {
+            yield* spillRelation(db, name, backing);
+          }
+        }
+      }
+      if (
+        self.compactEvery > 0 &&
+        self.journal.revision - self.lastCompactRevision >= self.compactEvery
+      ) {
+        const cp = yield* self.journal.compact();
+        self.lastCompactRevision = cp.revision;
+      }
     });
   }
 

@@ -1,0 +1,28 @@
+{
+  "claims": [
+    {
+      "quote": "Adds reachability mark-and-sweep GC for obsolete checkpoints and unreachable content-addressed Prolly `blocks/` (`collectProllyBlockHashes`, `sweepUnreferencedBlocks`, `ObjectStoreJournalStore.gc()`) respecting pinned snapshots, zero-copy clones, and persisted spines.",
+      "says": {
+        "feature": "prolly-block-mark-and-sweep-gc",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "Adds crash-atomic bottom-up internal block commits in `syncProllyTrees`, persistent `LsmSpine` manifests (`saveManifest`, `loadManifest`, `saveSpineToObjectStore`, `loadSpineFromObjectStore`), multi-atom and `find` demand-slice queries without full hydration, and `--spill-threshold` auto-spilling in `lion serve`.",
+      "says": {
+        "feature": "persistent-spines-and-crash-atomic-prolly-sync",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "Exports a zero-dependency typed HTTP + SSE client SDK (`@lionlang/cli/client`, `LionClient`) with lossless wire encoding, automatic `commitWithRetry` OCC retries, `.tenant(id)` scoping, streaming SSE `watch()`, and fault-injection chaos property tests covering split-brain races, mid-commit crashes, and 3-node partition-heal convergence.",
+      "says": {
+        "feature": "typed-lion-client-sdk-and-chaos-tests",
+        "kind": "capability",
+        "present": true
+      }
+    }
+  ]
+}

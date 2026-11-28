@@ -15,6 +15,7 @@ import { LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import type { LogicDatabase } from "@/logic/database";
 import { type Tuple, TupleSet } from "@/logic/model";
+import { type ObjectStore, ObjectStoreBlockStore } from "@/logic/object-store";
 import {
   type BlockCacheStats,
   type BlockStore,
@@ -52,6 +53,13 @@ export interface SpineStats {
   readonly memtableSize: number;
   readonly runCount: number;
   readonly totalRunEntries: number;
+}
+
+/** Serializable pointer to a persisted `LsmSpine`'s immutable Prolly SST runs. */
+export interface SpineManifest {
+  readonly kind: "lion-spine-manifest";
+  readonly runs: readonly ProllyRoot[];
+  readonly version: 1;
 }
 
 interface EncodedSpineRow {
@@ -413,6 +421,26 @@ export class LsmSpine {
     });
   }
 
+  /** Restores an `LsmSpine` from a persisted `SpineManifest` in O(1) without reading tuples. */
+  static loadManifest(
+    manifest: SpineManifest,
+    backing: BlockStore,
+    options: SpineOptions = {}
+  ): LsmSpine {
+    const spine = new LsmSpine(backing, options);
+    spine.runs = [...manifest.runs];
+    return spine;
+  }
+
+  /** Flushes any buffered memtable rows and returns a serializable `SpineManifest`. */
+  saveManifest(): Effect.Effect<SpineManifest, LogicError> {
+    return Effect.map(this.flush(), () => ({
+      kind: "lion-spine-manifest" as const,
+      runs: [...this.runs],
+      version: 1 as const,
+    }));
+  }
+
   /** Materializes all live tuples in this spine into an in-memory `TupleSet`. */
   toTupleSet(): Effect.Effect<TupleSet, LogicError> {
     return Effect.map(this.scan(), (entries) => {
@@ -539,4 +567,46 @@ export const hydrateRelationSlice = (
       database.revision += 1;
     }
     return added;
+  });
+
+const spineEncoder = new TextEncoder();
+const spineDecoder = new TextDecoder();
+
+/**
+ * Flushes `spine` and persists its tiny `SpineManifest` into `objectStore`
+ * (e.g. `"spines/edges.json"`). Paired with `ObjectStoreBlockStore(objectStore, "blocks/")`,
+ * its Prolly blocks are automatically protected by `sweepUnreferencedBlocks`.
+ */
+export const saveSpineToObjectStore = (
+  spine: LsmSpine,
+  objectStore: ObjectStore,
+  path: string
+): Effect.Effect<SpineManifest, LogicError> =>
+  Effect.gen(function* () {
+    const manifest = yield* spine.saveManifest();
+    yield* objectStore.put(path, spineEncoder.encode(JSON.stringify(manifest)));
+    return manifest;
+  });
+
+/**
+ * Loads an `LsmSpine` manifest from `objectStore` in O(1) backed by shared
+ * `blocks/` storage, or returns `undefined` if `path` does not exist.
+ */
+export const loadSpineFromObjectStore = (
+  objectStore: ObjectStore,
+  path: string,
+  options: SpineOptions = {}
+): Effect.Effect<LsmSpine | undefined, LogicError> =>
+  Effect.gen(function* () {
+    const bytes = yield* objectStore.get(path);
+    if (bytes === undefined) {
+      return undefined;
+    }
+    const manifest = yield* Effect.try({
+      catch: (error) =>
+        corruptSpineRow(error instanceof Error ? error.message : String(error)),
+      try: () => JSON.parse(spineDecoder.decode(bytes)) as SpineManifest,
+    });
+    const blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
+    return LsmSpine.loadManifest(manifest, blockStore, options);
   });

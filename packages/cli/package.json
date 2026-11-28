@@ -18,6 +18,7 @@
     "lion": "./dist/bin.mjs"
   },
   "exports": {
+    "./client": "./dist/client.mjs",
     "./package.json": "./package.json"
   },
   "files": [

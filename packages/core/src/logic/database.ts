@@ -1954,36 +1954,16 @@ const solve = <A>(
     );
   });
 
-const directSpilledLookup = (
-  database: LogicDatabase,
-  bodies: readonly (readonly Literal[])[]
-):
-  | {
-      readonly atom: Atom;
-      readonly positions: readonly number[];
-      readonly spine: RelationSpine;
-      readonly values: readonly unknown[];
-    }
-  | undefined => {
-  if (database.spines.size === 0 || bodies.length !== 1) {
-    return undefined;
-  }
-  const body = bodies[0];
-  if (body === undefined || body.length !== 1 || !(body[0] instanceof Atom)) {
-    return undefined;
-  }
-  const atom = body[0];
-  const name = atom.relation.name;
-  const spine = database.spines.get(name);
-  if (spine === undefined || database.hydratedSpines.has(name)) {
-    return undefined;
-  }
-  const hasRule = database.rules.some((rule) =>
-    headsOf(rule).some((head) => head.relation.name === name)
-  );
-  if (hasRule) {
-    return undefined;
-  }
+interface SpilledAtomSlice {
+  readonly name: string;
+  readonly positions: readonly number[];
+  readonly spine: RelationSpine;
+  readonly values: readonly unknown[];
+}
+
+const groundColumnsOf = (
+  atom: Atom
+): { readonly positions: number[]; readonly values: unknown[] } => {
   const positions: number[] = [];
   const values: unknown[] = [];
   for (let i = 0; i < atom.args.length; i += 1) {
@@ -1993,10 +1973,100 @@ const directSpilledLookup = (
       values.push(arg);
     }
   }
+  return { positions, values };
+};
+
+const collectLiteralSpilledSlice = (
+  database: LogicDatabase,
+  derivedNames: ReadonlySet<string>,
+  lit: Literal,
+  slices: SpilledAtomSlice[]
+): boolean => {
+  if (!(lit instanceof Atom)) {
+    return ![...mentioned(lit)].some(
+      (rel) =>
+        database.spines.has(rel.name) && !database.hydratedSpines.has(rel.name)
+    );
+  }
+  const name = lit.relation.name;
+  const spine = database.spines.get(name);
+  if (spine === undefined || database.hydratedSpines.has(name)) {
+    return true;
+  }
+  if (derivedNames.has(name)) {
+    return false;
+  }
+  const { positions, values } = groundColumnsOf(lit);
   if (positions.length === 0) {
+    return false;
+  }
+  slices.push({ name, positions, spine, values });
+  return true;
+};
+
+const collectSpilledSlices = (
+  database: LogicDatabase,
+  bodies: readonly (readonly Literal[])[]
+): readonly SpilledAtomSlice[] | undefined => {
+  if (
+    database.spines.size === 0 ||
+    database.hydratedSpines.size >= database.spines.size
+  ) {
     return undefined;
   }
-  return { atom, positions, spine, values };
+  const derivedNames = new Set(
+    database.rules.flatMap((rule) => headsOf(rule).map((h) => h.relation.name))
+  );
+  const slices: SpilledAtomSlice[] = [];
+  for (const body of bodies) {
+    for (const lit of body) {
+      if (!collectLiteralSpilledSlice(database, derivedNames, lit, slices)) {
+        return undefined;
+      }
+    }
+  }
+  return slices.length > 0 ? slices : undefined;
+};
+
+const buildScopedSpilledModel = (
+  database: LogicDatabase,
+  slices: readonly SpilledAtomSlice[]
+): Effect.Effect<Model, LogicError> =>
+  Effect.gen(function* () {
+    const facts = new Map<string, TupleSet>(database.facts);
+    for (const slice of slices) {
+      const matched = yield* slice.spine.lookup(slice.positions, slice.values);
+      let set = facts.get(slice.name);
+      if (set === undefined || set === database.facts.get(slice.name)) {
+        set = new TupleSet();
+        facts.set(slice.name, set);
+      }
+      for (const tuple of matched) {
+        set.add(tuple);
+      }
+    }
+    return new Model(facts, database.rules);
+  });
+
+const readingForBodies = <A>(
+  database: LogicDatabase,
+  bodies: readonly (readonly Literal[])[],
+  use: (model: Model) => LogicEffect<A>
+): LogicEffect<A> => {
+  const slices = collectSpilledSlices(database, bodies);
+  if (slices === undefined) {
+    return reading(database, use);
+  }
+  return buildScopedSpilledModel(database, slices).pipe(
+    Effect.andThen((scopedModel) =>
+      use(scopedModel).pipe(
+        Effect.provideService(LionAskerService, {
+          answer: (question) => answer(scopedModel, question),
+          since: madeNow(),
+        })
+      )
+    )
+  );
 };
 
 const runQueryBodies = (
@@ -2032,85 +2102,70 @@ const runQueryBodies = (
 export const queryDatabase = (
   database: LogicDatabase,
   { bodies, outputs }: CompiledQuery
-) => {
-  const direct = directSpilledLookup(database, bodies);
-  if (direct !== undefined) {
-    return Effect.gen(function* () {
-      const matched = yield* direct.spine.lookup(
-        direct.positions,
-        direct.values
-      );
-      const slice = new TupleSet();
-      for (const tuple of matched) {
-        slice.add(tuple);
-      }
-      const scopedModel = new Model(
-        new Map([[direct.atom.relation.name, slice]]),
-        []
-      );
-      return yield* runQueryBodies(database, scopedModel, bodies, outputs);
-    });
-  }
-  return reading(database, (model) =>
+) =>
+  readingForBodies(database, bodies, (model) =>
     runQueryBodies(database, model, bodies, outputs)
   );
-};
 
 /**
  * Answers a question asked outside of any rule or query, where no variable
  * has a value: whether a goal has a match, or what a find finds.
  */
-export const askDatabase = (database: LogicDatabase, question: LogicValue) =>
-  reading(database, (model) =>
-    Effect.gen(function* () {
-      if (
-        isForm(question, "assuming", "why", "proof/prove") ||
-        isForm(question, "proof/bounds", "proof/sensitivity")
-      ) {
-        return yield* term(model, question, new Map());
-      }
-      const plans = yield* compiling(() =>
-        questionPlans(question, () => false)
-      );
+export const askDatabase = (database: LogicDatabase, question: LogicValue) => {
+  if (
+    isForm(question, "assuming", "why", "proof/prove") ||
+    isForm(question, "proof/bounds", "proof/sensitivity")
+  ) {
+    return reading(database, (model) => term(model, question, new Map()));
+  }
+  return compiling(() => questionPlans(question, () => false)).pipe(
+    Effect.andThen((plans) => {
       const bodies = plans.map(({ body }) => body);
-      if (!isForm(question, "find")) {
-        const found = yield* solve(database, model, bodies, () => {
-          const count = { answers: 0 };
-          const sink: Sink = (answers) =>
-            Effect.sync(() => {
-              count.answers += answers.length;
-            });
-          return [count, sink] as const;
-        });
-        return found.answers > 0;
-      }
-      // Answers that several alternatives find count once.
-      const values = yield* solve(database, model, bodies, () => {
-        const values: unknown[] = [];
-        const seen = new Set<string>();
-        const sink: Sink = (answers) =>
-          Effect.map(
-            found(
-              model,
-              question,
-              plans.length > 1
-                ? answers.filter((vars) => {
-                    const key = answerKey(vars);
-                    return !seen.has(key) && seen.add(key).size > 0;
-                  })
-                : answers
-            ),
-            (batch) => {
-              for (const value of batch) {
-                values.push(value);
-              }
-            }
+      return readingForBodies<unknown>(database, bodies, (model) => {
+        if (!isForm(question, "find")) {
+          return Effect.map(
+            solve(database, model, bodies, () => {
+              const count = { answers: 0 };
+              const sink: Sink = (answers) =>
+                Effect.sync(() => {
+                  count.answers += answers.length;
+                });
+              return [count, sink] as const;
+            }),
+            (foundCount) => foundCount.answers > 0
           );
-        return [values, sink] as const;
+        }
+        // Answers that several alternatives find count once.
+        return Effect.map(
+          solve(database, model, bodies, () => {
+            const values: unknown[] = [];
+            const seen = new Set<string>();
+            const sink: Sink = (answers) =>
+              Effect.map(
+                found(
+                  model,
+                  question,
+                  plans.length > 1
+                    ? answers.filter((vars) => {
+                        const key = answerKey(vars);
+                        return !seen.has(key) && seen.add(key).size > 0;
+                      })
+                    : answers
+                ),
+                (batch) => {
+                  for (const value of batch) {
+                    values.push(value);
+                  }
+                }
+              );
+            return [values, sink] as const;
+          }),
+          (values) => values.sort(compareValues)
+        );
       });
-      return values.sort(compareValues);
     })
   );
+};
 
 /** The schema checks a goal says its answers fail: those under "not". */
 const refuted = (goal: unknown): NonNullable<ReturnType<typeof checkOf>>[] => {

@@ -9620,6 +9620,7 @@ Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled L
 | `--peer ` | none | Peer Lion server URL for background O(diff) Prolly anti-entropy gossip (repeatable). |
 | `--peer-sync-ms` | `5000` | Background anti-entropy gossip interval in ms when `--peer` is set. |
 | `--auth-token ` | `$LION_AUTH_TOKEN` | Require `Authorization: Bearer ` on all routes except `/health`. |
+| `--spill-threshold ` | `0` | Automatically spill any base relation reaching `n` facts into an out-of-core `LsmSpine` (0 disables). |
 
 ### `lion mcp`
 
@@ -9783,17 +9784,21 @@ WAL-backed `JournaledDatabase` with atomic transactions, optimistic concurrency 
 
 History-independent, SHA-256 content-addressed Prolly trees with localized prefix reuse, O(log N + K) range scans (`scanProllyRange`), O(diff) Merkle range-sync with hash verification, and bounded LRU block caching.
 
-#### `@lionlang/core/logic/object-store` — `openObjectStoreJournal`, `ObjectStoreJournalStore`, `ObjectStoreBlockStore`, `DurableObjectObjectStore`
+#### `@lionlang/core/logic/object-store` — `openObjectStoreJournal`, `ObjectStoreJournalStore`, `ObjectStoreBlockStore`, `DurableObjectObjectStore`, `sweepUnreferencedBlocks`
 
-SlateDB-inspired object-store journal using numbered CAS manifests, `writerEpoch` zombie-writer fencing, snapshot pinning, compaction GC, zero-copy prefix cloning (`cloneToPrefix`), shared content-addressed Prolly blocks, and a Cloudflare Durable Objects adapter.
+SlateDB-inspired object-store journal using numbered CAS manifests, `writerEpoch` zombie-writer fencing, snapshot pinning, mark-and-sweep GC of obsolete checkpoints and unreachable Prolly blocks, zero-copy prefix cloning (`cloneToPrefix`), shared content-addressed Prolly blocks, and a Cloudflare Durable Objects adapter.
 
 #### `@lionlang/core/logic/calm` — `analyzeCalm`, `extractMonotonicDelta`, `mergeMonotonicDelta`
 
 Static CALM monotonicity analysis partitioning coordination-free confluent relations (including lattice-merged keys) from non-monotonic points of order, plus order-independent monotonic delta exchange.
 
-#### `@lionlang/core/logic/spine` — `LsmSpine`, `spillRelation`, `evictSpilledRelations`
+#### `@lionlang/core/logic/spine` — `LsmSpine`, `spillRelation`, `evictSpilledRelations`, `saveSpineToObjectStore`, `loadSpineFromObjectStore`
 
-Out-of-core paged LSM Z-set relation spine backed by immutable Prolly SST runs, bounded LRU block cache, lazy paged secondary column indexes, and transparent Datalog integration (direct O(log N + K) indexed queries without full hydration, plus demand hydration and mutation mirroring).
+Out-of-core paged LSM Z-set relation spine backed by immutable Prolly SST runs, bounded LRU block cache, persistent manifests, lazy paged secondary column indexes, and transparent Datalog integration (direct O(log N + K) indexed `query` and `find` lookups without full hydration, plus demand hydration and mutation mirroring).
+
+#### `@lionlang/cli/client` — `LionClient`, `LionClientError`
+
+Zero-dependency typed HTTP + SSE client SDK for `lion serve` with lossless wire encoding for exact rationals, automatic OCC retry (`commitWithRetry`), multi-tenant scoping (`.tenant(id)`), streaming SSE `watch()` async iterators, CALM/Prolly sync, and hibernation controls.
 
 ### `@lionlang/core/logic/algorithms`
 

@@ -287,6 +287,37 @@ describe("ObjectStoreJournalStore (SlateDB manifest, fencing, GC, clones) and SW
         expect(sameValue(yield* reloaded.read(q), yield* journal.read(q))).toBe(
           true
         );
+
+        // Mark-and-sweep GC deletes obsolete checkpoints and unreachable Prolly blocks
+        // while keeping live checkpoints and zero-copy clones intact.
+        const cloneStore = yield* reloadedStore.cloneToPrefix("gc-clone");
+        yield* reloaded.commit(["fact", ["item", 501, extraVal + 1]]);
+        yield* reloaded.compact();
+        const gcWhileCloned = yield* reloadedStore.gc();
+        expect(gcWhileCloned.deletedCheckpoints).toBeGreaterThanOrEqual(1);
+
+        // Clone still loads cleanly after source GC!
+        const cloneJournal = yield* openJournal(cloneStore, safeStdlib);
+        expect(
+          yield* cloneJournal.read(["find", "?v", ["item", 500, "?v"]])
+        ).toEqual([extraVal]);
+
+        // Unpin clone, compact again, and verify unreferenced blocks are swept.
+        yield* reloadedStore.unpinSnapshot("clone:gc-clone");
+        yield* reloaded.commit(["fact", ["item", 502, extraVal + 2]]);
+        yield* reloaded.compact();
+        const gcFinal = yield* reloadedStore.gc();
+        expect(gcFinal.deletedCheckpoints).toBeGreaterThanOrEqual(1);
+        expect(gcFinal.deletedBlocks).toBeGreaterThanOrEqual(1);
+
+        const afterGcStore = yield* openObjectStoreJournal(
+          objectStore,
+          "gc-test"
+        );
+        const afterGc = yield* openJournal(afterGcStore, safeStdlib);
+        expect(sameValue(yield* afterGc.read(q), yield* reloaded.read(q))).toBe(
+          true
+        );
       })
   );
 });

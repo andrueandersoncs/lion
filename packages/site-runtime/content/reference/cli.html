@@ -82,6 +82,7 @@ lion serve [--host &lt;address&gt;] [--port &lt;number&gt;] [--store &lt;spec&gt
     <tr data-entry="lion serve --peer"><td><code>--peer &lt;url&gt;</code></td><td>none</td><td>Peer Lion server URL for background O(diff) Prolly anti-entropy gossip (repeatable).</td></tr>
     <tr data-entry="lion serve --peer-sync-ms"><td><code>--peer-sync-ms</code></td><td><code>5000</code></td><td>Background anti-entropy gossip interval in ms when <code>--peer</code> is set.</td></tr>
     <tr data-entry="lion serve --auth-token"><td><code>--auth-token &lt;secret&gt;</code></td><td><code>$LION_AUTH_TOKEN</code></td><td>Require <code>Authorization: Bearer &lt;secret&gt;</code> on all routes except <code>/health</code>.</td></tr>
+    <tr data-entry="lion serve --spill-threshold"><td><code>--spill-threshold &lt;n&gt;</code></td><td><code>0</code></td><td>Automatically spill any base relation reaching <code>n</code> facts into an out-of-core <code>LsmSpine</code> (0 disables).</td></tr>
   </tbody>
 </table>
 

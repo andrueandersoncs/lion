@@ -1,0 +1,379 @@
+/**
+ * Zero-dependency typed HTTP + SSE client SDK for `lion serve`.
+ *
+ * Works in browsers, Cloudflare Workers, Bun, and Node 22+:
+ * - Lossless wire encoding/decoding for exact rationals and large integers
+ * - Automatic optimistic concurrency (`expectedRevision`) retry loop
+ * - Multi-tenant routing via `.tenant(id)`
+ * - Streaming SSE `watch(query)` async iterator with `AbortSignal` support
+ * - CALM analysis, Prolly Merkle sync, compaction/GC, and zero-copy cloning
+ */
+import { decodeWire, stringifyWire } from "@lionlang/core/evaluation/wire";
+import type { CalmAnalysis, MonotonicDelta } from "@lionlang/core/logic/calm";
+import type { ProllyRoot } from "@lionlang/core/logic/prolly";
+import { Effect } from "effect";
+
+const TRAILING_SLASHES = /\/+$/;
+
+export interface LionClientOptions {
+  readonly authToken?: string;
+  readonly baseUrl: string;
+  readonly fetchFn?: typeof fetch;
+  /** Default max retries for `commitWithRetry` on 409 ConflictError (default 8). */
+  readonly maxOccRetries?: number;
+  readonly tenantId?: string;
+}
+
+export class LionClientError extends Error {
+  readonly status: number;
+  readonly tag: string;
+
+  constructor(message: string, status: number, tag: string) {
+    super(message);
+    this.name = "LionClientError";
+    this.status = status;
+    this.tag = tag;
+  }
+}
+
+export interface LionCommitResult {
+  readonly changed: boolean;
+  readonly metrics: Record<string, unknown>;
+  readonly revision: number;
+  readonly value: unknown;
+}
+
+export interface LionEvalResult {
+  readonly metrics: Record<string, unknown>;
+  readonly revision: number;
+  readonly value: unknown;
+}
+
+export interface LionWatchEvent {
+  readonly added?: readonly unknown[];
+  readonly answers?: readonly unknown[];
+  readonly error?: string;
+  readonly event: "delta" | "error" | "initial";
+  readonly removed?: readonly unknown[];
+  readonly revision?: number;
+  readonly tag?: string;
+}
+
+const decodeWireSync = (value: unknown): Promise<unknown> =>
+  Effect.runPromise(decodeWire(value));
+
+const parseSseBlock = async (
+  block: string
+): Promise<LionWatchEvent | undefined> => {
+  let eventName = "message";
+  const dataLines: string[] = [];
+  for (const line of block.split("\n")) {
+    if (line.startsWith("event:")) {
+      eventName = line.slice("event:".length).trim();
+    } else if (line.startsWith("data:")) {
+      dataLines.push(line.slice("data:".length).trim());
+    }
+  }
+  if (dataLines.length === 0) {
+    return undefined;
+  }
+  const raw = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+  const decoded = (await decodeWireSync(raw)) as Record<string, unknown>;
+  return {
+    ...decoded,
+    event: eventName as LionWatchEvent["event"],
+  };
+};
+
+/** Typed client for `lion serve` (single-tenant, replica, or multi-tenant). */
+export class LionClient {
+  readonly baseUrl: string;
+  readonly authToken: string | undefined;
+  readonly maxOccRetries: number;
+  readonly tenantId: string | undefined;
+  private readonly fetchFn: typeof fetch;
+
+  constructor(options: LionClientOptions) {
+    this.baseUrl = options.baseUrl.replace(TRAILING_SLASHES, "");
+    this.authToken = options.authToken;
+    this.fetchFn = options.fetchFn ?? globalThis.fetch;
+    this.maxOccRetries = Math.max(0, options.maxOccRetries ?? 8);
+    this.tenantId = options.tenantId;
+  }
+
+  /** Returns a client scoped to `/v1/tenants/<tenantId>`. */
+  tenant(tenantId: string): LionClient {
+    return new LionClient({
+      ...(this.authToken === undefined ? {} : { authToken: this.authToken }),
+      baseUrl: this.baseUrl,
+      fetchFn: this.fetchFn,
+      maxOccRetries: this.maxOccRetries,
+      tenantId,
+    });
+  }
+
+  private urlFor(path: string, globalRoute = false): string {
+    if (globalRoute || this.tenantId === undefined) {
+      return `${this.baseUrl}${path}`;
+    }
+    return `${this.baseUrl}/v1/tenants/${encodeURIComponent(this.tenantId)}${path}`;
+  }
+
+  private headers(withJson = false): Record<string, string> {
+    return {
+      ...(withJson
+        ? { "content-type": "application/json; charset=utf-8" }
+        : {}),
+      ...(this.authToken === undefined
+        ? {}
+        : { authorization: `Bearer ${this.authToken}` }),
+    };
+  }
+
+  private async requestJson<T>(
+    method: "GET" | "POST",
+    path: string,
+    body?: unknown,
+    globalRoute = false
+  ): Promise<T> {
+    const res = await this.fetchFn(this.urlFor(path, globalRoute), {
+      ...(body === undefined ? {} : { body: stringifyWire(body) }),
+      headers: this.headers(body !== undefined),
+      method,
+    });
+    const text = await res.text();
+    const parsed =
+      text.trim() === "" ? {} : (JSON.parse(text) as Record<string, unknown>);
+    if (!res.ok) {
+      throw new LionClientError(
+        typeof parsed.error === "string"
+          ? parsed.error
+          : `HTTP ${res.status} ${res.statusText}`,
+        res.status,
+        typeof parsed.tag === "string" ? parsed.tag : "HttpError"
+      );
+    }
+    return (await decodeWireSync(parsed)) as T;
+  }
+
+  health(): Promise<{
+    readonly mode: string;
+    readonly ok: boolean;
+    readonly revision: number;
+  }> {
+    return this.requestJson("GET", "/health");
+  }
+
+  inspect(branch?: string): Promise<Record<string, unknown>> {
+    const query =
+      branch === undefined ? "" : `?branch=${encodeURIComponent(branch)}`;
+    return this.requestJson("GET", `/v1/inspect${query}`);
+  }
+
+  check(
+    program: unknown,
+    applyFixes = false
+  ): Promise<Record<string, unknown>> {
+    return this.requestJson("POST", "/v1/check", { applyFixes, program });
+  }
+
+  eval(program: unknown, branch?: string): Promise<LionEvalResult> {
+    return this.requestJson("POST", "/v1/eval", {
+      ...(branch === undefined ? {} : { branch }),
+      program,
+    });
+  }
+
+  commit(
+    program: unknown,
+    options: {
+      readonly branch?: string;
+      readonly expectedRevision?: number;
+      readonly meta?: Readonly<Record<string, unknown>>;
+    } = {}
+  ): Promise<LionCommitResult> {
+    return this.requestJson("POST", "/v1/commit", { ...options, program });
+  }
+
+  /**
+   * Optimistic concurrency retry loop: inspects the current revision, builds
+   * a transaction program for it, commits with `expectedRevision`, and retries
+   * automatically when another writer commits first (`ConflictError` / 409).
+   */
+  async commitWithRetry(
+    buildProgram: (revision: number) => unknown | Promise<unknown>,
+    options: {
+      readonly branch?: string;
+      readonly maxRetries?: number;
+      readonly meta?: Readonly<Record<string, unknown>>;
+    } = {}
+  ): Promise<LionCommitResult & { readonly attempts: number }> {
+    const maxRetries = options.maxRetries ?? this.maxOccRetries;
+    for (let attempt = 1; attempt <= maxRetries + 1; attempt += 1) {
+      const info = await this.inspect(options.branch);
+      const rev = Number(info.revision ?? 0);
+      const program = await buildProgram(rev);
+      try {
+        const result = await this.commit(program, {
+          ...(options.branch === undefined ? {} : { branch: options.branch }),
+          expectedRevision: rev,
+          ...(options.meta === undefined ? {} : { meta: options.meta }),
+        });
+        return { ...result, attempts: attempt };
+      } catch (error) {
+        if (
+          error instanceof LionClientError &&
+          (error.status === 409 || error.tag === "ConflictError") &&
+          attempt <= maxRetries
+        ) {
+          continue;
+        }
+        throw error;
+      }
+    }
+    throw new LionClientError("OCC retries exhausted.", 409, "ConflictError");
+  }
+
+  branch(args: {
+    readonly action: "delete" | "fork" | "list" | "merge";
+    readonly name?: string;
+    readonly requireBaseRevision?: boolean;
+  }): Promise<Record<string, unknown>> {
+    return this.requestJson("POST", "/v1/branches", args);
+  }
+
+  calm(branch?: string): Promise<CalmAnalysis & { readonly revision: number }> {
+    const query =
+      branch === undefined ? "" : `?branch=${encodeURIComponent(branch)}`;
+    return this.requestJson("GET", `/v1/calm${query}`);
+  }
+
+  merkle(branch?: string): Promise<ProllyRoot & { readonly revision: number }> {
+    const query =
+      branch === undefined ? "" : `?branch=${encodeURIComponent(branch)}`;
+    return this.requestJson("GET", `/v1/merkle${query}`);
+  }
+
+  extractDelta(
+    relations?: readonly string[],
+    branch?: string
+  ): Promise<{ readonly delta: MonotonicDelta; readonly revision: number }> {
+    const params = new URLSearchParams();
+    if (branch !== undefined) {
+      params.set("branch", branch);
+    }
+    if (relations !== undefined && relations.length > 0) {
+      params.set("relations", relations.join(","));
+    }
+    const qs = params.toString();
+    return this.requestJson("GET", `/v1/delta${qs === "" ? "" : `?${qs}`}`);
+  }
+
+  mergeDelta(
+    delta: MonotonicDelta,
+    branch?: string
+  ): Promise<Record<string, unknown>> {
+    return this.requestJson("POST", "/v1/delta", {
+      ...(branch === undefined ? {} : { branch }),
+      delta,
+    });
+  }
+
+  syncReplica(): Promise<Record<string, unknown>> {
+    return this.requestJson("POST", "/v1/sync", {});
+  }
+
+  syncProlly(
+    peerUrl: string,
+    branch?: string
+  ): Promise<Record<string, unknown>> {
+    return this.requestJson("POST", "/v1/sync/prolly", {
+      ...(branch === undefined ? {} : { branch }),
+      peerUrl,
+    });
+  }
+
+  compact(gc = false): Promise<Record<string, unknown>> {
+    return this.requestJson("POST", "/v1/compact", { gc });
+  }
+
+  clone(prefix: string): Promise<Record<string, unknown>> {
+    return this.requestJson("POST", "/v1/clone", { prefix });
+  }
+
+  listTenants(): Promise<Record<string, unknown>> {
+    return this.requestJson("GET", "/v1/tenants", undefined, true);
+  }
+
+  hibernate(tenantId = this.tenantId): Promise<Record<string, unknown>> {
+    if (tenantId === undefined) {
+      throw new LionClientError(
+        "hibernate() requires a tenantId.",
+        400,
+        "BadRequestError"
+      );
+    }
+    return this.requestJson(
+      "POST",
+      `/v1/tenants/${encodeURIComponent(tenantId)}/hibernate`,
+      {},
+      true
+    );
+  }
+
+  /**
+   * Streams reactive SSE `initial` and `delta` events for `query`. Pass an
+   * `AbortSignal` or break out of `for await` to close the stream cleanly.
+   */
+  async *watch(
+    query: unknown,
+    options: { readonly branch?: string; readonly signal?: AbortSignal } = {}
+  ): AsyncGenerator<LionWatchEvent> {
+    const res = await this.fetchFn(this.urlFor("/v1/watch"), {
+      body: stringifyWire({
+        ...(options.branch === undefined ? {} : { branch: options.branch }),
+        query,
+      }),
+      headers: this.headers(true),
+      method: "POST",
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new LionClientError(
+        text || `HTTP ${res.status} ${res.statusText}`,
+        res.status,
+        "HttpError"
+      );
+    }
+    const reader = res.body?.getReader();
+    if (reader === undefined) {
+      return;
+    }
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        buffer += decoder.decode(value, { stream: true });
+        let boundary = buffer.indexOf("\n\n");
+        while (boundary >= 0) {
+          const block = buffer.slice(0, boundary).trim();
+          buffer = buffer.slice(boundary + 2);
+          if (block !== "") {
+            const parsed = await parseSseBlock(block);
+            if (parsed !== undefined) {
+              yield parsed;
+            }
+          }
+          boundary = buffer.indexOf("\n\n");
+        }
+      }
+    } finally {
+      await reader.cancel().catch(() => undefined);
+    }
+  }
+}

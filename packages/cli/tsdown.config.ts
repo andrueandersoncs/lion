@@ -1,9 +1,11 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-  entry: ["src/bin.ts"],
+  entry: ["src/bin.ts", "src/client.ts"],
   exports: false,
-  dts: false,
+  dts: {
+    entry: ["src/client.ts"],
+  },
   deps: {
     alwaysBundle: [/^@lionlang\/core(?:\/|$)/],
   },
