@@ -3078,6 +3078,22 @@ const matchExpr = (parts: readonly unknown[], where: Where): Result =>
     return out;
   });
 
+const SPECIAL_EXPRESSIONS: Readonly<
+  Record<string, (rest: readonly unknown[], where: Where) => Result>
+> = {
+  "=": equalityExpr,
+  and: logicalAndExpr,
+  begin: sequenceExpr,
+  cond: (rest, where) => conditional(rest, where),
+  in: membershipExpr,
+  lambda: makeClosure,
+  match: matchExpr,
+  not: (rest, where) =>
+    Effect.map(holdsWhere(rest[0], where), (f) => one(truthSym(not(f)))),
+  or: logicalOrExpr,
+  quote: (rest) => Effect.succeed(one(fromValue(rest[0]))),
+};
+
 const expressionAt = (code: unknown, where: Where): Result => {
   if (typeof code === "string") {
     return named(code, where);
@@ -3085,11 +3101,8 @@ const expressionAt = (code: unknown, where: Where): Result => {
   if (isPlainObject(code)) {
     return recordOf(code, where);
   }
-  if (!Array.isArray(code)) {
+  if (!Array.isArray(code) || code.length === 0) {
     return Effect.succeed(one(fromValue(code)));
-  }
-  if (code.length === 0) {
-    return Effect.succeed(one(fromValue([])));
   }
   const [head, ...rest] = code as unknown[];
   if (Array.isArray(head) && head[0] === "lambda") {
@@ -3099,39 +3112,19 @@ const expressionAt = (code: unknown, where: Where): Result => {
       where
     );
   }
-  const special =
-    typeof head === "string" && !isName(head, where.scope, where.environment);
-  if (!special) {
-    return callOf(head, rest, where);
+  if (
+    typeof head === "string" &&
+    !isName(head, where.scope, where.environment)
+  ) {
+    const handler = SPECIAL_EXPRESSIONS[head];
+    if (handler !== undefined) {
+      return handler(rest, where);
+    }
+    if (!head.includes("/")) {
+      return refused(`the form ${show(head)}`);
+    }
   }
-  switch (head) {
-    case "quote":
-      return Effect.succeed(one(fromValue(rest[0])));
-    case "cond":
-      return conditional(rest, where);
-    case "match":
-      return matchExpr(rest, where);
-    case "begin":
-      return sequenceExpr(rest, where);
-    case "=":
-      return equalityExpr(rest, where);
-    case "and":
-      return logicalAndExpr(rest, where);
-    case "or":
-      return logicalOrExpr(rest, where);
-    case "not":
-      return Effect.map(holdsWhere(rest[0], where), (f) =>
-        one(truthSym(not(f)))
-      );
-    case "in":
-      return membershipExpr(rest, where);
-    case "lambda":
-      return makeClosure(rest, where);
-    default:
-      return head.includes("/")
-        ? callOf(head, rest, where)
-        : refused(`the form ${show(head)}`);
-  }
+  return callOf(head, rest, where);
 };
 
 /** The cases of an expression of Lion code, run on symbolic values. */

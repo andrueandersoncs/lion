@@ -764,6 +764,49 @@ export const WORKLOADS: readonly Workload[] = [
     setup: loaded,
     timed: () => [["begin", ["snapshot"], true]],
   },
+  {
+    name: "well-founded: win-move over n moves",
+    setup: (n) => [
+      "begin",
+      ["relation", "move", ["from", "to"]],
+      ["relation", "pos", ["node"]],
+      ["relation", "win", ["node"]],
+      [
+        "fact",
+        ...range(n).map((i) =>
+          i % 4 === 3 ? ["move", i, i - 1] : ["move", i, i + 1]
+        ),
+      ],
+      ["rule", ["pos", "?x"], ["move", "?x", "?_"]],
+      ["rule", ["pos", "?y"], ["move", "?_", "?y"]],
+      ["rule", ["win", "?x"], ["move", "?x", "?y"], ["not", ["win", "?y"]]],
+      true,
+    ],
+    timed: () => [size(["query", ["win", "?x"]])],
+  },
+  {
+    name: "calm: lattice-merged rollup over n facts",
+    gives: (n) => customersOf(n),
+    setup: (n) => [
+      "begin",
+      [
+        "relation",
+        "peak",
+        ["customer", "amount"],
+        { key: "customer", merge: { amount: "aggregate/max" } },
+      ],
+      [
+        "fact",
+        ...range(n).map((id) => [
+          "peak",
+          `c${id % customersOf(n)}`,
+          (id * 17) % 1000,
+        ]),
+      ],
+      true,
+    ],
+    timed: () => [size(["query", ["peak", "?c", "?a"]])],
+  },
 ];
 
 /**

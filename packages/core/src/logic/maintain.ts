@@ -42,6 +42,7 @@ import {
   type LogicEffect,
   type Model,
   rowsOf,
+  sameTupleSet,
   TupleSet,
 } from "@/logic/model";
 import {
@@ -299,21 +300,6 @@ const follows = (pass: Pass, stratum: Stratum) => {
       );
     }) && readBy(rules).every((relation) => !untracked(pass, relation))
   );
-};
-
-const sameTupleSet = (a: TupleSet | undefined, b: TupleSet | undefined) => {
-  if (a === b) {
-    return true;
-  }
-  if (a === undefined || b === undefined || a.size !== b.size) {
-    return false;
-  }
-  for (const row of a.values()) {
-    if (!b.has(row)) {
-      return false;
-    }
-  }
-  return true;
 };
 
 /**

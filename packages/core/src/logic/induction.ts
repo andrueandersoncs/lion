@@ -234,19 +234,13 @@ const isPureExpr = (
   seenBodies: Set<unknown>,
   scope?: ReadonlyMap<string, Cases>
 ): boolean => {
-  if (expr === null || expr === undefined || typeof expr !== "object") {
-    return true;
-  }
   if (!Array.isArray(expr)) {
     return isPlainObject(expr)
       ? Object.values(expr).every((v) => isPureExpr(v, env, seenBodies, scope))
       : true;
   }
-  if (expr.length === 0) {
-    return true;
-  }
   const [head, ...rest] = expr;
-  if (head === "quote") {
+  if (expr.length === 0 || head === "quote") {
     return true;
   }
   if (typeof head === "string" && IMPURE_FORMS.has(head)) {
@@ -255,25 +249,21 @@ const isPureExpr = (
   if (head === "lambda" || head === "define") {
     return rest.length >= 2 && isPureExpr(rest[1], env, seenBodies, scope);
   }
-  if (typeof head === "string" && PURE_PASS_FORMS.has(head)) {
-    return rest.every((part) => isPureExpr(part, env, seenBodies, scope));
-  }
   if (head === "cond") {
     return rest.every(
       (clause) =>
         Array.isArray(clause) &&
         clause.length === 2 &&
-        isPureExpr(clause[0], env, seenBodies, scope) &&
-        isPureExpr(clause[1], env, seenBodies, scope)
+        clause.every((part) => isPureExpr(part, env, seenBodies, scope))
     );
   }
-  if (
-    typeof head === "string" &&
-    !isPureResolvedHead(resolveIn(head, env, scope), seenBodies)
-  ) {
-    return false;
-  }
-  return expr.every((part) => isPureExpr(part, env, seenBodies, scope));
+  const headPure =
+    typeof head !== "string" ||
+    PURE_PASS_FORMS.has(head) ||
+    isPureResolvedHead(resolveIn(head, env, scope), seenBodies);
+  return (
+    headPure && rest.every((part) => isPureExpr(part, env, seenBodies, scope))
+  );
 };
 
 export const isPureLambda = (fn: unknown, info: LambdaInfo): boolean =>

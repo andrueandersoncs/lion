@@ -3299,24 +3299,30 @@ const failsOn = (model: Model, name: string) => {
   return problem === undefined ? undefined : logicError(problem);
 };
 
-/** True when two relation maps hold the exact same set of tuples. */
-const sameTupleMaps = (
-  a: ReadonlyMap<string, TupleSet>,
-  b: ReadonlyMap<string, TupleSet>
-) => {
-  for (const [name, setA] of a) {
-    const setB = b.get(name);
-    if (setB === undefined || setA.size !== setB.size) {
+/** True when two tuple sets contain the exact same tuples. */
+export const sameTupleSet = (
+  a: TupleSet | undefined,
+  b: TupleSet | undefined
+): boolean => {
+  if (a === b) {
+    return true;
+  }
+  if (a === undefined || b === undefined || a.size !== b.size) {
+    return false;
+  }
+  for (const tuple of a.values()) {
+    if (!b.has(tuple)) {
       return false;
-    }
-    for (const tuple of setA.values()) {
-      if (!setB.has(tuple)) {
-        return false;
-      }
     }
   }
   return true;
 };
+
+/** True when two relation maps hold the exact same set of tuples. */
+const sameTupleMaps = (
+  a: ReadonlyMap<string, TupleSet>,
+  b: ReadonlyMap<string, TupleSet>
+) => [...a].every(([name, setA]) => sameTupleSet(setA, b.get(name)));
 
 /**
  * Derives a stratum under 3-valued Well-Founded Semantics using Van Gelder's

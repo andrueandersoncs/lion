@@ -129,67 +129,54 @@ export const applyJsonPatches = (
     program
   );
 
+const replaceFix = (
+  at: string,
+  message: string,
+  value: unknown,
+  severity: "error" | "warning" = "warning"
+): AutoFix => ({
+  at,
+  message,
+  patch: [{ op: "replace", path: at, value }],
+  severity,
+});
+
+const wrapMultiGoals = (target: readonly unknown[]): unknown => {
+  if (target[0] === "query" && target.length >= 3) {
+    const last = target.at(-1);
+    const hasOptions =
+      typeof last === "object" && last !== null && !Array.isArray(last);
+    const goals = hasOptions ? target.slice(1, -1) : target.slice(1);
+    return hasOptions
+      ? ["query", ["and", ...goals], last]
+      : ["query", ["and", ...goals]];
+  }
+  return target[0] === "find" && target.length >= 4
+    ? ["find", target[1], ["and", ...target.slice(2)]]
+    : undefined;
+};
+
 const fixForLint = (
   program: unknown,
   at: string,
   warning: string
 ): AutoFix | undefined => {
   const target = valueAtPointer(program, at);
-  if (
-    warning.includes('write ["array/make"') &&
-    Array.isArray(target) &&
-    target.length > 0
-  ) {
-    return {
-      at,
-      message: warning,
-      patch: [{ op: "replace", path: at, value: ["array/make", ...target] }],
-      severity: "warning",
-    };
-  }
-  if (
-    warning.includes('wrap multiple goals in ["and", ...]') &&
-    Array.isArray(target) &&
-    (target[0] === "query" || target[0] === "find")
-  ) {
-    const head = target[0];
-    if (head === "query" && target.length >= 3) {
-      const last = target.at(-1);
-      const hasOptions =
-        typeof last === "object" && last !== null && !Array.isArray(last);
-      const goals = hasOptions ? target.slice(1, -1) : target.slice(1);
-      const fixed = hasOptions
-        ? ["query", ["and", ...goals], last]
-        : ["query", ["and", ...goals]];
-      return {
-        at,
-        message: warning,
-        patch: [{ op: "replace", path: at, value: fixed }],
-        severity: "warning",
-      };
+  if (Array.isArray(target) && target.length > 0) {
+    if (warning.includes('write ["array/make"')) {
+      return replaceFix(at, warning, ["array/make", ...target]);
     }
-    if (head === "find" && target.length >= 4) {
-      const fixed = ["find", target[1], ["and", ...target.slice(2)]];
-      return {
-        at,
-        message: warning,
-        patch: [{ op: "replace", path: at, value: fixed }],
-        severity: "warning",
-      };
+    if (warning.includes('wrap multiple goals in ["and", ...]')) {
+      const wrapped = wrapMultiGoals(target);
+      return wrapped === undefined
+        ? undefined
+        : replaceFix(at, warning, wrapped);
     }
   }
-  if (
-    warning.includes("unquoted logic variable") &&
+  return warning.includes("unquoted logic variable") &&
     typeof target === "string"
-  ) {
-    return {
-      at,
-      message: warning,
-      patch: [{ op: "replace", path: at, value: ["quote", target] }],
-      severity: "warning",
-    };
-  }
-  return undefined;
+    ? replaceFix(at, warning, ["quote", target])
+    : undefined;
 };
 
 export interface SuggestFixesOptions {

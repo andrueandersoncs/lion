@@ -14,6 +14,7 @@
     "measure": "bun run --cwd packages/metrics measure",
     "bench": "bun run --cwd packages/metrics bench",
     "scale": "bun run --cwd packages/metrics scale",
+    "scaling": "bun run --cwd packages/metrics scaling",
     "mutate": "bun run --cwd packages/metrics mutate",
     "skill-eval": "bun run --cwd packages/metrics skill-eval",
     "capability": "bun run --cwd packages/metrics capability",

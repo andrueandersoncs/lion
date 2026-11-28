@@ -748,6 +748,18 @@ const equalList = (
   return sofar;
 };
 
+const equalNumber = (
+  a: NumberSym,
+  b: NumberSym,
+  sorts?: ReadonlyMap<string, Sort>
+): Formula | undefined =>
+  a.nonlinear === undefined &&
+  b.nonlinear === undefined &&
+  a.denominator === undefined &&
+  b.denominator === undefined
+    ? atom({ linear: minus(a.linear, b.linear), relation: "=" })
+    : compareNumbers(a, b, "=", sorts);
+
 /**
  * The formula that two symbolic values are the same value, or undefined when
  * equality involves a nonlinear polynomial that cannot be decided.
@@ -759,15 +771,7 @@ export const tryEqual = (
   sorts?: ReadonlyMap<string, Sort>
 ): Formula | undefined => {
   if (a.kind === "number" && b.kind === "number") {
-    if (
-      a.nonlinear === undefined &&
-      b.nonlinear === undefined &&
-      a.denominator === undefined &&
-      b.denominator === undefined
-    ) {
-      return atom({ linear: minus(a.linear, b.linear), relation: "=" });
-    }
-    return compareNumbers(a, b, "=", sorts);
+    return equalNumber(a, b, sorts);
   }
   if (a.kind === "truth" && b.kind === "truth") {
     return or(and(a.formula, b.formula), and(not(a.formula), not(b.formula)));
@@ -776,11 +780,10 @@ export const tryEqual = (
   if (ind !== undefined) {
     return ind;
   }
-  if (a.kind === "opaque") {
-    return equalOpaque(a, b, atoms);
-  }
-  if (b.kind === "opaque") {
-    return equalOpaque(b, a, atoms);
+  if (a.kind === "opaque" || b.kind === "opaque") {
+    return a.kind === "opaque"
+      ? equalOpaque(a, b, atoms)
+      : equalOpaque(b, a, atoms);
   }
   if (a.kind === "record" || b.kind === "record") {
     return equalRecord(a, b, atoms, sorts);
@@ -788,11 +791,9 @@ export const tryEqual = (
   if (a.kind === "list" || b.kind === "list") {
     return equalList(a, b, atoms, sorts);
   }
-  if (a.kind === "value" && b.kind === "value") {
-    return sameValue(a.value, b.value) ? TRUE : FALSE;
-  }
-  // A number or a truth is never the same as a value of another kind.
-  return FALSE;
+  return a.kind === "value" && b.kind === "value" && sameValue(a.value, b.value)
+    ? TRUE
+    : FALSE;
 };
 
 /** The formula that two symbolic values are the same value (for linear values). */

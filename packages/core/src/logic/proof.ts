@@ -298,6 +298,9 @@ const verifyInductionProof = (proof: Record<string, unknown>): boolean => {
   return proof.cases.every(verifyInductionCase);
 };
 
+const verifiedEdge = (value: unknown, proof: unknown): Rational | undefined =>
+  isNumber(value) && verifyProofValue(proof) ? toRational(value) : undefined;
+
 const verifyBoundsResult = (rec: Record<string, unknown>): boolean => {
   if (rec.satisfiable === false) {
     return "proof" in rec && verifyProofValue(rec.proof);
@@ -305,25 +308,19 @@ const verifyBoundsResult = (rec: Record<string, unknown>): boolean => {
   if (rec.satisfiable !== true || !("min" in rec) || !("max" in rec)) {
     return false;
   }
-  const hasMin = rec.min !== null;
-  const hasMax = rec.max !== null;
-  if (hasMin && !(isNumber(rec.min) && verifyProofValue(rec.minProof))) {
+  const minRat = rec.min === null ? null : verifiedEdge(rec.min, rec.minProof);
+  const maxRat = rec.max === null ? null : verifiedEdge(rec.max, rec.maxProof);
+  if (minRat === undefined || maxRat === undefined) {
     return false;
   }
-  if (hasMax && !(isNumber(rec.max) && verifyProofValue(rec.maxProof))) {
-    return false;
-  }
-  if (
-    hasMin &&
-    hasMax &&
-    isNumber(rec.min) &&
-    isNumber(rec.max) &&
-    compare(toRational(rec.min), toRational(rec.max)) > 0
-  ) {
+  if (minRat !== null && maxRat !== null && compare(minRat, maxRat) > 0) {
     return false;
   }
   return (
-    hasMin || hasMax || isRecord(rec.witnessMin) || isRecord(rec.witnessMax)
+    minRat !== null ||
+    maxRat !== null ||
+    isRecord(rec.witnessMin) ||
+    isRecord(rec.witnessMax)
   );
 };
 
@@ -403,42 +400,6 @@ const BOUND_CLAIM_KEYS = new Set([
   "unsat",
 ]);
 
-const verifyLowerBoundClaim = (
-  proof: Record<string, unknown>,
-  key: "atLeast" | "above" | "min",
-  target: Rational
-): boolean => {
-  if (!(isNumber(proof.min) && verifyProofValue(proof.minProof))) {
-    return false;
-  }
-  const cmp = compare(toRational(proof.min), target);
-  if (key === "atLeast") {
-    return cmp >= 0;
-  }
-  if (key === "above") {
-    return cmp > 0 || (cmp === 0 && proof.minInclusive === false);
-  }
-  return cmp === 0;
-};
-
-const verifyUpperBoundClaim = (
-  proof: Record<string, unknown>,
-  key: "atMost" | "below" | "max",
-  target: Rational
-): boolean => {
-  if (!(isNumber(proof.max) && verifyProofValue(proof.maxProof))) {
-    return false;
-  }
-  const cmp = compare(toRational(proof.max), target);
-  if (key === "atMost") {
-    return cmp <= 0;
-  }
-  if (key === "below") {
-    return cmp < 0 || (cmp === 0 && proof.maxInclusive === false);
-  }
-  return cmp === 0;
-};
-
 const verifySingleBoundClaim = (
   proof: Record<string, unknown>,
   key: string,
@@ -447,11 +408,22 @@ const verifySingleBoundClaim = (
   if (!isNumber(target)) {
     return false;
   }
-  const tRat = toRational(target);
-  if (key === "atLeast" || key === "above" || key === "min") {
-    return verifyLowerBoundClaim(proof, key, tRat);
+  const lower = key === "atLeast" || key === "above" || key === "min";
+  const edge = lower
+    ? verifiedEdge(proof.min, proof.minProof)
+    : verifiedEdge(proof.max, proof.maxProof);
+  if (edge === undefined) {
+    return false;
   }
-  return verifyUpperBoundClaim(proof, key as "atMost" | "below" | "max", tRat);
+  const cmp = (lower ? 1 : -1) * compare(edge, toRational(target));
+  if (key === "atLeast" || key === "atMost") {
+    return cmp >= 0;
+  }
+  if (key === "above" || key === "below") {
+    const inclusive = lower ? proof.minInclusive : proof.maxInclusive;
+    return cmp > 0 || (cmp === 0 && inclusive === false);
+  }
+  return cmp === 0;
 };
 
 const verifyBoundsClaim = (
@@ -2410,6 +2382,29 @@ const accumulateSolvedPlan = (
     }
   });
 
+const boundEdge = (
+  state: BoundsRunState,
+  endpoint: BoundsRunState["acc"]["low"],
+  unbounded: boolean,
+  isMin: boolean
+) => {
+  const bounded = !unbounded && endpoint !== undefined;
+  return {
+    inclusive: bounded && endpoint.inclusive,
+    proof:
+      bounded && state.allSymbolic
+        ? proveSymbolicBound(
+            state.symbolicCases,
+            endpoint.value,
+            endpoint.inclusive,
+            isMin
+          )
+        : undefined,
+    value: bounded ? fromRational(endpoint.value) : null,
+    witness: endpoint?.witness,
+  };
+};
+
 const formatBoundsResult = (state: BoundsRunState): Record<string, unknown> => {
   const { acc } = state;
   if (!acc.anySat) {
@@ -2420,44 +2415,18 @@ const formatBoundsResult = (state: BoundsRunState): Record<string, unknown> => {
         : {}),
     };
   }
-  const minProof =
-    state.allSymbolic && !acc.lowUnbounded && acc.low !== undefined
-      ? proveSymbolicBound(
-          state.symbolicCases,
-          acc.low.value,
-          acc.low.inclusive,
-          true
-        )
-      : undefined;
-  const maxProof =
-    state.allSymbolic && !acc.highUnbounded && acc.high !== undefined
-      ? proveSymbolicBound(
-          state.symbolicCases,
-          acc.high.value,
-          acc.high.inclusive,
-          false
-        )
-      : undefined;
+  const low = boundEdge(state, acc.low, acc.lowUnbounded, true);
+  const high = boundEdge(state, acc.high, acc.highUnbounded, false);
   return {
-    max:
-      acc.highUnbounded || acc.high === undefined
-        ? null
-        : fromRational(acc.high.value),
-    maxInclusive:
-      !acc.highUnbounded && acc.high !== undefined && acc.high.inclusive,
-    min:
-      acc.lowUnbounded || acc.low === undefined
-        ? null
-        : fromRational(acc.low.value),
-    minInclusive:
-      !acc.lowUnbounded && acc.low !== undefined && acc.low.inclusive,
+    max: high.value,
+    maxInclusive: high.inclusive,
+    min: low.value,
+    minInclusive: low.inclusive,
     satisfiable: true,
-    ...(acc.low?.witness === undefined ? {} : { witnessMin: acc.low.witness }),
-    ...(acc.high?.witness === undefined
-      ? {}
-      : { witnessMax: acc.high.witness }),
-    ...(minProof === undefined ? {} : { minProof }),
-    ...(maxProof === undefined ? {} : { maxProof }),
+    ...(low.witness === undefined ? {} : { witnessMin: low.witness }),
+    ...(high.witness === undefined ? {} : { witnessMax: high.witness }),
+    ...(low.proof === undefined ? {} : { minProof: low.proof }),
+    ...(high.proof === undefined ? {} : { maxProof: high.proof }),
   };
 };
 
