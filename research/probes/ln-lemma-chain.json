@@ -1,0 +1,27 @@
+[
+  "begin",
+  [
+    "define",
+    "lemma",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?x"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            ["number/lessThan", ["number/multiply", "?x", "?x"], 0]
+          ]
+        ]
+      ]
+    ]
+  ],
+  {
+    "lemma proved": ["object/get", "lemma", "proved"],
+    "lemma certificate valid": ["proof/valid?", "lemma"],
+    "can pass proved lemma object as premise to another proof/prove": false
+  }
+]

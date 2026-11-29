@@ -1,0 +1,50 @@
+[
+  "begin",
+  ["relation", "node", ["id"]],
+  ["relation", "state", ["a", "b", "c"]],
+  ["fact", ["state", "idle", "idle", "idle"]],
+  ["rule", ["state", "wait", "?b", "?c"], ["state", "idle", "?b", "?c"]],
+  ["rule", ["state", "?a", "wait", "?c"], ["state", "?a", "idle", "?c"]],
+  ["rule", ["state", "?a", "?b", "wait"], ["state", "?a", "?b", "idle"]],
+  [
+    "rule",
+    ["state", "crit", "?b", "?c"],
+    ["state", "wait", "?b", "?c"],
+    ["not", ["=", "?b", "crit"]],
+    ["not", ["=", "?c", "crit"]]
+  ],
+  [
+    "rule",
+    ["state", "?a", "crit", "?c"],
+    ["state", "?a", "wait", "?c"],
+    ["not", ["=", "?a", "crit"]],
+    ["not", ["=", "?c", "crit"]]
+  ],
+  [
+    "rule",
+    ["state", "?a", "?b", "crit"],
+    ["state", "?a", "?b", "wait"],
+    ["not", ["=", "?a", "crit"]],
+    ["not", ["=", "?b", "crit"]]
+  ],
+  ["rule", ["state", "idle", "?b", "?c"], ["state", "crit", "?b", "?c"]],
+  ["rule", ["state", "?a", "idle", "?c"], ["state", "?a", "crit", "?c"]],
+  ["rule", ["state", "?a", "?b", "idle"], ["state", "?a", "?b", "crit"]],
+  {
+    "total reachable states (3 symmetric nodes, no symmetry reduction)": [
+      "array/length",
+      ["find", ["array/make", "?a", "?b", "?c"], ["state", "?a", "?b", "?c"]]
+    ],
+    "canonical sorted equivalence classes (modulo S3 permutations)": [
+      "array/length",
+      [
+        "aggregate/unique",
+        [
+          "find",
+          ["array/sort", ["array/make", "?a", "?b", "?c"]],
+          ["state", "?a", "?b", "?c"]
+        ]
+      ]
+    ]
+  }
+]

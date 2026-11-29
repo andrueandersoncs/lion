@@ -1,0 +1,34 @@
+[
+  "begin",
+  [
+    "define",
+    "gcd",
+    [
+      "lambda",
+      ["a", "b"],
+      [
+        "cond",
+        [["number/equals?", "b", 0], "a"],
+        ["else", ["gcd", "b", ["number/remainder", "a", "b"]]]
+      ]
+    ]
+  ],
+  [
+    "query",
+    [
+      "not",
+      [
+        "exists",
+        ["?a", "?b"],
+        [
+          "and",
+          ["schema/fits?", "?a", "value/integer?"],
+          ["schema/fits?", "?b", "value/integer?"],
+          ["number/greaterThan", "?a", 0],
+          ["number/greaterThanOrEqualTo", "?b", 0],
+          ["number/lessThanOrEqualTo", ["gcd", "?a", "?b"], 0]
+        ]
+      ]
+    ]
+  ]
+]

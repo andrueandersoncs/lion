@@ -1,0 +1,90 @@
+[
+  "begin",
+  [
+    "define",
+    "inductive-init",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?bal", "?epoch"],
+          [
+            "and",
+            ["schema/fits?", "?bal", "value/integer?"],
+            ["schema/fits?", "?epoch", "value/integer?"],
+            ["=", "?bal", 0],
+            ["=", "?epoch", 0],
+            [
+              "not",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?bal", 0],
+                ["number/greaterThanOrEqualTo", "?epoch", 0]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "inductive-step",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?bal", "?epoch", "?amt", "?bal2", "?epoch2"],
+          [
+            "and",
+            ["schema/fits?", "?bal", "value/integer?"],
+            ["schema/fits?", "?epoch", "value/integer?"],
+            ["schema/fits?", "?amt", "value/integer?"],
+            ["schema/fits?", "?bal2", "value/integer?"],
+            ["schema/fits?", "?epoch2", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?bal", 0],
+            ["number/greaterThanOrEqualTo", "?epoch", 0],
+            ["number/greaterThan", "?amt", 0],
+            [
+              "or",
+              [
+                "and",
+                ["=", "?bal2", ["number/add", "?bal", "?amt"]],
+                ["=", "?epoch2", ["number/add", "?epoch", 1]]
+              ],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?bal", "?amt"],
+                ["=", "?bal2", ["number/subtract", "?bal", "?amt"]],
+                ["=", "?epoch2", ["number/add", "?epoch", 1]]
+              ],
+              ["and", ["=", "?bal2", "?bal"], ["=", "?epoch2", "?epoch"]]
+            ],
+            [
+              "not",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?bal2", 0],
+                ["number/greaterThanOrEqualTo", "?epoch2", "?epoch"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  {
+    "init proved": ["object/get", "inductive-init", "proved"],
+    "init valid": ["proof/valid?", "inductive-init"],
+    "step proved (unbounded integers + stuttering)": [
+      "object/get",
+      "inductive-step",
+      "proved"
+    ],
+    "step valid": ["proof/valid?", "inductive-step"]
+  }
+]

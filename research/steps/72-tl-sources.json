@@ -1,0 +1,1100 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "learntla-fairness"
+   ],
+   [
+    "quote",
+    "https://learntla.com/core/temporal-logic.html"
+   ],
+   [
+    "quote",
+    "Temporal Properties (Learn TLA+)"
+   ],
+   [
+    "quote",
+    "Hillel Wayne"
+   ],
+   [
+    "quote",
+    "secondary"
+   ],
+   [
+    "quote",
+    20250101
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "learntla-actions"
+   ],
+   [
+    "quote",
+    "https://learntla.com/core/action-properties.html"
+   ],
+   [
+    "quote",
+    "Action Properties (Learn TLA+)"
+   ],
+   [
+    "quote",
+    "Hillel Wayne"
+   ],
+   [
+    "quote",
+    "secondary"
+   ],
+   [
+    "quote",
+    20250101
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "learntla-symmetry"
+   ],
+   [
+    "quote",
+    "https://learntla.com/topics/optimization.html"
+   ],
+   [
+    "quote",
+    "Optimizing Model Checking (Learn TLA+)"
+   ],
+   [
+    "quote",
+    "Hillel Wayne"
+   ],
+   [
+    "quote",
+    "secondary"
+   ],
+   [
+    "quote",
+    20250101
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lamport-hlv"
+   ],
+   [
+    "quote",
+    "https://lamport.azurewebsites.net/tla/high-level-view.html"
+   ],
+   [
+    "quote",
+    "A High-Level View of TLA+"
+   ],
+   [
+    "quote",
+    "Leslie Lamport"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20240101
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "apalache-invariants"
+   ],
+   [
+    "quote",
+    "https://apalache-mc.org/docs/apalache/principles/invariants.html"
+   ],
+   [
+    "quote",
+    "Apalache Documentation: Invariants: state, action, and trace"
+   ],
+   [
+    "quote",
+    "Apalache"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20250101
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "tlaps-home"
+   ],
+   [
+    "quote",
+    "https://proofs.tlapl.us/doc/web/content/Home.html"
+   ],
+   [
+    "quote",
+    "The TLA+ Proof System (TLAPS)"
+   ],
+   [
+    "quote",
+    "MSR-Inria"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20240101
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "tlaps-tutorial"
+   ],
+   [
+    "quote",
+    "https://proofs.tlapl.us/doc/web/content/Documentation/Tutorial/The_example.html"
+   ],
+   [
+    "quote",
+    "TLAPS Tutorial: The Example"
+   ],
+   [
+    "quote",
+    "MSR-Inria"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20240101
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s1"
+   ],
+   [
+    "quote",
+    "learntla-fairness"
+   ],
+   [
+    "quote",
+    "Weak fairness says that if a process can always make progress, it will eventually make progress."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weak fairness (WF) excluding infinite stuttering when an action stays enabled",
+     "by": "weak and strong fairness conditions",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s1"
+   ],
+   [
+    "quote",
+    "Temporal Properties — Strong Fairness"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s2"
+   ],
+   [
+    "quote",
+    "learntla-fairness"
+   ],
+   [
+    "quote",
+    "Strong fairness is that if a process can always intermittently make progress, it will eventually make progress."
+   ],
+   [
+    "quote",
+    {
+     "covers": "strong fairness (SF) excluding starvation when an action is intermittently enabled",
+     "by": "weak and strong fairness conditions",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s2"
+   ],
+   [
+    "quote",
+    "Temporal Properties — Strong Fairness"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s3"
+   ],
+   [
+    "quote",
+    "lamport-hlv"
+   ],
+   [
+    "quote",
+    "For a model containing a fairness condition, you should also check simple properties asserting that something eventually happens—for example, that every execution eventually halts. Those properties, called liveness properties , are easily expressed in TLA+."
+   ],
+   [
+    "quote",
+    {
+     "covers": "temporal liveness properties over infinite executions despite stuttering",
+     "by": "weak and strong fairness conditions",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s3"
+   ],
+   [
+    "quote",
+    "High-Level View of TLA+"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s4"
+   ],
+   [
+    "quote",
+    "lamport-hlv"
+   ],
+   [
+    "quote",
+    "A state machine that models a sequential program usually includes the fairness property that some step must be taken (the behavior must not stop) if the next-state relation allows a step to be taken."
+   ],
+   [
+    "quote",
+    {
+     "covers": "weak fairness (WF) excluding infinite stuttering when an action stays enabled",
+     "by": "weak and strong fairness conditions",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s4"
+   ],
+   [
+    "quote",
+    "High-Level View of TLA+"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s5"
+   ],
+   [
+    "quote",
+    "lamport-hlv"
+   ],
+   [
+    "quote",
+    "Those properties, called liveness properties , are easily expressed in TLA+."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "weak and strong fairness conditions",
+     "in": "TLA+ / TLC"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s5"
+   ],
+   [
+    "quote",
+    "High-Level View of TLA+"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s6"
+   ],
+   [
+    "quote",
+    "learntla-actions"
+   ],
+   [
+    "quote",
+    "Outside invariants, the biggest class of safety properties are “action properties”, which are restrictions on how the system is allowed to change ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "two-state action invariants comparing before and after values across each commit",
+     "by": "stuttering-invariant box action formulas",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s6"
+   ],
+   [
+    "quote",
+    "Action Properties"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s7"
+   ],
+   [
+    "quote",
+    "learntla-actions"
+   ],
+   [
+    "quote",
+    "In any given step, x' is the value of x at the end of the step and the value x starts as in the next step. [](x' >= x) , then, is “it is always true that the next value of x is larger than or equal to x”."
+   ],
+   [
+    "quote",
+    {
+     "covers": "monotonic transition enforcement on unmerged keyed relations",
+     "by": "stuttering-invariant box action formulas",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s7"
+   ],
+   [
+    "quote",
+    "Action Properties — Understanding the Syntax"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s8"
+   ],
+   [
+    "quote",
+    "learntla-actions"
+   ],
+   [
+    "quote",
+    "As yet more syntactic sugar, we can write [](x' = x + 1 \\/ UNCHANGED x) as [][x' = x + 1]_x . This is called a box action formula ."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "stuttering-invariant box action formulas",
+     "in": "TLA+ / TLC"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s8"
+   ],
+   [
+    "quote",
+    "Action Properties — Understanding the Syntax"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s9"
+   ],
+   [
+    "quote",
+    "apalache-invariants"
+   ],
+   [
+    "quote",
+    "You have probably noticed that ActionInv as well as BuggyActionInv use unprimed variables and primed variables. So they let us reason about two consecutive states of an execution."
+   ],
+   [
+    "quote",
+    {
+     "covers": "two-state action invariants comparing before and after values across each commit",
+     "by": "stuttering-invariant box action formulas",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s9"
+   ],
+   [
+    "quote",
+    "Action invariants"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s10"
+   ],
+   [
+    "quote",
+    "apalache-invariants"
+   ],
+   [
+    "quote",
+    "Recently, we have added support for action invariants and trace invariants. Action properties were highlighted by Hillel Wayne; they can be checked with action invariants. Trace invariants let us reason about finite executions."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative state, action, and trace invariants checked symbolically up to bound k",
+     "by": "symbolic bounded and trace invariant checking",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s10"
+   ],
+   [
+    "quote",
+    "Invariants: state, action, and trace"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s11"
+   ],
+   [
+    "quote",
+    "apalache-invariants"
+   ],
+   [
+    "quote",
+    "There is no typo in the CLI arguments above: You pass action invariants the same way as you pass state invariants. Preprocessing in Apalache is clever enough to figure out, what kind of invariant it is dealing with."
+   ],
+   [
+    "quote",
+    {
+     "covers": "structured Init/Next/Safety inductive invariant orchestration over unbounded domains",
+     "by": "symbolic bounded and trace invariant checking",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s11"
+   ],
+   [
+    "quote",
+    "Action invariants"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s12"
+   ],
+   [
+    "quote",
+    "apalache-invariants"
+   ],
+   [
+    "quote",
+    "However, we recommend using trace invariants for testing, as they are too powerful. For verification, you should use temporal properties."
+   ],
+   [
+    "quote",
+    {
+     "covers": "trace invariants too powerful for unbounded verification",
+     "by": "symbolic bounded and trace invariant checking",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s12"
+   ],
+   [
+    "quote",
+    "Trace invariants"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s13"
+   ],
+   [
+    "quote",
+    "apalache-invariants"
+   ],
+   [
+    "quote",
+    "Recently, we have added support for action invariants and trace invariants."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "symbolic bounded and trace invariant checking",
+     "in": "Apalache"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s13"
+   ],
+   [
+    "quote",
+    "Invariants: state, action, and trace"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s14"
+   ],
+   [
+    "quote",
+    "learntla-symmetry"
+   ],
+   [
+    "quote",
+    "As a very rough rule of thumb, if you take an n-element set of model values and make it a Symmetry sets , you’ll decrease the state space by a factor of about \\(n!\\) . In this case, making Workers a symmetry set reduces the state space to 4.7M states, a reduction of about 6."
+   ],
+   [
+    "quote",
+    {
+     "covers": "factorial state-space reduction for symmetric concurrent protocols",
+     "by": "symmetry quotient state-space reduction",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s14"
+   ],
+   [
+    "quote",
+    "Optimizing Model Checking — Use symmetry sets"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s15"
+   ],
+   [
+    "quote",
+    "learntla-symmetry"
+   ],
+   [
+    "quote",
+    "Symmetry == Permutations(Workers)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "canonical quotient states collapsing interchangeable process identities",
+     "by": "symmetry quotient state-space reduction",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s15"
+   ],
+   [
+    "quote",
+    "Optimizing Model Checking — Use symmetry sets"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s16"
+   ],
+   [
+    "quote",
+    "learntla-symmetry"
+   ],
+   [
+    "quote",
+    "Liveness checking is a lot slower than safety and it prevents symmetry set optimizations."
+   ],
+   [
+    "quote",
+    {
+     "covers": "symmetry reduction unsound for liveness checking",
+     "by": "symmetry quotient state-space reduction",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s16"
+   ],
+   [
+    "quote",
+    "Optimizing Model Checking — Separate safety and liveness"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s17"
+   ],
+   [
+    "quote",
+    "learntla-symmetry"
+   ],
+   [
+    "quote",
+    "At times, it’s even single-core intensive, as the liveness checking algorithm for TLC is single-threaded."
+   ],
+   [
+    "quote",
+    {
+     "covers": "single-threaded liveness checking overhead",
+     "by": "weak and strong fairness conditions",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s17"
+   ],
+   [
+    "quote",
+    "Optimizing Model Checking — Check your hardware"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s18"
+   ],
+   [
+    "quote",
+    "learntla-symmetry"
+   ],
+   [
+    "quote",
+    "Then put SYMMETRY Symmetry in your config file."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "symmetry quotient state-space reduction",
+     "in": "TLC"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s18"
+   ],
+   [
+    "quote",
+    "Optimizing Model Checking — Use symmetry sets"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s19"
+   ],
+   [
+    "quote",
+    "lamport-hlv"
+   ],
+   [
+    "quote",
+    "A state machine can be viewed as the property that is satisfied by the possible behaviors of the state machine. We can check whether another state machine satisfies this property. If it does, we say that the other state machine implements the state machine."
+   ],
+   [
+    "quote",
+    {
+     "covers": "checking whether a concrete state machine implements an abstract state machine",
+     "by": "stuttering-invariant refinement mappings",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s19"
+   ],
+   [
+    "quote",
+    "High-Level View of TLA+"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s20"
+   ],
+   [
+    "quote",
+    "tlaps-tutorial"
+   ],
+   [
+    "quote",
+    "(For reasons that are irrelevant to this algorithm, TLA specifications always allow stuttering steps that leave all the variables unchanged.)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "compositional refinement where internal concrete steps map to abstract stuttering",
+     "by": "stuttering-invariant refinement mappings",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s20"
+   ],
+   [
+    "quote",
+    "TLAPS Tutorial — The specification"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s21"
+   ],
+   [
+    "quote",
+    "lamport-hlv"
+   ],
+   [
+    "quote",
+    "We can check whether another state machine satisfies this property. If it does, we say that the other state machine implements the state machine."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "stuttering-invariant refinement mappings",
+     "in": "TLA+ / TLC"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s21"
+   ],
+   [
+    "quote",
+    "High-Level View of TLA+"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s22"
+   ],
+   [
+    "quote",
+    "tlaps-home"
+   ],
+   [
+    "quote",
+    "The TLA+ proof language is declarative, hierarchical, and scalable to large system specifications. It provides a consistent abstraction over the various “backend” verifiers."
+   ],
+   [
+    "quote",
+    {
+     "covers": "hierarchical proof decomposition with independent per-claim checking",
+     "by": "hierarchical structured proof obligations",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s22"
+   ],
+   [
+    "quote",
+    "About TLAPS"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s23"
+   ],
+   [
+    "quote",
+    "tlaps-tutorial"
+   ],
+   [
+    "quote",
+    "The purpose of TLAPS is to check the user-provided proofs of theorems, that is, to check that the hierarchy of claims indeed establishes the truth of the theorem if the claims were true, and then to check that the assertion of every justified claim indeed is implied by its cited facts."
+   ],
+   [
+    "quote",
+    {
+     "covers": "per-action branch attribution when an inductive proof fails",
+     "by": "hierarchical structured proof obligations",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s23"
+   ],
+   [
+    "quote",
+    "TLAPS Tutorial — The example"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s24"
+   ],
+   [
+    "quote",
+    "tlaps-home"
+   ],
+   [
+    "quote",
+    "The current release of TLAPS does not perform temporal reasoning, and it does not handle some features of TLA+."
+   ],
+   [
+    "quote",
+    {
+     "covers": "lack of temporal reasoning in TLAPS proofs",
+     "by": "hierarchical structured proof obligations",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s24"
+   ],
+   [
+    "quote",
+    "About TLAPS"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tl-s25"
+   ],
+   [
+    "quote",
+    "tlaps-home"
+   ],
+   [
+    "quote",
+    "The TLA+ proof language is declarative, hierarchical, and scalable to large system specifications."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "hierarchical structured proof obligations",
+     "in": "TLAPS"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tl-s25"
+   ],
+   [
+    "quote",
+    "About TLAPS"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "learntla-fairness"
+   ],
+   [
+    "quote",
+    "tl-lead-fairness"
+   ],
+   50
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "learntla-actions"
+   ],
+   [
+    "quote",
+    "tl-lead-actions-apalache"
+   ],
+   51
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "learntla-symmetry"
+   ],
+   [
+    "quote",
+    "tl-lead-actions-apalache"
+   ],
+   52
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lamport-hlv"
+   ],
+   [
+    "quote",
+    "tl-lead-fairness"
+   ],
+   53
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "apalache-invariants"
+   ],
+   [
+    "quote",
+    "tl-lead-actions-apalache"
+   ],
+   54
+  ]
+ ],
+ "recorded"
+]

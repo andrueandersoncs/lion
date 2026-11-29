@@ -1,0 +1,154 @@
+{
+  "sources": [
+    {
+      "id": "lion-probes-ln-2026-11-28",
+      "url": "file://research/probes/run.mjs",
+      "title": "Lion probes testing Lean 4 capabilities (congruence closure, equational list laws, Boolean SAT certificates, well-founded termination, lemma chaining, and ACI merge lambdas) at 81d6542",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261129010000
+    }
+  ],
+  "claims": [
+    {
+      "id": "ln-p1",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "Unsafe goal [\"not\",[\"=\",[\"?f\",\"?x\"],[\"?f\",\"?y\"]]]: ?f must first be bound by a relation, \"=\", \"in\", or \"schema/fits?\", or typed by a schema that says what kind its values are, such as value/integer?.",
+      "says": {
+        "lion": "bidirectional congruence closure over uninterpreted functions and constructors",
+        "has": false
+      },
+      "where": "program ln-congruence.json"
+    },
+    {
+      "id": "ln-p2",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "The solver cannot reason about array/concat over a list whose length the solver does not know: it decides sums of numbers times known numbers, comparisons of them, and equality of values.",
+      "says": {
+        "lion": "extensible equational simplification over user and library rewrite rules",
+        "has": false
+      },
+      "where": "program ln-simp-laws.json"
+    },
+    {
+      "id": "ln-p3",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "The solver cannot reason about array/concat over a list whose length the solver does not know: it decides sums of numbers times known numbers, comparisons of them, and equality of values.",
+      "says": {
+        "lion": "normal-form simplification for algebraic list and record identities",
+        "has": false
+      },
+      "where": "program ln-simp-laws.json"
+    },
+    {
+      "id": "ln-p4",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "\"proved\": true,\n  \"proof/valid?\": true,\n  \"because count\": 0",
+      "says": {
+        "lion": "compact machine-checkable certificates for Boolean unsatisfiability proofs",
+        "has": false
+      },
+      "where": "program ln-boolean-sat.json: proved true but emits 0 certificate steps (because count: 0)"
+    },
+    {
+      "id": "ln-p5",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "The solver cannot reason about number/remainder by an unknown: it decides sums of numbers times known numbers, comparisons of them, and equality of values.",
+      "says": {
+        "lion": "induction over non-structural recursive functions via explicit decreasing measures",
+        "has": false
+      },
+      "where": "program ln-termination.json: gcd(a, b) > 0 fails without non-structural termination measures"
+    },
+    {
+      "id": "ln-p6",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "\"lemma proved\": true,\n  \"lemma certificate valid\": true,\n  \"can pass proved lemma object as premise to another proof/prove\": false",
+      "says": {
+        "lion": "reusing a proved lemma certificate as a premise inside another proof",
+        "has": false
+      },
+      "where": "program ln-lemma-chain.json"
+    },
+    {
+      "id": "ln-p7",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "\"commutative proved\": true,\n  \"associative proved\": true,\n  \"idempotent proved\": true",
+      "says": {
+        "lion": "proving associativity, commutativity, and idempotence of a user lambda",
+        "has": true
+      },
+      "where": "program ln-custom-merge-aci.json: Lion proves all three semilattice axioms for join-pair"
+    },
+    {
+      "id": "ln-p8",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "Relation \"custom_lat\" merges \"v\" with \"join-pair\", but a merge combines values with an aggregate, such as \"aggregate/sum\" or \"aggregate/min\".",
+      "says": {
+        "lion": "user-defined relation merge lambdas certified associative, commutative, and idempotent",
+        "has": false
+      },
+      "where": "program ln-custom-merge-relation.json: relation merge rejects user lambdas even when proved ACI"
+    },
+    {
+      "id": "ln-p9",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "Relation \"custom_lat\" merges \"v\" with \"join-pair\", but a merge combines values with an aggregate, such as \"aggregate/sum\" or \"aggregate/min\".",
+      "says": {
+        "lion": "reusable algebraic law bundles pairing operations with machine-checked axioms",
+        "has": false
+      },
+      "where": "program ln-custom-merge-relation.json"
+    },
+    {
+      "id": "ln-p10",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "Unsafe goal [\"not\",[\"=\",[\"?f\",\"?x\"],[\"?f\",\"?y\"]]]: ?f must first be bound by a relation",
+      "says": {
+        "lion": "automatic e-matching instantiation of library and user lemmas",
+        "has": false
+      },
+      "where": "program ln-congruence.json"
+    },
+    {
+      "id": "ln-p11",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "Unsafe goal [\"not\",[\"=\",[\"?f\",\"?x\"],[\"?f\",\"?y\"]]]: ?f must first be bound by a relation",
+      "says": {
+        "lion": "cooperating equality whiteboard combining arithmetic, rings, and case analysis",
+        "has": false
+      },
+      "where": "program ln-congruence.json"
+    },
+    {
+      "id": "ln-p12",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "\"proved\": true,\n  \"proof/valid?\": true,\n  \"because count\": 0",
+      "says": {
+        "lion": "scalable CDCL SAT solving for combinatorial Boolean and bit-level goals",
+        "has": false
+      },
+      "where": "program ln-boolean-sat.json: finite enumeration without CDCL or LRAT steps"
+    },
+    {
+      "id": "ln-p13",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "The solver cannot reason about number/remainder by an unknown: it decides sums of numbers times known numbers, comparisons of them, and equality of values.",
+      "says": {
+        "lion": "lexicographic termination proofs for multi-argument and mutual recursion",
+        "has": false
+      },
+      "where": "program ln-termination.json"
+    },
+    {
+      "id": "ln-p14",
+      "source": "lion-probes-ln-2026-11-28",
+      "quote": "\"can pass proved lemma object as premise to another proof/prove\": false",
+      "says": {
+        "lion": "stepwise subgoal decomposition checked by a small kernel",
+        "has": false
+      },
+      "where": "program ln-lemma-chain.json"
+    }
+  ]
+}

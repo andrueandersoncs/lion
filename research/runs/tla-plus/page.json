@@ -1,0 +1,220 @@
+{
+  "title": "What Can Lion Adopt from TLA+ (TLC, Apalache, and TLAPS)?",
+  "summary": [
+    "string/concat",
+    "Lion 0.21.0 already proves symbolic inductive invariants and single-step stuttering refinement manually over unbounded integers via proof/prove and proof/valid?. Weighing ",
+    [
+      "words/count",
+      ["array/length", ["ours"]],
+      "TLA+ mechanism",
+      "TLA+ mechanisms"
+    ],
+    " across seven primary and secondary TLA+/Apalache/TLC/TLAPS sources and six Lion probes at 81d6542, the model ranks “",
+    ["label", ["firstIdea"]],
+    "” first (3 gains, 2 publishers), followed by “",
+    ["label", ["quote", "action-properties"]],
+    "” and “",
+    ["label", ["quote", "stuttering-refinement"]],
+    "” (2 gains, 2 publishers each)."
+  ],
+  "names": {
+    "fairness-and-leads-to": "Weak/strong fairness (WF/SF) and leads-to liveness despite stuttering",
+    "action-properties": "Two-state box action invariants ([][A]_v) across database commits",
+    "stuttering-refinement": "Stuttering-invariant module refinement mappings (Impl => Abstract)",
+    "apalache-symbolic-bmc": "Apalache-style symbolic bounded/trace/inductive transition checking",
+    "symmetry-reduction": "TLC symmetry sets (Permutations) and quotient state views",
+    "tlaps-structured-proofs": "TLAPS hierarchical structured proof obligations and branch attribution"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "tla-plus"]]]
+      ]
+    ],
+    "label": [
+      "lambda",
+      ["c"],
+      [
+        "object/get",
+        [
+          "quote",
+          {
+            "fairness-and-leads-to": "Weak/strong fairness (WF/SF) and leads-to liveness despite stuttering",
+            "action-properties": "Two-state box action invariants ([][A]_v) across database commits",
+            "stuttering-refinement": "Stuttering-invariant module refinement mappings (Impl => Abstract)",
+            "apalache-symbolic-bmc": "Apalache-style symbolic bounded/trace/inductive transition checking",
+            "symmetry-reduction": "TLC symmetry sets (Permutations) and quotient state views",
+            "tlaps-structured-proofs": "TLAPS hierarchical structured proof obligations and branch attribution"
+          }
+        ],
+        "c"
+      ]
+    ],
+    "ranked": [
+      "lambda",
+      [],
+      [
+        "query",
+        [
+          "and",
+          ["weighed_in", "?idea", ["quote", "tla-plus"]],
+          ["to_build", "?idea"],
+          ["rank", "?idea", "?position"]
+        ],
+        {
+          "order": ["position", "idea"]
+        }
+      ]
+    ],
+    "firstIdea": [
+      "lambda",
+      [],
+      ["object/get", ["array/head", ["ranked"]], "idea"]
+    ],
+    "counted": [
+      "lambda",
+      ["what"],
+      ["array/head", ["find", "?n", ["stated", { "counted": "what" }, "?n"]]]
+    ]
+  },
+  "views": [
+    {
+      "name": "The answer",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "TLA+ mechanisms weighed",
+              "value": ["words/number", ["array/length", ["ours"]]]
+            },
+            {
+              "label": "Top-ranked mechanism",
+              "value": ["label", ["firstIdea"]]
+            },
+            {
+              "label": "Three-node mutex raw reachable states",
+              "value": [
+                "words/number",
+                [
+                  "counted",
+                  [
+                    "quote",
+                    "reachable states of 3-node mutex without symmetry reduction"
+                  ]
+                ]
+              ],
+              "note": "tl-symmetry-blowup.json without symmetry reduction"
+            },
+            {
+              "label": "Three-node mutex canonical states",
+              "value": [
+                "words/number",
+                [
+                  "counted",
+                  [
+                    "quote",
+                    "canonical equivalence classes of 3-node mutex modulo S3"
+                  ]
+                ]
+              ],
+              "note": "quotient modulo symmetric node permutations"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Ranked TLA+ candidates for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "tla-plus"]],
+              ["rank", "?candidate", "?position"],
+              ["standing", "?candidate", "?gains", "?publishers"],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            {
+              "order": ["position", "candidate"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tradeoffs and precedents",
+      "blocks": [
+        {
+          "type": "table",
+          "heading": "Caveats from TLA+, TLC, Apalache, and TLAPS",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "tla-plus"]],
+              ["caveat", "?candidate", "?tradeoff", "?technique"]
+            ],
+            {
+              "order": "candidate"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Working system precedents",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "tla-plus"]],
+              ["precedent", "?candidate", "?technique", "?system"]
+            ],
+            {
+              "order": "candidate"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs tested",
+      "blocks": [
+        {
+          "type": "table",
+          "heading": "Assumptions overturned by probes and sources",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["string/startsWith", "?assumption", "tl-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Assumptions confirmed by Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["string/startsWith", "?assumption", "tl-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+[
+  "begin",
+  [
+    "define",
+    "sat",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a", "?b", "?c", "?d", "?e", "?f"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/boolean?"],
+            ["schema/fits?", "?b", "value/boolean?"],
+            ["schema/fits?", "?c", "value/boolean?"],
+            ["schema/fits?", "?d", "value/boolean?"],
+            ["schema/fits?", "?e", "value/boolean?"],
+            ["schema/fits?", "?f", "value/boolean?"],
+            ["or", ["=", "?a", true], ["=", "?b", true]],
+            ["or", ["=", "?a", false], ["=", "?c", true]],
+            ["or", ["=", "?b", false], ["=", "?d", true]],
+            ["or", ["=", "?c", false], ["=", "?e", true]],
+            ["or", ["=", "?d", false], ["=", "?f", true]],
+            ["=", "?e", false],
+            ["=", "?f", false]
+          ]
+        ]
+      ]
+    ]
+  ],
+  {
+    "proved": ["object/get", "sat", "proved"],
+    "proof/valid?": ["proof/valid?", "sat"],
+    "because count": [
+      "array/length",
+      ["object/get", ["object/get", "sat", "proof"], "because"]
+    ]
+  }
+]

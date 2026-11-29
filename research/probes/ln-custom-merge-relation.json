@@ -1,0 +1,18 @@
+[
+  "begin",
+  [
+    "define",
+    "join-pair",
+    [
+      "lambda",
+      ["x", "y"],
+      ["cond", [["number/greaterThan", "x", "y"], "x"], ["else", "y"]]
+    ]
+  ],
+  [
+    "relation",
+    "custom_lat",
+    ["k", "v"],
+    { "key": "k", "merge": { "v": "join-pair" } }
+  ]
+]

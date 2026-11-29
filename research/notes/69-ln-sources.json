@@ -1,0 +1,295 @@
+{
+  "sources": [
+    {
+      "id": "lean-grind",
+      "url": "https://lean-lang.org/doc/reference/latest/The--grind--tactic/",
+      "title": "The Lean Language Reference: 16. The grind tactic",
+      "publisher": "Lean FRO",
+      "kind": "primary",
+      "published": 20260101,
+      "for": ["ln-lead-grind"]
+    },
+    {
+      "id": "lean-grind-cc",
+      "url": "https://lean-lang.org/doc/reference/latest/The--grind--tactic/Congruence-Closure/",
+      "title": "The Lean Language Reference: 16.4. Congruence Closure",
+      "publisher": "Lean FRO",
+      "kind": "primary",
+      "published": 20260101,
+      "for": ["ln-lead-grind"]
+    },
+    {
+      "id": "lean-simp",
+      "url": "https://lean-lang.org/doc/reference/latest/The-Simplifier/",
+      "title": "The Lean Language Reference: 15. The Simplifier",
+      "publisher": "Lean FRO",
+      "kind": "primary",
+      "published": 20260101,
+      "for": ["ln-lead-simp-term"]
+    },
+    {
+      "id": "lean-termination",
+      "url": "https://lean-lang.org/doc/reference/latest/Definitions/Recursive-Definitions/",
+      "title": "The Lean Language Reference: 7.5. Recursive Definitions",
+      "publisher": "Lean FRO",
+      "kind": "primary",
+      "published": 20260101,
+      "for": ["ln-lead-simp-term"]
+    },
+    {
+      "id": "lean-typeclasses",
+      "url": "https://lean-lang.org/doc/reference/latest/Type-Classes/",
+      "title": "The Lean Language Reference: 10. Type Classes",
+      "publisher": "Lean FRO",
+      "kind": "primary",
+      "published": 20260101,
+      "for": ["ln-lead-simp-term"]
+    },
+    {
+      "id": "lean-tactics-overview",
+      "url": "https://lean-lang.org/doc/reference/latest/Tactic-Proofs/",
+      "title": "The Lean Language Reference: 14. Tactic Proofs",
+      "publisher": "Lean FRO",
+      "kind": "primary",
+      "published": 20260101
+    }
+  ],
+  "claims": [
+    {
+      "id": "ln-s1",
+      "source": "lean-grind",
+      "quote": "Every time grind discovers a new equality, inequality, or Boolean literal it writes that fact on the board, merges equivalent terms into buckets, and invites each engine to read from—and add back to—the shared whiteboard.",
+      "says": {
+        "covers": "cooperating equality whiteboard combining arithmetic, rings, and case analysis",
+        "by": "congruence closure and e-matching",
+        "is": true
+      },
+      "where": "Section 16. The grind tactic"
+    },
+    {
+      "id": "ln-s2",
+      "source": "lean-grind",
+      "quote": "Lean’s standard library is already annotated with @[grind] attributes, so common lemmas are discovered automatically.",
+      "says": {
+        "covers": "automatic e-matching instantiation of library and user lemmas",
+        "by": "congruence closure and e-matching",
+        "is": true
+      },
+      "where": "Section 16. The grind tactic"
+    },
+    {
+      "id": "ln-s3",
+      "source": "lean-grind",
+      "quote": "grind is not designed for goals whose search space explodes combinatorially—think large‑ n pigeonhole instances, graph‑coloring reductions, high‑order N‑queens boards, or a 200‑variable Sudoku encoded as Boolean constraints.",
+      "says": {
+        "covers": "combinatorial SAT blowup in congruence-closure search",
+        "by": "congruence closure and e-matching",
+        "is": false
+      },
+      "where": "Section 16. The grind tactic"
+    },
+    {
+      "id": "ln-s4",
+      "source": "lean-grind",
+      "quote": "For bit‑level or pure Boolean combinatorial problems, use bv_decide . The bv_decide tactic calls a state‑of‑the‑art SAT solver (e.g. CaDiCaL or Kissat) and then returns a compact, machine‑checkable certificate.",
+      "says": {
+        "covers": "scalable CDCL SAT solving for combinatorial Boolean and bit-level goals",
+        "by": "sat solving with verified lrat certificates",
+        "is": true
+      },
+      "where": "Section 16. The grind tactic"
+    },
+    {
+      "id": "ln-s5",
+      "source": "lean-grind",
+      "quote": "All heavy search happens outside Lean; the certificate is replayed and verified inside Lean, so trust is preserved (verification time scales with certificate size).",
+      "says": {
+        "covers": "compact machine-checkable certificates for Boolean unsatisfiability proofs",
+        "by": "sat solving with verified lrat certificates",
+        "is": true
+      },
+      "where": "Section 16. The grind tactic"
+    },
+    {
+      "id": "ln-s6",
+      "source": "lean-grind",
+      "quote": "Like other tactics, grind produces ordinary Lean proof terms for every fact it adds.",
+      "says": {
+        "adopted": "congruence closure and e-matching",
+        "in": "Lean 4"
+      },
+      "where": "Section 16. The grind tactic"
+    },
+    {
+      "id": "ln-s7",
+      "source": "lean-grind",
+      "quote": "The bv_decide tactic calls a state‑of‑the‑art SAT solver (e.g. CaDiCaL or Kissat) and then returns a compact, machine‑checkable certificate.",
+      "says": {
+        "adopted": "sat solving with verified lrat certificates",
+        "in": "Lean 4"
+      },
+      "where": "Section 16. The grind tactic"
+    },
+    {
+      "id": "ln-s8",
+      "source": "lean-grind-cc",
+      "quote": "Congruence closure maintains equivalence classes of terms under the reflexive, symmetric, and transitive closure of “is equal to” and the rule that equal arguments yield equal function results.",
+      "says": {
+        "covers": "bidirectional congruence closure over uninterpreted functions and constructors",
+        "by": "congruence closure and e-matching",
+        "is": true
+      },
+      "where": "Section 16.4. Congruence Closure"
+    },
+    {
+      "id": "ln-s9",
+      "source": "lean-grind-cc",
+      "quote": "simp rewrites a goal, replacing occurrences of t₁ with t₂ as soon as it sees h : t₁ = t₂ . The rewrite is directional and destructive.",
+      "says": {
+        "covers": "non-terminating or looping directional rewrite rules",
+        "by": "conditional term rewriting",
+        "is": false
+      },
+      "where": "Section 16.4.1. Congruence Closure vs. Simplification"
+    },
+    {
+      "id": "ln-s10",
+      "source": "lean-simp",
+      "quote": "It performs inside-out rewriting of terms based on a database of simplification rules.",
+      "says": {
+        "covers": "extensible equational simplification over user and library rewrite rules",
+        "by": "conditional term rewriting",
+        "is": true
+      },
+      "where": "Section 15. The Simplifier"
+    },
+    {
+      "id": "ln-s11",
+      "source": "lean-simp",
+      "quote": "15.4. Simp Normal Forms",
+      "says": {
+        "covers": "normal-form simplification for algebraic list and record identities",
+        "by": "conditional term rewriting",
+        "is": true
+      },
+      "where": "Section 15. The Simplifier"
+    },
+    {
+      "id": "ln-s12",
+      "source": "lean-simp",
+      "quote": "The simplifier is one of the most-used features of Lean.",
+      "says": {
+        "adopted": "conditional term rewriting",
+        "in": "Lean 4"
+      },
+      "where": "Section 15. The Simplifier"
+    },
+    {
+      "id": "ln-s13",
+      "source": "lean-termination",
+      "quote": "Well-founded recursion is a technique for systematically transforming recursive functions with a decreasing measure into recursive functions over proofs that every sequence of reductions to the measure eventually terminates at a minimum.",
+      "says": {
+        "covers": "induction over non-structural recursive functions via explicit decreasing measures",
+        "by": "well-founded termination measures",
+        "is": true
+      },
+      "where": "Section 7.5. Recursive Definitions"
+    },
+    {
+      "id": "ln-s14",
+      "source": "lean-termination",
+      "quote": "If there is no such clause, then the elaborator performs a search, testing each parameter to the function as a candidate for structural recursion, and attempting to find a measure with a well-founded relation that decreases at each recursive call.",
+      "says": {
+        "covers": "lexicographic termination proofs for multi-argument and mutual recursion",
+        "by": "well-founded termination measures",
+        "is": true
+      },
+      "where": "Section 7.5. Recursive Definitions"
+    },
+    {
+      "id": "ln-s15",
+      "source": "lean-termination",
+      "quote": "Even when definitional equalities exist, these functions are frequently slow to compute with because they require reducing proof terms that are often very large.",
+      "says": {
+        "covers": "slower kernel reduction of well-founded proof terms",
+        "by": "well-founded termination measures",
+        "is": false
+      },
+      "where": "Section 7.5. Recursive Definitions"
+    },
+    {
+      "id": "ln-s16",
+      "source": "lean-termination",
+      "quote": "Well-founded recursion is a technique for systematically transforming recursive functions with a decreasing measure into recursive functions over proofs that every sequence of reductions to the measure eventually terminates at a minimum.",
+      "says": {
+        "adopted": "well-founded termination measures",
+        "in": "Lean 4"
+      },
+      "where": "Section 7.5. Recursive Definitions"
+    },
+    {
+      "id": "ln-s17",
+      "source": "lean-tactics-overview",
+      "quote": "A proof state consists of an ordered sequence of goals , which are contexts of local assumptions together with types to be inhabited; a tactic may either succeed with a possibly-empty sequence of further goals (called subgoals ) or fail if it cannot make progress.",
+      "says": {
+        "covers": "stepwise subgoal decomposition checked by a small kernel",
+        "by": "compositional subgoal proofs and lemma chaining",
+        "is": true
+      },
+      "where": "Section 14. Tactic Proofs"
+    },
+    {
+      "id": "ln-s18",
+      "source": "lean-tactics-overview",
+      "quote": "Each proof is checked in the kernel , and can be verified with independently-implemented external checkers, so the worst outcome from a bug in a tactic is a confusing error message, rather than an incorrect proof.",
+      "says": {
+        "covers": "reusing a proved lemma certificate as a premise inside another proof",
+        "by": "compositional subgoal proofs and lemma chaining",
+        "is": true
+      },
+      "where": "Section 14. Tactic Proofs"
+    },
+    {
+      "id": "ln-s19",
+      "source": "lean-tactics-overview",
+      "quote": "Behind the scenes, tactics construct proof terms .",
+      "says": {
+        "adopted": "compositional subgoal proofs and lemma chaining",
+        "in": "Lean 4"
+      },
+      "where": "Section 14. Tactic Proofs"
+    },
+    {
+      "id": "ln-s20",
+      "source": "lean-typeclasses",
+      "quote": "Type classes can represent an algebraic structure, providing both the extra structure and the axioms required by the structure. For example, a type class that represents an Abelian group may contain methods for a binary operator, a unary inverse operator, an identity element, as well as proofs that the binary operator is associative and commutative, that the identity is an identity, and that the inverse operator yields the identity element on both sides of the operator.",
+      "says": {
+        "covers": "reusable algebraic law bundles pairing operations with machine-checked axioms",
+        "by": "law-carrying algebraic structures",
+        "is": true
+      },
+      "where": "Section 10. Type Classes"
+    },
+    {
+      "id": "ln-s21",
+      "source": "lean-typeclasses",
+      "quote": "Type classes can represent an algebraic structure, providing both the extra structure and the axioms required by the structure.",
+      "says": {
+        "covers": "user-defined relation merge lambdas certified associative, commutative, and idempotent",
+        "by": "law-carrying algebraic structures",
+        "is": true
+      },
+      "where": "Section 10. Type Classes"
+    },
+    {
+      "id": "ln-s22",
+      "source": "lean-typeclasses",
+      "quote": "Type classes can represent an algebraic structure, providing both the extra structure and the axioms required by the structure.",
+      "says": {
+        "adopted": "law-carrying algebraic structures",
+        "in": "Lean 4"
+      },
+      "where": "Section 10. Type Classes"
+    }
+  ]
+}

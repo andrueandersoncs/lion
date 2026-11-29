@@ -1,0 +1,21 @@
+[
+  "begin",
+  ["relation", "f_opaque", ["x", "y"]],
+  [
+    "query",
+    [
+      "not",
+      [
+        "exists",
+        ["?x", "?y", "?f"],
+        [
+          "and",
+          ["schema/fits?", "?x", "value/integer?"],
+          ["schema/fits?", "?y", "value/integer?"],
+          ["=", "?x", "?y"],
+          ["not", ["=", ["?f", "?x"], ["?f", "?y"]]]
+        ]
+      ]
+    ]
+  ]
+]

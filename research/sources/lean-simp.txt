@@ -1,0 +1,57 @@
+The Lean Language Reference
+The Lean Language Reference
+Table of Contents
+1. Introduction
+2. Elaboration and Compilation
+3. Interacting with Lean
+4. The Type System
+5. Source Files and Modules
+6. Namespaces and Sections
+7. Definitions
+8. Axioms
+9. Attributes
+10. Type Classes
+11. Coercions
+12. Run-Time Code
+13. Terms
+14. Tactic Proofs
+15. The Simplifier
+16. The grind tactic
+17. The vcgen tactic
+18. The mvcgen tactic
+19. Functors, Monads and do -Notation
+20. Basic Propositions
+21. Basic Types
+22. IO
+23. Iterators
+24. Notations and Macros
+25. Build Tools and Distribution
+26. Linters and Code Quality
+27. External Kernels
+Validating a Lean Proof
+Error Explanations
+Release Notes
+Supported Platforms
+Index
+15. The Simplifier
+15.1. Invoking the Simplifier
+15.2. Rewrite Rules
+15.3. Simp sets
+15.4. Simp Normal Forms
+15.5. Terminal vs Non-Terminal Positions
+15.6. Configuring Simplification
+15.7. Simplification vs Rewriting
+Source Code
+Report Issues
+← 14.8. Custom Tactics 15.1. Invoking the Simplifier → 15. The Simplifier 🔗
+The simplifier is one of the most-used features of Lean.
+It performs inside-out rewriting of terms based on a database of simplification rules.
+The simplifier is highly configurable, and a number of tactics use it in different ways.
+15.1. Invoking the Simplifier
+15.2. Rewrite Rules
+15.3. Simp sets
+15.4. Simp Normal Forms
+15.5. Terminal vs Non-Terminal Positions
+15.6. Configuring Simplification
+15.7. Simplification vs Rewriting
+← 14.8. Custom Tactics 15.1. Invoking the Simplifier →

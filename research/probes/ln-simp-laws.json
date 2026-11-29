@@ -1,0 +1,38 @@
+[
+  "begin",
+  [
+    "define",
+    "rev",
+    [
+      "lambda",
+      ["xs"],
+      [
+        "cond",
+        [["number/equals?", ["array/length", "xs"], 0], ["array/make"]],
+        [
+          "else",
+          [
+            "array/concat",
+            ["rev", ["array/tail", "xs"]],
+            ["array/make", ["array/head", "xs"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "query",
+    [
+      "not",
+      [
+        "exists",
+        ["?xs"],
+        [
+          "and",
+          ["schema/fits?", "?xs", ["schema/arrayOf", "value/integer?"]],
+          ["not", ["=", ["rev", ["rev", "?xs"]], "?xs"]]
+        ]
+      ]
+    ]
+  ]
+]

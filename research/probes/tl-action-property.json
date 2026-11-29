@@ -1,0 +1,13 @@
+[
+  "begin",
+  ["relation", "epoch", ["k", "v"], { "key": "k" }],
+  ["fact", ["epoch", "writer", 5]],
+  ["fact", ["epoch", "writer", 3]],
+  {
+    "unmerged upsert silently lowered epoch from 5 to 3": [
+      "find",
+      "?v",
+      ["epoch", "writer", "?v"]
+    ]
+  }
+]
