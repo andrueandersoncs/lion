@@ -103,6 +103,7 @@ import {
   type SchemaInfo,
   schemaOf,
   show,
+  valueKey,
 } from "@/logic/terms";
 import { differentUnitsError, wrongUnitError } from "@/modules/quantity";
 import {
@@ -161,6 +162,17 @@ export interface InductiveContext {
   readonly substitutions?: ReadonlyMap<string, NumberSym>;
 }
 
+export interface EufApplication {
+  readonly args: readonly Sym[];
+  readonly fn: string;
+  readonly varName: string;
+}
+
+export interface EufContext {
+  readonly apps: Map<string, EufApplication>;
+  readonly counter: { n: number };
+}
+
 /** The context a goal is worked out in. */
 export interface Context {
   /** Maps concrete values of opaque kinds (such as strings) to unique integer ids. */
@@ -175,6 +187,8 @@ export interface Context {
   ) => Effect.Effect<boolean, Error>;
   /** Defining constraints of Skolem integer variables (such as floor), keyed by variable name. */
   readonly definitions: Map<string, readonly Constraint[]>;
+  /** Recorded uninterpreted function applications for Nelson-Oppen EUF congruence closure. */
+  readonly euf?: EufContext;
   /** The value of a term with no symbolic variable in it, for this answer. */
   readonly evaluate: (term: unknown) => Effect.Effect<unknown, Error>;
   /** Memoizes floor(u) -> integer variable name for a canonical linear expression. */
@@ -187,6 +201,8 @@ export interface Context {
   readonly sorts: Map<string, Sort>;
   /** What each symbolic variable stands for. */
   readonly symbols: ReadonlyMap<string, Cases>;
+  /** Logic variables representing uninterpreted functions in a closed solver step. */
+  readonly ufns?: ReadonlySet<string>;
 }
 
 const LEAF_PARTS = /[.#/]/;
@@ -542,6 +558,82 @@ type LibraryFn = (
 ) => Effect.Effect<Cases, Error>;
 
 /** How a library function works on symbolic values, by its name. */
+const symbolicInductiveRemainder = (
+  dividend: Linear,
+  divisor: Linear,
+  name: string,
+  context: Context
+): Result => {
+  if (
+    context.inductive === undefined ||
+    !(integral(dividend, context.sorts) && integral(divisor, context.sorts))
+  ) {
+    return refused(`${name} by an unknown`);
+  }
+  const guard = context.guard ?? TRUE;
+  const nonPosDivisor: Constraint = {
+    linear: times(divisor, negate(ONE)),
+    relation: ">=",
+  };
+  const canBeNonPos = guard.some((conj) => {
+    const all = withDefinitions([...conj, nonPosDivisor], context.definitions);
+    return satisfiable(all, sortsForConstraints(all, context.sorts));
+  });
+  if (canBeNonPos) {
+    return refused(`${name} by an unknown`);
+  }
+  const negDividend: Constraint = {
+    linear: times(dividend, negate(ONE)),
+    relation: ">",
+  };
+  const canBeNeg = guard.some((conj) => {
+    const all = withDefinitions([...conj, negDividend], context.definitions);
+    return satisfiable(all, sortsForConstraints(all, context.sorts));
+  });
+  const cases: { readonly sym: Sym; readonly when: Formula }[] = [];
+  const posKey = `rem_pos:${linearKey(dividend)}:${linearKey(divisor)}`;
+  let posName = context.floors.get(posKey);
+  if (posName === undefined) {
+    posName = `rem#p${context.floors.size}`;
+    context.floors.set(posKey, posName);
+    context.sorts.set(posName, "integer");
+    const r = variable(posName);
+    context.definitions.set(posName, [
+      { linear: r, relation: ">=" },
+      { linear: minus(minus(divisor, constant(ONE)), r), relation: ">=" },
+    ]);
+  }
+  const posWhen = and(
+    atom({ linear: dividend, relation: ">=" }),
+    atom({ linear: divisor, relation: ">" })
+  );
+  if (posWhen.length > 0) {
+    cases.push({ sym: numberSym(variable(posName)), when: posWhen });
+  }
+  if (canBeNeg) {
+    const negKey = `rem_neg:${linearKey(dividend)}:${linearKey(divisor)}`;
+    let negName = context.floors.get(negKey);
+    if (negName === undefined) {
+      negName = `rem#n${context.floors.size}`;
+      context.floors.set(negKey, negName);
+      context.sorts.set(negName, "integer");
+      const r = variable(negName);
+      context.definitions.set(negName, [
+        { linear: times(r, negate(ONE)), relation: ">=" },
+        { linear: plus(r, minus(divisor, constant(ONE))), relation: ">=" },
+      ]);
+    }
+    const negWhen = and(
+      atom({ linear: times(dividend, negate(ONE)), relation: ">" }),
+      atom({ linear: divisor, relation: ">" })
+    );
+    if (negWhen.length > 0) {
+      cases.push({ sym: numberSym(variable(negName)), when: negWhen });
+    }
+  }
+  return Effect.succeed(cases);
+};
+
 const LIBRARY: Readonly<Record<string, LibraryFn>> = {
   "number/add": (args, name, context) =>
     Effect.flatMap(
@@ -724,8 +816,11 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
     Effect.flatMap(
       Effect.forEach(args, (arg) => linearOf(arg, name, context)),
       ([a, b]) => {
-        if (b === undefined || b.coefficients.size > 0) {
+        if (b === undefined) {
           return refused(`${name} by an unknown`);
+        }
+        if (b.coefficients.size > 0) {
+          return symbolicInductiveRemainder(a as Linear, b, name, context);
         }
         if (isZero(b.constant)) {
           return logicError(`${name} by zero has no finite result.`);
@@ -3237,12 +3332,56 @@ const conditional = (clauses: readonly unknown[], where: Where): Result =>
     return [...out, { sym: fromValue(null), when: before }];
   });
 
+const symEufKey = (sym: Sym): string => {
+  if (sym.kind === "number" && sym.nonlinear === undefined) {
+    return `n:${linearKey(sym.linear)}`;
+  }
+  if (sym.kind === "value") {
+    return `v:${valueKey(sym.value)}`;
+  }
+  if (sym.kind === "list") {
+    return `l:[${sym.items.map(symEufKey).join(",")}]`;
+  }
+  if (sym.kind === "record") {
+    return `r:{${[...sym.fields]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([k, v]) => `${k}:${symEufKey(v)}`)
+      .join(",")}}`;
+  }
+  return `o:${show(sym)}`;
+};
+
+const internEufApp = (
+  fnName: string,
+  args: readonly Sym[],
+  context: Context
+): Sym => {
+  const euf = context.euf;
+  if (euf === undefined) {
+    return numberSym(variable(`euf$${fnName}`));
+  }
+  const key = `${fnName}(${args.map(symEufKey).join(",")})`;
+  const existing = euf.apps.get(key);
+  if (existing !== undefined) {
+    return numberSym(variable(existing.varName));
+  }
+  euf.counter.n += 1;
+  const varName = `euf$${fnName}#${euf.counter.n}`;
+  context.sorts.set(varName, "real");
+  euf.apps.set(key, { args, fn: fnName, varName });
+  return numberSym(variable(varName));
+};
+
 /** Whether a term needs the value of a variable the solver reasons about. */
 const mentions = (value: unknown, context: Context) =>
   value instanceof LogicVariable
-    ? context.symbols.has(value.name)
+    ? context.symbols.has(value.name) ||
+      (context.ufns?.has(value.name) ?? false)
     : value instanceof LogicValue &&
-      value.variables.some((name) => context.symbols.has(name));
+      value.variables.some(
+        (name) =>
+          context.symbols.has(name) || (context.ufns?.has(name) ?? false)
+      );
 
 /** The cases of a term of the engine: a goal, a call that waits, or a value. */
 export const term = (value: unknown, context: Context, depth = 0): Result => {
@@ -3255,7 +3394,11 @@ export const term = (value: unknown, context: Context, depth = 0): Result => {
       ? Effect.map(context.evaluate(value), (v) => one(fromValue(v)))
       : Effect.succeed(held);
   }
-  if (!value.variables.some((name) => context.symbols.has(name))) {
+  if (
+    !value.variables.some(
+      (name) => context.symbols.has(name) || (context.ufns?.has(name) ?? false)
+    )
+  ) {
     return Effect.map(context.evaluate(value), (v) => one(fromValue(v)));
   }
   if (value instanceof Atom) {
@@ -3268,6 +3411,17 @@ export const term = (value: unknown, context: Context, depth = 0): Result => {
         (parts) =>
           product(parts).map(({ syms, when }) => ({
             sym: { items: syms, kind: "list" as const },
+            when,
+          }))
+      );
+    }
+    if (value.fn instanceof LogicVariable && context.ufns?.has(value.fn.name)) {
+      const fnName = value.fn.name;
+      return Effect.map(
+        Effect.forEach(value.args, (arg) => term(arg, context, depth)),
+        (parts) =>
+          product(parts).map(({ syms, when }) => ({
+            sym: internEufApp(fnName, syms, context),
             when,
           }))
       );

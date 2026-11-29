@@ -641,8 +641,115 @@ const verifyStructuralFunction = (
     return `${fnName} does not return a uniform number, truth, or list sort`;
   });
 
+interface RecordedNumericCall {
+  readonly allArgs: readonly Sym[];
+  readonly arg: Linear;
+  readonly guard: Formula;
+}
+
+const callDecreasesLex = (
+  call: RecordedNumericCall,
+  j: number,
+  pLinear: Linear,
+  qLinear: Linear,
+  baseRat: Rational,
+  pGeBase: Constraint,
+  qGeBase: Constraint,
+  definitions: ReadonlyMap<string, readonly Constraint[]>,
+  localSorts: ReadonlyMap<string, Sort>
+): boolean => {
+  const qArg = call.allArgs[j];
+  if (
+    qArg === undefined ||
+    qArg.kind !== "number" ||
+    qArg.nonlinear !== undefined ||
+    !isIntegralLinear(qArg.linear, localSorts)
+  ) {
+    return false;
+  }
+  const checks: readonly (readonly Constraint[])[] = [
+    [pGeBase, qGeBase, { linear: minus(call.arg, pLinear), relation: ">" }],
+    [
+      pGeBase,
+      qGeBase,
+      { linear: minus(call.arg, pLinear), relation: "=" },
+      { linear: minus(qArg.linear, qLinear), relation: ">=" },
+    ],
+    [
+      pGeBase,
+      qGeBase,
+      { linear: minus(constant(baseRat), call.arg), relation: ">" },
+    ],
+    [
+      pGeBase,
+      qGeBase,
+      { linear: minus(constant(baseRat), qArg.linear), relation: ">" },
+    ],
+  ];
+  for (const conj of call.guard) {
+    for (const extra of checks) {
+      const bad = withDefinitions([...conj, ...extra], definitions);
+      if (satisfiable(bad, sortsFor(bad, localSorts))) {
+        return false;
+      }
+    }
+  }
+  return true;
+};
+
+const checkLexicographicCalls = (
+  recorded: readonly RecordedNumericCall[],
+  paramIndex: number,
+  otherArgs: readonly Sym[],
+  pLinear: Linear,
+  base: bigint,
+  pGeBase: Constraint,
+  definitions: ReadonlyMap<string, readonly Constraint[]>,
+  localSorts: ReadonlyMap<string, Sort>
+): boolean => {
+  const baseRat = ratio(base);
+  for (let j = 0; j < otherArgs.length; j += 1) {
+    if (j === paramIndex) {
+      continue;
+    }
+    const qSym = otherArgs[j];
+    if (
+      qSym === undefined ||
+      qSym.kind !== "number" ||
+      qSym.nonlinear !== undefined ||
+      !isIntegralLinear(qSym.linear, localSorts)
+    ) {
+      continue;
+    }
+    const qGeBase: Constraint = {
+      linear: minus(qSym.linear, constant(baseRat)),
+      relation: ">=",
+    };
+    if (
+      recorded.every((call) =>
+        callDecreasesLex(
+          call,
+          j,
+          pLinear,
+          qSym.linear,
+          baseRat,
+          pGeBase,
+          qGeBase,
+          definitions,
+          localSorts
+        )
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
 const checkNumericCalls = (
-  recorded: readonly { readonly arg: Linear; readonly guard: Formula }[],
+  recorded: readonly RecordedNumericCall[],
+  paramIndex: number,
+  otherArgs: readonly Sym[],
   pLinear: Linear,
   base: bigint,
   pGeBase: Constraint,
@@ -674,6 +781,20 @@ const checkNumericCalls = (
         definitions
       );
       if (satisfiable(decCheck, sortsFor(decCheck, localSorts))) {
+        if (
+          checkLexicographicCalls(
+            recorded,
+            paramIndex,
+            otherArgs,
+            pLinear,
+            base,
+            pGeBase,
+            definitions,
+            localSorts
+          )
+        ) {
+          return undefined;
+        }
         return `${fnName} does not strictly decrease ${paramName} on every recursive call`;
       }
       if (!neverBelowBase) {
@@ -720,7 +841,8 @@ const checkNumericSort = (
   pLtBase: Constraint,
   candidateSort: ReturnSort,
   otherArgs: readonly Sym[],
-  baseContext: Context
+  baseContext: Context,
+  paramGuard: Formula = TRUE
 ): Effect.Effect<
   "ok" | "wrong-sort" | { readonly guardError: string },
   never
@@ -729,15 +851,17 @@ const checkNumericSort = (
     const extraScope = scopeOf(fn);
     const localSorts = new Map(baseContext.sorts);
     localSorts.set(pName, "integer");
-    const recorded: { readonly arg: Linear; readonly guard: Formula }[] = [];
+    const recorded: RecordedNumericCall[] = [];
     let guardFailed: string | undefined;
     let counter = 0;
     const callArgs = [...otherArgs];
     callArgs[paramIndex] = numberSym(pLinear);
+    const initGuard = and(atom(pGeBase), paramGuard);
     const guardCtx: Context = {
       ...baseContext,
       definitions: new Map(baseContext.definitions),
       floors: new Map(baseContext.floors),
+      guard: initGuard,
       inductive: {
         call: (calledFn, calledInfo, args, _ctx, guard = TRUE) => {
           if (!isSelfCall(fn, info, calledFn, calledInfo)) {
@@ -753,7 +877,7 @@ const checkNumericSort = (
             guardFailed = `${fnName} recurses on an argument that is not a linear integer expression in ${paramName}`;
             return Effect.fail(new Error(guardFailed));
           }
-          recorded.push({ arg: recArg.linear, guard });
+          recorded.push({ allArgs: args, arg: recArg.linear, guard });
           counter += 1;
           return Effect.succeed(
             one(freshReturnSym(candidateSort, `guard$r${counter}`, localSorts))
@@ -763,13 +887,15 @@ const checkNumericSort = (
       sorts: localSorts,
     };
     const res = yield* Effect.result(
-      inlineLambda(info, callArgs, guardCtx, 0, TRUE, extraScope)
+      inlineLambda(info, callArgs, guardCtx, 0, initGuard, extraScope)
     );
     if (Result.isFailure(res)) {
       return { guardError: guardFailed ?? errorText(res.failure) };
     }
     const callError = checkNumericCalls(
       recorded,
+      paramIndex,
+      otherArgs,
       pLinear,
       base,
       pGeBase,
@@ -795,7 +921,8 @@ const checkNumericSort = (
 
 /**
  * Verifies the CIC numeric well-founded guard condition (`base <= arg' < n`,
- * or `arg' < n` with no recursion below `base`) and infers return sort.
+ * or `arg' < n` with no recursion below `base`, or lexicographic descent) and
+ * infers return sort.
  */
 const verifyNumericFunction = (
   fn: unknown,
@@ -803,7 +930,8 @@ const verifyNumericFunction = (
   paramIndex: number,
   base: bigint,
   otherArgs: readonly Sym[],
-  baseContext: Context
+  baseContext: Context,
+  paramGuard: Formula = TRUE
 ): Effect.Effect<VerifiedFunction | string, never> =>
   Effect.gen(function* () {
     const params = Array.isArray(info.parameters) ? info.parameters : [];
@@ -837,7 +965,8 @@ const verifyNumericFunction = (
         pLtBase,
         candidateSort,
         otherArgs,
-        baseContext
+        baseContext,
+        paramGuard
       );
       if (typeof outcome === "object") {
         return outcome.guardError;
@@ -2310,6 +2439,13 @@ const findNumericParamIndex = (
   return -1;
 };
 
+interface StrongNumericCall {
+  readonly args: readonly Sym[];
+  readonly body: unknown;
+  readonly paramIndex: number;
+  readonly sym: Sym;
+}
+
 interface NumericInductiveState {
   readonly base: bigint;
   readonly baseContext: Context;
@@ -2322,8 +2458,96 @@ interface NumericInductiveState {
   readonly localFloors: Map<string, string>;
   readonly localSorts: Map<string, Sort>;
   readonly memo: Map<string, { readonly sym: Sym; readonly varName: string }>;
+  readonly otherSymbols: ReadonlyMap<string, Cases>;
+  readonly paramBindings: Map<unknown, readonly (readonly [number, string])[]>;
+  readonly paramGuard: Formula;
   readonly verified: Map<unknown, VerifiedFunction & { readonly id: number }>;
 }
+
+const linearVarName = (sym: Sym | undefined): string | undefined => {
+  if (
+    sym === undefined ||
+    sym.kind !== "number" ||
+    sym.nonlinear !== undefined ||
+    !isZero(sym.linear.constant) ||
+    sym.linear.coefficients.size !== 1
+  ) {
+    return undefined;
+  }
+  const entry = [...sym.linear.coefficients.entries()][0];
+  return entry !== undefined && entry[1].n === 1n && entry[1].d === 1n
+    ? entry[0]
+    : undefined;
+};
+
+const isProvedStrictlySmaller = (
+  arg: Sym | undefined,
+  base: bigint,
+  kLinear: Linear,
+  guard: Formula,
+  definitions: ReadonlyMap<string, readonly Constraint[]>,
+  sorts: ReadonlyMap<string, Sort>
+): boolean => {
+  if (
+    arg === undefined ||
+    arg.kind !== "number" ||
+    arg.nonlinear !== undefined ||
+    !isIntegralLinear(arg.linear, sorts)
+  ) {
+    return false;
+  }
+  const baseRat = ratio(base);
+  const kGeBase: Constraint = {
+    linear: minus(kLinear, constant(baseRat)),
+    relation: ">=",
+  };
+  const gtK: Constraint = { linear: minus(arg.linear, kLinear), relation: ">" };
+  const belowBase: Constraint = {
+    linear: minus(constant(baseRat), arg.linear),
+    relation: ">",
+  };
+  for (const conj of guard) {
+    const tooBig = withDefinitions([...conj, kGeBase, gtK], definitions);
+    const tooSmall = withDefinitions(
+      [...conj, kGeBase, belowBase],
+      definitions
+    );
+    if (
+      satisfiable(tooBig, sortsFor(tooBig, sorts)) ||
+      satisfiable(tooSmall, sortsFor(tooSmall, sorts))
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const matchOtherParamBindings = (
+  args: readonly Sym[],
+  idx: number,
+  otherSymbols: ReadonlyMap<string, Cases>
+): readonly (readonly [number, string])[] => {
+  const bindings: (readonly [number, string])[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    if (i === idx) {
+      continue;
+    }
+    const argVar = linearVarName(args[i]);
+    if (argVar === undefined) {
+      continue;
+    }
+    for (const [otherName, otherCases] of otherSymbols) {
+      if (
+        otherCases.length === 1 &&
+        linearVarName(otherCases[0]?.sym) === argVar
+      ) {
+        bindings.push([i, otherName]);
+        break;
+      }
+    }
+  }
+  return bindings;
+};
 
 const ensureNumericVerified = (
   state: NumericInductiveState,
@@ -2337,6 +2561,10 @@ const ensureNumericVerified = (
     if (existing !== undefined) {
       return existing;
     }
+    state.paramBindings.set(
+      info.body,
+      matchOtherParamBindings(args, idx, state.otherSymbols)
+    );
     const check = yield* verifyNumericFunction(
       fn,
       info,
@@ -2348,7 +2576,8 @@ const ensureNumericVerified = (
         definitions: state.localDefs,
         floors: state.localFloors,
         sorts: state.localSorts,
-      }
+      },
+      state.paramGuard
     );
     if (typeof check === "string") {
       return yield* Effect.fail(new Error(check));
@@ -2359,13 +2588,63 @@ const ensureNumericVerified = (
     return created;
   });
 
+const interceptStrongNumericCall = (
+  state: NumericInductiveState,
+  info: LambdaInfo,
+  args: readonly Sym[],
+  ctx: Context,
+  guard: Formula,
+  discoverOnly: boolean,
+  strongCalls: StrongNumericCall[] | undefined
+): Cases | undefined => {
+  const verified = state.verified.get(info.body);
+  if (verified === undefined) {
+    return undefined;
+  }
+  if (discoverOnly) {
+    state.callCounter += 1;
+    return one(
+      freshReturnSym(
+        verified.returnSort,
+        `probe$r${state.callCounter}`,
+        ctx.sorts
+      )
+    );
+  }
+  if (
+    strongCalls === undefined ||
+    !isProvedStrictlySmaller(
+      args[verified.paramIndex],
+      state.base,
+      state.kLinear,
+      guard,
+      ctx.definitions,
+      ctx.sorts
+    )
+  ) {
+    return undefined;
+  }
+  state.callCounter += 1;
+  const rName = `ih$s${state.callCounter}`;
+  const sym = freshReturnSym(verified.returnSort, rName, ctx.sorts);
+  state.localSorts.set(rName, ctx.sorts.get(rName) ?? "real");
+  strongCalls.push({
+    args,
+    body: info.body,
+    paramIndex: verified.paramIndex,
+    sym,
+  });
+  return one(sym);
+};
+
 const makeNumericInterceptor = (
   state: NumericInductiveState,
   allowOnK: boolean,
   substitutions?: ReadonlyMap<string, NumberSym>,
-  discoverOnly = false
+  discoverOnly = false,
+  strongCalls?: StrongNumericCall[]
 ): NonNullable<Context["inductive"]> => ({
-  call: (rawFn, rawInfo, rawArgs) =>
+  call: (rawFn, rawInfo, rawArgs, ctx, guard = TRUE) =>
     Effect.gen(function* () {
       const unwrapped = unwrapRecursiveCall(rawFn, rawInfo, rawArgs);
       if (unwrapped === undefined) {
@@ -2379,7 +2658,15 @@ const makeNumericInterceptor = (
         discoverOnly
       );
       if (idx < 0) {
-        return undefined;
+        return interceptStrongNumericCall(
+          state,
+          info,
+          args,
+          ctx,
+          guard,
+          discoverOnly,
+          strongCalls
+        );
       }
       const entry = yield* ensureNumericVerified(state, fn, info, idx, args);
       if (
@@ -2454,6 +2741,102 @@ const checkNumericBaseCase = (
     } satisfies InductionCaseProof;
   });
 
+const strongIhForCall = (
+  call: StrongNumericCall,
+  state: NumericInductiveState,
+  varName: string,
+  schema: unknown,
+  otherSymbols: ReadonlyMap<string, Cases>,
+  goals: readonly Literal[],
+  defines: Solved["defines"],
+  stepCtx: Context
+): Effect.Effect<Formula, never> =>
+  Effect.gen(function* () {
+    const callSymbols = new Map(otherSymbols);
+    const varSym = call.args[call.paramIndex];
+    if (varSym === undefined) {
+      return TRUE;
+    }
+    callSymbols.set(varName, one(varSym));
+    for (const [argIdx, otherVar] of state.paramBindings.get(call.body) ?? []) {
+      const boundSym = call.args[argIdx];
+      if (boundSym !== undefined) {
+        callSymbols.set(otherVar, one(boundSym));
+      }
+    }
+    const callCtx: Context = {
+      ...stepCtx,
+      inductive: {
+        call: (rawFn, rawInfo, rawArgs) => {
+          const unwrapped = unwrapRecursiveCall(rawFn, rawInfo, rawArgs);
+          if (unwrapped !== undefined && unwrapped.info.body === call.body) {
+            return Effect.succeed(one(call.sym));
+          }
+          return Effect.succeed(undefined);
+        },
+      },
+      symbols: callSymbols,
+    };
+    const fitRes = yield* Effect.result(fitsOf(varSym, schema, callCtx, 0));
+    const badRes = yield* Effect.result(evaluateGoals(goals, defines, callCtx));
+    if (Result.isFailure(fitRes) || Result.isFailure(badRes)) {
+      return TRUE;
+    }
+    return not(and(fitRes.success, badRes.success));
+  });
+
+const evaluateNumericStepWithStrongIh = (
+  goals: readonly Literal[],
+  defines: Solved["defines"],
+  baseBranchCond: Formula,
+  strongCalls: readonly StrongNumericCall[],
+  state: NumericInductiveState,
+  varName: string,
+  schema: unknown,
+  otherSymbols: ReadonlyMap<string, Cases>,
+  stepCtx: Context
+): Effect.Effect<StepVerdict | string, never> =>
+  Effect.gen(function* () {
+    const directGoals = yield* Effect.result(
+      evaluateGoals(goals, defines, stepCtx)
+    );
+    if (!Result.isSuccess(directGoals)) {
+      return yield* evaluateStepUnderBranch(
+        goals,
+        defines,
+        baseBranchCond,
+        stepCtx
+      );
+    }
+    let combinedCond = baseBranchCond;
+    const initial = checkFormulaUnsat(
+      and(combinedCond, directGoals.success),
+      stepCtx.definitions,
+      stepCtx.sorts
+    );
+    if (initial.unsat || strongCalls.length === 0) {
+      return initial;
+    }
+    for (const call of strongCalls) {
+      const ih = yield* strongIhForCall(
+        call,
+        state,
+        varName,
+        schema,
+        otherSymbols,
+        goals,
+        defines,
+        stepCtx
+      );
+      combinedCond = and(combinedCond, ih);
+    }
+    return checkFormulaUnsat(
+      and(combinedCond, directGoals.success),
+      stepCtx.definitions,
+      stepCtx.sorts
+    );
+  });
+
 const checkNumericStepBranch = (
   branch: IHBranch,
   state: NumericInductiveState,
@@ -2470,11 +2853,19 @@ const checkNumericStepBranch = (
   never
 > =>
   Effect.gen(function* () {
+    const strongCalls: StrongNumericCall[] = [];
     const stepCtx: Context = {
       ...state.baseContext,
       definitions: new Map(state.localDefs),
       floors: new Map(state.localFloors),
-      inductive: makeNumericInterceptor(state, false, branch.subs),
+      guard: and(kGeBaseFormula, state.paramGuard),
+      inductive: makeNumericInterceptor(
+        state,
+        false,
+        branch.subs,
+        false,
+        strongCalls
+      ),
       sorts: new Map(state.localSorts),
       symbols: new Map([...otherSymbols, [varName, one(kPlus1Sym)]]),
     };
@@ -2482,25 +2873,35 @@ const checkNumericStepBranch = (
     if (Result.isFailure(fitRes)) {
       return { reason: errorText(fitRes.failure), status: "refused" as const };
     }
-    const stepRes = yield* evaluateStepUnderBranch(
+    const baseBranchCond = and(
+      and(kGeBaseFormula, branch.when),
+      fitRes.success
+    );
+    stepCtx.guard = and(baseBranchCond, state.paramGuard);
+    const finalRes = yield* evaluateNumericStepWithStrongIh(
       goals,
       defines,
-      and(and(kGeBaseFormula, branch.when), fitRes.success),
+      baseBranchCond,
+      strongCalls,
+      state,
+      varName,
+      schema,
+      otherSymbols,
       stepCtx
     );
-    if (typeof stepRes === "string") {
-      return { reason: stepRes, status: "refused" as const };
+    if (typeof finalRes === "string") {
+      return { reason: finalRes, status: "refused" as const };
     }
-    if (stepRes.unsat) {
+    if (finalRes.unsat) {
       return {
-        ...(stepRes.certificates === undefined
+        ...(finalRes.certificates === undefined
           ? {}
-          : { certificates: stepRes.certificates }),
+          : { certificates: finalRes.certificates }),
         ok: true as const,
       };
     }
-    if (branch.unique) {
-      const kVal = stepRes.assignment.get(state.kName);
+    if (branch.unique && strongCalls.length === 0) {
+      const kVal = finalRes.assignment.get(state.kName);
       return {
         status: "disproved" as const,
         witness:
@@ -2593,6 +2994,26 @@ const proveNumeric = (
 
     const localSorts = new Map(baseContext.sorts);
     localSorts.set(kName, "integer");
+    const paramDefs = new Map(baseContext.definitions);
+    const paramFloors = new Map(baseContext.floors);
+    const paramCtx: Context = {
+      ...baseContext,
+      definitions: paramDefs,
+      floors: paramFloors,
+      sorts: localSorts,
+      symbols: otherSymbols,
+    };
+    const independentGoals = goals.filter(
+      (g) => !g.variables.includes(varName)
+    );
+    const paramGuardRes =
+      independentGoals.length > 0
+        ? yield* Effect.result(evaluateGoals(independentGoals, [], paramCtx))
+        : Result.succeed(TRUE);
+    const paramGuard = Result.isSuccess(paramGuardRes)
+      ? paramGuardRes.success
+      : TRUE;
+
     const state: NumericInductiveState = {
       base,
       baseContext,
@@ -2601,10 +3022,13 @@ const proveNumeric = (
       ihVars: new Set<string>(),
       kLinear,
       kName,
-      localDefs: new Map(baseContext.definitions),
-      localFloors: new Map(baseContext.floors),
+      localDefs: new Map(paramDefs),
+      localFloors: new Map(paramFloors),
       localSorts,
       memo: new Map(),
+      otherSymbols,
+      paramBindings: new Map(),
+      paramGuard,
       verified: new Map(),
     };
 
@@ -2612,6 +3036,7 @@ const proveNumeric = (
       ...baseContext,
       definitions: state.localDefs,
       floors: state.localFloors,
+      guard: and(kGeBaseFormula, paramGuard),
       inductive: makeNumericInterceptor(state, false, undefined, true),
       sorts: state.localSorts,
       symbols: new Map([...otherSymbols, [varName, one(kPlus1Sym)]]),
@@ -3121,6 +3546,7 @@ const tryNumericCandidates = (
   baseContext: Context
 ): Effect.Effect<InductionResult | undefined, never> =>
   Effect.gen(function* () {
+    let firstRefused: InductionResult | undefined;
     for (const candidate of typedSchemas) {
       const base = yield* findIntegerLowerBound(
         candidate.name,
@@ -3139,7 +3565,7 @@ const tryNumericCandidates = (
       if (typeof otherSymbols === "string") {
         continue;
       }
-      return yield* proveNumeric(
+      const res = yield* proveNumeric(
         candidate.name,
         candidate.schema,
         base,
@@ -3148,8 +3574,12 @@ const tryNumericCandidates = (
         defines,
         baseContext
       );
+      if (res.status !== "refused") {
+        return res;
+      }
+      firstRefused ??= res;
     }
-    return undefined;
+    return firstRefused;
   });
 
 /**

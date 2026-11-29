@@ -1925,7 +1925,7 @@ const modelOf = (database: LogicDatabase) => {
   const model = new Model(database.facts, database.rules);
   model.assume = assumeIn(database);
   model.explain = explainIn(database, model);
-  model.prove = (goal, vars) => proveGoal(model, goal, vars);
+  model.prove = (goal, vars, options) => proveGoal(model, goal, vars, options);
   model.bounds = (target, goal, vars) => boundsGoal(model, target, goal, vars);
   model.sensitivity = (goal, vars) =>
     sensitivityGoal(database, model, goal, vars);

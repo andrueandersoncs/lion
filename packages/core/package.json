@@ -50,6 +50,7 @@
     "./logic/compile": "./dist/logic/compile.mjs",
     "./logic/database": "./dist/logic/database.mjs",
     "./logic/envelope": "./dist/logic/envelope.mjs",
+    "./logic/euf": "./dist/logic/euf.mjs",
     "./logic/explain": "./dist/logic/explain.mjs",
     "./logic/fit": "./dist/logic/fit.mjs",
     "./logic/inclusion": "./dist/logic/inclusion.mjs",

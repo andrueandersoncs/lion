@@ -883,6 +883,71 @@ export const planLiterals = (
  * holds, all of them when it is not given, and those the goals after it
  * need. Undefined when no schema check types a variable it can solve for.
  */
+const collectCallRoles = (
+  term: unknown,
+  callHeads: Set<string>,
+  nonCallUses: Set<string>
+): void => {
+  if (term instanceof LogicVariable) {
+    if (!term.anonymous) {
+      nonCallUses.add(term.name);
+    }
+    return;
+  }
+  if (term instanceof DeferredCall) {
+    if (term.fn instanceof LogicVariable && !term.fn.anonymous) {
+      callHeads.add(term.fn.name);
+    } else {
+      collectCallRoles(term.fn, callHeads, nonCallUses);
+    }
+    for (const arg of term.args) {
+      collectCallRoles(arg, callHeads, nonCallUses);
+    }
+    return;
+  }
+  if (term instanceof LogicValue) {
+    for (const part of term.parts) {
+      collectCallRoles(part, callHeads, nonCallUses);
+    }
+    return;
+  }
+  if (Array.isArray(term)) {
+    for (const part of term) {
+      collectCallRoles(part, callHeads, nonCallUses);
+    }
+  }
+};
+
+/**
+ * Unbound logic variables used purely in call-head position (`["?f", ...]`)
+ * inside a closed solver step (`needed` does not ask for them): treated as
+ * uninterpreted functions for EUF congruence reasoning.
+ */
+const uninterpretedFnVars = (
+  remaining: readonly Literal[],
+  bound: ReadonlySet<string>,
+  typed: ReadonlySet<string>,
+  needed: ReadonlySet<string> | undefined
+): readonly string[] => {
+  if (needed === undefined) {
+    return [];
+  }
+  const callHeads = new Set<string>();
+  const nonCallUses = new Set<string>();
+  for (const literal of remaining) {
+    collectCallRoles(literal, callHeads, nonCallUses);
+  }
+  return [...callHeads].filter(
+    (name) =>
+      !(
+        bound.has(name) ||
+        typed.has(name) ||
+        nonCallUses.has(name) ||
+        needed.has(name)
+      )
+  );
+};
+
 const solvable = (
   remaining: readonly Literal[],
   bound: ReadonlySet<string>,
@@ -900,12 +965,19 @@ const solvable = (
         : symbolic(literal.parts[1]) === undefined ||
           isInductiveSchema(literal.parts[1]))
   );
-  if (typing.length === 0) {
-    return undefined;
-  }
-  const symbols = typing.map(
+  const typedNames = typing.map(
     (literal) => (literal.parts[0] as LogicVariable).name
   );
+  const ufns = uninterpretedFnVars(
+    remaining,
+    bound,
+    new Set(typedNames),
+    needed
+  );
+  if (typing.length === 0 && ufns.length === 0) {
+    return undefined;
+  }
+  const symbols = [...typedNames, ...ufns];
   const made = new Set(symbols);
   const known = (term: unknown) =>
     wants(term, scope).every((name) => bound.has(name) || made.has(name));
@@ -954,6 +1026,9 @@ const solvable = (
       known(literal)
   );
   const group = [...typing, ...defining, ...constraints];
+  if (group.length === 0) {
+    return undefined;
+  }
   const later = remaining.filter((literal) => !group.includes(literal));
   const keeps = [...made].filter(
     (name) =>

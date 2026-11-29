@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 245 questions have been decided, 116 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 411 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 246 questions have been decided, 117 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 412 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -251,6 +251,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-28 | [`two-state-action-invariants`](#two-state-action-invariants) | `was-goal-form` | [Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins](#contracts-aci-merges-action-invariants-wcoj) |
 | 2026-11-28 | [`constrained-decoding-program-schema`](#constrained-decoding-program-schema) | `dynamic-database-aware-json-schema` | [Constrained-decoding Lion program JSON Schema and TLA+ / frontier capability suites](#constrained-decoding-schema-and-tla-suite) |
 | 2026-11-28 | [`quorum-wal-consensus`](#quorum-wal-consensus) | `in-memory-raft-over-journal-with-pluggable-transport` | [Quorum WAL consensus and live Prolly Merkle diff & peer sync in @lionlang/repl](#quorum-wal-and-repl-prolly-diff) |
+| 2026-11-29 | [`euf-congruence-closure-and-lemma-chaining`](#euf-congruence-closure-and-lemma-chaining) | `ackermann-nelson-oppen-plus-weakmap-lemma-chaining` | [EUF congruence closure, compositional lemma chaining, and strong remainder induction](#lean4-euf-lemmas-strong-induction) |
 
 <a id="program-representation"></a>
 
@@ -5695,3 +5696,31 @@ Recorded 2026-11-28 in `history/notes/quorum-wal-and-repl-prolly-diff.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `quorum-wal-consensus`: `in-memory-raft-over-journal-with-pluggable-transport`. "Added an in-memory, zero-I/O Raft-style Quorum WAL consensus module (`@lionlang/core/logic/quorum`) wrapping `JournaledDatabase` with a pluggable `QuorumTransport`, enforcing election safety, log matching, conflict truncation, stale-leader fencing, majority quorum ack before advancing `commitIndex`, and copy-on-write preview validation so invalid transactions fail without polluting the WAL."
+
+<a id="euf-congruence-closure-and-lemma-chaining"></a>
+
+## euf-congruence-closure-and-lemma-chaining
+
+Now: `ackermann-nelson-oppen-plus-weakmap-lemma-chaining`.
+
+- 2026-11-29 `euf-congruence-closure-and-lemma-chaining`: `ackermann-nelson-oppen-plus-weakmap-lemma-chaining` over `separate-euf-solver`, `unverified-json-lemma-trust`: "Added a proof-producing E-graph and trusted kernel checker (`@lionlang/core/logic/euf` — `EGraph`, `CongruenceCertificate`, `checkCongruenceCertificate`) and integrated uninterpreted function variables (`?f` in call-head position inside closed solver steps) via Nelson-Oppen Ackermann congruence closure across `query`, `proof/prove`, `why`, `invariant`, and `assuming`." (`lean4-euf-lemmas-strong-induction.json`)
+
+<a id="lean4-euf-lemmas-strong-induction"></a>
+
+### EUF congruence closure, compositional lemma chaining, and strong remainder induction
+
+Recorded 2026-11-29 in `history/notes/lean4-euf-lemmas-strong-induction.json`.
+
+**Context.** Lion's Lean 4 research run ranked grind-style congruence closure + E-matching first, followed by compositional lemma chaining and well-founded / lexicographic termination measures. Previously, uninterpreted function calls (`["?f", "?x"]`) in closed universal queries were rejected by compile safety, `proof/prove` accepted no `{ using }` premises for composing previously proved lemmas, and `number/remainder` by an unknown divisor blocked inductive proofs such as Euclid's `gcd(a, b) > 0`.
+
+**Decision.** Added a proof-producing E-graph and trusted kernel checker (`@lionlang/core/logic/euf` — `EGraph`, `CongruenceCertificate`, `checkCongruenceCertificate`) and integrated uninterpreted function variables (`?f` in call-head position inside closed solver steps) via Nelson-Oppen Ackermann congruence closure across `query`, `proof/prove`, `why`, `invariant`, and `assuming`. Extended `proof/prove` to accept an optional `{ using: [...] }` record of kernel-verified proved results (tracked via a non-forgeable WeakMap registry), instantiating lemmas with shared nonlinear subterm abstraction and emitting kernel-checked `{ kind: "lemma", claim, proof, in }` certificates. Added sound guarded symbolic remainder (`0 <= r < b` for `b > 0`), strong numeric induction with generalized non-induction parameter instantiation, multi-candidate numeric induction search, and a lexicographic 2-argument termination guard in `induction.ts`.
+
+**Consequences.** Lion now proves EUF + LIA congruence (`x = y => g(f(x)) = g(f(y))`, `f(x) = x => f(f(x)) = x`), chains previously proved lemmas into multi-variable nonlinear theorems (`a^2 + b^2 >= 0` from `x^2 >= 0`) with kernel-verified `lemma` certificates, and proves Euclid's `gcd(a, b) > 0` by strong remainder induction, all accepted by `proof/valid?`.
+
+**Alternatives considered.**
+
+- Introduce a separate uninterpreted-function solver outside the existing linear solver. Ackermann congruence axioms over the existing linear/equality solver give a complete QF_EUF + LIA + LRA decision procedure with zero new `Sym` kinds and immediate Farkas refutation certificates, while `EGraph` provides standalone proof-producing congruence and E-matching certificates.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `euf-congruence-closure-and-lemma-chaining`: `ackermann-nelson-oppen-plus-weakmap-lemma-chaining`. "Added a proof-producing E-graph and trusted kernel checker (`@lionlang/core/logic/euf` — `EGraph`, `CongruenceCertificate`, `checkCongruenceCertificate`) and integrated uninterpreted function variables (`?f` in call-head position inside closed solver steps) via Nelson-Oppen Ackermann congruence closure across `query`, `proof/prove`, `why`, `invariant`, and `assuming`."

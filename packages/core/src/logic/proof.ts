@@ -12,7 +12,7 @@
  *   mutually recursive relations) fits a target schema, treating each rule as
  *   an inductive constructor and returning a kernel-checkable proof object.
  */
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
 import {
   checksProof,
@@ -28,6 +28,7 @@ import {
   Solved,
 } from "@/logic/compile";
 import type { Invariant, LogicDatabase } from "@/logic/database";
+import { checkCongruenceCertificate } from "@/logic/euf";
 import { whyGoal } from "@/logic/explain";
 import { fits } from "@/logic/fit";
 import { includes } from "@/logic/inclusion";
@@ -96,7 +97,9 @@ import {
   isListTerm,
   isPlainObject,
   LogicForm,
+  LogicValue,
   LogicVariable,
+  nameFunctions,
   nameOf,
   type RelationInfo,
   recordKeys,
@@ -106,6 +109,7 @@ import {
   show,
   valueKey,
 } from "@/logic/terms";
+import { module as valueModule } from "@/modules/value";
 import {
   compare,
   fromRational,
@@ -330,6 +334,9 @@ const verifyKindedProof = (
 ): boolean | undefined => {
   if (kind === "linear" || kind === "split") {
     return checksProof(proof);
+  }
+  if (kind === "congruence") {
+    return checkCongruenceCertificate(proof);
   }
   if (kind === "cases") {
     return (
@@ -1853,23 +1860,287 @@ const unprovedRecord = (
   ...(assumptions.length > 0 ? { assumptions } : {}),
 });
 
-/**
- * First-class goal prover (`proof/prove`): proves or refutes any closed goal,
- * returning a kernel-verifiable `proof` (linear/split certificate, induction
- * proof, or `why` derivation), ground `facts`, closed-world `assumptions`,
- * `vacuous` / `contradicting` metadata, or a concrete `counterexample` witness.
- */
-export const proveGoal = (
+/** Registry mapping genuine kernel-verified `proof/prove` results to their proven goals. */
+const provedGoals = new WeakMap<Record<string, unknown>, unknown>();
+const LEMMA_NUMBER_SCHEMA = valueModule["number?"];
+nameFunctions({ "value/number?": LEMMA_NUMBER_SCHEMA });
+
+interface VerifiedLemma {
+  readonly body: unknown;
+  readonly params: readonly string[];
+  readonly proof: unknown;
+}
+
+const paramNameOf = (p: unknown): string | undefined => {
+  if (typeof p === "string") {
+    return p;
+  }
+  return p instanceof LogicVariable ? p.name : undefined;
+};
+
+const existsParts = (
+  form: unknown
+):
+  | { readonly body: unknown; readonly params: readonly string[] }
+  | undefined => {
+  if (!isForm(form, "exists") || form.parts.length !== 2) {
+    return undefined;
+  }
+  const head = form.parts[0];
+  if (!Array.isArray(head)) {
+    return undefined;
+  }
+  const params = head
+    .map(paramNameOf)
+    .filter((p): p is string => p !== undefined);
+  return params.length > 0 ? { body: form.parts[1], params } : undefined;
+};
+
+const extractVerifiedLemmas = (
+  options: unknown
+): Effect.Effect<readonly VerifiedLemma[], LogicError> => {
+  if (!isPlainObject(options)) {
+    return logicError(
+      `proof/prove options must be a record, such as {"using": [lemma]}, but found ${show(options)}.`
+    );
+  }
+  const allowed = new Set(["using"]);
+  for (const key of Object.keys(options)) {
+    if (!allowed.has(key)) {
+      return logicError(`Unknown proof/prove option "${key}".`);
+    }
+  }
+  const rawUsing = options.using;
+  if (rawUsing === undefined) {
+    return Effect.succeed([]);
+  }
+  if (!Array.isArray(rawUsing)) {
+    return logicError(
+      `The proof/prove option "using" must be a list of proved values, but found ${show(rawUsing)}.`
+    );
+  }
+  const lemmas: VerifiedLemma[] = [];
+  for (const item of rawUsing) {
+    const goal = isRecord(item) ? provedGoals.get(item) : undefined;
+    if (
+      !isRecord(item) ||
+      item.proved !== true ||
+      !verifyProof(item) ||
+      goal === undefined
+    ) {
+      return logicError(
+        `The proof/prove option "using" expects verified proofs returned by proof/prove, but found ${show(item)}.`
+      );
+    }
+    const exists = isForm(goal, "not") ? existsParts(goal.parts[0]) : undefined;
+    if (exists !== undefined) {
+      lemmas.push({
+        body: exists.body,
+        params: exists.params,
+        proof: item.proof,
+      });
+    }
+  }
+  return Effect.succeed(lemmas);
+};
+
+const collectNonlinearCalls = (
+  term: unknown,
+  out: Map<string, DeferredCall>
+): void => {
+  if (term instanceof DeferredCall) {
+    if (
+      nameOf(term.fn) === "number/multiply" &&
+      term.args.filter((a) => a instanceof LogicValue && a.variables.length > 0)
+        .length >= 2
+    ) {
+      out.set(show(term), term);
+    }
+    for (const arg of term.args) {
+      collectNonlinearCalls(arg, out);
+    }
+    return;
+  }
+  if (term instanceof LogicValue) {
+    for (const part of term.parts) {
+      collectNonlinearCalls(part, out);
+    }
+  }
+};
+
+const replaceCalls = (
+  term: unknown,
+  subs: ReadonlyMap<string, LogicVariable>
+): unknown => {
+  if (term instanceof DeferredCall) {
+    const hit = subs.get(show(term));
+    if (hit !== undefined) {
+      return hit;
+    }
+    return new DeferredCall(
+      replaceCalls(term.fn, subs),
+      term.self,
+      term.args.map((a) => replaceCalls(a, subs))
+    );
+  }
+  if (term instanceof LogicForm) {
+    return new LogicForm(
+      term.form,
+      term.parts.map((p) => replaceCalls(p, subs))
+    );
+  }
+  if (term instanceof Atom) {
+    return new Atom(
+      term.relation,
+      term.args.map((a) => replaceCalls(a, subs))
+    );
+  }
+  return term;
+};
+
+const instantiateLemmaOnTargets = (
+  lemma: VerifiedLemma,
+  targets: readonly string[]
+): readonly unknown[] => {
+  const out: unknown[] = [];
+  if (lemma.params.length === 1) {
+    const p0 = lemma.params[0] as string;
+    for (const t of targets) {
+      const targetVar = new LogicVariable(t);
+      out.push(
+        new LogicForm("not", [
+          replaceVariables(lemma.body, (v) =>
+            v.name === p0 ? targetVar : undefined
+          ),
+        ])
+      );
+    }
+  } else if (lemma.params.length === 2 && targets.length <= 6) {
+    const [p0, p1] = lemma.params as [string, string];
+    for (const t0 of targets) {
+      for (const t1 of targets) {
+        const v0 = new LogicVariable(t0);
+        const v1 = new LogicVariable(t1);
+        out.push(
+          new LogicForm("not", [
+            replaceVariables(lemma.body, (v) => {
+              if (v.name === p0) {
+                return v0;
+              }
+              return v.name === p1 ? v1 : undefined;
+            }),
+          ])
+        );
+      }
+    }
+  }
+  return out;
+};
+
+const enrichGoalWithLemmas = (
+  goal: unknown,
+  lemmas: readonly VerifiedLemma[]
+): unknown | undefined => {
+  const exists = isForm(goal, "not") ? existsParts(goal.parts[0]) : undefined;
+  if (lemmas.length === 0 || exists === undefined) {
+    return undefined;
+  }
+  const targetParams = exists.params;
+  const targetBody = exists.body;
+  const instantiated = lemmas.flatMap((lemma) =>
+    instantiateLemmaOnTargets(lemma, targetParams)
+  );
+  if (instantiated.length === 0) {
+    return undefined;
+  }
+  const targetCalls = new Map<string, DeferredCall>();
+  collectNonlinearCalls(targetBody, targetCalls);
+  const lemmaCalls = new Map<string, DeferredCall>();
+  for (const form of instantiated) {
+    collectNonlinearCalls(form, lemmaCalls);
+  }
+  const subs = new Map<string, LogicVariable>();
+  const extraParams: string[] = [];
+  const extraTyping: LogicForm[] = [];
+  let idx = 0;
+  for (const key of targetCalls.keys()) {
+    if (lemmaCalls.has(key)) {
+      idx += 1;
+      const name = `lem$${idx}`;
+      const fresh = new LogicVariable(name);
+      subs.set(key, fresh);
+      extraParams.push(name);
+      extraTyping.push(
+        new LogicForm("schema/fits?", [fresh, LEMMA_NUMBER_SCHEMA])
+      );
+    }
+  }
+  const rewrittenBody =
+    subs.size > 0 ? replaceCalls(targetBody, subs) : targetBody;
+  const rewrittenInst =
+    subs.size > 0
+      ? instantiated.map((form) => replaceCalls(form, subs))
+      : instantiated;
+  const combined = new LogicForm("and", [
+    ...extraTyping,
+    rewrittenBody,
+    ...rewrittenInst,
+  ]);
+  return new LogicForm("not", [
+    new LogicForm("exists", [[...targetParams, ...extraParams], combined]),
+  ]);
+};
+
+const cleanCounterexample = (
+  witness: Record<string, unknown> | undefined
+): Record<string, unknown> | undefined => {
+  if (witness === undefined) {
+    return undefined;
+  }
+  const cleaned: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(witness)) {
+    if (val !== undefined) {
+      cleaned[key] = val;
+    }
+  }
+  return cleaned;
+};
+
+const tryProveWithOptions = (
   model: Model,
   goal: unknown,
-  vars: Vars = NO_VARS
+  vars: Vars,
+  options: unknown
+): LogicEffect<Record<string, unknown> | undefined> =>
+  Effect.gen(function* () {
+    const lemmas = yield* extractVerifiedLemmas(options);
+    const enriched = enrichGoalWithLemmas(goal, lemmas);
+    if (enriched === undefined) {
+      return undefined;
+    }
+    const res = yield* Effect.result(whyGoal(model, enriched, vars));
+    if (!(Result.isSuccess(res) && res.success.held)) {
+      return undefined;
+    }
+    const innerProof = ensureKernelProof(res.success.tree);
+    const lemmaProof = {
+      claim: show(goal),
+      in: innerProof,
+      kind: "lemma" as const,
+      proof:
+        lemmas.length === 1 ? lemmas[0]?.proof : lemmas.map((l) => l.proof),
+    };
+    const record = heldProofRecord(lemmaProof, undefined, [], [], undefined);
+    provedGoals.set(record, goal);
+    return record;
+  });
+
+const proveGoalDirect = (
+  model: Model,
+  goal: unknown,
+  vars: Vars
 ): LogicEffect<Record<string, unknown>> =>
   Effect.gen(function* () {
-    if (typeof goal === "boolean") {
-      return goal
-        ? { proof: { kind: "trivial", value: true }, proved: true }
-        : { proved: false };
-    }
     const { held, tree } = yield* whyGoal(model, goal, vars);
     const treeRecord = isRecord(tree) ? tree : undefined;
     const facts =
@@ -1881,18 +2152,48 @@ export const proveGoal = (
       const example = isForm(goal, "exists")
         ? yield* witnessOf(model, goal, vars)
         : undefined;
-      return heldProofRecord(
+      const record = heldProofRecord(
         ensureKernelProof(tree),
         treeRecord,
         facts,
         assumptions,
         example
       );
+      provedGoals.set(record, goal);
+      return record;
     }
     const counterexample = isForm(goal, "not")
-      ? yield* witnessOf(model, goal.parts[0], vars)
+      ? cleanCounterexample(yield* witnessOf(model, goal.parts[0], vars))
       : undefined;
     return unprovedRecord(counterexample, treeRecord, assumptions);
+  });
+
+/**
+ * First-class goal prover (`proof/prove`): proves or refutes any closed goal,
+ * returning a kernel-verifiable `proof` (linear/split certificate, induction
+ * proof, lemma composition, or `why` derivation), ground `facts`, closed-world
+ * `assumptions`, `vacuous` / `contradicting` metadata, or a concrete
+ * `counterexample` witness.
+ */
+export const proveGoal = (
+  model: Model,
+  goal: unknown,
+  vars: Vars = NO_VARS,
+  options?: unknown
+): LogicEffect<Record<string, unknown>> =>
+  Effect.gen(function* () {
+    if (options !== undefined) {
+      const viaLemmas = yield* tryProveWithOptions(model, goal, vars, options);
+      if (viaLemmas !== undefined) {
+        return viaLemmas;
+      }
+    }
+    if (typeof goal === "boolean") {
+      return goal
+        ? { proof: { kind: "trivial", value: true }, proved: true }
+        : { proved: false };
+    }
+    return yield* proveGoalDirect(model, goal, vars);
   });
 
 const witnessRecord = (

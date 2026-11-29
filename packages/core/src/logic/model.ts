@@ -46,12 +46,14 @@ import {
 } from "@/logic/induction";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { factsOf, originalName } from "@/logic/magic";
+import { numberSym } from "@/logic/polynomial";
 import {
   type Constraint,
   enumerate,
   type Sort,
   solve as solveConstraints,
   cases as splitCases,
+  variable,
 } from "@/logic/solver";
 import { mentioned, reads, type Stratum, strataOf } from "@/logic/strata";
 import {
@@ -66,11 +68,13 @@ import {
   and,
   type Cases,
   concrete as concreteOf,
+  equal,
   FALSE,
   type Formula,
   isInductiveSchema,
   leavesOf,
   MOST_WAYS,
+  not,
   or,
   product,
   type Sym,
@@ -637,7 +641,11 @@ export class Model {
    */
   explain?: (atom: Atom) => LogicEffect<unknown>;
   /** Proves or refutes a goal with certificates or counterexamples. */
-  prove?: (goal: unknown, vars: Vars) => LogicEffect<unknown>;
+  prove?: (
+    goal: unknown,
+    vars: Vars,
+    options?: unknown
+  ) => LogicEffect<unknown>;
   /** Computes exact symbolic/relational interval bounds for a numeric target. */
   bounds?: (target: unknown, goal: unknown, vars: Vars) => LogicEffect<unknown>;
   /** Computes all-derivations sensitivity & minimal retraction cut-sets for a goal. */
@@ -899,6 +907,14 @@ const provedIn = (
   const home = model.base ?? model;
   if (home.prove === undefined) {
     return needsDatabase(question, vars);
+  }
+  if (question.parts.length > 1) {
+    return Effect.flatMap(
+      term(model, question.parts[1], vars),
+      (options) =>
+        home.prove?.(question.parts[0], vars, options) ??
+        Effect.succeed(undefined)
+    );
   }
   return home.prove(question.parts[0], vars);
 };
@@ -1509,21 +1525,26 @@ export const stepFormulas = (model: Model, step: Solved, vars: Vars) =>
       isForm(literal, "schema/fits?") &&
       step.symbols.includes((literal.parts[0] as LogicVariable).name);
     const typed: [string, Cases][] = [];
+    const typedNames = new Set<string>();
     for (const literal of step.parts) {
       if (typing(literal)) {
         const form = literal as LogicForm;
         const name = (form.parts[0] as LogicVariable).name;
         const schema = yield* term(model, form.parts[1], vars);
+        typedNames.add(name);
         typed.push([name, (yield* shapeFor(name, schema, base)).cases]);
       }
     }
+    const ufns = new Set(step.symbols.filter((name) => !typedNames.has(name)));
+    const contextBase: SymbolicContext =
+      ufns.size > 0 ? { ...base, ufns } : base;
     const goals = (step.parts as readonly Literal[]).filter(
       (literal) =>
         !(typing(literal) || step.defines.some(([, , by]) => by === literal))
     );
     const choices: Choice[] = [];
     for (const shapes of shapeChoices(typed)) {
-      choices.push(yield* choiceOf(step, goals, shapes, base));
+      choices.push(yield* choiceOf(step, goals, shapes, contextBase));
     }
     return { choices, sorts };
   });
@@ -1542,6 +1563,42 @@ const joined = (a: Formula, b: Formula): Formula | string => {
     }
     throw error;
   }
+};
+
+const ackermannCongruenceFormula = (
+  apps: ReadonlyMap<
+    string,
+    {
+      readonly args: readonly Sym[];
+      readonly fn: string;
+      readonly varName: string;
+    }
+  >
+): Formula => {
+  const list = [...apps.values()];
+  let out: Formula = TRUE;
+  for (let i = 0; i < list.length; i += 1) {
+    const a = list[i];
+    if (a === undefined) {
+      continue;
+    }
+    for (let j = i + 1; j < list.length; j += 1) {
+      const b = list[j];
+      if (b === undefined || a.fn !== b.fn || a.args.length !== b.args.length) {
+        continue;
+      }
+      let argsEq: Formula = TRUE;
+      for (let k = 0; k < a.args.length; k += 1) {
+        argsEq = and(argsEq, equal(a.args[k] as Sym, b.args[k] as Sym));
+      }
+      const resEq = equal(
+        numberSym(variable(a.varName)),
+        numberSym(variable(b.varName))
+      );
+      out = and(out, or(not(argsEq), resEq));
+    }
+  }
+  return out;
 };
 
 /**
@@ -1566,6 +1623,9 @@ const choiceOf = (
     const context: SymbolicContext = {
       ...base,
       definitions: new Map(base.definitions),
+      ...(base.ufns === undefined
+        ? {}
+        : { euf: { apps: new Map(), counter: { n: 0 } } }),
       floors: new Map(base.floors),
       guard: formula,
       symbols,
@@ -1619,6 +1679,13 @@ const choiceOf = (
       );
       if (decided !== undefined) {
         hold(goal, decided);
+      }
+    }
+    if (context.euf !== undefined && context.euf.apps.size >= 2) {
+      const cong = ackermannCongruenceFormula(context.euf.apps);
+      const combined = joined(formula, cong);
+      if (typeof combined !== "string") {
+        formula = combined;
       }
     }
     return {
@@ -2015,6 +2082,59 @@ const directSolvedAnswers = (
     return [...out.values()];
   });
 
+const fallbackInductionAnswers = (
+  model: Model,
+  step: Solved,
+  vars: Vars,
+  first: boolean,
+  failure: unknown
+): LogicEffect<readonly Vars[]> => {
+  const message = failure instanceof Error ? failure.message : String(failure);
+  if (first && message.includes("a function that calls itself")) {
+    return inductionToAnswers(model, step, vars);
+  }
+  if (first && message.includes("number/remainder by an unknown")) {
+    return Effect.flatMap(tryInduction(model, step, vars), (ind) => {
+      if (ind.status === "proved") {
+        return Effect.succeed([]);
+      }
+      if (ind.status === "disproved") {
+        return Effect.succeed([vars]);
+      }
+      return Effect.fail(failure) as LogicEffect<readonly Vars[]>;
+    });
+  }
+  return Effect.fail(failure) as LogicEffect<readonly Vars[]>;
+};
+
+const fallbackInductionWitness = (
+  model: Model,
+  step: Solved,
+  vars: Vars,
+  failure: unknown
+): LogicEffect<Vars | undefined> => {
+  const message = failure instanceof Error ? failure.message : String(failure);
+  if (message.includes("a function that calls itself")) {
+    return inductionToWitness(model, step, vars);
+  }
+  if (message.includes("number/remainder by an unknown")) {
+    return Effect.flatMap(tryInduction(model, step, vars), (ind) => {
+      if (ind.status === "proved") {
+        return Effect.succeed(undefined);
+      }
+      if (ind.status === "disproved") {
+        const out = new Map(vars);
+        for (const [k, v] of Object.entries(ind.witness ?? {})) {
+          out.set(k.startsWith("?") ? k.slice(1) : k, v);
+        }
+        return Effect.succeed(out);
+      }
+      return Effect.fail(failure) as LogicEffect<Vars | undefined>;
+    });
+  }
+  return Effect.fail(failure) as LogicEffect<Vars | undefined>;
+};
+
 const solvedAnswers = (
   model: Model,
   asked: Solved,
@@ -2047,13 +2167,13 @@ const solvedAnswers = (
     if (Result.isSuccess(direct)) {
       return direct.success;
     }
-    const failure = direct.failure;
-    const message =
-      failure instanceof Error ? failure.message : String(failure);
-    if (first && message.includes("a function that calls itself")) {
-      return yield* inductionToAnswers(model, step, vars);
-    }
-    return yield* Effect.fail(failure);
+    return yield* fallbackInductionAnswers(
+      model,
+      step,
+      vars,
+      first,
+      direct.failure
+    );
   }).pipe(
     Effect.mapError((error) =>
       error instanceof LogicError
@@ -2134,13 +2254,7 @@ const firstAnswer = (
     if (Result.isSuccess(direct)) {
       return direct.success;
     }
-    const failure = direct.failure;
-    const message =
-      failure instanceof Error ? failure.message : String(failure);
-    if (message.includes("a function that calls itself")) {
-      return yield* inductionToWitness(model, step, vars);
-    }
-    return yield* Effect.fail(failure);
+    return yield* fallbackInductionWitness(model, step, vars, direct.failure);
   }).pipe(
     Effect.mapError((error) =>
       error instanceof LogicError

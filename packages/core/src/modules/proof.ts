@@ -68,18 +68,21 @@ export const module = {
    */
   prove: logicFunction(
     takes(
-      1,
-      (goal: unknown) =>
+      [1, 2],
+      (goal: unknown, options?: unknown) =>
         Effect.gen(function* () {
           if (!isGoal(goal)) {
             return yield* logicError(
               `proof/prove expects a goal or boolean, but found ${show(goal)}.`
             );
           }
-          const form = new LogicForm("proof/prove", [goal]);
+          const form = new LogicForm(
+            "proof/prove",
+            options === undefined ? [goal] : [goal, options]
+          );
           return (yield* isWriting) ? form : yield* answer(form);
         }),
-      "a goal"
+      "a goal and optional options"
     )
   ),
 
