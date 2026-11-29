@@ -131,6 +131,7 @@ const TAKES: Record<string, readonly [least: number, most: number]> = {
   "proof/sat": [1, 1],
   "proof/sensitivity": [1, 1],
   "proof/simp": [1, 1],
+  "proof/smt": [1, 1],
   "proof/valid?": [1, 2],
   "quantity/add": [0, ANY],
   "quantity/divide": [2, 2],

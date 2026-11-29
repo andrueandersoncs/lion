@@ -132,6 +132,47 @@
   ],
   [
     "relation",
+    "cli_subcommand",
+    ["name"],
+    {
+      "certified": true,
+      "description": "Subcommand registered in packages/cli/src/index.ts",
+      "key": ["name"],
+      "synonyms": ["cli_command"]
+    }
+  ],
+  [
+    "relation",
+    "mcp_tool",
+    ["name"],
+    {
+      "certified": true,
+      "description": "MCP tool exposed by packages/cli/src/mcp.ts",
+      "key": ["name"],
+      "synonyms": ["mcp_command"]
+    }
+  ],
+  [
+    "relation",
+    "doc_cli_mentions",
+    ["name"],
+    {
+      "certified": true,
+      "description": "CLI subcommand or MCP tool documented in packages/site-runtime/content/reference/cli.html",
+      "key": ["name"]
+    }
+  ],
+  [
+    "relation",
+    "doc_release_guide",
+    ["pkg", "version"],
+    {
+      "certified": true,
+      "description": "Shipped package version covered by a runnable example in packages/site-runtime/content/reference/releases.html"
+    }
+  ],
+  [
+    "relation",
     "workspace_reaches",
     ["from_pkg", "to_pkg"],
     {
@@ -400,5 +441,34 @@
       "packages/core/src/modules/tests/arity.test.ts"
     ],
     ["missing_stdlib_arity", "?name"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "undocumented-cli-subcommand",
+      "?name",
+      "packages/site-runtime/content/reference/cli.html"
+    ],
+    ["cli_subcommand", "?name"],
+    ["not", ["doc_cli_mentions", "?name"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "undocumented-mcp-tool",
+      "?name",
+      "packages/site-runtime/content/reference/cli.html"
+    ],
+    ["mcp_tool", "?name"],
+    ["not", ["doc_cli_mentions", "?name"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "undocumented-release", "?pkg", "?version"],
+    ["pkg_version_source", "?pkg", "?_", "?version"],
+    ["in", "?pkg", ["quote", ["@lionlang/core", "@lionlang/cli"]]],
+    ["not", ["doc_release_guide", "?pkg", "?version"]]
   ]
 ]

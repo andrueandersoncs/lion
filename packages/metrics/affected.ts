@@ -47,8 +47,9 @@ import { mapReach, readMap } from "./src/reach.ts";
 import { readArguments } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 import {
-  buildSpilledReachIndex,
+  loadSpilledReachIndex,
   querySpilledAffected,
+  saveSpilledReachIndex,
 } from "./src/spine-reach.ts";
 import { logCheck } from "./src/telemetry.ts";
 
@@ -299,19 +300,32 @@ const runPicked = (tests: readonly Reached[]) => {
   process.exitCode = failed === 0 ? 0 : 1;
 };
 
-/** Queries affected tests via out-of-core LsmSpine semi-join pushdown (`--spine`). */
-const nowSpine = async (map: ReachMap) => {
+const SPINE_DIR = join(REPOSITORY, "out/reach/spine");
+
+/** Queries affected tests via persistent on-disk LsmSpine semi-join pushdown (`--spine`). */
+const nowSpine = async () => {
   const ref = args.option("against") ?? "HEAD";
   const files = changedSince(ref);
   if (files.length === 0) {
     console.log(`Nothing changed since ${ref}.`);
     return;
   }
-  const byTest = new Map(map.tests.map((t) => [t.test, t]));
-  const change = byFunctions
+  let index = await Effect.runPromise(loadSpilledReachIndex(SPINE_DIR));
+  if (index === undefined) {
+    const map = readMap();
+    if (map === undefined) {
+      console.error(
+        "There is no reach map or spine index. Make one with: bun run affected --map"
+      );
+      process.exitCode = 1;
+      return;
+    }
+    index = await Effect.runPromise(saveSpilledReachIndex(map, SPINE_DIR));
+  }
+  const hasFunctions = index.spilledRelations.includes("reached_fn");
+  const change = hasFunctions
     ? byFunction("now", files, ref)
     : { files, id: "now" };
-  const index = await Effect.runPromise(buildSpilledReachIndex(map));
   const result = await Effect.runPromise(
     querySpilledAffected(index, {
       files: change.whole ?? change.files,
@@ -320,15 +334,35 @@ const nowSpine = async (map: ReachMap) => {
         : { functions: change.functions }),
     })
   );
-  const tests = result.tests.flatMap((t) => byTest.get(t) ?? []);
-  console.log(
-    `${files.length} files changed since ${ref}. LsmSpine semi-join pushdown (hydratedSpines: ${result.hydratedSpines}, spilled: ${index.spilledRelations.join(", ")}) reached ${tests.length} of ${map.tests.length} test files, ${Math.round(seconds(tests))} of ${Math.round(seconds(map.tests))} s.`
+  const metaMap = new Map((index.testsMeta ?? []).map((t) => [t.test, t]));
+  const totalCount = index.testsMeta?.length ?? result.tests.length;
+  const totalSeconds = (index.testsMeta ?? []).reduce(
+    (sum, t) => sum + t.seconds,
+    0
   );
-  for (const test of tests) {
-    console.log(`  ${test.test}`);
+  const pickedSeconds = result.tests.reduce(
+    (sum, t) => sum + (metaMap.get(t)?.seconds ?? 0),
+    0
+  );
+  console.log(
+    `${files.length} files changed since ${ref}. On-disk LsmSpine semi-join pushdown (hydratedSpines: ${result.hydratedSpines}, spilled: ${index.spilledRelations.join(", ")}) reached ${result.tests.length} of ${totalCount} test files, ${Math.round(pickedSeconds)} of ${Math.round(totalSeconds)} s.`
+  );
+  for (const test of result.tests) {
+    console.log(`  ${test}`);
   }
   if (args.flag("run")) {
-    runPicked(tests);
+    const pickedReached: Reached[] = result.tests.map((test) => {
+      const m = metaMap.get(test);
+      return {
+        package: m?.package ?? packageFolder(test),
+        packages: [],
+        reaches: [],
+        repository: false,
+        seconds: m?.seconds ?? 0,
+        test,
+      };
+    });
+    runPicked(pickedReached);
   }
 };
 
@@ -383,9 +417,14 @@ const main = async () => {
       process.exitCode = 1;
       return;
     }
+    await Effect.runPromise(saveSpilledReachIndex(map, SPINE_DIR));
     console.log(
-      `\nMapped ${map.tests.length} test files and checks at ${map.commit.slice(0, 7)}: ${Math.round(seconds(map.tests))} s in all.`
+      `\nMapped ${map.tests.length} test files and checks at ${map.commit.slice(0, 7)}: ${Math.round(seconds(map.tests))} s in all (persisted LsmSpine index in out/reach/spine/).`
     );
+    return;
+  }
+  if (args.flag("spine")) {
+    await nowSpine();
     return;
   }
   const map = readMap();
@@ -397,10 +436,6 @@ const main = async () => {
     return;
   }
   byFunctions = map.tests.some((t) => t.functions !== undefined);
-  if (args.flag("spine")) {
-    await nowSpine(map);
-    return;
-  }
   const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
   const checked = MUTATIONS.map((mutation) =>
     byFunctions

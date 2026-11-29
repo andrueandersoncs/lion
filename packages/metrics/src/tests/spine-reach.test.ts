@@ -2,6 +2,8 @@
  * Property-based tests for out-of-core `LsmSpine` reach-map queries and
  * declarative Lion `loop diff` metric deltas.
  */
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -11,7 +13,9 @@ import { diffMetricMaps } from "../loop-diff.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import {
   buildSpilledReachIndex,
+  loadSpilledReachIndex,
   querySpilledAffected,
+  saveSpilledReachIndex,
 } from "../spine-reach.ts";
 
 const fileIdxArb = Arbitrary.schema(
@@ -85,6 +89,38 @@ describe("out-of-core LsmSpine reach-map pushdown & loop diff", () => {
         expect(fnRes.hydratedSpines).toBe(0);
       }),
     { arbitrary: { runs: 15 } }
+  );
+
+  it.effect.prop(
+    "cold-loads persisted on-disk LsmSpine reach map via FsObjectStore with zero spine hydration",
+    { f1: fileIdxArb },
+    ({ f1 }) =>
+      Effect.gen(function* () {
+        const dir = mkdtempSync(join(tmpdir(), "lion-reach-spine-"));
+        try {
+          const map = syntheticReachMap();
+          yield* saveSpilledReachIndex(map, dir, { memtableLimit: 6 });
+
+          const loaded = yield* loadSpilledReachIndex(dir);
+          expect(loaded).toBeDefined();
+          if (loaded === undefined) {
+            return;
+          }
+          expect(loaded.db.hydratedSpines.size).toBe(0);
+
+          const res = yield* querySpilledAffected(loaded, {
+            files: [`packages/core/src/mod_${f1}.ts`],
+          });
+          expect(res.tests).toContain(
+            `packages/core/src/tests/t_${f1}.test.ts`
+          );
+          expect(res.tests).toContain("packages/core/src/tests/t_24.test.ts");
+          expect(res.hydratedSpines).toBe(0);
+        } finally {
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 8 } }
   );
 
   it.effect.prop(

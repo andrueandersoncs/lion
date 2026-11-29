@@ -103,6 +103,8 @@ npx skills add andrueandersoncs/lion
 - [Solve for values and prove rules](https://lionlang.dev/docs.html#solve-for-values): Let a schema type a variable no goal binds, and Lion solves for the values that meet your filters, says whether one exists, or proves that none does, for every number; what it cannot decide waits for the values it lists.
 - [Check every run of commands](https://lionlang.dev/docs.html#check-every-run): Ask about every run of commands up to a length, and the states each passes through: a rule that must always hold, something that must eventually happen, and the shortest run that breaks a rule, with amounts of any size the solver works out.
 - [Prove that every command keeps a rule](https://lionlang.dev/docs.html#prove-commands): Prove for every state and every command that a step keeps a rule, see a state that breaks the proof, find the rules a proof needs, check a proof's certificate yourself, and ask whether one schema includes another.
+- [Verify protocols with symbolic invariants, BMC, liveness, rewriting, and SAT](https://lionlang.dev/docs.html#verify-protocols): Prove unbounded protocol invariants with proof/invariant, catch state-machine bugs with proof/bmc, prove progress under fairness with proof/liveness and refinement with proof/refines, and verify term rewrites and SAT UNSAT proofs with proof/simp, proof/sat, and proof/valid?.
+- [Govern ontologies, prevent join fanout, and enforce workflow policies](https://lionlang.dev/docs.html#govern-ontologies): Attach description, synonyms, certified, and foreign-key references to relations, avoid aggregate join fanout, and enforce completion invariants and counterfactual assuming diffs.
 - [Check the shape of data](https://lionlang.dev/docs.html#check-data): Say what a value must be with a schema, find where data does not fit, and have a relation refuse rows that do not.
 - [Take data apart](https://lionlang.dev/docs.html#take-data-apart): Bind logic variables to the parts of records and lists with patterns, in relation calls, queries, and rules.
 - [Explain a result](https://lionlang.dev/docs.html#explain-results): Find out why a fact holds: which rule derived it, from which facts, all the way down. Or why it does not: which rules could have given it, and what stopped each one.
@@ -122,6 +124,7 @@ npx skills add andrueandersoncs/lion
 - [Errors](https://lionlang.dev/docs.html#errors): Every way a Lion program can fail, the error's tag, and what causes it.
 - [Command line](https://lionlang.dev/docs.html#cli): The lion command from @lionlang/cli: evaluating files, keeping a database file, serving the graph editor, and printing Lion as a Web Worker.
 - [TypeScript API](https://lionlang.dev/docs.html#typescript-api): The exports of @lionlang/core and @lionlang/typesafe-ai that host applications use.
+- [Release examples by version](https://lionlang.dev/docs.html#releases): Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.23.0, statically verified by the docs build.
 
 ### Explanation
 

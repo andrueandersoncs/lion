@@ -1,3 +1,8 @@
+# Typecheck, policy, and runnable docs coverage gates run on every commit.
+bun run typecheck || exit 1
+bun run policy || exit 1
+bun run --cwd packages/site-runtime docs --check || exit 1
+
 # The tests. A commit on an agent's branch (claude/*) runs the tests and
 # checks the change can reach, picked by `bun run affected` from the reach
 # map, after building what they read; every other commit, one with no reach
@@ -14,7 +19,7 @@ case "$branch" in
     fi
     ;;
   *)
-    bun run test || exit 1
+    bun run test --concurrency=1 || exit 1
     ;;
 esac
 

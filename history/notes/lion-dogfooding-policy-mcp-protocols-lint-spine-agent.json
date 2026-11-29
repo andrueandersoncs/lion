@@ -9,6 +9,16 @@
       "rejected": "Expressing both as declarative Lion rules reduces @lionlang/core complexity, gives every violation a kernel-checkable why derivation, and continuously stress-tests Lion's real-world ergonomics on its own codebase."
     }
   ],
+  "commits": [
+    {
+      "commit": "55c5254",
+      "quote": "feat: dogfood Lion across repo policy, workspace MCP, protocol proofs, declarative lint, LsmSpine reach-map, and agent memory"
+    },
+    {
+      "commit": "4fd39c5",
+      "quote": "feat(metrics): wire contradicts, history/research loaders into mcp:repo and --spine into affected"
+    }
+  ],
   "claims": [
     {
       "quote": "Implemented all six dogfooding tracks in sequence: (1) added declarative repository policy invariants in policy/repo-invariants.json evaluated via bun run policy (and wired into CI) with kernel-checked why proofs and assuming counterfactual diffs; (2) annotated message-rules.json, research/steps/00-core.json, and history/research/steps/01-frame.src.json with governed ontology metadata and built bun run mcp:repo with a session completion invariant and Apache Ossie YAML export; (3) added executable Lion proofs of Quorum WAL Election Safety, WF election liveness, buffered log refinement, OCC commitWithRetry monotonicity and stale-write BMC detection, LsmSpine Z-set weight conservation, and Z-set rewrite/3-node quorum RUP SAT in packages/core/src/logic/tests/protocol-verification.test.ts; (4) replaced the imperative TypeScript join-fanout detector in packages/core/src/analysis/lint.ts with declarative Lion Datalog rules inside LINT_RULES; (5) built out-of-core LsmSpine reach-map pushdown (hydratedSpines === 0) and declarative Lion loop diff in packages/metrics; and (6) upgraded packages/agent with JournaledDatabase memory, assuming counterfactual preview, and static lion check with RFC 6902 auto-fix.",

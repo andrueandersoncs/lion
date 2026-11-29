@@ -1,0 +1,60 @@
+<article id="govern-ontologies" data-title="Govern ontologies, prevent join fanout, and enforce workflow policies" data-summary="Attach description, synonyms, certified, and foreign-key references to relations, avoid aggregate join fanout, and enforce completion invariants and counterfactual assuming diffs.">
+<p>Relations in Lion carry first-class ontology metadata directly in their declaration: <code>description</code>, <code>synonyms</code>, <code>certified</code>, and foreign-key <code>references</code>. That metadata round-trips through snapshots, Prolly trees, HTTP <code>/v1/ontology/*</code>, MCP <code>lion_search</code> / <code>lion_answerable</code>, and Apache Ossie 3-file YAML bundles.</p>
+
+<h2>Declare governed relations with foreign keys and synonyms</h2>
+<p>Attach <code>description</code>, <code>synonyms</code>, <code>certified</code>, and <code>references</code> to each base relation, then enforce workflow completion invariants (such as requiring verification before a task can be marked <code>"done"</code>) and resolve decision contradictions declaratively:</p>
+<lion-example name="Governed ontology metadata and completion invariant">
+["begin",
+  ["relation", "work_item", ["id", "title", "status"], {
+    "key": ["id"],
+    "certified": true,
+    "description": "Tracked engineering work item",
+    "synonyms": ["task", "todo"]
+  }],
+  ["relation", "verification", ["item_id", "proof"], {
+    "certified": true,
+    "description": "Test or benchmark evidence backing a work item",
+    "references": {"item_id": ["work_item", "id"]},
+    "synonyms": ["evidence"]
+  }],
+  ["invariant", ["and", ["work_item", "?id", "?_", "done"], ["not", ["verification", "?id", "?_"]]], {"assert": "none"}],
+  ["fact",
+    ["work_item", "t1", "Ship ontology guide", "done"],
+    ["verification", "t1", "build-docs passed"]],
+  ["query", ["and", ["work_item", "?id", "?title", "done"], ["verification", "?id", "?proof"]]]]
+</lion-example>
+
+<h2>Avoid aggregate join fanout by pre-aggregating detail tables</h2>
+<p>Joining a measured parent relation (<code>supplier</code>) with a repeating child relation (<code>shipment</code>) inside <code>aggregate/sum</code> inflates the parent budget once per matching child row. Lion's declarative lint flags this statically; pre-aggregating the child relation in its own rule keeps every total exact:</p>
+<lion-example name="Safe pre-aggregation vs join fanout">
+["begin",
+  ["relation", "supplier", ["id", "budget"], {"key": ["id"], "certified": true, "description": "Approved suppliers"}],
+  ["relation", "shipment", ["id", "supplier_id", "qty"], {"key": ["id"], "references": {"supplier_id": ["supplier", "id"]}, "description": "Individual deliveries"}],
+  ["relation", "shipped_by_supplier", ["supplier_id", "total_qty"]],
+  ["relation", "supplier_summary", ["total_budget", "total_qty"]],
+  ["fact",
+    ["supplier", "s1", 100],
+    ["shipment", "sh1", "s1", 4],
+    ["shipment", "sh2", "s1", 6]],
+  ["rule", ["shipped_by_supplier", "?s", ["aggregate/sum", "?q"]], ["shipment", "?_", "?s", "?q"]],
+  ["rule", ["supplier_summary", ["aggregate/sum", "?b"], ["aggregate/sum", "?q"]],
+    ["supplier", "?s", "?b"],
+    ["shipped_by_supplier", "?s", "?q"]],
+  ["query", ["supplier_summary", "?budget", "?qty"]]]
+</lion-example>
+
+<h2>Preview policy impact with <code>assuming</code> before committing</h2>
+<p>Use <code>assuming</code> to test how a proposed change alters derived violations or active decisions without mutating the underlying database:</p>
+<lion-example name="Counterfactual policy check with assuming">
+["begin",
+  ["relation", "decision", ["id", "topic", "choice"], {"key": ["id"], "certified": true, "description": "Recorded design choices"}],
+  ["relation", "supersedes", ["newer", "older"], {"references": {"newer": ["decision", "id"], "older": ["decision", "id"]}}],
+  ["relation", "active_decision", ["id", "topic", "choice"]],
+  ["rule", ["active_decision", "?id", "?t", "?c"], ["decision", "?id", "?t", "?c"], ["not", ["supersedes", "?_", "?id"]]],
+  ["fact", ["decision", "d1", "lint", "typescript"]],
+  {"before": ["find", "?c", ["active_decision", "?_", "lint", "?c"]],
+   "after": ["assuming",
+     ["fact", ["decision", "d2", "lint", "lion-datalog"], ["supersedes", "d2", "d1"]],
+     ["find", "?c", ["active_decision", "?_", "lint", "?c"]]]}]
+</lion-example>
+</article>

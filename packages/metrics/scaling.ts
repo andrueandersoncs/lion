@@ -4,19 +4,18 @@
 //
 //   bun run scaling
 //   bun run scaling --sizes 1000,5000,20000
-import { Effect } from "effect";
-import { run } from "../core/src/evaluation/evaluate.ts";
+import { run } from "@lionlang/core/evaluation/evaluate";
 import {
   analyzeCalm,
   extractMonotonicDelta,
   mergeMonotonicDelta,
-} from "../core/src/logic/calm.ts";
-import { LogicDatabase } from "../core/src/logic/database.ts";
-import { openJournal } from "../core/src/logic/journal.ts";
+} from "@lionlang/core/logic/calm";
+import { LogicDatabase } from "@lionlang/core/logic/database";
+import { openJournal } from "@lionlang/core/logic/journal";
 import {
   MemoryObjectStore,
   ObjectStoreJournalStore,
-} from "../core/src/logic/object-store.ts";
+} from "@lionlang/core/logic/object-store";
 import {
   applyProllyMutations,
   diffProllyTrees,
@@ -24,9 +23,10 @@ import {
   type ProllyNode,
   snapshotDatabaseToProlly,
   syncProllyTrees,
-} from "../core/src/logic/prolly.ts";
-import { LsmSpine } from "../core/src/logic/spine.ts";
-import { stdlib } from "../core/src/modules/index.ts";
+} from "@lionlang/core/logic/prolly";
+import { LsmSpine } from "@lionlang/core/logic/spine";
+import { stdlib } from "@lionlang/core/modules";
+import { Effect } from "effect";
 import { readArguments, table } from "./src/report.ts";
 
 const args = readArguments(process.argv.slice(2), ["sizes"]);
@@ -101,9 +101,7 @@ const benchWalAndGc = (n: number) =>
   Effect.gen(function* () {
     const objStore = new MemoryObjectStore();
     const store = new ObjectStoreJournalStore(objStore, "");
-    const journal = yield* openJournal(store, stdlib, {
-      checkpointInterval: 10,
-    });
+    const journal = yield* openJournal(store, stdlib);
     yield* journal.commit(["relation", "k", ["id"]]);
     const commits = Math.min(30, Math.max(10, Math.floor(n / 100)));
     const t0 = performance.now();
@@ -112,7 +110,7 @@ const benchWalAndGc = (n: number) =>
     }
     const walMs = performance.now() - t0;
     const tGc = performance.now();
-    const gc = yield* store.gc({ keepCheckpoints: 1 });
+    const gc = yield* store.gc({ sweepBlocks: true });
     const gcMs = performance.now() - tGc;
     return { deleted: gc.deletedCheckpoints + gc.deletedBlocks, gcMs, walMs };
   });

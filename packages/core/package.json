@@ -72,6 +72,7 @@
     "./logic/reasons": "./dist/logic/reasons.mjs",
     "./logic/sat": "./dist/logic/sat.mjs",
     "./logic/simp": "./dist/logic/simp.mjs",
+    "./logic/smt": "./dist/logic/smt.mjs",
     "./logic/snapshot": "./dist/logic/snapshot.mjs",
     "./logic/solver": "./dist/logic/solver.mjs",
     "./logic/spine": "./dist/logic/spine.mjs",

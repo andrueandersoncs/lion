@@ -26,6 +26,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@lionlang/core": "workspace:*",
     "effect": "catalog:",
     "typescript": "catalog:"
   },

@@ -5,22 +5,36 @@
  * affected tests using Lion's iterative semi-join pushdown without hydrating
  * spilled spines into memory (`hydratedSpines.size === 0`).
  */
-import { Effect } from "effect";
-import { run } from "../../core/src/evaluation/evaluate.ts";
-import { LogicDatabase } from "../../core/src/logic/database.ts";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { run } from "@lionlang/core/evaluation/evaluate";
+import { LogicDatabase } from "@lionlang/core/logic/database";
+import { ObjectStoreBlockStore } from "@lionlang/core/logic/object-store";
+import { type BlockStore, MemoryBlockStore } from "@lionlang/core/logic/prolly";
 import {
-  type BlockStore,
-  MemoryBlockStore,
-} from "../../core/src/logic/prolly.ts";
-import { spillRelation } from "../../core/src/logic/spine.ts";
-import { stdlib } from "../../core/src/modules/index.ts";
+  type LsmSpine,
+  loadSpineFromObjectStore,
+  saveSpineToObjectStore,
+  spillRelation,
+} from "@lionlang/core/logic/spine";
+import { stdlib } from "@lionlang/core/modules";
+import { Effect } from "effect";
+import { FsObjectStore } from "../../cli/src/storage.ts";
 import type { ReachMap } from "./affected.ts";
+
+export interface ReachTestMeta {
+  readonly package: string;
+  readonly seconds: number;
+  readonly test: string;
+}
 
 export interface SpilledReachIndex {
   readonly blockStore: BlockStore;
+  readonly commit?: string;
   readonly db: LogicDatabase;
   readonly repoTests: readonly string[];
   readonly spilledRelations: readonly string[];
+  readonly testsMeta?: readonly ReachTestMeta[];
 }
 
 export interface SpilledReachResult {
@@ -112,7 +126,100 @@ export const buildSpilledReachIndex = (
       }
     }
 
-    return { blockStore, db, repoTests, spilledRelations };
+    return {
+      blockStore,
+      commit: map.commit,
+      db,
+      repoTests,
+      spilledRelations,
+      testsMeta: map.tests.map((t) => ({
+        package: t.package,
+        seconds: t.seconds,
+        test: t.test,
+      })),
+    };
+  });
+
+const META_FILE = "meta.json";
+
+interface PersistedReachMeta {
+  readonly commit: string;
+  readonly repoTests: readonly string[];
+  readonly spilledRelations: readonly string[];
+  readonly testsMeta: readonly ReachTestMeta[];
+}
+
+/**
+ * Builds and persists a `ReachMap` as on-disk Prolly-backed `LsmSpine` files
+ * under `dir` (`blocks/`, `spines/*.json`, and `meta.json`) via `FsObjectStore`.
+ */
+export const saveSpilledReachIndex = (
+  map: ReachMap,
+  dir: string,
+  options: { readonly memtableLimit?: number } = {}
+): Effect.Effect<SpilledReachIndex, unknown> =>
+  Effect.gen(function* () {
+    mkdirSync(dir, { recursive: true });
+    const objectStore = new FsObjectStore(dir);
+    const blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
+    const index = yield* buildSpilledReachIndex(map, {
+      blockStore,
+      ...(options.memtableLimit === undefined
+        ? {}
+        : { memtableLimit: options.memtableLimit }),
+    });
+    for (const rel of index.spilledRelations) {
+      const spine = index.db.spines.get(rel) as LsmSpine | undefined;
+      if (spine !== undefined) {
+        yield* saveSpineToObjectStore(spine, objectStore, `spines/${rel}.json`);
+      }
+    }
+    const meta: PersistedReachMeta = {
+      commit: map.commit,
+      repoTests: index.repoTests,
+      spilledRelations: index.spilledRelations,
+      testsMeta: index.testsMeta ?? [],
+    };
+    writeFileSync(join(dir, META_FILE), `${JSON.stringify(meta, null, 2)}\n`);
+    return index;
+  });
+
+/**
+ * Cold-loads a persisted on-disk `LsmSpine` reach index from `dir` in O(1)
+ * without reading `out/reach/map.json` or hydrating any spilled spine.
+ */
+export const loadSpilledReachIndex = (
+  dir: string
+): Effect.Effect<SpilledReachIndex | undefined, unknown> =>
+  Effect.gen(function* () {
+    const metaPath = join(dir, META_FILE);
+    if (!existsSync(metaPath)) {
+      return undefined;
+    }
+    const meta = JSON.parse(
+      readFileSync(metaPath, "utf8")
+    ) as PersistedReachMeta;
+    const objectStore = new FsObjectStore(dir);
+    const blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
+    const db = new LogicDatabase();
+    yield* run(["begin", ...REACH_SCHEMA], stdlib, { database: db });
+    for (const rel of meta.spilledRelations) {
+      const spine = yield* loadSpineFromObjectStore(
+        objectStore,
+        `spines/${rel}.json`
+      );
+      if (spine !== undefined) {
+        db.spines.set(rel, spine);
+      }
+    }
+    return {
+      blockStore,
+      commit: meta.commit,
+      db,
+      repoTests: meta.repoTests,
+      spilledRelations: meta.spilledRelations,
+      testsMeta: meta.testsMeta,
+    };
   });
 
 const addHits = (

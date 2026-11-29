@@ -103,6 +103,8 @@ npx skills add andrueandersoncs/lion
 - [Solve for values and prove rules](https://lionlang.dev/docs.html#solve-for-values): Let a schema type a variable no goal binds, and Lion solves for the values that meet your filters, says whether one exists, or proves that none does, for every number; what it cannot decide waits for the values it lists.
 - [Check every run of commands](https://lionlang.dev/docs.html#check-every-run): Ask about every run of commands up to a length, and the states each passes through: a rule that must always hold, something that must eventually happen, and the shortest run that breaks a rule, with amounts of any size the solver works out.
 - [Prove that every command keeps a rule](https://lionlang.dev/docs.html#prove-commands): Prove for every state and every command that a step keeps a rule, see a state that breaks the proof, find the rules a proof needs, check a proof's certificate yourself, and ask whether one schema includes another.
+- [Verify protocols with symbolic invariants, BMC, liveness, rewriting, and SAT](https://lionlang.dev/docs.html#verify-protocols): Prove unbounded protocol invariants with proof/invariant, catch state-machine bugs with proof/bmc, prove progress under fairness with proof/liveness and refinement with proof/refines, and verify term rewrites and SAT UNSAT proofs with proof/simp, proof/sat, and proof/valid?.
+- [Govern ontologies, prevent join fanout, and enforce workflow policies](https://lionlang.dev/docs.html#govern-ontologies): Attach description, synonyms, certified, and foreign-key references to relations, avoid aggregate join fanout, and enforce completion invariants and counterfactual assuming diffs.
 - [Check the shape of data](https://lionlang.dev/docs.html#check-data): Say what a value must be with a schema, find where data does not fit, and have a relation refuse rows that do not.
 - [Take data apart](https://lionlang.dev/docs.html#take-data-apart): Bind logic variables to the parts of records and lists with patterns, in relation calls, queries, and rules.
 - [Explain a result](https://lionlang.dev/docs.html#explain-results): Find out why a fact holds: which rule derived it, from which facts, all the way down. Or why it does not: which rules could have given it, and what stopped each one.
@@ -122,6 +124,7 @@ npx skills add andrueandersoncs/lion
 - [Errors](https://lionlang.dev/docs.html#errors): Every way a Lion program can fail, the error's tag, and what causes it.
 - [Command line](https://lionlang.dev/docs.html#cli): The lion command from @lionlang/cli: evaluating files, keeping a database file, serving the graph editor, and printing Lion as a Web Worker.
 - [TypeScript API](https://lionlang.dev/docs.html#typescript-api): The exports of @lionlang/core and @lionlang/typesafe-ai that host applications use.
+- [Release examples by version](https://lionlang.dev/docs.html#releases): Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.23.0, statically verified by the docs build.
 
 ### Explanation
 
@@ -4581,6 +4584,304 @@ Result:
 
 - [Solve for values and prove rules](https://lionlang.dev/docs.html#solve-for-values): what the solver decides.
 - [Check every run of commands](https://lionlang.dev/docs.html#check-every-run): rules over the states of every run up to a length.
+
+---
+
+## Verify protocols with symbolic invariants, BMC, liveness, rewriting, and SAT
+
+URL: https://lionlang.dev/docs.html#verify-protocols
+Section: How-to guides (How-to guide)
+
+> Prove unbounded protocol invariants with proof/invariant, catch state-machine bugs with proof/bmc, prove progress under fairness with proof/liveness and refinement with proof/refines, and verify term rewrites and SAT UNSAT proofs with proof/simp, proof/sat, and proof/valid?.
+
+Lion's verification library combines TLA+-style temporal checking, TLAPS-style inductive invariants, Apalache-style bounded model checking, directed term rewriting, and 1-UIP CDCL SAT solving — all zero-I/O and backed by certificates that [`proof/valid?`](https://lionlang.dev/docs.html#module-proof) checks independently without trusting the prover.
+
+### Prove an unbounded conservation invariant (`proof/invariant`)
+
+To prove that an `LsmSpine` memtable and SSTable always conserve total Z-set weight across arbitrary inserts, retractions, and flushes, state `init`, `invariant`, `next`, and `property` over unbounded integers and verify the resulting certificate with `proof/valid?`:
+
+**Example: LsmSpine Z-set weight conservation**
+
+```json
+["begin",
+  ["define", "res",
+    ["proof/invariant", {
+      "vars": {"mem": "value/integer?", "sst": "value/integer?", "total": "value/integer?"},
+      "init": ["lambda", ["s"],
+        ["and", ["=", ["object/get", "s", "mem"], 0], ["=", ["object/get", "s", "sst"], 0], ["=", ["object/get", "s", "total"], 0]]],
+      "invariant": ["lambda", ["s"],
+        ["=", ["number/add", ["object/get", "s", "mem"], ["object/get", "s", "sst"]], ["object/get", "s", "total"]]],
+      "next": ["lambda", ["s", "s2"],
+        ["or",
+          ["and",
+            ["=", ["object/get", "s2", "mem"], ["number/add", ["object/get", "s", "mem"], 1]],
+            ["=", ["object/get", "s2", "sst"], ["object/get", "s", "sst"]],
+            ["=", ["object/get", "s2", "total"], ["number/add", ["object/get", "s", "total"], 1]]],
+          ["and",
+            ["=", ["object/get", "s2", "mem"], 0],
+            ["=", ["object/get", "s2", "sst"], ["number/add", ["object/get", "s", "sst"], ["object/get", "s", "mem"]]],
+            ["=", ["object/get", "s2", "total"], ["object/get", "s", "total"]]]]],
+      "property": ["lambda", ["s"],
+        ["=", ["number/add", ["object/get", "s", "mem"], ["object/get", "s", "sst"]], ["object/get", "s", "total"]]]
+    }]],
+  {"proved": ["object/get", "res", "proved"], "valid": ["proof/valid?", ["object/get", "res", "proof"]]}]
+```
+
+Result:
+
+```json
+{"proved":true,"valid":true}
+```
+
+### Catch a protocol bug with bounded model checking (`proof/bmc`)
+
+When a transition breaks a safety property — here, a lost OCC update where `committed` advances without bumping `rev` — `proof/bmc` returns the minimal symbolic counterexample trace and depth:
+
+**Example: Detecting a stale OCC write with proof/bmc**
+
+```json
+["begin",
+  ["define", "res",
+    ["proof/bmc", {
+      "bound": 3,
+      "vars": {"rev": "value/integer?", "committed": "value/integer?"},
+      "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "rev"], 0], ["=", ["object/get", "s", "committed"], 0]]],
+      "next": ["lambda", ["s", "s2"],
+        ["and",
+          ["=", ["object/get", "s2", "rev"], ["object/get", "s", "rev"]],
+          ["=", ["object/get", "s2", "committed"], ["number/add", ["object/get", "s", "committed"], 1]]]],
+      "property": ["lambda", ["s"], ["=", ["object/get", "s", "committed"], ["object/get", "s", "rev"]]]
+    }]],
+  {"proved": ["object/get", "res", "proved"], "depth": ["object/get", "res", "depth"], "trace": ["object/get", "res", "trace"]}]
+```
+
+Result:
+
+```json
+{
+  "proved": false,
+  "depth": 1,
+  "trace": [{"rev":0,"committed":0},{"rev":0,"committed":1}]
+}
+```
+
+### Prove progress under fairness (`proof/liveness`) and log refinement (`proof/refines`)
+
+Weak fairness (`wf`) rules out infinite stuttering so a follower reaches a quorum of votes, and `proof/refines` checks that buffered local appends followed by quorum acknowledgements refine an abstract single-log commit counter:
+
+**Example: Quorum election liveness and buffered log refinement**
+
+```json
+["begin",
+  ["define", "elect", ["lambda", ["v", "act"],
+    ["cond",
+      [["=", "act", "heartbeat"], "v"],
+      [["number/lessThan", "v", 2], ["number/add", "v", 1]],
+      ["else", null]]]],
+  ["define", "live",
+    ["proof/liveness", {
+      "actions": ["array/make", "heartbeat", "grant_vote"],
+      "init": ["array/make", 0],
+      "p": 0,
+      "q": 2,
+      "step": "elect",
+      "wf": ["array/make", "grant_vote"]
+    }]],
+  ["define", "wal", ["lambda", ["s", "act"],
+    ["cond",
+      [["boolean/and", ["=", "act", "buffer"], ["number/lessThan", ["object/get", "s", "pending"], 1]],
+        {"committed": ["object/get", "s", "committed"], "pending": ["number/add", ["object/get", "s", "pending"], 1]}],
+      [["boolean/and", ["=", "act", "commit"], ["boolean/and", ["number/greaterThan", ["object/get", "s", "pending"], 0], ["number/lessThan", ["object/get", "s", "committed"], 2]]],
+        {"committed": ["number/add", ["object/get", "s", "committed"], 1], "pending": ["number/subtract", ["object/get", "s", "pending"], 1]}],
+      ["else", null]]]],
+  ["define", "ref_cert",
+    ["proof/refines", {
+      "abstract": {"init": ["array/make", 0], "step": ["lambda", ["a1", "a2"], ["=", "a2", ["number/add", "a1", 1]]]},
+      "concrete": {"actions": ["array/make", "buffer", "commit"], "init": ["array/make", {"committed": 0, "pending": 0}], "step": "wal"},
+      "map": ["lambda", ["s"], ["object/get", "s", "committed"]]
+    }]],
+  {"live": ["object/get", "live", "holds"], "liveValid": ["proof/valid?", "live"], "refines": ["object/get", "ref_cert", "refines"], "refinesValid": ["proof/valid?", "ref_cert"]}]
+```
+
+Result:
+
+```json
+{
+  "live": true,
+  "liveValid": true,
+  "refines": true,
+  "refinesValid": true
+}
+```
+
+### Verify algebraic rewrites (`proof/simp`) and quorum exclusion (`proof/sat`)
+
+`proof/simp` normalizes terms with a replayable rewrite certificate, and `proof/sat` proves that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:
+
+**Example: Z-set rewrite normalization and 3-node quorum RUP proof**
+
+```json
+["begin",
+  ["define", "simp",
+    ["proof/simp", {
+      "rules": ["quote", [[["zadd", "?x", 0], "?x"], [["zadd", "?x", ["zneg", "?x"]], 0]]],
+      "term": ["quote", ["zadd", 5, ["zadd", 3, ["zneg", 3]]]],
+      "target": ["quote", 5]
+    }]],
+  ["define", "quorum",
+    ["proof/sat", ["quote",
+      ["and",
+        ["not", ["and", "a1", "b1"]],
+        ["not", ["and", "a2", "b2"]],
+        ["not", ["and", "a3", "b3"]],
+        ["or", ["and", "a1", "a2"], ["and", "a1", "a3"], ["and", "a2", "a3"]],
+        ["or", ["and", "b1", "b2"], ["and", "b1", "b3"], ["and", "b2", "b3"]]]]]],
+  {"simpEqual": ["object/get", "simp", "equal"], "simpValid": ["proof/valid?", ["object/get", "simp", "proof"]], "quorumSat": ["object/get", "quorum", "satisfiable"], "quorumValid": ["proof/valid?", ["object/get", "quorum", "proof"]]}]
+```
+
+Result:
+
+```json
+{
+  "simpEqual": true,
+  "simpValid": true,
+  "quorumSat": false,
+  "quorumValid": true
+}
+```
+
+### Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (`proof/smt`)
+
+`proof/smt` runs a lazy DPLL(T) loop over CDCL SAT, exact linear integer/rational arithmetic, polynomial sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing — returning a `dpll-t` certificate independently checked by `proof/valid?`:
+
+**Example: DPLL(T) Nelson-Oppen LIA+EUF and sum-of-squares proof**
+
+```json
+["begin",
+  ["define", "nelson_oppen",
+    ["proof/smt", ["quote",
+      ["and",
+        ["<=", "x", "y"],
+        ["<=", "y", "x"],
+        ["!=", ["f", "x"], ["f", "y"]]]]]],
+  ["define", "sos",
+    ["proof/smt", ["quote",
+      ["<", ["+", ["*", "a", "a"], ["*", "b", "b"], 1], 0]]]],
+  {"noSat": ["object/get", "nelson_oppen", "satisfiable"],
+   "noValid": ["proof/valid?", ["object/get", "nelson_oppen", "proof"]],
+   "sosSat": ["object/get", "sos", "satisfiable"],
+   "sosValid": ["proof/valid?", ["object/get", "sos", "proof"]]}]
+```
+
+Result:
+
+```json
+{"noSat":false,"noValid":true,"sosSat":false,"sosValid":true}
+```
+
+---
+
+## Govern ontologies, prevent join fanout, and enforce workflow policies
+
+URL: https://lionlang.dev/docs.html#govern-ontologies
+Section: How-to guides (How-to guide)
+
+> Attach description, synonyms, certified, and foreign-key references to relations, avoid aggregate join fanout, and enforce completion invariants and counterfactual assuming diffs.
+
+Relations in Lion carry first-class ontology metadata directly in their declaration: `description`, `synonyms`, `certified`, and foreign-key `references`. That metadata round-trips through snapshots, Prolly trees, HTTP `/v1/ontology/*`, MCP `lion_search` / `lion_answerable`, and Apache Ossie 3-file YAML bundles.
+
+### Declare governed relations with foreign keys and synonyms
+
+Attach `description`, `synonyms`, `certified`, and `references` to each base relation, then enforce workflow completion invariants (such as requiring verification before a task can be marked `"done"`) and resolve decision contradictions declaratively:
+
+**Example: Governed ontology metadata and completion invariant**
+
+```json
+["begin",
+  ["relation", "work_item", ["id", "title", "status"], {
+    "key": ["id"],
+    "certified": true,
+    "description": "Tracked engineering work item",
+    "synonyms": ["task", "todo"]
+  }],
+  ["relation", "verification", ["item_id", "proof"], {
+    "certified": true,
+    "description": "Test or benchmark evidence backing a work item",
+    "references": {"item_id": ["work_item", "id"]},
+    "synonyms": ["evidence"]
+  }],
+  ["invariant", ["and", ["work_item", "?id", "?_", "done"], ["not", ["verification", "?id", "?_"]]], {"assert": "none"}],
+  ["fact",
+    ["work_item", "t1", "Ship ontology guide", "done"],
+    ["verification", "t1", "build-docs passed"]],
+  ["query", ["and", ["work_item", "?id", "?title", "done"], ["verification", "?id", "?proof"]]]]
+```
+
+Result:
+
+```json
+[
+  {
+    "id": "t1",
+    "title": "Ship ontology guide",
+    "proof": "build-docs passed"
+  }
+]
+```
+
+### Avoid aggregate join fanout by pre-aggregating detail tables
+
+Joining a measured parent relation (`supplier`) with a repeating child relation (`shipment`) inside `aggregate/sum` inflates the parent budget once per matching child row. Lion's declarative lint flags this statically; pre-aggregating the child relation in its own rule keeps every total exact:
+
+**Example: Safe pre-aggregation vs join fanout**
+
+```json
+["begin",
+  ["relation", "supplier", ["id", "budget"], {"key": ["id"], "certified": true, "description": "Approved suppliers"}],
+  ["relation", "shipment", ["id", "supplier_id", "qty"], {"key": ["id"], "references": {"supplier_id": ["supplier", "id"]}, "description": "Individual deliveries"}],
+  ["relation", "shipped_by_supplier", ["supplier_id", "total_qty"]],
+  ["relation", "supplier_summary", ["total_budget", "total_qty"]],
+  ["fact",
+    ["supplier", "s1", 100],
+    ["shipment", "sh1", "s1", 4],
+    ["shipment", "sh2", "s1", 6]],
+  ["rule", ["shipped_by_supplier", "?s", ["aggregate/sum", "?q"]], ["shipment", "?_", "?s", "?q"]],
+  ["rule", ["supplier_summary", ["aggregate/sum", "?b"], ["aggregate/sum", "?q"]],
+    ["supplier", "?s", "?b"],
+    ["shipped_by_supplier", "?s", "?q"]],
+  ["query", ["supplier_summary", "?budget", "?qty"]]]
+```
+
+Result:
+
+```json
+[{"budget":100,"qty":10}]
+```
+
+### Preview policy impact with `assuming` before committing
+
+Use `assuming` to test how a proposed change alters derived violations or active decisions without mutating the underlying database:
+
+**Example: Counterfactual policy check with assuming**
+
+```json
+["begin",
+  ["relation", "decision", ["id", "topic", "choice"], {"key": ["id"], "certified": true, "description": "Recorded design choices"}],
+  ["relation", "supersedes", ["newer", "older"], {"references": {"newer": ["decision", "id"], "older": ["decision", "id"]}}],
+  ["relation", "active_decision", ["id", "topic", "choice"]],
+  ["rule", ["active_decision", "?id", "?t", "?c"], ["decision", "?id", "?t", "?c"], ["not", ["supersedes", "?_", "?id"]]],
+  ["fact", ["decision", "d1", "lint", "typescript"]],
+  {"before": ["find", "?c", ["active_decision", "?_", "lint", "?c"]],
+   "after": ["assuming",
+     ["fact", ["decision", "d2", "lint", "lion-datalog"], ["supersedes", "d2", "d1"]],
+     ["find", "?c", ["active_decision", "?_", "lint", "?c"]]]}]
+```
+
+Result:
+
+```json
+{"before":["typescript"],"after":["lion-datalog"]}
+```
 
 ---
 
@@ -9314,6 +9615,34 @@ Returns the sorted, deduplicated list of recorded (given: true) base facts that 
 
 Returns the sorted, deduplicated list of leaf absent goals (closed-world negative premises or missing facts) that a why explanation rests on.
 
+#### `proof/liveness`
+
+Checks TLA+-style leads-to liveness (p ~> q) under weak (wf) and strong (sf) fairness, returning a kernel-verifiable ranking/SCC certificate or a lasso counterexample.
+
+#### `proof/refines`
+
+Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, returning a kernel-verifiable refinement certificate.
+
+#### `proof/invariant`
+
+Proves TLAPS-style inductive invariants (initiation, consecution, and optional safety) over unbounded symbolic state spaces, including nonlinear sum-of-squares invariants via DPLL(T).
+
+#### `proof/bmc`
+
+Apalache-style symbolic bounded model checking up to depth bound, returning a kernel-verifiable bmc certificate or a minimal symbolic counterexample trace.
+
+#### `proof/simp`
+
+Normalizes terms or proves equivalence under directed rewrite rules with a kernel-replayable rewrite / rewrite-eq certificate.
+
+#### `proof/sat`
+
+1-UIP CDCL SAT solver over DIMACS CNF or propositional formulas, returning a satisfying model or a kernel-verifiable RUP UNSAT proof.
+
+#### `proof/smt`
+
+Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, multivariate polynomial cancellation and sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing and kernel-checked dpll-t certificates.
+
 **Example: proof**
 
 ```json
@@ -9845,7 +10174,7 @@ lion serve [--host <address>] [--port <number>] [--store <spec>] [--replica] [--
   [--peer <url>]... [--peer-sync-ms <ms>] [--auth-token <secret>]
 ```
 
-Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, and `/v1/tenants/:id/`.
+Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, `GET /v1/ontology/fks`, `GET /v1/ontology/path`, `POST /v1/ontology/search`, `POST /v1/ontology/answerable`, `GET /v1/ontology/ossie`, `POST /v1/ontology/ossie`, `POST /v1/quorum/snapshot`, `POST /v1/quorum/compact`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, and `/v1/tenants/:id/`.
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
@@ -9868,7 +10197,32 @@ Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled L
 lion mcp [--store <spec>] [--replica] [--read-only] [--max-steps <n>] [--max-facts <n>]
 ```
 
-Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), and `lion_compact`.
+Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), and `lion_compact`.
+
+### `lion diff `
+
+```shell
+lion diff [--derived] <left> <right>
+```
+
+Compares two saved Lion database snapshots and prints added and removed relations, rules, invariants, base facts, and (with `--derived`) derived rows.
+
+### `lion schema`
+
+```shell
+lion schema [--mode <full|eval|query|commit>] [--database <path>]
+```
+
+Emits Draft 2020-12 JSON Schema for valid Lion programs or for a specific saved database's relations and arities, suitable for structured LLM tool outputs.
+
+### `lion ossie `
+
+```shell
+lion ossie export --database <path> --out <dir>
+lion ossie import --dir <dir> [--database <path>]
+```
+
+Exports governed Lion relation metadata (`description`, `synonyms`, `certified`, `references`, keys, and inferred FKs) into an Apache Ossie 3-file YAML bundle (`semantic_model.yaml`, `ontology.yaml`, `mapping.yaml`), or imports an Ossie bundle back into runnable Lion relation declarations.
 
 ### `lion worker`
 
@@ -10134,6 +10488,167 @@ Returns bindings to spread into an environment: `noul`, `choice`, `score`, `syst
 #### `makeTypeSafeModule(config?)`
 
 The same functions without a namespace.
+
+---
+
+## Release examples by version
+
+URL: https://lionlang.dev/docs.html#releases
+Section: Reference (Reference)
+
+> Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.23.0, statically verified by the docs build.
+
+Every shipped version of `@lionlang/core` and `@lionlang/cli` is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.
+
+### @lionlang/core 0.23.0 & @lionlang/cli 0.22.0 — Symbolic provers, governed ontologies, Ossie & spine pushdown
+
+Adds `proof/invariant`, `proof/bmc`, `proof/simp`, `proof/sat`, `proof/liveness`, `proof/refines`, governed relation ontology metadata (`description`, `synonyms`, `certified`, `references`), declarative join-fanout lint, Apache Ossie export/import, and out-of-core `RelationSpine` semi-join pushdown.
+
+**Example: Release 0.23.0: proof/invariant, proof/sat, and governed ontology**
+
+```json
+["begin",
+  ["relation", "service", ["id", "tier"], {"key": ["id"], "certified": true, "description": "Production services", "synonyms": ["app"]}],
+  ["fact", ["service", "api", "gold"]],
+  ["define", "inv",
+    ["proof/invariant", {
+      "vars": {"x": "value/integer?"},
+      "init": ["lambda", ["s"], ["=", ["object/get", "s", "x"], 0]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "x"], 0]],
+      "next": ["lambda", ["s", "s2"], ["=", ["object/get", "s2", "x"], ["number/add", ["object/get", "s", "x"], 1]]],
+      "property": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "x"], 0]]
+    }]],
+  ["define", "sat", ["proof/sat", ["quote", ["and", "p", ["not", "p"]]]]],
+  {"invValid": ["proof/valid?", ["object/get", "inv", "proof"]], "unsatValid": ["proof/valid?", ["object/get", "sat", "proof"]], "services": ["find", "?id", ["service", "?id", "gold"]]}]
+```
+
+Result:
+
+```json
+{"invValid":true,"unsatValid":true,"services":["api"]}
+```
+
+### @lionlang/core 0.22.0 & @lionlang/cli 0.21.0 — EUF congruence, lemma chaining, and two-state invariants
+
+Adds Lean 4-style EUF congruence closure, `proof/prove` with `using` lemmas, strong remainder induction, and TLA+ two-state action invariants via `was`.
+
+**Example: Release 0.22.0: proof/prove and monotonic two-state invariant**
+
+```json
+["begin",
+  ["relation", "epoch", ["k", "n"], {"key": ["k"]}],
+  ["invariant", ["and", ["was", ["epoch", "?k", "?old"]], ["epoch", "?k", "?new"], ["number/lessThan", "?new", "?old"]], {"assert": "none"}],
+  ["fact", ["epoch", "wal", 1]],
+  ["fact", ["epoch", "wal", 2]],
+  ["define", "lem", ["proof/prove", ["not", ["exists", ["?x"], ["and", ["schema/fits?", "?x", "value/integer?"], ["number/greaterThan", "?x", 0], ["number/lessThan", ["number/add", "?x", 1], 2]]]]]],
+  {"epoch": ["find", "?n", ["epoch", "wal", "?n"]], "lemmaValid": ["proof/valid?", "lem"]}]
+```
+
+Result:
+
+```json
+{"epoch":[2],"lemmaValid":true}
+```
+
+### @lionlang/core 0.21.0 & @lionlang/cli 0.20.0 — Quorum WAL, CALM sync, Prolly trees & LsmSpine
+
+Introduces monotonic lattice merges for CALM coordination-free sync, Prolly-tree checkpoints, and content-addressed storage primitives.
+
+**Example: Release 0.21.0: lattice merge for confluent state**
+
+```json
+["begin",
+  ["relation", "high_water", ["node", "seq"], {"key": ["node"], "merge": {"seq": "aggregate/max"}}],
+  ["fact", ["high_water", "n1", 3], ["high_water", "n1", 7], ["high_water", "n1", 5]],
+  ["query", ["high_water", "n1", "?seq"]]]
+```
+
+Result:
+
+```json
+[{"seq":7}]
+```
+
+### @lionlang/core 0.20.0 & @lionlang/cli 0.19.0 — Proof kernel, induction, and MCP server
+
+Ships `proof/valid?`, structural and numeric induction proofs, and the stateful HTTP + MCP runtime.
+
+**Example: Release 0.20.0: kernel-verified proof certificate**
+
+```json
+["begin",
+  ["define", "p", ["proof/prove", ["not", ["exists", ["?n"], ["and", ["schema/fits?", "?n", "value/integer?"], ["number/greaterThan", "?n", 5], ["number/lessThan", "?n", 4]]]]]],
+  {"proved": ["object/get", "p", "proved"], "valid": ["proof/valid?", "p"]}]
+```
+
+Result:
+
+```json
+{"proved":true,"valid":true}
+```
+
+### @lionlang/core 0.16.0–0.19.0 & @lionlang/cli 0.15.0–0.18.0 — Exact rationals, units, solver bounds, and autofix
+
+Brings exact rational arithmetic, dimensional quantities (`quantity/*`), symbolic solver bounds (`proof/bounds`), and static RFC 6902 autofix.
+
+**Example: Releases 0.16–0.19: exact rationals and quantities**
+
+```json
+["begin",
+  ["define", "third", ["number/divide", 1, 3]],
+  ["define", "dist", ["quantity/add", ["quote", {"value": 2000, "unit": {"m": 1}}], ["quote", {"value": 500, "unit": {"m": 1}}]]],
+  {"exactOne": ["number/equals?", ["number/multiply", "third", 3], 1], "meters": ["object/get", "dist", "value"]}]
+```
+
+Result:
+
+```json
+{"exactOne":true,"meters":2500}
+```
+
+### @lionlang/core 0.11.0–0.15.0 & @lionlang/cli 0.10.0–0.14.0 — Explainable provenance, assuming, and existentials
+
+Introduces `why` provenance trees, counterfactual `assuming`, existential invention (`exists`), and goal-directed evaluation.
+
+**Example: Releases 0.11–0.15: why provenance and counterfactual assuming**
+
+```json
+["begin",
+  ["relation", "edge", ["from", "to"]],
+  ["relation", "reach", ["from", "to"]],
+  ["rule", ["reach", "?a", "?b"], ["edge", "?a", "?b"]],
+  ["rule", ["reach", "?a", "?c"], ["edge", "?a", "?b"], ["reach", "?b", "?c"]],
+  ["fact", ["edge", "a", "b"]],
+  {"whyValid": ["proof/valid?", ["why", ["reach", "a", "b"]]],
+   "ifAdded": ["assuming", ["fact", ["edge", "b", "c"]], ["find", "?x", ["reach", "a", "?x"]]]}]
+```
+
+Result:
+
+```json
+{"whyValid":true,"ifAdded":["b","c"]}
+```
+
+### @lionlang/core 0.1.0–0.10.0 & @lionlang/cli 0.1.0–0.9.0 — Core JSON Lisp, schemas, match, and Datalog foundations
+
+Establishes the JSON-based Lisp evaluator, lexical closures, pattern matching, schema validation, recursive relations, aggregates, and the `lion` CLI.
+
+**Example: Releases 0.1–0.10: JSON Lisp closures, match, and aggregates**
+
+```json
+["begin",
+  ["relation", "sale", ["dept", "amt"]],
+  ["fact", ["sale", "books", 12], ["sale", "books", 18], ["sale", "games", 25]],
+  ["relation", "dept_total", ["dept", "sum"]],
+  ["rule", ["dept_total", "?d", ["aggregate/sum", "?a"]], ["sale", "?d", "?a"]],
+  ["query", ["dept_total", "?dept", "?sum"], {"order": "?dept"}]]
+```
+
+Result:
+
+```json
+[{"dept":"books","sum":30},{"dept":"games","sum":25}]
+```
 
 ---
 

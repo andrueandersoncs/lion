@@ -40,9 +40,13 @@ export interface VersionSourceFact {
 
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
+  readonly cliSubcommands?: readonly string[];
   readonly coreExports: readonly string[];
   readonly coreModules: readonly string[];
+  readonly docCliMentions?: readonly string[];
+  readonly docReleaseGuides?: readonly (readonly [string, string])[];
   readonly fileImports: readonly FileImportFact[];
+  readonly mcpTools?: readonly string[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly stdlibFns: readonly string[];
   readonly versionSources: readonly VersionSourceFact[];
@@ -256,19 +260,81 @@ const collectCoreSourceData = (repoRoot: string) => {
   return { coreModules, fileImports, sourceFiles };
 };
 
+const CLI_CMD_RE = /Command\.make\(\s*"([a-z][a-z0-9-]*)"/g;
+const MCP_TOOL_RE = /name:\s*"(lion_[a-z_]+)"/g;
+const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
+const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
+
+const collectDocsCoverageData = (repoRoot: string) => {
+  const cliIndexPath = join(repoRoot, "packages/cli/src/index.ts");
+  const cliMcpPath = join(repoRoot, "packages/cli/src/mcp.ts");
+  const cliDocPath = join(
+    repoRoot,
+    "packages/site-runtime/content/reference/cli.html"
+  );
+  const relDocPath = join(
+    repoRoot,
+    "packages/site-runtime/content/reference/releases.html"
+  );
+
+  const cliIndex = existsSync(cliIndexPath)
+    ? readFileSync(cliIndexPath, "utf8")
+    : "";
+  const cliMcp = existsSync(cliMcpPath) ? readFileSync(cliMcpPath, "utf8") : "";
+  const cliDoc = existsSync(cliDocPath) ? readFileSync(cliDocPath, "utf8") : "";
+  const relDoc = existsSync(relDocPath) ? readFileSync(relDocPath, "utf8") : "";
+
+  const cliSubcommands = [
+    ...new Set(
+      [...cliIndex.matchAll(CLI_CMD_RE)]
+        .map((m) => m[1] ?? "")
+        .filter(
+          (n) => n !== "" && n !== "lion" && n !== "export" && n !== "import"
+        )
+    ),
+  ];
+  const mcpTools = [
+    ...new Set(
+      [...cliMcp.matchAll(MCP_TOOL_RE)].map((m) => m[1] ?? "").filter(Boolean)
+    ),
+  ];
+  const docCliMentions = [
+    ...cliSubcommands.filter((cmd) => cliDoc.includes(`lion ${cmd}`)),
+    ...mcpTools.filter((tool) => cliDoc.includes(tool)),
+  ];
+  const docReleaseGuides: [string, string][] = [
+    ...[...relDoc.matchAll(DATA_RELEASE_RE)].flatMap((m) =>
+      (m[1] ?? "")
+        .split(",")
+        .map((v) => ["@lionlang/core", v.trim()] as [string, string])
+    ),
+    ...[...relDoc.matchAll(DATA_CLI_RELEASE_RE)].flatMap((m) =>
+      (m[1] ?? "")
+        .split(",")
+        .map((v) => ["@lionlang/cli", v.trim()] as [string, string])
+    ),
+  ];
+  return { cliSubcommands, docCliMentions, docReleaseGuides, mcpTools };
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
   const srcData = collectCoreSourceData(repoRoot);
+  const docsData = collectDocsCoverageData(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
 
   return {
     arityEntries: extractTakesKeys(repoRoot),
+    cliSubcommands: docsData.cliSubcommands,
     coreExports: pkgData.coreExports,
     coreModules: srcData.coreModules,
+    docCliMentions: docsData.docCliMentions,
+    docReleaseGuides: docsData.docReleaseGuides,
     fileImports: srcData.fileImports,
+    mcpTools: docsData.mcpTools,
     sourceFiles: srcData.sourceFiles,
     stdlibFns,
     versionSources: [
@@ -317,6 +383,18 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
   }
   for (const entry of facts.arityEntries) {
     atoms.push(["arity_entry", q(entry)]);
+  }
+  for (const cmd of facts.cliSubcommands ?? []) {
+    atoms.push(["cli_subcommand", q(cmd)]);
+  }
+  for (const tool of facts.mcpTools ?? []) {
+    atoms.push(["mcp_tool", q(tool)]);
+  }
+  for (const mentioned of facts.docCliMentions ?? []) {
+    atoms.push(["doc_cli_mentions", q(mentioned)]);
+  }
+  for (const [pkg, ver] of facts.docReleaseGuides ?? []) {
+    atoms.push(["doc_release_guide", q(pkg), q(ver)]);
   }
   return atoms;
 };

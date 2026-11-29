@@ -10,6 +10,7 @@ import {
 } from "@/logic/proof";
 import { solveSat } from "@/logic/sat";
 import { runSimplifier } from "@/logic/simp";
+import { solveSmt } from "@/logic/smt";
 import { proveLiveness, proveRefinement } from "@/logic/temporal";
 import { isGoal, LogicForm, logicFunction, show } from "@/logic/terms";
 import { over } from "@/modules/lib/shared";
@@ -214,6 +215,17 @@ export const module = {
     1,
     (spec: unknown) => solveSat(spec),
     "a CNF clause list or propositional formula"
+  ),
+
+  /**
+   * Native DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic,
+   * polynomial cancellation & sum-of-squares, and EUF congruence closure with
+   * Nelson-Oppen equality sharing and kernel-verifiable `dpll-t` certificates.
+   */
+  smt: takes(
+    1,
+    (spec: unknown) => solveSmt(spec),
+    "an SMT formula or options object"
   ),
 
   /**

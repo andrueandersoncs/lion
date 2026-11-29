@@ -4,11 +4,11 @@
 //   bun run mcp:repo --serve --port 4150       serve HTTP API + /v1/mcp + /v1/ontology/*
 //   bun run mcp:repo --export-ossie <dir>      export Apache Ossie 3-file YAML bundle
 //
+import { MemoryJournalStore } from "@lionlang/core/logic/journal";
 import { Effect } from "effect";
 import { serveMcpStdio } from "../cli/src/mcp.ts";
 import { startLionServer } from "../cli/src/server.ts";
 import { openStoreFromSpec } from "../cli/src/storage.ts";
-import { MemoryJournalStore } from "../core/src/logic/journal.ts";
 import { exportRepoOssie, openRepoBrain } from "./src/mcp-repo.ts";
 
 const argValue = (flag: string): string | undefined => {

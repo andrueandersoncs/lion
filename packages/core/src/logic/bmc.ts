@@ -15,6 +15,7 @@ import { apply } from "@/evaluation/special-forms/function";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { proveGoal } from "@/logic/proof";
+import { logicFormToSmtExpr, solveSmt } from "@/logic/smt";
 import {
   isGoal,
   isPlainObject,
@@ -177,13 +178,41 @@ const dischargeObligation = (
   const goal = new LogicForm("not", [
     new LogicForm("exists", [varNames, body]),
   ]);
-  return Effect.map(proveGoal(model, goal), (res) => ({
-    ...(res.counterexample === undefined
-      ? {}
-      : { counterexample: res.counterexample }),
-    ...(res.proof === undefined ? {} : { proof: res.proof }),
-    proved: res.proved === true,
-  }));
+  return Effect.gen(function* () {
+    const res = yield* proveGoal(model, goal).pipe(
+      Effect.catch(() =>
+        Effect.succeed({
+          counterexample: undefined,
+          proof: undefined,
+          proved: false,
+        })
+      )
+    );
+    if (res.proved === true) {
+      return {
+        ...(res.proof === undefined ? {} : { proof: res.proof }),
+        proved: true,
+      };
+    }
+    // Fallback to DPLL(T) SMT for nonlinear polynomial SOS or complex boolean+EUF VCs
+    const smtFormula = logicFormToSmtExpr(body);
+    const smtRes = yield* solveSmt(smtFormula).pipe(
+      Effect.catch(() => Effect.succeed(undefined))
+    );
+    if (
+      smtRes !== undefined &&
+      !smtRes.satisfiable &&
+      smtRes.proof !== undefined
+    ) {
+      return { proof: smtRes.proof, proved: true };
+    }
+    const counterexample = res.counterexample ?? smtRes?.model;
+    return {
+      ...(counterexample === undefined ? {} : { counterexample }),
+      ...(res.proof === undefined ? {} : { proof: res.proof }),
+      proved: false,
+    };
+  });
 };
 
 /**

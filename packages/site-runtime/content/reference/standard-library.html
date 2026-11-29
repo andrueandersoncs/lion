@@ -563,6 +563,20 @@
   <dd>Returns the sorted, deduplicated list of recorded (<code>given: true</code>) base facts that a <code>why</code> explanation rests on.</dd>
   <dt><code>proof/assumptions</code></dt>
   <dd>Returns the sorted, deduplicated list of leaf absent goals (closed-world negative premises or missing facts) that a <code>why</code> explanation rests on.</dd>
+  <dt><code>proof/liveness</code></dt>
+  <dd>Checks TLA+-style leads-to liveness (<code>p ~&gt; q</code>) under weak (<code>wf</code>) and strong (<code>sf</code>) fairness, returning a kernel-verifiable ranking/SCC certificate or a lasso counterexample.</dd>
+  <dt><code>proof/refines</code></dt>
+  <dd>Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, returning a kernel-verifiable <code>refinement</code> certificate.</dd>
+  <dt><code>proof/invariant</code></dt>
+  <dd>Proves TLAPS-style inductive invariants (initiation, consecution, and optional safety) over unbounded symbolic state spaces, including nonlinear sum-of-squares invariants via DPLL(T).</dd>
+  <dt><code>proof/bmc</code></dt>
+  <dd>Apalache-style symbolic bounded model checking up to depth <code>bound</code>, returning a kernel-verifiable <code>bmc</code> certificate or a minimal symbolic counterexample trace.</dd>
+  <dt><code>proof/simp</code></dt>
+  <dd>Normalizes terms or proves equivalence under directed rewrite rules with a kernel-replayable <code>rewrite</code> / <code>rewrite-eq</code> certificate.</dd>
+  <dt><code>proof/sat</code></dt>
+  <dd>1-UIP CDCL SAT solver over DIMACS CNF or propositional formulas, returning a satisfying model or a kernel-verifiable RUP UNSAT proof.</dd>
+  <dt><code>proof/smt</code></dt>
+  <dd>Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, multivariate polynomial cancellation and sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing and kernel-checked <code>dpll-t</code> certificates.</dd>
 </dl>
 <lion-example name="proof">
 ["begin",

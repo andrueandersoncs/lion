@@ -46,6 +46,7 @@ import {
 import { numberSym, polyIntegral } from "@/logic/polynomial";
 import { checkRupCertificate } from "@/logic/sat";
 import { checkRewriteCertificate } from "@/logic/simp";
+import { checkDpllTCertificate, checkSosCertificate } from "@/logic/smt";
 import {
   type Bounds,
   type Constraint,
@@ -366,6 +367,7 @@ const KINDED_PROOF_VERIFIERS: Readonly<
     proof.cases.length > 0 &&
     proof.cases.every((item) => verifyProofValue(item)),
   congruence: checkCongruenceCertificate,
+  "dpll-t": checkDpllTCertificate,
   "inductive-invariant": verifyInductiveInvariantCertificate,
   induction: verifyInductionProof,
   lemma: (proof) =>
@@ -378,6 +380,7 @@ const KINDED_PROOF_VERIFIERS: Readonly<
   rewrite: checkRewriteCertificate,
   "rewrite-eq": checkRewriteCertificate,
   rup: checkRupCertificate,
+  sos: checkSosCertificate,
   split: checksProof,
   trivial: (proof) => proof.value === true && Object.keys(proof).length === 2,
 };

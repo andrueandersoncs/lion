@@ -26,7 +26,7 @@
 //
 //   bun run docs            write docs/docs.html and packages/core/README.md
 //   bun run docs --check    fail when either is out of date
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stdlib } from "@lionlang/core/modules";
 import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
@@ -91,6 +91,8 @@ const KINDS: readonly Kind[] = [
       "solve-for-values",
       "check-every-run",
       "prove-commands",
+      "verify-protocols",
+      "govern-ontologies",
       "check-data",
       "take-data-apart",
       "explain-results",
@@ -116,6 +118,7 @@ const KINDS: readonly Kind[] = [
       "errors",
       "cli",
       "typescript-api",
+      "releases",
     ],
   },
   {
@@ -317,10 +320,106 @@ const expandExamples = async (doc: Doc) => {
   return { examples, sources };
 };
 
+const RELATION_OPTIONS = [
+  "key",
+  "merge",
+  "schema",
+  "description",
+  "synonyms",
+  "certified",
+  "references",
+] as const;
+
+const CLI_CMD_RE = /Command\.make\(\s*"([a-z][a-z0-9-]*)"/g;
+const MCP_TOOL_RE = /name:\s*"(lion_[a-z_]+)"/g;
+const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
+const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
+
+const checkCliAndReleaseCoverage = () => {
+  const cliDoc = readFileSync(join(CONTENT, "reference/cli.html"), "utf8");
+  const cliIndex = readFileSync(
+    join(REPOSITORY, "packages/cli/src/index.ts"),
+    "utf8"
+  );
+  const cliMcp = readFileSync(
+    join(REPOSITORY, "packages/cli/src/mcp.ts"),
+    "utf8"
+  );
+  const subcommands = new Set(
+    [...cliIndex.matchAll(CLI_CMD_RE)]
+      .map((m) => m[1] ?? "")
+      .filter(
+        (name) =>
+          name !== "" &&
+          name !== "lion" &&
+          name !== "export" &&
+          name !== "import"
+      )
+  );
+  const missingCmds = [...subcommands].filter(
+    (cmd) => !cliDoc.includes(`lion ${cmd}`)
+  );
+  if (missingCmds.length > 0) {
+    fail(
+      `CLI subcommands missing from reference/cli.html: ${missingCmds.join(", ")}`
+    );
+  }
+  const mcpTools = new Set(
+    [...cliMcp.matchAll(MCP_TOOL_RE)].map((m) => m[1] ?? "").filter(Boolean)
+  );
+  const missingTools = [...mcpTools].filter((tool) => !cliDoc.includes(tool));
+  if (missingTools.length > 0) {
+    fail(
+      `MCP tools missing from reference/cli.html: ${missingTools.join(", ")}`
+    );
+  }
+
+  const releasesDoc = readFileSync(
+    join(CONTENT, "reference/releases.html"),
+    "utf8"
+  );
+  const coveredCore = new Set(
+    [...releasesDoc.matchAll(DATA_RELEASE_RE)].flatMap((m) =>
+      (m[1] ?? "").split(",").map((s) => s.trim())
+    )
+  );
+  const coveredCli = new Set(
+    [...releasesDoc.matchAll(DATA_CLI_RELEASE_RE)].flatMap((m) =>
+      (m[1] ?? "").split(",").map((s) => s.trim())
+    )
+  );
+  const versions = readPackageVersions();
+  const requiredCore = new Set<string>([versions.core]);
+  const requiredCli = new Set<string>([versions.cli]);
+  const relDir = join(REPOSITORY, "history/releases");
+  for (const file of readdirSync(relDir).filter((f) => f.endsWith(".json"))) {
+    const parsed = JSON.parse(readFileSync(join(relDir, file), "utf8")) as {
+      readonly ships?: readonly {
+        readonly name?: string;
+        readonly version?: string;
+      }[];
+    };
+    for (const item of parsed.ships ?? []) {
+      if (item.name === "@lionlang/core" && item.version) {
+        requiredCore.add(item.version);
+      }
+      if (item.name === "@lionlang/cli" && item.version) {
+        requiredCli.add(item.version);
+      }
+    }
+  }
+  const missingCore = [...requiredCore].filter((v) => !coveredCore.has(v));
+  const missingCli = [...requiredCli].filter((v) => !coveredCli.has(v));
+  if (missingCore.length > 0 || missingCli.length > 0) {
+    fail(
+      `Release versions missing runnable example guides in reference/releases.html: core=[${missingCore.join(", ")}] cli=[${missingCli.join(", ")}]`
+    );
+  }
+};
+
 /**
- * Fails when a special form or library function appears in no example, so
- * every part of Lion is shown working on the page, with its real result. A
- * module's own symbol, such as `number/symbol`, is not a function to show.
+ * Fails when a special form, library function, governed relation option, CLI
+ * subcommand, MCP tool, or shipped release version lacks docs example coverage.
  */
 const checkCoverage = (sources: readonly string[]) => {
   const shown = sources.join("\n");
@@ -329,6 +428,7 @@ const checkCoverage = (sources: readonly string[]) => {
     ...Object.keys(stdlib).filter(
       (name) => name.includes("/") && !name.endsWith("/symbol")
     ),
+    ...RELATION_OPTIONS,
   ];
   const missing = names.filter((name) => !shown.includes(JSON.stringify(name)));
   if (missing.length > 0) {
@@ -336,6 +436,7 @@ const checkCoverage = (sources: readonly string[]) => {
       `No example uses ${missing.join(", ")}. Add a <lion-example> that does, where a reader would look for it.`
     );
   }
+  checkCliAndReleaseCoverage();
 };
 
 const CODE_BLOCK = /<code-block([^>]*)>([\s\S]*?)<\/code-block>/g;

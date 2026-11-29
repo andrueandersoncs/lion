@@ -1,0 +1,122 @@
+<article id="verify-protocols" data-title="Verify protocols with symbolic invariants, BMC, liveness, rewriting, and SAT" data-summary="Prove unbounded protocol invariants with proof/invariant, catch state-machine bugs with proof/bmc, prove progress under fairness with proof/liveness and refinement with proof/refines, and verify term rewrites and SAT UNSAT proofs with proof/simp, proof/sat, and proof/valid?.">
+<p>Lion's verification library combines TLA+-style temporal checking, TLAPS-style inductive invariants, Apalache-style bounded model checking, directed term rewriting, and 1-UIP CDCL SAT solving — all zero-I/O and backed by certificates that <a href="#module-proof"><code>proof/valid?</code></a> checks independently without trusting the prover.</p>
+
+<h2>Prove an unbounded conservation invariant (<code>proof/invariant</code>)</h2>
+<p>To prove that an <code>LsmSpine</code> memtable and SSTable always conserve total Z-set weight across arbitrary inserts, retractions, and flushes, state <code>init</code>, <code>invariant</code>, <code>next</code>, and <code>property</code> over unbounded integers and verify the resulting certificate with <code>proof/valid?</code>:</p>
+<lion-example name="LsmSpine Z-set weight conservation">
+["begin",
+  ["define", "res",
+    ["proof/invariant", {
+      "vars": {"mem": "value/integer?", "sst": "value/integer?", "total": "value/integer?"},
+      "init": ["lambda", ["s"],
+        ["and", ["=", ["object/get", "s", "mem"], 0], ["=", ["object/get", "s", "sst"], 0], ["=", ["object/get", "s", "total"], 0]]],
+      "invariant": ["lambda", ["s"],
+        ["=", ["number/add", ["object/get", "s", "mem"], ["object/get", "s", "sst"]], ["object/get", "s", "total"]]],
+      "next": ["lambda", ["s", "s2"],
+        ["or",
+          ["and",
+            ["=", ["object/get", "s2", "mem"], ["number/add", ["object/get", "s", "mem"], 1]],
+            ["=", ["object/get", "s2", "sst"], ["object/get", "s", "sst"]],
+            ["=", ["object/get", "s2", "total"], ["number/add", ["object/get", "s", "total"], 1]]],
+          ["and",
+            ["=", ["object/get", "s2", "mem"], 0],
+            ["=", ["object/get", "s2", "sst"], ["number/add", ["object/get", "s", "sst"], ["object/get", "s", "mem"]]],
+            ["=", ["object/get", "s2", "total"], ["object/get", "s", "total"]]]]],
+      "property": ["lambda", ["s"],
+        ["=", ["number/add", ["object/get", "s", "mem"], ["object/get", "s", "sst"]], ["object/get", "s", "total"]]]
+    }]],
+  {"proved": ["object/get", "res", "proved"], "valid": ["proof/valid?", ["object/get", "res", "proof"]]}]
+</lion-example>
+
+<h2>Catch a protocol bug with bounded model checking (<code>proof/bmc</code>)</h2>
+<p>When a transition breaks a safety property — here, a lost OCC update where <code>committed</code> advances without bumping <code>rev</code> — <code>proof/bmc</code> returns the minimal symbolic counterexample trace and depth:</p>
+<lion-example name="Detecting a stale OCC write with proof/bmc">
+["begin",
+  ["define", "res",
+    ["proof/bmc", {
+      "bound": 3,
+      "vars": {"rev": "value/integer?", "committed": "value/integer?"},
+      "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "rev"], 0], ["=", ["object/get", "s", "committed"], 0]]],
+      "next": ["lambda", ["s", "s2"],
+        ["and",
+          ["=", ["object/get", "s2", "rev"], ["object/get", "s", "rev"]],
+          ["=", ["object/get", "s2", "committed"], ["number/add", ["object/get", "s", "committed"], 1]]]],
+      "property": ["lambda", ["s"], ["=", ["object/get", "s", "committed"], ["object/get", "s", "rev"]]]
+    }]],
+  {"proved": ["object/get", "res", "proved"], "depth": ["object/get", "res", "depth"], "trace": ["object/get", "res", "trace"]}]
+</lion-example>
+
+<h2>Prove progress under fairness (<code>proof/liveness</code>) and log refinement (<code>proof/refines</code>)</h2>
+<p>Weak fairness (<code>wf</code>) rules out infinite stuttering so a follower reaches a quorum of votes, and <code>proof/refines</code> checks that buffered local appends followed by quorum acknowledgements refine an abstract single-log commit counter:</p>
+<lion-example name="Quorum election liveness and buffered log refinement">
+["begin",
+  ["define", "elect", ["lambda", ["v", "act"],
+    ["cond",
+      [["=", "act", "heartbeat"], "v"],
+      [["number/lessThan", "v", 2], ["number/add", "v", 1]],
+      ["else", null]]]],
+  ["define", "live",
+    ["proof/liveness", {
+      "actions": ["array/make", "heartbeat", "grant_vote"],
+      "init": ["array/make", 0],
+      "p": 0,
+      "q": 2,
+      "step": "elect",
+      "wf": ["array/make", "grant_vote"]
+    }]],
+  ["define", "wal", ["lambda", ["s", "act"],
+    ["cond",
+      [["boolean/and", ["=", "act", "buffer"], ["number/lessThan", ["object/get", "s", "pending"], 1]],
+        {"committed": ["object/get", "s", "committed"], "pending": ["number/add", ["object/get", "s", "pending"], 1]}],
+      [["boolean/and", ["=", "act", "commit"], ["boolean/and", ["number/greaterThan", ["object/get", "s", "pending"], 0], ["number/lessThan", ["object/get", "s", "committed"], 2]]],
+        {"committed": ["number/add", ["object/get", "s", "committed"], 1], "pending": ["number/subtract", ["object/get", "s", "pending"], 1]}],
+      ["else", null]]]],
+  ["define", "ref_cert",
+    ["proof/refines", {
+      "abstract": {"init": ["array/make", 0], "step": ["lambda", ["a1", "a2"], ["=", "a2", ["number/add", "a1", 1]]]},
+      "concrete": {"actions": ["array/make", "buffer", "commit"], "init": ["array/make", {"committed": 0, "pending": 0}], "step": "wal"},
+      "map": ["lambda", ["s"], ["object/get", "s", "committed"]]
+    }]],
+  {"live": ["object/get", "live", "holds"], "liveValid": ["proof/valid?", "live"], "refines": ["object/get", "ref_cert", "refines"], "refinesValid": ["proof/valid?", "ref_cert"]}]
+</lion-example>
+
+<h2>Verify algebraic rewrites (<code>proof/simp</code>) and quorum exclusion (<code>proof/sat</code>)</h2>
+<p><code>proof/simp</code> normalizes terms with a replayable rewrite certificate, and <code>proof/sat</code> proves that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:</p>
+<lion-example name="Z-set rewrite normalization and 3-node quorum RUP proof">
+["begin",
+  ["define", "simp",
+    ["proof/simp", {
+      "rules": ["quote", [[["zadd", "?x", 0], "?x"], [["zadd", "?x", ["zneg", "?x"]], 0]]],
+      "term": ["quote", ["zadd", 5, ["zadd", 3, ["zneg", 3]]]],
+      "target": ["quote", 5]
+    }]],
+  ["define", "quorum",
+    ["proof/sat", ["quote",
+      ["and",
+        ["not", ["and", "a1", "b1"]],
+        ["not", ["and", "a2", "b2"]],
+        ["not", ["and", "a3", "b3"]],
+        ["or", ["and", "a1", "a2"], ["and", "a1", "a3"], ["and", "a2", "a3"]],
+        ["or", ["and", "b1", "b2"], ["and", "b1", "b3"], ["and", "b2", "b3"]]]]]],
+  {"simpEqual": ["object/get", "simp", "equal"], "simpValid": ["proof/valid?", ["object/get", "simp", "proof"]], "quorumSat": ["object/get", "quorum", "satisfiable"], "quorumValid": ["proof/valid?", ["object/get", "quorum", "proof"]]}]
+</lion-example>
+
+<h2>Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (<code>proof/smt</code>)</h2>
+<p><code>proof/smt</code> runs a lazy DPLL(T) loop over CDCL SAT, exact linear integer/rational arithmetic, polynomial sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing — returning a <code>dpll-t</code> certificate independently checked by <code>proof/valid?</code>:</p>
+<lion-example name="DPLL(T) Nelson-Oppen LIA+EUF and sum-of-squares proof">
+["begin",
+  ["define", "nelson_oppen",
+    ["proof/smt", ["quote",
+      ["and",
+        ["<=", "x", "y"],
+        ["<=", "y", "x"],
+        ["!=", ["f", "x"], ["f", "y"]]]]]],
+  ["define", "sos",
+    ["proof/smt", ["quote",
+      ["<", ["+", ["*", "a", "a"], ["*", "b", "b"], 1], 0]]]],
+  {"noSat": ["object/get", "nelson_oppen", "satisfiable"],
+   "noValid": ["proof/valid?", ["object/get", "nelson_oppen", "proof"]],
+   "sosSat": ["object/get", "sos", "satisfiable"],
+   "sosValid": ["proof/valid?", ["object/get", "sos", "proof"]]}]
+</lion-example>
+</article>
