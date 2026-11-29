@@ -7,7 +7,13 @@
  * `lion_eval`, `lion_commit`, `lion_branch`, `lion_inspect`, `lion_check`, etc.)
  * plus Apache Ossie 3-file YAML ontology export of Lion's own workspace graph.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import {
@@ -124,6 +130,43 @@ export const SESSION_MEMORY_PROGRAM: readonly unknown[] = [
     ["not", ["supersedes", "?_", "?id"]],
   ],
   [
+    "relation",
+    "contradicts",
+    ["id_a", "id_b", "reason"],
+    {
+      certified: true,
+      description:
+        "Records a conflict between two session decisions until one is superseded",
+      references: {
+        id_a: ["session_decision", "id"],
+        id_b: ["session_decision", "id"],
+      },
+      synonyms: ["conflicts_with", "inconsistent_with"],
+    },
+  ],
+  [
+    "relation",
+    "unresolved_contradiction",
+    ["id_a", "id_b", "reason"],
+    {
+      certified: true,
+      description:
+        "Contradiction between two session decisions that are both still active",
+      references: {
+        id_a: ["session_decision", "id"],
+        id_b: ["session_decision", "id"],
+      },
+      synonyms: ["active_conflict", "open_contradiction"],
+    },
+  ],
+  [
+    "rule",
+    ["unresolved_contradiction", "?a", "?b", "?reason"],
+    ["contradicts", "?a", "?b", "?reason"],
+    ["active_decision", "?a", "?_", "?_"],
+    ["active_decision", "?b", "?_", "?_"],
+  ],
+  [
     "invariant",
     [
       "and",
@@ -134,9 +177,193 @@ export const SESSION_MEMORY_PROGRAM: readonly unknown[] = [
   ],
 ];
 
+const HISTORY_SCHEMA: readonly unknown[] = [
+  [
+    "relation",
+    "history_decision",
+    ["id", "title", "area", "chose"],
+    {
+      certified: true,
+      description:
+        "Recorded Lion architectural decision from history/notes/*.json",
+      key: ["id"],
+      synonyms: ["adr", "design_record", "project_decision"],
+    },
+  ],
+  [
+    "relation",
+    "history_release",
+    ["id", "pkg", "version"],
+    {
+      certified: true,
+      description:
+        "Published package version shipped by a release record in history/releases/*.json",
+      synonyms: ["release", "shipped_version"],
+    },
+  ],
+];
+
+const RESEARCH_SUMMARY_SCHEMA: readonly unknown[] = [
+  [
+    "relation",
+    "research_source",
+    ["id", "title", "publisher", "kind"],
+    {
+      certified: true,
+      description:
+        "Primary, secondary, or tertiary research source indexed from research/model.json",
+      key: ["id"],
+      synonyms: ["paper", "citation", "reference_doc"],
+    },
+  ],
+  [
+    "relation",
+    "research_assumption",
+    ["id", "statement"],
+    {
+      certified: true,
+      description:
+        "Research hypothesis or invariant indexed from research/model.json",
+      key: ["id"],
+      synonyms: ["hypothesis", "research_invariant"],
+    },
+  ],
+  [
+    "relation",
+    "research_lead",
+    ["id", "statement"],
+    {
+      certified: true,
+      description:
+        "Research investigation thread indexed from research/model.json",
+      key: ["id"],
+      synonyms: ["investigation", "research_thread"],
+    },
+  ],
+];
+
+const q = (s: string): readonly ["quote", string] => ["quote", s];
+
+const collectHistoryNoteAtoms = (notesDir: string): unknown[] => {
+  if (!existsSync(notesDir)) {
+    return [];
+  }
+  const atoms: unknown[] = [];
+  for (const file of readdirSync(notesDir).filter((f) => f.endsWith(".json"))) {
+    const id = file.slice(0, -5);
+    const doc = JSON.parse(readFileSync(join(notesDir, file), "utf8")) as {
+      readonly claims?: readonly {
+        readonly says?: {
+          readonly area?: unknown;
+          readonly chose?: unknown;
+          readonly decision?: unknown;
+        };
+      }[];
+      readonly title?: unknown;
+    };
+    const firstDecision = doc.claims?.find(
+      (c) => typeof c.says?.decision === "string"
+    )?.says;
+    const title = typeof doc.title === "string" ? doc.title : id;
+    const area =
+      typeof firstDecision?.area === "string" ? firstDecision.area : "general";
+    const chose =
+      typeof firstDecision?.chose === "string" ? firstDecision.chose : "";
+    atoms.push(["history_decision", q(id), q(title), q(area), q(chose)]);
+  }
+  return atoms;
+};
+
+const collectHistoryReleaseAtoms = (releasesDir: string): unknown[] => {
+  if (!existsSync(releasesDir)) {
+    return [];
+  }
+  const atoms: unknown[] = [];
+  for (const file of readdirSync(releasesDir).filter((f) =>
+    f.endsWith(".json")
+  )) {
+    const id = file.slice(0, -5);
+    const rel = JSON.parse(readFileSync(join(releasesDir, file), "utf8")) as {
+      readonly ships?: readonly {
+        readonly name?: unknown;
+        readonly version?: unknown;
+      }[];
+    };
+    for (const item of rel.ships ?? []) {
+      if (typeof item.name === "string" && typeof item.version === "string") {
+        atoms.push(["history_release", q(id), q(item.name), q(item.version)]);
+      }
+    }
+  }
+  return atoms;
+};
+
+const collectHistoryForms = (repoRoot: string): unknown[] => {
+  const atoms = [
+    ...collectHistoryNoteAtoms(join(repoRoot, "history/notes")),
+    ...collectHistoryReleaseAtoms(join(repoRoot, "history/releases")),
+  ];
+  return [...HISTORY_SCHEMA, ...(atoms.length > 0 ? [["fact", ...atoms]] : [])];
+};
+
+const extractResearchAtom = (raw: unknown): unknown | undefined => {
+  if (!Array.isArray(raw) || typeof raw[0] !== "string") {
+    return undefined;
+  }
+  const unwrap = (v: unknown): string => {
+    if (Array.isArray(v) && v[0] === "quote" && typeof v[1] === "string") {
+      return v[1];
+    }
+    return typeof v === "string" ? v : "";
+  };
+  if (raw[0] === "source" && raw.length >= 6) {
+    return [
+      "research_source",
+      q(unwrap(raw[1])),
+      q(unwrap(raw[3])),
+      q(unwrap(raw[4])),
+      q(unwrap(raw[5])),
+    ];
+  }
+  if (raw[0] === "assumption" && raw.length >= 3) {
+    return ["research_assumption", q(unwrap(raw[1])), q(unwrap(raw[2]))];
+  }
+  if (raw[0] === "lead" && raw.length >= 3) {
+    return ["research_lead", q(unwrap(raw[1])), q(unwrap(raw[2]))];
+  }
+  return undefined;
+};
+
+const collectResearchForms = (repoRoot: string): unknown[] => {
+  const modelPath = join(repoRoot, "research/model.json");
+  if (!existsSync(modelPath)) {
+    return [...RESEARCH_SUMMARY_SCHEMA];
+  }
+  const program = JSON.parse(readFileSync(modelPath, "utf8")) as unknown;
+  const atoms: unknown[] = [];
+  if (Array.isArray(program)) {
+    for (const form of program) {
+      if (Array.isArray(form) && form[0] === "fact") {
+        for (const raw of form.slice(1)) {
+          const mapped = extractResearchAtom(raw);
+          if (mapped !== undefined) {
+            atoms.push(mapped);
+          }
+        }
+      }
+    }
+  }
+  return [
+    ...RESEARCH_SUMMARY_SCHEMA,
+    ...(atoms.length > 0 ? [["fact", ...atoms]] : []),
+  ];
+};
+
 export interface RepoBrainOptions {
+  readonly includeHistory?: boolean;
   readonly includeMessageRules?: boolean;
   readonly includePolicyFacts?: boolean;
+  readonly includeResearch?: boolean;
   readonly mcpOptions?: LionMcpOptions;
   readonly repoRoot?: string;
 }
@@ -163,6 +390,12 @@ const buildSeedProgram = (
       if (atoms.length > 0) {
         seedForms.push(["fact", ...atoms]);
       }
+    }
+    if (options.includeHistory !== false) {
+      seedForms.push(...collectHistoryForms(repoRoot));
+    }
+    if (options.includeResearch !== false) {
+      seedForms.push(...collectResearchForms(repoRoot));
     }
     return ["begin", ...seedForms];
   });

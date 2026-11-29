@@ -23,6 +23,8 @@ const main = Effect.gen(function* () {
       ? new MemoryJournalStore()
       : (yield* openStoreFromSpec(storeSpec)).journalStore;
   const session = yield* openRepoBrain({
+    includeHistory: !process.argv.includes("--no-history"),
+    includeResearch: !process.argv.includes("--no-research"),
     mcpOptions: { store },
   });
 

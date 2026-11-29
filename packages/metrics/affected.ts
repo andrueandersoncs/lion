@@ -8,6 +8,8 @@
 //                                    the rules of the project record they
 //                                    put at risk
 //   bun run affected --against main  the same for the changes since a commit
+//   bun run affected --spine         query the reach map via out-of-core
+//                                    LsmSpine semi-join pushdown (0 hydration)
 //   bun run affected --run           run the picked test files and checks
 //   bun run affected --check         each listed mutation as a change: is every
 //                                    test it names picked for it?
@@ -44,6 +46,10 @@ import { MUTATIONS } from "./src/mutations.ts";
 import { mapReach, readMap } from "./src/reach.ts";
 import { readArguments } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
+import {
+  buildSpilledReachIndex,
+  querySpilledAffected,
+} from "./src/spine-reach.ts";
 import { logCheck } from "./src/telemetry.ts";
 
 const args = readArguments(process.argv.slice(2), ["against", "replay"]);
@@ -293,6 +299,39 @@ const runPicked = (tests: readonly Reached[]) => {
   process.exitCode = failed === 0 ? 0 : 1;
 };
 
+/** Queries affected tests via out-of-core LsmSpine semi-join pushdown (`--spine`). */
+const nowSpine = async (map: ReachMap) => {
+  const ref = args.option("against") ?? "HEAD";
+  const files = changedSince(ref);
+  if (files.length === 0) {
+    console.log(`Nothing changed since ${ref}.`);
+    return;
+  }
+  const byTest = new Map(map.tests.map((t) => [t.test, t]));
+  const change = byFunctions
+    ? byFunction("now", files, ref)
+    : { files, id: "now" };
+  const index = await Effect.runPromise(buildSpilledReachIndex(map));
+  const result = await Effect.runPromise(
+    querySpilledAffected(index, {
+      files: change.whole ?? change.files,
+      ...(change.functions === undefined
+        ? {}
+        : { functions: change.functions }),
+    })
+  );
+  const tests = result.tests.flatMap((t) => byTest.get(t) ?? []);
+  console.log(
+    `${files.length} files changed since ${ref}. LsmSpine semi-join pushdown (hydratedSpines: ${result.hydratedSpines}, spilled: ${index.spilledRelations.join(", ")}) reached ${tests.length} of ${map.tests.length} test files, ${Math.round(seconds(tests))} of ${Math.round(seconds(map.tests))} s.`
+  );
+  for (const test of tests) {
+    console.log(`  ${test.test}`);
+  }
+  if (args.flag("run")) {
+    runPicked(tests);
+  }
+};
+
 /** Says what the changes since a commit reach, and runs it when asked. */
 const now = async ({ ask, byTest, checked, map }: Context) => {
   const ref = args.option("against") ?? "HEAD";
@@ -357,8 +396,12 @@ const main = async () => {
     process.exitCode = 1;
     return;
   }
-  const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
   byFunctions = map.tests.some((t) => t.functions !== undefined);
+  if (args.flag("spine")) {
+    await nowSpine(map);
+    return;
+  }
+  const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
   const checked = MUTATIONS.map((mutation) =>
     byFunctions
       ? { ...checkedOf(mutation), functions: mutationFunctions(mutation) }

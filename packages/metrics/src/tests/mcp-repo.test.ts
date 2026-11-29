@@ -79,6 +79,32 @@ describe("Lion workspace MCP brain (mcp:repo)", () => {
           []
         );
 
+        // History decisions & releases are loaded and queryable
+        const histRes = yield* callRepoTool(session, "lion_eval", {
+          program: [
+            "query",
+            ["history_release", "?id", "@lionlang/core", "0.23.0"],
+          ],
+        });
+        const histOut = parseToolJson(histRes);
+        expect(histOut.isError).toBe(false);
+        expect(
+          (histOut.payload as { readonly value: unknown[] }).value.length
+        ).toBeGreaterThan(0);
+
+        // Research sources are loaded when research/model.json is present
+        const resSearch = yield* callRepoTool(session, "lion_search", {
+          query: "design_record paper hypothesis",
+        });
+        const resHits = (
+          parseToolJson(resSearch).payload as {
+            readonly hits: readonly { readonly name: string }[];
+          }
+        ).hits.map((h) => h.name);
+        expect(resHits).toContain("history_decision");
+        expect(resHits).toContain("research_source");
+        expect(resHits).toContain("research_assumption");
+
         // Apache Ossie 3-file YAML export + lossless round-trip
         const bundle = exportRepoOssie(session);
         expect(bundle["semantic_model.yaml"]).toContain("session_task");
@@ -92,13 +118,15 @@ describe("Lion workspace MCP brain (mcp:repo)", () => {
   );
 
   it.effect.prop(
-    "enforces session completion invariant: done requires session_verification, and supersedes hides old decisions",
+    "enforces session completion invariant, tracks unresolved contradictions, and resolves them on supersede",
     { taskId: taskIdArb },
     ({ taskId }) =>
       Effect.gen(function* () {
         const session = yield* openRepoBrain({
+          includeHistory: false,
           includeMessageRules: false,
           includePolicyFacts: false,
+          includeResearch: false,
         });
 
         // Attempting to mark a task done without verification MUST fail
@@ -110,23 +138,50 @@ describe("Lion workspace MCP brain (mcp:repo)", () => {
         });
         expect(parseToolJson(badCommit).isError).toBe(true);
 
-        // Committing task + verification together MUST succeed
-        const goodCommit = yield* callRepoTool(session, "lion_commit", {
+        // Committing task + verification + two contradicting active decisions
+        const conflictCommit = yield* callRepoTool(session, "lion_commit", {
           program: [
-            "begin",
-            [
-              "fact",
-              ["session_task", ["quote", taskId], "Ship feature", "done"],
-              ["session_verification", ["quote", taskId], "vitest passed 5/5"],
-              ["session_decision", "d1", "storage", "json"],
-              ["session_decision", "d2", "storage", "lsm-spine"],
-              ["supersedes", "d2", "d1"],
-            ],
+            "fact",
+            ["session_task", ["quote", taskId], "Ship feature", "done"],
+            ["session_verification", ["quote", taskId], "vitest passed 5/5"],
+            ["session_decision", "d1", "storage", "json"],
+            ["session_decision", "d2", "storage", "lsm-spine"],
+            ["contradicts", "d1", "d2", "mutually exclusive storage engines"],
           ],
         });
-        expect(parseToolJson(goodCommit).isError).toBe(false);
+        expect(parseToolJson(conflictCommit).isError).toBe(false);
 
-        // Only active (non-superseded) decision d2 should be derived
+        // Both d1 and d2 are active, so unresolved_contradiction must fire
+        const openConflict = yield* callRepoTool(session, "lion_eval", {
+          program: [
+            "query",
+            ["unresolved_contradiction", "?a", "?b", "?reason"],
+          ],
+        });
+        expect(
+          (parseToolJson(openConflict).payload as { readonly value: unknown[] })
+            .value
+        ).toEqual([
+          { a: "d1", b: "d2", reason: "mutually exclusive storage engines" },
+        ]);
+
+        // Superseding d1 with d2 resolves the contradiction and leaves only d2 active
+        const resolveCommit = yield* callRepoTool(session, "lion_commit", {
+          program: ["fact", ["supersedes", "d2", "d1"]],
+        });
+        expect(parseToolJson(resolveCommit).isError).toBe(false);
+
+        const afterResolve = yield* callRepoTool(session, "lion_eval", {
+          program: [
+            "query",
+            ["unresolved_contradiction", "?a", "?b", "?reason"],
+          ],
+        });
+        expect(
+          (parseToolJson(afterResolve).payload as { readonly value: unknown[] })
+            .value
+        ).toEqual([]);
+
         const activeRes = yield* callRepoTool(session, "lion_eval", {
           program: ["query", ["active_decision", "?id", "?topic", "?choice"]],
         });
