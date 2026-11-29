@@ -44,6 +44,8 @@ import {
   type Vars,
 } from "@/logic/model";
 import { numberSym, polyIntegral } from "@/logic/polynomial";
+import { checkRupCertificate } from "@/logic/sat";
+import { checkRewriteCertificate } from "@/logic/simp";
 import {
   type Bounds,
   type Constraint,
@@ -332,47 +334,65 @@ const verifyBoundsResult = (rec: Record<string, unknown>): boolean => {
   );
 };
 
+const verifyBmcCertificate = (proof: Record<string, unknown>): boolean => {
+  if (
+    typeof proof.depth !== "number" ||
+    !Number.isInteger(proof.depth) ||
+    proof.depth < 0 ||
+    !Array.isArray(proof.steps) ||
+    proof.steps.length !== proof.depth + 1
+  ) {
+    return false;
+  }
+  return proof.steps.every(
+    (step, idx) =>
+      isRecord(step) && step.depth === idx && verifyProofValue(step.proof)
+  );
+};
+
+const verifyInductiveInvariantCertificate = (
+  proof: Record<string, unknown>
+): boolean =>
+  verifyProofValue(proof.initiation) &&
+  verifyProofValue(proof.consecution) &&
+  (proof.safety === undefined || verifyProofValue(proof.safety));
+
+const KINDED_PROOF_VERIFIERS: Readonly<
+  Record<string, (proof: Record<string, unknown>) => boolean>
+> = {
+  bmc: verifyBmcCertificate,
+  cases: (proof) =>
+    Array.isArray(proof.cases) &&
+    proof.cases.length > 0 &&
+    proof.cases.every((item) => verifyProofValue(item)),
+  congruence: checkCongruenceCertificate,
+  "inductive-invariant": verifyInductiveInvariantCertificate,
+  induction: verifyInductionProof,
+  lemma: (proof) =>
+    "claim" in proof &&
+    verifyProofValue(proof.proof) &&
+    verifyProofValue(proof.in),
+  linear: checksProof,
+  liveness: checkLivenessCertificate,
+  refinement: checkRefinementCertificate,
+  rewrite: checkRewriteCertificate,
+  "rewrite-eq": checkRewriteCertificate,
+  rup: checkRupCertificate,
+  split: checksProof,
+  trivial: (proof) => proof.value === true && Object.keys(proof).length === 2,
+};
+
 const verifyKindedProof = (
   proof: Record<string, unknown>,
   kind: unknown
 ): boolean | undefined => {
-  if (kind === "linear" || kind === "split") {
-    return checksProof(proof);
-  }
-  if (kind === "congruence") {
-    return checkCongruenceCertificate(proof);
-  }
-  if (kind === "liveness") {
-    return checkLivenessCertificate(proof);
-  }
-  if (kind === "refinement") {
-    return checkRefinementCertificate(proof);
-  }
-  if (kind === "cases") {
-    return (
-      Array.isArray(proof.cases) &&
-      proof.cases.length > 0 &&
-      proof.cases.every((item) => verifyProofValue(item))
-    );
-  }
-  if (kind === "lemma") {
-    return (
-      "claim" in proof &&
-      verifyProofValue(proof.proof) &&
-      verifyProofValue(proof.in)
-    );
-  }
-  if (kind === "induction") {
-    return verifyInductionProof(proof);
-  }
   if (
-    kind === "trivial" &&
-    proof.value === true &&
-    Object.keys(proof).length === 2
+    typeof kind !== "string" ||
+    !Object.hasOwn(KINDED_PROOF_VERIFIERS, kind)
   ) {
-    return true;
+    return undefined;
   }
-  return undefined;
+  return KINDED_PROOF_VERIFIERS[kind]?.(proof);
 };
 
 const verifyProofValue = (proof: unknown): boolean => {
@@ -2005,8 +2025,9 @@ const replaceCalls = (
     }
     return new DeferredCall(
       replaceCalls(term.fn, subs),
-      term.self,
-      term.args.map((a) => replaceCalls(a, subs))
+      term.callee,
+      term.args.map((a) => replaceCalls(a, subs)),
+      term.aggregate
     );
   }
   if (term instanceof LogicForm) {

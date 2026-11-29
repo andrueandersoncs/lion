@@ -71,6 +71,7 @@ import {
   type InstallSnapshotRequest,
   type InstallSnapshotResponse,
   ObjectStoreQuorumStateStore,
+  type QuorumCompactResult,
   QuorumNode,
   type QuorumStateStore,
   type QuorumTransport,
@@ -1255,7 +1256,9 @@ export class LionRuntimeSession {
     return this.quorumNode.handleRequestVoteDurable(request);
   }
 
-  quorumHandleAppend(request: AppendEntriesRequest) {
+  quorumHandleAppend(
+    request: AppendEntriesRequest
+  ): Effect.Effect<AppendEntriesResponse, unknown> {
     if (this.quorumNode === undefined) {
       return Effect.fail(
         new LogicError({ message: "Quorum consensus is not configured." })
@@ -1264,7 +1267,9 @@ export class LionRuntimeSession {
     return this.quorumNode.handleAppendEntries(request);
   }
 
-  quorumHandleSnapshot(request: InstallSnapshotRequest) {
+  quorumHandleSnapshot(
+    request: InstallSnapshotRequest
+  ): Effect.Effect<InstallSnapshotResponse, unknown> {
     if (this.quorumNode === undefined) {
       return Effect.fail(
         new LogicError({ message: "Quorum consensus is not configured." })
@@ -1273,7 +1278,9 @@ export class LionRuntimeSession {
     return this.quorumNode.handleInstallSnapshot(request);
   }
 
-  quorumCompact(upToIndex?: number) {
+  quorumCompact(
+    upToIndex?: number
+  ): Effect.Effect<QuorumCompactResult, unknown> {
     if (this.quorumNode === undefined) {
       return Effect.fail(
         new LogicError({ message: "Quorum consensus is not configured." })

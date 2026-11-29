@@ -4423,6 +4423,87 @@ Result:
 }
 ```
 
+### Prove unbounded inductive invariants and bounded safety with `proof/invariant` and `proof/bmc`
+
+`proof/invariant` discharges TLAPS-style inductive invariants (`init => inv`, `inv && next => inv'`, and optional `inv => property`) symbolically via Lion's SMT solver over unbounded integers. `proof/bmc` performs Apalache-style symbolic bounded model checking up to `depth`, returning either a concrete counterexample trace or a kernel-verifiable `bmc` certificate:
+
+**Example: Symbolic inductive invariant and bounded model checking**
+
+```json
+["begin",
+  ["define", "inv",
+    ["proof/invariant", {
+      "vars": {"a": "value/integer?", "b": "value/integer?"},
+      "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "a"], 10], ["=", ["object/get", "s", "b"], 0]]],
+      "next": ["lambda", ["s", "s2"],
+        ["and",
+          ["number/greaterThanOrEqualTo", ["object/get", "s", "a"], 1],
+          ["=", ["object/get", "s2", "a"], ["number/subtract", ["object/get", "s", "a"], 1]],
+          ["=", ["object/get", "s2", "b"], ["number/add", ["object/get", "s", "b"], 1]]]],
+      "invariant": ["lambda", ["s"],
+        ["and",
+          ["number/greaterThanOrEqualTo", ["object/get", "s", "a"], 0],
+          ["number/greaterThanOrEqualTo", ["object/get", "s", "b"], 0],
+          ["=", ["number/add", ["object/get", "s", "a"], ["object/get", "s", "b"]], 10]]],
+      "property": ["lambda", ["s"], ["number/lessThanOrEqualTo", ["object/get", "s", "b"], 10]]}]],
+  ["define", "bmc",
+    ["proof/bmc", {
+      "vars": "value/integer?",
+      "depth": 3,
+      "init": ["lambda", ["x"], ["=", "x", 0]],
+      "next": ["lambda", ["x", "x2"], ["=", "x2", ["number/add", "x", 1]]],
+      "property": ["lambda", ["x"], ["number/lessThanOrEqualTo", "x", 3]]}]],
+  {"invariantProved": ["object/get", "inv", "proved"],
+   "invariantValid": ["proof/valid?", ["object/get", "inv", "proof"]],
+   "bmcProved": ["object/get", "bmc", "proved"],
+   "bmcValid": ["proof/valid?", ["object/get", "bmc", "proof"]]}]
+```
+
+Result:
+
+```json
+{
+  "invariantProved": true,
+  "invariantValid": true,
+  "bmcProved": true,
+  "bmcValid": true
+}
+```
+
+### Rewrite terms and decide SAT with kernel certificates using `proof/simp` and `proof/sat`
+
+`proof/simp` normalizes terms under directed rewrite rules and certifies equality with replayable `rewrite` / `rewrite-eq` certificates. `proof/sat` runs CDCL with 1-UIP clause learning and emits a satisfying model or an independently checkable RUP UNSAT certificate:
+
+**Example: Term rewriting (proof/simp) and CDCL SAT with RUP certificate (proof/sat)**
+
+```json
+["begin",
+  ["define", "rew",
+    ["proof/simp", {
+      "rules": ["quote", [[["+", "?x", 0], "?x"], [["*", "?x", 1], "?x"], [["*", "?x", 0], 0]]],
+      "term": ["quote", ["+", ["*", "n", 1], ["*", 7, 0]]],
+      "target": ["quote", ["*", "n", 1]]}]],
+  ["define", "unsat",
+    ["proof/sat", ["quote", ["and", ["implies", "a", "b"], ["implies", "b", "c"], "a", ["not", "c"]]]]],
+  {"simpEqual": ["object/get", "rew", "equal"],
+   "simpNormalForm": ["object/get", "rew", "normalForm"],
+   "simpValid": ["proof/valid?", ["object/get", "rew", "proof"]],
+   "satSatisfiable": ["object/get", "unsat", "satisfiable"],
+   "rupValid": ["proof/valid?", ["object/get", "unsat", "proof"]]}]
+```
+
+Result:
+
+```json
+{
+  "simpEqual": true,
+  "simpNormalForm": "n",
+  "simpValid": true,
+  "satSatisfiable": false,
+  "rupValid": true
+}
+```
+
 ### Measure epistemic fragility with `proof/sensitivity`
 
 `proof/sensitivity` checks every derivation of a ground conclusion in the database and reports whether it is `resilient` to any single-fact retraction, which base facts are `critical` (single points of failure), and the smallest joint retractions (`minimalCuts`) that break it:

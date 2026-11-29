@@ -1,5 +1,7 @@
 import {
+  AlertTriangleIcon,
   ArrowLeftRightIcon,
+  BookOpenIcon,
   CheckIcon,
   CircleAlertIcon,
   CopyIcon,
@@ -43,6 +45,7 @@ import type {
   LionProllyDiffResult,
   LionQuorumStatus,
 } from "../../../cli/src/client.ts";
+import { OntologyTab } from "./ontology-tab";
 import {
   formatLiveValue,
   LIVE_SERVER_DEMO_SOURCE,
@@ -50,6 +53,7 @@ import {
   type LiveServerController,
   type LiveServerSnapshot,
   type LiveWatchEntry,
+  ONTOLOGY_DEMO_SOURCE,
 } from "./use-live-server";
 
 interface LiveServerPanelProps {
@@ -195,6 +199,72 @@ function ConnectionForm({
   );
 }
 
+const executionTitle = (kind: "check" | "commit" | "eval"): string => {
+  if (kind === "commit") {
+    return "Last Commit";
+  }
+  if (kind === "check") {
+    return "Last Check";
+  }
+  return "Last Eval";
+};
+
+function LastExecutionCard({
+  lastResult,
+}: {
+  readonly lastResult: NonNullable<LiveServerController["lastResult"]>;
+}) {
+  return (
+    <div className="mt-1 rounded-md border bg-muted/30 p-2.5">
+      <div className="mb-1 flex items-center justify-between text-xs">
+        <span className="font-medium">{executionTitle(lastResult.kind)}</span>
+        <div className="flex items-center gap-1.5">
+          <Badge variant="outline">
+            {lastResult.branch} · r{lastResult.revision}
+          </Badge>
+          {lastResult.kind === "commit" ? (
+            <Badge variant={lastResult.changed ? "default" : "secondary"}>
+              {lastResult.changed ? "changed" : "no-op"}
+            </Badge>
+          ) : null}
+        </div>
+      </div>
+      {lastResult.lints && lastResult.lints.length > 0 ? (
+        <div className="mb-2 flex flex-col gap-1">
+          {lastResult.lints.map((lintItem) => (
+            <div
+              className="flex items-start gap-1.5 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-amber-800 text-xs dark:text-amber-300"
+              key={`${lintItem.at}:${lintItem.warning}`}
+            >
+              <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
+              <span>
+                <code className="mr-1 font-semibold">{lintItem.at}</code>
+                {lintItem.warning}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {lastResult.diagnostics && lastResult.diagnostics.length > 0 ? (
+        <div className="mb-2 flex flex-col gap-1">
+          {lastResult.diagnostics.map((diag) => (
+            <div
+              className="flex items-start gap-1.5 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-amber-800 text-xs dark:text-amber-300"
+              key={`${diag.relation}.${diag.column}:${diag.operator}:${diag.hint}`}
+            >
+              <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
+              <span>{diag.hint}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <pre className="max-h-36 overflow-auto font-mono text-xs">
+        {formatLiveValue(lastResult.value)}
+      </pre>
+    </div>
+  );
+}
+
 function DocumentActionsCard({
   liveServer,
   onLoadSource,
@@ -245,6 +315,18 @@ function DocumentActionsCard({
           </Button>
           <Button
             onClick={() => {
+              onLoadSource(ONTOLOGY_DEMO_SOURCE);
+              toast.success("Loaded Semantic Ontology + Guardrails demo");
+            }}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            <BookOpenIcon data-icon="inline-start" />
+            Ontology
+          </Button>
+          <Button
+            onClick={() => {
               onLoadSource(LIVE_SERVER_FOLLOWUP_FACT);
               toast.success("Loaded follow-up fact program");
             }}
@@ -258,6 +340,28 @@ function DocumentActionsCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <Button
+          disabled={liveServer.busy}
+          onClick={() => {
+            liveServer
+              .checkOnServer(sourceText)
+              .then((res) => {
+                const count = res.lints?.length ?? 0;
+                toast.success(
+                  count === 0
+                    ? "Check passed with 0 lint warnings"
+                    : `Check found ${count} lint warning(s)`
+                );
+              })
+              .catch(() => undefined);
+          }}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <ShieldCheckIcon data-icon="inline-start" />
+          Check
+        </Button>
         <Button
           disabled={liveServer.busy}
           onClick={() => handleRun("eval")}
@@ -279,28 +383,7 @@ function DocumentActionsCard({
         </Button>
       </div>
 
-      {lastResult ? (
-        <div className="mt-1 rounded-md border bg-muted/30 p-2.5">
-          <div className="mb-1 flex items-center justify-between text-xs">
-            <span className="font-medium">
-              {lastResult.kind === "commit" ? "Last Commit" : "Last Eval"}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Badge variant="outline">
-                {lastResult.branch} · r{lastResult.revision}
-              </Badge>
-              {lastResult.kind === "commit" ? (
-                <Badge variant={lastResult.changed ? "default" : "secondary"}>
-                  {lastResult.changed ? "changed" : "no-op"}
-                </Badge>
-              ) : null}
-            </div>
-          </div>
-          <pre className="max-h-36 overflow-auto font-mono text-xs">
-            {formatLiveValue(lastResult.value)}
-          </pre>
-        </div>
-      ) : null}
+      {lastResult ? <LastExecutionCard lastResult={lastResult} /> : null}
     </div>
   );
 }
@@ -1107,6 +1190,10 @@ export function LiveServerPanel({
                     <ArrowLeftRightIcon className="size-3.5" />
                     Sync &amp; Diff
                   </TabsTrigger>
+                  <TabsTrigger value="ontology">
+                    <BookOpenIcon className="size-3.5" />
+                    Ontology
+                  </TabsTrigger>
                   <TabsTrigger value="inspect">
                     <ShieldCheckIcon className="size-3.5" />
                     CALM &amp; Schema
@@ -1116,6 +1203,7 @@ export function LiveServerPanel({
                 <WatchTab liveServer={liveServer} />
                 <BranchesTab liveServer={liveServer} snapshot={snapshot} />
                 <SyncDiffTab liveServer={liveServer} snapshot={snapshot} />
+                <OntologyTab liveServer={liveServer} snapshot={snapshot} />
                 <CalmMerkleTab liveServer={liveServer} snapshot={snapshot} />
               </Tabs>
             </>

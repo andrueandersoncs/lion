@@ -73,7 +73,7 @@ describe("aggregate join-fanout lint", () => {
           expect(rows[0]).toBe(budget * fanout);
         }
       }),
-    { fastCheck: { numRuns: 20 } }
+    { arbitrary: { runs: 20 } }
   );
 
   it.effect.prop(
@@ -117,7 +117,7 @@ describe("aggregate join-fanout lint", () => {
           )
         ).toBe(true);
       }),
-    { fastCheck: { numRuns: 15 } }
+    { arbitrary: { runs: 15 } }
   );
 
   it.effect.prop(
@@ -165,6 +165,6 @@ describe("aggregate join-fanout lint", () => {
         expect(w1.filter((w) => w.warning.includes("inflated"))).toEqual([]);
         expect(w2.filter((w) => w.warning.includes("inflated"))).toEqual([]);
       }),
-    { fastCheck: { numRuns: 15 } }
+    { arbitrary: { runs: 15 } }
   );
 });

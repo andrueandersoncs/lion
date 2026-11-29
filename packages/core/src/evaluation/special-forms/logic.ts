@@ -302,14 +302,15 @@ const resolveOneMerge = (
   kind: string | CustomMerge | readonly unknown[],
   rowShape: unknown,
   fallbacks: readonly unknown[],
-  part: Part
+  part: Part,
+  environment: Environment
 ) =>
   Effect.gen(function* () {
     if (typeof kind === "string" || !isMergeLambdaForm(kind)) {
       return [column, kind as string | CustomMerge] as const;
     }
     const fn = yield* part(kind as LionExpressionType);
-    const closed = yield* suspend(kind as LionExpressionType);
+    const closed = yield* suspend(kind as LionExpressionType, environment);
     const info = lambdaInfo(fn);
     const checks = lambdaOf(fn)?.contract?.checks;
     const paramDomain =
@@ -373,7 +374,14 @@ const resolveMerges = (
     const resolved: (readonly [string, string | CustomMerge])[] = [];
     for (const [column, kind] of merge) {
       resolved.push(
-        yield* resolveOneMerge(column, kind, rowShape, fallbacks, part)
+        yield* resolveOneMerge(
+          column,
+          kind,
+          rowShape,
+          fallbacks,
+          part,
+          environment
+        )
       );
     }
     return resolved;

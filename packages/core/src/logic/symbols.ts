@@ -780,10 +780,11 @@ export const tryEqual = (
   if (ind !== undefined) {
     return ind;
   }
-  if (a.kind === "opaque" || b.kind === "opaque") {
-    return a.kind === "opaque"
-      ? equalOpaque(a, b, atoms)
-      : equalOpaque(b, a, atoms);
+  if (a.kind === "opaque") {
+    return equalOpaque(a, b, atoms);
+  }
+  if (b.kind === "opaque") {
+    return equalOpaque(b, a, atoms);
   }
   if (a.kind === "record" || b.kind === "record") {
     return equalRecord(a, b, atoms, sorts);

@@ -32,6 +32,7 @@ import {
   show,
   valueKey,
 } from "@/logic/terms";
+import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
 
 const DEFAULT_MAX_STATES = 10_000;
@@ -686,10 +687,7 @@ const resolveRelation = (
 };
 
 /** Queries all ground tuples of `relation` from `database`. */
-const readRelationRows = (
-  database: LogicDatabase,
-  relation: RelationInfo
-): Effect.Effect<readonly (readonly unknown[])[], EvaluationError> =>
+const readRelationRows = (database: LogicDatabase, relation: RelationInfo) =>
   Effect.gen(function* () {
     const vars = relation.columns.map((_, i) => new LogicVariable(`c${i}`));
     const atom = new Atom(relation, vars);
@@ -726,10 +724,7 @@ const makeStateMatcher = (
   database: LogicDatabase,
   spec: unknown,
   label: string
-): Effect.Effect<
-  (state: unknown) => Effect.Effect<boolean, EvaluationError>,
-  EvaluationError
-> =>
+) =>
   Effect.gen(function* () {
     const rel = resolveRelation(database, spec);
     if (rel !== undefined) {
@@ -758,7 +753,7 @@ const readInitialStates = (
   database: LogicDatabase,
   init: unknown,
   caller: string
-): Effect.Effect<readonly unknown[], EvaluationError> =>
+) =>
   Effect.gen(function* () {
     const rel = resolveRelation(database, init);
     if (rel !== undefined) {
@@ -786,10 +781,7 @@ const makeRelationSuccessorFn = (
   database: LogicDatabase,
   rel: RelationInfo,
   caller: string
-): Effect.Effect<
-  (state: unknown) => Effect.Effect<readonly TransitionStep[], EvaluationError>,
-  EvaluationError
-> =>
+) =>
   Effect.gen(function* () {
     if (rel.columns.length !== 2 && rel.columns.length !== 3) {
       return yield* stepColumnsError(caller, rel.name);
@@ -827,7 +819,8 @@ const makeSuccessorFn = (
   caller: string
 ): Effect.Effect<
   (state: unknown) => Effect.Effect<readonly TransitionStep[], EvaluationError>,
-  EvaluationError
+  EvaluationError,
+  LionEnvironmentService
 > => {
   const rel = resolveRelation(database, step);
   if (rel !== undefined) {
@@ -933,7 +926,12 @@ const exploreReachable = (
         const idx = states.length;
         states.push(canonical);
         indexByKey.set(key, idx);
-        parents.set(idx, parent === undefined ? {} : { action, parent });
+        parents.set(
+          idx,
+          parent === undefined
+            ? {}
+            : { ...(action === undefined ? {} : { action }), parent }
+        );
         queue.push(idx);
         return idx;
       });
@@ -972,7 +970,11 @@ const checkSafetyInvariant = (
   invariant: unknown,
   explored: ExploredGraph,
   symmetryReduced: boolean
-): Effect.Effect<LivenessResult | undefined, EvaluationError> =>
+): Effect.Effect<
+  LivenessResult | undefined,
+  EvaluationError,
+  LionEnvironmentService
+> =>
   Effect.gen(function* () {
     if (invariant === undefined) {
       return undefined;
@@ -1013,7 +1015,7 @@ const collectMatchingIndices = (
   matcherSpec: unknown,
   label: string,
   fallback: boolean
-): Effect.Effect<readonly number[], EvaluationError> =>
+): Effect.Effect<readonly number[], EvaluationError, LionEnvironmentService> =>
   Effect.gen(function* () {
     if (matcherSpec === undefined) {
       return fallback ? states.map((_, i) => i) : [];
@@ -1037,7 +1039,7 @@ const collectMatchingIndices = (
 export const proveLiveness = (
   database: LogicDatabase,
   spec: unknown
-): Effect.Effect<LivenessResult, EvaluationError> =>
+): Effect.Effect<LivenessResult, EvaluationError, LionEnvironmentService> =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
       return yield* optionsObjectError("proof/liveness", spec);
@@ -1116,10 +1118,7 @@ export const proveLiveness = (
 const makeAbstractStepChecker = (
   database: LogicDatabase,
   abstractSpec: Record<string, unknown>
-): Effect.Effect<
-  (aFrom: unknown, aTo: unknown) => Effect.Effect<boolean, EvaluationError>,
-  EvaluationError
-> =>
+) =>
   Effect.gen(function* () {
     const step = abstractSpec.step;
     const actions = yield* readStringArrayOption(
@@ -1175,7 +1174,8 @@ const makeAbstractInitChecker = (
   init: unknown
 ): Effect.Effect<
   (aState: unknown) => Effect.Effect<boolean, EvaluationError>,
-  EvaluationError
+  EvaluationError,
+  LionEnvironmentService
 > =>
   Effect.gen(function* () {
     const rel = resolveRelation(database, init);
@@ -1245,7 +1245,12 @@ const internRefinementState = (
     state.states.push(canonical);
     state.mapped.push(yield* call(ctx.mapFn, canonical));
     state.indexByKey.set(key, idx);
-    state.parents.set(idx, parent === undefined ? {} : { action, parent });
+    state.parents.set(
+      idx,
+      parent === undefined
+        ? {}
+        : { ...(action === undefined ? {} : { action }), parent }
+    );
     state.queue.push(idx);
     return idx;
   });
@@ -1369,7 +1374,7 @@ const runRefinementBfs = (
 export const proveRefinement = (
   database: LogicDatabase,
   spec: unknown
-): Effect.Effect<RefinementResult, EvaluationError> =>
+): Effect.Effect<RefinementResult, EvaluationError, LionEnvironmentService> =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
       return yield* optionsObjectError("proof/refines", spec);

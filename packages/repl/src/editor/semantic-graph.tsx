@@ -124,6 +124,7 @@ const NODE_COLOR_BY_KEY = {
   in: "var(--node-logic)",
   snapshot: "var(--node-logic)",
   invariant: "var(--node-logic)",
+  was: "var(--node-logic)",
 } satisfies Readonly<Record<GraphNodeColorKey, string>>;
 
 /** A malformed form, or a string only a name can be that nothing binds. */
@@ -486,6 +487,12 @@ const describeSpecialForm = (
         detail: INVARIANT_DETAILS.get(assert) ?? "goal + assert",
       };
     }
+    case "was":
+      return {
+        mark: form,
+        description: "before the change",
+        detail: "previous state",
+      };
     default:
       return form satisfies never;
   }

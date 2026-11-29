@@ -110,7 +110,7 @@ describe("relation ontology metadata persistence", () => {
           supplier_id: ["supplier", "id"],
         });
       }),
-    { fastCheck: { numRuns: 15 } }
+    { arbitrary: { runs: 15 } }
   );
 });
 
@@ -178,7 +178,7 @@ describe("foreign-key discovery and join-path routing", () => {
           )
         ).toBe(false);
       }),
-    { fastCheck: { numRuns: 20 } }
+    { arbitrary: { runs: 20 } }
   );
 
   it.effect.prop(
@@ -210,7 +210,7 @@ describe("foreign-key discovery and join-path routing", () => {
         expect(reverse?.[0]?.from).toBe("r0");
         expect(reverse?.at(-1)?.to).toBe(`r${chainLen - 1}`);
       }),
-    { fastCheck: { numRuns: 15 } }
+    { arbitrary: { runs: 15 } }
   );
 });
 
@@ -283,7 +283,7 @@ describe("semantic ontology search and answerability", () => {
         expect(partial.coverage).toBe(0.5);
         expect(partial.missing).toEqual(["quantum_flux_capacitor"]);
       }),
-    { fastCheck: { numRuns: 10 } }
+    { arbitrary: { runs: 10 } }
   );
 });
 
@@ -354,6 +354,6 @@ describe("empty-result single-filter probing", () => {
           true
         );
       }),
-    { fastCheck: { numRuns: 15 } }
+    { arbitrary: { runs: 15 } }
   );
 });

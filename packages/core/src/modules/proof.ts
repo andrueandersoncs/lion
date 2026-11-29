@@ -1,12 +1,15 @@
 import { Effect, Schema } from "effect";
 import { logicError, takes } from "@/errors/evaluation";
 import { answer, isWriting } from "@/evaluation/asking";
+import { proveBoundedModelCheck, proveInductiveInvariant } from "@/logic/bmc";
 import {
   extractExplanationAssumptions,
   extractExplanationFacts,
   proveRules,
   verifyProof,
 } from "@/logic/proof";
+import { solveSat } from "@/logic/sat";
+import { runSimplifier } from "@/logic/simp";
 import { proveLiveness, proveRefinement } from "@/logic/temporal";
 import { isGoal, LogicForm, logicFunction, show } from "@/logic/terms";
 import { over } from "@/modules/lib/shared";
@@ -158,6 +161,59 @@ export const module = {
         return yield* proveRefinement(database, spec);
       }),
     "a refinement specification object"
+  ),
+
+  /**
+   * Proves a TLAPS-style symbolic inductive invariant (`init => inv`,
+   * `inv /\ next => inv'`, and optional `inv => property`) over unbounded
+   * state spaces via Lion's exact SMT solver, returning a kernel-verifiable
+   * `inductive-invariant` certificate or phase-specific counterexample.
+   */
+  invariant: takes(
+    1,
+    (spec: unknown) =>
+      Effect.gen(function* () {
+        const database = yield* LionDatabaseService;
+        return yield* proveInductiveInvariant(database, spec);
+      }),
+    "an inductive invariant specification object"
+  ),
+
+  /**
+   * Runs Apalache-style symbolic Bounded Model Checking up to `depth`,
+   * unrolling `init` and `next` into Lion's SMT solver and returning either a
+   * concrete counterexample trace or a kernel-verifiable `bmc` certificate.
+   */
+  bmc: takes(
+    1,
+    (spec: unknown) =>
+      Effect.gen(function* () {
+        const database = yield* LionDatabaseService;
+        return yield* proveBoundedModelCheck(database, spec);
+      }),
+    "a bounded model checking specification object"
+  ),
+
+  /**
+   * Simplifies a term (or proves two terms equal via shared normal form) under
+   * directed rewrite rules, returning a kernel-verifiable `rewrite` /
+   * `rewrite-eq` certificate.
+   */
+  simp: takes(
+    1,
+    (spec: unknown) => runSimplifier(spec),
+    "a rewrite specification object"
+  ),
+
+  /**
+   * Decides satisfiability of a DIMACS CNF matrix or propositional formula via
+   * CDCL with 1-UIP clause learning, returning a satisfying model or a
+   * kernel-verifiable RUP UNSAT proof certificate.
+   */
+  sat: takes(
+    1,
+    (spec: unknown) => solveSat(spec),
+    "a CNF clause list or propositional formula"
   ),
 
   /**

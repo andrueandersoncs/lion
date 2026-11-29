@@ -3984,6 +3984,98 @@
         "quote",
         "each states a distinct empty-filter diagnostic cause (case mismatch, type mismatch, numeric range, sample values, or conjunction-only emptiness)"
       ]
+    ],
+    [
+      "reads",
+      ["quote", "a CNF clause list or propositional formula"],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      ["quote", "a bounded model checking specification object"],
+      "describes-taken"
+    ],
+    ["reads", ["quote", "a rewrite specification object"], "describes-taken"],
+    [
+      "reads",
+      ["quote", "an inductive invariant specification object"],
+      "describes-taken"
+    ],
+    [
+      "stated",
+      "proof-symbolic-spec",
+      "proof",
+      [
+        "quote",
+        "Symbolic verification forms (proof/invariant, proof/bmc, proof/simp, proof/sat) require well-typed state specs, rewrite rules, depth/step bounds, and propositional formulas"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/bmc expects \"depth\" to be an integer between 0 and …, but found …."
+      ],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      ["quote", "proof/sat could not read formula …."],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      ["quote", "proof/sat unsupported propositional form …."],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/simp expects \"maxSteps\" to be an integer between 1 and …, but found …."
+      ],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/simp expects \"rules\" to be an array of [lhs, rhs] pairs, but found …."
+      ],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      ["quote", "proof/simp expects a \"term\" field to simplify."],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      ["quote", "… expects \"vars\" to declare at least one state variable."],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      ["quote", "… expects \"…\" to be a function, but found …."],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      ["quote", "… expects a \"vars\" schema or record of field schemas."],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      ["quote", "… must return a goal or boolean, but returned …."],
+      "proof-symbolic-spec"
+    ],
+    [
+      "kept",
+      "proof-symbolic-spec",
+      [
+        "quote",
+        "each names a distinct symbolic invariant, BMC depth, rewrite rule, or propositional SAT input requirement"
+      ]
     ]
   ]
 ]

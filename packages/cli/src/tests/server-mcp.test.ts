@@ -399,8 +399,11 @@ describe("HTTP + SSE Lion server", () => {
           });
           const c2Restarted = new LionClient({ baseUrl: s2Restarted.url });
           const status2 = await c2Restarted.quorumStatus();
-          expect(status2.term).toBeGreaterThanOrEqual(1);
-          expect(status2.votedFor).toBe("n1");
+          expect(status2.enabled).toBe(true);
+          if (status2.enabled) {
+            expect(status2.term).toBeGreaterThanOrEqual(1);
+            expect(status2.votedFor).toBe("n1");
+          }
           expect((await c2Restarted.merkle()).hash).toBe(m1.hash);
         } finally {
           await s1.close();

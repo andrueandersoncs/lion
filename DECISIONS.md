@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 250 questions have been decided, 121 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 416 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 251 questions have been decided, 122 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 417 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -256,6 +256,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-29 | [`quorum-durability-and-prolly-install-snapshot`](#quorum-durability-and-prolly-install-snapshot) | `object-store-quorum-state-and-prolly-install-snapshot` | [Crash-durable Quorum WAL persistence and Prolly InstallSnapshot catch-up](#quorum-durability-and-prolly-snapshot) |
 | 2026-11-29 | [`hotspot-simplification-and-message-rule-coverage`](#hotspot-simplification-and-message-rule-coverage) | `simplify-top-hotspots-and-zero-unread-messages` | [Core hotspot simplification, 100% message-rule coverage, and Lean 4 / TLA+ research probe refresh](#core-simplification-messages-and-probes) |
 | 2026-11-29 | [`auto-ontology-guardrails-and-semantic-layer`](#auto-ontology-guardrails-and-semantic-layer) | `first-class-relation-ontology-guardrails-and-ossie-interchange` | [Auto-Ontology guardrails, semantic ontology layer, empty-result probing, and Apache Ossie interchange](#auto-ontology-guardrails-and-semantic-layer) |
+| 2026-11-29 | [`symbolic-verification-frontiers-and-spine-pushdown`](#symbolic-verification-frontiers-and-spine-pushdown) | `native-kernel-certified-invariant-bmc-simp-sat-and-spine-semijoin-pushdown` | [LionClient ontology SDK, REPL Ontology & Guardrails UI, symbolic BMC/invariant/simp/SAT provers, and RelationSpine semi-join pushdown](#sdk-repl-ontology-symbolic-bmc-simp-sat-spine-pushdown) |
 
 <a id="program-representation"></a>
 
@@ -5840,3 +5841,31 @@ Recorded 2026-11-29 in `history/notes/auto-ontology-guardrails-and-semantic-laye
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `auto-ontology-guardrails-and-semantic-layer`: `first-class-relation-ontology-guardrails-and-ossie-interchange`. "Implemented all four tracks across `@lionlang/core` and `@lionlang/cli`: (A) deterministic aggregate join-fanout lint (`findJoinFanouts`) in `@lionlang/core/analysis/lint` combining declared keys and live database uniqueness profiling, wired into `lion check` and `lion_check`; (B) automatic empty-result single-filter probing (`probeEmptyQuery`) in `@lionlang/core/logic/ontology` surfacing case mismatches, type mismatches, numeric bounds, sample values, and conjunction-only emptiness, wired into `lion_eval` / `POST /v1/eval`; (C) governed relation ontology metadata (`description`, `synonyms`, `certified`, `references`) persisted losslessly across snapshots and Prolly trees, plus zero-I/O `profileRelationUniqueness`, `discoverForeignKeys` (with dense 0..16 domain guard), `findJoinPath`, `searchOntology`, and `checkAnswerable`, exposed via MCP tools `lion_search` and `lion_answerable` and HTTP `/v1/ontology/*`; (D) zero-dependency Apache Ossie 3-file YAML bundle export/import (`packages/cli/src/ossie.ts`) wired into `lion ossie export|import` and `/v1/ontology/ossie*`."
+
+<a id="symbolic-verification-frontiers-and-spine-pushdown"></a>
+
+## symbolic-verification-frontiers-and-spine-pushdown
+
+Now: `native-kernel-certified-invariant-bmc-simp-sat-and-spine-semijoin-pushdown`.
+
+- 2026-11-29 `symbolic-verification-frontiers-and-spine-pushdown`: `native-kernel-certified-invariant-bmc-simp-sat-and-spine-semijoin-pushdown` over `external-smt-binaries-and-full-spine-hydration`: "Implemented all four tracks in sequence: (1) added typed searchOntology, checkAnswerable, discoverForeignKeys, findJoinPath, exportOssie, importOssie, quorumCompact, and eval diagnostics to LionClient and fixed all tsc --noEmit errors across core, cli, and repl; (2) built the Ontology & Guardrails tab (packages/repl/src/editor/ontology-tab.tsx) and inline empty-result/fanout diagnostic cards in LiveServerPanel; (3) added proof/invariant and proof/bmc (packages/core/src/logic/bmc.ts), proof/simp (packages/core/src/logic/simp.ts), and proof/sat with 1-UIP CDCL and RUP certificates (packages/core/src/logic/sat.ts), all independently verified by proof/valid?; and (4) replaced single-atom ground lookup in database.ts with full iterative semi-join pushdown (packages/core/src/logic/spine-pushdown.ts) over LsmSpine." (`sdk-repl-ontology-symbolic-bmc-simp-sat-spine-pushdown.json`)
+
+<a id="sdk-repl-ontology-symbolic-bmc-simp-sat-spine-pushdown"></a>
+
+### LionClient ontology SDK, REPL Ontology & Guardrails UI, symbolic BMC/invariant/simp/SAT provers, and RelationSpine semi-join pushdown
+
+Recorded 2026-11-29 in `history/notes/sdk-repl-ontology-symbolic-bmc-simp-sat-spine-pushdown.json`.
+
+**Context.** Following the Lean 4, TLA+, Quorum WAL, and Auto-Ontology waves, four remaining gaps stood between Lion's engine and a clean v0.23.0/v0.22.0 release: (1) typed LionClient SDK coverage for the new ontology/Ossie HTTP routes plus zero strict tsc errors across core, cli, and repl; (2) interactive visual inspection of governed relations, foreign keys, join paths, semantic search, answerability, inline diagnostics, and Ossie YAML in the REPL Graph Editor; (3) symbolic verification frontiers still open in research/model.json (TLAPS-style inductive invariants, Apalache-style symbolic BMC, directed rewriting, and CDCL SAT with RUP certificates); and (4) out-of-core semi-join pushdown onto paged RelationSpines so multi-relation joins no longer hydrate spilled tables into RAM.
+
+**Decision.** Implemented all four tracks in sequence: (1) added typed searchOntology, checkAnswerable, discoverForeignKeys, findJoinPath, exportOssie, importOssie, quorumCompact, and eval diagnostics to LionClient and fixed all tsc --noEmit errors across core, cli, and repl; (2) built the Ontology & Guardrails tab (packages/repl/src/editor/ontology-tab.tsx) and inline empty-result/fanout diagnostic cards in LiveServerPanel; (3) added proof/invariant and proof/bmc (packages/core/src/logic/bmc.ts), proof/simp (packages/core/src/logic/simp.ts), and proof/sat with 1-UIP CDCL and RUP certificates (packages/core/src/logic/sat.ts), all independently verified by proof/valid?; and (4) replaced single-atom ground lookup in database.ts with full iterative semi-join pushdown (packages/core/src/logic/spine-pushdown.ts) over LsmSpine.
+
+**Consequences.** core, cli, and repl all pass tsc --noEmit with 0 errors; the REPL Ontology UI was verified end-to-end against live lion serve with zero errors; unbounded conservation invariants, bounded model checks, algebraic rewrites, and Pigeonhole Principle UNSAT proofs all carry kernel-verified certificates checked by proof/valid?; out-of-core semi-joins keep hydratedSpines empty across single-hop, equality/in, empty-seed, and 2-hop spilled joins; and all 389 core messages map to 204 rules with 0 unread and 0 to unify.
+
+**Alternatives considered.**
+
+- Require full in-memory hydration on joins over spilled relations and defer symbolic BMC/SAT to an external SMT binary. Lion's core contract is zero-I/O in-memory evaluation with kernel-checkable certificates; implementing symbolic BMC/inductive invariants on top of proveGoal, CDCL RUP SAT and rewriting natively, and iterative semi-join pushdown directly on LsmSpine keeps the entire stack self-contained and verifiable.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `symbolic-verification-frontiers-and-spine-pushdown`: `native-kernel-certified-invariant-bmc-simp-sat-and-spine-semijoin-pushdown`. "Implemented all four tracks in sequence: (1) added typed searchOntology, checkAnswerable, discoverForeignKeys, findJoinPath, exportOssie, importOssie, quorumCompact, and eval diagnostics to LionClient and fixed all tsc --noEmit errors across core, cli, and repl; (2) built the Ontology & Guardrails tab (packages/repl/src/editor/ontology-tab.tsx) and inline empty-result/fanout diagnostic cards in LiveServerPanel; (3) added proof/invariant and proof/bmc (packages/core/src/logic/bmc.ts), proof/simp (packages/core/src/logic/simp.ts), and proof/sat with 1-UIP CDCL and RUP certificates (packages/core/src/logic/sat.ts), all independently verified by proof/valid?; and (4) replaced single-atom ground lookup in database.ts with full iterative semi-join pushdown (packages/core/src/logic/spine-pushdown.ts) over LsmSpine."

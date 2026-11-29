@@ -1,6 +1,13 @@
 import { stringifyWire } from "@lionlang/core/evaluation/wire";
 import type { CalmAnalysis } from "@lionlang/core/logic/calm";
 import type { ProgramSchemaMode } from "@lionlang/core/logic/json-schema";
+import type {
+  AnswerabilityReport,
+  EmptyFilterDiagnostic,
+  ForeignKeyEdge,
+  JoinHop,
+  OntologySearchHit,
+} from "@lionlang/core/logic/ontology";
 import type { ProllyRoot } from "@lionlang/core/logic/prolly";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -10,6 +17,7 @@ import {
   type LionQuorumStatus,
   type LionWatchEvent,
 } from "../../../cli/src/client.ts";
+import type { OssieBundle } from "../../../cli/src/ossie.ts";
 
 export interface LiveServerConfig {
   readonly authToken: string;
@@ -18,9 +26,13 @@ export interface LiveServerConfig {
 }
 
 export interface LiveRelationSummary {
+  readonly certified?: boolean;
   readonly columns: readonly string[];
+  readonly description?: string;
   readonly facts: number;
   readonly name: string;
+  readonly references?: Readonly<Record<string, readonly [string, string]>>;
+  readonly synonyms?: readonly string[];
 }
 
 export interface LiveProllySyncSummary {
@@ -37,6 +49,7 @@ export interface LiveServerSnapshot {
   readonly branch: string;
   readonly branches: readonly string[];
   readonly calm: CalmAnalysis & { readonly revision: number };
+  readonly foreignKeys: readonly ForeignKeyEdge[];
   readonly invariants: number;
   readonly merkle: ProllyRoot & { readonly revision: number };
   readonly mode: string;
@@ -48,10 +61,17 @@ export interface LiveServerSnapshot {
   readonly totalFacts: number;
 }
 
+export interface LiveLintWarning {
+  readonly at: string;
+  readonly warning: string;
+}
+
 export interface LiveExecutionResult {
   readonly branch: string;
   readonly changed?: boolean;
-  readonly kind: "commit" | "eval";
+  readonly diagnostics?: readonly EmptyFilterDiagnostic[];
+  readonly kind: "check" | "commit" | "eval";
+  readonly lints?: readonly LiveLintWarning[];
   readonly metrics: Record<string, unknown>;
   readonly revision: number;
   readonly timestamp: number;
@@ -99,6 +119,45 @@ export const LIVE_SERVER_DEMO_SOURCE = `${JSON.stringify(
 
 export const LIVE_SERVER_FOLLOWUP_FACT = `${JSON.stringify(
   ["begin", ["fact", ["move", "z", "c"]], ["find", "?x", ["win", "?x"]]],
+  null,
+  2
+)}\n`;
+
+export const ONTOLOGY_DEMO_SOURCE = `${JSON.stringify(
+  [
+    "begin",
+    [
+      "relation",
+      "supplier",
+      ["id", "name", "budget"],
+      {
+        certified: true,
+        description: "Approved vendor accounts and annual spend caps",
+        key: ["id"],
+        synonyms: ["vendor", "merchant"],
+      },
+    ],
+    [
+      "relation",
+      "shipment",
+      ["id", "supplier_id", "status", "qty"],
+      {
+        description: "Outbound freight deliveries per supplier",
+        key: ["id"],
+        references: { supplier_id: ["supplier", "id"] },
+        synonyms: ["delivery", "freight"],
+      },
+    ],
+    [
+      "fact",
+      ["supplier", "s1", "Acme", 100],
+      ["supplier", "s2", "Beacon", 250],
+      ["shipment", "sh1", "s1", "Shipped", 12],
+      ["shipment", "sh2", "s1", "Pending", 8],
+      ["shipment", "sh3", "s2", "Shipped", 20],
+    ],
+    ["find", "?id", ["shipment", "?id", "?s", "Shipped", "?qty"]],
+  ],
   null,
   2
 )}\n`;
@@ -172,10 +231,14 @@ export const fetchServerSnapshot = async (
         (s): s is string => typeof s === "string"
       )
     : [];
+  const foreignKeys = Array.isArray(inspect.foreignKeys)
+    ? (inspect.foreignKeys as ForeignKeyEdge[])
+    : [];
   return {
     branch,
     branches: ["main", ...rawBranches.filter((b) => b !== "main")],
     calm,
+    foreignKeys,
     invariants: Number(inspect.invariants ?? 0),
     merkle,
     mode: typeof inspect.mode === "string" ? inspect.mode : "writer",
@@ -227,6 +290,18 @@ export const useLiveServer = () => {
     useState<LiveProllySyncSummary | null>(null);
   const [schemaText, setSchemaText] = useState<string | null>(null);
   const [schemaMode, setSchemaMode] = useState<ProgramSchemaMode>("query");
+  const [ontologyHits, setOntologyHits] = useState<
+    readonly OntologySearchHit[]
+  >([]);
+  const [answerability, setAnswerability] =
+    useState<AnswerabilityReport | null>(null);
+  const [joinPathResult, setJoinPathResult] = useState<{
+    readonly found: boolean;
+    readonly from: string;
+    readonly path: readonly JoinHop[];
+    readonly to: string;
+  } | null>(null);
+  const [ossieBundle, setOssieBundle] = useState<OssieBundle | null>(null);
 
   const clientRef = useRef<LionClient | null>(null);
   const watchAbortRef = useRef<AbortController | null>(null);
@@ -323,6 +398,9 @@ export const useLiveServer = () => {
           const result = await client.eval(program, targetBranch);
           const entry: LiveExecutionResult = {
             branch,
+            ...(result.diagnostics === undefined
+              ? {}
+              : { diagnostics: result.diagnostics }),
             kind: "eval",
             metrics: result.metrics,
             revision: result.revision,
@@ -621,9 +699,169 @@ export const useLiveServer = () => {
     [branch, schemaMode]
   );
 
+  const checkOnServer = useCallback(
+    async (sourceText: string) => {
+      const client = clientRef.current;
+      if (!client) {
+        throw new Error("Connect to a lion serve instance first.");
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        const program = parseLionJson(sourceText);
+        const res = await client.check(program);
+        const lints = Array.isArray(res.lints)
+          ? (res.lints as LiveLintWarning[])
+          : [];
+        const entry: LiveExecutionResult = {
+          branch,
+          kind: "check",
+          lints,
+          metrics: {},
+          revision: snapshot?.revision ?? 0,
+          timestamp: Date.now(),
+          value: res,
+        };
+        setLastResult(entry);
+        return entry;
+      } catch (err) {
+        setError(formatErrorMessage(err));
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [branch, snapshot?.revision]
+  );
+
+  const searchOntologyOnServer = useCallback(
+    async (query: string) => {
+      const client = clientRef.current;
+      if (!client) {
+        return [];
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        const currentBranch = branch === "main" ? undefined : branch;
+        const res = await client.searchOntology(query, {
+          ...(currentBranch === undefined ? {} : { branch: currentBranch }),
+        });
+        setOntologyHits(res.hits);
+        return res.hits;
+      } catch (err) {
+        setError(formatErrorMessage(err));
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [branch]
+  );
+
+  const checkAnswerableOnServer = useCallback(
+    async (question: string) => {
+      const client = clientRef.current;
+      if (!client) {
+        return null;
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        const currentBranch = branch === "main" ? undefined : branch;
+        const res = await client.checkAnswerable(question, currentBranch);
+        setAnswerability(res);
+        return res;
+      } catch (err) {
+        setError(formatErrorMessage(err));
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [branch]
+  );
+
+  const findJoinPathOnServer = useCallback(
+    async (from: string, to: string) => {
+      const client = clientRef.current;
+      if (!client) {
+        return null;
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        const currentBranch = branch === "main" ? undefined : branch;
+        const res = await client.findJoinPath(from, to, currentBranch);
+        setJoinPathResult(res);
+        return res;
+      } catch (err) {
+        setError(formatErrorMessage(err));
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [branch]
+  );
+
+  const exportOssieOnServer = useCallback(async () => {
+    const client = clientRef.current;
+    if (!client) {
+      return null;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const currentBranch = branch === "main" ? undefined : branch;
+      const res = await client.exportOssie({
+        ...(currentBranch === undefined ? {} : { branch: currentBranch }),
+      });
+      setOssieBundle(res.files);
+      return res.files;
+    } catch (err) {
+      setError(formatErrorMessage(err));
+      throw err;
+    } finally {
+      setBusy(false);
+    }
+  }, [branch]);
+
+  const importOssieOnServer = useCallback(
+    async (semanticModelYaml: string, ontologyYaml?: string) => {
+      const client = clientRef.current;
+      if (!client) {
+        return null;
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        const currentBranch = branch === "main" ? undefined : branch;
+        const res = await client.importOssie(
+          {
+            ...(ontologyYaml === undefined ? {} : { ontologyYaml }),
+            semanticModelYaml,
+          },
+          currentBranch
+        );
+        await refresh(branch);
+        return res;
+      } catch (err) {
+        setError(formatErrorMessage(err));
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [branch, refresh]
+  );
+
   return {
+    answerability,
     branch,
     busy,
+    checkAnswerableOnServer,
+    checkOnServer,
     config,
     connect,
     deleteBranch,
@@ -631,10 +869,16 @@ export const useLiveServer = () => {
     disconnect,
     electQuorum,
     error,
+    exportOssieOnServer,
+    findJoinPathOnServer,
     forkBranch,
+    importOssieOnServer,
+    joinPathResult,
     lastResult,
     loadProgramSchema,
     mergeBranch,
+    ontologyHits,
+    ossieBundle,
     prollyDiff,
     prollyDiffLabel,
     prollySyncSummary,
@@ -642,6 +886,7 @@ export const useLiveServer = () => {
     runOnServer,
     schemaMode,
     schemaText,
+    searchOntologyOnServer,
     selectBranch,
     setSchemaMode,
     setWatchQueryText,

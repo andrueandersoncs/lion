@@ -61,6 +61,7 @@ import {
   exampleOf,
   validateRelationParts,
 } from "@/logic/query-options";
+import { tryBuildSpilledPushdownModel } from "@/logic/spine-pushdown";
 import {
   asked,
   components,
@@ -2107,120 +2108,23 @@ const solve = <A>(
     );
   });
 
-interface SpilledAtomSlice {
-  readonly name: string;
-  readonly positions: readonly number[];
-  readonly spine: RelationSpine;
-  readonly values: readonly unknown[];
-}
-
-const groundColumnsOf = (
-  atom: Atom
-): { readonly positions: number[]; readonly values: unknown[] } => {
-  const positions: number[] = [];
-  const values: unknown[] = [];
-  for (let i = 0; i < atom.args.length; i += 1) {
-    const arg = atom.args[i];
-    if (isGroundValue(arg)) {
-      positions.push(i);
-      values.push(arg);
-    }
-  }
-  return { positions, values };
-};
-
-const collectLiteralSpilledSlice = (
-  database: LogicDatabase,
-  derivedNames: ReadonlySet<string>,
-  lit: Literal,
-  slices: SpilledAtomSlice[]
-): boolean => {
-  if (!(lit instanceof Atom)) {
-    return ![...mentioned(lit)].some(
-      (rel) =>
-        database.spines.has(rel.name) && !database.hydratedSpines.has(rel.name)
-    );
-  }
-  const name = lit.relation.name;
-  const spine = database.spines.get(name);
-  if (spine === undefined || database.hydratedSpines.has(name)) {
-    return true;
-  }
-  if (derivedNames.has(name)) {
-    return false;
-  }
-  const { positions, values } = groundColumnsOf(lit);
-  if (positions.length === 0) {
-    return false;
-  }
-  slices.push({ name, positions, spine, values });
-  return true;
-};
-
-const collectSpilledSlices = (
-  database: LogicDatabase,
-  bodies: readonly (readonly Literal[])[]
-): readonly SpilledAtomSlice[] | undefined => {
-  if (
-    database.spines.size === 0 ||
-    database.hydratedSpines.size >= database.spines.size
-  ) {
-    return undefined;
-  }
-  const derivedNames = new Set(
-    database.rules.flatMap((rule) => headsOf(rule).map((h) => h.relation.name))
-  );
-  const slices: SpilledAtomSlice[] = [];
-  for (const body of bodies) {
-    for (const lit of body) {
-      if (!collectLiteralSpilledSlice(database, derivedNames, lit, slices)) {
-        return undefined;
-      }
-    }
-  }
-  return slices.length > 0 ? slices : undefined;
-};
-
-const buildScopedSpilledModel = (
-  database: LogicDatabase,
-  slices: readonly SpilledAtomSlice[]
-): Effect.Effect<Model, LogicError> =>
-  Effect.gen(function* () {
-    const facts = new Map<string, TupleSet>(database.facts);
-    for (const slice of slices) {
-      const matched = yield* slice.spine.lookup(slice.positions, slice.values);
-      let set = facts.get(slice.name);
-      if (set === undefined || set === database.facts.get(slice.name)) {
-        set = new TupleSet();
-        facts.set(slice.name, set);
-      }
-      for (const tuple of matched) {
-        set.add(tuple);
-      }
-    }
-    return new Model(facts, database.rules);
-  });
-
 const readingForBodies = <A>(
   database: LogicDatabase,
   bodies: readonly (readonly Literal[])[],
   use: (model: Model) => LogicEffect<A>
-): LogicEffect<A> => {
-  const slices = collectSpilledSlices(database, bodies);
-  if (slices === undefined) {
-    return reading(database, use);
-  }
-  return buildScopedSpilledModel(database, slices).pipe(
+): LogicEffect<A> =>
+  tryBuildSpilledPushdownModel(database, bodies).pipe(
     Effect.andThen((scopedModel) =>
-      use(scopedModel).pipe(
-        Effect.provideService(LionAskerService, {
-          answer: (question) => answer(scopedModel, question),
-          since: madeNow(),
-        })
-      )
+      scopedModel === undefined
+        ? reading(database, use)
+        : use(scopedModel).pipe(
+            Effect.provideService(LionAskerService, {
+              answer: (question) => answer(scopedModel, question),
+              since: madeNow(),
+            })
+          )
     )
   );
-};
 
 const runQueryBodies = (
   database: LogicDatabase,

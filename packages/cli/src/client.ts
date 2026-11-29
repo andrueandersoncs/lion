@@ -14,9 +14,17 @@ import type {
   JsonSchema,
   ProgramSchemaMode,
 } from "@lionlang/core/logic/json-schema";
+import type {
+  AnswerabilityReport,
+  EmptyFilterDiagnostic,
+  ForeignKeyEdge,
+  JoinHop,
+  OntologySearchHit,
+} from "@lionlang/core/logic/ontology";
 import type { ProllyRoot } from "@lionlang/core/logic/prolly";
 import type { QuorumStatus } from "@lionlang/core/logic/quorum";
 import { Effect } from "effect";
+import type { OssieBundle } from "./ossie";
 
 const TRAILING_SLASHES = /\/+$/;
 
@@ -54,6 +62,7 @@ export interface LionCommitResult {
 }
 
 export interface LionEvalResult {
+  readonly diagnostics?: readonly EmptyFilterDiagnostic[];
   readonly metrics: Record<string, unknown>;
   readonly revision: number;
   readonly value: unknown;
@@ -345,6 +354,135 @@ export class LionClient {
     readonly status: QuorumStatus;
   }> {
     return this.requestJson("POST", "/v1/quorum/replicate", {});
+  }
+
+  quorumCompact(upToIndex?: number): Promise<Record<string, unknown>> {
+    return this.requestJson(
+      "POST",
+      "/v1/quorum/compact",
+      upToIndex === undefined ? {} : { upToIndex }
+    );
+  }
+
+  searchOntology(
+    query: string,
+    options: {
+      readonly branch?: string;
+      readonly limit?: number;
+      readonly seenRelations?: readonly string[];
+    } = {}
+  ): Promise<{
+    readonly hits: readonly OntologySearchHit[];
+    readonly query: string;
+    readonly revision: number;
+  }> {
+    return this.requestJson("POST", "/v1/ontology/search", {
+      ...options,
+      query,
+    });
+  }
+
+  checkAnswerable(
+    input: string | readonly string[],
+    branch?: string
+  ): Promise<AnswerabilityReport & { readonly revision: number }> {
+    const body = Array.isArray(input)
+      ? { concepts: input }
+      : { question: input };
+    return this.requestJson("POST", "/v1/ontology/answerable", {
+      ...body,
+      ...(branch === undefined ? {} : { branch }),
+    });
+  }
+
+  discoverForeignKeys(
+    options: {
+      readonly branch?: string;
+      readonly includeInferred?: boolean;
+    } = {}
+  ): Promise<{
+    readonly foreignKeys: readonly ForeignKeyEdge[];
+    readonly revision: number;
+  }> {
+    const params = new URLSearchParams();
+    if (options.branch !== undefined) {
+      params.set("branch", options.branch);
+    }
+    if (options.includeInferred !== undefined) {
+      params.set("includeInferred", String(options.includeInferred));
+    }
+    const qs = params.toString();
+    return this.requestJson(
+      "GET",
+      `/v1/ontology/fks${qs === "" ? "" : `?${qs}`}`
+    );
+  }
+
+  findJoinPath(
+    from: string,
+    to: string,
+    branch?: string
+  ): Promise<{
+    readonly found: boolean;
+    readonly from: string;
+    readonly path: readonly JoinHop[];
+    readonly revision: number;
+    readonly to: string;
+  }> {
+    const params = new URLSearchParams({ from, to });
+    if (branch !== undefined) {
+      params.set("branch", branch);
+    }
+    return this.requestJson(
+      "GET",
+      `/v1/ontology/join-path?${params.toString()}`
+    );
+  }
+
+  exportOssie(
+    options: {
+      readonly branch?: string;
+      readonly includeInferred?: boolean;
+      readonly modelName?: string;
+    } = {}
+  ): Promise<{
+    readonly files: OssieBundle;
+    readonly format: "ossie";
+    readonly revision: number;
+  }> {
+    const params = new URLSearchParams();
+    if (options.branch !== undefined) {
+      params.set("branch", options.branch);
+    }
+    if (options.includeInferred !== undefined) {
+      params.set("includeInferred", String(options.includeInferred));
+    }
+    if (options.modelName !== undefined) {
+      params.set("modelName", options.modelName);
+    }
+    const qs = params.toString();
+    return this.requestJson(
+      "GET",
+      `/v1/ontology/ossie${qs === "" ? "" : `?${qs}`}`
+    );
+  }
+
+  importOssie(
+    bundle:
+      | Partial<OssieBundle>
+      | {
+          readonly mappingYaml?: string;
+          readonly ontologyYaml?: string;
+          readonly semanticModelYaml: string;
+        },
+    branch?: string
+  ): Promise<
+    LionCommitResult & { readonly importedRelations: readonly string[] }
+  > {
+    return this.requestJson("POST", "/v1/ontology/ossie/import", {
+      ...bundle,
+      ...(branch === undefined ? {} : { branch }),
+    });
   }
 
   extractDelta(

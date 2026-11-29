@@ -12,6 +12,7 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
+import { LionClient } from "../client.ts";
 import { handleMcpRequest } from "../mcp.ts";
 import {
   detectModelFormat,
@@ -94,7 +95,7 @@ describe("Apache Ossie YAML interchange", () => {
           supplier_id: ["supplier", "id"],
         });
       }),
-    { fastCheck: { numRuns: 15 } }
+    { arbitrary: { runs: 15 } }
   );
 });
 
@@ -289,18 +290,48 @@ describe("MCP & HTTP semantic ontology and guardrail routes", () => {
           )) as { readonly files: Record<string, string> };
           expect(ossieRes.files["semantic_model.yaml"]).toContain("supplier");
 
-          // Import exported Ossie bundle into a fresh server
+          // 5. Typed LionClient SDK methods end-to-end
+          const client = new LionClient({ baseUrl: server.url });
+          const emptyEval = yield* Effect.promise(() =>
+            client.eval(["find", "?id", ["shipment", "?id", "?s", "shipped"]])
+          );
+          expect(emptyEval.value).toEqual([]);
+          expect(emptyEval.diagnostics?.[0]?.caseMatches).toEqual(["Shipped"]);
+
+          const sdkFks = yield* Effect.promise(() =>
+            client.discoverForeignKeys()
+          );
+          expect(sdkFks.foreignKeys.length).toBeGreaterThanOrEqual(1);
+
+          const sdkPath = yield* Effect.promise(() =>
+            client.findJoinPath("supplier", "shipment")
+          );
+          expect(sdkPath.found).toBe(true);
+
+          const sdkSearch = yield* Effect.promise(() =>
+            client.searchOntology("vendor", { seenRelations: ["shipment"] })
+          );
+          expect(sdkSearch.hits[0]?.name).toBe("supplier");
+
+          const sdkAnswerable = yield* Effect.promise(() =>
+            client.checkAnswerable(["vendor", "delivery"])
+          );
+          expect(sdkAnswerable.answerable).toBe(true);
+
+          const sdkOssie = yield* Effect.promise(() =>
+            client.exportOssie({ modelName: "sdk_model" })
+          );
+          expect(sdkOssie.files["semantic_model.yaml"]).toContain("sdk_model");
+
+          // Import exported Ossie bundle into a fresh server via LionClient
           const fresh = yield* Effect.promise(() =>
             startLionServer({ port: 0 })
           );
           try {
-            const importRes = (yield* Effect.promise(() =>
-              fetch(`${fresh.url}/v1/ontology/ossie/import`, {
-                body: JSON.stringify(ossieRes.files),
-                headers: { "content-type": "application/json" },
-                method: "POST",
-              }).then((r) => r.json())
-            )) as { readonly importedRelations: readonly string[] };
+            const freshClient = new LionClient({ baseUrl: fresh.url });
+            const importRes = yield* Effect.promise(() =>
+              freshClient.importOssie(sdkOssie.files)
+            );
             expect([...importRes.importedRelations].sort()).toEqual([
               "shipment",
               "supplier",
