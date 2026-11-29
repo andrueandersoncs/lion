@@ -417,7 +417,16 @@ A parameter written as a name and a [schema](#schemas), `["n", "value/number?"]`
   ["label", "seven"]]
 ```
 
-fails with `"seven" does not fit "value/number?". (in "label")`. A [match](#match) with no fallback on a parameter with a contract is checked to cover every value the contract allows: `lion check` and the graph editor warn when its cases leave one out.
+fails with `"seven" does not fit "value/number?". (in "label")`. An optional fourth element on `lambda` is a return contract: `["lambda", [["n", "value/integer?"]], body, "value/integer?"]` checks the body's result with `schema/assert` before returning, naming the function itself first on a misfit (callee blame):
+
+```json
+["begin",
+  ["define", "positive", ["lambda", ["n"], "n", ["lambda", ["x"], ["number/greaterThan", "x", 0]]]],
+  ["define", "caller", ["lambda", ["v"], ["array/make", ["positive", "v"]]]],
+  ["caller", -1]]
+```
+
+fails with `-1 does not fit ["lambda",["x"],["number/greaterThan","x",0]]. (in "positive", called from "caller")`. A [match](#match) with no fallback on a parameter with a contract is checked to cover every value the contract allows: `lion check` and the graph editor warn when its cases leave one out.
 
 Calls nest as deep as memory allows. A call in tail position keeps nothing of the call it is in, as in Scheme. A lambda's body is in tail position, and so are the result of a `cond` case and the last expression of a `begin` that are. A lambda that calls itself there is a loop, and runs in constant memory, so this counts to 100,000 in a fraction of a second:
 
@@ -729,7 +738,28 @@ Evaluates to `{ "best": [{ "sku": "a1", "usd": 4 }, { "sku": "b2", "usd": 7 }, {
 
 - A fact of a relation that merges never replaces another: it is one more candidate, and `retract` takes it back. The fact `["best", "b2", 7]` beats the rule's 9 above, and `c3` has only its fact.
 - A rule's head gives a merged column plainly, as above, and the relation combines it: it is the rule `["rule", ["best", "?sku", ["aggregate/min", "?usd"]], ...]`, which may also be written. A rule whose head aggregates says the same of its relation as a merge does: its other columns are the key, and every fact and every rule with a plain head for the relation gives a candidate too, whatever order they come in. See [Aggregates](#aggregates).
-- A relation that merges is derived in full, before the rules that read it. With a lattice aggregate, `aggregate/min`, `aggregate/max`, `aggregate/shortest`, or `aggregate/union`, it can go through recursion: a merge with `aggregate/min` over a rule that adds a road's length to a distance gives the shortest distances. Any other aggregate combines the candidates once they are all there.
+- A relation that merges is derived in full, before the rules that read it. With a lattice aggregate, `aggregate/min`, `aggregate/max`, `aggregate/shortest`, or `aggregate/union` — or a two-argument merge lambda `["lambda", ["a", "b"], ...]` that Lion's symbolic solver certifies as associative, commutative, and idempotent (ACI) — it can go through recursion and is classified as CALM-confluent (coordination-free):
+
+```json
+["begin",
+  ["schema", "Clock", {"epoch": "value/integer?", "val": "value/integer?"}],
+  ["relation", "reg", ["k", "state"], {
+    "key": "k",
+    "merge": {
+      "state": ["lambda", [["a", "Clock"], ["b", "Clock"]],
+        ["cond",
+          [["number/greaterThan", ["object/get", "a", "epoch"], ["object/get", "b", "epoch"]], "a"],
+          [["number/lessThan", ["object/get", "a", "epoch"], ["object/get", "b", "epoch"]], "b"],
+          [["number/greaterThan", ["object/get", "a", "val"], ["object/get", "b", "val"]], "a"],
+          ["else", "b"]],
+        "Clock"]
+    }
+  }],
+  ["fact", ["reg", "x", ["quote", {"epoch": 1, "val": 5}]], ["reg", "x", ["quote", {"epoch": 2, "val": 3}]]],
+  ["find", "?s", ["reg", "x", "?s"]]]
+```
+
+Evaluates to `[{ "epoch": 2, "val": 3 }]`. Any other aggregate or uncertified merge lambda combines the candidates once they are all there, cannot go through recursion, and is classified as coordinated by `analyzeCalm`.
 - Every aggregate combines a key's candidates counted, each fact and each rule's match once, so what it gives does not depend on the order they come in.
 - `why` tells the candidate that gave the row: a fact, with the relation's declaration as its rule, or a rule's match.
 
@@ -799,6 +829,18 @@ Fails with `Adding this fact breaks an invariant, so nothing changed. The invari
 - Invariants take only the `"assert"` option, read as written. `["retract", ["invariant", goal, options]]` takes one back. See [Taking rules back](#taking-rules-back).
 - A change to facts is checked against the invariants that read what it changed. An invariant that expects no answers, and whose goal matches the rows of the relation that changed, is asked about the new rows alone, so checking a write does not cost more as the relation grows. Which invariants are asked never changes whether a change is kept. An invariant that calls a function the host added is asked in full after every change, since Lion cannot see what such a function reads; see [Host functions in rules](#host-functions-in-rules).
 - When an invariant's goal says an answer fails a [schema](#schemas), the message ends with where the answer does not fit.
+- Inside an invariant (or `assuming`), `["was", goal]` reads `goal` in the state before the change while plain goals read the state after, expressing two-state TLA+ action properties (`[][A]_v`). On a static state with no prior change, `was` sees the stuttering step (pre = post). Here epochs may never decrease:
+
+```json
+["begin",
+  ["relation", "epoch", ["k", "n"], {"key": "k"}],
+  ["fact", ["epoch", "node-1", 5]],
+  ["invariant", ["and", ["was", ["epoch", "?k", "?old"]], ["epoch", "?k", "?new"], ["number/lessThan", "?new", "?old"]], {"assert": "none"}],
+  ["fact", ["epoch", "node-1", 7]],
+  ["find", "?n", ["epoch", "node-1", "?n"]]]
+```
+
+Evaluates to `[7]`. Attempting `["fact", ["epoch", "node-1", 4]]` fails and rolls back so `"node-1"` stays at `7`.
 - Snapshots write the rules, then every fact in one `fact` form, then the invariants, so loading one checks the facts and the invariants once, against the whole program, as the database was checked. A database whose facts hold only beside every rule, such as two registered mothers of twins that an equality rule makes one, loads as it was saved.
 
 ### Lists

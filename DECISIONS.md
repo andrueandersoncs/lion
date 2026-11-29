@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 239 questions have been decided, 113 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 405 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 243 questions have been decided, 114 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 409 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -245,6 +245,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-23 | [`recursive-lambda-closing`](#recursive-lambda-closing) | `scoped-scc-block` | [Close recursive and mutually recursive lambdas into self-contained blocks for rules and snapshots](#recursive-lambda-snapshots) |
 | 2026-11-28 | [`negation-through-recursion`](#negation-through-recursion) | `well-founded-semantics` | [Pure recursive negation uses well-founded semantics, and list folds induct by snoc](#well-founded-and-fold-induction) |
 | 2026-11-28 | [`repl-live-server-transport`](#repl-live-server-transport) | `cors-direct-client` | [Fold Map Graph Editor connects to live lion serve over CORS-enabled HTTP and SSE](#repl-live-server) |
+| 2026-11-28 | [`custom-relation-merge-lambdas`](#custom-relation-merge-lambdas) | `solver-certified-aci` | [Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins](#contracts-aci-merges-action-invariants-wcoj) |
+| 2026-11-28 | [`lambda-return-contracts`](#lambda-return-contracts) | `optional-fourth-element-callee-blame` | [Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins](#contracts-aci-merges-action-invariants-wcoj) |
+| 2026-11-28 | [`multi-way-join-execution`](#multi-way-join-execution) | `generic-join-variable-intersection` | [Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins](#contracts-aci-merges-action-invariants-wcoj) |
+| 2026-11-28 | [`two-state-action-invariants`](#two-state-action-invariants) | `was-goal-form` | [Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins](#contracts-aci-merges-action-invariants-wcoj) |
 
 <a id="program-representation"></a>
 
@@ -5576,3 +5580,60 @@ Recorded 2026-11-28 in `history/notes/repl-live-server.json`.
 - Stated, not checked by running Lion: decided `repl-live-server-transport`: `cors-direct-client`. "Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes, fix `LionClient` to wrap `globalThis.fetch` and invoke `fetchFn` unbound so browser `window.fetch` works natively, and add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette"
 - Stated, not checked by running Lion: `lion-serve-cors` is `supported`. "Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes"
 - Stated, not checked by running Lion: `repl-live-server` is `supported`. "add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette for connecting (`baseUrl`, optional `tenantId` and in-memory bearer token), evaluating or committing the current document, streaming live SSE `watch` deltas, forking/merging/deleting branches, and inspecting CALM monotonicity and Prolly Merkle roots."
+
+<a id="custom-relation-merge-lambdas"></a>
+
+## custom-relation-merge-lambdas
+
+Now: `solver-certified-aci`.
+
+- 2026-11-28 `custom-relation-merge-lambdas`: `solver-certified-aci` over `trusted-user-flag`, `built-in-aggregates-only`: "Keyed relations' `merge` option accepts two-argument lambdas `["lambda", ["a", "b"], ...]` alongside built-in `aggregate/*` strings; Lion's symbolic solver automatically checks associativity, commutativity, and idempotence (ACI) over declared parameter/column schemas (or monomorphic scalar sorts), certifying proved ACI merges as CALM-confluent and eligible for monotone recursion while classifying uncertified merges as coordinated." (`contracts-aci-merges-action-invariants-wcoj.json`)
+
+<a id="contracts-aci-merges-action-invariants-wcoj"></a>
+
+### Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins
+
+Recorded 2026-11-28 in `history/notes/contracts-aci-merges-action-invariants-wcoj.json`.
+
+**Context.** Lion previously supported parameter contracts on `lambda` (`["lambda", [["n", schema]], body]`) with caller blame, built-in `aggregate/*` relation merges, single-state post-commit invariants, and binary lookahead (`fewest`) on relation joins. Research runs on Lean 4 and TLA+ identified four high-leverage extensions that compose directly with Lion's existing schema, solver, CALM, and Datalog machinery.
+
+**Decision.** 1) `lambda` accepts an optional fourth element `returnSchema` (on both parameter-array and rest-parameter lambdas) that checks the returned value with `schema/assert` before leaving the function, blaming the callee first (`(in "callee", called from "caller")`), and is verified symbolically by `proof/prove`. 2) Keyed relations' `merge` option accepts two-argument lambdas `["lambda", ["a", "b"], ...]` alongside built-in `aggregate/*` strings; Lion's symbolic solver automatically checks associativity, commutativity, and idempotence (ACI) over declared parameter/column schemas (or monomorphic scalar sorts), certifying proved ACI merges as CALM-confluent and eligible for monotone recursion while classifying uncertified merges as coordinated. 3) A new special form `["was", goal]` evaluates `goal` against the pre-change database state (`model.before`) inside `invariant` (expressing TLA+ two-state action properties `[][A]_v` with atomic rollback and stuttering semantics when declared) and inside `assuming` (observing counterfactual diffs). 4) Contiguous multi-way positive relation joins (4+ atoms, ternary+ relations, or asymmetric 3-way joins) run variable-at-a-time Generic Join intersection using `TupleSet` hash indexes and preserve canonical slot order.
+
+**Consequences.** All four features integrate across plain code, Datalog rules, `find`, `assuming`, `journal.commit`, snapshots (`saveDatabase`/`loadDatabase`), static analysis (`analyze`), and CALM analysis (`analyzeCalm`). Existing single-state invariants, built-in aggregates, and 2-atom joins incur zero overhead.
+
+**Alternatives considered.**
+
+- Check return contracts at call sites rather than inside the lambda frame. Blaming the caller when a function violates its own return contract breaks symmetric Racket-style contract blame.
+- Trust user-annotated `@aci` flags on custom merge lambdas without solver proof. Unchecked annotations would let non-commutative or non-associative merges enter CALM-confluent sync and monotone recursion; Lion's symbolic solver already proves ACI automatically.
+- Introduce a separate `action-invariant` special form instead of `was`. A composable `["was", goal]` form reuses `invariant`, `assuming`, `not`, `and`, `or`, `exists`, and snapshots under one rule.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lambda-return-contracts`: `optional-fourth-element-callee-blame`. "`lambda` accepts an optional fourth element `returnSchema` (on both parameter-array and rest-parameter lambdas) that checks the returned value with `schema/assert` before leaving the function, blaming the callee first (`(in "callee", called from "caller")`), and is verified symbolically by `proof/prove`."
+- Stated, not checked by running Lion: decided `custom-relation-merge-lambdas`: `solver-certified-aci`. "Keyed relations' `merge` option accepts two-argument lambdas `["lambda", ["a", "b"], ...]` alongside built-in `aggregate/*` strings; Lion's symbolic solver automatically checks associativity, commutativity, and idempotence (ACI) over declared parameter/column schemas (or monomorphic scalar sorts), certifying proved ACI merges as CALM-confluent and eligible for monotone recursion while classifying uncertified merges as coordinated."
+- Stated, not checked by running Lion: decided `two-state-action-invariants`: `was-goal-form`. "A new special form `["was", goal]` evaluates `goal` against the pre-change database state (`model.before`) inside `invariant` (expressing TLA+ two-state action properties `[][A]_v` with atomic rollback and stuttering semantics when declared) and inside `assuming` (observing counterfactual diffs)."
+- Stated, not checked by running Lion: decided `multi-way-join-execution`: `generic-join-variable-intersection`. "Contiguous multi-way positive relation joins (4+ atoms, ternary+ relations, or asymmetric 3-way joins) run variable-at-a-time Generic Join intersection using `TupleSet` hash indexes and preserve canonical slot order."
+
+<a id="lambda-return-contracts"></a>
+
+## lambda-return-contracts
+
+Now: `optional-fourth-element-callee-blame`.
+
+- 2026-11-28 `lambda-return-contracts`: `optional-fourth-element-callee-blame` over `caller-site-wrapping`, `no-return-contracts`: "`lambda` accepts an optional fourth element `returnSchema` (on both parameter-array and rest-parameter lambdas) that checks the returned value with `schema/assert` before leaving the function, blaming the callee first (`(in "callee", called from "caller")`), and is verified symbolically by `proof/prove`." (`contracts-aci-merges-action-invariants-wcoj.json`)
+
+<a id="multi-way-join-execution"></a>
+
+## multi-way-join-execution
+
+Now: `generic-join-variable-intersection`.
+
+- 2026-11-28 `multi-way-join-execution`: `generic-join-variable-intersection` over `binary-lookahead-only`: "Contiguous multi-way positive relation joins (4+ atoms, ternary+ relations, or asymmetric 3-way joins) run variable-at-a-time Generic Join intersection using `TupleSet` hash indexes and preserve canonical slot order." (`contracts-aci-merges-action-invariants-wcoj.json`)
+
+<a id="two-state-action-invariants"></a>
+
+## two-state-action-invariants
+
+Now: `was-goal-form`.
+
+- 2026-11-28 `two-state-action-invariants`: `was-goal-form` over `separate-action-invariant-form`, `single-state-invariants-only`: "A new special form `["was", goal]` evaluates `goal` against the pre-change database state (`model.before`) inside `invariant` (expressing TLA+ two-state action properties `[][A]_v` with atomic rollback and stuttering semantics when declared) and inside `assuming` (observing counterfactual diffs)." (`contracts-aci-merges-action-invariants-wcoj.json`)

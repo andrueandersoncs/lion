@@ -2583,6 +2583,26 @@ const checkContracts = (
     }
   });
 
+/** Proves every returned case of a lambda fits its return contract. */
+const checkReturnCases = (
+  cases: Cases,
+  returnSchema: unknown,
+  context: Context,
+  depth: number
+): Result =>
+  Effect.gen(function* () {
+    for (const each of cases) {
+      yield* provenFits(
+        each.sym,
+        returnSchema,
+        withGuard(context, each.when),
+        depth,
+        "a lambda with a contract"
+      );
+    }
+    return cases;
+  });
+
 /** Runs a lambda's body on symbolic values. */
 const inline = (
   fn: unknown,
@@ -2598,7 +2618,11 @@ const inline = (
   }
   const ctx = withGuard(context, guard);
   const contract = fn === undefined ? undefined : lambdaOf(fn)?.contract;
-  if (Array.isArray(info.written) && contract === undefined) {
+  const returnSchema = contract?.returns ?? info.returnCheck;
+  if (
+    (Array.isArray(info.written) && contract === undefined) ||
+    (info.returns !== undefined && returnSchema === undefined)
+  ) {
     return refused("a lambda with a contract");
   }
   const runBody = () => {
@@ -2609,7 +2633,7 @@ const inline = (
         args
       ),
     ]);
-    return expression(
+    const bodyResult = expression(
       info.body,
       scope,
       info.environment,
@@ -2617,8 +2641,14 @@ const inline = (
       depth + 1,
       ctx.guard ?? TRUE
     );
+    return returnSchema === undefined
+      ? bodyResult
+      : Effect.flatMap(bodyResult, (cases) =>
+          checkReturnCases(cases, returnSchema, ctx, depth)
+        );
   };
-  return contract === undefined
+  return contract === undefined ||
+    !contract.checks.some((schema) => schema !== undefined)
     ? runBody()
     : Effect.flatMap(
         checkContracts(contract.checks, args, ctx, depth),
@@ -2767,9 +2797,10 @@ const callOf = (
 
 /** A lambda written where the solver runs: its body runs, when it is called, in the scope it was written in. */
 const closureOf = (
-  [parameters, body]: readonly unknown[],
+  [parameters, body, returnSchema]: readonly unknown[],
   where: Where,
-  checks?: readonly unknown[]
+  checks?: readonly unknown[],
+  returnCheck?: unknown
 ): Sym => {
   const params =
     typeof parameters === "string"
@@ -2779,29 +2810,31 @@ const closureOf = (
     apply: (args, depth, callGuard) => {
       const mergedGuard =
         callGuard === undefined ? where.guard : and(where.guard, callGuard);
-      const runBody = () =>
-        expressionAt(body, {
+      const callCtx = { ...where.context, guard: mergedGuard };
+      const runBody = () => {
+        const bodyResult = expressionAt(body, {
           ...where,
           depth,
           guard: mergedGuard,
           scope: new Map([...where.scope, ...bound(params, args)]),
         });
-      return checks === undefined
+        return returnCheck === undefined
+          ? bodyResult
+          : Effect.flatMap(bodyResult, (cases) =>
+              checkReturnCases(cases, returnCheck, callCtx, depth)
+            );
+      };
+      return checks === undefined ||
+        !checks.some((schema) => schema !== undefined)
         ? runBody()
-        : Effect.flatMap(
-            checkContracts(
-              checks,
-              args,
-              { ...where.context, guard: mergedGuard },
-              depth
-            ),
-            runBody
-          );
+        : Effect.flatMap(checkContracts(checks, args, callCtx, depth), runBody);
     },
     info: {
       body,
       environment: where.environment,
       parameters: Array.isArray(params) ? params : [params],
+      ...(returnCheck === undefined ? {} : { returnCheck }),
+      ...(returnSchema === undefined ? {} : { returns: returnSchema }),
       ...(typeof parameters === "string" ? { written: parameters } : {}),
     },
     kind: "closure",
@@ -2809,33 +2842,49 @@ const closureOf = (
   };
 };
 
+/** Evaluates one contract schema expression in symbolic scope. */
+const evalContractSchema = (schemaExpr: unknown, where: Where) =>
+  Effect.gen(function* () {
+    const cases = yield* expressionAt(schemaExpr, where);
+    const first = cases[0];
+    if (
+      cases.length !== 1 ||
+      first === undefined ||
+      !(isConcrete(first.sym) || first.sym.kind === "closure")
+    ) {
+      return yield* refused("a lambda with a contract");
+    }
+    return first.sym.kind === "closure" ? first.sym : plainOf(first.sym);
+  });
+
 const makeClosure = (parts: readonly unknown[], where: Where): Result => {
-  const [parameters, body] = parts;
+  const [parameters, body, returnSchema] = parts;
   const schemas = parameterSchemas(parameters as readonly unknown[] | string);
-  if (schemas.every((s) => s === undefined)) {
+  const hasParamChecks = schemas.some((s) => s !== undefined);
+  if (!hasParamChecks && returnSchema === undefined) {
     return Effect.succeed(one(closureOf([parameters, body], where)));
   }
   return Effect.gen(function* () {
     const evaluated: unknown[] = [];
     for (const schemaExpr of schemas) {
-      if (schemaExpr === undefined) {
-        evaluated.push(undefined);
-        continue;
-      }
-      const cases = yield* expressionAt(schemaExpr, where);
-      const first = cases[0];
-      if (
-        cases.length !== 1 ||
-        first === undefined ||
-        !(isConcrete(first.sym) || first.sym.kind === "closure")
-      ) {
-        return yield* refused("a lambda with a contract");
-      }
       evaluated.push(
-        first.sym.kind === "closure" ? first.sym : plainOf(first.sym)
+        schemaExpr === undefined
+          ? undefined
+          : yield* evalContractSchema(schemaExpr, where)
       );
     }
-    return one(closureOf([parameters, body], where, evaluated));
+    const evaluatedReturn =
+      returnSchema === undefined
+        ? undefined
+        : yield* evalContractSchema(returnSchema, where);
+    return one(
+      closureOf(
+        [parameters, body, returnSchema],
+        where,
+        hasParamChecks ? evaluated : undefined,
+        evaluatedReturn
+      )
+    );
   });
 };
 

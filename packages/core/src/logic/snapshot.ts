@@ -11,7 +11,7 @@
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
-import { LogicDatabase, mergeOption, writtenRules } from "@/logic/database";
+import { LogicDatabase, writtenRules } from "@/logic/database";
 import { keyColumns } from "@/logic/model";
 import {
   quoted,
@@ -54,11 +54,24 @@ const writer = (
 });
 
 /** The `relation` form that declares a relation again: its key and merge. */
-const relationForm = (relation: RelationInfo) => {
+const relationForm = (
+  relation: RelationInfo,
+  goal: (item: unknown) => unknown
+) => {
   if (relation.key === undefined) {
     return ["relation", relation.name, relation.columns];
   }
-  const merge = mergeOption(relation);
+  const merge =
+    relation.merge === undefined
+      ? undefined
+      : Object.fromEntries(
+          relation.merge.map(([position, kind]) => [
+            relation.columns[position],
+            typeof kind === "string"
+              ? `aggregate/${kind}`
+              : goal(kind.closed ?? kind.fn),
+          ])
+        );
   return [
     "relation",
     relation.name,
@@ -93,6 +106,18 @@ const schemaForms = (
   return forms;
 };
 
+const hasCustomMerge = (relation: RelationInfo) =>
+  relation.merge?.some(([, kind]) => typeof kind !== "string") ?? false;
+
+const relationForms = (
+  database: LogicDatabase,
+  goal: (item: unknown) => unknown,
+  custom: boolean
+) =>
+  [...database.relations.values()]
+    .filter((relation) => hasCustomMerge(relation) === custom)
+    .map((relation) => relationForm(relation, goal));
+
 /**
  * Writes a database as a Lion program that rebuilds it. Fails when a rule or
  * invariant holds a value with no written form, such as a function the
@@ -106,14 +131,17 @@ export const saveDatabase = (
     try: () => {
       const written = writer(database, options);
       const goal = (item: unknown) => write(item, written);
-      const forms: unknown[] = [];
-      for (const relation of database.relations.values()) {
-        forms.push(relationForm(relation));
-      }
-      forms.push(...schemaForms(database, goal));
-      for (const [name, entry] of database.definitions) {
-        forms.push(["define", name, goal(entry.definition), { persist: true }]);
-      }
+      const forms: unknown[] = [
+        ...relationForms(database, goal, false),
+        ...schemaForms(database, goal),
+        ...[...database.definitions].map(([name, entry]) => [
+          "define",
+          name,
+          goal(entry.definition),
+          { persist: true },
+        ]),
+        ...relationForms(database, goal, true),
+      ];
       // Alternatives of one `or` share their source, so each rule form is
       // written once.
       const seen = new Set<unknown>();

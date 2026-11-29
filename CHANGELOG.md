@@ -2,6 +2,15 @@
 
 # Changelog
 
+## Unreleased
+
+### Decided
+
+- Keyed relations' `merge` option accepts two-argument lambdas `["lambda", ["a", "b"], ...]` alongside built-in `aggregate/*` strings; Lion's symbolic solver automatically checks associativity, commutativity, and idempotence (ACI) over declared parameter/column schemas (or monomorphic scalar sorts), certifying proved ACI merges as CALM-confluent and eligible for monotone recursion while classifying uncertified merges as coordinated. (`custom-relation-merge-lambdas`: `solver-certified-aci` over `trusted-user-flag`, `built-in-aggregates-only`)
+- `lambda` accepts an optional fourth element `returnSchema` (on both parameter-array and rest-parameter lambdas) that checks the returned value with `schema/assert` before leaving the function, blaming the callee first (`(in "callee", called from "caller")`), and is verified symbolically by `proof/prove`. (`lambda-return-contracts`: `optional-fourth-element-callee-blame` over `caller-site-wrapping`, `no-return-contracts`)
+- Contiguous multi-way positive relation joins (4+ atoms, ternary+ relations, or asymmetric 3-way joins) run variable-at-a-time Generic Join intersection using `TupleSet` hash indexes and preserve canonical slot order. (`multi-way-join-execution`: `generic-join-variable-intersection` over `binary-lookahead-only`)
+- A new special form `["was", goal]` evaluates `goal` against the pre-change database state (`model.before`) inside `invariant` (expressing TLA+ two-state action properties `[][A]_v` with atomic rollback and stuttering semantics when declared) and inside `assuming` (observing counterfactual diffs). (`two-state-action-invariants`: `was-goal-form` over `separate-action-invariant-form`, `single-state-invariants-only`)
+
 ## 2026-11-28 — @lionlang/core 0.21.0, @lionlang/cli 0.20.0
 
 Lion reaches 57/57 (100%) on the public capability corpus (plus 4/4 OpenRuleBench and 3/3 SV-COMP) across `@lionlang/core` 0.21.0 and `@lionlang/cli` 0.20.0. Core adds three-valued Well-Founded Semantics (Van Gelder's alternating fixpoint) for pure recursive `not` in plain Datalog strata—integrating cleanly with downstream rules, `find`, `why` undecided explanations, incremental `maintain`/`assuming`, and CALM analysis—and extends structural induction over unbounded `schema/arrayOf` lists with list-returning helpers, two-lookahead list constructors, snoc-fold induction for `array/reduce` (proving insertion sort sorted for every length), and bounded list counterexample search, alongside a core hotspot complexity reduction pass and `bun run scaling` benchmarks. `@lionlang/cli` 0.20.0 adds CORS and unauthenticated `OPTIONS` preflight support to `lion serve`, fixes browser `window.fetch` binding in `@lionlang/cli/client` (`LionClient`), fixes post-commit revision reporting in SSE `/v1/watch` delta frames, and ships the Live Lion Server drawer in the bundled Fold Map Graph Editor (`@lionlang/repl`) with live commits, reactive SSE watches, copy-on-write branching, CALM/Prolly Merkle inspection, and server-aware static scope.

@@ -13,7 +13,7 @@ import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
-import { LATTICE_AGGREGATES } from "@/logic/aggregates";
+import { isLatticeMerge } from "@/logic/aggregates";
 import { type CompiledRule, headsOf } from "@/logic/compile";
 import { type LogicDatabase, writtenRules } from "@/logic/database";
 import { factsName, originalName } from "@/logic/magic";
@@ -60,6 +60,19 @@ export interface MonotonicDelta {
   readonly version: 1;
 }
 
+const uncertifiedCustomMerges = (relation: RelationInfo): readonly string[] => {
+  if (relation.merge === undefined) {
+    return [];
+  }
+  const bad: string[] = [];
+  for (const [position, kind] of relation.merge) {
+    if (typeof kind !== "string" && !kind.aci) {
+      bad.push(relation.columns[position] ?? `#${position}`);
+    }
+  }
+  return bad;
+};
+
 const isLatticeKeyed = (relation: RelationInfo): boolean => {
   if (relation.key === undefined) {
     return true;
@@ -71,7 +84,7 @@ const isLatticeKeyed = (relation: RelationInfo): boolean => {
       continue;
     }
     const kind = merged.get(i);
-    if (kind === undefined || !LATTICE_AGGREGATES.includes(kind)) {
+    if (kind === undefined || !isLatticeMerge(kind)) {
       return false;
     }
   }
@@ -155,19 +168,20 @@ const checkHeadAggregates = (
 ): void => {
   for (const pos of aggregates) {
     const arg = head.args[pos];
-    if (!(arg instanceof DeferredCall && typeof arg.callee === "string")) {
+    if (!(arg instanceof DeferredCall && arg.aggregate !== undefined)) {
       continue;
     }
-    const kind = arg.callee.startsWith("aggregate/")
-      ? arg.callee.slice("aggregate/".length)
-      : arg.callee;
-    if (!LATTICE_AGGREGATES.includes(kind)) {
+    if (!isLatticeMerge(arg.aggregate)) {
+      const label =
+        typeof arg.aggregate === "string"
+          ? `"${arg.aggregate}"`
+          : "an uncertified custom merge";
       addPoint(
         points,
         seen,
         headName,
         "non-lattice-aggregate",
-        `Rule for "${headName}" uses non-lattice aggregate "${kind}".`
+        `Rule for "${headName}" uses non-lattice aggregate ${label}.`
       );
     }
   }
@@ -244,11 +258,20 @@ export const analyzeCalm = (database: LogicDatabase): CalmAnalysis => {
   for (const relation of database.relations.values()) {
     if (!isLatticeKeyed(relation)) {
       coordinated.add(relation.name);
-      points.push({
-        kind: "unmerged-keyed-upsert",
-        reason: `Keyed relation "${relation.name}" overwrites non-key columns without a lattice merge.`,
-        target: relation.name,
-      });
+      const uncertified = uncertifiedCustomMerges(relation);
+      points.push(
+        uncertified.length > 0
+          ? {
+              kind: "non-lattice-aggregate",
+              reason: `Keyed relation "${relation.name}" uses an uncertified custom merge on ${uncertified.map((c) => `"${c}"`).join(", ")} (not proved associative, commutative, and idempotent).`,
+              target: relation.name,
+            }
+          : {
+              kind: "unmerged-keyed-upsert",
+              reason: `Keyed relation "${relation.name}" overwrites non-key columns without a lattice merge.`,
+              target: relation.name,
+            }
+      );
     }
   }
 

@@ -451,6 +451,10 @@ export const EXPRESSIONS: readonly Expression[] = [
     form: [["lambda", [["v", "value/number?"]], ["number/add", "v", 1]], X],
   },
   {
+    name: "lambda with a return contract",
+    form: [["lambda", ["v"], ["number/add", "v", 1], "value/number?"], X],
+  },
+  {
     name: "form's name as a parameter",
     form: [["lambda", ["in"], ["number/add", "in", 1]], X],
   },

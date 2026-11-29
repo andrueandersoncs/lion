@@ -94,6 +94,7 @@ export const SPECIAL_FORM_NAMES = [
   "exists",
   "some",
   "why",
+  "was",
   "not",
   "and",
   "or",
@@ -158,13 +159,16 @@ export const ParameterSchema = Schema.Union([
 ]);
 
 /**
- * ["lambda", [<parameter>, ...], <body>], or ["lambda", <name>, <body>],
- * whose one name is bound to the list of every argument, as
- * `(lambda args body)` takes any number of them in Scheme.
+ * ["lambda", [<parameter>, ...], <body>], ["lambda", [<parameter>, ...], <body>, <returns>],
+ * or ["lambda", <name>, <body>] (with optional <returns>), whose one name is
+ * bound to the list of every argument, as `(lambda args body)` takes any
+ * number of them in Scheme.
  */
 export const LambdaFormSchema = Schema.Union([
   form("lambda", Schema.Array(ParameterSchema), Expression),
+  form("lambda", Schema.Array(ParameterSchema), Expression, Expression),
   form("lambda", NameSchema, Expression),
+  form("lambda", NameSchema, Expression, Expression),
 ]);
 
 /**
@@ -250,6 +254,7 @@ export const ExistsFormSchema = form(
 // ["some", <variable>, <goal>]
 export const SomeFormSchema = form("some", Schema.String, Expression);
 export const WhyFormSchema = form("why", Expression);
+export const WasFormSchema = form("was", Expression);
 export const NotFormSchema = form("not", Expression);
 // ["and", <goal>, ...] and ["or", <goal>, ...]: with none, true and false
 export const AndFormSchema = formWithMore("and");
@@ -280,6 +285,7 @@ const SHAPES: Record<SpecialFormName, (value: unknown) => boolean> = {
   exists: shaped(ExistsFormSchema),
   some: shaped(SomeFormSchema),
   why: shaped(WhyFormSchema),
+  was: shaped(WasFormSchema),
   not: shaped(NotFormSchema),
   and: shaped(AndFormSchema),
   or: shaped(OrFormSchema),
@@ -321,6 +327,7 @@ export const USAGE: Record<SpecialFormName, string> = {
     'exists takes a list of variables and a goal, as in ["exists", ["?m"], ["mother", "ben", "?m"]].',
   some: 'some takes a variable and a goal, as in ["some", "?m", ["mother", "ben", "?m"]].',
   why: 'why takes one goal, as in ["why", ["path", "a", "c"]].',
+  was: 'was takes one goal and reads it in the state before a change, as in ["was", ["epoch", "?k", "?old"]].',
   not: 'not takes one goal, as in ["not", ["edge", "a", "b"]].',
   and: 'and takes goals or booleans, as in ["and", ["edge", "?x", "?y"], ["edge", "?y", "?z"]].',
   or: 'or takes goals or booleans, as in ["or", ["edge", "?x", "b"], ["edge", "b", "?x"]].',

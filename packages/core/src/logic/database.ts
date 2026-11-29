@@ -75,16 +75,20 @@ import {
 } from "@/logic/strata";
 import {
   Atom,
+  type CustomMerge,
   compareValues,
   type DeferredCall,
   isForm,
   isGroundValue,
   type LionFunction,
   LogicForm,
-  type LogicValue,
+  LogicValue,
   LogicVariable,
   logicKey,
+  type MergeKind,
   makeRelationValue,
+  mergeKey,
+  mergeLabel,
   nameOf,
   type RelationInfo,
   relationOf,
@@ -254,14 +258,14 @@ const namedTwice = (name: string, kind: string, other: string) =>
 const declaredAlready = (kind: string, name: string, declared: string) =>
   `${kind} "${name}" is already declared with ${declared}.`;
 
-/** What a relation's merge says, as the option writes it: column to aggregate. */
+/** What a relation's merge says, as the option writes it: column to aggregate or merge lambda. */
 export const mergeOption = (relation: RelationInfo) =>
   relation.merge === undefined
     ? undefined
     : Object.fromEntries(
         relation.merge.map(([position, kind]) => [
           relation.columns[position],
-          `aggregate/${kind}`,
+          typeof kind === "string" ? `aggregate/${kind}` : kind.written,
         ])
       );
 
@@ -319,7 +323,7 @@ export const declareRelation = (
   name: string,
   columns: readonly string[],
   key?: readonly string[],
-  merge?: readonly (readonly [string, string])[]
+  merge?: readonly (readonly [string, string | CustomMerge])[]
 ): Effect.Effect<RelationInfo, LogicError> => {
   const columnProblem = validateRelationParts(name, columns);
   if (columnProblem !== undefined) {
@@ -352,7 +356,9 @@ export const declareRelation = (
               ([column, kind]) =>
                 [
                   columns.indexOf(column),
-                  kind.slice("aggregate/".length),
+                  typeof kind === "string"
+                    ? kind.slice("aggregate/".length)
+                    : kind,
                 ] as const
             )
             .sort(([a], [b]) => a - b),
@@ -679,7 +685,7 @@ const effectiveRules = (
   return rules;
 };
 
-type Merge = readonly (readonly [number, string])[];
+type Merge = readonly (readonly [number, MergeKind])[];
 
 /**
  * The rules a merge makes, kept for what they are made from, so a change to
@@ -695,7 +701,9 @@ const made = (
   merge: Merge,
   make: () => CompiledRule
 ) => {
-  const key = JSON.stringify(merge);
+  const key = merge
+    .map(([position, kind]) => `${position}:${mergeKey(kind)}`)
+    .join(",");
   let byMerge = kept.get(from);
   if (byMerge === undefined) {
     byMerge = new Map();
@@ -1018,15 +1026,34 @@ interface Upkeep {
  * database as it was. `describe` starts the message, such as "Adding this
  * rule".
  */
+/** True when a goal mentions `["was", ...]` anywhere inside it. */
+const usesWas = (value: unknown): boolean =>
+  isForm(value, "was") ||
+  (value instanceof LogicValue && value.parts.some(usesWas));
+
+/** Clones base facts and rules into an immutable pre-change `Model` for `was` checks. */
+const snapshotBeforeModel = (
+  database: LogicDatabase,
+  rules: readonly CompiledRule[]
+): Model => {
+  const beforeFacts = new Map<string, TupleSet>();
+  for (const [name, rows] of database.facts) {
+    beforeFacts.set(name, rows.clone());
+  }
+  return new Model(beforeFacts, rules);
+};
+
 const commit = (
   database: LogicDatabase,
   describe: string,
   change: () => Undo,
   upkeep: Upkeep,
   facts?: FactChange,
-  checkLimit?: () => ResourceLimitError | undefined
+  checkLimit?: () => ResourceLimitError | undefined,
+  beforeModel?: () => Model | undefined
 ) =>
   Effect.suspend(() => {
+    const prev = beforeModel?.();
     const undo = change();
     if (undo === undefined) {
       return Effect.void;
@@ -1042,7 +1069,8 @@ const commit = (
           database,
           database.invariants,
           `${describe} breaks an invariant, so nothing changed.`,
-          facts
+          facts,
+          prev
         )
       ),
       // Kept, the change leaves the rows it was not followed through stale.
@@ -1158,6 +1186,9 @@ const changeDatabase = (
           ),
           undone: Effect.sync(() => touch(database)),
         };
+  const needsBefore = (program?.invariants ?? invariants).some((inv) =>
+    usesWas(inv.goal)
+  );
   return ensureSpinesHydrated(database).pipe(
     Effect.andThen(
       commit(
@@ -1166,7 +1197,8 @@ const changeDatabase = (
         change,
         upkeep,
         program === undefined ? facts : undefined,
-        checkLimit
+        checkLimit,
+        needsBefore ? () => snapshotBeforeModel(database, rules) : undefined
       )
     )
   );
@@ -1277,7 +1309,7 @@ const componentOf = (ordered: Components, relation: string) =>
 /** Which head columns aggregate, and how, such as `"1:sum"`. */
 const aggregateShape = (rule: CompiledRule) =>
   rule.aggregates
-    .map((position) => `${position}:${aggregateKind(rule, position)}`)
+    .map((position) => `${position}:${mergeKey(aggregateKind(rule, position))}`)
     .join(",");
 
 const checkAggregateShapes = (rules: readonly CompiledRule[]) => {
@@ -1323,7 +1355,9 @@ const recursiveAggregateProblem = (
     .map((position) => aggregateKind(rule, position))
     .find((kind) => aggregator(kind).join === undefined);
   if (other !== undefined) {
-    return `Rule ${show(rule.source)} aggregates with aggregate/${other} over "${dependency}", which depends on "${head}". Only ${LATTICE_NAMES} can go through recursion.`;
+    return typeof other === "string"
+      ? `Rule ${show(rule.source)} aggregates with aggregate/${other} over "${dependency}", which depends on "${head}". Only ${LATTICE_NAMES} can go through recursion.`
+      : `Rule ${show(rule.source)} aggregates with ${mergeLabel(other)} over "${dependency}", which depends on "${head}". Only ${LATTICE_NAMES}, or a solver-certified associative, commutative, idempotent merge lambda, can go through recursion.`;
   }
   const plain = [...component].find((name) => !isAggregated(rules, name));
   if (plain !== undefined) {
@@ -1864,10 +1898,26 @@ const assumeIn =
               )
         )
       );
+      const prev = usesWas(expression)
+        ? snapshotBeforeModel(database, database.rules)
+        : undefined;
       for (const change of changes) {
         yield* makeChange(copy, change);
       }
-      return yield* reading(copy, (model) => answer(model, expression));
+      return yield* reading(copy, (model) => {
+        if (prev === undefined) {
+          return answer(model, expression);
+        }
+        const prior = model.before;
+        model.before = prev;
+        return answer(model, expression).pipe(
+          Effect.ensuring(
+            Effect.sync(() => {
+              model.before = prior;
+            })
+          )
+        );
+      });
     });
 
 /** A model of the database's facts and rules, which can ask what it assumes or why. */
@@ -2409,22 +2459,47 @@ const unaffected = (
  * After a change to facts, an invariant the change cannot have broken is
  * not asked.
  */
+/** Runs a query with `model.before` bound to the pre-change state for `was` goals. */
+const queryWithBefore = (
+  database: LogicDatabase,
+  { bodies, outputs }: CompiledQuery,
+  before: Model
+) =>
+  reading(database, (model) => {
+    const previous = model.before;
+    model.before = before;
+    return runQueryBodies(database, model, bodies, outputs).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          model.before = previous;
+        })
+      )
+    );
+  });
+
 const checkInvariants = (
   database: LogicDatabase,
   invariants: readonly Invariant[],
   context: string,
-  change?: FactChange
+  change?: FactChange,
+  before?: Model
 ) =>
   Effect.gen(function* () {
     for (const invariant of invariants) {
       const { assert, goal, query } = invariant;
+      const isAction = usesWas(goal);
       const found =
+        !isAction &&
         change !== undefined &&
         (yield* unaffected(database, invariant, change));
       if (found === true) {
         continue;
       }
-      const rows = found || (yield* queryDatabase(database, query));
+      const rows =
+        found ||
+        (isAction && before !== undefined
+          ? yield* queryWithBefore(database, query, before)
+          : yield* queryDatabase(database, query));
       yield* checkAssertion(
         database,
         "invariant",

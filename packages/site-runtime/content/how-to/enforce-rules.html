@@ -66,6 +66,23 @@
   ["fact", ["order", 2, "bo", "lost"]]]
 </lion-example>
 
+<h2>Enforce transitions between states</h2>
+<p>Inside an invariant, <code>["was", goal]</code> reads <code>goal</code> in the state before the change while plain goals read the state after, expressing two-state action invariants such as monotonic epochs or finite-state machine transitions:</p>
+<lion-example name="Monotonic epoch" expect="error">
+["begin",
+  ["relation", "epoch", ["k", "n"], {"key": "k"}],
+  ["fact", ["epoch", "node-1", 5]],
+  ["invariant",
+    ["and",
+      ["was", ["epoch", "?k", "?old"]],
+      ["epoch", "?k", "?new"],
+      ["number/lessThan", "?new", "?old"]],
+    {"assert": "none"}],
+  ["fact", ["epoch", "node-1", 7]],
+  ["fact", ["epoch", "node-1", 4]]]
+</lion-example>
+<p>Advancing from 5 to 7 passes; regressing from 7 to 4 fails and rolls back so <code>"node-1"</code> stays at 7.</p>
+
 <h2>Keep invariants across runs</h2>
 <p>Invariants live in the database, so they persist wherever it does: in a shared <code>LogicDatabase</code> from TypeScript, and in a <code>--database</code> file on the command line. Snapshots save them, and running a setup again adds no second copy.</p>
 

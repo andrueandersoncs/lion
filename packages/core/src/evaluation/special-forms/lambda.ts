@@ -68,7 +68,9 @@ const collect = (form: unknown, quoted: boolean, into: References) => {
   if (typeof form !== "object" || form === null) {
     return;
   }
-  const [head, parameters, body] = Array.isArray(form) ? form : [];
+  const [head, parameters, body, returnSchema] = Array.isArray(form)
+    ? form
+    : [];
   if (
     !quoted &&
     head === "lambda" &&
@@ -79,6 +81,9 @@ const collect = (form: unknown, quoted: boolean, into: References) => {
     const names = parameterNames(parameters);
     for (const schema of parameterSchemas(parameters)) {
       collect(schema, false, into);
+    }
+    if (returnSchema !== undefined) {
+      collect(returnSchema, false, into);
     }
     for (const [name, isQuoted] of references(body)) {
       if (!names.includes(name)) {
@@ -128,13 +133,15 @@ interface Lambda {
 }
 
 /**
- * What a lambda's parameters must fit: the parameters as written, names
- * and names with schemas, and the value of each one's schema, where it has
- * one, made where the lambda is.
+ * What a lambda's parameters and return value must fit: the parameters as
+ * written, each parameter's evaluated schema, and optional return schema,
+ * made where the lambda is.
  */
 interface Contract {
   readonly checks: readonly unknown[];
-  readonly written: readonly unknown[];
+  readonly returns?: unknown;
+  readonly returnWritten?: LionExpressionType;
+  readonly written?: readonly unknown[];
 }
 
 const LAMBDAS = new WeakMap<object, Lambda>();
@@ -220,6 +227,9 @@ const refused = (lambda: Lambda, got: number) => {
         "lambda",
         lambda.contract?.written ?? lambda.parameters,
         lambda.body,
+        ...(lambda.contract?.returnWritten === undefined
+          ? []
+          : [lambda.contract.returnWritten]),
       ]
     ),
     [count, count],
@@ -250,7 +260,7 @@ export const enter = (
   if (!rest && args.length !== parameters.length) {
     return new Pending(Effect.fail(refused(lambda, args.length)));
   }
-  if (contract !== undefined) {
+  if (contract?.checks.some((c) => c !== undefined)) {
     return andThen(
       checked(lambda, contract, args, depth),
       depth,
@@ -259,6 +269,33 @@ export const enter = (
     );
   }
   return run(lambda, args, depth, activeMeter);
+};
+
+/** Checks a lambda's return value against its return contract, blaming the function. */
+const checkReturn = (
+  lambda: Lambda,
+  result: unknown,
+  returnSchema: unknown,
+  depth: number
+): unknown => {
+  const checkedResult = andThen(result, depth, (value, now) =>
+    applyIn(
+      assertFit,
+      [value, returnSchema],
+      "schema/assert",
+      lambda.environment,
+      now
+    )
+  );
+  if (!(checkedResult instanceof Pending)) {
+    return checkedResult;
+  }
+  const { name } = lambda;
+  return new Called(
+    name === undefined
+      ? checkedResult.effect
+      : Effect.mapError(checkedResult.effect, (error) => leaving(error, name))
+  );
 };
 
 /**
@@ -299,6 +336,10 @@ const runBody = (
   };
   lambda.compiled ??= compile(lambda.body, asWritten(scope));
   const result = lambda.compiled(scope, depth + 1);
+  const returnSchema = lambda.contract?.returns;
+  if (returnSchema !== undefined) {
+    return checkReturn(lambda, result, returnSchema, depth);
+  }
   if (!(result instanceof Pending) || result instanceof Called) {
     return result;
   }
@@ -359,7 +400,10 @@ export const makeLambda = (
       environment,
       ...(scoped ? { scoped: true as const } : {}),
       ...(rest ? { written: parameters[0] as string } : {}),
-      ...(contract === undefined ? {} : { written: contract.written }),
+      ...(contract?.written === undefined ? {} : { written: contract.written }),
+      ...(contract?.returnWritten === undefined
+        ? {}
+        : { returnCheck: contract.returns, returns: contract.returnWritten }),
     }
   );
   LAMBDAS.set(fn, lambda);
@@ -372,7 +416,7 @@ export const makeLambda = (
  * names its body defines, inside the scope the form is written in.
  */
 export const compileLambda = (
-  [_, parameters, body]: typeof LambdaFormSchema.Type,
+  [_, parameters, body, returnSchema]: typeof LambdaFormSchema.Type,
   scope: Scope | undefined
 ): Compiled => {
   const names = parameterNames(parameters);
@@ -380,29 +424,59 @@ export const compileLambda = (
     body,
     scopeWith(bodyNames(names, body, scope), scope)
   );
+  const compiledReturn =
+    returnSchema === undefined ? undefined : compile(returnSchema, scope);
   if (typeof parameters === "string") {
-    return (environment) =>
-      makeLambda(names, body, environment, compiled, scope, undefined, true);
+    if (compiledReturn === undefined) {
+      return (environment) =>
+        makeLambda(names, body, environment, compiled, scope, undefined, true);
+    }
+    return (environment, depth) =>
+      andThen(compiledReturn(environment, depth), depth, (returns) =>
+        makeLambda(
+          names,
+          body,
+          environment,
+          compiled,
+          scope,
+          {
+            checks: [],
+            returns,
+            returnWritten: returnSchema as LionExpressionType,
+          },
+          true
+        )
+      );
   }
   const schemas = parameterSchemas(parameters);
-  if (schemas.every((schema) => schema === undefined)) {
+  const hasParamChecks = schemas.some((schema) => schema !== undefined);
+  if (!(hasParamChecks || compiledReturn !== undefined)) {
     return (environment) =>
       makeLambda(names, body, environment, compiled, scope);
   }
   // The schemas of the contracts are made where the lambda is, once.
-  const made = schemas.map(
-    (schema): Compiled =>
-      schema === undefined
-        ? () => undefined
-        : compile(schema as LionExpressionType, scope)
-  );
+  const made = [
+    ...schemas.map(
+      (schema): Compiled =>
+        schema === undefined
+          ? () => undefined
+          : compile(schema as LionExpressionType, scope)
+    ),
+    ...(compiledReturn === undefined ? [] : [compiledReturn]),
+  ];
   return (environment, depth) =>
-    andThen(runAll(made, environment, depth), depth, (checks) =>
-      makeLambda(names, body, environment, compiled, scope, {
-        checks: checks as readonly unknown[],
-        written: parameters,
-      })
-    );
+    andThen(runAll(made, environment, depth), depth, (evaluated) => {
+      const all = evaluated as readonly unknown[];
+      const checks = hasParamChecks ? all.slice(0, schemas.length) : [];
+      const returns = compiledReturn === undefined ? undefined : all.at(-1);
+      return makeLambda(names, body, environment, compiled, scope, {
+        checks,
+        ...(hasParamChecks ? { written: parameters } : {}),
+        ...(returnSchema === undefined
+          ? {}
+          : { returns, returnWritten: returnSchema }),
+      });
+    });
 };
 
 /** Makes a list of its arguments, as `array/make` does. */
@@ -460,7 +534,12 @@ const closeHolder = (value: unknown, closed: Map<unknown, unknown>) => {
 };
 
 const lambdaFormOf = (info: LambdaInfo): LionExpressionType =>
-  ["lambda", info.written ?? info.parameters, info.body] as LionExpressionType;
+  [
+    "lambda",
+    info.written ?? info.parameters,
+    info.body,
+    ...(info.returns === undefined ? [] : [info.returns]),
+  ] as LionExpressionType;
 
 /** Direct sub-values of a compound holder that may carry a lambda. */
 const holderParts = (value: unknown): readonly unknown[] | undefined => {

@@ -37,7 +37,7 @@ import {
   term as evalTerm,
   exampleOf,
   type LogicEffect,
-  type Model,
+  Model,
   NO_VARS,
   stepFormulas,
   type Vars,
@@ -1416,7 +1416,7 @@ const checkRuleByInduction = (
       const arg = rule.head.args[at];
       return (
         arg instanceof DeferredCall &&
-        arg.aggregate !== undefined &&
+        typeof arg.aggregate === "string" &&
         SUPPORTED_RULE_AGGREGATES.has(arg.aggregate) &&
         arg.args.length === 1
       );
@@ -2678,4 +2678,121 @@ export const sensitivityGoal = (
       redundant,
       resilient: true,
     };
+  });
+
+const TYPE_PREDICATES = new Set([
+  "value/number?",
+  "value/integer?",
+  "value/string?",
+  "value/boolean?",
+  "value/array?",
+  "value/object?",
+  "value/null?",
+  "value/function?",
+  "schema/fits?",
+]);
+
+const mentionsTypePredicate = (expr: unknown): boolean => {
+  if (typeof expr === "string") {
+    return TYPE_PREDICATES.has(expr);
+  }
+  if (typeof expr !== "object" || expr === null) {
+    return false;
+  }
+  return Object.values(expr).some(mentionsTypePredicate);
+};
+
+const proveAciOver = (model: Model, fn: unknown, domain: unknown) =>
+  Effect.gen(function* () {
+    const a = new LogicVariable("a");
+    const b = new LogicVariable("b");
+    const c = new LogicVariable("c");
+    const fitsDomain = (v: LogicVariable) =>
+      new LogicForm("schema/fits?", [v, domain]);
+    const call = (x: unknown, y: unknown) =>
+      new DeferredCall(fn, undefined, [x, y]);
+    const eq = (x: unknown, y: unknown) => new LogicForm("=", [x, y]);
+    const laws: readonly LogicForm[] = [
+      // Idempotence: ∀ a ∈ D. f(a, a) = a
+      new LogicForm("not", [
+        new LogicForm("exists", [
+          ["a"],
+          new LogicForm("and", [
+            fitsDomain(a),
+            new LogicForm("not", [eq(call(a, a), a)]),
+          ]),
+        ]),
+      ]),
+      // Commutativity: ∀ a, b ∈ D. f(a, b) = f(b, a)
+      new LogicForm("not", [
+        new LogicForm("exists", [
+          ["a", "b"],
+          new LogicForm("and", [
+            fitsDomain(a),
+            fitsDomain(b),
+            new LogicForm("not", [eq(call(a, b), call(b, a))]),
+          ]),
+        ]),
+      ]),
+      // Associativity: ∀ a, b, c ∈ D. f(f(a, b), c) = f(a, f(b, c))
+      new LogicForm("not", [
+        new LogicForm("exists", [
+          ["a", "b", "c"],
+          new LogicForm("and", [
+            fitsDomain(a),
+            fitsDomain(b),
+            fitsDomain(c),
+            new LogicForm("not", [
+              eq(call(call(a, b), c), call(a, call(b, c))),
+            ]),
+          ]),
+        ]),
+      ]),
+    ];
+    for (const law of laws) {
+      const result = yield* proveGoal(model, law).pipe(
+        Effect.catch(() => Effect.succeed(undefined))
+      );
+      if (result === undefined) {
+        return "unknown";
+      }
+      if (result.proved !== true) {
+        return "refuted";
+      }
+    }
+    return "proved";
+  });
+
+/**
+ * Certifies whether a user-defined two-argument merge lambda forms a
+ * join-semilattice (associative, commutative, and idempotent) using Lion's
+ * symbolic solver. When an explicit `domain` schema is enforced (via parameter
+ * contracts or the relation's row schema), ACI is proved over that schema;
+ * otherwise, monomorphic unannotated lambdas are checked over `fallbacks`.
+ */
+export const certifyMergeAci = (
+  fn: unknown,
+  body: unknown,
+  domain: unknown,
+  fallbacks: readonly unknown[]
+) =>
+  Effect.gen(function* () {
+    const empty = new Model(new Map(), []);
+    if (domain !== undefined) {
+      return (yield* proveAciOver(empty, fn, domain)) === "proved";
+    }
+    if (mentionsTypePredicate(body) || fallbacks.length === 0) {
+      return false;
+    }
+    let provedAny = false;
+    for (const fallback of fallbacks) {
+      const status = yield* proveAciOver(empty, fn, fallback);
+      if (status === "refuted") {
+        return false;
+      }
+      if (status === "proved") {
+        provedAny = true;
+      }
+    }
+    return provedAny;
   });

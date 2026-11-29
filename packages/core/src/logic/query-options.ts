@@ -9,7 +9,8 @@
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { AGGREGATORS } from "@/logic/aggregates";
-import { compareValues, render } from "@/logic/terms";
+import { type CustomMerge, compareValues, render } from "@/logic/terms";
+import { fitsForm } from "@/schemas/evaluation";
 
 interface SortKey {
   readonly descending: boolean;
@@ -179,11 +180,45 @@ const keyProblem = (
 
 const MERGES = Object.keys(AGGREGATORS).map((kind) => `"aggregate/${kind}"`);
 
+/** True for an already-evaluated custom merge descriptor passed into `declareRelation`. */
+const isCustomMerge = (value: unknown): value is CustomMerge =>
+  typeof value === "object" &&
+  value !== null &&
+  "fn" in value &&
+  "id" in value &&
+  "aci" in value;
+
+/** True for an inline lambda (or closed lambda IIFE) in a relation's `merge` option. */
+export const isMergeLambdaForm = (
+  value: unknown
+): value is readonly unknown[] =>
+  Array.isArray(value) &&
+  (value[0] === "lambda" ||
+    (Array.isArray(value[0]) && value[0][0] === "lambda"));
+
+const isValidMergeLambda = (value: unknown): boolean => {
+  if (!isMergeLambdaForm(value)) {
+    return false;
+  }
+  let inner: unknown;
+  if (value[0] === "lambda") {
+    inner = value;
+  } else if (Array.isArray(value[0])) {
+    inner = value[0][2];
+  }
+  return (
+    Array.isArray(inner) &&
+    fitsForm("lambda", inner) &&
+    Array.isArray(inner[1]) &&
+    inner[1].length === 2
+  );
+};
+
 const mergeProblem = (
   name: string,
   columns: readonly string[],
   key: readonly string[] | undefined,
-  merge: readonly (readonly [string, string])[]
+  merge: readonly (readonly [string, unknown])[]
 ) => {
   if (key === undefined) {
     return `Relation "${name}" merges the rows a key gets, so it needs a key, as in {"key": ["id"], "merge": {...}}.`;
@@ -195,7 +230,16 @@ const mergeProblem = (
     if (key.includes(column)) {
       return `Relation "${name}" cannot merge "${column}": it is part of the key, and the key says which rows merge.`;
     }
-    if (!MERGES.includes(JSON.stringify(kind))) {
+    if (isCustomMerge(kind)) {
+      continue;
+    }
+    if (isMergeLambdaForm(kind)) {
+      if (!isValidMergeLambda(kind)) {
+        return `Relation "${name}" merges "${column}" with ${show(kind)}, but a merge lambda must take 2 parameters.`;
+      }
+      continue;
+    }
+    if (typeof kind !== "string" || !MERGES.includes(JSON.stringify(kind))) {
       return `Relation "${name}" merges "${column}" with ${JSON.stringify(kind)}, but a merge combines values with an aggregate, such as "aggregate/sum" or "aggregate/min".`;
     }
   }
@@ -207,7 +251,7 @@ export const validateRelationParts = (
   name: string,
   columns: readonly string[],
   key?: readonly string[],
-  merge?: readonly (readonly [string, string])[]
+  merge?: readonly (readonly [string, unknown])[]
 ): string | undefined => {
   const repeated = repeatedIn(columns);
   if (repeated !== undefined) {
@@ -250,7 +294,12 @@ export const parseRelationOptions = (name: string, options: unknown) =>
     if (
       !(
         merge === undefined ||
-        merges?.every(([, kind]) => typeof kind === "string")
+        merges?.every(
+          ([, kind]) =>
+            typeof kind === "string" ||
+            isMergeLambdaForm(kind) ||
+            isCustomMerge(kind)
+        )
       )
     ) {
       return yield* fail(
@@ -259,7 +308,12 @@ export const parseRelationOptions = (name: string, options: unknown) =>
     }
     return {
       key: key as readonly string[] | undefined,
-      merge: merges as readonly (readonly [string, string])[] | undefined,
+      merge: merges as
+        | readonly (readonly [
+            string,
+            string | CustomMerge | readonly unknown[],
+          ])[]
+        | undefined,
       schema,
     };
   });

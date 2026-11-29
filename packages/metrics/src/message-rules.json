@@ -1624,6 +1624,14 @@
       "reads",
       [
         "quote",
+        "Relation \"…\" merges \"…\" with …, but a merge lambda must take 2 parameters."
+      ],
+      "merge-is-aggregate"
+    ],
+    [
+      "reads",
+      [
+        "quote",
         "Relation \"…\" merges the rows a key gets, so it needs a key, as in {\"key\": [\"id\"], \"merge\": {...}}."
       ],
       "merge-needs-key"
@@ -1666,6 +1674,14 @@
       "reads",
       [
         "quote",
+        "Rule … aggregates with … over \"…\", which depends on \"…\". Only …, or a solver-certified associative, commutative, idempotent merge lambda, can go through recursion."
+      ],
+      "aggregate-through-recursion"
+    ],
+    [
+      "reads",
+      [
+        "quote",
         "Rule … asks about \"…\", which depends on \"…\". A question, such as a find or a goal used as a value, cannot go through recursion."
       ],
       "question-through-recursion"
@@ -1678,7 +1694,7 @@
       ],
       "new-value-in-recursion"
     ],
-    ["reads", ["quote", "Rule …: aggregate/… ….…"], "aggregate-value-kind"],
+    ["reads", ["quote", "Rule …: … ….…"], "aggregate-value-kind"],
     [
       "reads",
       [
@@ -3549,7 +3565,16 @@
     ],
     [
       "reads",
-      ["quote", "Rule for \"…\" uses non-lattice aggregate \"…\"."],
+      ["quote", "Rule for \"…\" uses non-lattice aggregate …."],
+      "calm-sync"
+    ],
+    ["reads", ["quote", "an uncertified custom merge"], "calm-sync"],
+    [
+      "reads",
+      [
+        "quote",
+        "Keyed relation \"…\" uses an uncertified custom merge on … (not proved associative, commutative, and idempotent)."
+      ],
       "calm-sync"
     ],
     [
@@ -3582,6 +3607,36 @@
       "reads",
       ["quote", "Cannot merge delta fact for non-confluent relation \"…\"."],
       "calm-sync"
+    ],
+    [
+      "stated",
+      "shape-of-was",
+      "forms",
+      ["quote", "was takes one goal and reads it in the state before a change"]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "was takes one goal and reads it in the state before a change, as in [\"was\", [\"epoch\", \"?k\", \"?old\"]]."
+      ],
+      "shape-of-was"
+    ],
+    [
+      "kept",
+      "merge-is-aggregate",
+      [
+        "quote",
+        "one is a non-aggregate merge value, the other a merge lambda with wrong arity"
+      ]
+    ],
+    [
+      "kept",
+      "aggregate-through-recursion",
+      [
+        "quote",
+        "one names a built-in non-lattice aggregate, the other an uncertified custom merge lambda"
+      ]
     ],
     [
       "kept",

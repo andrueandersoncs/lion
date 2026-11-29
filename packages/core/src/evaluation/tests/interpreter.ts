@@ -176,12 +176,15 @@ const makeLambda = (
   environment: Environment,
   contract?: {
     readonly checks: readonly unknown[];
-    readonly written: readonly unknown[];
+    readonly returns?: unknown;
+    readonly returnWritten?: LionExpressionType;
+    readonly written?: readonly unknown[];
   },
   rest = false
 ) => {
   const fn: (...args: unknown[]) => EvaluateResult = registerLambda(
     Effect.fn(function* (...given: unknown[]) {
+      let result: unknown;
       if (rest) {
         // One name is bound to the list of every argument.
         const frame = makeEnvironment(
@@ -190,45 +193,63 @@ const makeLambda = (
           true
         );
         predeclare(frame.bindings, definedIn(body, frame));
-        return yield* evaluate(body).pipe(
+        result = yield* evaluate(body).pipe(
+          Effect.provideService(LionEnvironmentService, frame)
+        );
+      } else {
+        if (given.length !== parameters.length) {
+          return yield* wrongCount(
+            JSON.stringify(
+              NAMES.get(fn) ?? [
+                "lambda",
+                contract?.written ?? parameters,
+                body,
+                ...(contract?.returnWritten === undefined
+                  ? []
+                  : [contract.returnWritten]),
+              ]
+            ),
+            [parameters.length, parameters.length],
+            given.length
+          );
+        }
+        // Each argument a contract covers is checked as schema/assert checks it.
+        const args: unknown[] = [];
+        for (const [at, arg] of given.entries()) {
+          const schema = contract?.checks[at];
+          args.push(
+            schema === undefined
+              ? arg
+              : yield* apply(schemaModule.assert, [arg, schema])
+          );
+        }
+        const frame = makeEnvironment(
+          Record.fromEntries(Arr.zip(parameters, args)),
+          environment,
+          true
+        );
+        predeclare(frame.bindings, definedIn(body, frame));
+        result = yield* evaluate(body).pipe(
           Effect.provideService(LionEnvironmentService, frame)
         );
       }
-      if (given.length !== parameters.length) {
-        return yield* wrongCount(
-          JSON.stringify(
-            NAMES.get(fn) ?? ["lambda", contract?.written ?? parameters, body]
-          ),
-          [parameters.length, parameters.length],
-          given.length
-        );
+      if (contract?.returns !== undefined) {
+        return yield* apply(schemaModule.assert, [result, contract.returns]);
       }
-      // Each argument a contract covers is checked as schema/assert checks it.
-      const args: unknown[] = [];
-      for (const [at, arg] of given.entries()) {
-        const schema = contract?.checks[at];
-        args.push(
-          schema === undefined
-            ? arg
-            : yield* apply(schemaModule.assert, [arg, schema])
-        );
-      }
-      const frame = makeEnvironment(
-        Record.fromEntries(Arr.zip(parameters, args)),
-        environment,
-        true
-      );
-      predeclare(frame.bindings, definedIn(body, frame));
-      return yield* evaluate(body).pipe(
-        Effect.provideService(LionEnvironmentService, frame)
-      );
+      return result;
     }),
     {
       parameters,
       body,
       environment,
       ...(rest ? { written: parameters[0] as string } : {}),
-      ...(contract === undefined ? {} : { written: contract.written }),
+      ...(contract?.written === undefined ? {} : { written: contract.written }),
+      ...(contract?.returns === undefined
+        ? {}
+        : { returnCheck: contract.returns }),
+      ...(contract?.returnWritten === undefined
+        ? {}
+        : { returns: contract.returnWritten }),
     }
   );
   return fn;
@@ -519,22 +540,29 @@ const SPECIAL_FORMS: Record<SpecialFormName, (form: never) => EvaluateResult> =
               )
           )
       ),
-    lambda: ([_, parameters, body]: Form) =>
+    lambda: ([_, parameters, body, returnSchema]: Form) =>
       Effect.gen(function* () {
         const environment = yield* scope;
+        const returns =
+          returnSchema === undefined
+            ? undefined
+            : yield* evaluate(returnSchema);
         if (typeof parameters === "string") {
           return makeLambda(
             [parameters],
             body as LionExpressionType,
             environment,
-            undefined,
+            returnSchema === undefined
+              ? undefined
+              : { checks: [], returns, returnWritten: returnSchema },
             true
           );
         }
         const written = parameters as readonly unknown[];
         const schemas = parameterSchemas(written);
         const names = parameterNames(written);
-        if (schemas.every((schema) => schema === undefined)) {
+        const hasParamChecks = schemas.some((schema) => schema !== undefined);
+        if (!hasParamChecks && returnSchema === undefined) {
           return makeLambda(names, body as LionExpressionType, environment);
         }
         const checks: unknown[] = [];
@@ -547,12 +575,15 @@ const SPECIAL_FORMS: Record<SpecialFormName, (form: never) => EvaluateResult> =
         }
         return makeLambda(names, body as LionExpressionType, environment, {
           checks,
-          written,
+          ...(hasParamChecks ? { written } : {}),
+          ...(returnSchema === undefined
+            ? {}
+            : { returns, returnWritten: returnSchema }),
         });
       }),
     cond: (form: Form) => evaluateCond(form),
     match: (form: Form) => evaluateMatch(form),
-    relation: (form) => evaluateRelation(form),
+    relation: (form) => evaluateRelation(form, evaluate),
     schema: (form) => evaluateSchema(form),
     rule: (form) => evaluateRule(form, evaluate),
     fact: (form) => evaluateFact(form, evaluate),
@@ -563,6 +594,10 @@ const SPECIAL_FORMS: Record<SpecialFormName, (form: never) => EvaluateResult> =
     exists: (form) => evaluateExists(form, evaluate),
     some: (form) => evaluateSome(form, evaluate),
     why: (form) => evaluateWhy(form, evaluate),
+    was: ([_, goal]: Form) =>
+      Effect.map(goalOrBoolean("was", goal as LionExpressionType), (value) =>
+        typeof value === "boolean" ? value : new LogicForm("was", [value])
+      ),
     not: ([_, goal]: Form) =>
       Effect.map(goalOrBoolean("not", goal as LionExpressionType), (value) =>
         typeof value === "boolean" ? !value : new LogicForm("not", [value])

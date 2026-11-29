@@ -136,7 +136,7 @@ const ROLES: Record<SpecialFormName, Role> = {
   begin: roleByIndex(["operator"], "sequence-item"),
   define: roleByIndex(["operator", "binding", "value", "options"], "options"),
   "set!": roleByIndex(["operator", "binding", "value"], "value"),
-  lambda: roleByIndex(["operator", "parameters", "body"], "body"),
+  lambda: roleByIndex(["operator", "parameters", "body", "returns"], "returns"),
   cond: roleByIndex(["operator"], "branch"),
   // A last part that is a pair is a case, and the match has no fallback.
   match: (index, length, part) => {
@@ -169,6 +169,7 @@ const ROLES: Record<SpecialFormName, Role> = {
   exists: roleByIndex(["operator", "variables", "goal"], "goal"),
   some: roleByIndex(["operator", "variable", "goal"], "goal"),
   why: roleByIndex(["operator", "fact"], "fact"),
+  was: roleByIndex(["operator", "goal"], "goal"),
   not: roleByIndex(["operator", "goal"], "goal"),
   and: roleByIndex(["operator"], "goal"),
   or: roleByIndex(["operator"], "goal"),
@@ -628,7 +629,7 @@ const formParts = (
       expression,
       order,
       path,
-      order === 0 ? context : inner
+      order === 0 || (form === "lambda" && order === 3) ? context : inner
     ),
   }));
 };

@@ -1,0 +1,65 @@
+{
+  "title": "Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins",
+  "context": "Lion previously supported parameter contracts on `lambda` (`[\"lambda\", [[\"n\", schema]], body]`) with caller blame, built-in `aggregate/*` relation merges, single-state post-commit invariants, and binary lookahead (`fewest`) on relation joins. Research runs on Lean 4 and TLA+ identified four high-leverage extensions that compose directly with Lion's existing schema, solver, CALM, and Datalog machinery.",
+  "decision": "1) `lambda` accepts an optional fourth element `returnSchema` (on both parameter-array and rest-parameter lambdas) that checks the returned value with `schema/assert` before leaving the function, blaming the callee first (`(in \"callee\", called from \"caller\")`), and is verified symbolically by `proof/prove`. 2) Keyed relations' `merge` option accepts two-argument lambdas `[\"lambda\", [\"a\", \"b\"], ...]` alongside built-in `aggregate/*` strings; Lion's symbolic solver automatically checks associativity, commutativity, and idempotence (ACI) over declared parameter/column schemas (or monomorphic scalar sorts), certifying proved ACI merges as CALM-confluent and eligible for monotone recursion while classifying uncertified merges as coordinated. 3) A new special form `[\"was\", goal]` evaluates `goal` against the pre-change database state (`model.before`) inside `invariant` (expressing TLA+ two-state action properties `[][A]_v` with atomic rollback and stuttering semantics when declared) and inside `assuming` (observing counterfactual diffs). 4) Contiguous multi-way positive relation joins (4+ atoms, ternary+ relations, or asymmetric 3-way joins) run variable-at-a-time Generic Join intersection using `TupleSet` hash indexes and preserve canonical slot order.",
+  "consequences": "All four features integrate across plain code, Datalog rules, `find`, `assuming`, `journal.commit`, snapshots (`saveDatabase`/`loadDatabase`), static analysis (`analyze`), and CALM analysis (`analyzeCalm`). Existing single-state invariants, built-in aggregates, and 2-atom joins incur zero overhead.",
+  "alternatives": [
+    {
+      "option": "Check return contracts at call sites rather than inside the lambda frame",
+      "rejected": "Blaming the caller when a function violates its own return contract breaks symmetric Racket-style contract blame."
+    },
+    {
+      "option": "Trust user-annotated `@aci` flags on custom merge lambdas without solver proof",
+      "rejected": "Unchecked annotations would let non-commutative or non-associative merges enter CALM-confluent sync and monotone recursion; Lion's symbolic solver already proves ACI automatically."
+    },
+    {
+      "option": "Introduce a separate `action-invariant` special form instead of `was`",
+      "rejected": "A composable `[\"was\", goal]` form reuses `invariant`, `assuming`, `not`, `and`, `or`, `exists`, and snapshots under one rule."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "`lambda` accepts an optional fourth element `returnSchema` (on both parameter-array and rest-parameter lambdas) that checks the returned value with `schema/assert` before leaving the function, blaming the callee first (`(in \"callee\", called from \"caller\")`), and is verified symbolically by `proof/prove`.",
+      "says": {
+        "decision": "lambda-return-contracts",
+        "chose": "optional-fourth-element-callee-blame",
+        "over": ["caller-site-wrapping", "no-return-contracts"],
+        "because": "checking inside the lambda frame preserves symmetric caller/callee blame and composes with find, rule, snapshots, and proof/prove",
+        "area": "evaluation"
+      }
+    },
+    {
+      "quote": "Keyed relations' `merge` option accepts two-argument lambdas `[\"lambda\", [\"a\", \"b\"], ...]` alongside built-in `aggregate/*` strings; Lion's symbolic solver automatically checks associativity, commutativity, and idempotence (ACI) over declared parameter/column schemas (or monomorphic scalar sorts), certifying proved ACI merges as CALM-confluent and eligible for monotone recursion while classifying uncertified merges as coordinated.",
+      "says": {
+        "decision": "custom-relation-merge-lambdas",
+        "chose": "solver-certified-aci",
+        "over": ["trusted-user-flag", "built-in-aggregates-only"],
+        "because": "automatic solver certification guarantees soundness for CALM coordination-free sync and monotone recursion without manual proofs or unsafe annotations",
+        "area": "logic"
+      }
+    },
+    {
+      "quote": "A new special form `[\"was\", goal]` evaluates `goal` against the pre-change database state (`model.before`) inside `invariant` (expressing TLA+ two-state action properties `[][A]_v` with atomic rollback and stuttering semantics when declared) and inside `assuming` (observing counterfactual diffs).",
+      "says": {
+        "decision": "two-state-action-invariants",
+        "chose": "was-goal-form",
+        "over": [
+          "separate-action-invariant-form",
+          "single-state-invariants-only"
+        ],
+        "because": "one composable was form works across invariant, assuming, derived relations, and snapshots with stuttering semantics when no prior state exists",
+        "area": "logic"
+      }
+    },
+    {
+      "quote": "Contiguous multi-way positive relation joins (4+ atoms, ternary+ relations, or asymmetric 3-way joins) run variable-at-a-time Generic Join intersection using `TupleSet` hash indexes and preserve canonical slot order.",
+      "says": {
+        "decision": "multi-way-join-execution",
+        "chose": "generic-join-variable-intersection",
+        "over": ["binary-lookahead-only"],
+        "because": "variable-at-a-time intersection achieves AGM worst-case optimal complexity on cyclic 4-cliques, hypergraphs, and sparse-closing bow-ties without slowing 2-atom joins",
+        "area": "logic"
+      }
+    }
+  ]
+}

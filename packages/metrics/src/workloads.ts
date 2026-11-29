@@ -807,6 +807,35 @@ export const WORKLOADS: readonly Workload[] = [
     ],
     timed: () => [size(["query", ["peak", "?c", "?a"]])],
   },
+  {
+    // R has n/2 rows (1..n/2, 0), S has n/2 rows (0, 1..n/2), T has 1 row:
+    // binary R ⋈ S would materialize (n/2)^2 tuples, while Generic Join
+    // intersects T first in O(1).
+    name: "join: sparse-closing bow-tie over n rows",
+    gives: () => 1,
+    setup: (n) => {
+      const half = Math.max(1, Math.floor(n / 2));
+      return [
+        "begin",
+        ["relation", "r", ["x", "y"]],
+        ["relation", "s", ["y", "z"]],
+        ["relation", "t", ["x", "z"]],
+        [
+          "fact",
+          ...range(half).map((i) => ["r", i + 1, 0]),
+          ...range(half).map((i) => ["s", 0, i + 1]),
+          ["t", 1, half],
+        ],
+        true,
+      ];
+    },
+    timed: () => [
+      size([
+        "query",
+        ["and", ["r", "?x", "?y"], ["s", "?y", "?z"], ["t", "?x", "?z"]],
+      ]),
+    ],
+  },
 ];
 
 /**

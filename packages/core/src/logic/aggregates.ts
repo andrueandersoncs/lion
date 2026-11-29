@@ -3,7 +3,18 @@
  * such as a count or a sum. The same functions back the `aggregate` module,
  * so `["aggregate/sum", list]` also works on a plain list.
  */
-import { compareValues, DeferredCall, render, valueKey } from "@/logic/terms";
+import { Effect, Exit, Option } from "effect";
+import { LogicError } from "@/errors/evaluation";
+import {
+  type CustomMerge,
+  compareValues,
+  DeferredCall,
+  invoke,
+  type LionFunction,
+  type MergeKind,
+  render,
+  valueKey,
+} from "@/logic/terms";
 import {
   sum as add,
   compareNumbers,
@@ -213,17 +224,61 @@ export const registerAggregate = (kind: string, onList: unknown) => {
 
 /**
  * An aggregate of a kind over a term, as a rule head holds one, such as
- * `["aggregate/min", "?d"]`.
+ * `["aggregate/min", "?d"]` or a custom merge lambda.
  */
-export const aggregateCall = (kind: string, term: unknown) =>
-  new DeferredCall(ON_LIST.get(kind), `aggregate/${kind}`, [term], kind);
+export const aggregateCall = (kind: MergeKind, term: unknown) =>
+  typeof kind === "string"
+    ? new DeferredCall(ON_LIST.get(kind), `aggregate/${kind}`, [term], kind)
+    : new DeferredCall(kind.fn, kind.written, [term], kind);
 
 /** Aggregates that can go through recursion. */
 export const LATTICE_AGGREGATES = Object.keys(AGGREGATORS).filter(
   (kind) => AGGREGATORS[kind]?.join !== undefined
 );
 
-export const aggregator = (kind: string): Aggregator => {
+/** True when a built-in aggregate or solver-certified custom merge forms a join-semilattice. */
+export const isLatticeMerge = (kind: MergeKind): boolean =>
+  typeof kind === "string" ? LATTICE_AGGREGATES.includes(kind) : kind.aci;
+
+/** Runs a user-defined two-argument merge lambda synchronously inside aggregation. */
+const runCustomJoin = (
+  custom: CustomMerge,
+  current: unknown,
+  value: unknown
+) => {
+  const exit = Effect.runSyncExit(
+    invoke(custom.fn as LionFunction, [current, value]) as Effect.Effect<
+      unknown,
+      unknown
+    >
+  );
+  if (Exit.isSuccess(exit)) {
+    return exit.value;
+  }
+  const error = Option.getOrUndefined(Exit.findErrorOption(exit));
+  if (error instanceof LogicError) {
+    throw error;
+  }
+  const message =
+    error instanceof Error ? error.message : String(error ?? "merge failed");
+  throw new LogicError({ message });
+};
+
+const customAggregator = (custom: CustomMerge): Aggregator => {
+  const join = (current: unknown, value: unknown) =>
+    runCustomJoin(custom, current, value);
+  return {
+    check: anyValues,
+    fold: (values) => (values.length === 0 ? null : values.reduce(join)),
+    ...(custom.aci ? { join } : {}),
+    selects: false,
+  };
+};
+
+export const aggregator = (kind: MergeKind): Aggregator => {
+  if (typeof kind !== "string") {
+    return customAggregator(kind);
+  }
   const found = AGGREGATORS[kind];
   if (found === undefined) {
     throw new Error(`Unknown aggregate "${kind}".`);

@@ -114,4 +114,127 @@ describe("a lambda's contract", () => {
         }
       })
   );
+
+  it.effect.prop(
+    "return contract gives what schema/assert around its body gives, wherever the call stands",
+    {
+      schema: element(SCHEMAS),
+      value: element(VALUES),
+      place: element(Object.keys(PLACES)),
+    },
+    ({ schema, value, place }) =>
+      Effect.gen(function* () {
+        const write = PLACES[place] as (fn: unknown, value: unknown) => unknown;
+        const contracted = ["lambda", ["n"], "n", schema];
+        const model = yield* outcome([
+          ["lambda", ["n"], ["schema/assert", "n", schema]],
+          value,
+        ]);
+        const result = yield* outcome(write(contracted, value));
+        if ("failed" in model || place === "plain code") {
+          expect(result).toEqual(model);
+        } else {
+          expect(result).toEqual({ value: [model.value] });
+        }
+      })
+  );
+
+  it.effect.prop(
+    "return contract misfit blames the function itself before its caller",
+    { schema: element(SCHEMAS), value: element(VALUES) },
+    ({ schema, value }) =>
+      Effect.gen(function* () {
+        const program = [
+          "begin",
+          ["define", "checked", ["lambda", ["n"], "n", schema]],
+          [
+            "define",
+            "caller",
+            ["lambda", ["v"], ["array/make", ["checked", "v"]]],
+          ],
+          ["caller", value],
+        ];
+        const asserted = yield* outcome(["schema/assert", value, schema]);
+        const result = yield* outcome(program);
+        if ("failed" in asserted) {
+          expect(result).toEqual({
+            failed: `${asserted.failed} (in "checked", called from "caller")`,
+          });
+        } else {
+          expect(result).toEqual({ value: [asserted.value] });
+        }
+      })
+  );
+
+  it.effect.prop(
+    "rest-parameter lambda checks its return contract and names itself on failure",
+    { schema: element(SCHEMAS), value: element(VALUES) },
+    ({ schema, value }) =>
+      Effect.gen(function* () {
+        const program = [
+          "begin",
+          [
+            "define",
+            "first-checked",
+            ["lambda", "xs", ["array/head", "xs"], schema],
+          ],
+          [
+            "define",
+            "caller",
+            ["lambda", ["v"], ["array/make", ["first-checked", "v"]]],
+          ],
+          ["caller", value],
+        ];
+        const asserted = yield* outcome(["schema/assert", value, schema]);
+        const result = yield* outcome(program);
+        if ("failed" in asserted) {
+          expect(result).toEqual({
+            failed: `${asserted.failed} (in "first-checked", called from "caller")`,
+          });
+        } else {
+          expect(result).toEqual({ value: [asserted.value] });
+        }
+      })
+  );
+
+  it.effect.prop(
+    "proof/prove verifies a lambda whose parameter and return contracts hold",
+    { offset: element([1, 2, 5, 10]) },
+    ({ offset }) =>
+      Effect.gen(function* () {
+        const proved = yield* run(
+          [
+            "begin",
+            [
+              "define",
+              "bump",
+              [
+                "lambda",
+                [["n", ["lambda", ["x"], ["number/greaterThan", "x", 0]]]],
+                ["number/add", "n", offset],
+                ["lambda", ["y"], ["number/greaterThan", "y", offset]],
+              ],
+            ],
+            [
+              "proof/prove",
+              [
+                "not",
+                [
+                  "exists",
+                  ["?n"],
+                  [
+                    "and",
+                    ["schema/fits?", "?n", "value/integer?"],
+                    ["number/greaterThan", "?n", 0],
+                    ["not", ["number/greaterThan", ["bump", "?n"], offset]],
+                  ],
+                ],
+              ],
+            ],
+          ],
+          stdlib
+        );
+        expect(proved).toMatchObject({ proved: true });
+      })
+  );
 });

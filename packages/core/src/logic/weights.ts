@@ -107,6 +107,7 @@ import {
   isPlainObject,
   LogicValue,
   LogicVariable,
+  type MergeKind,
   patternParts,
   type RelationInfo,
   sameValue,
@@ -1084,8 +1085,11 @@ const combine = (run: Run, rule: CompiledRule, vars: Vars, by: number) =>
   });
 
 /** The values some candidates give an aggregate, each as often as it is given. */
-const given = (kind: string, { values: counted }: Tally) => {
-  const repeats = ["collect", "count", "mean", "median", "sum"].includes(kind);
+const given = (kind: MergeKind, { values: counted }: Tally) => {
+  const repeats =
+    typeof kind === "string"
+      ? ["collect", "count", "mean", "median", "sum"].includes(kind)
+      : !kind.aci;
   const values: unknown[] = [];
   for (const [value, times] of counted.values()) {
     for (let left = repeats ? times : 1; left > 0; left -= 1) {
@@ -1102,7 +1106,7 @@ const given = (kind: string, { values: counted }: Tally) => {
  * does not depend on the order the candidates came in. Throws what the
  * aggregate cannot combine.
  */
-const combined = (rule: CompiledRule, kind: string, kept: Tally) => {
+const combined = (rule: CompiledRule, kind: MergeKind, kept: Tally) => {
   if (kind === "count") {
     return kept.n;
   }
@@ -1126,7 +1130,7 @@ const combined = (rule: CompiledRule, kind: string, kept: Tally) => {
  */
 const joined = (
   rule: CompiledRule,
-  kind: string,
+  kind: MergeKind,
   current: unknown,
   kept: Tally
 ) => {

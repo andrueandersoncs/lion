@@ -27,6 +27,7 @@ import {
   LogicValue,
   LogicVariable,
   logicKey,
+  type MergeKind,
   ownVariables,
   patternParts,
   type RelationInfo,
@@ -233,7 +234,9 @@ const fresh = (term: unknown) => {
 };
 
 const isBinder = (goal: unknown): goal is Atom | LogicForm =>
-  goal instanceof Atom || isForm(goal, "=", "in", "schema/fits?");
+  goal instanceof Atom ||
+  isForm(goal, "=", "in", "schema/fits?") ||
+  (isForm(goal, "was") && isBinder(goal.parts[0]));
 
 /**
  * The variables a value binds when it is matched against a term: the term
@@ -283,6 +286,19 @@ const prepare = (goal: unknown): unknown => {
   }
   if (isForm(goal, "exists")) {
     return prepare(opened(goal));
+  }
+  if (isForm(goal, "was")) {
+    const inner = goal.parts[0];
+    if (isForm(inner, "and", "or")) {
+      return inner.map((part) => prepare(new LogicForm("was", [part])));
+    }
+    if (isForm(inner, "exists")) {
+      return prepare(new LogicForm("was", [opened(inner)]));
+    }
+    if (isForm(inner, "was")) {
+      return prepare(inner);
+    }
+    return new LogicForm("was", [prepare(inner)]);
   }
   const [inner] = isForm(goal, "not") ? goal.parts : [];
   if (isForm(inner, "not")) {
@@ -409,8 +425,8 @@ const questionsIn = (term: unknown): readonly LogicValue[] => {
   if (!(term instanceof LogicValue) || isForm(term, "some")) {
     return [];
   }
-  // A goal under `not` is asked the same question, and then turned around.
-  return isQuestion(term) && !isForm(term, "not")
+  // A goal under `not` or `was` is asked the same question.
+  return isQuestion(term) && !isForm(term, "not", "was")
     ? [term]
     : term.parts.flatMap(questionsIn);
 };
@@ -429,6 +445,9 @@ const binders = (goal: unknown): readonly string[] => {
   if (isForm(goal, "exists")) {
     const own = ownVariables(goal);
     return binders(goal.parts[1]).filter((name) => !own.includes(name));
+  }
+  if (isForm(goal, "was")) {
+    return binders(goal.parts[0]);
   }
   if (!isBinder(goal)) {
     return [];
@@ -506,6 +525,9 @@ const isReady = (
   if (literal instanceof Solved) {
     return literal.inputs.every((name) => bound.has(name));
   }
+  if (isForm(literal, "was")) {
+    return isReady(literal.parts[0] as Literal, bound, scope);
+  }
   const known = (term: unknown) => isEvaluable(term, bound, scope);
   // A value can be matched against a variable, or against a pattern once
   // everything in it but its variables is known.
@@ -545,7 +567,9 @@ export const bindVariables = (
     }
   };
   const [first, second] = literal.parts;
-  if (literal instanceof Solved) {
+  if (isForm(literal, "was")) {
+    bindVariables(first as Literal, bound, fromData);
+  } else if (literal instanceof Solved) {
     for (const name of literal.keeps) {
       bound.add(name);
     }
@@ -626,7 +650,8 @@ export const valueOrigins = (body: readonly Literal[]) => {
 /** The columns each variable a relation goal of the body binds stands in. */
 const columnOrigins = (body: readonly Literal[]) => {
   const origins = new Map<string, Origin>();
-  for (const literal of body) {
+  for (const raw of body) {
+    const literal = isForm(raw, "was") ? raw.parts[0] : raw;
     if (!(literal instanceof Atom)) {
       continue;
     }
@@ -761,6 +786,15 @@ const lists = (
  * or else a schema check that lists the values its schema allows, which
  * binds a value only where nothing else can.
  */
+const atomOf = (literal: Literal): Atom | undefined => {
+  if (literal instanceof Atom) {
+    return literal;
+  }
+  return isForm(literal, "was") && literal.parts[0] instanceof Atom
+    ? literal.parts[0]
+    : undefined;
+};
+
 const nextReady = (
   remaining: readonly Literal[],
   bound: ReadonlySet<string>,
@@ -769,17 +803,18 @@ const nextReady = (
   const ready = remaining.filter((literal) => isReady(literal, bound, scope));
   return (
     ready.find(
-      (literal) => !(literal instanceof Atom || lists(literal, bound, scope))
+      (literal) =>
+        !(atomOf(literal) !== undefined || lists(literal, bound, scope))
     ) ??
     ready
-      .filter((literal) => literal instanceof Atom)
+      .filter((literal) => atomOf(literal) !== undefined)
       .reduce<Literal | undefined>(
-        (best, atom) =>
+        (best, literal) =>
           best !== undefined &&
-          boundArguments(best as Atom, bound) >=
-            boundArguments(atom as Atom, bound)
+          boundArguments(atomOf(best) as Atom, bound) >=
+            boundArguments(atomOf(literal) as Atom, bound)
             ? best
-            : atom,
+            : literal,
         undefined
       ) ??
     ready.find((literal) => lists(literal, bound, scope))
@@ -828,7 +863,11 @@ export const planLiterals = (
         remaining.splice(remaining.indexOf(literal as Literal), 1);
       }
     } else {
-      checkQuestions(next instanceof Atom ? next.args : [next], bound);
+      const unwrapped = isForm(next, "was") ? (next.parts[0] as Literal) : next;
+      checkQuestions(
+        unwrapped instanceof Atom ? unwrapped.args : [unwrapped],
+        bound
+      );
       remaining.splice(remaining.indexOf(next), 1);
     }
     ordered.push(next);
@@ -1136,7 +1175,7 @@ const merging = (head: Atom): Atom =>
  */
 export const withMerge = (
   head: Atom,
-  merge: readonly (readonly [number, string])[]
+  merge: readonly (readonly [number, MergeKind])[]
 ): Atom => {
   const kinds = new Map(merge);
   return new Atom(

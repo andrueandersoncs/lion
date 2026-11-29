@@ -18,14 +18,20 @@ import {
   boundNames,
   declares,
   type Environment,
+  lookup,
   madeNow,
   makeEnvironment,
   type Scope,
   scopeWith,
   setGlobalBinding,
+  UNBOUND,
 } from "@/evaluation/environment";
 import { compile, compileAll, evaluate } from "@/evaluation/evaluate";
-import { dataStrings, suspend } from "@/evaluation/special-forms/lambda";
+import {
+  dataStrings,
+  lambdaOf,
+  suspend,
+} from "@/evaluation/special-forms/lambda";
 import { compileQuery } from "@/logic/compile";
 import {
   addInvariant,
@@ -42,16 +48,20 @@ import {
 } from "@/logic/database";
 import { makeSchema } from "@/logic/fit";
 import { plainValue } from "@/logic/model";
+import { certifyMergeAci } from "@/logic/proof";
 import {
   applyQueryOptions,
+  isMergeLambdaForm,
   parseInvariantOptions,
   parseQueryOptions,
   parseRelationOptions,
   parseRetractOptions,
+  validateRelationParts,
 } from "@/logic/query-options";
 import { saveDatabase } from "@/logic/snapshot";
 import {
   Atom,
+  type CustomMerge,
   callsOf,
   DeferredCall,
   type Goal,
@@ -66,10 +76,12 @@ import {
   LogicForm,
   LogicValue,
   LogicVariable,
+  lambdaInfo,
   type RelationInfo,
   render,
   replaceVariables,
   sameValue,
+  schemaOf,
   show,
   termVariables,
 } from "@/logic/terms";
@@ -94,6 +106,7 @@ import {
   type UnifyFormSchema,
   USAGE,
   ValidIdentifierSchema,
+  type WasFormSchema,
   type WhyFormSchema,
 } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
@@ -283,18 +296,100 @@ const rowsMustFit = (
   );
 };
 
+/** Evaluates one inline merge lambda and certifies its ACI lattice laws. */
+const resolveOneMerge = (
+  column: string,
+  kind: string | CustomMerge | readonly unknown[],
+  rowShape: unknown,
+  fallbacks: readonly unknown[],
+  part: Part
+) =>
+  Effect.gen(function* () {
+    if (typeof kind === "string" || !isMergeLambdaForm(kind)) {
+      return [column, kind as string | CustomMerge] as const;
+    }
+    const fn = yield* part(kind as LionExpressionType);
+    const closed = yield* suspend(kind as LionExpressionType);
+    const info = lambdaInfo(fn);
+    const checks = lambdaOf(fn)?.contract?.checks;
+    const paramDomain =
+      checks?.[0] !== undefined &&
+      checks[1] !== undefined &&
+      sameValue(checks[0], checks[1])
+        ? checks[0]
+        : undefined;
+    const columnDomain =
+      isPlainObject(rowShape) && column in rowShape
+        ? rowShape[column]
+        : undefined;
+    const aci =
+      info === undefined
+        ? false
+        : yield* certifyMergeAci(
+            fn,
+            info.body,
+            paramDomain ?? columnDomain,
+            fallbacks
+          );
+    return [
+      column,
+      {
+        aci,
+        closed,
+        fn,
+        id: `custom:${JSON.stringify(kind)}`,
+        written: kind,
+      },
+    ] as const;
+  });
+
+/** Evaluates any inline merge lambdas and certifies their ACI lattice laws. */
+const resolveMerges = (
+  name: string,
+  columns: readonly string[],
+  key: readonly string[] | undefined,
+  merge:
+    | readonly (readonly [string, string | CustomMerge | readonly unknown[]])[]
+    | undefined,
+  rowSchema: unknown,
+  part: Part,
+  environment: Environment
+) =>
+  Effect.gen(function* () {
+    if (merge === undefined) {
+      return undefined;
+    }
+    const problem = validateRelationParts(name, columns, key, merge);
+    if (problem !== undefined) {
+      return yield* logicError(problem);
+    }
+    const rowShape =
+      rowSchema === undefined ? undefined : schemaOf(rowSchema)?.shape;
+    const fallbacks = [
+      lookup(environment, "value/number?"),
+      lookup(environment, "value/boolean?"),
+      lookup(environment, "value/string?"),
+    ].filter((value) => value !== UNBOUND);
+    const resolved: (readonly [string, string | CustomMerge])[] = [];
+    for (const [column, kind] of merge) {
+      resolved.push(
+        yield* resolveOneMerge(column, kind, rowShape, fallbacks, part)
+      );
+    }
+    return resolved;
+  });
+
 /**
  * ["relation", "dep", ["from", "to"]] declares a relation and binds it.
  * ["relation", "order", ["id", "status"], {"key": ["id"]}] gives it a key,
  * {"schema": "Order"} says that its rows must fit a declared schema, and
- * {"merge": {"price": "aggregate/min"}} that the prices a key gets join.
+ * {"merge": {"price": "aggregate/min"}} (or a 2-argument merge lambda) that
+ * the values a key gets join.
  */
-export const evaluateRelation = ([
-  _,
-  name,
-  columns,
-  options,
-]: typeof RelationFormSchema.Type) =>
+export const evaluateRelation = (
+  [_, name, columns, options]: typeof RelationFormSchema.Type,
+  part: Part = evaluate
+) =>
   Effect.gen(function* () {
     const environment = yield* LionEnvironmentService;
     if (environment.meter !== undefined) {
@@ -309,7 +404,22 @@ export const evaluateRelation = ([
         `Relation "${name}" names the schema "${schema}" for its rows, but no schema is declared under that name. Declare it first, as in ["schema", "${schema}", {...}].`
       );
     }
-    const relation = yield* declareRelation(store, name, columns, key, merge);
+    const resolvedMerge = yield* resolveMerges(
+      name,
+      columns,
+      key,
+      merge,
+      rowSchema,
+      part,
+      environment
+    );
+    const relation = yield* declareRelation(
+      store,
+      name,
+      columns,
+      key,
+      resolvedMerge
+    );
     const value = relationValue(relation);
     setGlobalBinding(environment, name, value);
     if (schema !== undefined && rowSchema !== undefined) {
@@ -858,6 +968,22 @@ export const compileNot = (
   };
   return (environment, depth) =>
     andThen(value(environment, depth), depth, negate);
+};
+
+/** Reads a goal in the state before a change (TLA+ two-state action invariant). */
+export const compileWas = (
+  [_, goal]: typeof WasFormSchema.Type,
+  scope: Scope | undefined
+): Compiled => {
+  const value = compile(goal, scope);
+  const prior = (made: unknown) => {
+    if (!isGoal(made)) {
+      return notGoal("was", made);
+    }
+    return typeof made === "boolean" ? made : new LogicForm("was", [made]);
+  };
+  return (environment, depth) =>
+    andThen(value(environment, depth), depth, prior);
 };
 
 /**

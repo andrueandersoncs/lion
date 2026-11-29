@@ -102,6 +102,31 @@ export class LogicVariable extends LogicValue {
  * `eval` that waits is a call to a lambda that holds the form, and a record
  * that waits is a call to the function that makes it from its values.
  */
+/** A user-defined two-argument merge function on a relation column. */
+export interface CustomMerge {
+  /** Whether Lion's symbolic solver proved associativity, commutativity, and idempotence. */
+  readonly aci: boolean;
+  /** Suspended form closed over captured values, for snapshots. */
+  readonly closed?: unknown;
+  /** The two-argument Lion function that joins two candidate values. */
+  readonly fn: unknown;
+  /** Canonical text key for comparing merge specifications and caching rules. */
+  readonly id: string;
+  /** The merge lambda form as written, for descriptions and snapshots. */
+  readonly written: unknown;
+}
+
+/** How a relation column merges multiple candidate values: a built-in aggregate or a custom merge lambda. */
+export type MergeKind = string | CustomMerge;
+
+/** Canonical string key for a built-in or custom merge kind. */
+export const mergeKey = (kind: MergeKind): string =>
+  typeof kind === "string" ? kind : kind.id;
+
+/** Human-readable name for a built-in or custom merge kind. */
+export const mergeLabel = (kind: MergeKind): string =>
+  typeof kind === "string" ? `aggregate/${kind}` : show(kind.written);
+
 export class DeferredCall extends LogicValue {
   /** The function to call, or a term that evaluates to one. */
   readonly fn: unknown;
@@ -109,17 +134,17 @@ export class DeferredCall extends LogicValue {
   readonly callee: unknown;
   readonly args: readonly unknown[];
   /**
-   * The kind of an aggregate call, such as `"sum"`. As a whole argument of a
-   * rule head it aggregates over the rule's matches; anywhere else it
-   * combines a list.
+   * The kind of an aggregate call, such as `"sum"` or a custom merge. As a whole
+   * argument of a rule head it aggregates over the rule's matches; anywhere else
+   * it combines a list.
    */
-  readonly aggregate: string | undefined;
+  readonly aggregate: MergeKind | undefined;
 
   constructor(
     fn: unknown,
     callee: unknown,
     args: readonly unknown[],
-    aggregate?: string
+    aggregate?: MergeKind
   ) {
     super();
     this.fn = fn;
@@ -165,7 +190,7 @@ export interface RelationInfo {
    * Every row a key gets, from a fact or a rule, is a candidate, and the key
    * holds their join; a column that does not merge must agree.
    */
-  readonly merge?: readonly (readonly [position: number, kind: string])[];
+  readonly merge?: readonly (readonly [position: number, kind: MergeKind])[];
   readonly name: string;
 }
 
@@ -198,6 +223,7 @@ export class Atom extends LogicValue {
 /** The logic forms, by the name each is written with. */
 export type FormName =
   | "not"
+  | "was"
   | "and"
   | "or"
   | "="
@@ -403,7 +429,7 @@ export const isGoal = (value: unknown): value is Goal =>
 /** True for a goal that matches the rows of a relation somewhere in it. */
 export const isRelational = (value: unknown): boolean =>
   value instanceof Atom ||
-  (isForm(value, "not", "and", "or", "exists") &&
+  ((isForm(value, "not", "and", "or", "exists") || isForm(value, "was")) &&
     value.parts.some(isRelational));
 
 /**
@@ -416,7 +442,7 @@ export const isQuestion = (value: unknown): boolean =>
   isForm(value, "find", "exists", "assuming", "why") ||
   isForm(value, "proof/prove", "proof/bounds", "proof/sensitivity") ||
   value instanceof Atom ||
-  (isForm(value, "not", "and", "or") && value.parts.some(isQuestion));
+  (isForm(value, "not", "and", "or", "was") && value.parts.some(isQuestion));
 
 /**
  * True for a value that is not known until logic variables are bound: a
@@ -606,6 +632,10 @@ export interface LambdaInfo {
   /** The scope the lambda closes over; undefined when it closes over none. */
   readonly environment: Environment | undefined;
   readonly parameters: readonly string[];
+  /** Evaluated return-contract schema when the lambda checks its result. */
+  readonly returnCheck?: unknown;
+  /** The return-contract schema expression as written, when present. */
+  readonly returns?: unknown;
   /**
    * True for a closed expression whose body defines local bindings (such as a
    * closed recursive lambda): `writeCall` keeps the outer `lambda` wrapper

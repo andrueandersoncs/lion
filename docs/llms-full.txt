@@ -3543,6 +3543,34 @@ Error:
 LogicError: Adding this fact breaks an invariant, so nothing changed. The invariant expected no answers but found 1, such as {"id":2,"customer":"bo","status":"lost"}: ["and",["order","?id","?customer","?status"],["not",["Order",{"id":"?id","customer":"?customer","status":"?status"}]]]. {"id":2,"customer":"bo","status":"lost"} does not fit "Order": "status" must fit ["schema/anyOf","open","paid","shipped"] but is "lost".
 ```
 
+### Enforce transitions between states
+
+Inside an invariant, `["was", goal]` reads `goal` in the state before the change while plain goals read the state after, expressing two-state action invariants such as monotonic epochs or finite-state machine transitions:
+
+**Example: Monotonic epoch**
+
+```json
+["begin",
+  ["relation", "epoch", ["k", "n"], {"key": "k"}],
+  ["fact", ["epoch", "node-1", 5]],
+  ["invariant",
+    ["and",
+      ["was", ["epoch", "?k", "?old"]],
+      ["epoch", "?k", "?new"],
+      ["number/lessThan", "?new", "?old"]],
+    {"assert": "none"}],
+  ["fact", ["epoch", "node-1", 7]],
+  ["fact", ["epoch", "node-1", 4]]]
+```
+
+Error:
+
+```text
+LogicError: Adding this fact breaks an invariant, so nothing changed. The invariant expected no answers but found 1, such as {"k":"node-1","old":7,"new":4}: ["and",["was",["epoch","?k","?old"]],["epoch","?k","?new"],["number/lessThan","?new","?old"]].
+```
+
+Advancing from 5 to 7 passes; regressing from 7 to 4 fails and rolls back so `"node-1"` stays at 7.
+
 ### Keep invariants across runs
 
 Invariants live in the database, so they persist wherever it does: in a shared `LogicDatabase` from TypeScript, and in a `--database` file on the command line. Snapshots save them, and running a setup again adds no second copy.
