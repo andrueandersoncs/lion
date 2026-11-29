@@ -8,10 +8,13 @@
 
 - For universal proofs over unbounded `schema/arrayOf` lists, structural induction now supports list-returning recursive helpers, two-lookahead list constructors (`[]`, `[h]`, `[h1, h2 | t2]`), snoc-fold induction for pure `array/reduce` folds with nested structural induction on the accumulator, and bounded list counterexample search up to length 8. (`list-snoc-fold-induction` is `supported`)
 - Pure negative goals (`["not", goal]` whose recursive mentions appear strictly positively) are allowed through recursion in plain Datalog strata (`negation-through-recursion` is `accepted`)
+- Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes (`lion-serve-cors` is `supported`)
+- add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette for connecting (`baseUrl`, optional `tenantId` and in-memory bearer token), evaluating or committing the current document, streaming live SSE `watch` deltas, forking/merging/deleting branches, and inspecting CALM monotonicity and Prolly Merkle roots. (`repl-live-server` is `supported`)
 
 ### Decided
 
 - Pure negative goals (`["not", goal]` whose recursive mentions appear strictly positively) are allowed through recursion in plain Datalog strata and evaluate under three-valued Well-Founded Semantics (Van Gelder, Ross, and Schlipf's alternating fixpoint) (`negation-through-recursion`: `well-founded-semantics` over `stratified-only`, `unrestricted-questions`)
+- Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes, fix `LionClient` to wrap `globalThis.fetch` and invoke `fetchFn` unbound so browser `window.fetch` works natively, and add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette (`repl-live-server-transport`: `cors-direct-client` over `nitro-proxy`, `cli-workspace-dep`)
 
 ### Rules
 

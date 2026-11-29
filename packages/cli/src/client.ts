@@ -96,7 +96,8 @@ export class LionClient {
   constructor(options: LionClientOptions) {
     this.baseUrl = options.baseUrl.replace(TRAILING_SLASHES, "");
     this.authToken = options.authToken;
-    this.fetchFn = options.fetchFn ?? globalThis.fetch;
+    this.fetchFn =
+      options.fetchFn ?? ((input, init) => globalThis.fetch(input, init));
     this.maxOccRetries = Math.max(0, options.maxOccRetries ?? 8);
     this.tenantId = options.tenantId;
   }
@@ -136,7 +137,8 @@ export class LionClient {
     body?: unknown,
     globalRoute = false
   ): Promise<T> {
-    const res = await this.fetchFn(this.urlFor(path, globalRoute), {
+    const fetchFn = this.fetchFn;
+    const res = await fetchFn(this.urlFor(path, globalRoute), {
       ...(body === undefined ? {} : { body: stringifyWire(body) }),
       headers: this.headers(body !== undefined),
       method,
@@ -329,7 +331,8 @@ export class LionClient {
     query: unknown,
     options: { readonly branch?: string; readonly signal?: AbortSignal } = {}
   ): AsyncGenerator<LionWatchEvent> {
-    const res = await this.fetchFn(this.urlFor("/v1/watch"), {
+    const fetchFn = this.fetchFn;
+    const res = await fetchFn(this.urlFor("/v1/watch"), {
       body: stringifyWire({
         ...(options.branch === undefined ? {} : { branch: options.branch }),
         query,

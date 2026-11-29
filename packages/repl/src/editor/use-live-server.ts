@@ -1,0 +1,488 @@
+import { stringifyWire } from "@lionlang/core/evaluation/wire";
+import type { CalmAnalysis } from "@lionlang/core/logic/calm";
+import type { ProllyRoot } from "@lionlang/core/logic/prolly";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  LionClient,
+  LionClientError,
+  type LionWatchEvent,
+} from "../../../cli/src/client.ts";
+
+export interface LiveServerConfig {
+  readonly authToken: string;
+  readonly baseUrl: string;
+  readonly tenantId: string;
+}
+
+export interface LiveRelationSummary {
+  readonly columns: readonly string[];
+  readonly facts: number;
+  readonly name: string;
+}
+
+export interface LiveServerSnapshot {
+  readonly branch: string;
+  readonly branches: readonly string[];
+  readonly calm: CalmAnalysis & { readonly revision: number };
+  readonly invariants: number;
+  readonly merkle: ProllyRoot & { readonly revision: number };
+  readonly mode: string;
+  readonly relations: readonly LiveRelationSummary[];
+  readonly revision: number;
+  readonly rules: number;
+  readonly totalFacts: number;
+}
+
+export interface LiveExecutionResult {
+  readonly branch: string;
+  readonly changed?: boolean;
+  readonly kind: "commit" | "eval";
+  readonly metrics: Record<string, unknown>;
+  readonly revision: number;
+  readonly timestamp: number;
+  readonly value: unknown;
+}
+
+export interface LiveWatchEntry {
+  readonly event: LionWatchEvent;
+  readonly id: number;
+  readonly receivedAt: number;
+}
+
+export type LiveConnectionStatus =
+  | "connected"
+  | "connecting"
+  | "disconnected"
+  | "error";
+
+export const DEFAULT_SERVER_URL = "http://127.0.0.1:4100";
+export const DEFAULT_WATCH_QUERY = JSON.stringify([
+  "find",
+  "?x",
+  ["win", "?x"],
+]);
+
+export const LIVE_SERVER_DEMO_SOURCE = `${JSON.stringify(
+  [
+    "begin",
+    ["relation", "move", ["from", "to"]],
+    ["relation", "win", ["node"]],
+    [
+      "relation",
+      "score",
+      ["player", "points"],
+      { key: ["player"], merge: { points: "aggregate/max" } },
+    ],
+    ["fact", ["move", "a", "b"], ["move", "b", "c"], ["move", "d", "d"]],
+    ["fact", ["score", "a", 10], ["score", "b", 25]],
+    ["rule", ["win", "?x"], ["move", "?x", "?y"], ["not", ["win", "?y"]]],
+    ["find", "?x", ["win", "?x"]],
+  ],
+  null,
+  2
+)}\n`;
+
+export const LIVE_SERVER_FOLLOWUP_FACT = `${JSON.stringify(
+  ["begin", ["fact", ["move", "z", "c"]], ["find", "?x", ["win", "?x"]]],
+  null,
+  2
+)}\n`;
+
+const STORAGE_URL_KEY = "lion.liveServer.baseUrl";
+const STORAGE_TENANT_KEY = "lion.liveServer.tenantId";
+const MAX_WATCH_EVENTS = 50;
+
+export const parseLionJson = (sourceText: string): unknown => {
+  const trimmed = sourceText.trim();
+  if (trimmed === "") {
+    throw new Error("The editor document is empty.");
+  }
+  return JSON.parse(trimmed) as unknown;
+};
+
+export const formatLiveValue = (value: unknown): string => {
+  try {
+    return JSON.stringify(JSON.parse(stringifyWire(value)), null, 2);
+  } catch {
+    return String(value);
+  }
+};
+
+export const formatErrorMessage = (error: unknown): string => {
+  if (error instanceof LionClientError) {
+    return `${error.tag} (${error.status}): ${error.message}`;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return String(error);
+};
+
+export const createLiveServerClient = (
+  config: LiveServerConfig,
+  fetchFn?: typeof fetch
+): LionClient => {
+  const baseUrl = config.baseUrl.trim() || DEFAULT_SERVER_URL;
+  const authToken = config.authToken.trim();
+  const tenantId = config.tenantId.trim();
+  return new LionClient({
+    ...(authToken === "" ? {} : { authToken }),
+    baseUrl,
+    ...(fetchFn === undefined ? {} : { fetchFn }),
+    ...(tenantId === "" ? {} : { tenantId }),
+  });
+};
+
+export const fetchServerSnapshot = async (
+  client: LionClient,
+  branch: string
+): Promise<LiveServerSnapshot> => {
+  const targetBranch = branch === "main" ? undefined : branch;
+  const [inspect, calm, merkle] = await Promise.all([
+    client.inspect(targetBranch),
+    client.calm(targetBranch),
+    client.merkle(targetBranch),
+  ]);
+  const rawBranches = Array.isArray(inspect.branches)
+    ? (inspect.branches as unknown[]).filter(
+        (b): b is string => typeof b === "string"
+      )
+    : [];
+  const relations = Array.isArray(inspect.relations)
+    ? (inspect.relations as LiveRelationSummary[])
+    : [];
+  return {
+    branch,
+    branches: ["main", ...rawBranches.filter((b) => b !== "main")],
+    calm,
+    invariants: Number(inspect.invariants ?? 0),
+    merkle,
+    mode: typeof inspect.mode === "string" ? inspect.mode : "writer",
+    relations,
+    revision: Number(inspect.revision ?? merkle.revision ?? 0),
+    rules: Number(inspect.rules ?? 0),
+    totalFacts: Number(inspect.totalFacts ?? 0),
+  };
+};
+
+const readStoredConfig = (): LiveServerConfig => {
+  if (typeof window === "undefined") {
+    return { authToken: "", baseUrl: DEFAULT_SERVER_URL, tenantId: "" };
+  }
+  try {
+    return {
+      authToken: "",
+      baseUrl:
+        window.localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_SERVER_URL,
+      tenantId: window.localStorage.getItem(STORAGE_TENANT_KEY) || "",
+    };
+  } catch {
+    return { authToken: "", baseUrl: DEFAULT_SERVER_URL, tenantId: "" };
+  }
+};
+
+export const useLiveServer = () => {
+  const [config, setConfig] = useState<LiveServerConfig>(readStoredConfig);
+  const [status, setStatus] = useState<LiveConnectionStatus>("disconnected");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [branch, setBranch] = useState("main");
+  const [snapshot, setSnapshot] = useState<LiveServerSnapshot | null>(null);
+  const [lastResult, setLastResult] = useState<LiveExecutionResult | null>(
+    null
+  );
+
+  const [watchQueryText, setWatchQueryText] = useState(DEFAULT_WATCH_QUERY);
+  const [watching, setWatching] = useState(false);
+  const [watchError, setWatchError] = useState<string | null>(null);
+  const [watchEvents, setWatchEvents] = useState<readonly LiveWatchEntry[]>([]);
+
+  const clientRef = useRef<LionClient | null>(null);
+  const watchAbortRef = useRef<AbortController | null>(null);
+  const watchSeqRef = useRef(0);
+
+  const stopWatch = useCallback(() => {
+    watchAbortRef.current?.abort();
+    watchAbortRef.current = null;
+    setWatching(false);
+  }, []);
+
+  useEffect(() => () => stopWatch(), [stopWatch]);
+
+  const updateConfig = useCallback((patch: Partial<LiveServerConfig>) => {
+    setConfig((prev) => {
+      const next = { ...prev, ...patch };
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(STORAGE_URL_KEY, next.baseUrl);
+          window.localStorage.setItem(STORAGE_TENANT_KEY, next.tenantId);
+        } catch {
+          // Ignore storage quota / privacy mode errors.
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const refresh = useCallback(
+    async (targetBranch?: string) => {
+      const client = clientRef.current;
+      if (!client) {
+        return;
+      }
+      const resolvedBranch = targetBranch ?? branch;
+      const next = await fetchServerSnapshot(client, resolvedBranch);
+      setSnapshot(next);
+      setBranch(resolvedBranch);
+      setError(null);
+    },
+    [branch]
+  );
+
+  const connect = useCallback(
+    async (overrideConfig?: LiveServerConfig) => {
+      const activeConfig = overrideConfig ?? config;
+      stopWatch();
+      setStatus("connecting");
+      setError(null);
+      try {
+        const client = createLiveServerClient(activeConfig);
+        await client.health();
+        const nextSnapshot = await fetchServerSnapshot(client, "main");
+        clientRef.current = client;
+        setBranch("main");
+        setSnapshot(nextSnapshot);
+        setStatus("connected");
+      } catch (err) {
+        clientRef.current = null;
+        setSnapshot(null);
+        setStatus("error");
+        setError(formatErrorMessage(err));
+      }
+    },
+    [config, stopWatch]
+  );
+
+  const disconnect = useCallback(() => {
+    stopWatch();
+    clientRef.current = null;
+    setSnapshot(null);
+    setStatus("disconnected");
+    setError(null);
+    setWatchError(null);
+    setWatchEvents([]);
+  }, [stopWatch]);
+
+  const runOnServer = useCallback(
+    async (kind: "commit" | "eval", sourceText: string) => {
+      const client = clientRef.current;
+      if (!client) {
+        throw new Error("Connect to a lion serve instance first.");
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        const program = parseLionJson(sourceText);
+        const targetBranch = branch === "main" ? undefined : branch;
+        if (kind === "eval") {
+          const result = await client.eval(program, targetBranch);
+          const entry: LiveExecutionResult = {
+            branch,
+            kind: "eval",
+            metrics: result.metrics,
+            revision: result.revision,
+            timestamp: Date.now(),
+            value: result.value,
+          };
+          setLastResult(entry);
+          return entry;
+        }
+        const result = await client.commit(program, {
+          ...(targetBranch === undefined ? {} : { branch: targetBranch }),
+        });
+        const entry: LiveExecutionResult = {
+          branch,
+          changed: result.changed,
+          kind: "commit",
+          metrics: result.metrics,
+          revision: result.revision,
+          timestamp: Date.now(),
+          value: result.value,
+        };
+        setLastResult(entry);
+        await refresh(branch);
+        return entry;
+      } catch (err) {
+        const message = formatErrorMessage(err);
+        setError(message);
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [branch, refresh]
+  );
+
+  const selectBranch = useCallback(
+    async (nextBranch: string) => {
+      if (!clientRef.current) {
+        return;
+      }
+      setBusy(true);
+      try {
+        await refresh(nextBranch);
+      } catch (err) {
+        setError(formatErrorMessage(err));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [refresh]
+  );
+
+  const forkBranch = useCallback(
+    async (name: string) => {
+      const client = clientRef.current;
+      const trimmed = name.trim();
+      if (!(client && trimmed)) {
+        return;
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        await client.branch({ action: "fork", name: trimmed });
+        await refresh(trimmed);
+      } catch (err) {
+        setError(formatErrorMessage(err));
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [refresh]
+  );
+
+  const mergeBranch = useCallback(
+    async (name: string) => {
+      const client = clientRef.current;
+      if (!client || name === "main") {
+        return;
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        await client.branch({ action: "merge", name });
+        await refresh("main");
+      } catch (err) {
+        setError(formatErrorMessage(err));
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [refresh]
+  );
+
+  const deleteBranch = useCallback(
+    async (name: string) => {
+      const client = clientRef.current;
+      if (!client || name === "main") {
+        return;
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        await client.branch({ action: "delete", name });
+        await refresh(branch === name ? "main" : branch);
+      } catch (err) {
+        setError(formatErrorMessage(err));
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [branch, refresh]
+  );
+
+  const startWatch = useCallback(
+    (overrideQuery?: string) => {
+      const client = clientRef.current;
+      if (!client) {
+        setWatchError("Connect to a lion serve instance first.");
+        return;
+      }
+      const querySource = overrideQuery ?? watchQueryText;
+      let parsedQuery: unknown;
+      try {
+        parsedQuery = parseLionJson(querySource);
+      } catch (err) {
+        setWatchError(formatErrorMessage(err));
+        return;
+      }
+
+      stopWatch();
+      const controller = new AbortController();
+      watchAbortRef.current = controller;
+      setWatching(true);
+      setWatchError(null);
+      setWatchEvents([]);
+
+      const targetBranch = branch === "main" ? undefined : branch;
+      (async () => {
+        try {
+          for await (const event of client.watch(parsedQuery, {
+            ...(targetBranch === undefined ? {} : { branch: targetBranch }),
+            signal: controller.signal,
+          })) {
+            const entry: LiveWatchEntry = {
+              event,
+              id: ++watchSeqRef.current,
+              receivedAt: Date.now(),
+            };
+            setWatchEvents((prev) =>
+              [entry, ...prev].slice(0, MAX_WATCH_EVENTS)
+            );
+          }
+        } catch (err) {
+          if (!controller.signal.aborted) {
+            setWatchError(formatErrorMessage(err));
+          }
+        } finally {
+          if (watchAbortRef.current === controller) {
+            watchAbortRef.current = null;
+            setWatching(false);
+          }
+        }
+      })();
+    },
+    [branch, stopWatch, watchQueryText]
+  );
+
+  return {
+    branch,
+    busy,
+    config,
+    connect,
+    deleteBranch,
+    disconnect,
+    error,
+    forkBranch,
+    lastResult,
+    mergeBranch,
+    refresh,
+    runOnServer,
+    selectBranch,
+    setWatchQueryText,
+    snapshot,
+    startWatch,
+    status,
+    stopWatch,
+    updateConfig,
+    watchError,
+    watchEvents,
+    watchQueryText,
+    watching,
+  };
+};
+
+export type LiveServerController = ReturnType<typeof useLiveServer>;

@@ -207,4 +207,62 @@ describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip
       }),
     { fastCheck: { numRuns: 5 } }
   );
+
+  it.effect.prop(
+    "serves CORS headers on OPTIONS preflight, JSON endpoints, and SSE watch streams even when authToken is configured",
+    {
+      path: Arbitrary.schema(
+        Schema.Literals(["/health", "/v1/inspect", "/v1/commit", "/v1/watch"])
+      ),
+    },
+    ({ path }) =>
+      Effect.promise(async () => {
+        const token = "cors-secret";
+        const server = await startLionServer({ authToken: token, port: 0 });
+        try {
+          const preflight = await fetch(`${server.url}${path}`, {
+            headers: {
+              "access-control-request-headers": "authorization, content-type",
+              "access-control-request-method": "POST",
+              origin: "http://localhost:3000",
+            },
+            method: "OPTIONS",
+          });
+          expect(preflight.status).toBe(204);
+          expect(preflight.headers.get("access-control-allow-origin")).toBe(
+            "*"
+          );
+          expect(
+            preflight.headers.get("access-control-allow-headers")
+          ).toContain("authorization");
+
+          const health = await fetch(`${server.url}/health`, {
+            headers: { origin: "http://localhost:3000" },
+          });
+          expect(health.status).toBe(200);
+          expect(health.headers.get("access-control-allow-origin")).toBe("*");
+
+          // Browser `window.fetch` throws `Illegal invocation` if called as a method on LionClient.
+          function strictFetch(
+            this: unknown,
+            input: RequestInfo | URL,
+            init?: RequestInit
+          ) {
+            if (this !== undefined && this !== globalThis) {
+              throw new TypeError("Illegal invocation");
+            }
+            return globalThis.fetch(input, init);
+          }
+          const browserClient = new LionClient({
+            authToken: token,
+            baseUrl: server.url,
+            fetchFn: strictFetch as typeof fetch,
+          });
+          expect((await browserClient.health()).ok).toBe(true);
+        } finally {
+          await server.close();
+        }
+      }),
+    { arbitrary: { runs: 4 } }
+  );
 });

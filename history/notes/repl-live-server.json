@@ -1,0 +1,44 @@
+{
+  "title": "Fold Map Graph Editor connects to live lion serve over CORS-enabled HTTP and SSE",
+  "context": "The Fold Map Graph Editor (`@lionlang/repl`) evaluated documents only in an in-browser worker, while `lion serve` already exposed stateful durable commits, copy-on-write branches, reactive SSE `watch` subscriptions, CALM monotonicity analysis, and Prolly Merkle roots via HTTP and `@lionlang/cli/client` (`LionClient`). Two gaps prevented direct browser connections: `packages/cli/src/server.ts` omitted CORS headers and `OPTIONS` preflight responses, and `LionClient` invoked `this.fetchFn(...)` without preserving the browser `window` receiver, throwing `Illegal invocation` on `window.fetch`.",
+  "decision": "Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes, fix `LionClient` to wrap `globalThis.fetch` and invoke `fetchFn` unbound so browser `window.fetch` works natively, and add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette for connecting (`baseUrl`, optional `tenantId` and in-memory bearer token), evaluating or committing the current document, streaming live SSE `watch` deltas, forking/merging/deleting branches, and inspecting CALM monotonicity and Prolly Merkle roots.",
+  "consequences": "Browser-hosted tools including `@lionlang/repl` can talk directly to any local or remote `lion serve` instance without a proxy, while local in-browser evaluation remains the default offline experience. `@lionlang/repl` reuses `packages/cli/src/client.ts` directly without introducing a circular workspace build dependency with `@lionlang/cli`.",
+  "alternatives": [
+    {
+      "option": "Add `@lionlang/cli` as a workspace dependency of `@lionlang/repl`",
+      "rejected": "`@lionlang/cli` already depends on `@lionlang/repl` to bundle `../repl/.output` for `lion edit`, which would create a circular build graph."
+    },
+    {
+      "option": "Proxy `lion serve` requests through Nitro server routes in `@lionlang/repl`",
+      "rejected": "Adding standard CORS + preflight headers directly to `lion serve` lets any browser app and `@lionlang/cli/client` connect directly with zero server-side proxy glue."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes, fix `LionClient` to wrap `globalThis.fetch` and invoke `fetchFn` unbound so browser `window.fetch` works natively, and add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette",
+      "says": {
+        "decision": "repl-live-server-transport",
+        "chose": "cors-direct-client",
+        "over": ["nitro-proxy", "cli-workspace-dep"],
+        "because": "CORS headers on lion serve plus reusing LionClient source directly connect browser tools with zero proxy glue and no circular workspace dependency",
+        "area": "editor"
+      }
+    },
+    {
+      "quote": "Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes",
+      "says": {
+        "behavior": "lion-serve-cors",
+        "is": "supported",
+        "area": "cli"
+      }
+    },
+    {
+      "quote": "add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette for connecting (`baseUrl`, optional `tenantId` and in-memory bearer token), evaluating or committing the current document, streaming live SSE `watch` deltas, forking/merging/deleting branches, and inspecting CALM monotonicity and Prolly Merkle roots.",
+      "says": {
+        "behavior": "repl-live-server",
+        "is": "supported",
+        "area": "editor"
+      }
+    }
+  ]
+}

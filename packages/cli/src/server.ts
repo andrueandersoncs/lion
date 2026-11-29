@@ -34,6 +34,12 @@ import { TenantHost } from "./tenants.ts";
 
 const TENANT_ROUTE_PREFIX = "/v1/tenants/";
 
+const CORS_HEADERS = {
+  "access-control-allow-headers": "authorization, content-type",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-origin": "*",
+} as const;
+
 export interface LionServerOptions extends LionMcpOptions {
   /** Compact tenant journals before hibernating when `multiTenant: true` (default true). */
   readonly compactOnHibernate?: boolean;
@@ -100,6 +106,7 @@ const sendJson = (
 ): void => {
   const payload = stringifyWire(body);
   res.writeHead(status, {
+    ...CORS_HEADERS,
     "content-type": "application/json; charset=utf-8",
   });
   res.end(payload);
@@ -138,6 +145,7 @@ const handleWatchRoute = async (
   }
   const decodedQuery = await Effect.runPromise(decodeWire(body.query));
   res.writeHead(200, {
+    ...CORS_HEADERS,
     "cache-control": "no-cache",
     connection: "keep-alive",
     "content-type": "text/event-stream; charset=utf-8",
@@ -313,11 +321,14 @@ const handlePostRoute = async (
       const rpc = JSON.parse(await readBody(req)) as JsonRpcRequest;
       const response = await Effect.runPromise(handleMcpRequest(session, rpc));
       if (response === undefined) {
-        res.writeHead(204);
+        res.writeHead(204, CORS_HEADERS);
         res.end();
         return true;
       }
-      res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      res.writeHead(200, {
+        ...CORS_HEADERS,
+        "content-type": "application/json; charset=utf-8",
+      });
       res.end(JSON.stringify(response));
       return true;
     }
@@ -493,6 +504,11 @@ export const startLionServer = async (
     try {
       const url = new URL(req.url ?? "/", `http://${host}`);
       const method = req.method ?? "GET";
+      if (method === "OPTIONS") {
+        res.writeHead(204, CORS_HEADERS);
+        res.end();
+        return;
+      }
       if (!isAuthorizedRequest(req, url.pathname, options.authToken)) {
         sendJson(res, 401, {
           error: "Missing or invalid bearer token.",

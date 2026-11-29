@@ -22,6 +22,8 @@ import {
   ReplaceIcon,
   SaveIcon,
   SearchIcon,
+  SendIcon,
+  ServerIcon,
   SparklesIcon,
   SquareTerminalIcon,
   Trash2Icon,
@@ -86,6 +88,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { valueAtPath } from "./document";
+import { LiveServerPanel } from "./live-server-panel";
 import { searchProjection } from "./parse";
 import { SemanticGraph } from "./semantic-graph";
 import type { EditIntent, IndexedSemanticNode } from "./types";
@@ -94,6 +97,7 @@ import {
   MissingJevApiKeyError,
   useEditor,
 } from "./use-editor";
+import { useLiveServer } from "./use-live-server";
 
 const isAbortError = (error: unknown) =>
   error instanceof DOMException && error.name === "AbortError";
@@ -798,6 +802,8 @@ export function GraphEditor() {
   const [jevKeyError, setJevKeyError] = useState<string | null>(null);
   const [runAfterJevKey, setRunAfterJevKey] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [serverOpen, setServerOpen] = useState(false);
+  const liveServer = useLiveServer();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingActionRef = useRef<(() => void | Promise<void>) | null>(null);
   const pendingEvaluationRef = useRef<(() => Promise<void>) | null>(null);
@@ -1239,6 +1245,36 @@ export function GraphEditor() {
         },
       },
       {
+        id: "live-server",
+        label:
+          liveServer.status === "connected"
+            ? `Open live server (${liveServer.branch} · r${liveServer.snapshot?.revision ?? 0})`
+            : "Connect to live lion serve",
+        group: "Run",
+        icon: ServerIcon,
+        run: () => setServerOpen(true),
+      },
+      {
+        id: "live-server-commit",
+        label: "Commit document to live server",
+        group: "Run",
+        icon: SendIcon,
+        disabledReason:
+          liveServer.status === "connected"
+            ? undefined
+            : "Connect to a live server first",
+        run: () => {
+          liveServer
+            .runOnServer("commit", editor.snapshot.sourceText)
+            .then((result) =>
+              toast.success(
+                `Committed on ${result.branch} (r${result.revision})`
+              )
+            )
+            .catch(handleError);
+        },
+      },
+      {
         id: "graph-search",
         label: "Focus graph search",
         group: "Navigate",
@@ -1254,6 +1290,7 @@ export function GraphEditor() {
       graphEditingReason,
       guardDestructive,
       handleError,
+      liveServer,
       openJevKeyDialog,
       runCurrentRevision,
       save,
@@ -1408,6 +1445,21 @@ export function GraphEditor() {
               <PlayIcon data-icon="inline-start" />
             )}
             {editor.evaluation.status === "running" ? "Running…" : "Run"}
+          </Button>
+          <Button
+            aria-label="Live Lion server"
+            onClick={() => setServerOpen(true)}
+            size="sm"
+            variant={
+              liveServer.status === "connected" ? "secondary" : "outline"
+            }
+          >
+            <ServerIcon data-icon="inline-start" />
+            <span className="hidden sm:inline">
+              {liveServer.status === "connected"
+                ? `${liveServer.branch} · r${liveServer.snapshot?.revision ?? 0}`
+                : "Server"}
+            </span>
           </Button>
           <Button
             aria-label="Open command palette"
@@ -1816,6 +1868,13 @@ export function GraphEditor() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <LiveServerPanel
+        liveServer={liveServer}
+        onLoadSource={(source) => editor.replaceSource(source)}
+        onOpenChange={setServerOpen}
+        open={serverOpen}
+        sourceText={editor.snapshot.sourceText}
+      />
     </main>
   );
 }

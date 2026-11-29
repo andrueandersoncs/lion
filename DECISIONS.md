@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 238 questions have been decided, 112 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 402 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 239 questions have been decided, 113 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 405 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -244,6 +244,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-22 | [`playground-api-key-storage`](#playground-api-key-storage) | `tab-memory` | [The editor's Jev playground holds the user's own API key in the tab, and its server only passes it on](#playground-key-in-the-tab) |
 | 2026-11-23 | [`recursive-lambda-closing`](#recursive-lambda-closing) | `scoped-scc-block` | [Close recursive and mutually recursive lambdas into self-contained blocks for rules and snapshots](#recursive-lambda-snapshots) |
 | 2026-11-28 | [`negation-through-recursion`](#negation-through-recursion) | `well-founded-semantics` | [Pure recursive negation uses well-founded semantics, and list folds induct by snoc](#well-founded-and-fold-induction) |
+| 2026-11-28 | [`repl-live-server-transport`](#repl-live-server-transport) | `cors-direct-client` | [Fold Map Graph Editor connects to live lion serve over CORS-enabled HTTP and SSE](#repl-live-server) |
 
 <a id="program-representation"></a>
 
@@ -5544,3 +5545,34 @@ Recorded 2026-11-28 in `history/notes/well-founded-and-fold-induction.json`.
 - Stated, not checked by running Lion: rule `stratified-questions` is withdrawn. "Under `stratified-questions`, every question—including a goal under `not`—was refused through recursion"
 - Holds when Lion is run: `negation-through-recursion` is `accepted`. "Pure negative goals (`["not", goal]` whose recursive mentions appear strictly positively) are allowed through recursion in plain Datalog strata"
 - Stated, not checked by running Lion: `list-snoc-fold-induction` is `supported`. "For universal proofs over unbounded `schema/arrayOf` lists, structural induction now supports list-returning recursive helpers, two-lookahead list constructors (`[]`, `[h]`, `[h1, h2 | t2]`), snoc-fold induction for pure `array/reduce` folds with nested structural induction on the accumulator, and bounded list counterexample search up to length 8."
+
+<a id="repl-live-server-transport"></a>
+
+## repl-live-server-transport
+
+Now: `cors-direct-client`.
+
+- 2026-11-28 `repl-live-server-transport`: `cors-direct-client` over `nitro-proxy`, `cli-workspace-dep`: "Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes, fix `LionClient` to wrap `globalThis.fetch` and invoke `fetchFn` unbound so browser `window.fetch` works natively, and add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette" (`repl-live-server.json`)
+
+<a id="repl-live-server"></a>
+
+### Fold Map Graph Editor connects to live lion serve over CORS-enabled HTTP and SSE
+
+Recorded 2026-11-28 in `history/notes/repl-live-server.json`.
+
+**Context.** The Fold Map Graph Editor (`@lionlang/repl`) evaluated documents only in an in-browser worker, while `lion serve` already exposed stateful durable commits, copy-on-write branches, reactive SSE `watch` subscriptions, CALM monotonicity analysis, and Prolly Merkle roots via HTTP and `@lionlang/cli/client` (`LionClient`). Two gaps prevented direct browser connections: `packages/cli/src/server.ts` omitted CORS headers and `OPTIONS` preflight responses, and `LionClient` invoked `this.fetchFn(...)` without preserving the browser `window` receiver, throwing `Illegal invocation` on `window.fetch`.
+
+**Decision.** Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes, fix `LionClient` to wrap `globalThis.fetch` and invoke `fetchFn` unbound so browser `window.fetch` works natively, and add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette for connecting (`baseUrl`, optional `tenantId` and in-memory bearer token), evaluating or committing the current document, streaming live SSE `watch` deltas, forking/merging/deleting branches, and inspecting CALM monotonicity and Prolly Merkle roots.
+
+**Consequences.** Browser-hosted tools including `@lionlang/repl` can talk directly to any local or remote `lion serve` instance without a proxy, while local in-browser evaluation remains the default offline experience. `@lionlang/repl` reuses `packages/cli/src/client.ts` directly without introducing a circular workspace build dependency with `@lionlang/cli`.
+
+**Alternatives considered.**
+
+- Add `@lionlang/cli` as a workspace dependency of `@lionlang/repl`. `@lionlang/cli` already depends on `@lionlang/repl` to bundle `../repl/.output` for `lion edit`, which would create a circular build graph.
+- Proxy `lion serve` requests through Nitro server routes in `@lionlang/repl`. Adding standard CORS + preflight headers directly to `lion serve` lets any browser app and `@lionlang/cli/client` connect directly with zero server-side proxy glue.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `repl-live-server-transport`: `cors-direct-client`. "Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes, fix `LionClient` to wrap `globalThis.fetch` and invoke `fetchFn` unbound so browser `window.fetch` works natively, and add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette"
+- Stated, not checked by running Lion: `lion-serve-cors` is `supported`. "Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes"
+- Stated, not checked by running Lion: `repl-live-server` is `supported`. "add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette for connecting (`baseUrl`, optional `tenantId` and in-memory bearer token), evaluating or committing the current document, streaming live SSE `watch` deltas, forking/merging/deleting branches, and inspecting CALM monotonicity and Prolly Merkle roots."
