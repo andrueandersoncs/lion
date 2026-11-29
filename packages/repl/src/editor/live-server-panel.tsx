@@ -1044,7 +1044,7 @@ export function LiveServerPanel({
   return (
     <Sheet onOpenChange={onOpenChange} open={open}>
       <SheetContent
-        className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
+        className="flex w-full min-w-0 max-w-[100vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
         side="right"
       >
         <SheetHeader className="border-b px-5 py-4">
@@ -1091,7 +1091,7 @@ export function LiveServerPanel({
                 className="flex min-h-0 flex-1 flex-col"
                 defaultValue="watch"
               >
-                <TabsList className="w-full">
+                <TabsList className="h-auto w-full flex-wrap">
                   <TabsTrigger value="watch">
                     <RadioIcon className="size-3.5" />
                     Watch

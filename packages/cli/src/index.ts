@@ -32,7 +32,7 @@ import { serveMcpStdio } from "./mcp.ts";
 import { startLionServer } from "./server.ts";
 import { openObjectStoreFromSpec, openStoreFromSpec } from "./storage.ts";
 
-export const VERSION = "0.20.0";
+export const VERSION = "0.21.0";
 
 const file = Argument.String("file").pipe(
   Argument.withDescription(

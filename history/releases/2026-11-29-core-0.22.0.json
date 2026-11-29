@@ -1,0 +1,13 @@
+{
+  "ships": [
+    {
+      "name": "@lionlang/core",
+      "version": "0.22.0"
+    },
+    {
+      "name": "@lionlang/cli",
+      "version": "0.21.0"
+    }
+  ],
+  "summary": "Lion expands to 71/71 passing capability tasks (61/61 public, 4/4 OpenRuleBench, 3/3 SV-COMP, and a new 3/3 TLA+ suite) across `@lionlang/core` 0.22.0 and `@lionlang/cli` 0.21.0. Core ships four language and engine milestones plus consensus and constrained decoding: lambda return contracts with symmetric caller/callee blame, solver-certified user-defined ACI merge lambdas unlocking CALM confluence and monotone recursion for custom CRDTs, TLA+-style two-state action invariants via `[\"was\", goal]` in `invariant` and `assuming`, Worst-Case Optimal Generic Join intersection (`2.78x` on 100k sparse-closing bow-tie joins), Draft 2020-12 constrained-decoding Lion program JSON Schemas (`lionProgramJsonSchema`), and in-memory Raft-style Quorum WAL consensus (`@lionlang/core/logic/quorum`). `@lionlang/cli` 0.21.0 exposes `lion schema`, `GET /v1/schema`, and the `lion_schema` MCP tool, adds HTTP Quorum WAL RPCs (`/v1/quorum/*`, `--quorum-node`, `--quorum-peer`) and read-only O(diff) Prolly Merkle diff (`POST /v1/prolly/diff`) to `lion serve` and `LionClient`, and ships the interactive `Sync & Diff` tab and Draft 2020-12 JSON Schema inspector in the bundled `@lionlang/repl` Fold Map graph editor."
+}
