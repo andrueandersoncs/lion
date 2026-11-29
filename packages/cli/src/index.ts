@@ -38,7 +38,7 @@ import {
 import { startLionServer } from "./server.ts";
 import { openObjectStoreFromSpec, openStoreFromSpec } from "./storage.ts";
 
-export const VERSION = "0.21.0";
+export const VERSION = "0.22.0";
 
 const file = Argument.String("file").pipe(
   Argument.withDescription(
