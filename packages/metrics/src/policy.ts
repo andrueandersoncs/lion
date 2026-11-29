@@ -46,6 +46,7 @@ export interface RepoFacts {
   readonly docCliMentions?: readonly string[];
   readonly docReleaseGuides?: readonly (readonly [string, string])[];
   readonly fileImports: readonly FileImportFact[];
+  readonly httpRoutes?: readonly string[];
   readonly mcpTools?: readonly string[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly stdlibFns: readonly string[];
@@ -262,27 +263,50 @@ const collectCoreSourceData = (repoRoot: string) => {
 
 const CLI_CMD_RE = /Command\.make\(\s*"([a-z][a-z0-9-]*)"/g;
 const MCP_TOOL_RE = /name:\s*"(lion_[a-z_]+)"/g;
-const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
-const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
+const HTTP_ROUTE_RE = /(?:case\s+|pathname\s*===\s*)"(\/v1\/[a-z0-9/-]+)"/g;
+const RELEASE_SECTION_RE = /<h2\b([^>]*)>([\s\S]*?)(?=<h2\b|<\/article>|$)/g;
+const DATA_RELEASE_RE = /data-release="([^"]+)"/;
+const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/;
+
+const extractReleaseGuides = (relDoc: string): [string, string][] => {
+  const out: [string, string][] = [];
+  for (const match of relDoc.matchAll(RELEASE_SECTION_RE)) {
+    const attrs = match[1] ?? "";
+    const body = match[2] ?? "";
+    if (!body.includes("<lion-example")) {
+      continue;
+    }
+    const coreList = DATA_RELEASE_RE.exec(attrs)?.[1] ?? "";
+    const cliList = DATA_CLI_RELEASE_RE.exec(attrs)?.[1] ?? "";
+    for (const v of coreList
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)) {
+      out.push(["@lionlang/core", v]);
+    }
+    for (const v of cliList
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)) {
+      out.push(["@lionlang/cli", v]);
+    }
+  }
+  return out;
+};
+
+const readIfExists = (filePath: string): string =>
+  existsSync(filePath) ? readFileSync(filePath, "utf8") : "";
 
 const collectDocsCoverageData = (repoRoot: string) => {
-  const cliIndexPath = join(repoRoot, "packages/cli/src/index.ts");
-  const cliMcpPath = join(repoRoot, "packages/cli/src/mcp.ts");
-  const cliDocPath = join(
-    repoRoot,
-    "packages/site-runtime/content/reference/cli.html"
+  const cliIndex = readIfExists(join(repoRoot, "packages/cli/src/index.ts"));
+  const cliMcp = readIfExists(join(repoRoot, "packages/cli/src/mcp.ts"));
+  const cliServer = readIfExists(join(repoRoot, "packages/cli/src/server.ts"));
+  const cliDoc = readIfExists(
+    join(repoRoot, "packages/site-runtime/content/reference/cli.html")
   );
-  const relDocPath = join(
-    repoRoot,
-    "packages/site-runtime/content/reference/releases.html"
+  const relDoc = readIfExists(
+    join(repoRoot, "packages/site-runtime/content/reference/releases.html")
   );
-
-  const cliIndex = existsSync(cliIndexPath)
-    ? readFileSync(cliIndexPath, "utf8")
-    : "";
-  const cliMcp = existsSync(cliMcpPath) ? readFileSync(cliMcpPath, "utf8") : "";
-  const cliDoc = existsSync(cliDocPath) ? readFileSync(cliDocPath, "utf8") : "";
-  const relDoc = existsSync(relDocPath) ? readFileSync(relDocPath, "utf8") : "";
 
   const cliSubcommands = [
     ...new Set(
@@ -298,23 +322,25 @@ const collectDocsCoverageData = (repoRoot: string) => {
       [...cliMcp.matchAll(MCP_TOOL_RE)].map((m) => m[1] ?? "").filter(Boolean)
     ),
   ];
+  const httpRoutes = [
+    ...new Set(
+      [...cliServer.matchAll(HTTP_ROUTE_RE)]
+        .map((m) => m[1] ?? "")
+        .filter(Boolean)
+    ),
+  ];
   const docCliMentions = [
     ...cliSubcommands.filter((cmd) => cliDoc.includes(`lion ${cmd}`)),
     ...mcpTools.filter((tool) => cliDoc.includes(tool)),
+    ...httpRoutes.filter((route) => cliDoc.includes(route)),
   ];
-  const docReleaseGuides: [string, string][] = [
-    ...[...relDoc.matchAll(DATA_RELEASE_RE)].flatMap((m) =>
-      (m[1] ?? "")
-        .split(",")
-        .map((v) => ["@lionlang/core", v.trim()] as [string, string])
-    ),
-    ...[...relDoc.matchAll(DATA_CLI_RELEASE_RE)].flatMap((m) =>
-      (m[1] ?? "")
-        .split(",")
-        .map((v) => ["@lionlang/cli", v.trim()] as [string, string])
-    ),
-  ];
-  return { cliSubcommands, docCliMentions, docReleaseGuides, mcpTools };
+  return {
+    cliSubcommands,
+    docCliMentions,
+    docReleaseGuides: extractReleaseGuides(relDoc),
+    httpRoutes,
+    mcpTools,
+  };
 };
 
 /** Collects workspace architecture and release facts from disk. */
@@ -334,6 +360,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     docCliMentions: docsData.docCliMentions,
     docReleaseGuides: docsData.docReleaseGuides,
     fileImports: srcData.fileImports,
+    httpRoutes: docsData.httpRoutes,
     mcpTools: docsData.mcpTools,
     sourceFiles: srcData.sourceFiles,
     stdlibFns,
@@ -389,6 +416,9 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
   }
   for (const tool of facts.mcpTools ?? []) {
     atoms.push(["mcp_tool", q(tool)]);
+  }
+  for (const route of facts.httpRoutes ?? []) {
+    atoms.push(["http_route", q(route)]);
   }
   for (const mentioned of facts.docCliMentions ?? []) {
     atoms.push(["doc_cli_mentions", q(mentioned)]);

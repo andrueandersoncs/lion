@@ -215,4 +215,39 @@ describe("declarative Lion repo policy gate", () => {
       }),
     { arbitrary: { runs: 10 } }
   );
+
+  it.effect.prop(
+    "catches undocumented CLI subcommands, MCP tools, HTTP routes, and release versions with valid why proofs",
+    { slug: identArb },
+    ({ slug }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          cliSubcommands: [slug],
+          docCliMentions: [],
+          docReleaseGuides: [],
+          httpRoutes: [`/v1/${slug}`],
+          mcpTools: [`lion_${slug}`],
+          versionSources: [
+            {
+              pkg: "@lionlang/core",
+              source: "packages/core/package.json",
+              version: "9.9.9",
+            },
+          ],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        expect(report.ok).toBe(false);
+        const kinds = new Set(report.violations.map((v) => v.kind));
+        expect(kinds.has("undocumented-cli-subcommand")).toBe(true);
+        expect(kinds.has("undocumented-mcp-tool")).toBe(true);
+        expect(kinds.has("undocumented-http-route")).toBe(true);
+        expect(kinds.has("undocumented-release")).toBe(true);
+        for (const v of report.violations) {
+          expect(v.proofValid).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 10 } }
+  );
 });

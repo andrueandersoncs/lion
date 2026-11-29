@@ -6215,6 +6215,52 @@ Result:
 
 Evaluating a snapshot adds to the database; it does not remove facts the snapshot lacks. To start over, load it into an empty database.
 
+### Persist helper definitions in a snapshot
+
+Top-level `define` bindings marked with `{"persist": true}` are written into the snapshot alongside relations, rules, and invariants so restored databases keep their helper constants and functions:
+
+**Example: Persist a define binding**
+
+```json
+["begin",
+  ["define", "tax_rate", 0.08, {"persist": true}],
+  ["define", "with_tax", ["lambda", ["price"], ["number/multiply", "price", ["number/add", 1, "tax_rate"]]], {"persist": true}],
+  {"total": ["with_tax", 100], "saved": ["snapshot"]}]
+```
+
+Result:
+
+```json
+{
+  "total": 108,
+  "saved": [
+    "begin",
+    ["define","tax_rate",0.08,{"persist":true}],
+    [
+      "define",
+      "with_tax",
+      [
+        [
+          "lambda",
+          ["tax_rate"],
+          [
+            "lambda",
+            ["price"],
+            [
+              "number/multiply",
+              "price",
+              ["number/add",1,"tax_rate"]
+            ]
+          ]
+        ],
+        0.08
+      ],
+      {"persist":true}
+    ]
+  ]
+}
+```
+
 ### Save and load from TypeScript
 
 `saveDatabase` and `loadDatabase` do the same with a `LogicDatabase`:
@@ -10174,7 +10220,7 @@ lion serve [--host <address>] [--port <number>] [--store <spec>] [--replica] [--
   [--peer <url>]... [--peer-sync-ms <ms>] [--auth-token <secret>]
 ```
 
-Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, `GET /v1/ontology/fks`, `GET /v1/ontology/path`, `POST /v1/ontology/search`, `POST /v1/ontology/answerable`, `GET /v1/ontology/ossie`, `POST /v1/ontology/ossie`, `POST /v1/quorum/snapshot`, `POST /v1/quorum/compact`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, and `/v1/tenants/:id/`.
+Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/schema`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/prolly/diff`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, `GET /v1/ontology/fks`, `GET /v1/ontology/join-path`, `POST /v1/ontology/search`, `POST /v1/ontology/answerable`, `GET /v1/ontology/ossie`, `POST /v1/ontology/ossie/import`, `GET /v1/quorum/status`, `POST /v1/quorum/elect`, `POST /v1/quorum/replicate`, `POST /v1/quorum/vote`, `POST /v1/quorum/append`, `POST /v1/quorum/snapshot`, `POST /v1/quorum/compact`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, and `/v1/tenants/:id/`.
 
 | Flag | Default | Meaning |
 | --- | --- | --- |

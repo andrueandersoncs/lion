@@ -41,6 +41,15 @@
 </lion-example>
 <p>Evaluating a snapshot adds to the database; it does not remove facts the snapshot lacks. To start over, load it into an empty database.</p>
 
+<h2>Persist helper definitions in a snapshot</h2>
+<p>Top-level <code>define</code> bindings marked with <code>{"persist": true}</code> are written into the snapshot alongside relations, rules, and invariants so restored databases keep their helper constants and functions:</p>
+<lion-example name="Persist a define binding">
+["begin",
+  ["define", "tax_rate", 0.08, {"persist": true}],
+  ["define", "with_tax", ["lambda", ["price"], ["number/multiply", "price", ["number/add", 1, "tax_rate"]]], {"persist": true}],
+  {"total": ["with_tax", 100], "saved": ["snapshot"]}]
+</lion-example>
+
 <h2>Save and load from TypeScript</h2>
 <p><code>saveDatabase</code> and <code>loadDatabase</code> do the same with a <code>LogicDatabase</code>:</p>
 <code-block lang="ts">

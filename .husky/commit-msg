@@ -1,0 +1,29 @@
+#!/bin/sh
+# Enforce that every `feat` commit touching core or CLI runtime code includes a
+# runnable <lion-example> update in packages/site-runtime/content/.
+set -e
+
+MSG_FILE="$1"
+FIRST_LINE=$(head -n 1 "$MSG_FILE")
+
+case "$FIRST_LINE" in
+  feat:*|feat!:*|feat\(*\):*|feat\(*\)!:*)
+    STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+    TOUCHES_RUNTIME=$(printf '%s\n' "$STAGED" | grep -E '^packages/(core|cli)/src/' | grep -vE '(\.test\.ts|/tests/)' || true)
+    if [ -n "$TOUCHES_RUNTIME" ]; then
+      DOCS_FILES=$(printf '%s\n' "$STAGED" | grep -E '^packages/site-runtime/content/.*\.html$' || true)
+      HAS_EXAMPLE=""
+      for f in $DOCS_FILES; do
+        if [ -f "$f" ] && grep -q '<lion-example' "$f"; then
+          HAS_EXAMPLE="$f"
+          break
+        fi
+      done
+      if [ -z "$HAS_EXAMPLE" ]; then
+        echo "✗ feat commit modifies runtime code in packages/core/src or packages/cli/src without updating a runnable <lion-example> guide under packages/site-runtime/content/."
+        echo "  Add or update a <lion-example> in packages/site-runtime/content/, rebuild docs with \`bun run --cwd packages/site-runtime docs\`, and stage both."
+        exit 1
+      fi
+    fi
+    ;;
+esac

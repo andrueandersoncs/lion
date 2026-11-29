@@ -154,6 +154,17 @@
   ],
   [
     "relation",
+    "http_route",
+    ["path"],
+    {
+      "certified": true,
+      "description": "HTTP /v1 route handled by packages/cli/src/server.ts",
+      "key": ["path"],
+      "synonyms": ["api_endpoint", "server_route"]
+    }
+  ],
+  [
+    "relation",
     "doc_cli_mentions",
     ["name"],
     {
@@ -463,6 +474,17 @@
     ],
     ["mcp_tool", "?name"],
     ["not", ["doc_cli_mentions", "?name"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "undocumented-http-route",
+      "?path",
+      "packages/site-runtime/content/reference/cli.html"
+    ],
+    ["http_route", "?path"],
+    ["not", ["doc_cli_mentions", "?path"]]
   ],
   [
     "rule",

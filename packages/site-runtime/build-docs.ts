@@ -28,6 +28,7 @@
 //   bun run docs --check    fail when either is out of date
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { FORM_OPTION_NAMES } from "@lionlang/core/logic/query-options";
 import { stdlib } from "@lionlang/core/modules";
 import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
 import { assetVersion, stampPage } from "./site.ts";
@@ -320,22 +321,14 @@ const expandExamples = async (doc: Doc) => {
   return { examples, sources };
 };
 
-const RELATION_OPTIONS = [
-  "key",
-  "merge",
-  "schema",
-  "description",
-  "synonyms",
-  "certified",
-  "references",
-] as const;
-
 const CLI_CMD_RE = /Command\.make\(\s*"([a-z][a-z0-9-]*)"/g;
 const MCP_TOOL_RE = /name:\s*"(lion_[a-z_]+)"/g;
-const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
-const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
+const HTTP_ROUTE_RE = /(?:case\s+|pathname\s*===\s*)"(\/v1\/[a-z0-9/-]+)"/g;
+const RELEASE_SECTION_RE = /<h2\b([^>]*)>([\s\S]*?)(?=<h2\b|<\/article>|$)/g;
+const DATA_RELEASE_RE = /data-release="([^"]+)"/;
+const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/;
 
-const checkCliAndReleaseCoverage = () => {
+const checkCliCoverage = () => {
   const cliDoc = readFileSync(join(CONTENT, "reference/cli.html"), "utf8");
   const cliIndex = readFileSync(
     join(REPOSITORY, "packages/cli/src/index.ts"),
@@ -343,6 +336,10 @@ const checkCliAndReleaseCoverage = () => {
   );
   const cliMcp = readFileSync(
     join(REPOSITORY, "packages/cli/src/mcp.ts"),
+    "utf8"
+  );
+  const cliServer = readFileSync(
+    join(REPOSITORY, "packages/cli/src/server.ts"),
     "utf8"
   );
   const subcommands = new Set(
@@ -373,21 +370,22 @@ const checkCliAndReleaseCoverage = () => {
       `MCP tools missing from reference/cli.html: ${missingTools.join(", ")}`
     );
   }
+  const httpRoutes = new Set(
+    [...cliServer.matchAll(HTTP_ROUTE_RE)]
+      .map((m) => m[1] ?? "")
+      .filter(Boolean)
+  );
+  const missingRoutes = [...httpRoutes].filter(
+    (route) => !cliDoc.includes(route)
+  );
+  if (missingRoutes.length > 0) {
+    fail(
+      `HTTP routes missing from reference/cli.html: ${missingRoutes.join(", ")}`
+    );
+  }
+};
 
-  const releasesDoc = readFileSync(
-    join(CONTENT, "reference/releases.html"),
-    "utf8"
-  );
-  const coveredCore = new Set(
-    [...releasesDoc.matchAll(DATA_RELEASE_RE)].flatMap((m) =>
-      (m[1] ?? "").split(",").map((s) => s.trim())
-    )
-  );
-  const coveredCli = new Set(
-    [...releasesDoc.matchAll(DATA_CLI_RELEASE_RE)].flatMap((m) =>
-      (m[1] ?? "").split(",").map((s) => s.trim())
-    )
-  );
+const collectRequiredReleaseVersions = () => {
   const versions = readPackageVersions();
   const requiredCore = new Set<string>([versions.core]);
   const requiredCli = new Set<string>([versions.cli]);
@@ -408,6 +406,42 @@ const checkCliAndReleaseCoverage = () => {
       }
     }
   }
+  return { requiredCli, requiredCore };
+};
+
+const addCsvVersions = (raw: string | undefined, target: Set<string>) => {
+  for (const v of (raw ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    target.add(v);
+  }
+};
+
+const checkReleaseCoverage = () => {
+  const releasesDoc = readFileSync(
+    join(CONTENT, "reference/releases.html"),
+    "utf8"
+  );
+  const coveredCore = new Set<string>();
+  const coveredCli = new Set<string>();
+  for (const match of releasesDoc.matchAll(RELEASE_SECTION_RE)) {
+    const attrs = match[1] ?? "";
+    const body = match[2] ?? "";
+    const coreList = DATA_RELEASE_RE.exec(attrs)?.[1];
+    const cliList = DATA_CLI_RELEASE_RE.exec(attrs)?.[1];
+    if (coreList === undefined && cliList === undefined) {
+      continue;
+    }
+    if (!body.includes("<lion-example")) {
+      fail(
+        `Release section (${coreList ?? cliList}) in reference/releases.html must contain at least one runnable <lion-example>.`
+      );
+    }
+    addCsvVersions(coreList, coveredCore);
+    addCsvVersions(cliList, coveredCli);
+  }
+  const { requiredCli, requiredCore } = collectRequiredReleaseVersions();
   const missingCore = [...requiredCore].filter((v) => !coveredCore.has(v));
   const missingCli = [...requiredCli].filter((v) => !coveredCli.has(v));
   if (missingCore.length > 0 || missingCli.length > 0) {
@@ -417,9 +451,14 @@ const checkCliAndReleaseCoverage = () => {
   }
 };
 
+const checkCliAndReleaseCoverage = () => {
+  checkCliCoverage();
+  checkReleaseCoverage();
+};
+
 /**
- * Fails when a special form, library function, governed relation option, CLI
- * subcommand, MCP tool, or shipped release version lacks docs example coverage.
+ * Fails when a special form, library function, form option, CLI subcommand,
+ * MCP tool, HTTP route, or shipped release version lacks docs example coverage.
  */
 const checkCoverage = (sources: readonly string[]) => {
   const shown = sources.join("\n");
@@ -428,7 +467,7 @@ const checkCoverage = (sources: readonly string[]) => {
     ...Object.keys(stdlib).filter(
       (name) => name.includes("/") && !name.endsWith("/symbol")
     ),
-    ...RELATION_OPTIONS,
+    ...FORM_OPTION_NAMES,
   ];
   const missing = names.filter((name) => !shown.includes(JSON.stringify(name)));
   if (missing.length > 0) {

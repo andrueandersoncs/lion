@@ -9,6 +9,12 @@
       "rejected": "Enforcing typecheck, policy, and runnable docs coverage in .husky/pre-commit prevents red pushes before commit, and implementing native DPLL(T) directly over sat.ts, solver.ts, polynomial.ts, and euf.ts preserves Lion's zero-I/O in-memory contract with kernel-checked certificates."
     }
   ],
+  "commits": [
+    {
+      "commit": "f152ba7",
+      "quote": "feat: native DPLL(T) SMT, pre-commit typecheck & docs coverage gates, and persistent on-disk LsmSpine reach map"
+    }
+  ],
   "claims": [
     {
       "quote": "Fixed all four in sequence: (1) added @lionlang/core workspace dependency to @lionlang/metrics, migrated metrics imports and scaling.ts to pass 14/14 turbo typecheck tasks, and added bun run typecheck, bun run policy, and bun run --cwd packages/site-runtime docs --check to .husky/pre-commit and CI; (2) authored runnable website guides (verify-protocols.html, govern-ontologies.html, releases.html), documented missing CLI commands and MCP tools (diff, schema, ossie, lion_schema, lion_search, lion_answerable) in cli.html, and statically enforced special forms, stdlib functions, relation options, CLI subcommands, MCP tools, and every shipped release version in both build-docs.ts and policy/repo-invariants.json; (3) persisted the LsmSpine reach index to out/reach/spine/ via FsObjectStore + saveSpineToObjectStore/loadSpineFromObjectStore (cold-loading with hydratedSpines === 0) and added .mcp.json pointing to bun run mcp:repo; and (4) implemented packages/core/src/logic/smt.ts (proof/smt) combining 1-UIP CDCL SAT, exact LIA/LRA arithmetic, multivariate polynomial cancellation and sum-of-squares (sos) certificates, and EUF congruence closure with Nelson-Oppen equality sharing, wired dpll-t and sos into proof/valid?, and connected DPLL(T) fallback into proof/invariant and proof/bmc.",

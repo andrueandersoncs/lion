@@ -56,6 +56,11 @@ const FORMS = {
   },
 };
 
+/** Every option key accepted by any Lion form, derived from the canonical `FORMS` table. */
+export const FORM_OPTION_NAMES: readonly string[] = [
+  ...new Set(Object.values(FORMS).flatMap((form) => form.names)),
+];
+
 const fail = (message: string) => Effect.fail(new LogicError({ message }));
 
 const show = (value: unknown) => JSON.stringify(render(value));
