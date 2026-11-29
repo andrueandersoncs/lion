@@ -1,0 +1,17 @@
+{
+  "id": "smt-comp-nra-sos-invariant",
+  "pillar": "proofs",
+  "statement": "Define a function of a non-negative integer offset c that verifies x^2 + y^2 + c < 0 is UNSAT via Lion's SMT solver and checks the returned certificate independently with proof/valid?. Return {proved, valid}.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["checkSos"],
+    [
+      "and",
+      ["=", ["checkSos", 0], { "proved": true, "valid": true }],
+      ["=", ["checkSos", 7], { "proved": true, "valid": true }]
+    ]
+  ],
+  "tags": ["proofs", "smt-comp", "nonlinear", "sos"],
+  "origin": "SMT-COMP QF_NRA sum-of-squares non-negativity certificate"
+}

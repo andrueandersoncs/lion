@@ -184,6 +184,48 @@
   ],
   [
     "relation",
+    "core_hardest_function",
+    ["path", "fn", "cyclomatic"],
+    {
+      "certified": true,
+      "description": "Highest cyclomatic complexity function in each non-test @lionlang/core source file",
+      "references": {
+        "path": ["source_file", "path"]
+      },
+      "synonyms": ["complexity_hotspot", "hardest_function"]
+    }
+  ],
+  [
+    "relation",
+    "complexity_ceiling",
+    ["max_cyclomatic"],
+    {
+      "certified": true,
+      "description": "Maximum allowed cyclomatic complexity for any function in @lionlang/core"
+    }
+  ],
+  [
+    "relation",
+    "core_message",
+    ["text"],
+    {
+      "certified": true,
+      "description": "Distinct error or diagnostic message written in non-test @lionlang/core source",
+      "key": ["text"]
+    }
+  ],
+  [
+    "relation",
+    "read_message",
+    ["text"],
+    {
+      "certified": true,
+      "description": "Message text mapped to a rule in packages/metrics/src/message-rules.json",
+      "key": ["text"]
+    }
+  ],
+  [
+    "relation",
     "workspace_reaches",
     ["from_pkg", "to_pkg"],
     {
@@ -309,7 +351,8 @@
     ["forbidden_layer_edge", "types", "evaluation"],
     ["forbidden_layer_edge", "types", "logic"],
     ["forbidden_layer_edge", "types", "modules"],
-    ["forbidden_layer_edge", "types", "analysis"]
+    ["forbidden_layer_edge", "types", "analysis"],
+    ["complexity_ceiling", 17]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
   [
@@ -492,5 +535,36 @@
     ["pkg_version_source", "?pkg", "?_", "?version"],
     ["in", "?pkg", ["quote", ["@lionlang/core", "@lionlang/cli"]]],
     ["not", ["doc_release_guide", "?pkg", "?version"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "core-complexity-ceiling", "?path", "?detail"],
+    ["core_hardest_function", "?path", "?fn", "?score"],
+    ["complexity_ceiling", "?max"],
+    ["number/greaterThan", "?score", "?max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "?fn",
+        " (",
+        ["number/toString", "?score"],
+        " > ",
+        ["number/toString", "?max"],
+        ")"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "unread-message-rule",
+      "?text",
+      "packages/metrics/src/message-rules.json"
+    ],
+    ["core_message", "?text"],
+    ["not", ["read_message", "?text"]]
   ]
 ]

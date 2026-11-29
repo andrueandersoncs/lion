@@ -1,0 +1,17 @@
+{
+  "id": "smt-comp-uf-nelson-oppen",
+  "pillar": "proofs",
+  "statement": "Define a function of an integer shift k that checks the QF_UFLIA formula (x + k <= y + k) and (y <= x) and (f(x) != f(y)) via proof/smt and returns {proved, valid} where valid is verified by proof/valid?.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["checkNo"],
+    [
+      "and",
+      ["=", ["checkNo", 3], { "proved": true, "valid": true }],
+      ["=", ["checkNo", 19], { "proved": true, "valid": true }]
+    ]
+  ],
+  "tags": ["proofs", "smt-comp", "uflia", "nelson-oppen"],
+  "origin": "SMT-COMP QF_UFLIA Nelson-Oppen LIA+EUF equality sharing"
+}

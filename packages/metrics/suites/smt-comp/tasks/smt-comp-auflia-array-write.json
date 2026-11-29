@@ -1,0 +1,25 @@
+{
+  "id": "smt-comp-auflia-array-write",
+  "pillar": "proofs",
+  "statement": "Define a function of an integer value v that uses Lion's SMT solver to check two QF_AUFLIA (Arrays + Uninterpreted Functions + Linear Integer Arithmetic) formulas: (1) b = store(a, i, v), i <= j, j <= i, select(b, j) < v (must be UNSAT with a kernel-verified proof), and (2) select(store(a, i, v), j) = v + 1 and select(a, j) = v + 1 (must be SAT with a model where i != j). Return a record {unsatProved, unsatValid, satDistinct}.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["solve"],
+    [
+      "and",
+      [
+        "=",
+        ["solve", 10],
+        { "satDistinct": true, "unsatProved": true, "unsatValid": true }
+      ],
+      [
+        "=",
+        ["solve", 42],
+        { "satDistinct": true, "unsatProved": true, "unsatValid": true }
+      ]
+    ]
+  ],
+  "tags": ["proofs", "smt-comp", "arrays", "nelson-oppen"],
+  "origin": "SMT-COMP QF_AUFLIA read-over-write + LIA theory combination"
+}

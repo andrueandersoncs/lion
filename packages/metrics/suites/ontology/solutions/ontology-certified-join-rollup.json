@@ -1,0 +1,87 @@
+[
+  "begin",
+  [
+    "relation",
+    "region",
+    ["id", "name"],
+    { "certified": true, "description": "Sales region", "key": "id" }
+  ],
+  [
+    "relation",
+    "customer",
+    ["id", "region_id"],
+    {
+      "certified": true,
+      "description": "Customer account",
+      "key": "id",
+      "references": { "region_id": ["region", "id"] }
+    }
+  ],
+  [
+    "relation",
+    "order",
+    ["id", "customer_id", "amount"],
+    {
+      "certified": true,
+      "description": "Customer order",
+      "key": "id",
+      "references": { "customer_id": ["customer", "id"] }
+    }
+  ],
+  [
+    "array/map",
+    "regions",
+    [
+      "lambda",
+      ["row"],
+      ["fact", ["region", ["array/at", "row", 0], ["array/at", "row", 1]]]
+    ]
+  ],
+  [
+    "array/map",
+    "customers",
+    [
+      "lambda",
+      ["row"],
+      ["fact", ["customer", ["array/at", "row", 0], ["array/at", "row", 1]]]
+    ]
+  ],
+  [
+    "array/map",
+    "orders",
+    [
+      "lambda",
+      ["row"],
+      [
+        "fact",
+        [
+          "order",
+          ["array/at", "row", 0],
+          ["array/at", "row", 1],
+          ["array/at", "row", 2]
+        ]
+      ]
+    ]
+  ],
+  ["relation", "region_revenue", ["name", "total"], { "certified": true }],
+  [
+    "rule",
+    ["region_revenue", "?name", ["aggregate/sum", "?amt"]],
+    ["region", "?rid", "?name"],
+    ["customer", "?cid", "?rid"],
+    ["order", "?_oid", "?cid", "?amt"]
+  ],
+  [
+    "array/map",
+    ["query", ["region_revenue", "?name", "?total"], { "order": ["?name"] }],
+    [
+      "lambda",
+      ["row"],
+      [
+        "array/make",
+        ["object/get", "row", "name"],
+        ["object/get", "row", "total"]
+      ]
+    ]
+  ]
+]

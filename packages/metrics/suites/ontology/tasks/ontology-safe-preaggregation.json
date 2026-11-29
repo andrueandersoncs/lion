@@ -1,0 +1,16 @@
+{
+  "id": "ontology-safe-preaggregation",
+  "pillar": "logic",
+  "statement": "Suppliers have an annual budget and multiple shipments. Joining supplier directly to shipment before summing supplier budgets would suffer many-to-one fanout. Pre-aggregate shipments per supplier_id first, then join with supplier to return {totalBudget, totalShipped} without fanout inflation.",
+  "inputs": {
+    "shipments": [["s1", "sup1", 10], ["s2", "sup1", 20], ["s3", "sup2", 30]],
+    "suppliers": [["sup1", 1000], ["sup2", 2000]]
+  },
+  "check": [
+    "lambda",
+    ["result"],
+    ["=", "result", { "totalBudget": 3000, "totalShipped": 60 }]
+  ],
+  "tags": ["logic", "ontology", "join-fanout", "aggregate"],
+  "origin": "Auto Ontology safe pre-aggregation avoiding many-to-one fanout"
+}

@@ -1,0 +1,24 @@
+{
+  "title": "Theory of Arrays & Records in DPLL(T), automated k-induction, SMT-COMP/ontology suites, REPL Proof Inspector, and complexity/message-rule policy gates",
+  "context": "After shipping native DPLL(T) SMT and strict docs/typecheck gates, five follow-up improvements remained: (1) bun run variants surfaced two false positives from list_written_as_call on exists-quantified uninterpreted calls in research/probes/ln-congruence.json because lint.ts did not mark exists-listed variables as bound or factor out quoted_term; (2) proof/smt lacked McCarthy's Theory of Arrays (select/store) and Record updates (object/get/object/set) with reverse Nelson-Oppen (EUF -> LIA) equality sharing, and proof/invariant lacked automated k-induction for non-1-inductive pipelines; (3) packages/metrics/suites lacked SMT-COMP and governed-ontology capability suites; (4) @lionlang/repl rendered proof/smt, proof/invariant, and proof/bmc results only as raw JSON; and (5) policy/repo-invariants.json did not yet statically enforce @lionlang/core's cyclomatic complexity ceiling (<= 17) or zero unread message rules.",
+  "decision": "Implemented all five cleanly and cut @lionlang/core@0.24.0 and @lionlang/cli@0.23.0: (1) unified quoted_term and exists-binder rules in packages/core/src/analysis/lint.ts, eliminating false positives across all 1,182 repo programs; (2) added McCarthy Read-over-Write array/record axioms with kernel-checked array-axiom certificates, distinct literal collision refutation, and bidirectional Nelson-Oppen (LIA <-> EUF) in packages/core/src/logic/smt.ts, plus incremental k-induction with kernel-checked k-induction certificates in packages/core/src/logic/bmc.ts and proof.ts; (3) added packages/metrics/suites/smt-comp (4 tasks) and packages/metrics/suites/ontology (3 tasks), bringing capability corpus coverage to 79/79; (4) built the interactive Proof & SMT Inspector (packages/repl/src/editor/proof-inspector.tsx) with independent verifyProof badges, DPLL(T) lemma cards, step-by-step counterexample trace navigation, and one-click proof presets; and (5) added core-complexity-ceiling (<= 17) and unread-message-rule invariants to policy/repo-invariants.json and packages/metrics/src/policy.ts.",
+  "consequences": "Lion now decides QF_AUFLIA, QF_UFLIA, QF_NRA SOS, and k-induction proofs with 100% independent kernel verification in proof/valid?; bun run variants reports zero false positives across 1,182 programs; capability passes 79/79 tasks across 6 suites; @lionlang/repl visually inspects proofs and counterexample traces; and Lion's own declarative policy gate statically blocks complexity ceiling regressions (> 17) and unread core error messages at commit time.",
+  "alternatives": [
+    {
+      "option": "Require users to manually strengthen non-1-inductive invariants and encode array axioms by hand in SMT formulas",
+      "rejected": "Automated k-induction and McCarthy Read-over-Write instantiation with independent array-axiom and k-induction certificates remove manual boilerplate while keeping Lion's trusted kernel tiny and solver-independent."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implemented all five cleanly and cut @lionlang/core@0.24.0 and @lionlang/cli@0.23.0: (1) unified quoted_term and exists-binder rules in packages/core/src/analysis/lint.ts, eliminating false positives across all 1,182 repo programs; (2) added McCarthy Read-over-Write array/record axioms with kernel-checked array-axiom certificates, distinct literal collision refutation, and bidirectional Nelson-Oppen (LIA <-> EUF) in packages/core/src/logic/smt.ts, plus incremental k-induction with kernel-checked k-induction certificates in packages/core/src/logic/bmc.ts and proof.ts; (3) added packages/metrics/suites/smt-comp (4 tasks) and packages/metrics/suites/ontology (3 tasks), bringing capability corpus coverage to 79/79; (4) built the interactive Proof & SMT Inspector (packages/repl/src/editor/proof-inspector.tsx) with independent verifyProof badges, DPLL(T) lemma cards, step-by-step counterexample trace navigation, and one-click proof presets; and (5) added core-complexity-ceiling (<= 17) and unread-message-rule invariants to policy/repo-invariants.json and packages/metrics/src/policy.ts.",
+      "says": {
+        "decision": "smt-arrays-kinduction-proof-inspector-policy-ceiling",
+        "chose": "kernel-checked-arrays-kinduction-proof-inspector-and-complexity-policy-gate",
+        "over": ["manual-array-encoding-and-unverified-complexity-drift"],
+        "because": "native array/record axioms, k-induction, visual proof inspection, and declarative complexity/message-rule gates make formal verification practical end-to-end while keeping Lion's kernel small and self-enforcing",
+        "area": "logic"
+      }
+    }
+  ]
+}

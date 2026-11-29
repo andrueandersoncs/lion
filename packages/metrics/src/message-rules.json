@@ -4151,7 +4151,7 @@
       "reads",
       [
         "quote",
-        "proof/bmc expects \"depth\" to be an integer between 0 and …, but found …."
+        "… expects \"…\" to be an integer between … and …, but found …."
       ],
       "proof-symbolic-spec"
     ],

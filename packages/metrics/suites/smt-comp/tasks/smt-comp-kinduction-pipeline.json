@@ -1,0 +1,17 @@
+{
+  "id": "smt-comp-kinduction-pipeline",
+  "pillar": "proofs",
+  "statement": "Verify a 2-stage integer pipeline (init: a = floor, b = floor; next: a' = floor + 1, b' = a) against the invariant b >= floor using proof/invariant with k-induction (k = 3). Return a function of floor returning {proved, k, valid}.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["verify"],
+    [
+      "and",
+      ["=", ["verify", 0], { "k": 2, "proved": true, "valid": true }],
+      ["=", ["verify", 5], { "k": 2, "proved": true, "valid": true }]
+    ]
+  ],
+  "tags": ["proofs", "smt-comp", "k-induction"],
+  "origin": "SMT-based k-induction for non-1-inductive hardware/protocol pipelines"
+}

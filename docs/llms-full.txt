@@ -21,9 +21,9 @@ Repository: https://github.com/andrueandersoncs/lion
 
 ## Packages
 
-- `@lionlang/core` (v0.23.0): Evaluator with symmetric caller/callee lambda return contracts, sandbox metering & permissions (`safeStdlib`, `runWithMetrics`), WAL journal with branching/OCC/group-commit/SWMR replicas (`JournaledDatabase`, `ReadReplica`) and Raft-style in-memory Quorum WAL consensus (`quorum`), history-independent Prolly trees & O(diff) Merkle range-sync (`prolly`), SlateDB-style `ObjectStoreJournalStore` with CAS fencing/mark-and-sweep GC/zero-copy clones & `DurableObjectObjectStore`, CALM monotonicity analysis with solver-certified custom ACI merge lambdas & lattice delta sync (`calm`), out-of-core paged LSM relation spines (`spine`), Draft 2020-12 constrained-decoding program & relation JSON Schema export (`lionProgramJsonSchema`), RFC 6902 autofix, Ed25519 `ProofEnvelope`, profiler, Datalog logic engine with three-valued Well-Founded Semantics, Worst-Case Optimal Generic Join, and TLA+ two-state `was` action invariants, symbolic solver with snoc-fold & two-lookahead list induction (`proof/prove`, `proof/bounds`, `proof/rules`, `proof/sensitivity`, `proof/valid?`), and graph algorithms (`graph/`).
+- `@lionlang/core` (v0.24.0): Evaluator with symmetric caller/callee lambda return contracts, sandbox metering & permissions (`safeStdlib`, `runWithMetrics`), WAL journal with branching/OCC/group-commit/SWMR replicas (`JournaledDatabase`, `ReadReplica`) and Raft-style in-memory Quorum WAL consensus (`quorum`), history-independent Prolly trees & O(diff) Merkle range-sync (`prolly`), SlateDB-style `ObjectStoreJournalStore` with CAS fencing/mark-and-sweep GC/zero-copy clones & `DurableObjectObjectStore`, CALM monotonicity analysis with solver-certified custom ACI merge lambdas & lattice delta sync (`calm`), out-of-core paged LSM relation spines (`spine`), Draft 2020-12 constrained-decoding program & relation JSON Schema export (`lionProgramJsonSchema`), RFC 6902 autofix, Ed25519 `ProofEnvelope`, profiler, Datalog logic engine with three-valued Well-Founded Semantics, Worst-Case Optimal Generic Join, and TLA+ two-state `was` action invariants, symbolic solver with snoc-fold & two-lookahead list induction (`proof/prove`, `proof/bounds`, `proof/rules`, `proof/sensitivity`, `proof/valid?`), and graph algorithms (`graph/`).
 - `@lionlang/ui` (v0.1.0): Declarative, interactive, and streaming UI bindings (`ui/stack`, `ui/card`, `ui/metric`, `ui/alert`, `ui/table`, `ui/slider`, `ui/input`, `ui/select`, `ui/toggle`, `ui/button`, `ui/why`, `ui/proof`, `ui/chart`, `ui/timeline`, `ui/diff`, `ui/source`) plus a zero-dependency DOM renderer (`@lionlang/ui/dom`) and stateful `createUiSession()`.
-- `@lionlang/cli` (v0.22.0): The `lion` CLI & `@lionlang/cli/client` SDK (`LionClient`) — evaluate files/stdin/`-e`, emit Draft 2020-12 constrained-decoding JSON Schemas (`lion schema`, `/v1/schema`, `lion_schema`), host `lion mcp` and CORS-enabled `lion serve` with durable `--store` (`file://`, `sqlite://`, `s3://`), SWMR `--replica`, Raft-style Quorum WAL consensus (`--quorum-node`, `--quorum-peer`, `/v1/quorum/*`), multi-tenant hibernation (`--multi-tenant`), WAL group commit, Prolly Merkle diff & anti-entropy gossip (`--peer`, `/v1/prolly/diff`, `/v1/sync/prolly`), `--spill-threshold`, bearer auth (`--auth-token`), reactive SSE `/v1/watch`, `lion check`, `lion inspect`, `lion diff --derived`, live-server Fold Map graph editor with Prolly diff/sync & schema inspector (`lion repl`), and `lion worker`.
+- `@lionlang/cli` (v0.23.0): The `lion` CLI & `@lionlang/cli/client` SDK (`LionClient`) — evaluate files/stdin/`-e`, emit Draft 2020-12 constrained-decoding JSON Schemas (`lion schema`, `/v1/schema`, `lion_schema`), host `lion mcp` and CORS-enabled `lion serve` with durable `--store` (`file://`, `sqlite://`, `s3://`), SWMR `--replica`, Raft-style Quorum WAL consensus (`--quorum-node`, `--quorum-peer`, `/v1/quorum/*`), multi-tenant hibernation (`--multi-tenant`), WAL group commit, Prolly Merkle diff & anti-entropy gossip (`--peer`, `/v1/prolly/diff`, `/v1/sync/prolly`), `--spill-threshold`, bearer auth (`--auth-token`), reactive SSE `/v1/watch`, `lion check`, `lion inspect`, `lion diff --derived`, live-server Fold Map graph editor with Prolly diff/sync & schema inspector (`lion repl`), and `lion worker`.
 - `@lionlang/typesafe-ai` (v0.1.0): Bindings for TypeSafe AI's Jev judgment primitives (`typesafe/noul`, `typesafe/choice`, `typesafe/score`, `typesafe/system-one`).
 
 ## Quick Start
@@ -124,7 +124,7 @@ npx skills add andrueandersoncs/lion
 - [Errors](https://lionlang.dev/docs.html#errors): Every way a Lion program can fail, the error's tag, and what causes it.
 - [Command line](https://lionlang.dev/docs.html#cli): The lion command from @lionlang/cli: evaluating files, keeping a database file, serving the graph editor, and printing Lion as a Web Worker.
 - [TypeScript API](https://lionlang.dev/docs.html#typescript-api): The exports of @lionlang/core and @lionlang/typesafe-ai that host applications use.
-- [Release examples by version](https://lionlang.dev/docs.html#releases): Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.23.0, statically verified by the docs build.
+- [Release examples by version](https://lionlang.dev/docs.html#releases): Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.24.0, statically verified by the docs build.
 
 ### Explanation
 
@@ -4777,6 +4777,40 @@ Result:
 
 ```json
 {"noSat":false,"noValid":true,"sosSat":false,"sosValid":true}
+```
+
+### Verify arrays, records, and automated `k`-induction
+
+`proof/smt` also decides McCarthy's Theory of Arrays (`select`/`store`) and record updates (`object/get`/`object/set`) with kernel-checked `array-axiom` certificates and bidirectional Nelson-Oppen equality sharing, while `proof/invariant` accepts `{"k": n}` for automated `k`-induction on pipelines that are not 1-inductive:
+
+**Example: Theory of Arrays (QF_AUFLIA) and k-induction (k=2)**
+
+```json
+["begin",
+  ["define", "arr",
+    ["proof/smt", ["quote",
+      ["and",
+        ["=", "b", ["store", "a", "i", 10]],
+        ["<=", "i", "j"],
+        ["<=", "j", "i"],
+        ["<", ["select", "b", "j"], 10]]]]],
+  ["define", "pipe",
+    ["proof/invariant", {
+      "vars": {"a": "value/integer?", "b": "value/integer?"},
+      "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "a"], 0], ["=", ["object/get", "s", "b"], 0]]],
+      "next": ["lambda", ["s", "s2"], ["and", ["=", ["object/get", "s2", "a"], 1], ["=", ["object/get", "s2", "b"], ["object/get", "s", "a"]]]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "b"], 0]],
+      "k": 3
+    }]],
+  {"arrValid": ["proof/valid?", ["object/get", "arr", "proof"]],
+   "pipeK": ["object/get", "pipe", "k"],
+   "pipeValid": ["proof/valid?", ["object/get", "pipe", "proof"]]}]
+```
+
+Result:
+
+```json
+{"arrValid":true,"pipeK":2,"pipeValid":true}
 ```
 
 ---
@@ -10542,9 +10576,46 @@ The same functions without a namespace.
 URL: https://lionlang.dev/docs.html#releases
 Section: Reference (Reference)
 
-> Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.23.0, statically verified by the docs build.
+> Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.24.0, statically verified by the docs build.
 
 Every shipped version of `@lionlang/core` and `@lionlang/cli` is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.
+
+### @lionlang/core 0.24.0 & @lionlang/cli 0.23.0 — Native DPLL(T) SMT, Arrays, k-Induction & Proof Inspector
+
+Ships native lazy DPLL(T) SMT (`proof/smt`) combining CDCL SAT, LIA/LRA, polynomial sum-of-squares (`sos`), EUF congruence closure with bidirectional Nelson-Oppen equality sharing, and McCarthy's Theory of Arrays & Records (`select`/`store`, `object/get`/`object/set`, kernel-verified `array-axiom` certificates); automated `k`-induction in `proof/invariant`; declarative Lion Datalog join-fanout lint with zero false positives on quoted proofs; the interactive Proof & SMT Inspector in `@lionlang/repl`; and strict commit-time typecheck, policy, complexity-ceiling, and runnable-docs gates.
+
+**Example: Release 0.24.0: DPLL(T) arrays, nonlinear SOS, and k-induction**
+
+```json
+["begin",
+  ["define", "arr",
+    ["proof/smt", ["quote",
+      ["and",
+        ["=", "b", ["store", "a", "i", 10]],
+        ["<=", "i", "j"],
+        ["<=", "j", "i"],
+        ["<", ["select", "b", "j"], 10]]]]],
+  ["define", "sos",
+    ["proof/smt", ["quote", ["<", ["+", ["*", "x", "x"], ["*", "y", "y"], 1], 0]]]],
+  ["define", "kind",
+    ["proof/invariant", {
+      "vars": {"a": "value/integer?", "b": "value/integer?"},
+      "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "a"], 0], ["=", ["object/get", "s", "b"], 0]]],
+      "next": ["lambda", ["s", "s2"], ["and", ["=", ["object/get", "s2", "a"], 1], ["=", ["object/get", "s2", "b"], ["object/get", "s", "a"]]]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "b"], 0]],
+      "k": 3
+    }]],
+  {"arrValid": ["proof/valid?", ["object/get", "arr", "proof"]],
+   "sosValid": ["proof/valid?", ["object/get", "sos", "proof"]],
+   "k": ["object/get", "kind", "k"],
+   "kValid": ["proof/valid?", ["object/get", "kind", "proof"]]}]
+```
+
+Result:
+
+```json
+{"arrValid":true,"sosValid":true,"k":2,"kValid":true}
+```
 
 ### @lionlang/core 0.23.0 & @lionlang/cli 0.22.0 — Symbolic provers, governed ontologies, Ossie & spine pushdown
 

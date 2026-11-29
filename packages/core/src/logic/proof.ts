@@ -46,7 +46,11 @@ import {
 import { numberSym, polyIntegral } from "@/logic/polynomial";
 import { checkRupCertificate } from "@/logic/sat";
 import { checkRewriteCertificate } from "@/logic/simp";
-import { checkDpllTCertificate, checkSosCertificate } from "@/logic/smt";
+import {
+  checkArrayAxiomCertificate,
+  checkDpllTCertificate,
+  checkSosCertificate,
+} from "@/logic/smt";
 import {
   type Bounds,
   type Constraint,
@@ -358,9 +362,32 @@ const verifyInductiveInvariantCertificate = (
   verifyProofValue(proof.consecution) &&
   (proof.safety === undefined || verifyProofValue(proof.safety));
 
+const verifyKInductionCertificate = (
+  proof: Record<string, unknown>
+): boolean => {
+  if (
+    typeof proof.k !== "number" ||
+    !Number.isInteger(proof.k) ||
+    proof.k < 1 ||
+    !Array.isArray(proof.base) ||
+    proof.base.length !== proof.k
+  ) {
+    return false;
+  }
+  return (
+    proof.base.every(
+      (step, idx) =>
+        isRecord(step) && step.depth === idx && verifyProofValue(step.proof)
+    ) &&
+    verifyProofValue(proof.consecution) &&
+    (proof.safety === undefined || verifyProofValue(proof.safety))
+  );
+};
+
 const KINDED_PROOF_VERIFIERS: Readonly<
   Record<string, (proof: Record<string, unknown>) => boolean>
 > = {
+  "array-axiom": checkArrayAxiomCertificate,
   bmc: verifyBmcCertificate,
   cases: (proof) =>
     Array.isArray(proof.cases) &&
@@ -370,6 +397,7 @@ const KINDED_PROOF_VERIFIERS: Readonly<
   "dpll-t": checkDpllTCertificate,
   "inductive-invariant": verifyInductiveInvariantCertificate,
   induction: verifyInductionProof,
+  "k-induction": verifyKInductionCertificate,
   lemma: (proof) =>
     "claim" in proof &&
     verifyProofValue(proof.proof) &&

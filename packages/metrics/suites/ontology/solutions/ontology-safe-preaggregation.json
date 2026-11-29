@@ -1,0 +1,64 @@
+[
+  "begin",
+  ["relation", "supplier", ["id", "budget"], { "key": "id" }],
+  [
+    "relation",
+    "shipment",
+    ["id", "supplier_id", "qty"],
+    { "key": "id", "references": { "supplier_id": ["supplier", "id"] } }
+  ],
+  [
+    "array/map",
+    "suppliers",
+    [
+      "lambda",
+      ["row"],
+      ["fact", ["supplier", ["array/at", "row", 0], ["array/at", "row", 1]]]
+    ]
+  ],
+  [
+    "array/map",
+    "shipments",
+    [
+      "lambda",
+      ["row"],
+      [
+        "fact",
+        [
+          "shipment",
+          ["array/at", "row", 0],
+          ["array/at", "row", 1],
+          ["array/at", "row", 2]
+        ]
+      ]
+    ]
+  ],
+  [
+    "relation",
+    "shipped_by_supplier",
+    ["supplier_id", "qty"],
+    { "key": "supplier_id" }
+  ],
+  [
+    "rule",
+    ["shipped_by_supplier", "?sid", ["aggregate/sum", "?q"]],
+    ["shipment", "?_id", "?sid", "?q"]
+  ],
+  ["relation", "summary", ["total_budget", "total_shipped"]],
+  [
+    "rule",
+    ["summary", ["aggregate/sum", "?b"], ["aggregate/sum", "?q"]],
+    ["supplier", "?sid", "?b"],
+    ["shipped_by_supplier", "?sid", "?q"]
+  ],
+  [
+    "define",
+    "rows",
+    [
+      "find",
+      { "totalBudget": "?b", "totalShipped": "?q" },
+      ["summary", "?b", "?q"]
+    ]
+  ],
+  ["array/at", "rows", 0]
+]

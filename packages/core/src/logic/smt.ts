@@ -16,7 +16,7 @@ import {
   contradictionCertificate,
   refuteWithSplits,
 } from "@/logic/certificate";
-import { checkCongruenceCertificate, EGraph } from "@/logic/euf";
+import { appTermId, checkCongruenceCertificate, EGraph } from "@/logic/euf";
 import {
   type NumberSym,
   numberSym,
@@ -60,6 +60,19 @@ export interface SosCertificate {
   readonly op: "<" | "<=" | "=";
 }
 
+export interface ArrayAxiomCertificate {
+  readonly array: unknown;
+  readonly expected: unknown;
+  readonly index: unknown;
+  readonly kind: "array-axiom";
+  readonly readIndex: unknown;
+  readonly readOp: "object/get" | "select";
+  readonly readTerm: readonly unknown[];
+  readonly rule: "row-other" | "row-same";
+  readonly value: unknown;
+  readonly writeOp: "object/set" | "store";
+}
+
 export interface DpllTLemma {
   readonly certificate: unknown;
   readonly clause: readonly number[];
@@ -96,6 +109,15 @@ interface SmtEncodeContext {
 }
 
 const MAX_DPLLT_ROUNDS = 128;
+const MAX_ARRAY_AXIOMS = 64;
+
+const isQuotedLiteral = (expr: unknown): boolean =>
+  Array.isArray(expr) && expr.length === 2 && expr[0] === "quote";
+
+const isScalarLiteral = (expr: unknown): boolean =>
+  typeof expr === "number" ||
+  typeof expr === "boolean" ||
+  isQuotedLiteral(expr);
 
 const CMP_OP_MAP: Readonly<Record<string, CmpOp>> = {
   "!=": "!=",
@@ -274,6 +296,24 @@ const encodeSmtNode = (
   return encodeSmtArray(node, ctx);
 };
 
+const eufTermKey = (expr: unknown): string => {
+  if (isScalarLiteral(expr)) {
+    return JSON.stringify(expr);
+  }
+  if (Array.isArray(expr) && typeof expr[0] === "string") {
+    return appTermId(expr[0], expr.slice(1).map(eufTermKey));
+  }
+  return typeof expr === "string" ? expr : JSON.stringify(expr);
+};
+
+const isOpaqueArithTerm = (expr: unknown): boolean =>
+  Array.isArray(expr) &&
+  typeof expr[0] === "string" &&
+  !ARITH_OPS.has(expr[0]) &&
+  expr[0] !== "quote" &&
+  expr[0] !== "store" &&
+  expr[0] !== "object/set";
+
 const isArithExpr = (expr: unknown): boolean => {
   if (typeof expr === "number" || typeof expr === "bigint") {
     return true;
@@ -284,22 +324,33 @@ const isArithExpr = (expr: unknown): boolean => {
   if (!Array.isArray(expr) || typeof expr[0] !== "string") {
     return false;
   }
-  return ARITH_OPS.has(expr[0]) && expr.slice(1).every(isArithExpr);
+  if (ARITH_OPS.has(expr[0])) {
+    return expr.slice(1).every(isArithExpr);
+  }
+  return isOpaqueArithTerm(expr);
 };
 
 const toPoly = (
   expr: unknown,
-  arithVars: Set<string>
+  arithVars: Set<string>,
+  arithExprs: Map<string, unknown>
 ): NumberSym | undefined => {
   if (typeof expr === "number" && Number.isFinite(expr)) {
     return numberSym(constant(fromNumber(expr)));
   }
   if (typeof expr === "string") {
     arithVars.add(expr);
+    arithExprs.set(expr, expr);
     return numberSym(variable(expr));
   }
   if (!Array.isArray(expr) || typeof expr[0] !== "string") {
     return undefined;
+  }
+  if (isOpaqueArithTerm(expr)) {
+    const key = eufTermKey(expr);
+    arithVars.add(key);
+    arithExprs.set(key, expr);
+    return numberSym(variable(key));
   }
   const [op, ...args] = expr;
   if (!ARITH_OPS.has(op) || args.length === 0) {
@@ -307,7 +358,7 @@ const toPoly = (
   }
   const parts: NumberSym[] = [];
   for (const arg of args) {
-    const p = toPoly(arg, arithVars);
+    const p = toPoly(arg, arithVars, arithExprs);
     if (p === undefined) {
       return undefined;
     }
@@ -504,12 +555,20 @@ const certifyUnsatLinear = (
 const registerEufTerm = (
   graph: EGraph,
   expr: unknown,
-  seenTerms: Set<string>
+  seenTerms: Set<string>,
+  literalIds: Set<string>
 ): string => {
+  if (isScalarLiteral(expr)) {
+    const id = JSON.stringify(expr);
+    graph.intern(id);
+    seenTerms.add(id);
+    literalIds.add(id);
+    return id;
+  }
   if (Array.isArray(expr) && typeof expr[0] === "string") {
     const argIds = expr
       .slice(1)
-      .map((a) => registerEufTerm(graph, a, seenTerms));
+      .map((a) => registerEufTerm(graph, a, seenTerms, literalIds));
     const id = graph.internApp(expr[0], argIds);
     seenTerms.add(id);
     return id;
@@ -518,6 +577,114 @@ const registerEufTerm = (
   graph.intern(id);
   seenTerms.add(id);
   return id;
+};
+
+interface ArrayWriteTerm {
+  readonly array: unknown;
+  readonly index: unknown;
+  readonly readOp: "object/get" | "select";
+  readonly term: readonly unknown[];
+  readonly value: unknown;
+  readonly writeOp: "object/set" | "store";
+}
+
+interface ArrayReadSite {
+  readonly readIndex: unknown;
+  readonly readOp: "object/get" | "select";
+}
+
+const collectArrayTerms = (
+  node: unknown,
+  writes: Map<string, ArrayWriteTerm>,
+  reads: Map<string, ArrayReadSite>
+): void => {
+  if (!Array.isArray(node) || node.length === 0 || isQuotedLiteral(node)) {
+    return;
+  }
+  const head = node[0];
+  if ((head === "store" || head === "object/set") && node.length === 4) {
+    const key = JSON.stringify(node);
+    if (!writes.has(key)) {
+      writes.set(key, {
+        array: node[1],
+        index: node[2],
+        readOp: head === "store" ? "select" : "object/get",
+        term: node,
+        value: node[3],
+        writeOp: head,
+      });
+    }
+  } else if (
+    (head === "select" || head === "object/get") &&
+    node.length === 3
+  ) {
+    const key = JSON.stringify([head, node[2]]);
+    if (!reads.has(key)) {
+      reads.set(key, { readIndex: node[2], readOp: head });
+    }
+  }
+  for (let i = 1; i < node.length; i += 1) {
+    collectArrayTerms(node[i], writes, reads);
+  }
+};
+
+const instantiateArrayAxioms = (
+  formula: unknown,
+  ctx: SmtEncodeContext,
+  lemmas: DpllTLemma[]
+): void => {
+  const writes = new Map<string, ArrayWriteTerm>();
+  const reads = new Map<string, ArrayReadSite>();
+  collectArrayTerms(formula, writes, reads);
+  if (writes.size === 0 || reads.size === 0) {
+    return;
+  }
+  let added = 0;
+  for (const w of writes.values()) {
+    for (const r of reads.values()) {
+      if (r.readOp !== w.readOp || added >= MAX_ARRAY_AXIOMS) {
+        continue;
+      }
+      const readTerm = [w.readOp, w.term, r.readIndex] as const;
+      const readBase = [w.readOp, w.array, r.readIndex] as const;
+      const eqIdx = internAtom(ctx, "=", w.index, r.readIndex);
+      const eqSame = internAtom(ctx, "=", readTerm, w.value);
+      const eqOther = internAtom(ctx, "=", readTerm, readBase);
+
+      const sameClause = [-eqIdx, eqSame];
+      const sameCert: ArrayAxiomCertificate = {
+        array: w.array,
+        expected: w.value,
+        index: w.index,
+        kind: "array-axiom",
+        readIndex: r.readIndex,
+        readOp: w.readOp,
+        readTerm,
+        rule: "row-same",
+        value: w.value,
+        writeOp: w.writeOp,
+      };
+      ctx.clauses.push(sameClause);
+      lemmas.push({ certificate: sameCert, clause: sameClause });
+
+      const otherClause = [eqIdx, eqOther];
+      const otherCert: ArrayAxiomCertificate = {
+        array: w.array,
+        expected: readBase,
+        index: w.index,
+        kind: "array-axiom",
+        readIndex: r.readIndex,
+        readOp: w.readOp,
+        readTerm,
+        rule: "row-other",
+        value: w.value,
+        writeOp: w.writeOp,
+      };
+      ctx.clauses.push(otherClause);
+      lemmas.push({ certificate: otherCert, clause: otherClause });
+      added += 2;
+    }
+  }
 };
 
 interface AssertedLiteral {
@@ -554,43 +721,78 @@ const shrinkLinearCore = (
   return active;
 };
 
-const checkEufAndNelsonOppen = (
-  eufLits: readonly AssertedLiteral[],
+const findLiteralCollision = (
+  graph: EGraph,
+  equalities: readonly (readonly [string, string])[],
+  literalIds: ReadonlySet<string>,
+  usedLits: readonly number[]
+): TheoryConflict | undefined => {
+  const literals = [...literalIds];
+  for (let i = 0; i < literals.length; i += 1) {
+    for (let j = i + 1; j < literals.length; j += 1) {
+      const a = literals[i] as string;
+      const b = literals[j] as string;
+      const cert = graph.refute(equalities, [[a, b]]);
+      if (cert !== undefined) {
+        return {
+          certificate: cert,
+          clause: [...new Set(usedLits)].map((l) => -l),
+        };
+      }
+    }
+  }
+  return undefined;
+};
+
+const propagateEufToArith = (
+  graph: EGraph,
+  equalities: readonly (readonly [string, string])[],
+  usedLits: readonly number[],
+  arithExprs: ReadonlyMap<string, unknown>,
+  assertedEqPairs: ReadonlySet<string>,
+  ctx: SmtEncodeContext
+): TheoryConflict | undefined => {
+  const keys = [...arithExprs.keys()];
+  for (let i = 0; i < keys.length; i += 1) {
+    for (let j = i + 1; j < keys.length; j += 1) {
+      const u = keys[i] as string;
+      const v = keys[j] as string;
+      const pairKey = u < v ? `${u}\0${v}` : `${v}\0${u}`;
+      if (assertedEqPairs.has(pairKey)) {
+        continue;
+      }
+      const cert = graph.refute(equalities, [[u, v]]);
+      if (cert !== undefined) {
+        const eqLit = internAtom(
+          ctx,
+          "=",
+          arithExprs.get(u),
+          arithExprs.get(v)
+        );
+        return {
+          certificate: cert,
+          clause: [...[...new Set(usedLits)].map((l) => -l), eqLit],
+        };
+      }
+    }
+  }
+  return undefined;
+};
+
+const shareArithEqualitiesToEuf = (
   linearEntries: readonly {
     readonly constraint: Constraint;
     readonly satLit: number;
   }[],
   sorts: ReadonlyMap<string, Sort>,
-  arithVars: ReadonlySet<string>
-): TheoryConflict | undefined => {
-  if (eufLits.length === 0) {
-    return undefined;
-  }
-  const graph = new EGraph();
-  const seenTerms = new Set<string>();
-  const equalities: (readonly [string, string])[] = [];
-  const disequalities: {
-    readonly a: string;
-    readonly b: string;
-    readonly satLit: number;
-  }[] = [];
-  const eqLits: number[] = [];
-
-  for (const item of eufLits) {
-    const a = registerEufTerm(graph, item.atom.lhs, seenTerms);
-    const b = registerEufTerm(graph, item.atom.rhs, seenTerms);
-    if (item.effOp === "=") {
-      equalities.push([a, b]);
-      eqLits.push(item.satLit);
-    } else if (item.effOp === "!=") {
-      disequalities.push({ a, b, satLit: item.satLit });
-    }
-  }
-
-  // Nelson-Oppen equality sharing: propagate arithmetic-implied `u = v` into EUF.
+  sharedVars: readonly string[]
+): {
+  readonly equalities: (readonly [string, string])[];
+  readonly lits: number[];
+} => {
   const linearConstraints = linearEntries.map((e) => e.constraint);
-  const sharedVars = [...arithVars].filter((v) => seenTerms.has(v));
-  const propagatedLits: number[] = [];
+  const equalities: (readonly [string, string])[] = [];
+  const lits: number[] = [];
   for (let i = 0; i < sharedVars.length; i += 1) {
     for (let j = i + 1; j < sharedVars.length; j += 1) {
       const u = sharedVars[i] as string;
@@ -601,27 +803,91 @@ const checkEufAndNelsonOppen = (
       };
       if (solve([...linearConstraints, diffConstraint], sorts) === undefined) {
         equalities.push([u, v]);
-        propagatedLits.push(...linearEntries.map((e) => e.satLit));
+        lits.push(...linearEntries.map((e) => e.satLit));
       }
     }
   }
+  return { equalities, lits };
+};
+
+const checkEufAndNelsonOppen = (
+  eufLits: readonly AssertedLiteral[],
+  linearEntries: readonly {
+    readonly constraint: Constraint;
+    readonly satLit: number;
+  }[],
+  sorts: ReadonlyMap<string, Sort>,
+  arithVars: ReadonlySet<string>,
+  arithExprs: ReadonlyMap<string, unknown>,
+  ctx: SmtEncodeContext
+): TheoryConflict | undefined => {
+  if (eufLits.length === 0) {
+    return undefined;
+  }
+  const graph = new EGraph();
+  const seenTerms = new Set<string>();
+  const literalIds = new Set<string>();
+  const eufEqualities: (readonly [string, string])[] = [];
+  const assertedEqPairs = new Set<string>();
+  const disequalities: {
+    readonly a: string;
+    readonly b: string;
+    readonly satLit: number;
+  }[] = [];
+  const eqLits: number[] = [];
+
+  for (const expr of arithExprs.values()) {
+    registerEufTerm(graph, expr, seenTerms, literalIds);
+  }
+  for (const item of eufLits) {
+    const a = registerEufTerm(graph, item.atom.lhs, seenTerms, literalIds);
+    const b = registerEufTerm(graph, item.atom.rhs, seenTerms, literalIds);
+    if (item.effOp === "=") {
+      eufEqualities.push([a, b]);
+      assertedEqPairs.add(a < b ? `${a}\0${b}` : `${b}\0${a}`);
+      eqLits.push(item.satLit);
+    } else if (item.effOp === "!=") {
+      disequalities.push({ a, b, satLit: item.satLit });
+    }
+  }
+
+  // Forward Nelson-Oppen (LIA -> EUF): share arithmetic-implied equalities into EUF.
+  const sharedVars = [...arithVars].filter((v) => seenTerms.has(v));
+  const shared = shareArithEqualitiesToEuf(linearEntries, sorts, sharedVars);
+  const allEqualities = [...eufEqualities, ...shared.equalities];
 
   for (const d of disequalities) {
-    const cert = graph.refute(equalities, [[d.a, d.b]]);
+    const cert = graph.refute(allEqualities, [[d.a, d.b]]);
     if (cert !== undefined) {
-      const used = [...new Set([...eqLits, ...propagatedLits, d.satLit])];
+      const used = [...new Set([...eqLits, ...shared.lits, d.satLit])];
       return {
         certificate: cert,
         clause: used.map((l) => -l),
       };
     }
   }
-  return undefined;
+  const literalHit = findLiteralCollision(graph, allEqualities, literalIds, [
+    ...eqLits,
+    ...shared.lits,
+  ]);
+  if (literalHit !== undefined) {
+    return literalHit;
+  }
+  // Reverse Nelson-Oppen (EUF -> LIA): propagate EUF congruence equalities back to LIA.
+  return propagateEufToArith(
+    graph,
+    eufEqualities,
+    eqLits,
+    arithExprs,
+    assertedEqPairs,
+    ctx
+  );
 };
 
 const checkTheoryConjunction = (
   asserted: readonly AssertedLiteral[],
-  varSorts: ReadonlyMap<string, Sort>
+  varSorts: ReadonlyMap<string, Sort>,
+  ctx: SmtEncodeContext
 ):
   | { readonly conflict: TheoryConflict; readonly ok: false }
   | {
@@ -629,6 +895,7 @@ const checkTheoryConjunction = (
       readonly ok: true;
     } => {
   const arithVars = new Set<string>();
+  const arithExprs = new Map<string, unknown>();
   const linearEntries: {
     readonly constraint: Constraint;
     readonly satLit: number;
@@ -644,8 +911,8 @@ const checkTheoryConjunction = (
     if (!isArith) {
       continue;
     }
-    const lp = toPoly(lhs, arithVars);
-    const rp = toPoly(rhs, arithVars);
+    const lp = toPoly(lhs, arithVars, arithExprs);
+    const rp = toPoly(rhs, arithVars, arithExprs);
     if (lp === undefined || rp === undefined) {
       continue;
     }
@@ -690,7 +957,9 @@ const checkTheoryConjunction = (
     eufLits,
     linearEntries,
     sorts,
-    arithVars
+    arithVars,
+    arithExprs,
+    ctx
   );
   if (eufConflict !== undefined) {
     return { conflict: eufConflict, ok: false };
@@ -793,6 +1062,7 @@ export const solveSmt = (
     ctx.clauses.push([yield* encodeSmtNode(formula, ctx)]);
 
     const lemmas: DpllTLemma[] = [];
+    instantiateArrayAxioms(formula, ctx, lemmas);
     for (let round = 0; round < MAX_DPLLT_ROUNDS; round += 1) {
       const satRes = yield* solveSat(ctx.clauses);
       if (!satRes.satisfiable && satRes.proof !== undefined) {
@@ -804,7 +1074,7 @@ export const solveSmt = (
       }
       const satModel = satRes.model ?? {};
       const asserted = extractAssertedLiterals(ctx.atomsByVar, satModel);
-      const checked = checkTheoryConjunction(asserted, varSorts);
+      const checked = checkTheoryConjunction(asserted, varSorts, ctx);
       if (checked.ok) {
         return {
           model: combineModels(checked.model, ctx.boolVars, satModel),
@@ -819,9 +1089,51 @@ export const solveSmt = (
     );
   });
 
+/** Independent kernel checker for McCarthy `array-axiom` (Read-over-Write) certificates. */
+export const checkArrayAxiomCertificate = (cert: unknown): boolean => {
+  if (!isPlainObject(cert) || cert.kind !== "array-axiom") {
+    return false;
+  }
+  if (cert.rule !== "row-same" && cert.rule !== "row-other") {
+    return false;
+  }
+  const validOps =
+    (cert.readOp === "select" && cert.writeOp === "store") ||
+    (cert.readOp === "object/get" && cert.writeOp === "object/set");
+  if (!(validOps && Array.isArray(cert.readTerm))) {
+    return false;
+  }
+  if (
+    !(
+      "array" in cert &&
+      "index" in cert &&
+      "value" in cert &&
+      "readIndex" in cert
+    )
+  ) {
+    return false;
+  }
+  const expectedRead = [
+    cert.readOp,
+    [cert.writeOp, cert.array, cert.index, cert.value],
+    cert.readIndex,
+  ];
+  const expectedVal =
+    cert.rule === "row-same"
+      ? cert.value
+      : [cert.readOp, cert.array, cert.readIndex];
+  return (
+    JSON.stringify(cert.readTerm) === JSON.stringify(expectedRead) &&
+    JSON.stringify(cert.expected) === JSON.stringify(expectedVal)
+  );
+};
+
 const checkTheoryLemmaCertificate = (cert: unknown): boolean => {
   if (!isPlainObject(cert)) {
     return false;
+  }
+  if (cert.kind === "array-axiom") {
+    return checkArrayAxiomCertificate(cert);
   }
   if (cert.kind === "congruence") {
     return checkCongruenceCertificate(cert);

@@ -10,7 +10,10 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
+import { measureSource } from "./code.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
+import type { Source } from "./sources.ts";
+import { messagesIn } from "./vocabulary.ts";
 
 export interface WorkspacePackageFact {
   readonly dir: string;
@@ -38,16 +41,25 @@ export interface VersionSourceFact {
   readonly version: string;
 }
 
+export interface HardestFunctionFact {
+  readonly cyclomatic: number;
+  readonly fn: string;
+  readonly path: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
   readonly coreExports: readonly string[];
+  readonly coreHardestFunctions?: readonly HardestFunctionFact[];
+  readonly coreMessages?: readonly string[];
   readonly coreModules: readonly string[];
   readonly docCliMentions?: readonly string[];
   readonly docReleaseGuides?: readonly (readonly [string, string])[];
   readonly fileImports: readonly FileImportFact[];
   readonly httpRoutes?: readonly string[];
   readonly mcpTools?: readonly string[];
+  readonly readMessages?: readonly string[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly stdlibFns: readonly string[];
   readonly versionSources: readonly VersionSourceFact[];
@@ -226,11 +238,40 @@ const collectCliVersionSources = (repoRoot: string): VersionSourceFact[] => {
   return out;
 };
 
+const collectReadMessages = (repoRoot: string): string[] => {
+  const rulesPath = join(repoRoot, "packages/metrics/src/message-rules.json");
+  if (!existsSync(rulesPath)) {
+    return [];
+  }
+  const program = readJsonFile<unknown[]>(rulesPath);
+  const readSet = new Set<string>();
+  for (const form of program) {
+    if (!Array.isArray(form) || form[0] !== "fact") {
+      continue;
+    }
+    for (let i = 1; i < form.length; i += 1) {
+      const atom = form[i];
+      if (
+        Array.isArray(atom) &&
+        atom[0] === "reads" &&
+        Array.isArray(atom[1]) &&
+        atom[1][0] === "quote" &&
+        typeof atom[1][1] === "string"
+      ) {
+        readSet.add(atom[1][1]);
+      }
+    }
+  }
+  return [...readSet];
+};
+
 const collectCoreSourceData = (repoRoot: string) => {
   const coreSrcRoot = join(repoRoot, "packages/core/src");
   const sourceFiles: SourceFileFact[] = [];
   const fileImports: FileImportFact[] = [];
   const coreModules: string[] = [];
+  const coreHardestFunctions: HardestFunctionFact[] = [];
+  const nonTestSources: Source[] = [];
 
   for (const absPath of walkTsFiles(coreSrcRoot)) {
     const rel = relative(repoRoot, absPath).replaceAll("\\", "/");
@@ -238,11 +279,20 @@ const collectCoreSourceData = (repoRoot: string) => {
     const isTest = sub.includes("/tests/") || sub.endsWith(".test.ts");
     const layer = sub.split("/")[0] ?? "root";
     sourceFiles.push({ isTest, layer, path: rel, pkg: "@lionlang/core" });
+    const text = readFileSync(absPath, "utf8");
     if (!isTest && sub.endsWith(".ts")) {
       const bare = sub.slice(0, -3);
       coreModules.push(bare === "modules/index" ? "./modules" : `./${bare}`);
+      nonTestSources.push({ path: sub, text });
+      const metrics = measureSource(sub, text);
+      if (metrics.worst.cyclomatic > 0) {
+        coreHardestFunctions.push({
+          cyclomatic: metrics.worst.cyclomatic,
+          fn: metrics.worst.name,
+          path: rel,
+        });
+      }
     }
-    const text = readFileSync(absPath, "utf8");
     const seen = new Set<string>();
     for (const match of text.matchAll(IMPORT_RE)) {
       const target = match[1];
@@ -258,7 +308,13 @@ const collectCoreSourceData = (repoRoot: string) => {
     }
   }
 
-  return { coreModules, fileImports, sourceFiles };
+  return {
+    coreHardestFunctions,
+    coreMessages: messagesIn(nonTestSources),
+    coreModules,
+    fileImports,
+    sourceFiles,
+  };
 };
 
 const CLI_CMD_RE = /Command\.make\(\s*"([a-z][a-z0-9-]*)"/g;
@@ -356,12 +412,15 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     arityEntries: extractTakesKeys(repoRoot),
     cliSubcommands: docsData.cliSubcommands,
     coreExports: pkgData.coreExports,
+    coreHardestFunctions: srcData.coreHardestFunctions,
+    coreMessages: srcData.coreMessages,
     coreModules: srcData.coreModules,
     docCliMentions: docsData.docCliMentions,
     docReleaseGuides: docsData.docReleaseGuides,
     fileImports: srcData.fileImports,
     httpRoutes: docsData.httpRoutes,
     mcpTools: docsData.mcpTools,
+    readMessages: collectReadMessages(repoRoot),
     sourceFiles: srcData.sourceFiles,
     stdlibFns,
     versionSources: [
@@ -374,6 +433,16 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
 };
 
 const q = (value: string): readonly ["quote", string] => ["quote", value];
+
+const pushUnary = (
+  atoms: unknown[],
+  rel: string,
+  values: readonly string[] | undefined
+): void => {
+  for (const v of values ?? []) {
+    atoms.push([rel, q(v)]);
+  }
+};
 
 /** Encodes `RepoFacts` as Lion `fact` atoms. */
 export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
@@ -399,33 +468,22 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
   for (const vs of facts.versionSources) {
     atoms.push(["pkg_version_source", q(vs.pkg), q(vs.source), q(vs.version)]);
   }
-  for (const mod of facts.coreModules) {
-    atoms.push(["core_module", q(mod)]);
-  }
-  for (const exp of facts.coreExports) {
-    atoms.push(["core_export", q(exp)]);
-  }
-  for (const fn of facts.stdlibFns) {
-    atoms.push(["stdlib_fn", q(fn)]);
-  }
-  for (const entry of facts.arityEntries) {
-    atoms.push(["arity_entry", q(entry)]);
-  }
-  for (const cmd of facts.cliSubcommands ?? []) {
-    atoms.push(["cli_subcommand", q(cmd)]);
-  }
-  for (const tool of facts.mcpTools ?? []) {
-    atoms.push(["mcp_tool", q(tool)]);
-  }
-  for (const route of facts.httpRoutes ?? []) {
-    atoms.push(["http_route", q(route)]);
-  }
-  for (const mentioned of facts.docCliMentions ?? []) {
-    atoms.push(["doc_cli_mentions", q(mentioned)]);
-  }
+  pushUnary(atoms, "core_module", facts.coreModules);
+  pushUnary(atoms, "core_export", facts.coreExports);
+  pushUnary(atoms, "stdlib_fn", facts.stdlibFns);
+  pushUnary(atoms, "arity_entry", facts.arityEntries);
+  pushUnary(atoms, "cli_subcommand", facts.cliSubcommands);
+  pushUnary(atoms, "mcp_tool", facts.mcpTools);
+  pushUnary(atoms, "http_route", facts.httpRoutes);
+  pushUnary(atoms, "doc_cli_mentions", facts.docCliMentions);
   for (const [pkg, ver] of facts.docReleaseGuides ?? []) {
     atoms.push(["doc_release_guide", q(pkg), q(ver)]);
   }
+  for (const hf of facts.coreHardestFunctions ?? []) {
+    atoms.push(["core_hardest_function", q(hf.path), q(hf.fn), hf.cyclomatic]);
+  }
+  pushUnary(atoms, "core_message", facts.coreMessages);
+  pushUnary(atoms, "read_message", facts.readMessages);
   return atoms;
 };
 

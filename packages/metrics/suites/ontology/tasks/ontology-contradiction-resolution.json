@@ -1,0 +1,16 @@
+{
+  "id": "ontology-contradiction-resolution",
+  "pillar": "logic",
+  "statement": "Given claims with a subject and value plus a list of superseded claim ids, derive unresolved contradictions (distinct active claim pairs on the same subject with different values, ordered a < b). Return {before, after} where before is the count of unresolved contradictions initially, and after is the count under an assuming block that supersedes one conflicting claim.",
+  "inputs": {
+    "claims": [
+      ["c1", "max_retries", 3],
+      ["c2", "max_retries", 5],
+      ["c3", "timeout", 30]
+    ],
+    "supersedeId": "c1"
+  },
+  "check": ["lambda", ["result"], ["=", "result", { "after": 0, "before": 1 }]],
+  "tags": ["logic", "ontology", "contradiction", "assuming"],
+  "origin": "Governed knowledge-base contradiction detection and counterfactual resolution"
+}

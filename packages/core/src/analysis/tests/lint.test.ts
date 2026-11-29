@@ -113,4 +113,38 @@ describe("the lint of a list written as a call", () => {
       expect(new Set(terms.map(([, at]) => at)).size).toBe(terms.length);
     }
   );
+
+  it.effect.prop(
+    "does not falsely flag exists-quantified uninterpreted calls or quoted proof terms",
+    {
+      bindFn: boolean,
+      quoted: boolean,
+      wide: width,
+    },
+    ({ bindFn, quoted, wide }) =>
+      Effect.gen(function* () {
+        const args = ["?x", "?y"].slice(0, wide - 1);
+        const call = ["?f", ...args];
+        const quantified = bindFn ? ["?f", ...args] : args;
+        const program = quoted
+          ? ["begin", ["query", ["=", ["quote", call], ["quote", call]]]]
+          : [
+              "begin",
+              [
+                "query",
+                [
+                  "not",
+                  [
+                    "exists",
+                    quantified,
+                    ["and", ["=", "?x", 1], ["not", ["=", call, call]]],
+                  ],
+                ],
+              ],
+            ];
+        const linted = yield* lint(program);
+        const flagged = linted.some((item) => item.warning.includes(NOTE));
+        expect(flagged).toBe(!(quoted || bindFn));
+      })
+  );
 });

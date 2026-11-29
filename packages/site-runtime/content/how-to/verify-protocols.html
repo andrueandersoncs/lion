@@ -119,4 +119,28 @@
    "sosSat": ["object/get", "sos", "satisfiable"],
    "sosValid": ["proof/valid?", ["object/get", "sos", "proof"]]}]
 </lion-example>
+
+<h2>Verify arrays, records, and automated <code>k</code>-induction</h2>
+<p><code>proof/smt</code> also decides McCarthy's Theory of Arrays (<code>select</code>/<code>store</code>) and record updates (<code>object/get</code>/<code>object/set</code>) with kernel-checked <code>array-axiom</code> certificates and bidirectional Nelson-Oppen equality sharing, while <code>proof/invariant</code> accepts <code>{"k": n}</code> for automated <code>k</code>-induction on pipelines that are not 1-inductive:</p>
+<lion-example name="Theory of Arrays (QF_AUFLIA) and k-induction (k=2)">
+["begin",
+  ["define", "arr",
+    ["proof/smt", ["quote",
+      ["and",
+        ["=", "b", ["store", "a", "i", 10]],
+        ["<=", "i", "j"],
+        ["<=", "j", "i"],
+        ["<", ["select", "b", "j"], 10]]]]],
+  ["define", "pipe",
+    ["proof/invariant", {
+      "vars": {"a": "value/integer?", "b": "value/integer?"},
+      "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "a"], 0], ["=", ["object/get", "s", "b"], 0]]],
+      "next": ["lambda", ["s", "s2"], ["and", ["=", ["object/get", "s2", "a"], 1], ["=", ["object/get", "s2", "b"], ["object/get", "s", "a"]]]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "b"], 0]],
+      "k": 3
+    }]],
+  {"arrValid": ["proof/valid?", ["object/get", "arr", "proof"]],
+   "pipeK": ["object/get", "pipe", "k"],
+   "pipeValid": ["proof/valid?", ["object/get", "pipe", "proof"]]}]
+</lion-example>
 </article>

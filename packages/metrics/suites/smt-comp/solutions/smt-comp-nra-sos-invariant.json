@@ -1,0 +1,30 @@
+[
+  "lambda",
+  ["c"],
+  [
+    "begin",
+    [
+      "define",
+      "res",
+      [
+        "proof/smt",
+        [
+          "array/make",
+          "<",
+          [
+            "array/make",
+            "+",
+            ["quote", ["*", "x", "x"]],
+            ["quote", ["*", "y", "y"]],
+            "c"
+          ],
+          0
+        ]
+      ]
+    ],
+    {
+      "proved": ["object/get", "res", "proved"],
+      "valid": ["proof/valid?", ["object/get", "res", "proof"]]
+    }
+  ]
+]

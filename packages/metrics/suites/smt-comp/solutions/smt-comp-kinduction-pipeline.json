@@ -1,0 +1,46 @@
+[
+  "lambda",
+  ["floor"],
+  [
+    "begin",
+    [
+      "define",
+      "res",
+      [
+        "proof/invariant",
+        {
+          "init": [
+            "lambda",
+            ["s"],
+            [
+              "and",
+              ["=", ["object/get", "s", "a"], "floor"],
+              ["=", ["object/get", "s", "b"], "floor"]
+            ]
+          ],
+          "invariant": [
+            "lambda",
+            ["s"],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "b"], "floor"]
+          ],
+          "k": 3,
+          "next": [
+            "lambda",
+            ["s", "s2"],
+            [
+              "and",
+              ["=", ["object/get", "s2", "a"], ["number/add", "floor", 1]],
+              ["=", ["object/get", "s2", "b"], ["object/get", "s", "a"]]
+            ]
+          ],
+          "vars": { "a": "value/integer?", "b": "value/integer?" }
+        }
+      ]
+    ],
+    {
+      "k": ["object/get", "res", "k"],
+      "proved": ["object/get", "res", "proved"],
+      "valid": ["proof/valid?", ["object/get", "res", "proof"]]
+    }
+  ]
+]

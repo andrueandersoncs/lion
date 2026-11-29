@@ -1,0 +1,66 @@
+[
+  "lambda",
+  ["v"],
+  [
+    "begin",
+    [
+      "define",
+      "unsat",
+      [
+        "proof/smt",
+        [
+          "array/make",
+          "and",
+          ["array/make", "=", "b", ["array/make", "store", "a", "i", "v"]],
+          ["quote", ["<=", "i", "j"]],
+          ["quote", ["<=", "j", "i"]],
+          ["array/make", "<", ["quote", ["select", "b", "j"]], "v"]
+        ]
+      ]
+    ],
+    [
+      "define",
+      "sat",
+      [
+        "proof/smt",
+        [
+          "array/make",
+          "and",
+          [
+            "array/make",
+            "=",
+            [
+              "array/make",
+              "select",
+              ["array/make", "store", "a", "i", "v"],
+              "j"
+            ],
+            ["number/add", "v", 1]
+          ],
+          [
+            "array/make",
+            "=",
+            ["quote", ["select", "a", "j"]],
+            ["number/add", "v", 1]
+          ]
+        ]
+      ]
+    ],
+    {
+      "satDistinct": [
+        "and",
+        ["object/get", "sat", "satisfiable"],
+        [
+          "boolean/not",
+          [
+            "=",
+            ["object/get", ["object/get", "sat", "model"], "i"],
+            ["object/get", ["object/get", "sat", "model"], "j"]
+          ]
+        ]
+      ],
+      "unsatProved": ["object/get", "unsat", "proved"],
+      "unsatValid": ["proof/valid?", ["object/get", "unsat", "proof"]]
+    }
+  ]
+]

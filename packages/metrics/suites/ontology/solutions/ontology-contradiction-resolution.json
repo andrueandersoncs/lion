@@ -1,0 +1,59 @@
+[
+  "begin",
+  [
+    "relation",
+    "claim",
+    ["id", "subject", "value"],
+    { "certified": true, "key": "id" }
+  ],
+  ["relation", "superseded", ["id"]],
+  [
+    "array/map",
+    "claims",
+    [
+      "lambda",
+      ["row"],
+      [
+        "fact",
+        [
+          "claim",
+          ["array/at", "row", 0],
+          ["array/at", "row", 1],
+          ["array/at", "row", 2]
+        ]
+      ]
+    ]
+  ],
+  ["relation", "unresolved_contradiction", ["a", "b", "subject"]],
+  [
+    "rule",
+    ["unresolved_contradiction", "?a", "?b", "?subj"],
+    ["claim", "?a", "?subj", "?va"],
+    ["claim", "?b", "?subj", "?vb"],
+    ["string/lessThan", "?a", "?b"],
+    ["not", ["=", "?va", "?vb"]],
+    ["not", ["superseded", "?a"]],
+    ["not", ["superseded", "?b"]]
+  ],
+  [
+    "define",
+    "before",
+    [
+      "array/length",
+      ["find", "?a", ["unresolved_contradiction", "?a", "?_b", "?_s"]]
+    ]
+  ],
+  [
+    "define",
+    "after",
+    [
+      "assuming",
+      ["fact", ["superseded", "supersedeId"]],
+      [
+        "array/length",
+        ["find", "?a", ["unresolved_contradiction", "?a", "?_b", "?_s"]]
+      ]
+    ]
+  ],
+  { "after": "after", "before": "before" }
+]

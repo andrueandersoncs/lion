@@ -250,4 +250,39 @@ describe("declarative Lion repo policy gate", () => {
       }),
     { arbitrary: { runs: 10 } }
   );
+
+  it.effect.prop(
+    "catches core complexity ceiling breaches and unread error messages with kernel-verified why proofs",
+    {
+      overBy: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 20 }))
+      ),
+      slug: identArb,
+    },
+    ({ overBy, slug }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          coreHardestFunctions: [
+            {
+              cyclomatic: 17 + overBy,
+              fn: `complex_${slug}`,
+              path: `packages/core/src/logic/${slug}.ts`,
+            },
+          ],
+          coreMessages: [`Unknown rule violation for ${slug} value.`],
+          readMessages: [],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        expect(report.ok).toBe(false);
+        const kinds = new Set(report.violations.map((v) => v.kind));
+        expect(kinds.has("core-complexity-ceiling")).toBe(true);
+        expect(kinds.has("unread-message-rule")).toBe(true);
+        for (const v of report.violations) {
+          expect(v.proofValid).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 10 } }
+  );
 });

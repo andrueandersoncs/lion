@@ -24,6 +24,7 @@ import {
   SearchIcon,
   SendIcon,
   ServerIcon,
+  ShieldCheckIcon,
   SparklesIcon,
   SquareTerminalIcon,
   Trash2Icon,
@@ -61,6 +62,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -90,6 +99,11 @@ import {
 import { valueAtPath } from "./document";
 import { LiveServerPanel } from "./live-server-panel";
 import { searchProjection } from "./parse";
+import {
+  extractProofInspection,
+  PROOF_DEMO_PRESETS,
+  ProofResultView,
+} from "./proof-inspector";
 import { SemanticGraph } from "./semantic-graph";
 import type { EditIntent, IndexedSemanticNode } from "./types";
 import {
@@ -476,6 +490,9 @@ function JevResultView({
 function EvaluationBody({ editor }: { readonly editor: EditorController }) {
   const { evaluation } = editor;
   const jevResult = asJevResult(evaluation.result);
+  const proofInspection = jevResult
+    ? null
+    : extractProofInspection(evaluation.result);
   const evaluationTarget = evaluation.target
     ? `${evaluation.target.label} at ${evaluation.target.pointer || "root"}`
     : null;
@@ -512,7 +529,13 @@ function EvaluationBody({ editor }: { readonly editor: EditorController }) {
       {jevResult ? (
         <JevResultView raw={evaluation.rendered} result={jevResult} />
       ) : null}
-      {evaluation.rendered && !jevResult ? (
+      {proofInspection ? (
+        <ProofResultView
+          inspection={proofInspection}
+          raw={evaluation.rendered}
+        />
+      ) : null}
+      {evaluation.rendered && !jevResult && !proofInspection ? (
         <pre className="result-code">{evaluation.rendered}</pre>
       ) : null}
     </div>
@@ -1423,6 +1446,37 @@ export function GraphEditor() {
             </>
           ) : (
             <>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline">
+                    <ShieldCheckIcon data-icon="inline-start" />
+                    Proofs
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72">
+                  <DropdownMenuLabel>
+                    Proof &amp; SMT Inspector Demos
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {PROOF_DEMO_PRESETS.map((preset) => (
+                    <DropdownMenuItem
+                      className="flex flex-col items-start gap-0.5 py-2"
+                      key={preset.id}
+                      onSelect={() => {
+                        editor.replaceSource(preset.source);
+                        toast.success(`Loaded ${preset.label}`);
+                      }}
+                    >
+                      <span className="font-medium text-xs">
+                        {preset.label}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {preset.description}
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Button
                 onClick={() => guardDestructive(editor.loadJevExample)}
                 size="sm"

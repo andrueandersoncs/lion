@@ -1,5 +1,32 @@
-<article id="releases" data-title="Release examples by version" data-summary="Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.23.0, statically verified by the docs build.">
+<article id="releases" data-title="Release examples by version" data-summary="Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.24.0, statically verified by the docs build.">
 <p>Every shipped version of <code>@lionlang/core</code> and <code>@lionlang/cli</code> is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.</p>
+
+<h2 id="release-0-24" data-release="0.24.0" data-cli-release="0.23.0">@lionlang/core 0.24.0 &amp; @lionlang/cli 0.23.0 — Native DPLL(T) SMT, Arrays, k-Induction &amp; Proof Inspector</h2>
+<p>Ships native lazy DPLL(T) SMT (<code>proof/smt</code>) combining CDCL SAT, LIA/LRA, polynomial sum-of-squares (<code>sos</code>), EUF congruence closure with bidirectional Nelson-Oppen equality sharing, and McCarthy's Theory of Arrays &amp; Records (<code>select</code>/<code>store</code>, <code>object/get</code>/<code>object/set</code>, kernel-verified <code>array-axiom</code> certificates); automated <code>k</code>-induction in <code>proof/invariant</code>; declarative Lion Datalog join-fanout lint with zero false positives on quoted proofs; the interactive Proof &amp; SMT Inspector in <code>@lionlang/repl</code>; and strict commit-time typecheck, policy, complexity-ceiling, and runnable-docs gates.</p>
+<lion-example name="Release 0.24.0: DPLL(T) arrays, nonlinear SOS, and k-induction">
+["begin",
+  ["define", "arr",
+    ["proof/smt", ["quote",
+      ["and",
+        ["=", "b", ["store", "a", "i", 10]],
+        ["<=", "i", "j"],
+        ["<=", "j", "i"],
+        ["<", ["select", "b", "j"], 10]]]]],
+  ["define", "sos",
+    ["proof/smt", ["quote", ["<", ["+", ["*", "x", "x"], ["*", "y", "y"], 1], 0]]]],
+  ["define", "kind",
+    ["proof/invariant", {
+      "vars": {"a": "value/integer?", "b": "value/integer?"},
+      "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "a"], 0], ["=", ["object/get", "s", "b"], 0]]],
+      "next": ["lambda", ["s", "s2"], ["and", ["=", ["object/get", "s2", "a"], 1], ["=", ["object/get", "s2", "b"], ["object/get", "s", "a"]]]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "b"], 0]],
+      "k": 3
+    }]],
+  {"arrValid": ["proof/valid?", ["object/get", "arr", "proof"]],
+   "sosValid": ["proof/valid?", ["object/get", "sos", "proof"]],
+   "k": ["object/get", "kind", "k"],
+   "kValid": ["proof/valid?", ["object/get", "kind", "proof"]]}]
+</lion-example>
 
 <h2 id="release-0-23" data-release="0.23.0" data-cli-release="0.22.0">@lionlang/core 0.23.0 &amp; @lionlang/cli 0.22.0 — Symbolic provers, governed ontologies, Ossie &amp; spine pushdown</h2>
 <p>Adds <code>proof/invariant</code>, <code>proof/bmc</code>, <code>proof/simp</code>, <code>proof/sat</code>, <code>proof/liveness</code>, <code>proof/refines</code>, governed relation ontology metadata (<code>description</code>, <code>synonyms</code>, <code>certified</code>, <code>references</code>), declarative join-fanout lint, Apache Ossie export/import, and out-of-core <code>RelationSpine</code> semi-join pushdown.</p>

@@ -13,6 +13,10 @@
     {
       "commit": "f152ba7",
       "quote": "feat: native DPLL(T) SMT, pre-commit typecheck & docs coverage gates, and persistent on-disk LsmSpine reach map"
+    },
+    {
+      "commit": "ca9e03a",
+      "quote": "feat: close static docs-coverage loopholes for form options, HTTP routes, releases, and feat commits"
     }
   ],
   "claims": [

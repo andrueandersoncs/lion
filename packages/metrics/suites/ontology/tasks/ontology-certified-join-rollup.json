@@ -1,0 +1,22 @@
+{
+  "id": "ontology-certified-join-rollup",
+  "pillar": "logic",
+  "statement": "Declare governed relations region(id, name), customer(id, region_id), and order(id, customer_id, amount) with keys, foreign-key references, and certified: true metadata. Given rows in inputs, compute total certified revenue per region name sorted ascending by region name as [[name, total], ...].",
+  "inputs": {
+    "customers": [["c1", "r1"], ["c2", "r1"], ["c3", "r2"]],
+    "orders": [
+      ["o1", "c1", 100],
+      ["o2", "c1", 50],
+      ["o3", "c2", 75],
+      ["o4", "c3", 200]
+    ],
+    "regions": [["r1", "east"], ["r2", "west"]]
+  },
+  "check": [
+    "lambda",
+    ["result"],
+    ["=", "result", ["quote", [["east", 225], ["west", 200]]]]
+  ],
+  "tags": ["logic", "ontology", "certified", "references"],
+  "origin": "Governed ontology multi-hop foreign-key metric rollup"
+}
