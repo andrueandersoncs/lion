@@ -1,0 +1,13 @@
+{
+  "ships": [
+    {
+      "name": "@lionlang/core",
+      "version": "0.21.0"
+    },
+    {
+      "name": "@lionlang/cli",
+      "version": "0.20.0"
+    }
+  ],
+  "summary": "Lion reaches 57/57 (100%) on the public capability corpus (plus 4/4 OpenRuleBench and 3/3 SV-COMP) across `@lionlang/core` 0.21.0 and `@lionlang/cli` 0.20.0. Core adds three-valued Well-Founded Semantics (Van Gelder's alternating fixpoint) for pure recursive `not` in plain Datalog strata—integrating cleanly with downstream rules, `find`, `why` undecided explanations, incremental `maintain`/`assuming`, and CALM analysis—and extends structural induction over unbounded `schema/arrayOf` lists with list-returning helpers, two-lookahead list constructors, snoc-fold induction for `array/reduce` (proving insertion sort sorted for every length), and bounded list counterexample search, alongside a core hotspot complexity reduction pass and `bun run scaling` benchmarks. `@lionlang/cli` 0.20.0 adds CORS and unauthenticated `OPTIONS` preflight support to `lion serve`, fixes browser `window.fetch` binding in `@lionlang/cli/client` (`LionClient`), fixes post-commit revision reporting in SSE `/v1/watch` delta frames, and ships the Live Lion Server drawer in the bundled Fold Map Graph Editor (`@lionlang/repl`) with live commits, reactive SSE watches, copy-on-write branching, CALM/Prolly Merkle inspection, and server-aware static scope."
+}
