@@ -1,10 +1,13 @@
 import { stringifyWire } from "@lionlang/core/evaluation/wire";
 import type { CalmAnalysis } from "@lionlang/core/logic/calm";
+import type { ProgramSchemaMode } from "@lionlang/core/logic/json-schema";
 import type { ProllyRoot } from "@lionlang/core/logic/prolly";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   LionClient,
   LionClientError,
+  type LionProllyDiffResult,
+  type LionQuorumStatus,
   type LionWatchEvent,
 } from "../../../cli/src/client.ts";
 
@@ -20,6 +23,16 @@ export interface LiveRelationSummary {
   readonly name: string;
 }
 
+export interface LiveProllySyncSummary {
+  readonly fetchedBlocks: number;
+  readonly mergedFacts: number;
+  readonly peerUrl: string;
+  readonly revision: number;
+  readonly roundTrips: number;
+  readonly skippedRelations: readonly string[];
+  readonly timestamp: number;
+}
+
 export interface LiveServerSnapshot {
   readonly branch: string;
   readonly branches: readonly string[];
@@ -27,6 +40,7 @@ export interface LiveServerSnapshot {
   readonly invariants: number;
   readonly merkle: ProllyRoot & { readonly revision: number };
   readonly mode: string;
+  readonly quorum: LionQuorumStatus;
   readonly relations: readonly LiveRelationSummary[];
   readonly revision: number;
   readonly rules: number;
@@ -139,10 +153,11 @@ export const fetchServerSnapshot = async (
   branch: string
 ): Promise<LiveServerSnapshot> => {
   const targetBranch = branch === "main" ? undefined : branch;
-  const [inspect, calm, merkle] = await Promise.all([
+  const [inspect, calm, merkle, quorum] = await Promise.all([
     client.inspect(targetBranch),
     client.calm(targetBranch),
     client.merkle(targetBranch),
+    client.quorumStatus().catch((): LionQuorumStatus => ({ enabled: false })),
   ]);
   const rawBranches = Array.isArray(inspect.branches)
     ? (inspect.branches as unknown[]).filter(
@@ -164,6 +179,7 @@ export const fetchServerSnapshot = async (
     invariants: Number(inspect.invariants ?? 0),
     merkle,
     mode: typeof inspect.mode === "string" ? inspect.mode : "writer",
+    quorum,
     relations,
     revision: Number(inspect.revision ?? merkle.revision ?? 0),
     rules: Number(inspect.rules ?? 0),
@@ -203,6 +219,14 @@ export const useLiveServer = () => {
   const [watching, setWatching] = useState(false);
   const [watchError, setWatchError] = useState<string | null>(null);
   const [watchEvents, setWatchEvents] = useState<readonly LiveWatchEntry[]>([]);
+  const [prollyDiff, setProllyDiff] = useState<LionProllyDiffResult | null>(
+    null
+  );
+  const [prollyDiffLabel, setProllyDiffLabel] = useState<string | null>(null);
+  const [prollySyncSummary, setProllySyncSummary] =
+    useState<LiveProllySyncSummary | null>(null);
+  const [schemaText, setSchemaText] = useState<string | null>(null);
+  const [schemaMode, setSchemaMode] = useState<ProgramSchemaMode>("query");
 
   const clientRef = useRef<LionClient | null>(null);
   const watchAbortRef = useRef<AbortController | null>(null);
@@ -278,6 +302,10 @@ export const useLiveServer = () => {
     setError(null);
     setWatchError(null);
     setWatchEvents([]);
+    setProllyDiff(null);
+    setProllyDiffLabel(null);
+    setProllySyncSummary(null);
+    setSchemaText(null);
   }, [stopWatch]);
 
   const runOnServer = useCallback(
@@ -465,25 +493,163 @@ export const useLiveServer = () => {
     [branch, stopWatch, watchQueryText]
   );
 
+  const diffProlly = useCallback(
+    async (options: {
+      readonly peerUrl?: string;
+      readonly targetBranch?: string;
+    }) => {
+      const client = clientRef.current;
+      if (!client) {
+        return;
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        const currentBranch = branch === "main" ? undefined : branch;
+        const result = await client.diffProlly({
+          ...(currentBranch === undefined ? {} : { branch: currentBranch }),
+          ...(options.peerUrl === undefined
+            ? {}
+            : { peerUrl: options.peerUrl.trim() }),
+          ...(options.targetBranch === undefined
+            ? {}
+            : { targetBranch: options.targetBranch }),
+        });
+        setProllyDiff(result);
+        setProllyDiffLabel(
+          options.targetBranch === undefined
+            ? (options.peerUrl?.trim() ?? null)
+            : `branch:${options.targetBranch}`
+        );
+        return result;
+      } catch (err) {
+        setError(formatErrorMessage(err));
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [branch]
+  );
+
+  const syncFromPeer = useCallback(
+    async (peerUrl: string) => {
+      const client = clientRef.current;
+      const trimmed = peerUrl.trim();
+      if (!(client && trimmed)) {
+        return;
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        const currentBranch = branch === "main" ? undefined : branch;
+        const synced = await client.syncProlly(trimmed, currentBranch);
+        const summary: LiveProllySyncSummary = {
+          fetchedBlocks: Number(synced.fetchedBlocks ?? 0),
+          mergedFacts: Number(synced.mergedFacts ?? 0),
+          peerUrl: trimmed,
+          revision: Number(synced.revision ?? 0),
+          roundTrips: Number(synced.roundTrips ?? 0),
+          skippedRelations: Array.isArray(synced.skippedRelations)
+            ? (synced.skippedRelations as string[])
+            : [],
+          timestamp: Date.now(),
+        };
+        setProllySyncSummary(summary);
+        await refresh(branch);
+        const updatedDiff = await client.diffProlly({
+          ...(currentBranch === undefined ? {} : { branch: currentBranch }),
+          peerUrl: trimmed,
+        });
+        setProllyDiff(updatedDiff);
+        setProllyDiffLabel(trimmed);
+        return summary;
+      } catch (err) {
+        setError(formatErrorMessage(err));
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [branch, refresh]
+  );
+
+  const electQuorum = useCallback(async () => {
+    const client = clientRef.current;
+    if (!client) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await client.quorumElect();
+      await refresh(branch);
+      return res;
+    } catch (err) {
+      setError(formatErrorMessage(err));
+      throw err;
+    } finally {
+      setBusy(false);
+    }
+  }, [branch, refresh]);
+
+  const loadProgramSchema = useCallback(
+    async (mode: ProgramSchemaMode = schemaMode) => {
+      const client = clientRef.current;
+      if (!client) {
+        return;
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        const currentBranch = branch === "main" ? undefined : branch;
+        const schema = await client.schema({
+          ...(currentBranch === undefined ? {} : { branch: currentBranch }),
+          mode,
+        });
+        const formatted = JSON.stringify(schema, null, 2);
+        setSchemaMode(mode);
+        setSchemaText(formatted);
+        return formatted;
+      } catch (err) {
+        setError(formatErrorMessage(err));
+        throw err;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [branch, schemaMode]
+  );
+
   return {
     branch,
     busy,
     config,
     connect,
     deleteBranch,
+    diffProlly,
     disconnect,
+    electQuorum,
     error,
     forkBranch,
     lastResult,
+    loadProgramSchema,
     mergeBranch,
+    prollyDiff,
+    prollyDiffLabel,
+    prollySyncSummary,
     refresh,
     runOnServer,
+    schemaMode,
+    schemaText,
     selectBranch,
+    setSchemaMode,
     setWatchQueryText,
     snapshot,
     startWatch,
     status,
     stopWatch,
+    syncFromPeer,
     updateConfig,
     watchError,
     watchEvents,

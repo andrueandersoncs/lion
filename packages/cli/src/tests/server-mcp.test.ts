@@ -3,6 +3,7 @@ import { parseWire } from "@lionlang/core/evaluation/wire";
 import { sameValue } from "@lionlang/core/logic/terms";
 import { fromRational, ratio } from "@lionlang/core/numbers/exact";
 import { Arbitrary, Effect, Schema } from "effect";
+import { LionClient } from "../client.ts";
 import { handleMcpRequest, LionRuntimeSession } from "../mcp.ts";
 import { startLionServer } from "../server.ts";
 
@@ -219,5 +220,102 @@ describe("HTTP + SSE Lion server", () => {
         }
       }),
     { arbitrary: { runs: 15 } }
+  );
+
+  it.effect.prop(
+    "runs a 3-node HTTP Quorum WAL cluster with failover and computes Prolly Merkle diffs across peers",
+    { v1: smallInt, v2: smallInt },
+    ({ v1, v2 }) =>
+      Effect.promise(async () => {
+        const peers: Record<string, string> = { n1: "", n2: "", n3: "" };
+        const s1 = await startLionServer({
+          port: 0,
+          quorum: { nodeId: "n1", peers },
+        });
+        const s2 = await startLionServer({
+          port: 0,
+          quorum: { nodeId: "n2", peers },
+        });
+        const s3 = await startLionServer({
+          port: 0,
+          quorum: { nodeId: "n3", peers },
+        });
+        peers.n1 = s1.url;
+        peers.n2 = s2.url;
+        peers.n3 = s3.url;
+
+        let s1Closed = false;
+        try {
+          const c1 = new LionClient({ baseUrl: s1.url });
+          const c2 = new LionClient({ baseUrl: s2.url });
+          const c3 = new LionClient({ baseUrl: s3.url });
+
+          const elected1 = await c1.quorumElect();
+          expect(elected1.elected).toBe(true);
+          expect(elected1.status.role).toBe("leader");
+
+          await c1.commit([
+            "begin",
+            [
+              "relation",
+              "score",
+              ["player", "points"],
+              { key: ["player"], merge: { points: "aggregate/max" } },
+            ],
+            ["fact", ["score", "alice", v1]],
+          ]);
+
+          const [m1, m2, m3] = await Promise.all([
+            c1.merkle(),
+            c2.merkle(),
+            c3.merkle(),
+          ]);
+          expect(m1.hash).toBe(m2.hash);
+          expect(m2.hash).toBe(m3.hash);
+
+          // Simulate leader n1 crash; n2 wins term-2 election with 2/3 majority and commits.
+          await s1.close();
+          s1Closed = true;
+          const elected2 = await c2.quorumElect();
+          expect(elected2.elected).toBe(true);
+          expect(elected2.status.term).toBeGreaterThan(elected1.status.term);
+
+          await c2.commit(["fact", ["score", "bob", v2]]);
+          const [m2After, m3After] = await Promise.all([
+            c2.merkle(),
+            c3.merkle(),
+          ]);
+          expect(m2After.hash).toBe(m3After.hash);
+
+          // Prolly Merkle diff between a standalone peer and n2 reports the missing confluent facts.
+          const peer = await startLionServer({ port: 0 });
+          try {
+            const cPeer = new LionClient({ baseUrl: peer.url });
+            await cPeer.commit([
+              "relation",
+              "score",
+              ["player", "points"],
+              { key: ["player"], merge: { points: "aggregate/max" } },
+            ]);
+            const diffBefore = await cPeer.diffProlly({ peerUrl: s2.url });
+            expect(diffBefore.identical).toBe(false);
+            expect(diffBefore.confluentAdded).toBe(2);
+
+            await cPeer.syncProlly(s2.url);
+            const diffAfter = await cPeer.diffProlly({ peerUrl: s2.url });
+            expect(diffAfter.identical).toBe(true);
+            expect(diffAfter.confluentAdded).toBe(0);
+          } finally {
+            await peer.close();
+          }
+        } finally {
+          if (!s1Closed) {
+            await s1.close();
+          }
+          await s2.close();
+          await s3.close();
+        }
+      }),
+    { arbitrary: { runs: 5 } }
   );
 });

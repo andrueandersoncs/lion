@@ -1,5 +1,9 @@
 import {
+  ArrowLeftRightIcon,
+  CheckIcon,
   CircleAlertIcon,
+  CopyIcon,
+  FileJsonIcon,
   GitBranchIcon,
   GitMergeIcon,
   HashIcon,
@@ -14,6 +18,7 @@ import {
   SquareIcon,
   Trash2Icon,
   UnplugIcon,
+  VoteIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -33,6 +38,11 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import type {
+  LionProllyDiffItem,
+  LionProllyDiffResult,
+  LionQuorumStatus,
+} from "../../../cli/src/client.ts";
 import {
   formatLiveValue,
   LIVE_SERVER_DEMO_SOURCE,
@@ -518,11 +528,341 @@ function BranchesTab({
   );
 }
 
-function CalmMerkleTab({
+function ProllyDiffEntryRow({
+  item,
+  prefix,
+  tone,
+}: {
+  readonly item: LionProllyDiffItem;
+  readonly prefix: "+" | "-" | "~";
+  readonly tone: string;
+}) {
+  return (
+    <div className="rounded border bg-muted/20 px-2 py-1.5 font-mono text-[11px]">
+      <div className="mb-0.5 flex items-center gap-1.5">
+        <span className={`font-bold ${tone}`}>{prefix}</span>
+        <Badge className="px-1 py-0 text-[10px]" variant="outline">
+          {item.kind}
+        </Badge>
+        {item.confluent === undefined ? null : (
+          <Badge
+            className="px-1 py-0 text-[10px]"
+            variant={item.confluent ? "default" : "secondary"}
+          >
+            {item.confluent ? "confluent" : "coordinated"}
+          </Badge>
+        )}
+      </div>
+      <div className="break-all">{formatLiveValue(item.form)}</div>
+    </div>
+  );
+}
+
+function ProllyDiffCard({
+  diff,
+  label,
+}: {
+  readonly diff: LionProllyDiffResult;
+  readonly label: string | null;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate font-medium text-xs">
+          Merkle Diff vs{" "}
+          <code className="rounded bg-muted px-1 py-0.5">
+            {label ?? "remote"}
+          </code>
+        </span>
+        <Badge variant={diff.identical ? "default" : "secondary"}>
+          {diff.identical ? "Identical Roots" : "Diverged"}
+        </Badge>
+      </div>
+      <div className="grid grid-cols-2 gap-2 font-mono text-[11px] text-muted-foreground">
+        <div className="rounded bg-muted/30 p-1.5">
+          <div className="font-sans text-[10px] uppercase">Local Root</div>
+          <div title={diff.localRoot.hash}>
+            {shortHash(diff.localRoot.hash)} ({diff.localRoot.count})
+          </div>
+        </div>
+        <div className="rounded bg-muted/30 p-1.5">
+          <div className="font-sans text-[10px] uppercase">Remote Root</div>
+          <div title={diff.remoteRoot.hash}>
+            {shortHash(diff.remoteRoot.hash)} ({diff.remoteRoot.count})
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <Badge variant="outline">
+          {diff.fetchedBlocks} blocks · {diff.roundTrips} RT
+        </Badge>
+        <Badge variant="default">{diff.confluentAdded} confluent</Badge>
+        <Badge variant="secondary">{diff.coordinatedAdded} coordinated</Badge>
+      </div>
+      {diff.identical ? (
+        <p className="text-center text-muted-foreground text-xs">
+          Local and remote Prolly trees match byte-for-byte.
+        </p>
+      ) : (
+        <div className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
+          {diff.added.map((item) => (
+            <ProllyDiffEntryRow
+              item={item}
+              key={`add-${item.key}`}
+              prefix="+"
+              tone="text-emerald-600 dark:text-emerald-400"
+            />
+          ))}
+          {diff.updated.map((item) => (
+            <ProllyDiffEntryRow
+              item={item}
+              key={`upd-${item.key}`}
+              prefix="~"
+              tone="text-amber-600 dark:text-amber-400"
+            />
+          ))}
+          {diff.removed.map((item) => (
+            <ProllyDiffEntryRow
+              item={item}
+              key={`rem-${item.key}`}
+              prefix="-"
+              tone="text-rose-600 dark:text-rose-400"
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function QuorumStatusCard({
+  busy,
+  onElect,
+  quorum,
+}: {
+  readonly busy: boolean;
+  readonly onElect: () => void;
+  readonly quorum: Extract<LionQuorumStatus, { readonly enabled: true }>;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <VoteIcon className="size-3.5 text-primary" />
+          <span className="font-medium text-xs">Quorum WAL Consensus</span>
+        </div>
+        <Badge variant={quorum.role === "leader" ? "default" : "secondary"}>
+          {quorum.role} · term {quorum.term}
+        </Badge>
+      </div>
+      <p className="font-mono text-[11px] text-muted-foreground">
+        node {quorum.nodeId} · commitIndex {quorum.commitIndex} · quorum{" "}
+        {quorum.quorumSize}/{quorum.peers.length}
+        {quorum.leaderId ? ` · leader ${quorum.leaderId}` : ""}
+      </p>
+      <Button
+        disabled={busy}
+        onClick={onElect}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        <VoteIcon data-icon="inline-start" />
+        Trigger Election
+      </Button>
+    </div>
+  );
+}
+
+function SyncDiffTab({
+  liveServer,
   snapshot,
 }: {
+  readonly liveServer: LiveServerController;
   readonly snapshot: LiveServerSnapshot;
 }) {
+  const [peerUrl, setPeerUrl] = useState("http://127.0.0.1:4101");
+  const diff = liveServer.prollyDiff;
+  const syncSummary = liveServer.prollySyncSummary;
+  const otherBranches = snapshot.branches.filter(
+    (name) => name !== liveServer.branch
+  );
+
+  const handleDiffPeer = async () => {
+    const trimmed = peerUrl.trim();
+    if (!trimmed) {
+      return;
+    }
+    try {
+      const res = await liveServer.diffProlly({ peerUrl: trimmed });
+      if (res) {
+        toast.success(
+          res.identical
+            ? "Prolly Merkle roots are identical"
+            : `Diff computed in ${res.fetchedBlocks} blocks (${res.roundTrips} round-trip${res.roundTrips === 1 ? "" : "s"})`
+        );
+      }
+    } catch {
+      // Displayed in error alert.
+    }
+  };
+
+  const handleSyncPeer = async () => {
+    const trimmed = peerUrl.trim();
+    if (!trimmed) {
+      return;
+    }
+    try {
+      const res = await liveServer.syncFromPeer(trimmed);
+      if (res) {
+        toast.success(
+          `Synced ${res.mergedFacts} confluent fact${res.mergedFacts === 1 ? "" : "s"} in ${res.fetchedBlocks} blocks (r${res.revision})`
+        );
+      }
+    } catch {
+      // Displayed in error alert.
+    }
+  };
+
+  const handleElect = async () => {
+    try {
+      const res = await liveServer.electQuorum();
+      if (res) {
+        toast.success(
+          res.elected
+            ? `Elected leader for term ${res.status.term}`
+            : `Election completed (role: ${res.status.role}, term ${res.status.term})`
+        );
+      }
+    } catch {
+      // Displayed in error alert.
+    }
+  };
+
+  return (
+    <TabsContent className="flex flex-col gap-3 pt-2" value="sync">
+      <div className="flex flex-col gap-2 rounded-lg border p-3">
+        <Label className="text-xs" htmlFor="live-peer-url">
+          Peer Lion Server URL (Prolly Merkle Diff &amp; Sync)
+        </Label>
+        <Input
+          autoComplete="off"
+          id="live-peer-url"
+          onChange={(event) => setPeerUrl(event.target.value)}
+          placeholder="http://127.0.0.1:4101"
+          value={peerUrl}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            disabled={liveServer.busy || peerUrl.trim() === ""}
+            onClick={() => handleDiffPeer().catch(() => undefined)}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            <ArrowLeftRightIcon data-icon="inline-start" />
+            Diff Peer
+          </Button>
+          <Button
+            disabled={
+              liveServer.busy ||
+              peerUrl.trim() === "" ||
+              snapshot.mode === "replica"
+            }
+            onClick={() => handleSyncPeer().catch(() => undefined)}
+            size="sm"
+            type="button"
+          >
+            <RefreshCwIcon data-icon="inline-start" />
+            Sync Confluent
+          </Button>
+        </div>
+
+        {otherBranches.length > 0 ? (
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-muted-foreground">Or diff branch:</span>
+            {otherBranches.map((targetBranch) => (
+              <Button
+                disabled={liveServer.busy}
+                key={targetBranch}
+                onClick={() =>
+                  liveServer.diffProlly({ targetBranch }).catch(() => undefined)
+                }
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
+                <GitBranchIcon data-icon="inline-start" />
+                {targetBranch}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      {syncSummary ? (
+        <div className="rounded-md border border-emerald-500/40 bg-emerald-500/10 p-2.5 text-xs">
+          <p className="font-medium text-emerald-700 dark:text-emerald-300">
+            Peer Sync Complete · r{syncSummary.revision}
+          </p>
+          <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+            merged {syncSummary.mergedFacts} fact
+            {syncSummary.mergedFacts === 1 ? "" : "s"} ·{" "}
+            {syncSummary.fetchedBlocks} block
+            {syncSummary.fetchedBlocks === 1 ? "" : "s"} ·{" "}
+            {syncSummary.roundTrips} round-trip
+            {syncSummary.roundTrips === 1 ? "" : "s"}
+            {syncSummary.skippedRelations.length > 0
+              ? ` · skipped coordinated: ${syncSummary.skippedRelations.join(", ")}`
+              : ""}
+          </p>
+        </div>
+      ) : null}
+
+      {diff ? (
+        <ProllyDiffCard diff={diff} label={liveServer.prollyDiffLabel} />
+      ) : (
+        <p className="rounded-md border border-dashed p-3 text-center text-muted-foreground text-xs">
+          Enter a peer <code>lion serve</code> URL (or click a branch) to
+          compute an O(diff) Prolly Merkle diff and sync confluent relations
+          coordination-free.
+        </p>
+      )}
+
+      {snapshot.quorum.enabled ? (
+        <QuorumStatusCard
+          busy={liveServer.busy}
+          onElect={() => handleElect().catch(() => undefined)}
+          quorum={snapshot.quorum}
+        />
+      ) : null}
+    </TabsContent>
+  );
+}
+
+function CalmMerkleTab({
+  liveServer,
+  snapshot,
+}: {
+  readonly liveServer: LiveServerController;
+  readonly snapshot: LiveServerSnapshot;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopySchema = async () => {
+    if (!liveServer.schemaText) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(liveServer.schemaText);
+      setCopied(true);
+      toast.success("Copied Draft 2020-12 JSON Schema");
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error("Could not copy to clipboard");
+    }
+  };
+
   return (
     <TabsContent className="flex flex-col gap-3 pt-2" value="inspect">
       <div className="rounded-lg border p-3">
@@ -634,6 +974,59 @@ function CalmMerkleTab({
           </div>
         </div>
       ) : null}
+
+      <div className="flex flex-col gap-2 rounded-lg border p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <FileJsonIcon className="size-3.5 text-primary" />
+            <span className="font-medium text-xs">
+              Constrained-Decoding JSON Schema
+            </span>
+          </div>
+          <Badge variant="outline">{liveServer.schemaMode}</Badge>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(["query", "mutation", "full"] as const).map((mode) => (
+            <Button
+              disabled={liveServer.busy}
+              key={mode}
+              onClick={() =>
+                liveServer.loadProgramSchema(mode).catch(() => undefined)
+              }
+              size="sm"
+              type="button"
+              variant={
+                liveServer.schemaMode === mode && liveServer.schemaText
+                  ? "default"
+                  : "outline"
+              }
+            >
+              {mode}
+            </Button>
+          ))}
+          {liveServer.schemaText ? (
+            <Button
+              className="ml-auto"
+              onClick={() => handleCopySchema().catch(() => undefined)}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
+              {copied ? (
+                <CheckIcon data-icon="inline-start" />
+              ) : (
+                <CopyIcon data-icon="inline-start" />
+              )}
+              {copied ? "Copied" : "Copy"}
+            </Button>
+          ) : null}
+        </div>
+        {liveServer.schemaText ? (
+          <pre className="max-h-40 overflow-auto rounded bg-muted/30 p-2 font-mono text-[11px]">
+            {liveServer.schemaText}
+          </pre>
+        ) : null}
+      </div>
     </TabsContent>
   );
 }
@@ -710,15 +1103,20 @@ export function LiveServerPanel({
                     <GitBranchIcon className="size-3.5" />
                     Branches ({snapshot.branches.length})
                   </TabsTrigger>
+                  <TabsTrigger value="sync">
+                    <ArrowLeftRightIcon className="size-3.5" />
+                    Sync &amp; Diff
+                  </TabsTrigger>
                   <TabsTrigger value="inspect">
                     <ShieldCheckIcon className="size-3.5" />
-                    CALM &amp; Merkle
+                    CALM &amp; Schema
                   </TabsTrigger>
                 </TabsList>
 
                 <WatchTab liveServer={liveServer} />
                 <BranchesTab liveServer={liveServer} snapshot={snapshot} />
-                <CalmMerkleTab snapshot={snapshot} />
+                <SyncDiffTab liveServer={liveServer} snapshot={snapshot} />
+                <CalmMerkleTab liveServer={liveServer} snapshot={snapshot} />
               </Tabs>
             </>
           ) : null}

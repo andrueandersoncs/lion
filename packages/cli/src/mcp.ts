@@ -53,10 +53,19 @@ import {
   extractProllyDeltaFacts,
   MemoryBlockStore,
   type ProllyBlockFetcher,
+  type ProllyDiff,
   type ProllyNode,
   type ProllyRoot,
   syncProllyTrees,
 } from "@lionlang/core/logic/prolly";
+import {
+  type AppendEntriesRequest,
+  type AppendEntriesResponse,
+  QuorumNode,
+  type QuorumTransport,
+  type VoteRequest,
+  type VoteResponse,
+} from "@lionlang/core/logic/quorum";
 import { spillRelation } from "@lionlang/core/logic/spine";
 import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
@@ -80,6 +89,12 @@ export interface JsonRpcResponse {
   readonly result?: unknown;
 }
 
+export interface QuorumPeerConfig {
+  readonly fetchFn?: typeof fetch;
+  readonly nodeId: string;
+  readonly peers: Readonly<Record<string, string>>;
+}
+
 export interface LionMcpOptions {
   /** Optional bearer token forwarded when syncing with authenticated peers. */
   readonly authToken?: string;
@@ -92,6 +107,8 @@ export interface LionMcpOptions {
   /** Optional object-store journal handle enabling GC and zero-copy cloning. */
   readonly objectStoreJournal?: ObjectStoreJournalStore;
   readonly permissions?: DatabasePermissions;
+  /** Optional Raft-style quorum WAL consensus cluster configuration. */
+  readonly quorum?: QuorumPeerConfig;
   /** When true, opens an SWMR read-only `ReadReplica` instead of a writer. */
   readonly replica?: boolean;
   /** Automatically spill any base relation with at least this many facts into an out-of-core `LsmSpine` (0 disables). */
@@ -295,6 +312,173 @@ interface QueuedCommit {
   readonly resolve: (res: Record<string, unknown>) => void;
 }
 
+const createHttpQuorumTransport = (
+  peers: Readonly<Record<string, string>>,
+  authToken: string | undefined,
+  fetchFn: typeof fetch = globalThis.fetch
+): QuorumTransport => {
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+    ...(authToken === undefined
+      ? {}
+      : { authorization: `Bearer ${authToken}` }),
+  };
+  const postJson = <T>(
+    peerId: string,
+    path: string,
+    body: unknown
+  ): Effect.Effect<T | undefined> => {
+    const rawUrl = peers[peerId];
+    if (rawUrl === undefined) {
+      return Effect.succeed(undefined);
+    }
+    const url = `${rawUrl.replace(TRAILING_SLASHES, "")}${path}`;
+    return Effect.tryPromise({
+      catch: () => undefined,
+      try: async () => {
+        const res = await fetchFn(url, {
+          body: JSON.stringify(body),
+          headers,
+          method: "POST",
+        });
+        if (!res.ok) {
+          return undefined;
+        }
+        return (await res.json()) as T;
+      },
+    }).pipe(Effect.catch(() => Effect.succeed(undefined)));
+  };
+  return {
+    appendEntries: (peerId, request) =>
+      postJson<AppendEntriesResponse>(peerId, "/v1/quorum/append", request),
+    requestVote: (peerId, request) =>
+      postJson<VoteResponse>(peerId, "/v1/quorum/vote", request),
+  };
+};
+
+interface ProllyDiffItem {
+  readonly beforeForm?: unknown;
+  readonly confluent?: boolean;
+  readonly form: unknown;
+  readonly key: string;
+  readonly kind:
+    | "define"
+    | "fact"
+    | "invariant"
+    | "relation"
+    | "rule"
+    | "schema";
+  readonly relation?: string;
+}
+
+const prollyEntryKind = (
+  key: string
+): "define" | "fact" | "invariant" | "relation" | "rule" | "schema" => {
+  if (key.startsWith("4:fact:")) {
+    return "fact";
+  }
+  if (key.startsWith("0:rel:")) {
+    return "relation";
+  }
+  if (key.startsWith("1:schema:")) {
+    return "schema";
+  }
+  if (key.startsWith("2:def:")) {
+    return "define";
+  }
+  if (key.startsWith("3:rule:")) {
+    return "rule";
+  }
+  return "invariant";
+};
+
+const parseDiffValue = (raw: string): Effect.Effect<unknown, unknown> =>
+  Effect.gen(function* () {
+    const parsed = JSON.parse(raw) as unknown;
+    return yield* decodeWire(parsed);
+  });
+
+const buildDiffItem = (
+  key: string,
+  value: string,
+  confluentSet: ReadonlySet<string>,
+  beforeValue?: string
+): Effect.Effect<ProllyDiffItem, unknown> =>
+  Effect.gen(function* () {
+    const kind = prollyEntryKind(key);
+    const form = yield* parseDiffValue(value);
+    const beforeForm =
+      beforeValue === undefined
+        ? undefined
+        : yield* parseDiffValue(beforeValue);
+    const relation =
+      kind === "fact" && Array.isArray(form) && typeof form[0] === "string"
+        ? form[0]
+        : undefined;
+    return {
+      ...(beforeForm === undefined ? {} : { beforeForm }),
+      ...(relation === undefined
+        ? {}
+        : { confluent: confluentSet.has(relation), relation }),
+      form,
+      key,
+      kind,
+    };
+  });
+
+const summarizeProllyDiff = (
+  diff: ProllyDiff,
+  confluentSet: ReadonlySet<string>
+): Effect.Effect<
+  {
+    readonly added: readonly ProllyDiffItem[];
+    readonly confluentAdded: number;
+    readonly coordinatedAdded: number;
+    readonly removed: readonly ProllyDiffItem[];
+    readonly updated: readonly ProllyDiffItem[];
+  },
+  unknown
+> =>
+  Effect.gen(function* () {
+    const added: ProllyDiffItem[] = [];
+    const removed: ProllyDiffItem[] = [];
+    const updated: ProllyDiffItem[] = [];
+    let confluentAdded = 0;
+    let coordinatedAdded = 0;
+
+    for (const entry of diff.added) {
+      const item = yield* buildDiffItem(entry.key, entry.value, confluentSet);
+      added.push(item);
+      if (item.kind === "fact") {
+        if (item.confluent) {
+          confluentAdded += 1;
+        } else {
+          coordinatedAdded += 1;
+        }
+      }
+    }
+    for (const entry of diff.removed) {
+      removed.push(yield* buildDiffItem(entry.key, entry.value, confluentSet));
+    }
+    for (const entry of diff.updated) {
+      const item = yield* buildDiffItem(
+        entry.key,
+        entry.after,
+        confluentSet,
+        entry.before
+      );
+      updated.push(item);
+      if (item.kind === "fact") {
+        if (item.confluent) {
+          confluentAdded += 1;
+        } else {
+          coordinatedAdded += 1;
+        }
+      }
+    }
+    return { added, confluentAdded, coordinatedAdded, removed, updated };
+  });
+
 /** Stateful sandboxed Lion session shared by both MCP and HTTP servers. */
 export class LionRuntimeSession {
   readonly authToken: string | undefined;
@@ -307,6 +491,7 @@ export class LionRuntimeSession {
   readonly mode: "replica" | "writer";
   readonly objectStoreJournal: ObjectStoreJournalStore | undefined;
   readonly permissions: DatabasePermissions | undefined;
+  readonly quorumNode: QuorumNode | undefined;
   readonly replica: ReadReplica | undefined;
   readonly spillThreshold: number;
   private lastCompactRevision: number;
@@ -322,6 +507,7 @@ export class LionRuntimeSession {
     readonly limits?: ExecutionLimits;
     readonly objectStoreJournal?: ObjectStoreJournalStore;
     readonly permissions?: DatabasePermissions;
+    readonly quorum?: QuorumPeerConfig;
     readonly replica?: ReadReplica;
     readonly spillThreshold?: number;
   }) {
@@ -337,6 +523,19 @@ export class LionRuntimeSession {
     this.objectStoreJournal = params.objectStoreJournal;
     this.spillThreshold = Math.max(0, params.spillThreshold ?? 0);
     this.lastCompactRevision = params.journal?.revision ?? 0;
+    this.quorumNode =
+      params.quorum !== undefined && params.journal !== undefined
+        ? new QuorumNode({
+            journal: params.journal,
+            nodeId: params.quorum.nodeId,
+            peers: Object.keys(params.quorum.peers),
+            transport: createHttpQuorumTransport(
+              params.quorum.peers,
+              params.authToken,
+              params.quorum.fetchFn
+            ),
+          })
+        : undefined;
   }
 
   get revision(): number {
@@ -394,6 +593,7 @@ export class LionRuntimeSession {
           ...(options.permissions === undefined
             ? {}
             : { permissions: options.permissions }),
+          ...(options.quorum === undefined ? {} : { quorum: options.quorum }),
           ...(options.spillThreshold === undefined
             ? {}
             : { spillThreshold: options.spillThreshold }),
@@ -567,6 +767,83 @@ export class LionRuntimeSession {
     );
   }
 
+  private buildCommitOptions(options: {
+    readonly expectedRevision?: number;
+    readonly meta?: Readonly<Record<string, unknown>>;
+  }) {
+    return {
+      ...(options.expectedRevision === undefined
+        ? {}
+        : { expectedRevision: options.expectedRevision }),
+      ...(this.limits === undefined ? {} : { limits: this.limits }),
+      ...(options.meta === undefined ? {} : { meta: options.meta }),
+      ...(this.permissions === undefined
+        ? {}
+        : { permissions: this.permissions }),
+    };
+  }
+
+  private commitViaQuorum(
+    quorumNode: QuorumNode,
+    decoded: unknown,
+    options: {
+      readonly expectedRevision?: number;
+      readonly meta?: Readonly<Record<string, unknown>>;
+    }
+  ): Effect.Effect<Record<string, unknown>, unknown> {
+    const self = this;
+    return Effect.gen(function* () {
+      const result = yield* quorumNode.commit(
+        decoded,
+        self.buildCommitOptions(options)
+      );
+      if (result.changed) {
+        yield* self.maybeAutoCompact();
+      }
+      return {
+        changed: result.changed,
+        commitIndex: result.commitIndex,
+        index: result.index,
+        metrics: result.metrics,
+        revision: result.revision,
+        term: result.term,
+        value: result.value,
+      };
+    });
+  }
+
+  private enqueueGroupCommit(
+    decoded: unknown,
+    options: {
+      readonly expectedRevision?: number;
+      readonly meta?: Readonly<Record<string, unknown>>;
+    }
+  ): Effect.Effect<Record<string, unknown>, unknown> {
+    return Effect.tryPromise({
+      catch: (err) => err,
+      try: () =>
+        new Promise<Record<string, unknown>>((resolve, reject) => {
+          this.pendingGroup.push({
+            options: {
+              ...(options.expectedRevision === undefined
+                ? {}
+                : { expectedRevision: options.expectedRevision }),
+              ...(options.meta === undefined ? {} : { meta: options.meta }),
+            },
+            program: decoded,
+            reject,
+            resolve,
+          });
+          if (this.groupTimer === undefined) {
+            this.groupTimer = setTimeout(
+              () => this.flushGroupCommits(),
+              this.groupCommitMs
+            );
+          }
+        }),
+    });
+  }
+
   commit(
     program: unknown,
     options: {
@@ -587,41 +864,16 @@ export class LionRuntimeSession {
         );
       }
       const decoded = yield* decodeWire(program);
-      if (options.branch === undefined && self.groupCommitMs > 0) {
-        return yield* Effect.tryPromise({
-          catch: (err) => err,
-          try: () =>
-            new Promise<Record<string, unknown>>((resolve, reject) => {
-              self.pendingGroup.push({
-                options: {
-                  ...(options.expectedRevision === undefined
-                    ? {}
-                    : { expectedRevision: options.expectedRevision }),
-                  ...(options.meta === undefined ? {} : { meta: options.meta }),
-                },
-                program: decoded,
-                reject,
-                resolve,
-              });
-              if (self.groupTimer === undefined) {
-                self.groupTimer = setTimeout(
-                  () => self.flushGroupCommits(),
-                  self.groupCommitMs
-                );
-              }
-            }),
-        });
+      if (options.branch === undefined && self.quorumNode !== undefined) {
+        return yield* self.commitViaQuorum(self.quorumNode, decoded, options);
       }
-      const result = yield* target.commit(decoded, {
-        ...(options.expectedRevision === undefined
-          ? {}
-          : { expectedRevision: options.expectedRevision }),
-        ...(self.limits === undefined ? {} : { limits: self.limits }),
-        ...(options.meta === undefined ? {} : { meta: options.meta }),
-        ...(self.permissions === undefined
-          ? {}
-          : { permissions: self.permissions }),
-      });
+      if (options.branch === undefined && self.groupCommitMs > 0) {
+        return yield* self.enqueueGroupCommit(decoded, options);
+      }
+      const result = yield* target.commit(
+        decoded,
+        self.buildCommitOptions(options)
+      );
       if (options.branch === undefined && result.changed) {
         yield* self.maybeAutoCompact();
       }
@@ -711,6 +963,208 @@ export class LionRuntimeSession {
       blocks,
       revision: target.revision,
     }));
+  }
+
+  quorumStatus() {
+    if (this.quorumNode === undefined) {
+      return Effect.succeed({ enabled: false });
+    }
+    return Effect.succeed({
+      enabled: true,
+      ...this.quorumNode.status(),
+    });
+  }
+
+  quorumElect(): Effect.Effect<Record<string, unknown>, unknown> {
+    if (this.quorumNode === undefined) {
+      return Effect.fail(
+        new LogicError({ message: "Quorum consensus is not configured." })
+      );
+    }
+    const node = this.quorumNode;
+    return Effect.map(node.startElection(), (elected) => ({
+      elected,
+      status: node.status(),
+    }));
+  }
+
+  quorumReplicate(): Effect.Effect<Record<string, unknown>, unknown> {
+    if (this.quorumNode === undefined) {
+      return Effect.fail(
+        new LogicError({ message: "Quorum consensus is not configured." })
+      );
+    }
+    const node = this.quorumNode;
+    return Effect.map(node.replicateAll(), (acks) => ({
+      acks,
+      status: node.status(),
+    }));
+  }
+
+  quorumHandleVote(request: VoteRequest) {
+    if (this.quorumNode === undefined) {
+      return Effect.fail(
+        new LogicError({ message: "Quorum consensus is not configured." })
+      );
+    }
+    return Effect.succeed(this.quorumNode.handleRequestVote(request));
+  }
+
+  quorumHandleAppend(request: AppendEntriesRequest) {
+    if (this.quorumNode === undefined) {
+      return Effect.fail(
+        new LogicError({ message: "Quorum consensus is not configured." })
+      );
+    }
+    return this.quorumNode.handleAppendEntries(request);
+  }
+
+  private remoteProllySource(options: {
+    readonly fetchFn: typeof fetch;
+    readonly peerBranch?: string;
+    readonly peerUrl?: string;
+    readonly targetBranch?: string;
+  }): Effect.Effect<
+    {
+      readonly fetcher: ProllyBlockFetcher;
+      readonly remoteRoot: ProllyRoot;
+    },
+    unknown
+  > {
+    if (options.targetBranch !== undefined) {
+      const remoteName =
+        options.targetBranch === "main" ? undefined : options.targetBranch;
+      const remote = this.resolveReadable(remoteName);
+      if (remote === undefined) {
+        return Effect.fail(
+          new Error(`Unknown branch "${options.targetBranch}".`)
+        );
+      }
+      return Effect.map(remote.merkleRoot(), (remoteRoot) => ({
+        fetcher: (hashes) => remote.getProllyBlocks(hashes),
+        remoteRoot,
+      }));
+    }
+    if (options.peerUrl === undefined) {
+      return Effect.fail(
+        new LogicError({
+          message: "Prolly diff requires either targetBranch or peerUrl.",
+        })
+      );
+    }
+    const base = options.peerUrl.replace(TRAILING_SLASHES, "");
+    const authHeader: Record<string, string> =
+      this.authToken === undefined
+        ? {}
+        : { authorization: `Bearer ${this.authToken}` };
+    const branchQuery =
+      options.peerBranch === undefined || options.peerBranch === "main"
+        ? ""
+        : `?branch=${encodeURIComponent(options.peerBranch)}`;
+    const peerBranchBody =
+      options.peerBranch === undefined || options.peerBranch === "main"
+        ? {}
+        : { branch: options.peerBranch };
+    const fetchFn = options.fetchFn;
+    return Effect.map(
+      Effect.tryPromise({
+        catch: (err) =>
+          new LogicError({
+            message: `Prolly diff root fetch failed: ${err instanceof Error ? err.message : String(err)}.`,
+          }),
+        try: async () => {
+          const res = await fetchFn(`${base}/v1/merkle${branchQuery}`, {
+            headers: authHeader,
+          });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status} ${res.statusText}`);
+          }
+          return (await res.json()) as ProllyRoot;
+        },
+      }),
+      (remoteRoot) => ({
+        fetcher: (hashes: readonly string[]) =>
+          Effect.tryPromise({
+            catch: (err) =>
+              new LogicError({
+                message: `Prolly diff block fetch failed: ${err instanceof Error ? err.message : String(err)}.`,
+              }),
+            try: async () => {
+              const res = await fetchFn(`${base}/v1/prolly/blocks`, {
+                body: JSON.stringify({ ...peerBranchBody, hashes }),
+                headers: {
+                  ...authHeader,
+                  "content-type": "application/json",
+                },
+                method: "POST",
+              });
+              if (!res.ok) {
+                throw new Error(`HTTP ${res.status} ${res.statusText}`);
+              }
+              const payload = (await res.json()) as {
+                readonly blocks: Readonly<Record<string, ProllyNode>>;
+              };
+              return payload.blocks;
+            },
+          }),
+        remoteRoot,
+      })
+    );
+  }
+
+  diffProlly(options: {
+    readonly branch?: string;
+    readonly fetchFn?: typeof fetch;
+    readonly peerBranch?: string;
+    readonly peerUrl?: string;
+    readonly targetBranch?: string;
+  }): Effect.Effect<Record<string, unknown>, unknown> {
+    const self = this;
+    const fetchFn = options.fetchFn ?? globalThis.fetch;
+    return Effect.gen(function* () {
+      const localName = options.branch === "main" ? undefined : options.branch;
+      const target = self.resolveReadable(localName);
+      if (target === undefined) {
+        return yield* Effect.fail(
+          new Error(`Unknown branch "${options.branch}".`)
+        );
+      }
+      const localRoot = yield* target.merkleRoot();
+      const { fetcher, remoteRoot } = yield* self.remoteProllySource({
+        fetchFn,
+        ...(options.peerBranch === undefined
+          ? {}
+          : { peerBranch: options.peerBranch }),
+        ...(options.peerUrl === undefined ? {} : { peerUrl: options.peerUrl }),
+        ...(options.targetBranch === undefined
+          ? {}
+          : { targetBranch: options.targetBranch }),
+      });
+      const blockStore =
+        "prollyBlockStore" in target
+          ? target.prollyBlockStore
+          : new MemoryBlockStore();
+      const synced = yield* syncProllyTrees(
+        localRoot,
+        remoteRoot,
+        blockStore,
+        fetcher
+      );
+      const analysis = analyzeCalm(target.database);
+      const summary = yield* summarizeProllyDiff(
+        synced.diff,
+        new Set(analysis.confluentRelations)
+      );
+      return {
+        ...summary,
+        fetchedBlocks: synced.fetchedBlocks,
+        identical: localRoot.hash === remoteRoot.hash,
+        localRoot,
+        remoteRoot,
+        revision: target.revision,
+        roundTrips: synced.roundTrips,
+      };
+    });
   }
 
   syncProllyFromPeer(options: {

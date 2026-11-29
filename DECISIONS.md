@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 244 questions have been decided, 115 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 410 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 245 questions have been decided, 116 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 411 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -250,6 +250,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-28 | [`multi-way-join-execution`](#multi-way-join-execution) | `generic-join-variable-intersection` | [Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins](#contracts-aci-merges-action-invariants-wcoj) |
 | 2026-11-28 | [`two-state-action-invariants`](#two-state-action-invariants) | `was-goal-form` | [Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins](#contracts-aci-merges-action-invariants-wcoj) |
 | 2026-11-28 | [`constrained-decoding-program-schema`](#constrained-decoding-program-schema) | `dynamic-database-aware-json-schema` | [Constrained-decoding Lion program JSON Schema and TLA+ / frontier capability suites](#constrained-decoding-schema-and-tla-suite) |
+| 2026-11-28 | [`quorum-wal-consensus`](#quorum-wal-consensus) | `in-memory-raft-over-journal-with-pluggable-transport` | [Quorum WAL consensus and live Prolly Merkle diff & peer sync in @lionlang/repl](#quorum-wal-and-repl-prolly-diff) |
 
 <a id="program-representation"></a>
 
@@ -5666,3 +5667,31 @@ Recorded 2026-11-28 in `history/notes/constrained-decoding-schema-and-tla-suite.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `constrained-decoding-program-schema`: `dynamic-database-aware-json-schema`. "Added `lionProgramJsonSchema` to `@lionlang/core/logic/json-schema` emitting a Draft 2020-12 JSON Schema for valid Lion programs in `full`, `query`, and `mutation` modes—enforcing exact arities for all 28 special forms, enumerating valid library function names to forbid hallucinated `module/fn` calls, and generating exact-arity call schemas for every declared database relation and schema."
+
+<a id="quorum-wal-consensus"></a>
+
+## quorum-wal-consensus
+
+Now: `in-memory-raft-over-journal-with-pluggable-transport`.
+
+- 2026-11-28 `quorum-wal-consensus`: `in-memory-raft-over-journal-with-pluggable-transport` over `single-writer-only`, `io-coupled-raft-library`: "Added an in-memory, zero-I/O Raft-style Quorum WAL consensus module (`@lionlang/core/logic/quorum`) wrapping `JournaledDatabase` with a pluggable `QuorumTransport`, enforcing election safety, log matching, conflict truncation, stale-leader fencing, majority quorum ack before advancing `commitIndex`, and copy-on-write preview validation so invalid transactions fail without polluting the WAL." (`quorum-wal-and-repl-prolly-diff.json`)
+
+<a id="quorum-wal-and-repl-prolly-diff"></a>
+
+### Quorum WAL consensus and live Prolly Merkle diff & peer sync in @lionlang/repl
+
+Recorded 2026-11-28 in `history/notes/quorum-wal-and-repl-prolly-diff.json`.
+
+**Context.** Lion's CALM analyzer separates monotone/ACI-lattice confluent relations (which sync coordination-free via Prolly Merkle diffs) from coordinated relations (`not`, aggregates, retractions, invariants) that require a single linearizable order. Previously `lion serve` supported only a single writer with SWMR read replicas, leaving coordinated writes with a single point of failure, and `@lionlang/repl` had no interactive UI to diff or sync divergent Prolly Merkle trees across branches or live peers.
+
+**Decision.** Added an in-memory, zero-I/O Raft-style Quorum WAL consensus module (`@lionlang/core/logic/quorum`) wrapping `JournaledDatabase` with a pluggable `QuorumTransport`, enforcing election safety, log matching, conflict truncation, stale-leader fencing, majority quorum ack before advancing `commitIndex`, and copy-on-write preview validation so invalid transactions fail without polluting the WAL. Wired HTTP quorum RPCs (`/v1/quorum/{status,elect,replicate,vote,append}`) and CLI flags (`--quorum-node`, `--quorum-peer`) plus read-only O(diff) Prolly Merkle diff (`POST /v1/prolly/diff`) into `lion serve` and `LionClient`. Added a `Sync & Diff` tab and Draft 2020-12 JSON Schema inspector to `@lionlang/repl`'s Live Lion Server drawer for comparing local vs. remote Prolly Merkle roots, syncing confluent facts coordination-free, inspecting quorum state, and copying constrained-decoding schemas.
+
+**Consequences.** Coordinated Lion databases now tolerate leader crashes and network partitions with linearizable majority commits while confluent relations continue syncing coordination-free over Prolly Merkle diffs; developers can inspect O(diff) Merkle divergences and trigger live peer sync directly from the REPL graph editor.
+
+**Alternatives considered.**
+
+- Embed networking or third-party Raft libraries directly in `@lionlang/core`. Violates Lion's core invariant that `@lionlang/core` stays strictly in-memory with zero I/O and prevents deterministic property-based verification of arbitrary network partitions and log-conflict recovery.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quorum-wal-consensus`: `in-memory-raft-over-journal-with-pluggable-transport`. "Added an in-memory, zero-I/O Raft-style Quorum WAL consensus module (`@lionlang/core/logic/quorum`) wrapping `JournaledDatabase` with a pluggable `QuorumTransport`, enforcing election safety, log matching, conflict truncation, stale-leader fencing, majority quorum ack before advancing `commitIndex`, and copy-on-write preview validation so invalid transactions fail without polluting the WAL."

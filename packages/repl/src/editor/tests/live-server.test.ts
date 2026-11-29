@@ -110,17 +110,54 @@ describe("REPL live server integration helpers", () => {
           )
         ).toBe(false);
 
-        // Fork a branch, commit a lattice score update, and merge back into main.
+        // Fork a branch, commit a lattice score update, inspect Prolly diff, and merge back into main.
         await client.branch({ action: "fork", name: "exp" });
         await client.commit(["fact", ["score", "a", 10 + extraPoints]], {
           branch: "exp",
         });
+        const branchDiff = await client.diffProlly({ targetBranch: "exp" });
+        expect(branchDiff.identical).toBe(false);
+        expect(branchDiff.confluentAdded).toBeGreaterThanOrEqual(1);
+
         const onBranch = await fetchServerSnapshot(client, "exp");
         expect(onBranch.branches).toContain("exp");
         await client.branch({ action: "merge", name: "exp" });
 
         const merged = await client.eval(["find", "?p", ["score", "a", "?p"]]);
         expect(merged.value).toEqual([10 + extraPoints]);
+
+        // Fetch constrained-decoding JSON Schema from the live server.
+        const schema = await client.schema({ mode: "query" });
+        expect(schema.$schema).toContain("2020-12");
+
+        // Peer-to-peer Prolly Merkle diff and coordination-free sync.
+        const peer = await startLionServer({ port: 0 });
+        try {
+          const peerClient = createLiveServerClient({
+            authToken: "",
+            baseUrl: peer.url,
+            tenantId: "",
+          });
+          await peerClient.commit(demo);
+          await peerClient.commit([
+            "fact",
+            ["score", "peer", 50 + extraPoints],
+          ]);
+
+          const peerDiffBefore = await client.diffProlly({ peerUrl: peer.url });
+          expect(peerDiffBefore.identical).toBe(false);
+          expect(peerDiffBefore.confluentAdded).toBeGreaterThanOrEqual(1);
+
+          await client.syncProlly(peer.url);
+          const syncedScore = await client.eval([
+            "find",
+            "?p",
+            ["score", "peer", "?p"],
+          ]);
+          expect(syncedScore.value).toEqual([50 + extraPoints]);
+        } finally {
+          await peer.close();
+        }
       } finally {
         await server.close();
       }

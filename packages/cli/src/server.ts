@@ -22,6 +22,10 @@ import {
   type ObjectStore,
 } from "@lionlang/core/logic/object-store";
 import type { ProllyNode, ProllyRoot } from "@lionlang/core/logic/prolly";
+import type {
+  AppendEntriesRequest,
+  VoteRequest,
+} from "@lionlang/core/logic/quorum";
 import { Effect, Exit } from "effect";
 import {
   extractErrorInfo,
@@ -223,6 +227,9 @@ const handleGetRoute = async (
     case "/v1/merkle":
       await handleEffect(res, session.merkle(branch));
       return true;
+    case "/v1/quorum/status":
+      await handleEffect(res, session.quorumStatus());
+      return true;
     case "/v1/delta": {
       const relParam = url.searchParams.get("relations");
       const relations =
@@ -240,12 +247,43 @@ const handleGetRoute = async (
   }
 };
 
+const handleQuorumPostRoute = async (
+  session: LionRuntimeSession,
+  pathname: string,
+  req: http.IncomingMessage,
+  res: http.ServerResponse
+): Promise<boolean> => {
+  switch (pathname) {
+    case "/v1/quorum/elect":
+      await handleEffect(res, session.quorumElect());
+      return true;
+    case "/v1/quorum/replicate":
+      await handleEffect(res, session.quorumReplicate());
+      return true;
+    case "/v1/quorum/vote": {
+      const body = JSON.parse(await readBody(req)) as VoteRequest;
+      await handleEffect(res, session.quorumHandleVote(body));
+      return true;
+    }
+    case "/v1/quorum/append": {
+      const body = JSON.parse(await readBody(req)) as AppendEntriesRequest;
+      await handleEffect(res, session.quorumHandleAppend(body));
+      return true;
+    }
+    default:
+      return false;
+  }
+};
+
 const handlePostRoute = async (
   session: LionRuntimeSession,
   pathname: string,
   req: http.IncomingMessage,
   res: http.ServerResponse
 ): Promise<boolean> => {
+  if (pathname.startsWith("/v1/quorum/")) {
+    return handleQuorumPostRoute(session, pathname, req, res);
+  }
   switch (pathname) {
     case "/v1/check": {
       const body = JSON.parse(await readBody(req)) as {
@@ -314,6 +352,16 @@ const handlePostRoute = async (
         res,
         session.getProllyBlocks(body.hashes ?? [], body.branch)
       );
+      return true;
+    }
+    case "/v1/prolly/diff": {
+      const body = JSON.parse(await readBody(req)) as {
+        readonly branch?: string;
+        readonly peerBranch?: string;
+        readonly peerUrl?: string;
+        readonly targetBranch?: string;
+      };
+      await handleEffect(res, session.diffProlly(body));
       return true;
     }
     case "/v1/sync/prolly": {

@@ -65,6 +65,7 @@
     "./logic/prolly": "./dist/logic/prolly.mjs",
     "./logic/proof": "./dist/logic/proof.mjs",
     "./logic/query-options": "./dist/logic/query-options.mjs",
+    "./logic/quorum": "./dist/logic/quorum.mjs",
     "./logic/reasons": "./dist/logic/reasons.mjs",
     "./logic/snapshot": "./dist/logic/snapshot.mjs",
     "./logic/solver": "./dist/logic/solver.mjs",

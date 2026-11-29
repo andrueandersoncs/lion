@@ -10,7 +10,12 @@
  */
 import { decodeWire, stringifyWire } from "@lionlang/core/evaluation/wire";
 import type { CalmAnalysis, MonotonicDelta } from "@lionlang/core/logic/calm";
+import type {
+  JsonSchema,
+  ProgramSchemaMode,
+} from "@lionlang/core/logic/json-schema";
 import type { ProllyRoot } from "@lionlang/core/logic/prolly";
+import type { QuorumStatus } from "@lionlang/core/logic/quorum";
 import { Effect } from "effect";
 
 const TRAILING_SLASHES = /\/+$/;
@@ -53,6 +58,39 @@ export interface LionEvalResult {
   readonly revision: number;
   readonly value: unknown;
 }
+
+export interface LionProllyDiffItem {
+  readonly beforeForm?: unknown;
+  readonly confluent?: boolean;
+  readonly form: unknown;
+  readonly key: string;
+  readonly kind:
+    | "define"
+    | "fact"
+    | "invariant"
+    | "relation"
+    | "rule"
+    | "schema";
+  readonly relation?: string;
+}
+
+export interface LionProllyDiffResult {
+  readonly added: readonly LionProllyDiffItem[];
+  readonly confluentAdded: number;
+  readonly coordinatedAdded: number;
+  readonly fetchedBlocks: number;
+  readonly identical: boolean;
+  readonly localRoot: ProllyRoot;
+  readonly remoteRoot: ProllyRoot;
+  readonly removed: readonly LionProllyDiffItem[];
+  readonly revision: number;
+  readonly roundTrips: number;
+  readonly updated: readonly LionProllyDiffItem[];
+}
+
+export type LionQuorumStatus =
+  | { readonly enabled: false }
+  | (QuorumStatus & { readonly enabled: true });
 
 export interface LionWatchEvent {
   readonly added?: readonly unknown[];
@@ -259,6 +297,54 @@ export class LionClient {
     const query =
       branch === undefined ? "" : `?branch=${encodeURIComponent(branch)}`;
     return this.requestJson("GET", `/v1/merkle${query}`);
+  }
+
+  schema(
+    options: {
+      readonly branch?: string;
+      readonly mode?: ProgramSchemaMode;
+      readonly strict?: boolean;
+    } = {}
+  ): Promise<JsonSchema> {
+    const params = new URLSearchParams();
+    if (options.branch !== undefined) {
+      params.set("branch", options.branch);
+    }
+    if (options.mode !== undefined) {
+      params.set("mode", options.mode);
+    }
+    if (options.strict !== undefined) {
+      params.set("strict", String(options.strict));
+    }
+    const qs = params.toString();
+    return this.requestJson("GET", `/v1/schema${qs === "" ? "" : `?${qs}`}`);
+  }
+
+  diffProlly(options: {
+    readonly branch?: string;
+    readonly peerBranch?: string;
+    readonly peerUrl?: string;
+    readonly targetBranch?: string;
+  }): Promise<LionProllyDiffResult> {
+    return this.requestJson("POST", "/v1/prolly/diff", options);
+  }
+
+  quorumStatus(): Promise<LionQuorumStatus> {
+    return this.requestJson("GET", "/v1/quorum/status");
+  }
+
+  quorumElect(): Promise<{
+    readonly elected: boolean;
+    readonly status: QuorumStatus;
+  }> {
+    return this.requestJson("POST", "/v1/quorum/elect", {});
+  }
+
+  quorumReplicate(): Promise<{
+    readonly acks: number;
+    readonly status: QuorumStatus;
+  }> {
+    return this.requestJson("POST", "/v1/quorum/replicate", {});
   }
 
   extractDelta(

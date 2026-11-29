@@ -1122,6 +1122,37 @@ const spillThresholdFlag = Flag.Int("spill-threshold").pipe(
   ),
   Flag.withDefault(0)
 );
+const quorumNodeFlag = Flag.String("quorum-node").pipe(
+  Flag.withDescription(
+    "Enable Raft-style Quorum WAL consensus with this node ID (pair with --quorum-peer id=url)"
+  ),
+  Flag.optional
+);
+const quorumPeerFlag = Flag.String("quorum-peer").pipe(
+  Flag.withDescription(
+    "Quorum cluster member entry as id=url (repeatable; include every node in the cluster)"
+  ),
+  Flag.atLeast(0)
+);
+
+const parseQuorumPeers = (
+  nodeId: string | undefined,
+  rawPeers: readonly string[]
+):
+  | { readonly nodeId: string; readonly peers: Record<string, string> }
+  | undefined => {
+  if (nodeId === undefined) {
+    return undefined;
+  }
+  const peers: Record<string, string> = {};
+  for (const entry of rawPeers) {
+    const eq = entry.indexOf("=");
+    if (eq > 0 && eq < entry.length - 1) {
+      peers[entry.slice(0, eq).trim()] = entry.slice(eq + 1).trim();
+    }
+  }
+  return { nodeId, peers };
+};
 
 const buildServeOptions = (params: {
   readonly authToken: Option.Option<string>;
@@ -1143,6 +1174,12 @@ const buildServeOptions = (params: {
   readonly peerSyncMs: number;
   readonly peers: readonly string[];
   readonly port: number;
+  readonly quorum:
+    | {
+        readonly nodeId: string;
+        readonly peers: Readonly<Record<string, string>>;
+      }
+    | undefined;
   readonly readOnly: boolean;
   readonly replica: boolean;
   readonly spillThreshold: number;
@@ -1181,6 +1218,7 @@ const buildServeOptions = (params: {
       ? { permissions: { readOnly: true } }
       : {}),
     port: params.port,
+    ...(params.quorum === undefined ? {} : { quorum: params.quorum }),
     ...(params.replica ? { replica: true, replicaSyncMs: params.syncMs } : {}),
     ...(params.spillThreshold > 0
       ? { spillThreshold: params.spillThreshold }
@@ -1203,6 +1241,8 @@ const serveCommand = Command.make(
     peerSyncMs: peerSyncMsFlag,
     peers: peerFlag,
     port: servePort,
+    quorumNode: quorumNodeFlag,
+    quorumPeers: quorumPeerFlag,
     readOnly: serveReadOnly,
     replica: replicaFlag,
     spillThreshold: spillThresholdFlag,
@@ -1222,6 +1262,8 @@ const serveCommand = Command.make(
     peerSyncMs,
     peers,
     port,
+    quorumNode,
+    quorumPeers,
     readOnly,
     replica,
     spillThreshold,
@@ -1274,6 +1316,7 @@ const serveCommand = Command.make(
       peerSyncMs,
       peers,
       port,
+      quorum: parseQuorumPeers(Option.getOrUndefined(quorumNode), quorumPeers),
       readOnly,
       replica,
       spillThreshold,
