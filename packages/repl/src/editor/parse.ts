@@ -123,7 +123,8 @@ const jsonDiagnostics = (errors: readonly ParseError[]): EditorDiagnostic[] =>
 
 export const analyzeSource = (
   sourceText: string,
-  revision: number
+  revision: number,
+  extraBindings: readonly string[] = []
 ): DocumentProjection => {
   const errors: ParseError[] = [];
   const tree = parseTree(sourceText, errors, {
@@ -162,10 +163,15 @@ export const analyzeSource = (
     };
   }
 
-  const semanticRoot = analyze(
-    value as LionExpressionType,
-    analysisEnvironment(value)
-  );
+  const baseEnv = analysisEnvironment(value);
+  const env =
+    extraBindings.length === 0
+      ? baseEnv
+      : {
+          ...baseEnv,
+          ...Object.fromEntries(extraBindings.map((name) => [name, null])),
+        };
+  const semanticRoot = analyze(value as LionExpressionType, env);
   const nodes = flattenIndexed(semanticRoot, tree);
   const invalidNodes = nodes.filter(({ kind }) => kind === "invalid-call");
   if (invalidNodes.length > 0) {

@@ -159,7 +159,8 @@ const handleWatchRoute = async (
         added: watched.added,
         answers: watched.answers,
         removed: watched.removed,
-        revision: target.revision,
+        revision:
+          session.mode === "writer" ? target.revision + 1 : target.revision,
       });
     })
   );

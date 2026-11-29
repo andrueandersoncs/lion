@@ -110,6 +110,7 @@ export interface DocumentSnapshot {
 
 export type WorkerRequest =
   | {
+      readonly extraBindings?: readonly string[];
       readonly type: "analyze";
       readonly requestId: number;
       readonly revision: number;

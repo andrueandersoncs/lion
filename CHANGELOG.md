@@ -11,6 +11,10 @@
 - Add permissive CORS headers and unauthenticated `OPTIONS` 204 preflight handling to `packages/cli/src/server.ts` across JSON, SSE, and MCP routes (`lion-serve-cors` is `supported`)
 - add a collapsible Live Lion Server drawer (`useLiveServer` + `LiveServerPanel`) to the Fold Map Graph Editor header and command palette for connecting (`baseUrl`, optional `tenantId` and in-memory bearer token), evaluating or committing the current document, streaming live SSE `watch` deltas, forking/merging/deleting branches, and inspecting CALM monotonicity and Prolly Merkle roots. (`repl-live-server` is `supported`)
 
+### Fixed
+
+- SSE watch delta frames from `lion serve` now report the post-commit revision (`target.revision + 1` on writers), the Fold Map Graph Editor injects connected server relations and schemas into its static analyzer so incremental commits show zero false unbound-name warnings, and `@lionlang/cli` typechecks cleanly under Effect v4 with zero errors. (`live-server-scope-and-sse-revision` is `fixed`)
+
 ### Decided
 
 - Pure negative goals (`["not", goal]` whose recursive mentions appear strictly positively) are allowed through recursion in plain Datalog strata and evaluate under three-valued Well-Founded Semantics (Van Gelder, Ross, and Schlipf's alternating fixpoint) (`negation-through-recursion`: `well-founded-semantics` over `stratified-only`, `unrestricted-questions`)

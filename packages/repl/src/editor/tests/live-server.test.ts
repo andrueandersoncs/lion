@@ -1,6 +1,7 @@
 import { Arbitrary, Effect, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { startLionServer } from "../../../../cli/src/server.ts";
+import { analyzeSource } from "../parse";
 import {
   createLiveServerClient,
   fetchServerSnapshot,
@@ -64,12 +65,12 @@ describe("REPL live server integration helpers", () => {
 
         // Start SSE watch for winning positions, then commit the follow-up fact.
         const ac = new AbortController();
-        const events: string[] = [];
+        const events: { event: string; revision?: number }[] = [];
         const watchTask = (async () => {
           for await (const ev of client.watch(["find", "?x", ["win", "?x"]], {
             signal: ac.signal,
           })) {
-            events.push(ev.event);
+            events.push({ event: ev.event, revision: ev.revision });
             if (ev.event === "delta") {
               ac.abort();
               break;
@@ -80,10 +81,34 @@ describe("REPL live server integration helpers", () => {
         for (let i = 0; i < 20 && events.length === 0; i += 1) {
           await new Promise((r) => setTimeout(r, 10));
         }
-        await client.commit(parseLionJson(LIVE_SERVER_FOLLOWUP_FACT));
+        const followup = await client.commit(
+          parseLionJson(LIVE_SERVER_FOLLOWUP_FACT)
+        );
         await watchTask.catch(() => undefined);
-        expect(events).toContain("initial");
-        expect(events).toContain("delta");
+        expect(events.some((e) => e.event === "initial")).toBe(true);
+        expect(
+          events.some(
+            (e) => e.event === "delta" && e.revision === followup.revision
+          )
+        ).toBe(true);
+
+        // Server relations suppress false "Nothing in scope" warnings for incremental commits.
+        const withoutServer = analyzeSource(LIVE_SERVER_FOLLOWUP_FACT, 1);
+        expect(
+          withoutServer.nodes.some((n) =>
+            (n.warning ?? n.diagnostic ?? "").includes("win")
+          )
+        ).toBe(true);
+        const withServer = analyzeSource(
+          LIVE_SERVER_FOLLOWUP_FACT,
+          1,
+          after.relations.map((r) => r.name)
+        );
+        expect(
+          withServer.nodes.some(
+            (n) => n.warning !== undefined || n.diagnostic !== undefined
+          )
+        ).toBe(false);
 
         // Fork a branch, commit a lattice score update, and merge back into main.
         await client.branch({ action: "fork", name: "exp" });

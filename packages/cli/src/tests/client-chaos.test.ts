@@ -101,13 +101,17 @@ describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip
           for (let i = 0; i < 20 && events.length === 0; i += 1) {
             await new Promise((r) => setTimeout(r, 10));
           }
-          await client.commit(["fact", ["item", "watched", v1]]);
+          const watchedCommit = await client.commit([
+            "fact",
+            ["item", "watched", v1],
+          ]);
           await watchTask.catch(() => undefined);
           expect(events.some((e) => e.event === "initial")).toBe(true);
           expect(
             events.some(
               (e) =>
                 e.event === "delta" &&
+                e.revision === watchedCommit.revision &&
                 Array.isArray(e.added) &&
                 e.added.includes(v1)
             )
@@ -128,7 +132,7 @@ describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip
           sqlite.close();
         }
       }),
-    { fastCheck: { numRuns: 5 } }
+    { arbitrary: { runs: 5 } }
   );
 
   it.effect.prop(
@@ -205,7 +209,7 @@ describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip
           await n3.close();
         }
       }),
-    { fastCheck: { numRuns: 5 } }
+    { arbitrary: { runs: 5 } }
   );
 
   it.effect.prop(
@@ -245,8 +249,8 @@ describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip
           // Browser `window.fetch` throws `Illegal invocation` if called as a method on LionClient.
           function strictFetch(
             this: unknown,
-            input: RequestInfo | URL,
-            init?: RequestInit
+            input: Parameters<typeof fetch>[0],
+            init?: Parameters<typeof fetch>[1]
           ) {
             if (this !== undefined && this !== globalThis) {
               throw new TypeError("Illegal invocation");
@@ -256,7 +260,7 @@ describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip
           const browserClient = new LionClient({
             authToken: token,
             baseUrl: server.url,
-            fetchFn: strictFetch as typeof fetch,
+            fetchFn: strictFetch,
           });
           expect((await browserClient.health()).ok).toBe(true);
         } finally {

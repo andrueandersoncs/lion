@@ -15,10 +15,15 @@ import { Effect } from "effect";
 
 const TRAILING_SLASHES = /\/+$/;
 
+export type FetchLike = (
+  input: Parameters<typeof fetch>[0],
+  init?: Parameters<typeof fetch>[1]
+) => Promise<Response>;
+
 export interface LionClientOptions {
   readonly authToken?: string;
   readonly baseUrl: string;
-  readonly fetchFn?: typeof fetch;
+  readonly fetchFn?: FetchLike;
   /** Default max retries for `commitWithRetry` on 409 ConflictError (default 8). */
   readonly maxOccRetries?: number;
   readonly tenantId?: string;
@@ -91,7 +96,7 @@ export class LionClient {
   readonly authToken: string | undefined;
   readonly maxOccRetries: number;
   readonly tenantId: string | undefined;
-  private readonly fetchFn: typeof fetch;
+  private readonly fetchFn: FetchLike;
 
   constructor(options: LionClientOptions) {
     this.baseUrl = options.baseUrl.replace(TRAILING_SLASHES, "");

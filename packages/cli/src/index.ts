@@ -1131,22 +1131,10 @@ const buildServeOptions = (params: {
   readonly maxTenants: number;
   readonly multiTenant: boolean;
   readonly opened:
-    | Awaited<
-        ReturnType<
-          typeof Effect.runPromise<
-            Effect.Effect.Success<ReturnType<typeof openStoreFromSpec>>
-          >
-        >
-      >
+    | Effect.Success<ReturnType<typeof openStoreFromSpec>>
     | undefined;
   readonly openedMulti:
-    | Awaited<
-        ReturnType<
-          typeof Effect.runPromise<
-            Effect.Effect.Success<ReturnType<typeof openObjectStoreFromSpec>>
-          >
-        >
-      >
+    | Effect.Success<ReturnType<typeof openObjectStoreFromSpec>>
     | undefined;
   readonly peerSyncMs: number;
   readonly peers: readonly string[];

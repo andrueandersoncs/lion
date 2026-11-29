@@ -227,7 +227,11 @@ const initialLivePreference = () =>
     ? false
     : localStorage.getItem("lion-editor-live") === "true";
 
-export function useEditor() {
+const EMPTY_EXTRA_BINDINGS: readonly string[] = [];
+
+export function useEditor(
+  extraBindings: readonly string[] = EMPTY_EXTRA_BINDINGS
+) {
   const documentRef = useRef<CanonicalDocument | null>(null);
   if (!documentRef.current) {
     documentRef.current = new CanonicalDocument(STARTER_SOURCE);
@@ -237,7 +241,7 @@ export function useEditor() {
     editorDocument.snapshot
   );
   const [projection, setProjection] = useState<DocumentProjection>(() =>
-    analyzeSource(snapshot.sourceText, snapshot.revision)
+    analyzeSource(snapshot.sourceText, snapshot.revision, extraBindings)
   );
   const [lastValidProjection, setLastValidProjection] =
     useState<DocumentProjection | null>(() =>
@@ -279,6 +283,7 @@ export function useEditor() {
     let active = true;
     worker
       .request({
+        ...(extraBindings.length === 0 ? {} : { extraBindings }),
         type: "analyze",
         requestId,
         revision: snapshot.revision,
@@ -311,7 +316,7 @@ export function useEditor() {
     return () => {
       active = false;
     };
-  }, [editorDocument, snapshot.revision, snapshot.sourceText]);
+  }, [editorDocument, extraBindings, snapshot.revision, snapshot.sourceText]);
 
   useEffect(
     () => () => {

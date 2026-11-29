@@ -788,8 +788,24 @@ function GraphWorkspace({
   );
 }
 
+const EMPTY_SERVER_BINDINGS: readonly string[] = [];
+
 export function GraphEditor() {
-  const editor = useEditor();
+  const liveServer = useLiveServer();
+  const serverBindings = useMemo(() => {
+    if (liveServer.status !== "connected" || !liveServer.snapshot) {
+      return EMPTY_SERVER_BINDINGS;
+    }
+    const names = new Set<string>();
+    for (const rel of liveServer.snapshot.relations) {
+      names.add(rel.name);
+    }
+    for (const schema of liveServer.snapshot.schemas) {
+      names.add(schema);
+    }
+    return [...names].sort();
+  }, [liveServer.snapshot, liveServer.status]);
+  const editor = useEditor(serverBindings);
   const narrow = useNarrowLayout();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mutation, setMutation] = useState<MutationDialogState | null>(null);
@@ -803,7 +819,6 @@ export function GraphEditor() {
   const [runAfterJevKey, setRunAfterJevKey] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [serverOpen, setServerOpen] = useState(false);
-  const liveServer = useLiveServer();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingActionRef = useRef<(() => void | Promise<void>) | null>(null);
   const pendingEvaluationRef = useRef<(() => Promise<void>) | null>(null);

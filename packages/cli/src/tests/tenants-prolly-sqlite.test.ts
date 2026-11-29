@@ -93,7 +93,7 @@ describe("SQLite ObjectStore, Prolly Merkle range-sync, and multi-tenant hiberna
           await rm(dir, { force: true, recursive: true });
         }
       }),
-    { fastCheck: { numRuns: 5 } }
+    { arbitrary: { runs: 5 } }
   );
 
   it.effect.prop(
@@ -383,6 +383,6 @@ describe("SQLite ObjectStore, Prolly Merkle range-sync, and multi-tenant hiberna
           await rm(dir, { force: true, recursive: true });
         }
       }),
-    { fastCheck: { numRuns: 5 } }
+    { arbitrary: { runs: 5 } }
   );
 });

@@ -63,7 +63,11 @@ export const handleWorkerRequest = async (
       return {
         type: "analysis",
         requestId: request.requestId,
-        projection: analyzeSource(request.sourceText, request.revision),
+        projection: analyzeSource(
+          request.sourceText,
+          request.revision,
+          request.extraBindings
+        ),
       };
     }
     return await layout(request);

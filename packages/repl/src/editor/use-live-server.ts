@@ -30,6 +30,7 @@ export interface LiveServerSnapshot {
   readonly relations: readonly LiveRelationSummary[];
   readonly revision: number;
   readonly rules: number;
+  readonly schemas: readonly string[];
   readonly totalFacts: number;
 }
 
@@ -151,6 +152,11 @@ export const fetchServerSnapshot = async (
   const relations = Array.isArray(inspect.relations)
     ? (inspect.relations as LiveRelationSummary[])
     : [];
+  const schemas = Array.isArray(inspect.schemas)
+    ? (inspect.schemas as unknown[]).filter(
+        (s): s is string => typeof s === "string"
+      )
+    : [];
   return {
     branch,
     branches: ["main", ...rawBranches.filter((b) => b !== "main")],
@@ -161,6 +167,7 @@ export const fetchServerSnapshot = async (
     relations,
     revision: Number(inspect.revision ?? merkle.revision ?? 0),
     rules: Number(inspect.rules ?? 0),
+    schemas,
     totalFacts: Number(inspect.totalFacts ?? 0),
   };
 };
