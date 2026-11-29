@@ -25,7 +25,7 @@
     "loop": "bun run --cwd packages/metrics loop",
     "oracle": "bun run --cwd packages/metrics oracle",
     "variants": "bun run --cwd packages/metrics variants",
-    "stale": "cd research && node ../skills/lion-research/scripts/replay.mjs > /dev/null && cd .. && node research/probes/stale.mjs",
+    "stale": "cd research && LION_CLI=\"bun ../packages/cli/dist/bin.mjs\" node ../skills/lion-research/scripts/replay.mjs > /dev/null && cd .. && node research/probes/stale.mjs",
     "pairs": "bun run --cwd packages/metrics pairs",
     "policy": "bun run --cwd packages/metrics policy",
     "mcp:repo": "bun run --cwd packages/metrics mcp-repo",
