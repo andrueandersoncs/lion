@@ -89,6 +89,10 @@ import {
   TRUE,
 } from "@/logic/symbols";
 import {
+  checkLivenessCertificate,
+  checkRefinementCertificate,
+} from "@/logic/temporal";
+import {
   Atom,
   buildOf,
   compareValues,
@@ -337,6 +341,12 @@ const verifyKindedProof = (
   }
   if (kind === "congruence") {
     return checkCongruenceCertificate(proof);
+  }
+  if (kind === "liveness") {
+    return checkLivenessCertificate(proof);
+  }
+  if (kind === "refinement") {
+    return checkRefinementCertificate(proof);
   }
   if (kind === "cases") {
     return (
@@ -1862,8 +1872,14 @@ const unprovedRecord = (
 
 /** Registry mapping genuine kernel-verified `proof/prove` results to their proven goals. */
 const provedGoals = new WeakMap<Record<string, unknown>, unknown>();
-const LEMMA_NUMBER_SCHEMA = valueModule["number?"];
-nameFunctions({ "value/number?": LEMMA_NUMBER_SCHEMA });
+let cachedLemmaNumberSchema: unknown;
+const lemmaNumberSchema = (): unknown => {
+  if (cachedLemmaNumberSchema === undefined) {
+    cachedLemmaNumberSchema = valueModule["number?"];
+    nameFunctions({ "value/number?": cachedLemmaNumberSchema });
+  }
+  return cachedLemmaNumberSchema;
+};
 
 interface VerifiedLemma {
   readonly body: unknown;
@@ -2071,7 +2087,7 @@ const enrichGoalWithLemmas = (
       subs.set(key, fresh);
       extraParams.push(name);
       extraTyping.push(
-        new LogicForm("schema/fits?", [fresh, LEMMA_NUMBER_SCHEMA])
+        new LogicForm("schema/fits?", [fresh, lemmaNumberSchema()])
       );
     }
   }

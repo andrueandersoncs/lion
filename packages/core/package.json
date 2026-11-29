@@ -74,6 +74,7 @@
     "./logic/strata": "./dist/logic/strata.mjs",
     "./logic/symbolic": "./dist/logic/symbolic.mjs",
     "./logic/symbols": "./dist/logic/symbols.mjs",
+    "./logic/temporal": "./dist/logic/temporal.mjs",
     "./logic/terms": "./dist/logic/terms.mjs",
     "./logic/watch": "./dist/logic/watch.mjs",
     "./logic/weights": "./dist/logic/weights.mjs",

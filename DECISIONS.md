@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 246 questions have been decided, 117 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 412 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 247 questions have been decided, 118 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 413 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -252,6 +252,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-28 | [`constrained-decoding-program-schema`](#constrained-decoding-program-schema) | `dynamic-database-aware-json-schema` | [Constrained-decoding Lion program JSON Schema and TLA+ / frontier capability suites](#constrained-decoding-schema-and-tla-suite) |
 | 2026-11-28 | [`quorum-wal-consensus`](#quorum-wal-consensus) | `in-memory-raft-over-journal-with-pluggable-transport` | [Quorum WAL consensus and live Prolly Merkle diff & peer sync in @lionlang/repl](#quorum-wal-and-repl-prolly-diff) |
 | 2026-11-29 | [`euf-congruence-closure-and-lemma-chaining`](#euf-congruence-closure-and-lemma-chaining) | `ackermann-nelson-oppen-plus-weakmap-lemma-chaining` | [EUF congruence closure, compositional lemma chaining, and strong remainder induction](#lean4-euf-lemmas-strong-induction) |
+| 2026-11-29 | [`tla-liveness-fairness-and-refinement`](#tla-liveness-fairness-and-refinement) | `emerson-lei-scc-fair-cycles-with-kernel-certificates` | [TLA+ temporal liveness under weak/strong fairness, stuttering-invariant refinement, and symmetry reduction](#tla-liveness-fairness-refinement) |
 
 <a id="program-representation"></a>
 
@@ -5724,3 +5725,31 @@ Recorded 2026-11-29 in `history/notes/lean4-euf-lemmas-strong-induction.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `euf-congruence-closure-and-lemma-chaining`: `ackermann-nelson-oppen-plus-weakmap-lemma-chaining`. "Added a proof-producing E-graph and trusted kernel checker (`@lionlang/core/logic/euf` — `EGraph`, `CongruenceCertificate`, `checkCongruenceCertificate`) and integrated uninterpreted function variables (`?f` in call-head position inside closed solver steps) via Nelson-Oppen Ackermann congruence closure across `query`, `proof/prove`, `why`, `invariant`, and `assuming`."
+
+<a id="tla-liveness-fairness-and-refinement"></a>
+
+## tla-liveness-fairness-and-refinement
+
+Now: `emerson-lei-scc-fair-cycles-with-kernel-certificates`.
+
+- 2026-11-29 `tla-liveness-fairness-and-refinement`: `emerson-lei-scc-fair-cycles-with-kernel-certificates` over `bounded-k-step-liveness-unrolling`, `unchecked-liveness-booleans`: "Liveness reuses Lion's iterative Tarjan SCC (`stronglyConnected` in `strata.ts`) with Emerson-Lei fair-cycle elimination under TLA+ stuttering semantics (`⟨A⟩_vars` requires a state change), emitting either a kernel-verifiable `liveness` certificate (re-checked independently by `proof/valid?`) or an exact lasso counterexample (`prefix`, `cycle`)." (`tla-liveness-fairness-refinement.json`)
+
+<a id="tla-liveness-fairness-refinement"></a>
+
+### TLA+ temporal liveness under weak/strong fairness, stuttering-invariant refinement, and symmetry reduction
+
+Recorded 2026-11-29 in `history/notes/tla-liveness-fairness-refinement.json`.
+
+**Context.** Lion's TLA+ research run identified temporal liveness (`P ~> Q` under Weak Fairness `WF` and Strong Fairness `SF`), stuttering-invariant refinement checking (`Impl => Spec`), and TLC-style symmetry reduction as the highest-leverage model-checking gaps. Previously, Lion proved safety invariants and bounded step traces, but could not distinguish stuttering counterexamples from fair liveness progress or check finite-state refinement mappings with quotient symmetry reduction.
+
+**Decision.** Added `@lionlang/core/logic/temporal` (`checkIndexedLeadsTo`, `checkLivenessCertificate`, `checkRefinementCertificate`, `proveLiveness`, `proveRefinement`) and exposed `proof/liveness` and `proof/refines` in `modules/proof.ts`. Liveness reuses Lion's iterative Tarjan SCC (`stronglyConnected` in `strata.ts`) with Emerson-Lei fair-cycle elimination under TLA+ stuttering semantics (`⟨A⟩_vars` requires a state change), emitting either a kernel-verifiable `liveness` certificate (re-checked independently by `proof/valid?`) or an exact lasso counterexample (`prefix`, `cycle`). Refinement checks concrete-to-abstract initial and transition correspondence on the fly during BFS while permitting stuttering steps (`map(s) = map(s')`), and both support an optional `symmetry` canonicalizer for TLC-style quotient exploration.
+
+**Consequences.** Lion now proves temporal leads-to properties (`P ~> Q`) under `WF` and `SF`, constructs exact fair lasso counterexamples when fairness is insufficient, verifies stuttering-invariant refinement mappings (`Impl => Spec`) with kernel-checked `refinement` certificates, and collapses symmetric state spaces (such as 3-node mutual exclusion from 20 concrete states to 7 canonical equivalence classes).
+
+**Alternatives considered.**
+
+- Encode liveness solely as bounded k-step unrolling in the SMT solver. Bounded k-step unrolling cannot decide unbounded infinite-trace fairness (`WF`/`SF`) or distinguish stuttering cycles from fair progress; Emerson-Lei SCC elimination over the reachable transition graph is complete for finite-state temporal liveness and produces small kernel-verifiable certificates.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `tla-liveness-fairness-and-refinement`: `emerson-lei-scc-fair-cycles-with-kernel-certificates`. "Liveness reuses Lion's iterative Tarjan SCC (`stronglyConnected` in `strata.ts`) with Emerson-Lei fair-cycle elimination under TLA+ stuttering semantics (`⟨A⟩_vars` requires a state change), emitting either a kernel-verifiable `liveness` certificate (re-checked independently by `proof/valid?`) or an exact lasso counterexample (`prefix`, `cycle`)."

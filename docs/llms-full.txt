@@ -4366,6 +4366,63 @@ Result:
 }
 ```
 
+### Check TLA+ temporal liveness and refinement with `proof/liveness` and `proof/refines`
+
+`proof/liveness` verifies TLA+-style leads-to properties (`p ~> q`) over finite state-transition systems under Weak Fairness (`wf`) and Strong Fairness (`sf`), excluding stuttering cycles and returning a kernel-verifiable `liveness` certificate or a lasso counterexample. `proof/refines` checks stuttering-invariant refinement (`concrete => abstract`) under a refinement mapping `map`:
+
+**Example: Fair temporal liveness (WF) and stuttering-invariant refinement**
+
+```json
+["begin",
+  ["define", "worker_step",
+    ["lambda", ["state", "act"],
+      ["cond",
+        [["=", "act", "stutter"], "state"],
+        [["=", "state", "idle"], "done"],
+        ["else", "done"]]]],
+  ["define", "live",
+    ["proof/liveness", {
+      "init": ["array/make", "idle"],
+      "actions": ["array/make", "stutter", "work"],
+      "step": "worker_step",
+      "p": "idle",
+      "q": "done",
+      "wf": ["array/make", "work"]}]],
+  ["define", "buf_step",
+    ["lambda", ["s", "act"],
+      ["cond",
+        [["and", ["=", "act", "enqueue"],
+          ["number/lessThan", ["number/add", ["object/get", "s", "c"], ["object/get", "s", "pending"]], 2]],
+         {"c": ["object/get", "s", "c"], "pending": ["number/add", ["object/get", "s", "pending"], 1]}],
+        [["and", ["=", "act", "flush"], ["number/greaterThan", ["object/get", "s", "pending"], 0]],
+         {"c": ["number/add", ["object/get", "s", "c"], 1], "pending": ["number/subtract", ["object/get", "s", "pending"], 1]}],
+        ["else", null]]]],
+  ["define", "ref",
+    ["proof/refines", {
+      "concrete": {"init": ["array/make", {"c": 0, "pending": 0}], "actions": ["array/make", "enqueue", "flush"], "step": "buf_step"},
+      "abstract": {"init": ["array/make", 0], "step": ["lambda", ["a1", "a2"], ["=", "a2", ["number/add", "a1", 1]]]},
+      "map": ["lambda", ["s"], ["object/get", "s", "c"]]}]],
+  {"livenessHolds": ["object/get", "live", "holds"],
+   "livenessValid": ["proof/valid?", "live"],
+   "refines": ["object/get", "ref", "refines"],
+   "refinesValid": ["proof/valid?", "ref"],
+   "stutteringSteps": ["object/get", "ref", "stutteringSteps"],
+   "abstractSteps": ["object/get", "ref", "abstractSteps"]}]
+```
+
+Result:
+
+```json
+{
+  "livenessHolds": true,
+  "livenessValid": true,
+  "refines": true,
+  "refinesValid": true,
+  "stutteringSteps": 3,
+  "abstractSteps": 3
+}
+```
+
 ### Measure epistemic fragility with `proof/sensitivity`
 
 `proof/sensitivity` checks every derivation of a ground conclusion in the database and reports whether it is `resilient` to any single-fact retraction, which base facts are `critical` (single points of failure), and the smallest joint retractions (`minimalCuts`) that break it:

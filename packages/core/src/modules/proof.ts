@@ -7,6 +7,7 @@ import {
   proveRules,
   verifyProof,
 } from "@/logic/proof";
+import { proveLiveness, proveRefinement } from "@/logic/temporal";
 import { isGoal, LogicForm, logicFunction, show } from "@/logic/terms";
 import { over } from "@/modules/lib/shared";
 import { LionDatabaseService } from "@/services/database";
@@ -18,8 +19,10 @@ const ExplanationRecord = Schema.Record(Schema.String, Schema.Unknown);
  * proving or refuting any closed goal (`proof/prove`), computing exact
  * symbolic/relational interval bounds (`proof/bounds`), proving universal
  * properties of rule-defined relations by CIC-style rule induction
- * (`proof/rules`), and extracting ground facts and leaf absences from `why`
- * explanations (`proof/facts`, `proof/assumptions`).
+ * (`proof/rules`), checking TLA+-style temporal liveness (`proof/liveness`)
+ * and stuttering-invariant refinement (`proof/refines`), and extracting ground
+ * facts and leaf absences from `why` explanations (`proof/facts`,
+ * `proof/assumptions`).
  */
 export const module = {
   symbol: Symbol("proof"),
@@ -122,6 +125,39 @@ export const module = {
         return yield* proveRules(database, target, schema);
       }),
     "a relation and a schema, or a record of relations to schemas"
+  ),
+
+  /**
+   * Checks a TLA+-style temporal leads-to property (`p ~> q`, i.e. every
+   * reachable `p` state eventually reaches `q`) over a finite state-transition
+   * system under Weak Fairness (`wf`) and Strong Fairness (`sf`), with optional
+   * safety `invariant` and TLC-style `symmetry` canonicalization. Returns a
+   * kernel-verifiable `liveness` certificate or an exact lasso counterexample.
+   */
+  liveness: takes(
+    1,
+    (spec: unknown) =>
+      Effect.gen(function* () {
+        const database = yield* LionDatabaseService;
+        return yield* proveLiveness(database, spec);
+      }),
+    "a liveness specification object"
+  ),
+
+  /**
+   * Checks TLA+-style stuttering-invariant refinement (`concrete => abstract`)
+   * under a refinement mapping `map(c) -> a`, verifying that every concrete
+   * initial state maps into `abstract.init` and every concrete transition maps
+   * to either a stuttering step (`map(c) = map(c')`) or a valid abstract step.
+   */
+  refines: takes(
+    1,
+    (spec: unknown) =>
+      Effect.gen(function* () {
+        const database = yield* LionDatabaseService;
+        return yield* proveRefinement(database, spec);
+      }),
+    "a refinement specification object"
   ),
 
   /**

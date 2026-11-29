@@ -7,6 +7,7 @@
 ### Decided
 
 - Added a proof-producing E-graph and trusted kernel checker (`@lionlang/core/logic/euf` — `EGraph`, `CongruenceCertificate`, `checkCongruenceCertificate`) and integrated uninterpreted function variables (`?f` in call-head position inside closed solver steps) via Nelson-Oppen Ackermann congruence closure across `query`, `proof/prove`, `why`, `invariant`, and `assuming`. (`euf-congruence-closure-and-lemma-chaining`: `ackermann-nelson-oppen-plus-weakmap-lemma-chaining` over `separate-euf-solver`, `unverified-json-lemma-trust`)
+- Liveness reuses Lion's iterative Tarjan SCC (`stronglyConnected` in `strata.ts`) with Emerson-Lei fair-cycle elimination under TLA+ stuttering semantics (`⟨A⟩_vars` requires a state change), emitting either a kernel-verifiable `liveness` certificate (re-checked independently by `proof/valid?`) or an exact lasso counterexample (`prefix`, `cycle`). (`tla-liveness-fairness-and-refinement`: `emerson-lei-scc-fair-cycles-with-kernel-certificates` over `bounded-k-step-liveness-unrolling`, `unchecked-liveness-booleans`)
 
 ## 2026-11-29 — @lionlang/core 0.22.0, @lionlang/cli 0.21.0
 

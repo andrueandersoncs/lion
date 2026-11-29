@@ -173,6 +173,46 @@
    "maxRevWitness": ["object/get", "rev", "witnessMax"]}]
 </lion-example>
 
+<h2>Check TLA+ temporal liveness and refinement with <code>proof/liveness</code> and <code>proof/refines</code></h2>
+<p><code>proof/liveness</code> verifies TLA+-style leads-to properties (<code>p ~&gt; q</code>) over finite state-transition systems under Weak Fairness (<code>wf</code>) and Strong Fairness (<code>sf</code>), excluding stuttering cycles and returning a kernel-verifiable <code>liveness</code> certificate or a lasso counterexample. <code>proof/refines</code> checks stuttering-invariant refinement (<code>concrete =&gt; abstract</code>) under a refinement mapping <code>map</code>:</p>
+<lion-example name="Fair temporal liveness (WF) and stuttering-invariant refinement">
+["begin",
+  ["define", "worker_step",
+    ["lambda", ["state", "act"],
+      ["cond",
+        [["=", "act", "stutter"], "state"],
+        [["=", "state", "idle"], "done"],
+        ["else", "done"]]]],
+  ["define", "live",
+    ["proof/liveness", {
+      "init": ["array/make", "idle"],
+      "actions": ["array/make", "stutter", "work"],
+      "step": "worker_step",
+      "p": "idle",
+      "q": "done",
+      "wf": ["array/make", "work"]}]],
+  ["define", "buf_step",
+    ["lambda", ["s", "act"],
+      ["cond",
+        [["and", ["=", "act", "enqueue"],
+          ["number/lessThan", ["number/add", ["object/get", "s", "c"], ["object/get", "s", "pending"]], 2]],
+         {"c": ["object/get", "s", "c"], "pending": ["number/add", ["object/get", "s", "pending"], 1]}],
+        [["and", ["=", "act", "flush"], ["number/greaterThan", ["object/get", "s", "pending"], 0]],
+         {"c": ["number/add", ["object/get", "s", "c"], 1], "pending": ["number/subtract", ["object/get", "s", "pending"], 1]}],
+        ["else", null]]]],
+  ["define", "ref",
+    ["proof/refines", {
+      "concrete": {"init": ["array/make", {"c": 0, "pending": 0}], "actions": ["array/make", "enqueue", "flush"], "step": "buf_step"},
+      "abstract": {"init": ["array/make", 0], "step": ["lambda", ["a1", "a2"], ["=", "a2", ["number/add", "a1", 1]]]},
+      "map": ["lambda", ["s"], ["object/get", "s", "c"]]}]],
+  {"livenessHolds": ["object/get", "live", "holds"],
+   "livenessValid": ["proof/valid?", "live"],
+   "refines": ["object/get", "ref", "refines"],
+   "refinesValid": ["proof/valid?", "ref"],
+   "stutteringSteps": ["object/get", "ref", "stutteringSteps"],
+   "abstractSteps": ["object/get", "ref", "abstractSteps"]}]
+</lion-example>
+
 <h2>Measure epistemic fragility with <code>proof/sensitivity</code></h2>
 <p><code>proof/sensitivity</code> checks every derivation of a ground conclusion in the database and reports whether it is <code>resilient</code> to any single-fact retraction, which base facts are <code>critical</code> (single points of failure), and the smallest joint retractions (<code>minimalCuts</code>) that break it:</p>
 <lion-example name="All-derivations fragility and minimal cut sets">

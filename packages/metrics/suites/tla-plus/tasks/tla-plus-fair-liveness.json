@@ -1,0 +1,23 @@
+{
+  "id": "tla-plus-fair-liveness",
+  "pillar": "proofs",
+  "statement": "Verify TLA+ temporal liveness under Weak Fairness (WF) and Strong Fairness (SF) and stuttering-invariant refinement: (1) check that without fairness stuttering breaks `idle ~> done`, (2) prove `idle ~> done` under `WF(work)` with a kernel-valid certificate, (3) prove an intermittent-enabling oscillator `0 ~> \"done\"` fails under `WF(toggle, grant)` but holds under `WF(toggle)` + `SF(grant)`, and (4) prove a buffered counter `{ c, pending }` refines abstract `[Inc]_c` under `map(s) = s.c`. Return an object `{ noFairness, wfProved, wfValid, wfOscillator, sfOscillator, sfValid, refines, refinesValid }`.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["res"],
+    [
+      "and",
+      ["boolean/not", ["object/get", "res", "noFairness"]],
+      ["object/get", "res", "wfProved"],
+      ["object/get", "res", "wfValid"],
+      ["boolean/not", ["object/get", "res", "wfOscillator"]],
+      ["object/get", "res", "sfOscillator"],
+      ["object/get", "res", "sfValid"],
+      ["object/get", "res", "refines"],
+      ["object/get", "res", "refinesValid"]
+    ]
+  ],
+  "tags": ["proof", "liveness", "fairness", "refinement", "tla-plus"],
+  "origin": "Lamport, Specifying Systems (WF/SF leads-to P ~> Q and stuttering-invariant refinement)"
+}

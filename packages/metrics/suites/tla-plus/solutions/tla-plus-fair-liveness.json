@@ -1,0 +1,166 @@
+[
+  "begin",
+  [
+    "define",
+    "worker_step",
+    [
+      "lambda",
+      ["state", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "state"],
+        [["=", "state", "idle"], "done"],
+        ["else", "done"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "no_fair",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "work"],
+        "init": ["array/make", "idle"],
+        "p": "idle",
+        "q": "done",
+        "step": "worker_step"
+      }
+    ]
+  ],
+  [
+    "define",
+    "with_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "work"],
+        "init": ["array/make", "idle"],
+        "p": "idle",
+        "q": "done",
+        "step": "worker_step",
+        "wf": ["array/make", "work"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "osc_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "s", "done"], null],
+        [
+          ["=", "act", "toggle"],
+          ["number/remainder", ["number/add", "s", 1], 2]
+        ],
+        [["and", ["=", "act", "grant"], ["=", "s", 0]], "done"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "osc_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "toggle", "grant"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": "done",
+        "step": "osc_step",
+        "wf": ["array/make", "toggle", "grant"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "osc_sf",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "toggle", "grant"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": "done",
+        "sf": ["array/make", "grant"],
+        "step": "osc_step",
+        "wf": ["array/make", "toggle"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "buf_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", "act", "enqueue"],
+            [
+              "number/lessThan",
+              [
+                "number/add",
+                ["object/get", "s", "c"],
+                ["object/get", "s", "pending"]
+              ],
+              3
+            ]
+          ],
+          {
+            "c": ["object/get", "s", "c"],
+            "pending": ["number/add", ["object/get", "s", "pending"], 1]
+          }
+        ],
+        [
+          [
+            "and",
+            ["=", "act", "flush"],
+            ["number/greaterThan", ["object/get", "s", "pending"], 0]
+          ],
+          {
+            "c": ["number/add", ["object/get", "s", "c"], 1],
+            "pending": ["number/subtract", ["object/get", "s", "pending"], 1]
+          }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ref",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": ["lambda", ["a1", "a2"], ["=", "a2", ["number/add", "a1", 1]]]
+        },
+        "concrete": {
+          "actions": ["array/make", "enqueue", "flush"],
+          "init": ["array/make", { "c": 0, "pending": 0 }],
+          "step": "buf_step"
+        },
+        "map": ["lambda", ["s"], ["object/get", "s", "c"]]
+      }
+    ]
+  ],
+  {
+    "noFairness": ["object/get", "no_fair", "holds"],
+    "refines": ["object/get", "ref", "refines"],
+    "refinesValid": ["proof/valid?", "ref"],
+    "sfOscillator": ["object/get", "osc_sf", "holds"],
+    "sfValid": ["proof/valid?", "osc_sf"],
+    "wfOscillator": ["object/get", "osc_wf", "holds"],
+    "wfProved": ["object/get", "with_wf", "holds"],
+    "wfValid": ["proof/valid?", "with_wf"]
+  }
+]
