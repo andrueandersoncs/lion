@@ -1,0 +1,38 @@
+[
+  "begin",
+  ["relation", "rm", ["id", "state"], { "key": "id" }],
+  [
+    "invariant",
+    ["and", ["rm", "?a", "committed"], ["rm", "?b", "aborted"]],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["was", ["rm", "?id", "committed"]],
+      ["rm", "?id", "?next"],
+      ["not", ["=", "?next", "committed"]]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["was", ["rm", "?id", "aborted"]],
+      ["rm", "?id", "?next"],
+      ["not", ["=", "?next", "aborted"]]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "lambda",
+    ["id", "state"],
+    [
+      "func/catch",
+      ["lambda", [], ["begin", ["fact", ["rm", "id", "state"]], true]],
+      ["lambda", ["_"], false]
+    ]
+  ]
+]

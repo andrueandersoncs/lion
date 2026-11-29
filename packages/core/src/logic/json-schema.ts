@@ -12,6 +12,7 @@
 import type { LogicDatabase } from "@/logic/database";
 import { buildOf, isPlainObject, nameOf, schemaOf } from "@/logic/terms";
 import { decimalDigits, Exact } from "@/numbers/exact";
+import { SPECIAL_FORM_NAMES } from "@/schemas/evaluation";
 
 export type JsonSchema = Readonly<Record<string, unknown>>;
 
@@ -269,5 +270,413 @@ export const databaseToJsonSchema = (
     $defs: ctx.defs,
     $schema: DRAFT_2020_12,
     relations,
+  };
+};
+
+export type ProgramSchemaMode = "full" | "mutation" | "query";
+
+export interface LionProgramJsonSchemaOptions {
+  /**
+   * When true (with `strictCalls: false`), allows calls whose head is a
+   * shadowed special-form name (e.g. a lambda parameter named `"rule"`).
+   * Defaults to `false` so constrained LLM decoding rejects malformed special forms.
+   */
+  readonly allowShadowing?: boolean;
+  /** Optional database whose declared relations and schemas get exact-arity call branches. */
+  readonly database?: LogicDatabase;
+  /** Allowed namespaced library function names (e.g. `Object.keys(safeStdlib)`). */
+  readonly functions?: readonly string[];
+  /** Include `"$schema": "https://json-schema.org/draft/2020-12/schema"` (default: true). */
+  readonly includeDraftHeader?: boolean;
+  /**
+   * Program mode:
+   * - `"full"` (default): any valid Lion program (all 28 special forms, library calls, local calls).
+   * - `"query"`: read-only expressions, queries, `find`, `why`, `proof/*`, and `assuming`.
+   * - `"mutation"`: database mutations (`begin`, `fact`, `retract`, `relation`, `schema`, `rule`, `invariant`, `define`).
+   */
+  readonly mode?: ProgramSchemaMode;
+  /**
+   * When true, array call heads must be a known special form, library function,
+   * declared relation, or declared schema. Defaults to `false` in `"full"` mode
+   * and `true` in `"query"` / `"mutation"` modes.
+   */
+  readonly strictCalls?: boolean;
+}
+
+const EXPR_REF: JsonSchema = { $ref: "#/$defs/Expression" };
+const IDENT_REF: JsonSchema = { $ref: "#/$defs/Identifier" };
+const LOGIC_VAR_REF: JsonSchema = { $ref: "#/$defs/LogicVariable" };
+
+const tupleForm = (
+  head: string,
+  rest: readonly JsonSchema[],
+  variadic?: JsonSchema
+): JsonSchema => {
+  const prefixItems: JsonSchema[] = [{ const: head }, ...rest];
+  return variadic === undefined
+    ? {
+        items: false,
+        maxItems: prefixItems.length,
+        minItems: prefixItems.length,
+        prefixItems,
+        type: "array",
+      }
+    : {
+        items: variadic,
+        minItems: prefixItems.length,
+        prefixItems,
+        type: "array",
+      };
+};
+
+const READ_ONLY_FORMS: readonly string[] = [
+  "begin",
+  "define",
+  "eval",
+  "quote",
+  "lambda",
+  "cond",
+  "match",
+  "query",
+  "find",
+  "assuming",
+  "exists",
+  "some",
+  "why",
+  "was",
+  "not",
+  "and",
+  "or",
+  "=",
+  "in",
+  "snapshot",
+  "set!",
+  "delay",
+];
+
+const MUTATION_FORMS: readonly string[] = [
+  "begin",
+  "define",
+  "relation",
+  "schema",
+  "rule",
+  "fact",
+  "retract",
+  "invariant",
+  "quote",
+  "lambda",
+  "cond",
+  "match",
+  "exists",
+  "some",
+  "was",
+  "not",
+  "and",
+  "or",
+  "=",
+  "in",
+];
+
+const buildSpecialFormDefs = (): Record<string, JsonSchema> => ({
+  FormAnd: tupleForm("and", [], EXPR_REF),
+  FormAssuming: tupleForm("assuming", [EXPR_REF, EXPR_REF], EXPR_REF),
+  FormBegin: tupleForm("begin", [], EXPR_REF),
+  FormCond: tupleForm("cond", [{ $ref: "#/$defs/Pair" }], {
+    $ref: "#/$defs/Pair",
+  }),
+  FormDefine: {
+    anyOf: [
+      tupleForm("define", [IDENT_REF, EXPR_REF]),
+      tupleForm("define", [
+        IDENT_REF,
+        EXPR_REF,
+        {
+          additionalProperties: false,
+          properties: { persist: { type: "boolean" } },
+          required: ["persist"],
+          type: "object",
+        },
+      ]),
+    ],
+  },
+  FormDelay: tupleForm("delay", [EXPR_REF]),
+  FormEval: tupleForm("eval", [EXPR_REF]),
+  FormExists: tupleForm("exists", [
+    { items: LOGIC_VAR_REF, minItems: 1, type: "array" },
+    EXPR_REF,
+  ]),
+  FormFact: tupleForm("fact", [EXPR_REF], EXPR_REF),
+  FormFind: tupleForm("find", [EXPR_REF, EXPR_REF]),
+  FormIn: tupleForm("in", [EXPR_REF, EXPR_REF]),
+  FormInvariant: tupleForm("invariant", [
+    EXPR_REF,
+    {
+      additionalProperties: false,
+      properties: { assert: { enum: ["none", "some"] } },
+      required: ["assert"],
+      type: "object",
+    },
+  ]),
+  FormLambda: {
+    anyOf: [
+      tupleForm("lambda", [{ $ref: "#/$defs/LambdaParams" }, EXPR_REF]),
+      tupleForm("lambda", [
+        { $ref: "#/$defs/LambdaParams" },
+        EXPR_REF,
+        EXPR_REF,
+      ]),
+    ],
+  },
+  FormMatch: tupleForm("match", [EXPR_REF, { $ref: "#/$defs/Pair" }], EXPR_REF),
+  FormNot: tupleForm("not", [EXPR_REF]),
+  FormOr: tupleForm("or", [], EXPR_REF),
+  FormQuery: {
+    anyOf: [
+      tupleForm("query", [EXPR_REF]),
+      tupleForm("query", [EXPR_REF, { $ref: "#/$defs/QueryOptions" }]),
+    ],
+  },
+  FormQuote: tupleForm("quote", [{}]),
+  FormRelation: {
+    anyOf: [
+      tupleForm("relation", [
+        IDENT_REF,
+        { items: { type: "string" }, type: "array" },
+      ]),
+      tupleForm("relation", [
+        IDENT_REF,
+        { items: { type: "string" }, type: "array" },
+        { $ref: "#/$defs/RelationOptions" },
+      ]),
+    ],
+  },
+  FormRetract: tupleForm("retract", [EXPR_REF], EXPR_REF),
+  FormRule: tupleForm("rule", [EXPR_REF, EXPR_REF], EXPR_REF),
+  FormSchema: tupleForm("schema", [IDENT_REF, EXPR_REF], EXPR_REF),
+  FormSet: tupleForm("set!", [IDENT_REF, EXPR_REF]),
+  FormSnapshot: tupleForm("snapshot", []),
+  FormSome: tupleForm("some", [LOGIC_VAR_REF, EXPR_REF]),
+  FormUnify: tupleForm("=", [EXPR_REF, EXPR_REF]),
+  FormWas: tupleForm("was", [EXPR_REF]),
+  FormWhy: tupleForm("why", [EXPR_REF]),
+});
+
+const FORM_DEF_BY_NAME: Readonly<Record<string, string>> = {
+  "=": "FormUnify",
+  and: "FormAnd",
+  assuming: "FormAssuming",
+  begin: "FormBegin",
+  cond: "FormCond",
+  define: "FormDefine",
+  delay: "FormDelay",
+  eval: "FormEval",
+  exists: "FormExists",
+  fact: "FormFact",
+  find: "FormFind",
+  in: "FormIn",
+  invariant: "FormInvariant",
+  lambda: "FormLambda",
+  match: "FormMatch",
+  not: "FormNot",
+  or: "FormOr",
+  query: "FormQuery",
+  quote: "FormQuote",
+  relation: "FormRelation",
+  retract: "FormRetract",
+  rule: "FormRule",
+  schema: "FormSchema",
+  "set!": "FormSet",
+  snapshot: "FormSnapshot",
+  some: "FormSome",
+  was: "FormWas",
+  why: "FormWhy",
+};
+
+const buildDynamicCallDef = (
+  reservedNames: readonly string[],
+  constrainNamespaces: boolean
+): JsonSchema => {
+  const stringHead: JsonSchema = {
+    allOf: [
+      { type: "string" },
+      { not: { enum: reservedNames } },
+      ...(constrainNamespaces ? [{ not: { pattern: "/" } }] : []),
+    ],
+  };
+  return {
+    items: EXPR_REF,
+    minItems: 1,
+    prefixItems: [
+      {
+        anyOf: [
+          stringHead,
+          { $ref: "#/$defs/FormLambda" },
+          { $ref: "#/$defs/CallExpression" },
+        ],
+      },
+    ],
+    type: "array",
+  };
+};
+
+/**
+ * Generates a Draft 2020-12 JSON Schema for valid Lion programs suitable for
+ * LLM grammar-constrained decoding (OpenAI/Anthropic/Gemini structured outputs,
+ * vLLM, SGLang, llguidance).
+ *
+ * Enforces exact special-form arities, enumerates valid library function names
+ * (preventing hallucinated `module/fn` names), and—when `database` is given—
+ * emits exact-arity tuple schemas for every declared relation and schema.
+ */
+export const lionProgramJsonSchema = (
+  options: LionProgramJsonSchemaOptions = {}
+): JsonSchema => {
+  const mode = options.mode ?? "full";
+  const includeDraftHeader = options.includeDraftHeader ?? true;
+  const strictCalls = options.strictCalls ?? mode !== "full";
+  const defs: Record<string, JsonSchema> = {
+    Identifier: { minLength: 1, not: { const: "__proto__" }, type: "string" },
+    LambdaParam: {
+      anyOf: [
+        IDENT_REF,
+        {
+          items: false,
+          maxItems: 2,
+          minItems: 2,
+          prefixItems: [IDENT_REF, EXPR_REF],
+          type: "array",
+        },
+      ],
+    },
+    LambdaParams: {
+      anyOf: [
+        IDENT_REF,
+        { items: { $ref: "#/$defs/LambdaParam" }, type: "array" },
+      ],
+    },
+    LogicVariable: { pattern: "^\\?[A-Za-z_][A-Za-z0-9_-]*$", type: "string" },
+    Pair: {
+      items: false,
+      maxItems: 2,
+      minItems: 2,
+      prefixItems: [EXPR_REF, EXPR_REF],
+      type: "array",
+    },
+    QueryOptions: {
+      additionalProperties: false,
+      properties: {
+        assert: { enum: ["none", "some"] },
+        limit: { minimum: 0, type: "integer" },
+        offset: { minimum: 0, type: "integer" },
+        order: {
+          anyOf: [
+            { type: "string" },
+            { items: { type: "string" }, type: "array" },
+          ],
+        },
+      },
+      type: "object",
+    },
+    RelationOptions: {
+      additionalProperties: false,
+      properties: {
+        key: {
+          anyOf: [
+            { type: "string" },
+            { items: { type: "string" }, type: "array" },
+          ],
+        },
+        merge: {
+          additionalProperties: {
+            anyOf: [
+              { pattern: "^aggregate/", type: "string" },
+              { $ref: "#/$defs/FormLambda" },
+            ],
+          },
+          type: "object",
+        },
+        schema: { type: "string" },
+      },
+      type: "object",
+    },
+    ...buildSpecialFormDefs(),
+  };
+
+  let allowedFormNames: readonly string[];
+  if (mode === "query") {
+    allowedFormNames = READ_ONLY_FORMS;
+  } else if (mode === "mutation") {
+    allowedFormNames = MUTATION_FORMS;
+  } else {
+    allowedFormNames = SPECIAL_FORM_NAMES;
+  }
+
+  const callBranches: JsonSchema[] = allowedFormNames.map((name) => ({
+    $ref: `#/$defs/${FORM_DEF_BY_NAME[name]}`,
+  }));
+
+  const reservedNames: string[] = options.allowShadowing
+    ? []
+    : [...SPECIAL_FORM_NAMES];
+  const fnNames = options.functions
+    ? [...new Set(options.functions)].sort()
+    : undefined;
+  if (fnNames !== undefined && fnNames.length > 0) {
+    defs.LibraryCall = {
+      items: EXPR_REF,
+      minItems: 1,
+      prefixItems: [{ enum: fnNames }],
+      type: "array",
+    };
+    callBranches.push({ $ref: "#/$defs/LibraryCall" });
+  }
+
+  if (options.database !== undefined) {
+    for (const [name, info] of options.database.relations) {
+      const defName = `Rel_${name}`;
+      reservedNames.push(name);
+      defs[defName] = tupleForm(
+        name,
+        info.columns.map((column) => ({
+          ...EXPR_REF,
+          description: column,
+        }))
+      );
+      callBranches.push({ $ref: `#/$defs/${defName}` });
+    }
+    for (const name of options.database.schemas.keys()) {
+      const defName = `Schema_${name}`;
+      reservedNames.push(name);
+      defs[defName] = tupleForm(name, [EXPR_REF]);
+      callBranches.push({ $ref: `#/$defs/${defName}` });
+    }
+  }
+
+  if (!strictCalls) {
+    defs.DynamicCall = buildDynamicCallDef(
+      reservedNames,
+      fnNames !== undefined && fnNames.length > 0
+    );
+    callBranches.push({ $ref: "#/$defs/DynamicCall" });
+  }
+
+  defs.CallExpression = { anyOf: callBranches };
+  defs.Expression = {
+    anyOf: [
+      { type: "string" },
+      { type: "number" },
+      { type: "boolean" },
+      { type: "null" },
+      { items: false, maxItems: 0, type: "array" },
+      { additionalProperties: EXPR_REF, type: "object" },
+      { $ref: "#/$defs/CallExpression" },
+    ],
+  };
+
+  return {
+    ...(includeDraftHeader ? { $schema: DRAFT_2020_12 } : {}),
+    $defs: defs,
+    $ref: "#/$defs/Expression",
+    description: `Draft 2020-12 JSON Schema for Lion programs (mode: ${mode})`,
   };
 };

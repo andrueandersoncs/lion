@@ -1,0 +1,35 @@
+[
+  "lambda",
+  ["inv"],
+  [
+    "object/get",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a", "?b", "?amt"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["schema/fits?", "?amt", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?amt", 0],
+            ["number/lessThanOrEqualTo", "?amt", "?a"],
+            ["inv", "?a", "?b"],
+            [
+              "not",
+              [
+                "inv",
+                ["number/subtract", "?a", "?amt"],
+                ["number/add", "?b", "?amt"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    "proved"
+  ]
+]

@@ -1,0 +1,34 @@
+[
+  "begin",
+  ["relation", "epoch", ["node", "n"], { "key": "node" }],
+  [
+    "invariant",
+    [
+      "and",
+      ["was", ["epoch", "?k", "?old"]],
+      ["epoch", "?k", "?new"],
+      ["number/lessThan", "?new", "?old"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "lambda",
+    ["node", "next"],
+    [
+      "begin",
+      [
+        "define",
+        "outcome",
+        [
+          "func/catch",
+          ["lambda", [], ["begin", ["fact", ["epoch", "node", "next"]], true]],
+          ["lambda", ["_"], false]
+        ]
+      ],
+      {
+        "accepted": "outcome",
+        "epoch": ["array/head", ["find", "?n", ["epoch", "node", "?n"]]]
+      }
+    ]
+  ]
+]

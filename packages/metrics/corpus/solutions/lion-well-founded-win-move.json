@@ -1,0 +1,32 @@
+[
+  "begin",
+  ["relation", "move", ["from", "to"]],
+  ["relation", "node", ["n"]],
+  ["relation", "win", ["n"]],
+  ["relation", "lose", ["n"]],
+  ["rule", ["node", "?x"], ["move", "?x", "?_"]],
+  ["rule", ["node", "?y"], ["move", "?_", "?y"]],
+  ["rule", ["win", "?x"], ["move", "?x", "?y"], ["not", ["win", "?y"]]],
+  ["rule", ["lose", "?x"], ["node", "?x"], ["not", ["win", "?x"]]],
+  [
+    "lambda",
+    ["moves"],
+    [
+      "begin",
+      ["retract", ["move", "?x", "?y"], { "where": ["move", "?x", "?y"] }],
+      [
+        "array/map",
+        "moves",
+        [
+          "lambda",
+          ["m"],
+          ["fact", ["move", ["array/at", "m", 0], ["array/at", "m", 1]]]
+        ]
+      ],
+      {
+        "lose": ["find", "?x", ["lose", "?x"]],
+        "win": ["find", "?x", ["win", "?x"]]
+      }
+    ]
+  ]
+]

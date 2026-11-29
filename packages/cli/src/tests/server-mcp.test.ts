@@ -166,6 +166,16 @@ describe("HTTP + SSE Lion server", () => {
           });
           expect(c1.status).toBe(200);
 
+          const schemaRes = await fetch(`${running.url}/v1/schema?mode=query`);
+          expect(schemaRes.status).toBe(200);
+          const schemaBody = (await schemaRes.json()) as {
+            readonly $defs: Record<string, unknown>;
+            readonly $schema: string;
+          };
+          expect(schemaBody.$schema).toContain("2020-12");
+          expect(schemaBody.$defs).toHaveProperty("Rel_obs");
+          expect(schemaBody.$defs).toHaveProperty("LibraryCall");
+
           const stale = await fetch(`${running.url}/v1/commit`, {
             body: JSON.stringify({
               expectedRevision: 0,

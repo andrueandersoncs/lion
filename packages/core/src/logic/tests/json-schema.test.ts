@@ -2,8 +2,161 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
 import { LogicDatabase } from "@/logic/database";
-import { databaseToJsonSchema, toJsonSchema } from "@/logic/json-schema";
-import { safeStdlib } from "@/modules";
+import {
+  databaseToJsonSchema,
+  type JsonSchema,
+  lionProgramJsonSchema,
+  toJsonSchema,
+} from "@/logic/json-schema";
+import { safeStdlib, stdlib } from "@/modules";
+
+/** Minimal Draft 2020-12 JSON Schema validator used to verify constrained-decoding schemas. */
+const matchesJsonSchema = (
+  value: unknown,
+  schema: JsonSchema | boolean,
+  defs: Readonly<Record<string, JsonSchema>>
+): boolean => {
+  if (typeof schema === "boolean") {
+    return schema;
+  }
+  if (typeof schema.$ref === "string" && schema.$ref.startsWith("#/$defs/")) {
+    const target = defs[schema.$ref.slice("#/$defs/".length)];
+    return target !== undefined && matchesJsonSchema(value, target, defs);
+  }
+  if ("const" in schema && value !== schema.const) {
+    return false;
+  }
+  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) {
+    return false;
+  }
+  if (
+    schema.not !== undefined &&
+    matchesJsonSchema(value, schema.not as JsonSchema, defs)
+  ) {
+    return false;
+  }
+  if (
+    Array.isArray(schema.allOf) &&
+    !schema.allOf.every((s) => matchesJsonSchema(value, s as JsonSchema, defs))
+  ) {
+    return false;
+  }
+  if (
+    Array.isArray(schema.anyOf) &&
+    !schema.anyOf.some((s) => matchesJsonSchema(value, s as JsonSchema, defs))
+  ) {
+    return false;
+  }
+  if (typeof schema.type === "string") {
+    if (schema.type === "null" && value !== null) {
+      return false;
+    }
+    if (schema.type === "boolean" && typeof value !== "boolean") {
+      return false;
+    }
+    if (schema.type === "number" && typeof value !== "number") {
+      return false;
+    }
+    if (
+      schema.type === "integer" &&
+      (typeof value !== "number" || !Number.isInteger(value))
+    ) {
+      return false;
+    }
+    if (schema.type === "string" && typeof value !== "string") {
+      return false;
+    }
+    if (schema.type === "array" && !Array.isArray(value)) {
+      return false;
+    }
+    if (
+      schema.type === "object" &&
+      (typeof value !== "object" || value === null || Array.isArray(value))
+    ) {
+      return false;
+    }
+  }
+  if (typeof value === "string") {
+    if (
+      typeof schema.minLength === "number" &&
+      value.length < schema.minLength
+    ) {
+      return false;
+    }
+    if (
+      typeof schema.pattern === "string" &&
+      !new RegExp(schema.pattern).test(value)
+    ) {
+      return false;
+    }
+  }
+  if (
+    typeof value === "number" &&
+    typeof schema.minimum === "number" &&
+    value < schema.minimum
+  ) {
+    return false;
+  }
+  if (Array.isArray(value)) {
+    if (typeof schema.minItems === "number" && value.length < schema.minItems) {
+      return false;
+    }
+    if (typeof schema.maxItems === "number" && value.length > schema.maxItems) {
+      return false;
+    }
+    const prefix = Array.isArray(schema.prefixItems)
+      ? (schema.prefixItems as JsonSchema[])
+      : [];
+    for (let i = 0; i < Math.min(value.length, prefix.length); i += 1) {
+      if (!matchesJsonSchema(value[i], prefix[i] as JsonSchema, defs)) {
+        return false;
+      }
+    }
+    if (schema.items !== undefined) {
+      for (let i = prefix.length; i < value.length; i += 1) {
+        if (
+          !matchesJsonSchema(
+            value[i],
+            schema.items as JsonSchema | boolean,
+            defs
+          )
+        ) {
+          return false;
+        }
+      }
+    }
+  }
+  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+    const rec = value as Record<string, unknown>;
+    if (
+      Array.isArray(schema.required) &&
+      !schema.required.every((k) => k in rec)
+    ) {
+      return false;
+    }
+    const props =
+      typeof schema.properties === "object" && schema.properties !== null
+        ? (schema.properties as Record<string, JsonSchema>)
+        : {};
+    for (const [k, v] of Object.entries(rec)) {
+      if (k in props) {
+        if (!matchesJsonSchema(v, props[k] as JsonSchema, defs)) {
+          return false;
+        }
+      } else if (
+        schema.additionalProperties !== undefined &&
+        !matchesJsonSchema(
+          v,
+          schema.additionalProperties as JsonSchema | boolean,
+          defs
+        )
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+};
 
 const smallPos = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }))
@@ -105,6 +258,105 @@ describe("JSON Schema compiler", () => {
           items: { $ref: "#/$defs/Tree" },
           type: "array",
         });
+      })
+  );
+
+  it.effect.prop(
+    "lionProgramJsonSchema accepts valid programs and rejects hallucinated stdlib names, malformed forms, wrong-arity relations, and mutations in query mode",
+    {
+      n: smallPos,
+      hallucinated: Arbitrary.schema(
+        Schema.Literals([
+          "array/first",
+          "list/head",
+          "math/add",
+          "string/append",
+        ])
+      ),
+    },
+    ({ n, hallucinated }) =>
+      Effect.gen(function* () {
+        const database = new LogicDatabase();
+        yield* run(
+          [
+            "begin",
+            ["schema", "Pos", "value/integer?"],
+            ["relation", "edge", ["from", "to"]],
+          ],
+          safeStdlib,
+          { database }
+        );
+        const full = lionProgramJsonSchema({
+          database,
+          functions: Object.keys(stdlib),
+          mode: "full",
+        });
+        const fullDefs = full.$defs as Record<string, JsonSchema>;
+        const query = lionProgramJsonSchema({
+          database,
+          functions: Object.keys(safeStdlib),
+          mode: "query",
+        });
+        const queryDefs = query.$defs as Record<string, JsonSchema>;
+
+        // Valid Lion programs (including return contracts, custom merges, was, local defines, and exact-arity relation calls) pass.
+        const validFull = [
+          "begin",
+          [
+            "define",
+            "inc",
+            [
+              "lambda",
+              [["x", "value/integer?"]],
+              ["number/add", "x", n],
+              "Pos",
+            ],
+          ],
+          ["fact", ["edge", "a", "b"]],
+          [
+            "invariant",
+            [
+              "and",
+              ["was", ["edge", "?x", "?y"]],
+              ["not", ["edge", "?x", "?y"]],
+            ],
+            { assert: "none" },
+          ],
+          ["inc", n],
+        ];
+        expect(matchesJsonSchema(validFull, full, fullDefs)).toBe(true);
+
+        // Hallucinated namespaced stdlib call is rejected even in full mode!
+        expect(matchesJsonSchema([hallucinated, n], full, fullDefs)).toBe(
+          false
+        );
+
+        // Malformed special forms are rejected!
+        expect(matchesJsonSchema(["lambda", n], full, fullDefs)).toBe(false);
+        expect(
+          matchesJsonSchema(["invariant", ["edge", "?x", "?y"]], full, fullDefs)
+        ).toBe(false);
+
+        // Wrong-arity call to a declared database relation is rejected!
+        expect(matchesJsonSchema(["edge", "a"], full, fullDefs)).toBe(false);
+        expect(matchesJsonSchema(["edge", "a", "b", "c"], full, fullDefs)).toBe(
+          false
+        );
+        expect(matchesJsonSchema(["edge", "a", "b"], full, fullDefs)).toBe(
+          true
+        );
+
+        // Query mode allows read-only queries and forbids mutations (`fact`).
+        expect(
+          matchesJsonSchema(
+            ["find", "?y", ["edge", "a", "?y"]],
+            query,
+            queryDefs
+          )
+        ).toBe(true);
+        expect(
+          matchesJsonSchema(["fact", ["edge", "a", "b"]], query, queryDefs)
+        ).toBe(false);
       })
   );
 });

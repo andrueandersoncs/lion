@@ -1,0 +1,24 @@
+{
+  "id": "tla-plus-two-phase-commit",
+  "pillar": "logic",
+  "statement": "Model Lamport's Two-Phase Commit resource manager states (\"working\", \"prepared\", \"committed\", \"aborted\") with two invariants: (1) TCConsistent: no two resource managers are simultaneously \"committed\" and \"aborted\", and (2) terminal stability via two-state action invariants: once a manager reaches \"committed\" or \"aborted\", it can never transition to any other state. Define a function of (rm, nextState) that attempts to set rm's state and returns true if the transition was accepted or false if refused (leaving state unchanged). The program's value is the function.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["step"],
+    [
+      "and",
+      ["step", "rm1", "working"],
+      ["step", "rm2", "working"],
+      ["step", "rm1", "prepared"],
+      ["step", "rm2", "prepared"],
+      ["step", "rm1", "committed"],
+      ["boolean/not", ["step", "rm2", "aborted"]],
+      ["boolean/not", ["step", "rm1", "aborted"]],
+      ["boolean/not", ["step", "rm1", "working"]],
+      ["step", "rm2", "committed"]
+    ]
+  ],
+  "tags": ["invariants", "was", "tla-plus", "state-machine"],
+  "origin": "Lamport, Two-Phase Commit (TCommit.tla, TCConsistent safety + terminal action invariant)"
+}

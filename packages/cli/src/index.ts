@@ -12,6 +12,10 @@ import {
   relationBindings,
   writtenRules,
 } from "@lionlang/core/logic/database";
+import {
+  lionProgramJsonSchema,
+  type ProgramSchemaMode,
+} from "@lionlang/core/logic/json-schema";
 import { keyColumns } from "@lionlang/core/logic/model";
 import { loadDatabase, saveDatabase } from "@lionlang/core/logic/snapshot";
 import {
@@ -1340,11 +1344,60 @@ const mcpCommand = Command.make(
   )
 );
 
+const schemaModeFlag = Flag.String("mode").pipe(
+  Flag.withDescription(
+    "Constrained-decoding schema mode: full, query, or mutation (default: full)"
+  ),
+  Flag.withDefault("full")
+);
+
+const strictCallsFlag = Flag.Boolean("strict").pipe(
+  Flag.withDescription(
+    "Restrict array call heads strictly to known special forms, library functions, and declared relations/schemas"
+  ),
+  Flag.withDefault(false)
+);
+
+const schemaCommand = Command.make(
+  "schema",
+  {
+    database: checkDatabase,
+    mode: schemaModeFlag,
+    strict: strictCallsFlag,
+  },
+  Effect.fn(
+    function* ({ database, mode, strict }) {
+      const resolvedMode: ProgramSchemaMode =
+        mode === "query" || mode === "mutation" ? mode : "full";
+      const path = Option.getOrUndefined(database);
+      const store =
+        path === undefined ? undefined : (yield* readDatabase(path)).store;
+      const generated = lionProgramJsonSchema({
+        ...(store === undefined ? {} : { database: store }),
+        functions: Object.keys(stdlib),
+        mode: resolvedMode,
+        ...(strict ? { strictCalls: true } : {}),
+      });
+      yield* Console.log(JSON.stringify(generated, null, 2));
+    },
+    Effect.mapError((cause) =>
+      cause instanceof CliError.UserError
+        ? cause
+        : new CliError.UserError({ cause })
+    )
+  )
+).pipe(
+  Command.withDescription(
+    "Emit a Draft 2020-12 JSON Schema for valid Lion programs (optionally tailored to a --database)"
+  )
+);
+
 export const command = evaluateCommand.pipe(
   Command.withSubcommands([
     replCommand,
     workerCommand,
     checkCommand,
+    schemaCommand,
     inspectCommand,
     diffCommand,
     serveCommand,

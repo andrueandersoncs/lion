@@ -1,0 +1,31 @@
+{
+  "id": "lion-well-founded-win-move",
+  "pillar": "logic",
+  "statement": "Implement the classic Van Gelder win-move game under Well-Founded Semantics: win(x) holds when there is a move from x to y such that not win(y). Define a function taking a list of [from, to] moves and returning a record {\"win\": sorted list of definitely winning nodes, \"lose\": sorted list of definitely losing nodes (nodes with no winning move where every neighbor is winning or no outgoing moves)}. Nodes trapped in an infinite draw cycle belong to neither win nor lose. The program's value is the function.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["solveGame"],
+    [
+      "and",
+      [
+        "=",
+        [
+          "solveGame",
+          [
+            "quote",
+            [["a", "b"], ["b", "c"], ["c", "d"], ["x", "y"], ["y", "x"]]
+          ]
+        ],
+        ["quote", { "lose": ["b", "d"], "win": ["a", "c"] }]
+      ],
+      [
+        "=",
+        ["solveGame", ["quote", [["p", "q"], ["q", "p"], ["p", "end"]]]],
+        ["quote", { "lose": ["end", "q"], "win": ["p"] }]
+      ]
+    ]
+  ],
+  "tags": ["negation", "recursion", "well-founded"],
+  "origin": "Van Gelder, Ross, and Schlipf (1991) Well-Founded Semantics win-move game"
+}

@@ -194,6 +194,29 @@ const handleGetRoute = async (
     case "/v1/inspect":
       await handleEffect(res, session.inspect(branch));
       return true;
+    case "/v1/schema": {
+      const rawMode = url.searchParams.get("mode");
+      const mode =
+        rawMode === "full" || rawMode === "query" || rawMode === "mutation"
+          ? rawMode
+          : undefined;
+      const rawStrict = url.searchParams.get("strict");
+      let strictCalls: boolean | undefined;
+      if (rawStrict === "true") {
+        strictCalls = true;
+      } else if (rawStrict === "false") {
+        strictCalls = false;
+      }
+      await handleEffect(
+        res,
+        session.programSchema({
+          ...(branch === undefined ? {} : { branch }),
+          ...(mode === undefined ? {} : { mode }),
+          ...(strictCalls === undefined ? {} : { strictCalls }),
+        })
+      );
+      return true;
+    }
     case "/v1/calm":
       await handleEffect(res, session.calm(branch));
       return true;

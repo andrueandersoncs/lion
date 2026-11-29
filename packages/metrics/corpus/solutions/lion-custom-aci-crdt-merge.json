@@ -1,0 +1,56 @@
+[
+  "begin",
+  ["schema", "Clock", { "epoch": "value/integer?", "val": "value/integer?" }],
+  [
+    "relation",
+    "reg",
+    ["k", "state"],
+    {
+      "key": "k",
+      "merge": {
+        "state": [
+          "lambda",
+          [["a", "Clock"], ["b", "Clock"]],
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                ["object/get", "a", "epoch"],
+                ["object/get", "b", "epoch"]
+              ],
+              "a"
+            ],
+            [
+              [
+                "number/lessThan",
+                ["object/get", "a", "epoch"],
+                ["object/get", "b", "epoch"]
+              ],
+              "b"
+            ],
+            [
+              [
+                "number/greaterThan",
+                ["object/get", "a", "val"],
+                ["object/get", "b", "val"]
+              ],
+              "a"
+            ],
+            ["else", "b"]
+          ],
+          "Clock"
+        ]
+      }
+    }
+  ],
+  [
+    "lambda",
+    ["key", "clocks"],
+    [
+      "begin",
+      ["array/map", "clocks", ["lambda", ["c"], ["fact", ["reg", "key", "c"]]]],
+      ["array/head", ["find", "?s", ["reg", "key", "?s"]]]
+    ]
+  ]
+]

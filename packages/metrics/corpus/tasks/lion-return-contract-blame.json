@@ -1,0 +1,42 @@
+{
+  "id": "lion-return-contract-blame",
+  "pillar": "computation",
+  "statement": "Define a function with a parameter contract requiring an integer and a return contract requiring a strictly positive integer. Given an integer n, return n + 1 when n > -1 and n - 1 otherwise (so negative inputs pass the parameter contract but break the return contract). Return a record {\"positive\": fn} where calling fn on a non-integer fails with caller blame and calling fn on -5 fails with callee blame naming the function.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["exported"],
+    [
+      "begin",
+      ["define", "fn", ["object/get", "exported", "positive"]],
+      ["define", "caller", ["lambda", ["v"], ["array/make", ["fn", "v"]]]],
+      [
+        "define",
+        "badParam",
+        [
+          "func/catch",
+          ["lambda", [], ["caller", "nope"]],
+          ["lambda", ["e"], ["object/get", "e", "message"]]
+        ]
+      ],
+      [
+        "define",
+        "badReturn",
+        [
+          "func/catch",
+          ["lambda", [], ["caller", -5]],
+          ["lambda", ["e"], ["object/get", "e", "message"]]
+        ]
+      ],
+      [
+        "and",
+        ["=", ["fn", 0], 1],
+        ["=", ["fn", 4], 5],
+        ["string/includes", "badParam", "nope"],
+        ["string/includes", "badReturn", "-6"]
+      ]
+    ]
+  ],
+  "tags": ["contracts", "blame", "lambdas"],
+  "origin": "Lion return contracts and symmetric Racket-style caller/callee blame"
+}

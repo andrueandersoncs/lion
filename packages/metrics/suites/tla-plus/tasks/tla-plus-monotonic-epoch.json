@@ -1,0 +1,22 @@
+{
+  "id": "tla-plus-monotonic-epoch",
+  "pillar": "logic",
+  "statement": "Enforce the TLA+ two-state box action invariant [][epoch' >= epoch]_epoch on a keyed relation of node epochs. Define a function that takes a node id and a proposed integer epoch, attempts to update the node's epoch (starting at 0 for a new node, or advancing from its current value), and returns a record {\"accepted\": boolean, \"epoch\": number} where regressions are rejected and leave the node's epoch unchanged. The program's value is the function.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["advance"],
+    [
+      "and",
+      ["=", ["advance", "n1", 5], ["quote", { "accepted": true, "epoch": 5 }]],
+      ["=", ["advance", "n1", 3], ["quote", { "accepted": false, "epoch": 5 }]],
+      ["=", ["advance", "n1", 5], ["quote", { "accepted": true, "epoch": 5 }]],
+      ["=", ["advance", "n1", 9], ["quote", { "accepted": true, "epoch": 9 }]],
+      ["=", ["advance", "n1", 8], ["quote", { "accepted": false, "epoch": 9 }]],
+      ["=", ["advance", "n2", 2], ["quote", { "accepted": true, "epoch": 2 }]],
+      ["=", ["advance", "n2", 1], ["quote", { "accepted": false, "epoch": 2 }]]
+    ]
+  ],
+  "tags": ["invariants", "was", "tla-plus", "keys"],
+  "origin": "TLA+ box action invariant [][epoch' >= epoch]_epoch (Lamport, Specifying Systems)"
+}

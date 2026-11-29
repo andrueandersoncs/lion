@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 243 questions have been decided, 114 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 409 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 244 questions have been decided, 115 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 410 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -249,6 +249,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-28 | [`lambda-return-contracts`](#lambda-return-contracts) | `optional-fourth-element-callee-blame` | [Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins](#contracts-aci-merges-action-invariants-wcoj) |
 | 2026-11-28 | [`multi-way-join-execution`](#multi-way-join-execution) | `generic-join-variable-intersection` | [Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins](#contracts-aci-merges-action-invariants-wcoj) |
 | 2026-11-28 | [`two-state-action-invariants`](#two-state-action-invariants) | `was-goal-form` | [Lambda return contracts, solver-certified ACI merge lambdas, two-state action invariants, and worst-case optimal multi-way joins](#contracts-aci-merges-action-invariants-wcoj) |
+| 2026-11-28 | [`constrained-decoding-program-schema`](#constrained-decoding-program-schema) | `dynamic-database-aware-json-schema` | [Constrained-decoding Lion program JSON Schema and TLA+ / frontier capability suites](#constrained-decoding-schema-and-tla-suite) |
 
 <a id="program-representation"></a>
 
@@ -5637,3 +5638,31 @@ Now: `generic-join-variable-intersection`.
 Now: `was-goal-form`.
 
 - 2026-11-28 `two-state-action-invariants`: `was-goal-form` over `separate-action-invariant-form`, `single-state-invariants-only`: "A new special form `["was", goal]` evaluates `goal` against the pre-change database state (`model.before`) inside `invariant` (expressing TLA+ two-state action properties `[][A]_v` with atomic rollback and stuttering semantics when declared) and inside `assuming` (observing counterfactual diffs)." (`contracts-aci-merges-action-invariants-wcoj.json`)
+
+<a id="constrained-decoding-program-schema"></a>
+
+## constrained-decoding-program-schema
+
+Now: `dynamic-database-aware-json-schema`.
+
+- 2026-11-28 `constrained-decoding-program-schema`: `dynamic-database-aware-json-schema` over `static-schema-file`, `fact-tuples-only`: "Added `lionProgramJsonSchema` to `@lionlang/core/logic/json-schema` emitting a Draft 2020-12 JSON Schema for valid Lion programs in `full`, `query`, and `mutation` modes—enforcing exact arities for all 28 special forms, enumerating valid library function names to forbid hallucinated `module/fn` calls, and generating exact-arity call schemas for every declared database relation and schema." (`constrained-decoding-schema-and-tla-suite.json`)
+
+<a id="constrained-decoding-schema-and-tla-suite"></a>
+
+### Constrained-decoding Lion program JSON Schema and TLA+ / frontier capability suites
+
+Recorded 2026-11-28 in `history/notes/constrained-decoding-schema-and-tla-suite.json`.
+
+**Context.** AI agents generating Lion programs over structured outputs or MCP previously received only per-relation fact-tuple schemas from `databaseToJsonSchema`, leaving special-form shapes, valid `module/fn` library names, and declared relation call arities unconstrained during token decoding. Meanwhile, the capability corpus had not yet added tasks covering Lion's new return contracts, solver-certified custom ACI merges, Well-Founded Semantics, WCOJ 4-cliques, or TLA+ two-state transition benchmarks.
+
+**Decision.** Added `lionProgramJsonSchema` to `@lionlang/core/logic/json-schema` emitting a Draft 2020-12 JSON Schema for valid Lion programs in `full`, `query`, and `mutation` modes—enforcing exact arities for all 28 special forms, enumerating valid library function names to forbid hallucinated `module/fn` calls, and generating exact-arity call schemas for every declared database relation and schema. Exposed it via `lion schema` in `@lionlang/cli`, `GET /v1/schema` in `lion serve`, and `lion_schema` in `lion mcp`. Expanded the capability corpus with 4 new public frontier tasks (`61/61`) and a new `tla-plus` outside benchmark suite (`3/3`, 71/71 total across all four suites), verifying that all 71 reference programs validate against `lionProgramJsonSchema`.
+
+**Consequences.** LLM clients using JSON Schema structured outputs or grammar-constrained decoding can constrain token generation directly to valid, database-typed Lion programs, queries, or mutations without hallucinating stdlib names or relation arities. The capability ratchet now guards contracts, custom ACI merges, WFS, WCOJ, and TLA+ action/inductive properties alongside OpenRuleBench and SV-COMP.
+
+**Alternatives considered.**
+
+- Hand-maintain a static JSON Schema file outside `@lionlang/core`. A static file drifts from `SPECIAL_FORM_NAMES` and cannot emit exact-arity call schemas for a live `LogicDatabase`'s relations and schemas.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `constrained-decoding-program-schema`: `dynamic-database-aware-json-schema`. "Added `lionProgramJsonSchema` to `@lionlang/core/logic/json-schema` emitting a Draft 2020-12 JSON Schema for valid Lion programs in `full`, `query`, and `mutation` modes—enforcing exact arities for all 28 special forms, enumerating valid library function names to forbid hallucinated `module/fn` calls, and generating exact-arity call schemas for every declared database relation and schema."

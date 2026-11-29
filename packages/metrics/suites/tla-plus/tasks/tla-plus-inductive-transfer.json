@@ -1,0 +1,45 @@
+{
+  "id": "tla-plus-inductive-transfer",
+  "pillar": "proofs",
+  "statement": "Consider an unbounded two-account bank transfer system over integers a and b. A valid transfer moves an integer amount amt with 0 <= amt <= a from a to b, giving a' = a - amt and b' = b + amt. Define a function of a candidate state predicate inv(a, b) that returns true when inv is inductively preserved by every valid transfer (for all integers a, b, amt with 0 <= amt <= a, inv(a, b) implies inv(a - amt, b + amt)) and false otherwise. The program's value is the function.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["preserved"],
+    [
+      "and",
+      [
+        "preserved",
+        ["lambda", ["a", "b"], ["=", ["number/add", "a", "b"], 100]]
+      ],
+      [
+        "preserved",
+        [
+          "lambda",
+          ["a", "b"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "a", 0],
+            ["number/greaterThanOrEqualTo", "b", 0]
+          ]
+        ]
+      ],
+      [
+        "boolean/not",
+        [
+          "preserved",
+          ["lambda", ["a", "b"], ["number/greaterThanOrEqualTo", "a", "b"]]
+        ]
+      ],
+      [
+        "boolean/not",
+        [
+          "preserved",
+          ["lambda", ["a", "b"], ["number/lessThanOrEqualTo", "b", 1000000]]
+        ]
+      ]
+    ]
+  ],
+  "tags": ["proofs", "tla-plus", "inductive-invariant"],
+  "origin": "TLA+ / Apalache symbolic inductive transition verification (BankTransfer)"
+}

@@ -1,0 +1,47 @@
+{
+  "id": "lion-custom-aci-crdt-merge",
+  "pillar": "logic",
+  "statement": "Declare a schema Clock {\"epoch\": integer, \"val\": integer} and a keyed relation reg(k, state) whose state column merges candidates using a custom ACI merge lambda preferring the higher epoch and breaking epoch ties by higher val. Define a function taking a key and a list of Clock records, inserting them into reg, and returning the converged winning Clock record for that key. The program's value is the function.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["converge"],
+    [
+      "and",
+      [
+        "=",
+        [
+          "converge",
+          "k1",
+          [
+            "quote",
+            [
+              { "epoch": 1, "val": 9 },
+              { "epoch": 2, "val": 3 },
+              { "epoch": 2, "val": 7 }
+            ]
+          ]
+        ],
+        ["quote", { "epoch": 2, "val": 7 }]
+      ],
+      [
+        "=",
+        [
+          "converge",
+          "k2",
+          [
+            "quote",
+            [
+              { "epoch": 2, "val": 7 },
+              { "epoch": 1, "val": 9 },
+              { "epoch": 2, "val": 3 }
+            ]
+          ]
+        ],
+        ["quote", { "epoch": 2, "val": 7 }]
+      ]
+    ]
+  ],
+  "tags": ["merge", "crdt", "calm", "contracts"],
+  "origin": "Lion solver-certified user-defined ACI record merge lambda"
+}

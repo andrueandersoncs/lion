@@ -1,0 +1,22 @@
+[
+  "begin",
+  [
+    "define",
+    "positive",
+    [
+      "lambda",
+      [["n", "value/integer?"]],
+      [
+        "cond",
+        [["number/greaterThan", "n", -1], ["number/add", "n", 1]],
+        ["else", ["number/subtract", "n", 1]]
+      ],
+      [
+        "schema/allOf",
+        "value/integer?",
+        ["lambda", ["y"], ["number/greaterThan", "y", 0]]
+      ]
+    ]
+  ],
+  { "positive": "positive" }
+]

@@ -43,7 +43,11 @@ import {
   openReadReplica,
   type ReadReplica,
 } from "@lionlang/core/logic/journal";
-import { databaseToJsonSchema } from "@lionlang/core/logic/json-schema";
+import {
+  databaseToJsonSchema,
+  lionProgramJsonSchema,
+  type ProgramSchemaMode,
+} from "@lionlang/core/logic/json-schema";
 import type { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
 import {
   extractProllyDeltaFacts,
@@ -155,6 +159,28 @@ const TOOL_DEFINITIONS = [
       type: "object",
     },
     name: "lion_commit",
+  },
+  {
+    description:
+      "Generate a Draft 2020-12 JSON Schema for valid Lion programs tailored to this database's declared relations, schemas, and library functions—ready for LLM grammar-constrained decoding.",
+    inputSchema: {
+      properties: {
+        branch: { type: "string" },
+        mode: {
+          description:
+            "Program mode: 'full' (all forms), 'query' (read-only), or 'mutation' (database updates).",
+          enum: ["full", "query", "mutation"],
+          type: "string",
+        },
+        strictCalls: {
+          description:
+            "When true, forbids unknown call heads so every call must be a special form, library function, or declared relation/schema.",
+          type: "boolean",
+        },
+      },
+      type: "object",
+    },
+    name: "lion_schema",
   },
   {
     description:
@@ -608,6 +634,29 @@ export class LionRuntimeSession {
     });
   }
 
+  programSchema(
+    options: {
+      readonly branch?: string;
+      readonly mode?: ProgramSchemaMode;
+      readonly strictCalls?: boolean;
+    } = {}
+  ) {
+    const target = this.resolveReadable(options.branch);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${options.branch}".`));
+    }
+    return Effect.succeed(
+      lionProgramJsonSchema({
+        database: target.database,
+        functions: Object.keys(this.environment),
+        ...(options.mode === undefined ? {} : { mode: options.mode }),
+        ...(options.strictCalls === undefined
+          ? {}
+          : { strictCalls: options.strictCalls }),
+      })
+    );
+  }
+
   inspect(branchName?: string) {
     const target = this.resolveReadable(branchName);
     if (target === undefined) {
@@ -1035,6 +1084,25 @@ const dispatchSyncTool = (
   }
 };
 
+const dispatchSchemaTool = (
+  session: LionRuntimeSession,
+  args: Record<string, unknown>
+) => {
+  const branch = optionalString(args.branch);
+  const rawMode = optionalString(args.mode);
+  const mode: ProgramSchemaMode | undefined =
+    rawMode === "full" || rawMode === "query" || rawMode === "mutation"
+      ? rawMode
+      : undefined;
+  const strictCalls =
+    typeof args.strictCalls === "boolean" ? args.strictCalls : undefined;
+  return session.programSchema({
+    ...(branch === undefined ? {} : { branch }),
+    ...(mode === undefined ? {} : { mode }),
+    ...(strictCalls === undefined ? {} : { strictCalls }),
+  });
+};
+
 const dispatchTool = (
   session: LionRuntimeSession,
   name: unknown,
@@ -1061,6 +1129,8 @@ const dispatchTool = (
         ...(meta === undefined ? {} : { meta }),
       });
     }
+    case "lion_schema":
+      return dispatchSchemaTool(session, args);
     case "lion_inspect":
       return session.inspect(optionalString(args.branch));
     case "lion_branch": {
