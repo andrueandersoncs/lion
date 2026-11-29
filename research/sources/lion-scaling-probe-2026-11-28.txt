@@ -1,0 +1,21 @@
+Lion scaling probe run with @lionlang/core 0.20.0 built at commit 51af7bf, 2026-11-29.
+
+== measurements (single-relation edge database, N base facts)
+N=1000: snapshot=26.19 KB, single_commit=0.22 ms, multi_begin_commit=0.15 ms, save=0.31 ms, load=3.01 ms, fork=0.18 ms, envelope=0.57 ms
+N=5000: snapshot=143.38 KB, single_commit=0.3 ms, multi_begin_commit=0.15 ms, save=0.9 ms, load=10.35 ms, fork=0.7 ms, envelope=1.39 ms
+N=20000: snapshot=612.13 KB, single_commit=0.38 ms, multi_begin_commit=0.3 ms, save=3.73 ms, load=29.14 ms, fork=2.35 ms, envelope=6.7 ms
+
+== scaling summary (N=1000 to N=20000)
+save growth power: 0.83
+load growth power: 0.76
+fork growth power: 0.86
+envelope growth power: 0.82
+multi_begin_commit growth power: 0.23
+At N=20000, multi_begin_commit (0.3 ms) is 0.79 times slower than single_commit (0.38 ms) because JournaledDatabase.commit takes a full saveDatabase rollback snapshot before running a multi-form begin.
+At N=20000, fork takes 2.35 ms because JournaledDatabase.fork serializes and reloads the whole database snapshot.
+At N=20000, createProofEnvelope takes 6.7 ms because it canonicalizes and hashes the full snapshot.
+
+== repository storage & distribution inventory
+JournalStore implementations in packages/: 3 (ObjectStoreJournalStore (packages/core/src/logic/object-store.ts), MemoryJournalStore (packages/core/src/logic/journal.ts), ForkedJournalStore (packages/core/src/logic/journal.ts)).
+Non-test TypeScript files referencing object stores, SQLite, RocksDB, LSM, Prolly trees, Raft, or Paxos: 14 (packages/metrics/scaling.ts, packages/metrics/src/efficacy.ts, packages/core/src/logic/spine.ts, packages/core/src/logic/prolly.ts, packages/core/src/logic/object-store.ts, packages/repl/src/editor/use-live-server.ts, packages/cli/src/tenants.ts, packages/cli/src/storage.ts, packages/cli/src/mcp.ts, packages/cli/src/client.ts, packages/cli/src/index.ts, packages/cli/src/server.ts, packages/site-runtime/src/llms-txt.ts, packages/examples/cloudflare-do.ts).
+LogicDatabase stores all relations, facts, derived weights, and indexes in memory Maps/Sets; no out-of-core spill, read-replica WAL tailing, or multi-writer sync exists in packages/.

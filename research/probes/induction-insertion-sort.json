@@ -1,0 +1,96 @@
+[
+  "begin",
+  [
+    "define",
+    "insert",
+    [
+      "lambda",
+      ["x", "xs"],
+      [
+        "cond",
+        [["number/equals?", ["array/length", "xs"], 0], ["array/make", "x"]],
+        [
+          ["number/lessThanOrEqualTo", "x", ["array/head", "xs"]],
+          ["array/concat", ["array/make", "x"], "xs"]
+        ],
+        [
+          "else",
+          [
+            "array/concat",
+            ["array/make", ["array/head", "xs"]],
+            ["insert", "x", ["array/tail", "xs"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "sort",
+    [
+      "lambda",
+      ["xs"],
+      [
+        "array/reduce",
+        "xs",
+        ["array/make"],
+        ["lambda", ["acc", "x"], ["insert", "x", "acc"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ascending?",
+    [
+      "lambda",
+      ["xs"],
+      [
+        "cond",
+        [["number/lessThan", ["array/length", "xs"], 2], true],
+        [
+          "else",
+          [
+            "and",
+            [
+              "number/lessThanOrEqualTo",
+              ["array/head", "xs"],
+              ["array/head", ["array/tail", "xs"]]
+            ],
+            ["ascending?", ["array/tail", "xs"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  {
+    "insertion sort proved sorted for every integer list": [
+      "value/identity",
+      [
+        "not",
+        [
+          "exists",
+          ["?xs"],
+          [
+            "and",
+            ["schema/fits?", "?xs", ["schema/arrayOf", "value/integer?"]],
+            [
+              "not",
+              [
+                [
+                  "lambda",
+                  ["out"],
+                  [
+                    "and",
+                    ["=", ["array/length", "out"], ["array/length", "?xs"]],
+                    ["ascending?", "out"]
+                  ]
+                ],
+                ["sort", "?xs"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  }
+]

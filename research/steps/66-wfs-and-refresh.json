@@ -1,0 +1,294 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "source",
+      ["quote", "lion-probes-2026-11-28"],
+      ["quote", "file://research/probes/run.mjs"],
+      [
+        "quote",
+        "Refreshed Lion probes for well-founded recursive negation, snoc-fold list induction, polynomial/nonlinear arithmetic, remainder by literal, and CALM confluence at 51af7bf"
+      ],
+      ["quote", "Lion probes"],
+      ["quote", "primary"],
+      ["quote", 20261129000000]
+    ],
+    [
+      "source",
+      ["quote", "lion-scaling-probe-2026-11-28"],
+      ["quote", "file://research/probes/scaling/run.mjs"],
+      [
+        "quote",
+        "Refreshed Lion storage, journal, fork, and envelope scaling probe at 51af7bf"
+      ],
+      ["quote", "Lion probes"],
+      ["quote", "primary"],
+      ["quote", 20261129000000]
+    ],
+    [
+      "source",
+      ["quote", "lion-host-2026-11-28"],
+      ["quote", "file://research/probes/si-built-after/run.mjs"],
+      [
+        "quote",
+        "Refreshed self-improvement host tool outputs (capability 57/57, oracle 720/720, variants 0/1136) at 51af7bf"
+      ],
+      ["quote", "Lion probes"],
+      ["quote", "primary"],
+      ["quote", 20261129000000]
+    ],
+    [
+      "claim",
+      ["quote", "rf-wfs-ci"],
+      ["quote", "lion-probes-2026-11-28"],
+      [
+        "quote",
+        "== program ci-rule-negation.json\n[\n  \"begin\",\n  [\"relation\", \"move\", [\"from\", \"to\"]],\n  [\"relation\", \"win\", [\"position\"]],\n  [\"fact\", [\"move\", \"a\", \"b\"], [\"move\", \"b\", \"c\"]],\n  [\"rule\", [\"win\", \"?x\"], [\"move\", \"?x\", \"?y\"], [\"not\", [\"win\", \"?y\"]]],\n  [\"query\", [\"win\", \"?x\"]]\n]\n== gives\n[\n  {\n    \"x\": \"b\"\n  }\n]"
+      ],
+      [
+        "quote",
+        {
+          "lion": "rules that recurse through not on a smaller argument",
+          "has": true
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-wfs-ci"],
+      ["quote", "program ci-rule-negation.json"]
+    ],
+    [
+      "claim",
+      ["quote", "rf-wfs-cycle"],
+      ["quote", "lion-probes-2026-11-28"],
+      [
+        "quote",
+        "{\n  \"winning positions\": [\n    \"b\"\n  ],\n  \"b wins\": true,\n  \"a wins\": false,\n  \"c wins\": false,\n  \"d (draw cycle) wins\": false\n}"
+      ],
+      [
+        "quote",
+        {
+          "lion": "non-stratified negation",
+          "has": true
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-wfs-cycle"],
+      ["quote", "program wfs-win-move.json"]
+    ],
+    [
+      "claim",
+      ["quote", "rf-wfs-other-questions"],
+      ["quote", "lion-probes-2026-11-28"],
+      [
+        "quote",
+        "A question, such as a find or a goal used as a value, cannot go through recursion."
+      ],
+      [
+        "quote",
+        {
+          "lion": "rules refused when a question goes through recursion",
+          "has": true
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-wfs-other-questions"],
+      ["quote", "program ci-relation-loop-negative.json"]
+    ],
+    [
+      "claim",
+      ["quote", "rf-induction-sort"],
+      ["quote", "lion-probes-2026-11-28"],
+      [
+        "quote",
+        "\"insertion sort proved sorted for every integer list\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "proofs about functions that call themselves",
+          "has": true
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-induction-sort"],
+      ["quote", "program induction-insertion-sort.json"]
+    ],
+    [
+      "claim",
+      ["quote", "rf-polynomial"],
+      ["quote", "lion-probes-2026-11-28"],
+      [
+        "quote",
+        "== program en-polynomial.json\n[\n  \"query\",\n  [\n    \"not\",\n    [\n      \"exists\",\n      [\"?x\"],\n      [\n        \"and\",\n        [\"schema/fits?\", \"?x\", \"value/integer?\"],\n        [\n          \"not\",\n          [\n            \"number/equals?\",\n            [\n              \"number/multiply\",\n              [\"number/add\", \"?x\", 1],\n              [\"number/add\", \"?x\", 1]\n            ],\n            [\n              \"number/add\",\n              [\"number/multiply\", \"?x\", \"?x\"],\n              [\"number/multiply\", 2, \"?x\"],\n              1\n            ]\n          ]\n        ]\n      ]\n    ]\n  ]\n]\n== gives\n[\n  {}\n]"
+      ],
+      [
+        "quote",
+        {
+          "lion": "polynomial identities decided exactly",
+          "has": true
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-polynomial"],
+      ["quote", "program en-polynomial.json"]
+    ],
+    [
+      "claim",
+      ["quote", "rf-square"],
+      ["quote", "lion-probes-2026-11-28"],
+      [
+        "quote",
+        "== program en-square.json\n[\n  \"query\",\n  [\n    \"not\",\n    [\n      \"exists\",\n      [\"?x\"],\n      [\n        \"and\",\n        [\"schema/fits?\", \"?x\", \"value/integer?\"],\n        [\"number/lessThan\", [\"number/multiply\", \"?x\", \"?x\"], 0]\n      ]\n    ]\n  ]\n]\n== gives\n[\n  {}\n]"
+      ],
+      [
+        "quote",
+        {
+          "lion": "proofs about arithmetic the solver cannot decide",
+          "has": true
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-square"],
+      ["quote", "program en-square.json"]
+    ],
+    [
+      "claim",
+      ["quote", "rf-remainder"],
+      ["quote", "lion-probes-2026-11-28"],
+      [
+        "quote",
+        "== program si-remainder-unbounded.json\n[\n  \"query\",\n  [\n    \"exists\",\n    [\"?y\"],\n    [\n      \"and\",\n      [\"schema/fits?\", \"?y\", \"value/integer?\"],\n      [\"number/greaterThanOrEqualTo\", \"?y\", 0],\n      [\"=\", [\"number/remainder\", \"?y\", 2], 3]\n    ]\n  ]\n]\n== gives\n[]"
+      ],
+      [
+        "quote",
+        {
+          "lion": "division and remainder by a literal number decided",
+          "has": true
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-remainder"],
+      ["quote", "program si-remainder-unbounded.json"]
+    ],
+    [
+      "claim",
+      ["quote", "rf-scaling-commit"],
+      ["quote", "lion-scaling-probe-2026-11-28"],
+      [
+        "quote",
+        "N=20000: snapshot=612.13 KB, single_commit=0.38 ms, multi_begin_commit=0.3 ms, save=3.73 ms, load=29.14 ms, fork=2.35 ms, envelope=6.7 ms"
+      ],
+      [
+        "quote",
+        {
+          "lion measured": "multi_begin_commit at N=20000 after scaling implementation",
+          "ms": 0.3
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-scaling-commit"],
+      ["quote", "measurements (single-relation edge database, N base facts)"]
+    ],
+    [
+      "claim",
+      ["quote", "rf-scaling-fork"],
+      ["quote", "lion-scaling-probe-2026-11-28"],
+      [
+        "quote",
+        "N=20000: snapshot=612.13 KB, single_commit=0.38 ms, multi_begin_commit=0.3 ms, save=3.73 ms, load=29.14 ms, fork=2.35 ms, envelope=6.7 ms"
+      ],
+      [
+        "quote",
+        {
+          "lion measured": "fork at N=20000 after scaling implementation",
+          "ms": 2.35
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-scaling-fork"],
+      ["quote", "measurements (single-relation edge database, N base facts)"]
+    ],
+    [
+      "claim",
+      ["quote", "rf-scaling-files"],
+      ["quote", "lion-scaling-probe-2026-11-28"],
+      [
+        "quote",
+        "Non-test TypeScript files referencing object stores, SQLite, RocksDB, LSM, Prolly trees, Raft, or Paxos: 14 (packages/metrics/scaling.ts, packages/metrics/src/efficacy.ts, packages/core/src/logic/spine.ts, packages/core/src/logic/prolly.ts, packages/core/src/logic/object-store.ts, packages/repl/src/editor/use-live-server.ts, packages/cli/src/tenants.ts, packages/cli/src/storage.ts, packages/cli/src/mcp.ts, packages/cli/src/client.ts, packages/cli/src/index.ts, packages/cli/src/server.ts, packages/site-runtime/src/llms-txt.ts, packages/examples/cloudflare-do.ts)."
+      ],
+      [
+        "quote",
+        {
+          "counted": "storage and scaling implementation files in packages",
+          "n": 14
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-scaling-files"],
+      ["quote", "repository storage & distribution inventory"]
+    ],
+    [
+      "claim",
+      ["quote", "rf-host-capability"],
+      ["quote", "lion-host-2026-11-28"],
+      [
+        "quote",
+        "all            57 of  57 passed"
+      ],
+      [
+        "quote",
+        {
+          "counted": "public capability corpus tasks passed",
+          "n": 57
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-host-capability"],
+      ["quote", "bun run capability"]
+    ],
+    [
+      "claim",
+      ["quote", "rf-host-oracle"],
+      ["quote", "lion-host-2026-11-28"],
+      [
+        "quote",
+        "solver disagreements, oracle: 0"
+      ],
+      [
+        "quote",
+        {
+          "counted": "solver disagreements on oracle",
+          "n": 0
+        }
+      ]
+    ],
+    [
+      "located",
+      ["quote", "rf-host-oracle"],
+      ["quote", "bun run oracle"]
+    ]
+  ]
+]

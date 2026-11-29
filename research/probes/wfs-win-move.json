@@ -1,0 +1,14 @@
+[
+  "begin",
+  ["relation", "move", ["from", "to"]],
+  ["relation", "win", ["position"]],
+  ["fact", ["move", "a", "b"], ["move", "b", "c"], ["move", "d", "d"]],
+  ["rule", ["win", "?x"], ["move", "?x", "?y"], ["not", ["win", "?y"]]],
+  {
+    "winning positions": ["find", "?x", ["win", "?x"]],
+    "b wins": ["win", "b"],
+    "a wins": ["win", "a"],
+    "c wins": ["win", "c"],
+    "d (draw cycle) wins": ["win", "d"]
+  }
+]

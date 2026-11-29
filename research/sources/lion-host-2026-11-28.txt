@@ -1,0 +1,123 @@
+Lion's own tools and searches of the repository, run for the self-improvement research run with @lionlang/cli 0.19.0 built at commit 51af7bf (core 0.20.0), 2026-11-29.
+
+$ bun run oracle   (the solver checked against plain code at decimals, a fraction, and past 2^53 (M5))
+Solver against plain code: 720 cases
+  agree       720
+  undecided   0
+solver disagreements, oracle: 0
+
+$ bun run affected --replay 30   (what picking tests by the functions a change touches would have run for the last 30 commits (M3))
+$ bun run --cwd packages/metrics affected --replay "30"
+$ bun run affected.ts --replay "30"
+There is no reach map. Make one with: bun run affected --map
+error: script "affected" exited with code 1
+error: script "affected" exited with code 1
+(exit 1)
+
+$ bun run capability --graded out/capability/agents/2026-11-21T22-59-43-613Z   (the agents' run of the corpus on 2026-11-21, graded again, with its failed tries counted by cause (M4, M6))
+$ bun run --cwd packages/metrics capability --graded "out/capability/agents/2026-11-21T22-59-43-613Z"
+$ bun run capability.ts --graded "out/capability/agents/2026-11-21T22-59-43-613Z"
+167 |  * A run that already finished, read again from its folder: the tries each
+168 |  * task logged and what its session spent, so it can be graded again, under
+169 |  * rules that changed since, without paying for it twice.
+170 |  */
+171 | export const readRun = (run: string): AgentsRun => {
+172 |   const tasks = readdirSync(join(run, "transcripts"))
+                      ^
+ENOENT: no such file or directory, scandir '/Users/andrueanderson/Workspace/lion/out/capability/agents/2026-11-21T22-59-43-613Z/transcripts'
+    path: "/Users/andrueanderson/Workspace/lion/out/capability/agents/2026-11-21T22-59-43-613Z/transcripts",
+ syscall: "scandir",
+   errno: -2,
+    code: "ENOENT"
+
+      at readRun (/Users/andrueanderson/Workspace/lion/packages/metrics/src/corpus-run.ts:172:17)
+      at <anonymous> (/Users/andrueanderson/Workspace/lion/packages/metrics/capability.ts:103:11)
+      at ~effect/Effect/successCont (/Users/andrueanderson/Workspace/lion/node_modules/effect/dist/internal/effect.js:1027:28)
+      at runLoop (/Users/andrueanderson/Workspace/lion/node_modules/effect/dist/internal/effect.js:486:88)
+      at evaluate (/Users/andrueanderson/Workspace/lion/node_modules/effect/dist/internal/effect.js:425:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at evaluate (/Users/andrueanderson/Workspace/lion/node_modules/effect/dist/internal/effect.js:414:29)
+      at <anonymous> (/Users/andrueanderson/Workspace/lion/node_modules/effect/dist/internal/effect.js:766:13)
+      at runTasks (/Users/andrueanderson/Workspace/lion/node_modules/effect/dist/Scheduler.js:181:15)
+
+Bun v1.4.3 (macOS arm64)
+error: script "capability" exited with code 1
+error: script "capability" exited with code 1
+(exit 1)
+
+$ bun run capability   (the corpus graded by its reference programs, with the outside suites from OpenRuleBench and SV-COMP beside it (M4))
+Capability: public tasks, graded by their reference programs
+  computation    26 of  26 passed
+  logic          15 of  15 passed
+  proofs         16 of  16 passed
+  all            57 of  57 passed
+
+Capability: openrulebench tasks, graded by its solutions
+  computation     0 of   0 passed
+  logic           4 of   4 passed
+  proofs          0 of   0 passed
+  all             4 of   4 passed
+
+Capability: sv-comp tasks, graded by its solutions
+  computation     0 of   0 passed
+  logic           0 of   0 passed
+  proofs          3 of   3 passed
+  all             3 of   3 passed
+
+$ bun run variants   (the lints of lion check asked of every Lion program the repository holds, for the known mistake agents made most (M6))
+Lints asked of 1136 programs
+known mistakes found, programs: 0
+
+$ bun run affected --against 8176b7c   (the rules of the project record put at risk by the changes since the stale-evidence commit, from the paths their probes read (M2))
+$ bun run --cwd packages/metrics affected --against "8176b7c"
+$ bun run affected.ts --against "8176b7c"
+There is no reach map. Make one with: bun run affected --map
+error: script "affected" exited with code 1
+error: script "affected" exited with code 1
+(exit 1)
+
+$ bun run stale   (the research model's probe sources a later change to what they ran on made stale, and the answers resting on them (M9))
+stale probe sources, research: 28
+answers resting on stale probes, research: 259
+  lion-bench-hubs, run at 54f7b11: 8 answers rest on it
+  lion-host-cl-added, run at c1279a1: 3 answers rest on it
+  lion-host-si-built-after, run at 35ad04d: 5 answers rest on it
+  lion-host-si-built-later, run at 40baad9: 10 answers rest on it
+  lion-host-si-built, run at 7d623a7: 35 answers rest on it
+  lion-probes-built, run at a9e953c: 7 answers rest on it
+  lion-probes-ci-fixed, run at 5b36704: 12 answers rest on it
+  lion-probes-ci, run at a2324d9: 12 answers rest on it
+  lion-probes-cl-added, run at c1279a1: 7 answers rest on it
+  lion-probes-cl-built, run at 1e16052: 14 answers rest on it
+  lion-probes-cl, run at 7e4b4ad: 26 answers rest on it
+  lion-probes-en-built, run at 643e1d1: 10 answers rest on it
+  lion-probes-en, run at 4e8e625: 9 answers rest on it
+  lion-probes-eventually, run at 3eb43c4: 3 answers rest on it
+  lion-probes-fv, run at 6e9cb59: 14 answers rest on it
+  lion-probes-li-built, run at 95d18f0: 1 answers rest on it
+  lion-probes-listing, run at 54f7b11: 4 answers rest on it
+  lion-probes-now, run at f07d583: 4 answers rest on it
+  lion-probes-proofs, run at bd51c34: 6 answers rest on it
+  lion-probes-sc, run at e71fe90: 2 answers rest on it
+  lion-probes-si-exact, run at 2bf1bc6: 1 answers rest on it
+  lion-probes-si-remainder, run at 40baad9: 1 answers rest on it
+  lion-probes-si, run at 7d623a7: 1 answers rest on it
+  lion-probes-solver, run at 12c6665: 5 answers rest on it
+  lion-probes-tz, run at f07d583: 2 answers rest on it
+  lion-probes, run at f49b97a: 24 answers rest on it
+  lion-scaling-probe-after, run at c239708: 4 answers rest on it
+  lion-scaling-probe, run at e71fe90: 29 answers rest on it
+
+$ grep -rcE 'logCheck\(' packages/metrics/affected.ts packages/metrics/loop.ts   (a line of the metrics that writes down a check the commit hook ran, its time, and its outcome (M8); built code, dependencies, and tests left out)
+lines that log a check: 2 lines
+  packages/metrics/affected.ts: 1
+  packages/metrics/loop.ts: 1
+
+$ grep -rcE 'at_risk|atRisk' history/research/steps packages/metrics/src improvement/notes   (a rule that names the constraints a change puts at risk (M2); built code, dependencies, and tests left out)
+lines that name a constraint at risk: 6 lines
+  history/research/steps/03-record.json: 1
+  packages/metrics/src/affected.json: 2
+  packages/metrics/src/affected.ts: 3
+
+$ grep -rcE '\["relation",\s*"(stale|out_of_date)"' research/steps   (a relation of the research model that lists a probe's evidence as out of date (M9); built code, dependencies, and tests left out)
+lines that declare a relation of stale evidence: 0 lines
