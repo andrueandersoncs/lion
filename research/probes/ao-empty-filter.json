@@ -1,0 +1,21 @@
+[
+  "begin",
+  ["relation", "order_row", ["id", "status", "site_id"], { "key": "id" }],
+  ["fact", ["order_row", "o1", "open", 1], ["order_row", "o2", "closed", 2]],
+  {
+    "case-mismatch literal query (\"OPEN\" vs \"open\")": [
+      "find",
+      "?id",
+      ["order_row", "?id", "OPEN", "?_"]
+    ],
+    "type-mismatch literal query (\"1\" vs 1)": [
+      "find",
+      "?id",
+      ["order_row", "?id", "?_", "1"]
+    ],
+    "why on case-mismatch returns only absent (no stored-value hint)": [
+      "why",
+      ["order_row", "o1", "OPEN", 1]
+    ]
+  }
+]

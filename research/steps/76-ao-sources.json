@@ -1,0 +1,479 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "source",
+      ["quote", "ao-readme-architecture"],
+      ["quote", "https://github.com/NVIDIA/auto-ontology/blob/672513177d4b1f77e0ab6c8da2f2a34f6ff07835/docs/architecture.md"],
+      ["quote", "NVIDIA Auto Ontology README and Architecture (commit 6725131)"],
+      ["quote", "NVIDIA"],
+      ["quote", "primary"],
+      ["quote", 20261129]
+    ],
+    [
+      "source",
+      ["quote", "ao-react-guardrails"],
+      ["quote", "https://github.com/NVIDIA/auto-ontology/tree/672513177d4b1f77e0ab6c8da2f2a34f6ff07835/auto_ontology/retrieval/text_to_sql/react"],
+      ["quote", "NVIDIA Auto Ontology ReAct SQL Guardrails (fanout.py, empty_result.py, run_sql.py, provenance.py)"],
+      ["quote", "NVIDIA"],
+      ["quote", "primary"],
+      ["quote", 20261129]
+    ],
+    [
+      "source",
+      ["quote", "ao-semantic-catalog"],
+      ["quote", "https://github.com/NVIDIA/auto-ontology/tree/672513177d4b1f77e0ab6c8da2f2a34f6ff07835/auto_ontology/semantic"],
+      ["quote", "NVIDIA Auto Ontology Semantic Catalog, FK Inference, Join Paths, MCP Curation, and Ossie Interchange"],
+      ["quote", "NVIDIA"],
+      ["quote", "primary"],
+      ["quote", 20261129]
+    ],
+    [
+      "source",
+      ["quote", "ao-conversation-derive"],
+      ["quote", "https://github.com/NVIDIA/auto-ontology/tree/672513177d4b1f77e0ab6c8da2f2a34f6ff07835/auto_ontology/conversations/semantic"],
+      ["quote", "NVIDIA Auto Ontology Conversation Semantic Graph Derivation and Retrieval Plan"],
+      ["quote", "NVIDIA"],
+      ["quote", "primary"],
+      ["quote", 20261129]
+    ],
+
+    [
+      "claim",
+      ["quote", "ao-s1"],
+      ["quote", "ao-react-guardrails"],
+      [
+        "quote",
+        "An aggregate is reported when the query also joins a table that is not among the ones the aggregate reads, and that table's only join column has values that repeat, so every row it is joined to is counted once per match."
+      ],
+      [
+        "quote",
+        {
+          "covers": "static detection of aggregates silently inflated by many-to-one joins",
+          "by": "key-profile join-fanout static analysis",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s1"], ["quote", "fanout.py module docstring"]],
+    [
+      "claim",
+      ["quote", "ao-s2"],
+      ["quote", "ao-react-guardrails"],
+      [
+        "quote",
+        "\"Repeats\" means profiling saw a value twice in the column's sample (``distinct_ratio`` below 1.0) and the column is not a declared single-column key."
+      ],
+      [
+        "quote",
+        {
+          "covers": "catalog uniqueness profiling (distinct_ratio and single-column keys) for query linting",
+          "by": "key-profile join-fanout static analysis",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s2"], ["quote", "fanout.py module docstring"]],
+    [
+      "claim",
+      ["quote", "ao-s3"],
+      ["quote", "ao-react-guardrails"],
+      [
+        "quote",
+        "Aggregate {self.detail} in a subquery \" f\"or CTE grouped by {self.key} before joining it, or compute each \" \"measure in its own subquery at the grain it belongs to and join \" \"those results."
+      ],
+      [
+        "quote",
+        {
+          "covers": "actionable grain-fix suggestions recommending pre-aggregation before joining",
+          "by": "key-profile join-fanout static analysis",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s3"], ["quote", "fanout.py Fanout.describe"]],
+    [
+      "claim",
+      ["quote", "ao-s4"],
+      ["quote", "ao-react-guardrails"],
+      [
+        "quote",
+        "A false report costs the model a turn, not the answer: ``submit`` refuses a given SQL text once, and accepts it unchanged the second time, for the questions that do want one value per detail row."
+      ],
+      [
+        "quote",
+        {
+          "covers": "zero false-positive alerts on intentional detail-level aggregation",
+          "by": "key-profile join-fanout static analysis",
+          "is": false
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s4"], ["quote", "fanout.py module docstring"]],
+    [
+      "claim",
+      ["quote", "ao-s5"],
+      ["quote", "ao-react-guardrails"],
+      [
+        "quote",
+        "Aggregates a join repeats: the ``submit`` check for join fanout."
+      ],
+      [
+        "quote",
+        {
+          "adopted": "key-profile join-fanout static analysis",
+          "in": "NVIDIA Auto Ontology"
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s5"], ["quote", "fanout.py"]],
+
+    [
+      "claim",
+      ["quote", "ao-s6"],
+      ["quote", "ao-react-guardrails"],
+      [
+        "quote",
+        "When a final query with a WHERE or HAVING clause returns no rows, each filter that compares a table's column with a literal is run alone against that table through :class:`ProbeExecutor`."
+      ],
+      [
+        "quote",
+        {
+          "covers": "automatic diagnostic probing of literal filters when a query returns zero rows",
+          "by": "empty-result single-filter diagnostic probing",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s6"], ["quote", "empty_result.py module docstring"]],
+    [
+      "claim",
+      ["quote", "ao-s7"],
+      ["quote", "ao-react-guardrails"],
+      [
+        "quote",
+        "One that matches nothing gets its stored values: those equal to the literal as text ignoring case, or a sample, or the stored range. The findings go back to the model as a rejected submission."
+      ],
+      [
+        "quote",
+        {
+          "covers": "surfacing case-insensitive matches, type mismatches, and stored value ranges on empty answers",
+          "by": "empty-result single-filter diagnostic probing",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s7"], ["quote", "empty_result.py module docstring"]],
+    [
+      "claim",
+      ["quote", "ao-s8"],
+      ["quote", "ao-react-guardrails"],
+      [
+        "quote",
+        "Hold back a 0-row answer from a filtered query until its filters are checked."
+      ],
+      [
+        "quote",
+        {
+          "adopted": "empty-result single-filter diagnostic probing",
+          "in": "NVIDIA Auto Ontology"
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s8"], ["quote", "empty_result.py"]],
+
+    [
+      "claim",
+      ["quote", "ao-s9"],
+      ["quote", "ao-readme-architecture"],
+      [
+        "quote",
+        "A term, such as *Customer* or *Invoice Line*, with a description and synonyms"
+      ],
+      [
+        "quote",
+        {
+          "covers": "relation and metric ontology metadata (descriptions, synonyms, and certification status)",
+          "by": "governed ontology metadata and curated semantic MCP surface",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s9"], ["quote", "README.md How it works table"]],
+    [
+      "claim",
+      ["quote", "ao-s10"],
+      ["quote", "ao-readme-architecture"],
+      [
+        "quote",
+        "`POST /api/question-entity-coverage`, exposed over MCP as `check_answerable`, grades how well the ontology covers a question without writing SQL"
+      ],
+      [
+        "quote",
+        {
+          "covers": "pre-flight question answerability coverage grading before running expensive agent loops",
+          "by": "governed ontology metadata and curated semantic MCP surface",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s10"], ["quote", "docs/architecture.md Check answerability"]],
+    [
+      "claim",
+      ["quote", "ao-s11"],
+      ["quote", "ao-semantic-catalog"],
+      [
+        "quote",
+        "The spec describes 87 operations. Exposing all of them would be actively harmful: agent tool-selection degrades well before that count"
+      ],
+      [
+        "quote",
+        {
+          "covers": "curated semantic MCP search with catalog visibility guardrails rejecting hallucinated names",
+          "by": "governed ontology metadata and curated semantic MCP surface",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s11"], ["quote", "mcp/auto_ontology_mcp/tools.py module docstring"]],
+    [
+      "claim",
+      ["quote", "ao-s12"],
+      ["quote", "ao-readme-architecture"],
+      [
+        "quote",
+        "Auto Ontology leads on the [BIRD-Interact](https://bird-interact.github.io/) and [BEAVER](https://beaverbench.github.io/#leaderboard) benchmarks"
+      ],
+      [
+        "quote",
+        {
+          "adopted": "governed ontology metadata and curated semantic MCP surface",
+          "in": "NVIDIA Auto Ontology"
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s12"], ["quote", "README.md intro"]],
+
+    [
+      "claim",
+      ["quote", "ao-s13"],
+      ["quote", "ao-semantic-catalog"],
+      [
+        "quote",
+        "**Validated** — an inferred edge is stored only when joining the two columns returns a row."
+      ],
+      [
+        "quote",
+        {
+          "covers": "declared and data-confirmed foreign key relationships between relations",
+          "by": "data-confirmed foreign key discovery and join-path routing",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s13"], ["quote", "semantic/semantic_fk.py module docstring"]],
+    [
+      "claim",
+      ["quote", "ao-s14"],
+      ["quote", "ao-semantic-catalog"],
+      [
+        "quote",
+        "The shortest semantic join route between the columns' tables."
+      ],
+      [
+        "quote",
+        {
+          "covers": "automatic shortest semantic join-path discovery between relations for agent retrieval",
+          "by": "data-confirmed foreign key discovery and join-path routing",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s14"], ["quote", "dal/attributes.py find_join_path"]],
+    [
+      "claim",
+      ["quote", "ao-s15"],
+      ["quote", "ao-semantic-catalog"],
+      [
+        "quote",
+        "For the same reason the fallback is skipped altogether for a column whose values are all very short (``1..16``): only the LLM's pick can stand."
+      ],
+      [
+        "quote",
+        {
+          "covers": "disambiguating short integer domains (1..16) from value overlap alone",
+          "by": "data-confirmed foreign key discovery and join-path routing",
+          "is": false
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s15"], ["quote", "semantic/semantic_fk.py module docstring"]],
+    [
+      "claim",
+      ["quote", "ao-s16"],
+      ["quote", "ao-semantic-catalog"],
+      [
+        "quote",
+        "Resolve SEMANTIC_FK edges after taxonomy compilation."
+      ],
+      [
+        "quote",
+        {
+          "adopted": "data-confirmed foreign key discovery and join-path routing",
+          "in": "NVIDIA Auto Ontology"
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s16"], ["quote", "semantic/semantic_fk.py"]],
+
+    [
+      "claim",
+      ["quote", "ao-s17"],
+      ["quote", "ao-semantic-catalog"],
+      [
+        "quote",
+        "Orchestration for native Auto Ontology and Apache Ossie model YAML export/import."
+      ],
+      [
+        "quote",
+        {
+          "covers": "portable Apache Ossie YAML import and export of semantic models and ontologies",
+          "by": "Apache Ossie semantic model YAML interchange",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s17"], ["quote", "server/model_interchange/service.py"]],
+    [
+      "claim",
+      ["quote", "ao-s18"],
+      ["quote", "ao-semantic-catalog"],
+      [
+        "quote",
+        "An Ossie dataset is backed by exactly one table, while a Auto Ontology term may represent several."
+      ],
+      [
+        "quote",
+        {
+          "covers": "lossless Ossie export of multi-table terms",
+          "by": "Apache Ossie semantic model YAML interchange",
+          "is": false
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s18"], ["quote", "server/model_interchange/service.py _project_terms_onto_one_table"]],
+    [
+      "claim",
+      ["quote", "ao-s19"],
+      ["quote", "ao-semantic-catalog"],
+      [
+        "quote",
+        "The files of an Ossie export with its ontology. The mapping references the\n# other two by these names, relative to itself."
+      ],
+      [
+        "quote",
+        {
+          "needs": "relation and metric ontology metadata (descriptions, synonyms, and certification status)",
+          "by": "Apache Ossie semantic model YAML interchange"
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s19"], ["quote", "server/model_interchange/service.py"]],
+    [
+      "claim",
+      ["quote", "ao-s20"],
+      ["quote", "ao-semantic-catalog"],
+      [
+        "quote",
+        "OSSIE_EXPORT_FILES = (\"semantic_model.yaml\", \"ontology.yaml\", \"mapping.yaml\")"
+      ],
+      [
+        "quote",
+        {
+          "adopted": "Apache Ossie semantic model YAML interchange",
+          "in": "NVIDIA Auto Ontology"
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s20"], ["quote", "server/model_interchange/service.py"]],
+
+    [
+      "claim",
+      ["quote", "ao-s21"],
+      ["quote", "ao-conversation-derive"],
+      [
+        "quote",
+        "Only consecutive: going back to an earlier value --\n        # 3000, then 4800, then 3000 -- is a revision"
+      ],
+      [
+        "quote",
+        {
+          "covers": "deterministic chained supersedes edges preserving value round-trips across turns",
+          "by": "deterministic turn-ordered revision and date-ordered event derivation",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s21"], ["quote", "conversations/semantic/derive.py _revisions"]],
+    [
+      "claim",
+      ["quote", "ao-s22"],
+      ["quote", "ao-conversation-derive"],
+      [
+        "quote",
+        "Two ``event`` nodes with parsed ``occurred_on`` dates order by subtraction. The model-based version of this was the worst-performing part of the statement-only design: it was told to read dates out of prose and ignore the turn anchor, and still ordered by the telling often enough to score 0.193 on event ordering against a published 0.788."
+      ],
+      [
+        "quote",
+        {
+          "covers": "deterministic same-turn contradiction and exact date-subtraction event ordering",
+          "by": "deterministic turn-ordered revision and date-ordered event derivation",
+          "is": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s22"], ["quote", "conversations/semantic/derive.py module docstring"]],
+    [
+      "claim",
+      ["quote", "ao-s23"],
+      ["quote", "ao-conversation-derive"],
+      [
+        "quote",
+        "Semantic edges that follow from the rows and need no model to decide."
+      ],
+      [
+        "quote",
+        {
+          "adopted": "deterministic turn-ordered revision and date-ordered event derivation",
+          "in": "NVIDIA Auto Ontology"
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s23"], ["quote", "conversations/semantic/derive.py"]],
+    [
+      "claim",
+      ["quote", "ao-s24"],
+      ["quote", "ao-react-guardrails"],
+      [
+        "quote",
+        "This is still a heuristic, not proof the model followed the definition; the submitted SQL is generated, not the saved analysis."
+      ],
+      [
+        "quote",
+        {
+          "covers": "formal proof of definition reuse from SQL AST heuristics",
+          "by": "governed ontology metadata and curated semantic MCP surface",
+          "is": false
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-s24"], ["quote", "react/provenance.py module docstring"]],
+
+    ["read_for", ["quote", "ao-react-guardrails"], ["quote", "ao-lead-guardrails"], 1],
+    ["read_for", ["quote", "ao-readme-architecture"], ["quote", "ao-lead-semantic"], 1],
+    ["read_for", ["quote", "ao-semantic-catalog"], ["quote", "ao-lead-semantic"], 2],
+    ["read_for", ["quote", "ao-conversation-derive"], ["quote", "ao-lead-semantic"], 3]
+  ],
+  "recorded"
+]

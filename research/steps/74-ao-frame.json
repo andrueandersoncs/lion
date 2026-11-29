@@ -1,0 +1,231 @@
+[
+  "begin",
+  [
+    "fact",
+    ["concern", ["quote", "zero false-positive alerts on intentional detail-level aggregation"]],
+    ["concern", ["quote", "disambiguating short integer domains (1..16) from value overlap alone"]],
+    ["concern", ["quote", "lossless Ossie export of multi-table terms"]],
+    ["concern", ["quote", "formal proof of definition reuse from SQL AST heuristics"]],
+
+    [
+      "candidate",
+      "join-fanout-lint",
+      [
+        "quote",
+        "Add deterministic aggregate join-fanout detection in lion check and MCP query validation: warn when an aggregate over relation A joins relation B on a column that is not a declared key or profiled unique, silently inflating sums, averages, and counts"
+      ]
+    ],
+    ["weighed_in", "join-fanout-lint", "auto-ontology"],
+    ["uses", "join-fanout-lint", ["quote", "key-profile join-fanout static analysis"]],
+    [
+      "offers",
+      "join-fanout-lint",
+      ["quote", "static detection of aggregates silently inflated by many-to-one joins"]
+    ],
+    [
+      "offers",
+      "join-fanout-lint",
+      ["quote", "catalog uniqueness profiling (distinct_ratio and single-column keys) for query linting"]
+    ],
+    [
+      "offers",
+      "join-fanout-lint",
+      ["quote", "actionable grain-fix suggestions recommending pre-aggregation before joining"]
+    ],
+
+    [
+      "candidate",
+      "empty-result-probe",
+      [
+        "quote",
+        "Add automatic empty-result literal-filter probing in MCP/CLI query diagnostics: when a filtered query returns 0 rows, run each literal predicate alone against its relation to surface case mismatches, type mismatches, and sample or range stored values"
+      ]
+    ],
+    ["weighed_in", "empty-result-probe", "auto-ontology"],
+    ["uses", "empty-result-probe", ["quote", "empty-result single-filter diagnostic probing"]],
+    [
+      "offers",
+      "empty-result-probe",
+      ["quote", "automatic diagnostic probing of literal filters when a query returns zero rows"]
+    ],
+    [
+      "offers",
+      "empty-result-probe",
+      ["quote", "surfacing case-insensitive matches, type mismatches, and stored value ranges on empty answers"]
+    ],
+
+    [
+      "candidate",
+      "ontology-semantic-layer",
+      [
+        "quote",
+        "Add optional ontology metadata on Lion relations and certified definitions (description, synonyms, certified flag) plus curated semantic search, pre-flight answerability coverage (check_answerable), and visibility-guarded agent queries in MCP"
+      ]
+    ],
+    ["weighed_in", "ontology-semantic-layer", "auto-ontology"],
+    ["uses", "ontology-semantic-layer", ["quote", "governed ontology metadata and curated semantic MCP surface"]],
+    [
+      "offers",
+      "ontology-semantic-layer",
+      ["quote", "relation and metric ontology metadata (descriptions, synonyms, and certification status)"]
+    ],
+    [
+      "offers",
+      "ontology-semantic-layer",
+      ["quote", "pre-flight question answerability coverage grading before running expensive agent loops"]
+    ],
+    [
+      "offers",
+      "ontology-semantic-layer",
+      ["quote", "curated semantic MCP search with catalog visibility guardrails rejecting hallucinated names"]
+    ],
+
+    [
+      "candidate",
+      "schema-fk-discovery",
+      [
+        "quote",
+        "Add declared foreign keys (references) on Lion relations plus data-confirmed value-containment FK inference and shortest semantic join-path routing across multi-relation databases"
+      ]
+    ],
+    ["weighed_in", "schema-fk-discovery", "auto-ontology"],
+    ["uses", "schema-fk-discovery", ["quote", "data-confirmed foreign key discovery and join-path routing"]],
+    [
+      "offers",
+      "schema-fk-discovery",
+      ["quote", "declared and data-confirmed foreign key relationships between relations"]
+    ],
+    [
+      "offers",
+      "schema-fk-discovery",
+      ["quote", "automatic shortest semantic join-path discovery between relations for agent retrieval"]
+    ],
+
+    [
+      "candidate",
+      "ossie-model-interchange",
+      [
+        "quote",
+        "Add Apache Ossie YAML import and export (semantic_model.yaml, ontology.yaml, mapping.yaml) in @lionlang/cli so Lion ontologies interoperate with external semantic layers and BI tools"
+      ]
+    ],
+    ["weighed_in", "ossie-model-interchange", "auto-ontology"],
+    ["uses", "ossie-model-interchange", ["quote", "Apache Ossie semantic model YAML interchange"]],
+    [
+      "on",
+      "ossie-model-interchange",
+      ["quote", "relation and metric ontology metadata (descriptions, synonyms, and certification status)"]
+    ],
+    [
+      "offers",
+      "ossie-model-interchange",
+      ["quote", "portable Apache Ossie YAML import and export of semantic models and ontologies"]
+    ],
+
+    [
+      "candidate",
+      "conversation-revision-graph",
+      [
+        "quote",
+        "Add deterministic turn-ordered supersedes/contradicts derivation and exact date-ordered precedes edges over conversation statements while excluding unrealized target/proposed readings"
+      ]
+    ],
+    ["weighed_in", "conversation-revision-graph", "auto-ontology"],
+    ["uses", "conversation-revision-graph", ["quote", "deterministic turn-ordered revision and date-ordered event derivation"]],
+    [
+      "offers",
+      "conversation-revision-graph",
+      ["quote", "deterministic chained supersedes edges preserving value round-trips across turns"]
+    ],
+    [
+      "offers",
+      "conversation-revision-graph",
+      ["quote", "deterministic same-turn contradiction and exact date-subtraction event ordering"]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "assumption",
+      "ao-no-silent-fanout",
+      ["quote", "Lion's relation key declarations or lion check already prevent or warn against silent aggregate fanout on many-to-one joins"]
+    ],
+    [
+      "assumption",
+      "ao-empty-filter-gives-hints",
+      ["quote", "Lion's find or why already surfaces stored column values when a literal filter mismatches case or type"]
+    ],
+    [
+      "assumption",
+      "ao-relation-accepts-metadata",
+      ["quote", "Lion's relation declaration already accepts ontology metadata such as description, synonyms, and foreign-key references"]
+    ],
+    [
+      "assumption",
+      "ao-conversation-derive-already-works",
+      ["quote", "Lion already expresses Auto Ontology's deterministic turn-ordered supersedes, same-turn contradicts, target/proposed exclusion, and exact date event ordering without any core engine change"]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "expects",
+      "ao-no-silent-fanout",
+      ["quote", { "lion has": "static detection of aggregates silently inflated by many-to-one joins" }],
+      true
+    ],
+    [
+      "expects",
+      "ao-empty-filter-gives-hints",
+      ["quote", { "lion has": "automatic diagnostic probing of literal filters when a query returns zero rows" }],
+      true
+    ],
+    [
+      "expects",
+      "ao-relation-accepts-metadata",
+      ["quote", { "lion has": "relation and metric ontology metadata (descriptions, synonyms, and certification status)" }],
+      true
+    ],
+    [
+      "expects",
+      "ao-conversation-derive-already-works",
+      ["quote", { "lion has": "deterministic chained supersedes edges preserving value round-trips across turns" }],
+      true
+    ]
+  ],
+  [
+    "fact",
+    [
+      "lead",
+      "ao-lead-guardrails",
+      ["quote", "Document NVIDIA Auto Ontology's deterministic query guardrails (join fanout, empty-result probing, catalog visibility, provenance)"],
+      3
+    ],
+    [
+      "pursues",
+      "ao-lead-guardrails",
+      ["quote", { "covers": "static detection of aggregates silently inflated by many-to-one joins" }]
+    ],
+    [
+      "pursues",
+      "ao-lead-guardrails",
+      ["quote", { "covers": "automatic diagnostic probing of literal filters when a query returns zero rows" }]
+    ],
+    [
+      "lead",
+      "ao-lead-semantic",
+      ["quote", "Document NVIDIA Auto Ontology's ontology metadata, data-confirmed FK discovery, join-path routing, MCP curation, Ossie export, and conversation derivation"],
+      3
+    ],
+    [
+      "pursues",
+      "ao-lead-semantic",
+      ["quote", { "covers": "declared and data-confirmed foreign key relationships between relations" }]
+    ],
+    [
+      "pursues",
+      "ao-lead-semantic",
+      ["quote", { "covers": "relation and metric ontology metadata (descriptions, synonyms, and certification status)" }]
+    ]
+  ]
+]

@@ -1,0 +1,21 @@
+[
+  "begin",
+  ["relation", "line_item", ["id", "gross", "discount"], { "key": "id" }],
+  ["fact", ["line_item", "l1", 100, 15], ["line_item", "l2", 200, 20]],
+  ["relation", "net_revenue", ["id", "net"]],
+  [
+    "rule",
+    ["net_revenue", "?id", ["number/subtract", "?g", "?d"]],
+    ["line_item", "?id", "?g", "?d"]
+  ],
+  ["define", "derivation", ["why", ["net_revenue", "l1", 85]]],
+  {
+    "certified rule derivation valid": ["proof/valid?", "derivation"],
+    "grounded base facts": ["proof/facts", "derivation"],
+    "inline bypass query succeeds silently without referencing net_revenue": [
+      "find",
+      ["number/subtract", "?g", "?d"],
+      ["line_item", "l1", "?g", "?d"]
+    ]
+  }
+]

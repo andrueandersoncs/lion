@@ -1,0 +1,37 @@
+[
+  "begin",
+  ["relation", "supplier", ["id", "rate"], { "key": "id" }],
+  ["relation", "shipment", ["sid", "supplier_id", "qty"], { "key": "sid" }],
+  ["fact", ["supplier", "s1", 100], ["supplier", "s2", 100]],
+  [
+    "fact",
+    ["shipment", "a1", "s1", 5],
+    ["shipment", "a2", "s1", 7],
+    ["shipment", "a3", "s1", 3],
+    ["shipment", "a4", "s2", 4],
+    ["shipment", "a5", "s2", 6]
+  ],
+  ["relation", "true_rate_sum", ["total"]],
+  [
+    "rule",
+    ["true_rate_sum", ["aggregate/sum", "?r"]],
+    ["supplier", "?_", "?r"]
+  ],
+  ["relation", "fanned_rate_sum", ["total"]],
+  [
+    "rule",
+    ["fanned_rate_sum", ["aggregate/sum", "?r"]],
+    ["supplier", "?id", "?r"],
+    ["shipment", "?sid", "?id", "?_"]
+  ],
+  {
+    "true sum of supplier rates (2 suppliers x 100)": [
+      "array/head",
+      ["find", "?t", ["true_rate_sum", "?t"]]
+    ],
+    "silent fanout sum joined with 5 shipments (no error or warning)": [
+      "array/head",
+      ["find", "?t", ["fanned_rate_sum", "?t"]]
+    ]
+  }
+]

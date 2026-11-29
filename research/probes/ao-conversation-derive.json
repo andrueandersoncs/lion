@@ -1,0 +1,87 @@
+[
+  "begin",
+  [
+    "relation",
+    "reading",
+    ["id", "subject", "attr", "val", "turn", "kind"],
+    { "key": "id" }
+  ],
+  ["relation", "event", ["id", "occurred"], { "key": "id" }],
+  [
+    "fact",
+    ["reading", "r1", "svc", "quota", 3000, 1, "fact"],
+    ["reading", "r2", "svc", "quota", 4800, 3, "fact"],
+    ["reading", "r3", "svc", "quota", 3000, 5, "fact"],
+    ["reading", "r4", "svc", "quota", 6000, 5, "fact"],
+    ["reading", "r5", "svc", "quota", 1000, 6, "target"],
+    ["event", "e1", "2026-03-01T00:00:00Z"],
+    ["event", "e2", "2026-01-15T00:00:00Z"],
+    ["event", "e3", "2026-06-10T00:00:00Z"]
+  ],
+  ["relation", "realized", ["id", "subject", "attr", "val", "turn"]],
+  [
+    "rule",
+    ["realized", "?id", "?s", "?a", "?v", "?t"],
+    ["reading", "?id", "?s", "?a", "?v", "?t", "?k"],
+    ["not", ["=", "?k", "target"]],
+    ["not", ["=", "?k", "proposed"]]
+  ],
+  ["relation", "between_reading", ["earlier", "later"]],
+  [
+    "rule",
+    ["between_reading", "?e", "?l"],
+    ["realized", "?e", "?s", "?a", "?_", "?te"],
+    ["realized", "?m", "?s", "?a", "?_", "?tm"],
+    ["realized", "?l", "?s", "?a", "?_", "?tl"],
+    ["number/lessThan", "?te", "?tm"],
+    ["number/lessThan", "?tm", "?tl"]
+  ],
+  ["relation", "supersedes", ["newer", "older"]],
+  [
+    "rule",
+    ["supersedes", "?l", "?e"],
+    ["realized", "?e", "?s", "?a", "?ve", "?te"],
+    ["realized", "?l", "?s", "?a", "?vl", "?tl"],
+    ["number/lessThan", "?te", "?tl"],
+    ["not", ["=", "?ve", "?vl"]],
+    ["not", ["between_reading", "?e", "?l"]]
+  ],
+  ["relation", "contradicts", ["a", "b"]],
+  [
+    "rule",
+    ["contradicts", "?a", "?b"],
+    ["realized", "?a", "?s", "?a_key", "?va", "?t"],
+    ["realized", "?b", "?s", "?a_key", "?vb", "?t"],
+    ["string/lessThan", "?a", "?b"],
+    ["not", ["=", "?va", "?vb"]]
+  ],
+  ["relation", "precedes", ["earlier", "later"]],
+  [
+    "rule",
+    ["precedes", "?a", "?b"],
+    ["event", "?a", "?ta"],
+    ["event", "?b", "?tb"],
+    [
+      "number/greaterThan",
+      ["time/diff", ["time/parse", "?tb"], ["time/parse", "?ta"], "days"],
+      0
+    ]
+  ],
+  {
+    "chained supersedes (excludes target r5, keeps 3000->4800->3000)": [
+      "find",
+      ["array/make", "?newer", "?older"],
+      ["supersedes", "?newer", "?older"]
+    ],
+    "same-turn contradicts": [
+      "find",
+      ["array/make", "?a", "?b"],
+      ["contradicts", "?a", "?b"]
+    ],
+    "deterministic event ordering via time/diff": [
+      "find",
+      ["array/make", "?a", "?b"],
+      ["precedes", "?a", "?b"]
+    ]
+  }
+]

@@ -1,0 +1,691 @@
+Source: https://github.com/NVIDIA/auto-ontology (commit 672513177d4b1f77e0ab6c8da2f2a34f6ff07835, 2026-11-29)
+Files: auto_ontology/retrieval/text_to_sql/react/{fanout.py,empty_result.py,run_sql.py,provenance.py}
+
+=== fanout.py ===
+# SPDX-FileCopyrightText: Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Aggregates a join repeats: the ``submit`` check for join fanout.
+
+``SUM(s.rate) FROM suppliers s JOIN asn a ON a.supplier_id = s.id`` adds each
+supplier's rate once per ASN, and nothing in the result says so: the query
+runs and the totals look plausible. This module finds that shape in one
+SELECT at a time. An aggregate is reported when the query also joins a table
+that is not among the ones the aggregate reads, and that table's only join
+column has values that repeat, so every row it is joined to is counted once
+per match.
+
+It only reports what the catalog proves. "Repeats" means profiling saw a
+value twice in the column's sample (``distinct_ratio`` below 1.0) and the
+column is not a declared single-column key. Everything else leaves the query
+alone: a join column with no measured ratio, a join on more than one column,
+a joined table that a condition provably narrows to one row per join key,
+derived tables, ``COUNT(DISTINCT ...)``, ``COUNT(*)``, window aggregates, and
+a ``GROUP BY`` that holds a unique key of the joined table. An aggregate over
+a subquery or CTE that already aggregated the detail is not affected, because
+that inner SELECT is checked on its own and the outer one joins no detail
+rows.
+
+"Provably one row per join key" means a ``WHERE``, ``ON`` or aggregate
+``FILTER`` condition sets a unique column of the joined table, or every column
+of its key besides the join column, to one value: a literal, ``IN`` with one
+value, or a scalar subquery that reads the table only through its join column
+(``a.id = (SELECT MAX(a2.id) ... WHERE a2.supplier_id = a.supplier_id)``). Any
+other condition, such as ``a.qty > 0``, ``a.status = 'OPEN'``, ``IN (1, 2)`` or
+a validity window, can keep several rows per key, so the report stands.
+
+A false report costs the model a turn, not the answer: ``submit`` refuses a
+given SQL text once, and accepts it unchanged the second time, for the
+questions that do want one value per detail row.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from sqlglot import exp
+from sqlglot.optimizer.scope import Scope, traverse_scope
+
+from auto_ontology.dal.datasources import fetch_table_key_profile
+from auto_ontology.retrieval.text_to_sql.react import config
+from auto_ontology.retrieval.text_to_sql.react.context import ToolContext
+
+logger = logging.getLogger(__name__)
+
+_MEASURES = (exp.Sum, exp.Avg, exp.Count)
+_MAX_REPORTED = 5
+
+
+@dataclass(frozen=True)
+class KeyProfile:
+    """What the catalog proves about one table's columns, names lowercased.
+
+    ``unique`` holds a declared single-column primary key and columns profiled
+    unique with no repeat in their sample. ``repeats`` holds columns whose
+    sample had a value twice, which no unique column can.
+    """
+
+    pk: tuple[str, ...] = ()
+    unique: frozenset[str] = frozenset()
+    repeats: frozenset[str] = frozenset()
+
+    @classmethod
+    def from_catalog(cls, row: dict[str, Any]) -> KeyProfile:
+        """From :func:`fetch_table_key_profile`'s shape."""
+        pk = tuple(str(c).lower() for c in row.get("pk") or ())
+        unique = set(pk) if len(pk) == 1 else set()
+        repeats = set()
+        for name, (is_unique, ratio) in (row.get("columns") or {}).items():
+            if ratio is not None and ratio < 1.0:
+                repeats.add(name.lower())
+            elif is_unique:
+                unique.add(name.lower())
+        return cls(pk, frozenset(unique), frozenset(repeats - unique))
+
+
+# (table name, schema or None) -> the table's profile, None when unknown.
+ProfileLookup = Callable[[str, str | None], KeyProfile | None]
+# source -> column set to one value -> the source's own columns that value reads.
+_Fixed = dict[str, dict[str, frozenset[str]]]
+
+
+class _Columns(Protocol):
+    """What the fanout check needs from the catalog: a table's column names."""
+
+    def columns(self, table: str, schema: str | None) -> list[str] | None:
+        """Column names of *table*, or ``None`` when the catalog has no such table."""
+
+
+@dataclass(frozen=True)
+class Fanout:
+    """One aggregate that a joined table repeats."""
+
+    aggregate: str
+    measured: tuple[str, ...]
+    detail: str
+    detail_alias: str
+    key: str
+
+    def describe(self) -> str:
+        read = ", ".join(self.measured)
+        key = f"{self.detail_alias}.{self.key}"
+        return (
+            f"{self.aggregate} reads {read} rows, but the join to {self.detail} on "
+            f"{key} repeats each of them once per matching {self.detail} row "
+            f"({key} has repeated values). Aggregate {self.detail} in a subquery "
+            f"or CTE grouped by {self.key} before joining it, or compute each "
+            "measure in its own subquery at the grain it belongs to and join "
+            "those results. To count rows of one table, count the distinct "
+            "values of its key."
+        )
+
+
+@dataclass
+class _Source:
+    name: str
+
+
+=== empty_result.py ===
+
+# SPDX-FileCopyrightText: Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Hold back a 0-row answer from a filtered query until its filters are checked.
+
+A filter literal that does not match how the value is stored returns 0 rows
+just like a value that is absent: ``site_id = '1'`` on a SQLite column holding
+the integer 1 matches nothing, and "no orders" reads as a fact. ``run_sql``
+answers an empty result with a hint to check the literals; this gives
+``submit`` the same check, with the evidence gathered for the model.
+
+When a final query with a WHERE or HAVING clause returns no rows, each filter
+that compares a table's column with a literal is run alone against that table
+through :class:`ProbeExecutor`. One that matches nothing gets its stored
+values: those equal to the literal as text ignoring case, or a sample, or the
+stored range. The findings go back to the model as a rejected submission.
+
+It happens once per query. An empty result can be the right answer, and the
+model that has seen the evidence and submits the same query again is
+believed; a different query is checked on its own. When the
+evidence cannot be gathered, the rejection says so instead of passing the
+empty result as checked. Where queries are charged nothing is probed, since
+the model decides what to spend. The episode's last answer attempt is accepted
+without probing because the model would get no turn to use the evidence.
+"""
+
+from __future__ import annotations
+
+import numbers
+from dataclasses import dataclass
+from typing import Any
+
+from sqlglot import exp
+
+from auto_ontology.connectors.base import SQLDatabase
+from auto_ontology.infra.feature_flags import get_sql_query_timeout_seconds
+from auto_ontology.retrieval.text_to_sql.agents.sql_execution import QueryResponse
+from auto_ontology.retrieval.text_to_sql.db_probe import ProbeExecutor
+from auto_ontology.retrieval.text_to_sql.react import config
+from auto_ontology.retrieval.text_to_sql.react.context import ToolContext
+from auto_ontology.retrieval.text_to_sql.react.run_sql import (
+    CatalogNames,
+    catalog_for,
+    catalog_table,
+)
+
+_MAX_FILTERS = 4
+# Each filter costs at most three probes: alone, values equal to it as text,
+# then a sample or the range of its stored values.
+_MAX_PROBES = 3 * _MAX_FILTERS
+_SAMPLE_VALUES = 10
+_MAX_VALUE_CHARS = 60
+
+_EQUALITY = (exp.EQ, exp.In)
+_RANGE = (exp.GT, exp.GTE, exp.LT, exp.LTE, exp.Between)
+_PATTERN = (exp.Like, exp.ILike)
+_NOT_PROBED_ALONE = (exp.AggFunc, exp.Window, exp.Subquery, exp.Select)
+
+
+@dataclass
+class _Filter:
+    """A comparison of one table's columns with literal values."""
+
+    predicate: exp.Expression
+    subject: exp.Expression
+    literals: list[exp.Expression]
+    table: exp.Table | None
+
+
+def is_empty_result(db_response: QueryResponse) -> bool:
+    """Whether a query that ran returned no rows."""
+    return bool(db_response.result) and all(
+        (part or "").strip() in ("", "[]") for part in db_response.result
+    )
+
+
+def empty_result_rejection(
+    ctx: ToolContext,
+    connector: SQLDatabase,
+    statement: exp.Expression | None,
+    db_response: QueryResponse,
+    resubmit: str = "submit this version",
+) -> str | None:
+    """Why an empty result from a filtered query is not accepted yet, or ``None``.
+
+    ``None`` on the last answer attempt, for a result with rows, a query without
+    WHERE or HAVING, and a query this already rejected once.
+    """
+    if not config.empty_result_check_enabled() or ctx.last_answer_attempt:
+        return None
+    if (
+        statement is None
+        or not is_empty_result(db_response)
+        or not any(statement.find_all(exp.Where, exp.Having))
+    ):
+        return None
+    query = statement.sql()
+    if query in ctx.empty_result_checked:
+        return None
+    ctx.empty_result_checked.add(query)
+    again = f"If 0 rows is the right answer, {resubmit} again."
+    if ctx.cost_status is not None or ctx.can_run_queries is not None:
+        return _unchecked("queries here are charged, so none were run", again)
+    dialect = getattr(connector, "dialect", None) or None
+    filters = literal_filters(statement, catalog_for(ctx, connector))
+    probed = [f for f in filters if f.table is not None][:_MAX_FILTERS]
+    not_checked = [
+        f.predicate.sql(dialect=dialect)
+        for f in filters
+        if not any(f is p for p in probed)
+    ]
+    if not probed:
+        reason = (
+            "each filter reads a CTE, a subquery, an aggregate or more than one "
+            f"table: {'; '.join(not_checked)}"
+            if not_checked
+            else "no filter compares a column with a value"
+        )
+        return _unchecked(reason, again)
+    if getattr(connector, "supports_statement_timeout", False) is not True:
+        return _unchecked(
+            "the connector cannot cap probe statements in time",
+            again,
+        )
+    executor = ProbeExecutor(
+        connector,
+        max_calls=_MAX_PROBES,
+        max_rows=_SAMPLE_VALUES + 1,
+        total_timeout_s=get_sql_query_timeout_seconds(),
+    )
+    lines = [_probe(executor, f, f.table, dialect) for f in probed if f.table]
+    if not any(entry["ok"] for entry in executor.log):
+        reason = next((e["error"] for e in executor.log if e["error"]), "no probe ran")
+        return _unchecked(f"the probes failed: {reason}", again)
+    if not_checked:
+        lines.append(f"- Not checked: {'; '.join(not_checked)}")
+    return (
+        "Not accepted yet. The query returned 0 rows. A filter value that does "
+        "not match how the data stores it also returns 0 rows, so each filter "
+        "was run alone against its table:\n"
+        + "\n".join(lines)
+        + f"\nFix the query if a filter is wrong. {again}"
+    )
+
+
+def _unchecked(reason: str, again: str) -> str:
+    return (
+        "Not accepted yet. The query returned 0 rows, and its filter values "
+        f"could not be checked against the stored values ({reason}). Check them "
+        f"with run_sql (SELECT DISTINCT <column> ...). {again}"
+    )
+
+
+def literal_filters(statement: exp.Expression, catalog: CatalogNames) -> list[_Filter]:
+
+
+=== run_sql.py ===
+
+# SPDX-FileCopyrightText: Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""The ReAct agent's ``run_sql`` tool: check a query against the catalog, then run it.
+
+Checking comes first and is deterministic. A query naming a table or column
+the catalog does not have is answered with exactly which names are unknown —
+and the closest real ones — without touching the database. The fixed
+pipeline's parser cannot do this: :func:`parse_query_slim` skips names it
+cannot resolve rather than reporting them, because it was written to record
+queries, not to judge them.
+
+A query that passes runs read-only under the chat statement timeout, and the
+first rows come back as text. The model uses the same tool to look at stored
+values (``SELECT DISTINCT status FROM ...``) and to try a draft, so nothing
+here assumes which of the two it is doing.
+"""
+
+from __future__ import annotations
+
+import difflib
+import logging
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+import sqlglot
+from sqlglot import exp
+
+from auto_ontology.connectors.base import SQLDatabase
+from auto_ontology.dal.datasources import (
+    fetch_all_schema_ids,
+    fetch_schema_ids_for_database,
+)
+from auto_ontology.retrieval.data_access.graph_schemas import get_schemas_by_ids
+from auto_ontology.retrieval.text_to_sql.agents.sql_execution import (
+    _deduplicate_result_columns,
+    _sanitize_sql_for_dialect,
+)
+from auto_ontology.retrieval.text_to_sql.chat_sql import execute_chat_sql
+from auto_ontology.retrieval.text_to_sql.connector_routing import (
+    databases_for_sql,
+    resolve_connector_for_sql,
+    wildcard_for,
+)
+from auto_ontology.retrieval.text_to_sql.react import config, fanout
+from auto_ontology.retrieval.text_to_sql.react.context import ToolContext
+
+logger = logging.getLogger(__name__)
+
+_MAX_PROBLEMS = 10
+_MAX_CELL_CHARS = 120
+
+# Nodes that write or lock even under a SELECT root: Postgres runs DML inside a
+# CTE, ``SELECT ... INTO`` creates a table, ``FOR UPDATE``/``FOR SHARE`` lock rows.
+_WRITING_NODES: tuple[type[exp.Expression], ...] = (
+    exp.Insert,
+    exp.Update,
+    exp.Delete,
+    exp.Merge,
+    exp.Create,
+    exp.Drop,
+    exp.Command,
+    exp.Into,
+    exp.Lock,
+)
+
+# A read-only transaction does not stop these: session advisory locks outlive
+# the transaction and return to the pool, backend signalling and server file
+# access ignore it, dblink writes over a connection of its own, and
+# query_to_xml runs SQL from a string this check never sees.
+_FORBIDDEN_FUNCTIONS = frozenset(
+    {
+        "currval",
+        "lastval",
+        "nextval",
+        "setval",
+        "set_config",
+        "query_to_xml",
+        "query_to_xmlschema",
+        "query_to_xml_and_xmlschema",
+        "cursor_to_xml",
+        "cursor_to_xmlschema",
+    }
+)
+_FORBIDDEN_FUNCTION_PREFIXES = ("pg_", "dblink", "lo_")
+_ALLOWED_PG_FUNCTIONS = frozenset({"pg_typeof", "pg_column_size", "pg_size_pretty"})
+
+
+class CatalogNames(Protocol):
+    """What the hallucination check needs to know about the catalog."""
+
+    def columns(self, table: str, schema: str | None) -> list[str] | None:
+        """Column names of *table*, or ``None`` when the catalog has no such table."""
+
+    def schemas_with(self, table: str) -> list[str]:
+        """The schemas that have a table named *table*."""
+
+
+class SchemaCatalog:
+    """:class:`CatalogNames` over the catalog's in-memory :class:`Schema` objects."""
+
+    def __init__(self, schemas: dict[str, Any]):
+        self._schemas = schemas
+
+    def _owners(self, table: str, schema: str | None) -> list[Any]:
+        return [
+            candidate
+            for key, candidate in self._schemas.items()
+            if (not schema or (key or "").lower() == schema.lower())
+            and candidate.table_exists(table)
+        ]
+
+    def columns(self, table: str, schema: str | None) -> list[str] | None:
+        """Column names of *table*; of every copy when no *schema* picks one.
+
+        Which copy an unqualified name reads is the database's search path to
+        decide, so none is guessed here: a column any copy has is known, and
+        :func:`tables_not_shown` asks for the schema where it matters.
+        """
+        owners = self._owners(table, schema)
+        if not owners:
+            return None
+        return list(dict.fromkeys(c for o in owners for c in _table_columns(o, table)))
+
+    def schemas_with(self, table: str) -> list[str]:
+        return [
+            key
+            for key, candidate in self._schemas.items()
+            if key and candidate.table_exists(table)
+        ]
+
+
+def _table_columns(owner: Any, table: str) -> list[str]:
+    columns_map = getattr(owner, "columns_map", None)
+    if columns_map is not None:
+        return list(columns_map.get(table.lower(), {}))
+    node = owner.get_table_node(table)
+    return list(owner.tables_to_columns.get(node, []))
+
+    def schemas_with(self, table: str) -> list[str]:
+        return [
+            key
+            for key, candidate in self._schemas.items()
+            if key and candidate.table_exists(table)
+        ]
+
+
+@dataclass
+class CheckResult:
+    """A parsed query, or why it cannot run."""
+
+    problems: list[str]
+    statement: exp.Expression | None = None
+
+
+def _derived_names(statement: exp.Expression) -> set[str]:
+    """Names that are not catalog tables: CTEs and aliased subqueries."""
+    names = {cte.alias_or_name.lower() for cte in statement.find_all(exp.CTE)}
+    names |= {sq.alias.lower() for sq in statement.find_all(exp.Subquery) if sq.alias}
+    return names
+
+
+def _suggest(name: str, options: list[str]) -> str:
+    close = difflib.get_close_matches(name.lower(), [o.lower() for o in options], n=3)
+    return f" (did you mean: {', '.join(close)}?)" if close else ""
+
+
+def catalog_table(name: str, schema: str | None, catalog: CatalogNames) -> str:
+    """*name*, or the catalog's wildcard table when *name* reads some of its shards.
+
+    BigQuery reads ``events_20210131`` and ``events_2021*`` from the same
+    shards as ``events_*``, the one table the catalog holds for them; the
+    query still runs as written.
+    """
+    if catalog.columns(name, schema) is not None:
+        return name
+    wildcard = wildcard_for(name)
+    if wildcard and catalog.columns(wildcard, schema) is not None:
+        return wildcard
+    return name
+
+
+def find_unknown_names(statement: exp.Expression, catalog: CatalogNames) -> list[str]:
+    """Tables and columns *statement* names that the catalog does not have.
+
+    Qualified columns are checked against the table their qualifier points at.
+    An unqualified column is checked against every catalog table the query
+    reads, and only when the query has no CTE or subquery that could be
+    supplying it — a name that might be an inner query's output is not
+    reported, because a false "unknown column" sends the model after a mistake
+    it did not make.
+    """
+    derived = _derived_names(statement)
+    output_aliases = {a.alias.lower() for a in statement.find_all(exp.Alias) if a.alias}
+
+    problems: list[str] = []
+    tables: dict[str, list[str] | None] = {}
+    for table in statement.find_all(exp.Table):
+        name = table.name
+        if not name or name.lower() in derived:
+            continue
+        name = catalog_table(name, table.db or None, catalog)
+        columns = catalog.columns(name, table.db or None)
+        tables[table.alias_or_name.lower()] = columns
+        tables.setdefault(name.lower(), columns)
+        if columns is None:
+            problems.append(f"Unknown table: {table.sql()}")
+
+    known_columns = {
+        c.lower() for columns in tables.values() if columns for c in columns
+    }
+    for column in statement.find_all(exp.Column):
+        name = column.name
+        if not name or isinstance(column.this, exp.Star):
+            continue
+        qualifier = (column.table or "").lower()
+        if qualifier:
+            if qualifier in derived or qualifier not in tables:
+                continue
+            columns = tables[qualifier]
+            if columns is not None and name.lower() not in {c.lower() for c in columns}:
+                problems.append(
+                    f"Unknown column: {column.table}.{name}{_suggest(name, columns)}"
+                )
+        elif (
+            not derived
+            and name.lower() not in output_aliases
+            and tables
+            and all(cols is not None for cols in tables.values())
+            and name.lower() not in known_columns
+        ):
+            problems.append(
+                f"Unknown column: {name}{_suggest(name, sorted(known_columns))}"
+            )
+    return list(dict.fromkeys(problems))[:_MAX_PROBLEMS]
+
+
+def _function_name(func: exp.Func) -> str:
+    name = func.name if isinstance(func, exp.Anonymous) else func.sql_name()
+    return (name or "").lower()
+
+
+def _is_forbidden_function(name: str) -> bool:
+    if name in _ALLOWED_PG_FUNCTIONS:
+        return False
+    return name in _FORBIDDEN_FUNCTIONS or name.startswith(_FORBIDDEN_FUNCTION_PREFIXES)
+
+
+def find_side_effects(statement: exp.Expression) -> list[str]:
+    """Writes, locks and side-effecting calls anywhere in *statement*.
+
+    A SELECT root is not enough to make a query read-only, so the whole tree is
+    walked. This is the first line only: the database also runs agent SQL in a
+    read-only transaction where it can (see ``execute_chat_sql``).
+    """
+    problems = [
+        f"Not allowed in a read query: {type(node).__name__.upper()}"
+        for node in statement.find_all(*_WRITING_NODES)
+    ]
+    problems += [
+        f"Not allowed in a read query: function {name}()"
+        for func in statement.find_all(exp.Func)
+        if _is_forbidden_function(name := _function_name(func))
+    ]
+    return list(dict.fromkeys(problems))[:_MAX_PROBLEMS]
+
+
+def check_sql(sql: str, dialect: str | None, catalog: CatalogNames) -> CheckResult:
+    """Parse *sql*, refuse anything but one side-effect-free read, find unknown names."""
+    try:
+        statements = [s for s in sqlglot.parse(sql, read=dialect or None) if s]
+    except sqlglot.errors.ParseError as error:
+        return CheckResult([f"SQL does not parse: {str(error).splitlines()[0]}"])
+    if len(statements) != 1:
+        return CheckResult(["Send exactly one SQL statement."])
+    statement = statements[0]
+    if not isinstance(statement, exp.Query):
+        return CheckResult(["Only read queries (SELECT or WITH … SELECT) can run."])
+    side_effects = find_side_effects(statement)
+    if side_effects:
+        return CheckResult(side_effects)
+    return CheckResult(find_unknown_names(statement, catalog), statement)
+
+
+def catalog_for(ctx: ToolContext, connector: SQLDatabase) -> CatalogNames:
+    """The catalog of *connector*'s database, loaded once per episode.
+
+    Scoped to one database because the schema map is keyed by schema name
+    alone: two databases that both have ``public`` would otherwise merge into
+    one entry, and a query could pass on a table only the other one has.
+    """
+    database_name = getattr(connector, "database_name", None)
+    if database_name not in ctx.schemas:
+        if not database_name:
+            schemas = get_schemas_by_ids(fetch_all_schema_ids())
+        elif schema_ids := fetch_schema_ids_for_database(database_name):
+            schemas = get_schemas_by_ids(schema_ids)
+        else:
+            # A named database with no schemas has no tables. It must not borrow
+            # every other database's: the loader reads an empty id list as "all".
+            schemas = {}
+        ctx.schemas[database_name] = schemas
+    return SchemaCatalog(ctx.schemas[database_name])
+
+
+def tables_not_shown(
+    statement: exp.Expression, ctx: ToolContext, catalog: CatalogNames
+) -> list[str]:
+    """Catalog tables *statement* reads that no ``retrieve`` result named.
+
+    The prompt tells the model to use only what ``retrieve`` showed, and this
+    is what holds it to that: a real table it never retrieved comes without
+    its description, its term or the SIMILAR line that says it is one of two
+    copies. A name is matched as the table it resolves to, so neither side can
+    stand in for a same-named table in another schema.
+    """
+    derived = _derived_names(statement)
+    problems = []
+    for table in statement.find_all(exp.Table):
+        if not table.name or table.name.lower() in derived:
+            continue
+        name = catalog_table(table.name, table.db or None, catalog)
+        owners = catalog.schemas_with(name)
+        if ctx.was_shown(table.db or None, name, owners):
+            continue
+        if not table.db and len(owners) > 1:
+            problems.append(
+                f"Ambiguous: {table.name} is in {', '.join(sorted(owners))}. "
+                "Name its schema."
+
+
+=== provenance.py ===
+
+# SPDX-FileCopyrightText: Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Provenance of saved custom analyses in a ReAct SQL answer.
+
+``custom_analyses_used`` lists every saved analysis the episode's ``retrieve``
+showed the model, each with the furthest stage that can be established:
+
+``retrieved``
+    The definition was put in front of the model. Nothing shows it was used.
+``reference``
+    Retrieved, the submitted SQL reads a table the analysis reads, and it
+    keeps every WHERE/HAVING condition of the analysis. Conditions are compared
+    by the table each column belongs to (aliases resolved, ``table__`` semantic
+    prefixes removed), so the same column name on another table does not match,
+    and only those of the answer count, not of a CTE nothing reads. Aggregates,
+    joins and table overlap do not count, and a changed or opposite filter
+    leaves the analysis at ``retrieved``; so does an analysis with no filter,
+    since nothing can then be compared. This is still a heuristic, not proof
+    the model followed the definition; the submitted SQL is generated, not the
+    saved analysis.
+``executed``
+    The submitted SQL, which is what ran, is the analysis's SQL, or contains it
+    whole as a subquery or as a CTE the outer query reads, directly or through
+    another CTE that is read (an unreferenced CTE never ran): the same statement
+    once parsed and normalised, so whitespace, keyword case, a trailing
+    semicolon and the dialect's identifier case rules do not matter. CTE names
+    are resolved the way SQL scopes them: a schema-qualified name is a table,
+    and a CTE in a WITH that is not recursive sees only the ones before it. A
+    repaired or reinterpreted query is never reported as executed. Saved SQL
+    that uses semantic names cannot run as it is, so it tops out at
+    ``reference``.
+
+Each entry carries the analysis ``id`` and a ``fingerprint`` (SHA-256 of the
+normalised SQL) that identifies the exact definition the stage refers to. An
+empty list means no analysis was retrieved in this episode.
+
+Every ReAct outcome carries the list: a submitted query, an information
+answer, a prediction and an unanswered episode (the last two cannot go past
+``retrieved``). Only the standalone KumoRFM predictor, which never retrieves
+saved analyses, returns ``[]`` unconditionally, and there it means "not
+applicable". The stage is derived from the submitted SQL text, not from an
+execution record.
+"""
+
+from __future__ import annotations
+
+import hashlib
+
+import sqlglot
+from sqlglot import exp
+from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
+
+from auto_ontology.retrieval.text_to_sql.react.context import ToolContext
+
+RETRIEVED = "retrieved"
+REFERENCE = "reference"
+EXECUTED = "executed"
+
+
+def _normalise(sql: str | None, dialect: str | None) -> str | None:
+    """*sql* as one canonical statement, or ``None`` if it is not exactly one."""
+    if not sql or not sql.strip():
+        return None

@@ -1,0 +1,533 @@
+Source: https://github.com/NVIDIA/auto-ontology (commit 672513177d4b1f77e0ab6c8da2f2a34f6ff07835, 2026-11-29)
+Files: auto_ontology/retrieval/text_to_sql/react/catalog.py, auto_ontology/semantic/semantic_fk.py, auto_ontology/dal/attributes.py, mcp/auto_ontology_mcp/tools.py, auto_ontology/server/model_interchange/service.py
+
+=== catalog.py ===
+# SPDX-FileCopyrightText: Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Free-text search of the catalog, for ``retrieve``'s two schema purposes.
+
+The catalog is the database as described: its tables and columns, and the
+Terms and ColumnAttributes laid over them. ``purpose="sql"`` is answered from
+here directly and ``purpose="information"`` through :mod:`information`, which
+renders these same hits as prose. The third purpose, ``conversation``, is not
+the catalog and lives in :mod:`conversation`.
+
+The fixed pipeline searches once, on entities an LLM extracted from the
+question, and then filters the hits with more LLM calls. This tool takes the
+opposite position: the model writes the query — the question, a follow-up such
+as "how is customer ID calculated", or a bare column name — and the tool runs
+the same searches the pipeline runs, with no LLM inside. What to look for, and
+whether what came back is relevant, are the policy's decisions, so they are the
+ones training can improve.
+
+One call does three things, all through existing data-access functions:
+
+1. **Search by meaning** — :func:`_get_candidates_information` over the
+   semantic layer: Terms stand for tables and ColumnAttributes for columns,
+   since their text is the processed, natural-language description of the
+   data; definitions and analyses are searched as themselves. Tables and
+   columns the semantic layer has no row for — foreign keys, all-key link
+   tables — are searched in the data collection instead.
+2. **Search by name** — :func:`fetch_global_search`, the catalog's substring
+   search, which finds codes an embedding misses (``CDSCode``, ``T-BIL``). A
+   word that looks copied from a schema is also matched against physical table
+   and column names, which attribute display names do not carry.
+3. **Expand one step along the graph** — a term's tables
+   (:func:`fetch_term_table_pairs`) and an attribute's owning column
+   (:func:`fetch_attr_column_contexts`), each table with its columns, stored
+   values and semantic FKs (:func:`fetch_tables_by_ids`), the join route from
+   every new table to the tables earlier calls already showed
+   (:func:`find_join_path`), and the near-copies of every new table
+   (:mod:`.siblings`).
+
+The model sees only tables and columns, with their descriptions.
+
+The result is rendered as text and capped in size. The same query against the
+same catalog returns the same text.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from typing import Any
+
+import sqlglot
+from sqlglot import exp
+
+from auto_ontology.catalog.constants import Labels
+from auto_ontology.dal.attributes import fetch_attr_column_contexts, find_join_path
+from auto_ontology.dal.candidates import expand_info
+from auto_ontology.dal.datasources import (
+    fetch_schema_ids_for_database,
+    fetch_tables_by_ids,
+    find_column_id_by_table_and_name,
+)
+from auto_ontology.dal.search import fetch_global_search, search_tokens
+from auto_ontology.dal.terms import fetch_semantic_coverage, fetch_term_table_pairs
+from auto_ontology.retrieval.data_access.candidates import _get_candidates_information
+from auto_ontology.retrieval.text_to_sql.react import config
+from auto_ontology.retrieval.text_to_sql.react.context import ToolContext
+from auto_ontology.retrieval.text_to_sql.react.siblings import sibling_lines
+from auto_ontology.utils.retriever import (
+    get_data_objects_retriever,
+    get_semantic_objects_retriever,
+)
+from auto_ontology.semantic.constants import (
+    LABEL_COLUMN_ATTRIBUTE,
+    LABEL_SQL_ATTRIBUTE,
+    LABEL_TERM,
+    REL_REPRESENTS,
+)
+
+logger = logging.getLogger(__name__)
+
+#: What the model may narrow a search to, and the semantic labels each covers.
+KIND_LABELS: dict[str, list[str]] = {
+    "term": [LABEL_TERM],
+    "attribute": [LABEL_COLUMN_ATTRIBUTE],
+    "definition": [LABEL_SQL_ATTRIBUTE],
+    "analysis": [Labels.CUSTOM_ANALYSIS],
+}
+
+#: The physical names an identifier-like word is also matched against.
+_PHYSICAL_LABELS: dict[str, str] = {
+    LABEL_TERM: Labels.TABLE,
+    LABEL_COLUMN_ATTRIBUTE: Labels.COLUMN,
+}
+
+#: Hits kept per label from the meaning search. Attributes get the most because
+#: columns are what a query is written from; definitions are few and long.
+_PER_LABEL_K: dict[str, int] = {
+    LABEL_TERM: 8,
+    LABEL_COLUMN_ATTRIBUTE: 15,
+    LABEL_SQL_ATTRIBUTE: 3,
+    Labels.CUSTOM_ANALYSIS: 3,
+}
+
+#: Physical rows searched, then kept, for what the semantic layer leaves out.
+#: More are searched than kept because covered rows are dropped after ranking,
+#: and would otherwise crowd an uncovered one out of a small top k.
+_PHYSICAL_SEARCH_K: dict[str, int] = {Labels.TABLE: 10, Labels.COLUMN: 20}
+_PHYSICAL_KEEP: dict[str, int] = {Labels.TABLE: 3, Labels.COLUMN: 5}
+
+_NAME_SEARCH_LIMIT = 10
+_TERM_TABLE_LIMIT = 3
+_JOIN_PAIRS_PER_CALL = 10
+_MAX_DESCRIPTION_CHARS = 160
+_MAX_DEFINITION_CHARS = 500
+_MAX_SAMPLE_VALUES = 5
+
+# A word the model most likely copied from a schema rather than wrote in
+# English: it has an underscore, a hyphen, a digit, or a capital inside it.
+_IDENTIFIER_RE = re.compile(r"^(?=.*[_\-\d]|.+[A-Z]).+$")
+
+
+def resolve_kinds(kinds: list[str] | None) -> list[str]:
+    """Labels to search for *kinds*; every label when none or none are known."""
+    labels = [
+        label for kind in (kinds or []) for label in KIND_LABELS.get(kind.lower(), [])
+    ]
+    return labels or [label for labels in KIND_LABELS.values() for label in labels]
+
+
+def _identifier_words(query: str) -> list[str]:
+    """Words to search as names: those that look copied from a schema.
+
+    A query of one word is that word alone, with no sentence around it to tell
+    it from English, so it is searched as a name too: ``custref`` has no
+    underscore, digit or capital, and would otherwise never reach a column.
+    """
+    words = [w for w in (w.strip("\"'`.,;:()[]?") for w in query.split()) if w]
+    if len(words) > 1:
+        words = [w for w in words if _IDENTIFIER_RE.match(w)]
+    return list(dict.fromkeys(words))
+
+
+def _meaning_hits(ctx: ToolContext, query: str, labels: list[str]) -> list[dict]:
+
+
+=== semantic_fk.py ===
+
+# SPDX-FileCopyrightText: Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Resolve SEMANTIC_FK edges after taxonomy compilation.
+
+Algorithm
+---------
+1. Find every Column node that has no SEMANTIC_FK edge and no HAS_ATTRIBUTE
+   edge (i.e. a FK column that the taxonomy pass skipped).
+2. For each such column:
+   a. **Declared FK fast path** — if a FOREIGN_KEY edge already exists in the
+      graph, look up the ColumnAttribute attached to the target Column and
+      create SEMANTIC_FK directly. A declared FK that targets *the column
+      itself* is rejected; one that targets another column of the same table
+      is a self-reference (``posts.parent_id → posts.id``) and is kept.
+   b. **Inferred** — otherwise, search the *semantic* VDB for ColumnAttributes
+      whose names and descriptions resemble the column, let the LLM pick one,
+      and confirm the pick by comparing the two columns' ascending distinct
+      values (``semantic.fk_values``); the other hits are tried in distance
+      order when the pick fails. When no hit is confirmed, every key column
+      whose stored values hold the FK's is shortlisted and the LLM picks from
+      that list instead. Neither path offers another term family's copy of a
+      table the column's own family has. A key on the column's own table is
+      offered marked as a self-reference, and only the LLM's explicit pick of
+      it is accepted — the distance-order fallback never lands there, since a
+      table's own dense ``id`` holds nearly any integer FK's values. For the
+      same reason the fallback is skipped altogether for a column whose values
+      are all very short (``1..16``): only the LLM's pick can stand.
+   c. **Validated** — an inferred edge is stored only when joining the two
+      columns returns a row.
+
+``PREVENT_SEMANTIC_FK_DB_QUERIES`` turns off everything that queries the
+warehouse — on-demand probes, the value-only fallback and the join check —
+leaving the LLM's vector-search pick unconfirmed.
+"""
+
+from __future__ import annotations
+
+import logging
+
+
+=== dal/attributes.py (find_join_path) ===
+
+def find_join_path(anchor_col_id: str, dest_col_id: str) -> list[dict]:
+    """The shortest semantic join route between the columns' tables.
+
+    The endpoint columns identify the tables to connect; they do not have to be
+    the join columns. Returned hops contain the actual columns for each
+    adjacent table crossing.
+
+    ``[]`` when both columns belong to the same table, no semantic route exists,
+    either endpoint is missing, or the endpoints belong to different databases.
+    """
+    if anchor_col_id == dest_col_id:
+        return []
+
+    endpoint_contexts = fetch_col_table_contexts([anchor_col_id, dest_col_id])
+    anchor_context = endpoint_contexts.get(anchor_col_id)
+    dest_context = endpoint_contexts.get(dest_col_id)
+    if not anchor_context or not dest_context:
+        return []
+    if anchor_context["table_id"] == dest_context["table_id"]:
+        return []
+    if anchor_context["database_id"] != dest_context["database_id"]:
+        logger.warning(
+            "find_join_path: rejected cross-database path %s -> %s",
+            anchor_col_id,
+            dest_col_id,
+        )
+        return []
+
+    try:
+        hop_pairs = _find_table_join_hops(
+            anchor_context["table_id"],
+            dest_context["table_id"],
+            anchor_context["database_id"],
+        )
+    except Exception:
+        logger.warning(
+            "find_join_path: query failed for %s -> %s",
+            anchor_col_id,
+            dest_col_id,
+            exc_info=True,
+        )
+        return []
+
+    if not hop_pairs:
+        return []
+
+    col_ids = list(dict.fromkeys(col_id for pair in hop_pairs for col_id in pair))
+    names = _name_columns(col_ids)
+
+
+=== mcp/auto_ontology_mcp/tools.py ===
+
+# SPDX-FileCopyrightText: Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""The curated tool surface, selected from the public OpenAPI spec.
+
+The spec describes 87 operations. Exposing all of them would be actively
+harmful: agent tool-selection degrades well before that count, and most of the
+surface — SSO providers, token management, custom prompts, compilation control
+— has no business being agent-callable. So this module names an explicit
+allow-list and everything else is excluded.
+
+The allow-list is deliberately about *meaning* rather than storage. Nothing
+here walks the physical catalog database by database: consumers should reach
+the data through the semantic layer, which is the point of Auto Ontology, and a tool that
+lists schemas or columns invites an agent to bypass it and reason about raw
+tables instead. ``describe_table`` is the exception, because what it returns is
+the terms and SQL attributes a table participates in.
+
+Two things are deliberately overridden rather than taken from the spec:
+
+* **Names.** Generated operation ids read ``get_api_terms_term_id_``, which
+  tells a model nothing.
+* **Descriptions.** The spec's text is written for a developer reading API
+  docs and refers to the frontend client that calls each route
+  ("termsApi.list — ..."). A tool description is a prompt; it has to say when
+  to reach for the tool, in the vocabulary of the caller's problem.
+
+Everything else — parameters, request bodies, and their per-field descriptions
+— comes straight from the spec and stays correct because CI fails when the
+spec drifts from the routes.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from fastmcp.server.providers.openapi import MCPType, RouteMap
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    """One published operation, with the identity an agent sees."""
+
+    method: str
+    path: str
+    name: str
+    description: str
+
+
+# Ordered roughly as an agent would work: understand the vocabulary, then ask.
+# Two tools are not here because neither maps to a single request/response
+# operation: ``ask_question`` streams (``chat.py``), and ``check_readiness``
+# folds three endpoints into one verdict (``readiness.py``). The latter is why
+# no ``get_semantic_layer_status`` entry remains: it reported one of those three
+# facts, and a compiled layer on its own never meant a question could be
+# answered.
+CURATED: tuple[ToolSpec, ...] = (
+    ToolSpec(
+        method="GET",
+        path="/api/terms",
+        name="search_terms",
+        description=(
+            "Search the business glossary. Terms are the human-meaningful "
+            "concepts Auto Ontology has compiled over the connected databases — "
+            '"Customer", "Open Order", "Net Revenue" — each mapped to real '
+            "columns and SQL expressions. Use this first to learn what a "
+            "business word actually means in this deployment before asking a "
+            "question that depends on it."
+        ),
+    ),
+    ToolSpec(
+        method="GET",
+        path="/api/terms/{term_id}",
+        name="get_term",
+        description=(
+            "Fetch one glossary term: its description, synonyms, and the "
+            "terms related to it. Use after search_terms to confirm a term "
+            "means what you assumed."
+        ),
+    ),
+    ToolSpec(
+        method="GET",
+        path="/api/terms/{term_id}/column-attributes",
+        name="get_term_columns",
+        description=(
+            "List the physical table columns a glossary term maps to. This is "
+            "how you get from a business concept to the data behind it."
+        ),
+    ),
+    ToolSpec(
+        method="GET",
+        path="/api/terms/{term_id}/sql-attributes",
+        name="get_term_sql_attributes",
+        description=(
+            "List the SQL attributes defined under a glossary term — reviewed "
+            "SQL expressions such as a margin, a ratio, or a rolling total. "
+            "Prefer reusing one of these over inventing the arithmetic "
+            "yourself."
+        ),
+    ),
+    ToolSpec(
+        method="GET",
+        path="/api/sql-attributes/{attr_id}",
+        name="get_sql_attribute",
+        description=(
+            "Fetch one SQL attribute: its expression, the term it belongs to, "
+            "and what it is for."
+        ),
+    ),
+    ToolSpec(
+        method="GET",
+        path="/api/exploration/tables/{table_id}/details",
+        name="describe_table",
+        description=(
+            "Describe what one table means: the glossary terms that map to it, "
+            "and the stored queries from query history that reference it."
+        ),
+    ),
+    ToolSpec(
+        method="POST",
+        path="/api/question-entity-coverage",
+        name="check_answerable",
+        description=(
+            "Grade how well the semantic layer covers the entities in a "
+            "question, without running the full agent. A cheap pre-flight: "
+            "use it to decide whether Auto Ontology can answer something before paying "
+            "for ask_question, which is far slower and more expensive."
+        ),
+    ),
+)
+
+
+
+
+=== server/model_interchange/service.py ===
+
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Orchestration for native Auto Ontology and Apache Ossie model YAML export/import."""
+
+from __future__ import annotations
+
+import io
+import logging
+import zipfile
+from collections import Counter
+from collections.abc import Mapping
+from typing import Any
+
+import yaml
+from ossie_nvidia_auto_ontology import (
+    AutoOntologyConversionError,
+    convert_auto_ontology_to_ossie,
+    convert_auto_ontology_to_ossie_ontology,
+    convert_ossie_to_auto_ontology,
+)
+
+from auto_ontology.connectors import get_connectors
+from auto_ontology.dal import model_interchange as dal
+from auto_ontology.dal.connections import list_connections
+from auto_ontology.server.model_interchange.embed import (
+    ImportEmbedBuffer,
+    flush_import_embeddings,
+)
+from auto_ontology.server.model_interchange.schemas import (
+    ExportRequest,
+    AutoOntologyModelDocument,
+    ModelFormat,
+)
+
+logger = logging.getLogger(__name__)
+
+_AUTO_ONTOLOGY_ROOT_KEYS = frozenset(AutoOntologyModelDocument.model_fields)
+# The files of an Ossie export with its ontology. The mapping references the
+# other two by these names, relative to itself.
+OSSIE_EXPORT_FILES = ("semantic_model.yaml", "ontology.yaml", "mapping.yaml")
+
+
+def _dialect_by_database_name() -> dict[str, str]:
+    """Resolve SQL dialect strings keyed by catalog database name.
+
+    Live connectors give the most precise dialect, but building them connects
+    to every database, and one that cannot be reached would otherwise fail the
+    whole export. The dialect is informational in an export, so when that
+    happens the saved connection settings are used for every database instead.
+    """
+    dialects: dict[str, str] = {}
+    try:
+        connectors = get_connectors()
+    except Exception as exc:
+        logger.warning(
+            "Could not connect to every configured database (%s); exporting "
+            "dialects from the saved connection settings instead",
+            exc,
+        )
+        connectors = []
+    for connector in connectors:
+        database_name = getattr(connector, "database_name", None)
+        dialect = getattr(connector, "dialect", None)
+        if database_name and dialect:
+            dialects[str(database_name)] = str(dialect)
+
+    for connection in list_connections():
+        database_name = str(
+            connection.get("database")
+            or connection.get("database_name")
+            or connection.get("name")
+            or "",
+        )
+        if not database_name or database_name in dialects:
+            continue
+        dialect = connection.get("dialect") or connection.get("type") or ""
+        dialects[database_name] = str(dialect)
+    return dialects
+
+
+def detect_model_format(payload: Mapping[str, Any]) -> ModelFormat:
+    """Tell an Apache Ossie document apart from a native Auto Ontology one.
+
+    Only a root holding Auto Ontology's own keys is read as native. Anything
+    else goes to the Ossie converter, which rejects what it cannot read; read
+    as native, it would validate as an empty document, and an import with
+    ``replace`` would then wipe the catalog.
+    """
+    if _AUTO_ONTOLOGY_ROOT_KEYS.intersection(payload):
+        return ModelFormat.AUTO_ONTOLOGY
+    return ModelFormat.OSSIE
+
+
+def _table_id_by_column_id(document: AutoOntologyModelDocument) -> dict[str, str]:
+    """Map every catalog column id to the id of the table that owns it."""
+    return {
+        column.id: table.id
+        for database in document.data_layer.databases
+        for schema in database.schemas
+        for table in schema.tables
+        for column in table.columns
+    }
+
+
+def _project_terms_onto_one_table(
+    document: AutoOntologyModelDocument,
+) -> AutoOntologyModelDocument:
+    """Narrow every term down to a single represented table.
+
+    An Ossie dataset is backed by exactly one table, while a Auto Ontology term may
+    represent several. Until the converter can split such a term into one
+    dataset per table, the export keeps the table carrying most of the term's
+    column attributes and drops the attributes belonging to the others, so
+    that no field ends up referencing a column the dataset does not have.
+    """
+    table_of_column = _table_id_by_column_id(document)
+    projected = document.model_copy(deep=True)
+    for term in projected.semantic_layer.terms:
+        if len(term.represents) <= 1:
+            continue
+        attributes_per_table = Counter(
+            table_of_column.get(attribute.column_id, "")
+            for attribute in term.columns_attributes
+        )
+        kept_table_id = max(term.represents, key=lambda t: attributes_per_table[t])
+        dropped = [t for t in term.represents if t != kept_table_id]
+        term.represents = [kept_table_id]
+        term.columns_attributes = [
+            attribute
+            for attribute in term.columns_attributes
+            if table_of_column.get(attribute.column_id) == kept_table_id
+        ]
+        logger.warning(
+            "Term %r represents %d tables; exporting only table %s to Ossie "
+            "and dropping %s",
+            term.name,
+            len(dropped) + 1,
+            kept_table_id,
+            ", ".join(dropped),
+        )
+
+    kept_attribute_ids = {
+        attribute.id

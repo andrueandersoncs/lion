@@ -1,0 +1,193 @@
+{
+  "title": "What Can Lion Adopt from NVIDIA Auto Ontology?",
+  "summary": [
+    "string/concat",
+    "Weighing ",
+    ["words/count", ["array/length", ["ours"]], "mechanism", "mechanisms"],
+    " from NVIDIA/auto-ontology (commit 6725131, #1 on BEAVER and BIRD-Interact) against five Lion probes at 2054dda, Lion already handles deterministic turn-ordered conversation revision and date-based event ordering natively via Datalog rules and time/diff (as well as kernel-checked rule derivation provenance via why and proof/valid?). Of the remaining mechanisms, the model ranks “",
+    ["label", ["quote", "join-fanout-lint"]],
+    "” and “",
+    ["label", ["quote", "ontology-semantic-layer"]],
+    "” tied first (3 gains each), followed by “",
+    ["label", ["quote", "empty-result-probe"]],
+    "” and “",
+    ["label", ["quote", "schema-fk-discovery"]],
+    "” (2 gains each), with “",
+    ["label", ["quote", "ossie-model-interchange"]],
+    "” at Stage 2 building on ontology metadata."
+  ],
+  "names": {
+    "join-fanout-lint": "Deterministic aggregate join-fanout detection (key-profile linting)",
+    "ontology-semantic-layer": "Governed relation/metric ontology metadata, curated MCP search & check_answerable",
+    "empty-result-probe": "Automatic empty-result single-filter probing for case/type/range hints",
+    "schema-fk-discovery": "Declared & data-confirmed foreign-key discovery and shortest join-path routing",
+    "ossie-model-interchange": "Apache Ossie YAML semantic model import/export",
+    "conversation-revision-graph": "Deterministic turn-ordered supersedes/contradicts and date-ordered precedes"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "auto-ontology"]]]
+      ]
+    ],
+    "label": [
+      "lambda",
+      ["c"],
+      [
+        "object/get",
+        [
+          "quote",
+          {
+            "join-fanout-lint": "Deterministic aggregate join-fanout detection (key-profile linting)",
+            "ontology-semantic-layer": "Governed relation/metric ontology metadata, curated MCP search & check_answerable",
+            "empty-result-probe": "Automatic empty-result single-filter probing for case/type/range hints",
+            "schema-fk-discovery": "Declared & data-confirmed foreign-key discovery and shortest join-path routing",
+            "ossie-model-interchange": "Apache Ossie YAML semantic model import/export",
+            "conversation-revision-graph": "Deterministic turn-ordered supersedes/contradicts and date-ordered precedes"
+          }
+        ],
+        "c"
+      ]
+    ],
+    "counted": [
+      "lambda",
+      ["what"],
+      ["array/head", ["find", "?n", ["stated", { "counted": "what" }, "?n"]]]
+    ]
+  },
+  "views": [
+    {
+      "name": "The answer",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Mechanisms weighed",
+              "value": ["words/number", ["array/length", ["ours"]]]
+            },
+            {
+              "label": "Silent fanout total",
+              "value": [
+                "words/number",
+                [
+                  "counted",
+                  [
+                    "quote",
+                    "fanned-out supplier rate sum joined with 5 shipments"
+                  ]
+                ]
+              ],
+              "note": "ao-join-fanout.json: lion check emits no warnings"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Auto Ontology candidates weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "auto-ontology"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            {
+              "order": ["verdict", "candidate"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Build stages and dependencies",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "auto-ontology"]],
+              ["stage", "?candidate", "?stage"]
+            ],
+            {
+              "order": ["stage", "candidate"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tradeoffs and precedents",
+      "blocks": [
+        {
+          "type": "table",
+          "heading": "Caveats documented in NVIDIA/auto-ontology",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "auto-ontology"]],
+              ["caveat", "?candidate", "?concern", "?technique"]
+            ],
+            {
+              "order": "candidate"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Working system precedents",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "auto-ontology"]],
+              ["precedent", "?candidate", "?technique", "?system"]
+            ],
+            {
+              "order": "candidate"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs tested",
+      "blocks": [
+        {
+          "type": "table",
+          "heading": "Assumptions overturned by Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["string/startsWith", "?assumption", "ao-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Assumptions confirmed by Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["string/startsWith", "?assumption", "ao-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

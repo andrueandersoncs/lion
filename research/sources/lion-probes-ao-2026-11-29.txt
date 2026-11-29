@@ -1,0 +1,257 @@
+Lion programs run for research with @lionlang/cli 0.21.0 built at commit 2054dda (core 0.22.0), 2026-11-29.
+
+== program ao-join-fanout.json
+[
+  "begin",
+  ["relation", "supplier", ["id", "rate"], { "key": "id" }],
+  ["relation", "shipment", ["sid", "supplier_id", "qty"], { "key": "sid" }],
+  ["fact", ["supplier", "s1", 100], ["supplier", "s2", 100]],
+  [
+    "fact",
+    ["shipment", "a1", "s1", 5],
+    ["shipment", "a2", "s1", 7],
+    ["shipment", "a3", "s1", 3],
+    ["shipment", "a4", "s2", 4],
+    ["shipment", "a5", "s2", 6]
+  ],
+  ["relation", "true_rate_sum", ["total"]],
+  ["rule", ["true_rate_sum", ["aggregate/sum", "?r"]], ["supplier", "?_", "?r"]],
+  ["relation", "fanned_rate_sum", ["total"]],
+  [
+    "rule",
+    ["fanned_rate_sum", ["aggregate/sum", "?r"]],
+    ["supplier", "?id", "?r"],
+    ["shipment", "?sid", "?id", "?_"]
+  ],
+  {
+    "true sum of supplier rates (2 suppliers x 100)": [
+      "array/head",
+      ["find", "?t", ["true_rate_sum", "?t"]]
+    ],
+    "silent fanout sum joined with 5 shipments (no error or warning)": [
+      "array/head",
+      ["find", "?t", ["fanned_rate_sum", "?t"]]
+    ]
+  }
+]
+== gives
+{
+  "true sum of supplier rates (2 suppliers x 100)": 200,
+  "silent fanout sum joined with 5 shipments (no error or warning)": 500
+}
+
+== program ao-empty-filter.json
+[
+  "begin",
+  ["relation", "order_row", ["id", "status", "site_id"], { "key": "id" }],
+  [
+    "fact",
+    ["order_row", "o1", "open", 1],
+    ["order_row", "o2", "closed", 2]
+  ],
+  {
+    "case-mismatch literal query (\"OPEN\" vs \"open\")": [
+      "find",
+      "?id",
+      ["order_row", "?id", "OPEN", "?_"]
+    ],
+    "type-mismatch literal query (\"1\" vs 1)": [
+      "find",
+      "?id",
+      ["order_row", "?id", "?_", "1"]
+    ],
+    "why on case-mismatch returns only absent (no stored-value hint)": [
+      "why",
+      ["order_row", "o1", "OPEN", 1]
+    ]
+  }
+]
+== gives
+{
+  "case-mismatch literal query (\"OPEN\" vs \"open\")": [],
+  "type-mismatch literal query (\"1\" vs 1)": [],
+  "why on case-mismatch returns only absent (no stored-value hint)": {
+    "absent": [
+      "order_row",
+      "o1",
+      "OPEN",
+      1
+    ],
+    "because": []
+  }
+}
+
+== program ao-relation-metadata.json
+[
+  "begin",
+  [
+    "relation",
+    "invoice",
+    ["id", "customer_id", "amount"],
+    {
+      "key": "id",
+      "description": "Customer invoice header",
+      "synonyms": ["bill", "order_invoice"],
+      "references": { "customer_id": ["customer", "id"] }
+    }
+  ]
+]
+== gives
+
+ERROR
+  Unknown relation option "description". Relation options are "key", "schema", "merge".
+
+== program ao-conversation-derive.json
+[
+  "begin",
+  ["relation", "reading", ["id", "subject", "attr", "val", "turn", "kind"], { "key": "id" }],
+  ["relation", "event", ["id", "occurred"], { "key": "id" }],
+  [
+    "fact",
+    ["reading", "r1", "svc", "quota", 3000, 1, "fact"],
+    ["reading", "r2", "svc", "quota", 4800, 3, "fact"],
+    ["reading", "r3", "svc", "quota", 3000, 5, "fact"],
+    ["reading", "r4", "svc", "quota", 6000, 5, "fact"],
+    ["reading", "r5", "svc", "quota", 1000, 6, "target"],
+    ["event", "e1", "2026-03-01T00:00:00Z"],
+    ["event", "e2", "2026-01-15T00:00:00Z"],
+    ["event", "e3", "2026-06-10T00:00:00Z"]
+  ],
+  ["relation", "realized", ["id", "subject", "attr", "val", "turn"]],
+  [
+    "rule",
+    ["realized", "?id", "?s", "?a", "?v", "?t"],
+    ["reading", "?id", "?s", "?a", "?v", "?t", "?k"],
+    ["not", ["=", "?k", "target"]],
+    ["not", ["=", "?k", "proposed"]]
+  ],
+  ["relation", "between_reading", ["earlier", "later"]],
+  [
+    "rule",
+    ["between_reading", "?e", "?l"],
+    ["realized", "?e", "?s", "?a", "?_", "?te"],
+    ["realized", "?m", "?s", "?a", "?_", "?tm"],
+    ["realized", "?l", "?s", "?a", "?_", "?tl"],
+    ["number/lessThan", "?te", "?tm"],
+    ["number/lessThan", "?tm", "?tl"]
+  ],
+  ["relation", "supersedes", ["newer", "older"]],
+  [
+    "rule",
+    ["supersedes", "?l", "?e"],
+    ["realized", "?e", "?s", "?a", "?ve", "?te"],
+    ["realized", "?l", "?s", "?a", "?vl", "?tl"],
+    ["number/lessThan", "?te", "?tl"],
+    ["not", ["=", "?ve", "?vl"]],
+    ["not", ["between_reading", "?e", "?l"]]
+  ],
+  ["relation", "contradicts", ["a", "b"]],
+  [
+    "rule",
+    ["contradicts", "?a", "?b"],
+    ["realized", "?a", "?s", "?a_key", "?va", "?t"],
+    ["realized", "?b", "?s", "?a_key", "?vb", "?t"],
+    ["string/lessThan", "?a", "?b"],
+    ["not", ["=", "?va", "?vb"]]
+  ],
+  ["relation", "precedes", ["earlier", "later"]],
+  [
+    "rule",
+    ["precedes", "?a", "?b"],
+    ["event", "?a", "?ta"],
+    ["event", "?b", "?tb"],
+    ["number/greaterThan", ["time/diff", ["time/parse", "?tb"], ["time/parse", "?ta"], "days"], 0]
+  ],
+  {
+    "chained supersedes (excludes target r5, keeps 3000->4800->3000)": [
+      "find",
+      ["array/make", "?newer", "?older"],
+      ["supersedes", "?newer", "?older"]
+    ],
+    "same-turn contradicts": [
+      "find",
+      ["array/make", "?a", "?b"],
+      ["contradicts", "?a", "?b"]
+    ],
+    "deterministic event ordering via time/diff": [
+      "find",
+      ["array/make", "?a", "?b"],
+      ["precedes", "?a", "?b"]
+    ]
+  }
+]
+== gives
+{
+  "chained supersedes (excludes target r5, keeps 3000->4800->3000)": [
+    [
+      "r2",
+      "r1"
+    ],
+    [
+      "r3",
+      "r2"
+    ],
+    [
+      "r4",
+      "r2"
+    ]
+  ],
+  "same-turn contradicts": [
+    [
+      "r3",
+      "r4"
+    ]
+  ],
+  "deterministic event ordering via time/diff": [
+    [
+      "e1",
+      "e3"
+    ],
+    [
+      "e2",
+      "e1"
+    ],
+    [
+      "e2",
+      "e3"
+    ]
+  ]
+}
+
+== program ao-provenance-why.json
+[
+  "begin",
+  ["relation", "line_item", ["id", "gross", "discount"], { "key": "id" }],
+  ["fact", ["line_item", "l1", 100, 15], ["line_item", "l2", 200, 20]],
+  ["relation", "net_revenue", ["id", "net"]],
+  [
+    "rule",
+    ["net_revenue", "?id", ["number/subtract", "?g", "?d"]],
+    ["line_item", "?id", "?g", "?d"]
+  ],
+  ["define", "derivation", ["why", ["net_revenue", "l1", 85]]],
+  {
+    "certified rule derivation valid": ["proof/valid?", "derivation"],
+    "grounded base facts": ["proof/facts", "derivation"],
+    "inline bypass query succeeds silently without referencing net_revenue": [
+      "find",
+      ["number/subtract", "?g", "?d"],
+      ["line_item", "l1", "?g", "?d"]
+    ]
+  }
+]
+== gives
+{
+  "certified rule derivation valid": true,
+  "grounded base facts": [
+    [
+      "line_item",
+      "l1",
+      100,
+      15
+    ]
+  ],
+  "inline bypass query succeeds silently without referencing net_revenue": [
+    85
+  ]
+}
