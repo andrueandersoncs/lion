@@ -12,11 +12,12 @@
  * - `size(at, n)`: how many items an array holds.
  * - `head(at, word)`: an array whose first item is a string.
  *
- * The one lint so far finds a list written as a bare array inside a rule, a
- * find, a query, an invariant, or an exists: an array whose first item is a
- * logic variable and which holds a variable no goal around it binds, such
- * as `["?a", "?b"]` in `["in", ["?a", "?b"], pairs]`. Lion reads it as a call of `?a`. Agents
- * write it more than any other mistake.
+ * All four lints run inside this one Lion Datalog program:
+ * - `list_written_as_call`: a bare array starting with a logic variable
+ * - `multi_goal_question`: multiple goals passed directly to `find`/`query`
+ * - `bare_var_in_fact`: an unquoted logic variable inside a top-level `fact`
+ * - `join_fanout`: a row-duplication-sensitive aggregate joining a detail
+ *   relation on a non-unique column (per declared `key` or live DB profile)
  */
 import { Effect } from "effect";
 import { pathToPointer, type StructuralPath } from "@/analysis/analyze";
@@ -70,8 +71,16 @@ export const factsOf = (program: unknown): unknown[][] => {
 };
 
 const SCOPES = ["rule", "find", "query", "invariant", "exists"];
+const FANOUT_AGGREGATES = [
+  "aggregate/collect",
+  "aggregate/count",
+  "aggregate/mean",
+  "aggregate/median",
+  "aggregate/sum",
+];
+const PIN_OPS = ["=", "number/equals?", "string/equals?"];
 
-/** The rules of the lints, over the relations `factsOf` gives. */
+/** The rules of the lints, over the relations `factsOf` and `profileFactsOf` give. */
 export const LINT_RULES: readonly unknown[] = [
   ["relation", "term", ["at", "parent", "kind"]],
   ["relation", "item", ["parent", "index", "at"]],
@@ -240,16 +249,355 @@ export const LINT_RULES: readonly unknown[] = [
     ["text", "?arg", "?v"],
     ["string/startsWith", "?v", ["quote", "?"]],
   ],
+
+  // --- Declarative aggregate join-fanout lint ---
+  // Relation schemas & uniqueness profiles (from inline declarations + live DB).
+  ["relation", "rel_col", ["rel", "idx", "col"]],
+  ["relation", "rel_key", ["rel", "col"]],
+  ["relation", "col_repeats", ["rel", "col"]],
+  ["relation", "col_unique", ["rel", "col"]],
+  [
+    "rule",
+    ["rel_col", "?rel", "?arg_i", "?col"],
+    ["head", "?d", ["quote", "relation"]],
+    [
+      "not",
+      ["and", ["inside", "?d", "?q"], ["head", "?q", ["quote", "quote"]]],
+    ],
+    ["item", "?d", 1, "?n"],
+    ["text", "?n", "?rel"],
+    ["item", "?d", 2, "?cs"],
+    ["item", "?cs", "?ci", "?c"],
+    ["text", "?c", "?col"],
+    ["=", "?arg_i", ["number/add", "?ci", 1]],
+  ],
+  [
+    "rule",
+    ["rel_key", "?rel", "?col"],
+    ["head", "?d", ["quote", "relation"]],
+    [
+      "not",
+      ["and", ["inside", "?d", "?q"], ["head", "?q", ["quote", "quote"]]],
+    ],
+    ["item", "?d", 1, "?n"],
+    ["text", "?n", "?rel"],
+    ["item", "?d", 3, "?opts"],
+    ["item", "?opts", ["quote", "key"], "?k"],
+    ["text", "?k", "?col"],
+  ],
+  [
+    "rule",
+    ["rel_key", "?rel", "?col"],
+    ["head", "?d", ["quote", "relation"]],
+    [
+      "not",
+      ["and", ["inside", "?d", "?q"], ["head", "?q", ["quote", "quote"]]],
+    ],
+    ["item", "?d", 1, "?n"],
+    ["text", "?n", "?rel"],
+    ["item", "?d", 3, "?opts"],
+    ["item", "?opts", ["quote", "key"], "?ks"],
+    ["item", "?ks", "?_", "?k"],
+    ["text", "?k", "?col"],
+  ],
+
+  ["relation", "logic_var", ["at", "name"]],
+  [
+    "rule",
+    ["logic_var", "?at", "?v"],
+    ["text", "?at", "?v"],
+    ["string/startsWith", "?v", ["quote", "?"]],
+    ["not", ["string/startsWith", "?v", ["quote", "?_"]]],
+  ],
+
+  ["relation", "ground_arg", ["at"]],
+  ["rule", ["ground_arg", "?at"], ["term", "?at", "?_", ["quote", "other"]]],
+  [
+    "rule",
+    ["ground_arg", "?at"],
+    ["text", "?at", "?w"],
+    ["not", ["string/startsWith", "?w", ["quote", "?"]]],
+  ],
+  ["rule", ["ground_arg", "?at"], ["head", "?at", ["quote", "quote"]]],
+
+  ["relation", "var_in", ["at", "name"]],
+  ["rule", ["var_in", "?at", "?v"], ["logic_var", "?at", "?v"]],
+  [
+    "rule",
+    ["var_in", "?at", "?v"],
+    ["inside", "?t", "?at"],
+    ["logic_var", "?t", "?v"],
+  ],
+
+  ["relation", "body_goal", ["rule", "goal"]],
+  [
+    "rule",
+    ["body_goal", "?r", "?g"],
+    ["head", "?r", ["quote", "rule"]],
+    [
+      "not",
+      ["and", ["inside", "?r", "?q"], ["head", "?q", ["quote", "quote"]]],
+    ],
+    ["item", "?r", "?i", "?g"],
+    ["number/greaterThan", "?i", 1],
+  ],
+  [
+    "rule",
+    ["body_goal", "?r", "?g"],
+    ["body_goal", "?r", "?a"],
+    ["head", "?a", ["quote", "and"]],
+    ["item", "?a", "?i", "?g"],
+    ["number/greaterThan", "?i", 0],
+  ],
+
+  ["relation", "pinned_var", ["rule", "name"]],
+  [
+    "rule",
+    ["pinned_var", "?r", "?v"],
+    ["body_goal", "?r", "?g"],
+    ["head", "?g", "?op"],
+    ["in", "?op", ["quote", PIN_OPS]],
+    ["size", "?g", 3],
+    ["item", "?g", 1, "?x"],
+    ["item", "?g", 2, "?y"],
+    ["logic_var", "?x", "?v"],
+    ["ground_arg", "?y"],
+  ],
+  [
+    "rule",
+    ["pinned_var", "?r", "?v"],
+    ["body_goal", "?r", "?g"],
+    ["head", "?g", "?op"],
+    ["in", "?op", ["quote", PIN_OPS]],
+    ["size", "?g", 3],
+    ["item", "?g", 1, "?x"],
+    ["item", "?g", 2, "?y"],
+    ["logic_var", "?y", "?v"],
+    ["ground_arg", "?x"],
+  ],
+
+  ["relation", "rule_atom", ["rule", "atom", "rel"]],
+  [
+    "rule",
+    ["rule_atom", "?r", "?a", "?rel"],
+    ["body_goal", "?r", "?a"],
+    ["head", "?a", "?rel"],
+    ["rel_col", "?rel", 1, "?_"],
+  ],
+
+  ["relation", "head_agg", ["rule", "agg_at", "agg_name"]],
+  [
+    "rule",
+    ["head_agg", "?r", "?agg", "?name"],
+    ["head", "?r", ["quote", "rule"]],
+    [
+      "not",
+      ["and", ["inside", "?r", "?q"], ["head", "?q", ["quote", "quote"]]],
+    ],
+    ["item", "?r", 1, "?h"],
+    ["item", "?h", "?i", "?agg"],
+    ["number/greaterThan", "?i", 0],
+    ["head", "?agg", "?name"],
+    ["in", "?name", ["quote", FANOUT_AGGREGATES]],
+  ],
+
+  ["relation", "grouped_var", ["rule", "name"]],
+  [
+    "rule",
+    ["grouped_var", "?r", "?v"],
+    ["head", "?r", ["quote", "rule"]],
+    ["item", "?r", 1, "?h"],
+    ["item", "?h", "?i", "?arg"],
+    ["number/greaterThan", "?i", 0],
+    ["not", ["head_agg", "?r", "?arg", "?_"]],
+    ["var_in", "?arg", "?v"],
+  ],
+
+  ["relation", "measured_atom", ["rule", "agg_at", "atom", "rel"]],
+  [
+    "rule",
+    ["measured_atom", "?r", "?agg", "?a", "?rel"],
+    ["head_agg", "?r", "?agg", "?_"],
+    ["item", "?agg", 1, "?expr"],
+    ["var_in", "?expr", "?v"],
+    ["rule_atom", "?r", "?a", "?rel"],
+    ["item", "?a", "?i", "?arg"],
+    ["number/greaterThan", "?i", 0],
+    ["logic_var", "?arg", "?v"],
+  ],
+
+  ["relation", "measured_var", ["rule", "agg_at", "name"]],
+  [
+    "rule",
+    ["measured_var", "?r", "?agg", "?v"],
+    ["measured_atom", "?r", "?agg", "?a", "?_"],
+    ["item", "?a", "?i", "?arg"],
+    ["number/greaterThan", "?i", 0],
+    ["logic_var", "?arg", "?v"],
+  ],
+
+  ["relation", "detail_joined_col", ["rule", "agg_at", "atom", "rel", "col"]],
+  [
+    "rule",
+    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?col"],
+    ["head_agg", "?r", "?agg", "?_"],
+    ["rule_atom", "?r", "?a", "?rel"],
+    ["not", ["measured_atom", "?r", "?agg", "?a", "?rel"]],
+    ["item", "?a", "?i", "?arg"],
+    ["rel_col", "?rel", "?i", "?col"],
+    ["logic_var", "?arg", "?v"],
+    ["measured_var", "?r", "?agg", "?v"],
+  ],
+
+  ["relation", "detail_fixed_col", ["rule", "agg_at", "atom", "rel", "col"]],
+  [
+    "rule",
+    ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?col"],
+    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?col"],
+  ],
+  [
+    "rule",
+    ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?col"],
+    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?_"],
+    ["item", "?a", "?i", "?arg"],
+    ["rel_col", "?rel", "?i", "?col"],
+    ["ground_arg", "?arg"],
+  ],
+  [
+    "rule",
+    ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?col"],
+    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?_"],
+    ["item", "?a", "?i", "?arg"],
+    ["rel_col", "?rel", "?i", "?col"],
+    ["logic_var", "?arg", "?v"],
+    ["grouped_var", "?r", "?v"],
+  ],
+  [
+    "rule",
+    ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?col"],
+    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?_"],
+    ["item", "?a", "?i", "?arg"],
+    ["rel_col", "?rel", "?i", "?col"],
+    ["logic_var", "?arg", "?v"],
+    ["pinned_var", "?r", "?v"],
+  ],
+
+  ["relation", "rel_has_key", ["rel"]],
+  ["rule", ["rel_has_key", "?rel"], ["rel_key", "?rel", "?_"]],
+
+  ["relation", "detail_key_uncovered", ["rule", "agg_at", "atom", "rel"]],
+  [
+    "rule",
+    ["detail_key_uncovered", "?r", "?agg", "?a", "?rel"],
+    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?_"],
+    ["rel_key", "?rel", "?kcol"],
+    ["not", ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?kcol"]],
+  ],
+
+  ["relation", "detail_unique_covered", ["rule", "agg_at", "atom", "rel"]],
+  [
+    "rule",
+    ["detail_unique_covered", "?r", "?agg", "?a", "?rel"],
+    ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?ucol"],
+    ["col_unique", "?rel", "?ucol"],
+  ],
+
+  ["relation", "detail_join_non_repeating", ["rule", "agg_at", "atom", "rel"]],
+  [
+    "rule",
+    ["detail_join_non_repeating", "?r", "?agg", "?a", "?rel"],
+    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?jcol"],
+    ["not", ["col_repeats", "?rel", "?jcol"]],
+  ],
+
+  ["relation", "detail_fanout_col", ["rule", "agg_at", "atom", "rel", "col"]],
+  [
+    "rule",
+    ["detail_fanout_col", "?r", "?agg", "?a", "?rel", "?col"],
+    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?col"],
+    ["detail_key_uncovered", "?r", "?agg", "?a", "?rel"],
+    ["not", ["detail_unique_covered", "?r", "?agg", "?a", "?rel"]],
+  ],
+  [
+    "rule",
+    ["detail_fanout_col", "?r", "?agg", "?a", "?rel", "?col"],
+    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?col"],
+    ["not", ["rel_has_key", "?rel"]],
+    ["not", ["detail_unique_covered", "?r", "?agg", "?a", "?rel"]],
+    ["not", ["detail_join_non_repeating", "?r", "?agg", "?a", "?rel"]],
+  ],
+
+  [
+    "relation",
+    "join_fanout",
+    ["at", "agg_at", "agg", "measured", "detail_atom", "detail", "col"],
+  ],
+  [
+    "rule",
+    ["join_fanout", "?r", "?agg", "?name", "?mrel", "?da", "?drel", "?col"],
+    ["head_agg", "?r", "?agg", "?name"],
+    ["measured_atom", "?r", "?agg", "?_", "?mrel"],
+    ["detail_fanout_col", "?r", "?agg", "?da", "?drel", "?col"],
+  ],
 ];
 
-/** The program that asks the lints of a program read as data. */
+const columnHasDuplicates = (
+  tuples: ReadonlySet<readonly unknown[]>,
+  index: number
+): boolean => {
+  const seen = new Set<string>();
+  for (const tuple of tuples) {
+    const k = valueKey(tuple[index]);
+    if (seen.has(k)) {
+      return true;
+    }
+    seen.add(k);
+  }
+  return false;
+};
+
+/** Encodes declared relation schemas and live base-fact uniqueness as lint facts. */
+const profileFactsOf = (database?: LogicDatabase): unknown[][] => {
+  const rows: unknown[][] = [];
+  if (database === undefined) {
+    return rows;
+  }
+  for (const [name, rel] of database.relations) {
+    rel.columns.forEach((col, i) => {
+      rows.push(["rel_col", name, i + 1, col]);
+    });
+    if (rel.key !== undefined) {
+      for (const col of keyColumns(rel)) {
+        if (col !== undefined) {
+          rows.push(["rel_key", name, col]);
+        }
+      }
+    }
+    const tuples = database.facts.get(name);
+    if (tuples !== undefined && tuples.size >= 2) {
+      const tupleSet = new Set(tuples.values());
+      rel.columns.forEach((col, i) => {
+        rows.push([
+          columnHasDuplicates(tupleSet, i) ? "col_repeats" : "col_unique",
+          name,
+          col,
+        ]);
+      });
+    }
+  }
+  return rows;
+};
+
+/** The program that asks all lints of a program read as data. */
 export const lintProgram = (
   program: unknown,
-  declared: readonly string[] = []
+  declared: readonly string[] = [],
+  database?: LogicDatabase
 ): unknown => {
   const rows = [
     ...factsOf(program),
     ...declared.map((name) => ["declared", name]),
+    ...profileFactsOf(database),
   ];
   return [
     "begin",
@@ -266,6 +614,16 @@ export const lintProgram = (
           ],
         ]),
     {
+      bareVarFact: [
+        "find",
+        ["array/make", "?p", "?v"],
+        ["bare_var_in_fact", "?p", "?v"],
+      ],
+      joinFanout: [
+        "find",
+        ["array/make", "?at", "?agg_at", "?agg", "?m", "?da", "?d", "?c"],
+        ["join_fanout", "?at", "?agg_at", "?agg", "?m", "?da", "?d", "?c"],
+      ],
       listAsCall: [
         "find",
         ["array/make", "?p", "?v"],
@@ -275,11 +633,6 @@ export const lintProgram = (
         "find",
         ["array/make", "?p", "?f"],
         ["multi_goal_question", "?p", "?f"],
-      ],
-      bareVarFact: [
-        "find",
-        ["array/make", "?p", "?v"],
-        ["bare_var_in_fact", "?p", "?v"],
       ],
     },
   ];
@@ -299,362 +652,56 @@ const termAt = (program: unknown, pointer: string): unknown =>
       program
     );
 
-const FANOUT_AGGREGATES = new Set([
-  "aggregate/collect",
-  "aggregate/count",
-  "aggregate/mean",
-  "aggregate/median",
-  "aggregate/sum",
-]);
-
-interface RelationJoinProfile {
-  readonly columns: readonly string[];
-  readonly key: readonly string[] | undefined;
-  readonly repeatingCols: ReadonlySet<string>;
-  readonly uniqueCols: ReadonlySet<string>;
-}
-
-const isLogicVarName = (v: unknown): v is string =>
-  typeof v === "string" && v.startsWith("?") && !v.startsWith("?_");
-
-const collectVars = (expr: unknown, into: Set<string>): void => {
-  if (isLogicVarName(expr)) {
-    into.add(expr);
-    return;
-  }
-  if (Array.isArray(expr)) {
-    for (const item of expr) {
-      collectVars(item, into);
-    }
-    return;
-  }
-  if (typeof expr === "object" && expr !== null) {
-    for (const val of Object.values(expr)) {
-      collectVars(val, into);
-    }
-  }
-};
-
-const isGroundLiteral = (v: unknown): boolean =>
-  v === null ||
-  typeof v === "boolean" ||
-  typeof v === "number" ||
-  (typeof v === "string" && !v.startsWith("?")) ||
-  (Array.isArray(v) && v[0] === "quote");
-
-const columnHasDuplicates = (
-  tuples: ReadonlySet<readonly unknown[]>,
-  index: number
-): boolean => {
-  const seen = new Set<string>();
-  for (const tuple of tuples) {
-    const k = valueKey(tuple[index]);
-    if (seen.has(k)) {
-      return true;
-    }
-    seen.add(k);
-  }
-  return false;
-};
-
-/** Profiles declared keys and live base-fact uniqueness from a `LogicDatabase`. */
-const profilesFromDatabase = (
-  database?: LogicDatabase
-): Map<string, RelationJoinProfile> => {
-  const out = new Map<string, RelationJoinProfile>();
-  if (database === undefined) {
-    return out;
-  }
-  for (const [name, rel] of database.relations) {
-    const key =
-      rel.key === undefined
-        ? undefined
-        : keyColumns(rel).filter((col): col is string => col !== undefined);
-    const repeatingCols = new Set<string>();
-    const uniqueCols = new Set<string>();
-    const tuples = database.facts.get(name);
-    if (tuples !== undefined && tuples.size >= 2) {
-      const rows = new Set(tuples.values());
-      for (let i = 0; i < rel.columns.length; i += 1) {
-        const colName = rel.columns[i] as string;
-        if (columnHasDuplicates(rows, i)) {
-          repeatingCols.add(colName);
-        } else {
-          uniqueCols.add(colName);
-        }
-      }
-    }
-    out.set(name, { columns: rel.columns, key, repeatingCols, uniqueCols });
-  }
-  return out;
-};
-
-/** Walks `program` to collect inline `["relation", name, cols, opts?]` declarations. */
-const collectProgramRelations = (
-  program: unknown,
-  profiles: Map<string, RelationJoinProfile>
-): void => {
-  if (!Array.isArray(program)) {
-    return;
-  }
-  if (
-    program[0] === "relation" &&
-    typeof program[1] === "string" &&
-    Array.isArray(program[2]) &&
-    program[2].every((c) => typeof c === "string")
-  ) {
-    const name = program[1];
-    const columns = program[2] as readonly string[];
-    const opts =
-      typeof program[3] === "object" &&
-      program[3] !== null &&
-      !Array.isArray(program[3])
-        ? (program[3] as Record<string, unknown>)
-        : undefined;
-    const rawKey = opts?.key;
-    let key: readonly string[] | undefined;
-    if (typeof rawKey === "string") {
-      key = [rawKey];
-    } else if (
-      Array.isArray(rawKey) &&
-      rawKey.every((c) => typeof c === "string")
-    ) {
-      key = rawKey as readonly string[];
-    }
-    const existing = profiles.get(name);
-    profiles.set(name, {
-      columns,
-      key: key ?? existing?.key,
-      repeatingCols: existing?.repeatingCols ?? new Set(),
-      uniqueCols: existing?.uniqueCols ?? new Set(),
-    });
-    return;
-  }
-  for (const item of program) {
-    collectProgramRelations(item, profiles);
-  }
-};
-
-interface BodyAtom {
-  readonly args: readonly unknown[];
-  readonly relName: string;
-}
-
-const flattenPositiveBody = (
-  goals: readonly unknown[],
-  profiles: ReadonlyMap<string, RelationJoinProfile>,
-  atoms: BodyAtom[],
-  pinnedVars: Set<string>
-): void => {
-  for (const goal of goals) {
-    if (!Array.isArray(goal) || typeof goal[0] !== "string") {
-      continue;
-    }
-    const head = goal[0];
-    if (head === "and") {
-      flattenPositiveBody(goal.slice(1), profiles, atoms, pinnedVars);
-      continue;
-    }
-    if (
-      (head === "=" ||
-        head === "number/equals?" ||
-        head === "string/equals?") &&
-      goal.length === 3
-    ) {
-      if (isLogicVarName(goal[1]) && isGroundLiteral(goal[2])) {
-        pinnedVars.add(goal[1]);
-      } else if (isLogicVarName(goal[2]) && isGroundLiteral(goal[1])) {
-        pinnedVars.add(goal[2]);
-      }
-      continue;
-    }
-    if (profiles.has(head)) {
-      atoms.push({ args: goal.slice(1), relName: head });
-    }
-  }
-};
-
-const detailFanoutColumns = (
-  detail: BodyAtom,
-  spec: RelationJoinProfile,
-  measuredVars: ReadonlySet<string>,
-  groupedVars: ReadonlySet<string>,
-  pinnedVars: ReadonlySet<string>
-): readonly string[] => {
-  const fixedCols = new Set<string>();
-  const joinedCols: string[] = [];
-  for (
-    let i = 0;
-    i < Math.min(detail.args.length, spec.columns.length);
-    i += 1
-  ) {
-    const arg = detail.args[i];
-    const col = spec.columns[i] as string;
-    if (isLogicVarName(arg) && measuredVars.has(arg)) {
-      fixedCols.add(col);
-      joinedCols.push(col);
-    } else if (
-      isGroundLiteral(arg) ||
-      (isLogicVarName(arg) && (groupedVars.has(arg) || pinnedVars.has(arg)))
-    ) {
-      fixedCols.add(col);
-    }
-  }
-  if (joinedCols.length === 0) {
-    return [];
-  }
-  const keyFixed =
-    spec.key !== undefined &&
-    spec.key.length > 0 &&
-    spec.key.every((c) => fixedCols.has(c));
-  const uniqueFixed = [...spec.uniqueCols].some((c) => fixedCols.has(c));
-  if (keyFixed || uniqueFixed) {
-    return [];
-  }
-  const hasUncoveredKey = spec.key !== undefined && spec.key.length > 0;
-  const repeatsOnJoin = joinedCols.every((c) => spec.repeatingCols.has(c));
-  return hasUncoveredKey || repeatsOnJoin ? joinedCols : [];
-};
-
-const collectAtomVars = (atoms: readonly BodyAtom[]): ReadonlySet<string> => {
-  const vars = new Set<string>();
-  for (const atom of atoms) {
-    for (const arg of atom.args) {
-      if (isLogicVarName(arg)) {
-        vars.add(arg);
-      }
-    }
-  }
-  return vars;
-};
-
-const lintAggregateFanouts = (
-  agg: { readonly expr: unknown; readonly name: string },
+type FanoutRow = readonly [
   at: string,
-  atoms: readonly BodyAtom[],
-  groupedVars: ReadonlySet<string>,
-  pinnedVars: ReadonlySet<string>,
-  profiles: ReadonlyMap<string, RelationJoinProfile>,
-  emitted: Set<string>,
-  out: Linted[]
-): void => {
-  const aggVars = new Set<string>();
-  collectVars(agg.expr, aggVars);
-  const measured = atoms.filter((atom) =>
-    atom.args.some((a) => isLogicVarName(a) && aggVars.has(a))
-  );
-  if (measured.length === 0) {
-    return;
-  }
-  const measuredSet = new Set(measured);
-  const measuredVars = collectAtomVars(measured);
-  const measuredName = measured.map((m) => m.relName).join(", ");
-  for (const detail of atoms) {
-    if (measuredSet.has(detail)) {
-      continue;
+  aggAt: string,
+  agg: string,
+  measured: string,
+  detailAtom: string,
+  detail: string,
+  col: string,
+];
+
+const formatFanoutWarnings = (rows: readonly FanoutRow[]): Linted[] => {
+  const grouped = new Map<
+    string,
+    {
+      readonly agg: string;
+      readonly at: string;
+      readonly cols: Set<string>;
+      readonly detail: string;
+      readonly measured: Set<string>;
     }
-    const spec = profiles.get(detail.relName);
-    if (spec === undefined) {
-      continue;
-    }
-    const badCols = detailFanoutColumns(
+  >();
+  for (const [at, aggAt, agg, measured, detailAtom, detail, col] of rows) {
+    const key = `${at}|${aggAt}|${detailAtom}`;
+    const entry = grouped.get(key) ?? {
+      agg,
+      at,
+      cols: new Set<string>(),
       detail,
-      spec,
-      measuredVars,
-      groupedVars,
-      pinnedVars
-    );
-    const dedupKey = `${agg.name}|${measuredName}|${detail.relName}|${badCols.join(",")}`;
-    if (badCols.length === 0 || emitted.has(dedupKey)) {
+      measured: new Set<string>(),
+    };
+    entry.measured.add(measured);
+    entry.cols.add(col);
+    grouped.set(key, entry);
+  }
+  const emitted = new Set<string>();
+  const out: Linted[] = [];
+  for (const entry of grouped.values()) {
+    const measuredName = [...entry.measured].sort().join(", ");
+    const sortedCols = [...entry.cols].sort();
+    const dedupKey = `${entry.at}|${entry.agg}|${measuredName}|${entry.detail}|${sortedCols.join(",")}`;
+    if (emitted.has(dedupKey)) {
       continue;
     }
     emitted.add(dedupKey);
-    const colList = badCols.map((c) => `"${c}"`).join(", ");
+    const colList = sortedCols.map((c) => `"${c}"`).join(", ");
     out.push({
-      at,
-      warning: `${agg.name} over "${measuredName}" may be inflated by joining "${detail.relName}" on non-unique column ${colList}: each "${measuredName}" row is counted once per matching "${detail.relName}" row. Pre-aggregate "${detail.relName}" in a separate rule grouped by ${colList} before joining, or use aggregate/countUnique.`,
+      at: entry.at,
+      warning: `${entry.agg} over "${measuredName}" may be inflated by joining "${entry.detail}" on non-unique column ${colList}: each "${measuredName}" row is counted once per matching "${entry.detail}" row. Pre-aggregate "${entry.detail}" in a separate rule grouped by ${colList} before joining, or use aggregate/countUnique.`,
     });
   }
-};
-
-const lintRuleFanouts = (
-  ruleForm: readonly unknown[],
-  at: string,
-  profiles: ReadonlyMap<string, RelationJoinProfile>,
-  out: Linted[]
-): void => {
-  const head = ruleForm[1];
-  if (!Array.isArray(head) || head.length < 2) {
-    return;
-  }
-  const aggCalls: { readonly expr: unknown; readonly name: string }[] = [];
-  const groupedVars = new Set<string>();
-  for (const arg of head.slice(1)) {
-    if (
-      Array.isArray(arg) &&
-      typeof arg[0] === "string" &&
-      FANOUT_AGGREGATES.has(arg[0])
-    ) {
-      aggCalls.push({ expr: arg[1], name: arg[0] });
-    } else {
-      collectVars(arg, groupedVars);
-    }
-  }
-  if (aggCalls.length === 0) {
-    return;
-  }
-  const atoms: BodyAtom[] = [];
-  const pinnedVars = new Set<string>();
-  flattenPositiveBody(ruleForm.slice(2), profiles, atoms, pinnedVars);
-  if (atoms.length < 2) {
-    return;
-  }
-  const emitted = new Set<string>();
-  for (const agg of aggCalls) {
-    lintAggregateFanouts(
-      agg,
-      at,
-      atoms,
-      groupedVars,
-      pinnedVars,
-      profiles,
-      emitted,
-      out
-    );
-  }
-};
-
-/**
- * Deterministic aggregate join-fanout detector: finds rules whose row-sensitive
- * aggregate (`sum`, `mean`, `median`, `count`, `collect`) joins a detail
- * relation on a non-unique column (per declared `key` or live fact profile).
- */
-export const findJoinFanouts = (
-  program: unknown,
-  database?: LogicDatabase
-): Linted[] => {
-  const profiles = profilesFromDatabase(database);
-  collectProgramRelations(program, profiles);
-  if (profiles.size < 2) {
-    return [];
-  }
-  const out: Linted[] = [];
-  const walk = (node: unknown, path: StructuralPath): void => {
-    if (!Array.isArray(node)) {
-      return;
-    }
-    if (node[0] === "rule") {
-      lintRuleFanouts(node, pathToPointer(path), profiles, out);
-      return;
-    }
-    if (node[0] === "quote") {
-      return;
-    }
-    node.forEach((child, i) => {
-      walk(child, [...path, i]);
-    });
-  };
-  walk(program, []);
   return out;
 };
 
@@ -664,10 +711,11 @@ export const lint = (
   declared: readonly string[] = [],
   database?: LogicDatabase
 ): Effect.Effect<Linted[]> =>
-  run(lintProgram(program, declared), stdlib).pipe(
+  run(lintProgram(program, declared, database), stdlib).pipe(
     Effect.map((raw) => {
       const found = raw as {
         readonly bareVarFact: [string, string][];
+        readonly joinFanout: FanoutRow[];
         readonly listAsCall: [string, string][];
         readonly multiGoal: [string, string][];
       };
@@ -695,7 +743,7 @@ export const lint = (
           warning: `Fact argument ${JSON.stringify(variable)} is an unquoted logic variable; to mean the string itself, write ["quote", ${JSON.stringify(variable)}].`,
         });
       }
-      out.push(...findJoinFanouts(program, database));
+      out.push(...formatFanoutWarnings(found.joinFanout));
       return out.sort((a, b) => Number(a.at > b.at) - Number(a.at < b.at));
     }),
     Effect.orDie

@@ -1,17 +1,87 @@
 [
   "begin",
-  ["relation", "message", ["text"]],
-  ["relation", "stated", ["rule", "topic", "says"]],
-  ["relation", "reads", ["text", "rule"]],
-  ["relation", "kept", ["rule", "because"]],
-  ["relation", "wordings", ["rule", "texts"]],
+  [
+    "relation",
+    "message",
+    ["text"],
+    {
+      "certified": true,
+      "description": "Error or diagnostic message emitted by @lionlang/core",
+      "key": ["text"],
+      "synonyms": ["error_message", "diagnostic"]
+    }
+  ],
+  [
+    "relation",
+    "stated",
+    ["rule", "topic", "says"],
+    {
+      "certified": true,
+      "description": "Semantic language rule stated under a topic",
+      "key": ["rule"],
+      "synonyms": ["semantic_rule", "language_rule"]
+    }
+  ],
+  [
+    "relation",
+    "reads",
+    ["text", "rule"],
+    {
+      "certified": true,
+      "description": "Mapping from a core error message to the semantic rule it communicates",
+      "references": {
+        "rule": ["stated", "rule"],
+        "text": ["message", "text"]
+      },
+      "synonyms": ["message_rule_map", "explains_rule"]
+    }
+  ],
+  [
+    "relation",
+    "kept",
+    ["rule", "because"],
+    {
+      "certified": true,
+      "description": "Justification for keeping multiple distinct wordings for one semantic rule",
+      "key": ["rule"],
+      "references": {
+        "rule": ["stated", "rule"]
+      },
+      "synonyms": ["wording_exception"]
+    }
+  ],
+  [
+    "relation",
+    "wordings",
+    ["rule", "texts"],
+    {
+      "certified": true,
+      "description": "All live core error wordings expressing a given semantic rule",
+      "references": {
+        "rule": ["stated", "rule"]
+      },
+      "synonyms": ["rule_messages"]
+    }
+  ],
   [
     "rule",
     ["wordings", "?r", ["aggregate/collect", "?t"]],
     ["reads", "?t", "?r"],
     ["message", "?t"]
   ],
-  ["relation", "several", ["rule", "topic", "says", "texts"]],
+  [
+    "relation",
+    "several",
+    ["rule", "topic", "says", "texts"],
+    {
+      "certified": true,
+      "description": "Semantic rules currently expressed by more than one core error wording",
+      "references": {
+        "rule": ["stated", "rule"]
+      },
+      "synonyms": ["duplicate_wordings"]
+    }
+  ],
   [
     "rule",
     ["several", "?r", "?k", "?s", "?ts"],
@@ -19,14 +89,35 @@
     ["number/greaterThan", ["array/length", "?ts"], 1],
     ["stated", "?r", "?k", "?s"]
   ],
-  ["relation", "to_unify", ["rule", "topic", "says", "texts"]],
+  [
+    "relation",
+    "to_unify",
+    ["rule", "topic", "says", "texts"],
+    {
+      "certified": true,
+      "description": "Unjustified duplicate error wordings that should be unified into one message",
+      "references": {
+        "rule": ["stated", "rule"]
+      },
+      "synonyms": ["wordings_to_unify"]
+    }
+  ],
   [
     "rule",
     ["to_unify", "?r", "?k", "?s", "?ts"],
     ["several", "?r", "?k", "?s", "?ts"],
     ["not", ["kept", "?r", "?_"]]
   ],
-  ["relation", "topic_size", ["topic", "rules", "messages"]],
+  [
+    "relation",
+    "topic_size",
+    ["topic", "rules", "messages"],
+    {
+      "certified": true,
+      "description": "Summary count of semantic rules and live error messages per topic",
+      "synonyms": ["topic_counts"]
+    }
+  ],
   [
     "rule",
     [
@@ -39,23 +130,68 @@
     ["reads", "?t", "?r"],
     ["message", "?t"]
   ],
-  ["relation", "unread", ["text"]],
+  [
+    "relation",
+    "unread",
+    ["text"],
+    {
+      "certified": true,
+      "description": "Live core error message not yet mapped to any semantic rule",
+      "references": {
+        "text": ["message", "text"]
+      },
+      "synonyms": ["unclassified_message"]
+    }
+  ],
   ["rule", ["unread", "?t"], ["message", "?t"], ["not", ["reads", "?t", "?_"]]],
-  ["relation", "gone", ["text", "rule"]],
+  [
+    "relation",
+    "gone",
+    ["text", "rule"],
+    {
+      "certified": true,
+      "description": "Mapped message text no longer emitted by @lionlang/core",
+      "references": {
+        "rule": ["stated", "rule"]
+      },
+      "synonyms": ["obsolete_message"]
+    }
+  ],
   [
     "rule",
     ["gone", "?t", "?r"],
     ["reads", "?t", "?r"],
     ["not", ["message", "?t"]]
   ],
-  ["relation", "unstated", ["rule"]],
+  [
+    "relation",
+    "unstated",
+    ["rule"],
+    {
+      "certified": true,
+      "description": "Rule referenced by reads that lacks a stated declaration",
+      "synonyms": ["undeclared_rule"]
+    }
+  ],
   [
     "rule",
     ["unstated", "?r"],
     ["reads", "?_", "?r"],
     ["not", ["stated", "?r", "?_", "?_"]]
   ],
-  ["relation", "kept_alone", ["rule"]],
+  [
+    "relation",
+    "kept_alone",
+    ["rule"],
+    {
+      "certified": true,
+      "description": "Rule marked kept that no longer has multiple wordings",
+      "references": {
+        "rule": ["stated", "rule"]
+      },
+      "synonyms": ["stale_kept_rule"]
+    }
+  ],
   [
     "rule",
     ["kept_alone", "?r"],

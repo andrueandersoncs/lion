@@ -9,6 +9,7 @@ import * as AI from "ai";
 import { Effect } from "effect";
 import { z } from "zod";
 import agent from "./agent.json";
+import { createAgentHost } from "./runtime.ts";
 
 const fireworks = createFireworks({
   apiKey: process.env.FIREWORKS_API_KEY,
@@ -17,6 +18,7 @@ const fireworks = createFireworks({
 const model = fireworks("accounts/fireworks/routers/kimi-k2p5-turbo");
 
 const renderer = await OpenTUI.createCliRenderer({ exitOnCtrlC: true });
+const LionHost = await Effect.runPromise(createAgentHost());
 
 const node = Effect.runSync(
   run(agent, {
@@ -27,6 +29,7 @@ const node = Effect.runSync(
     AI,
     Zod: z,
     fs,
+    LionHost,
   })
 );
 

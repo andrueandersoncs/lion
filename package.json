@@ -27,6 +27,8 @@
     "variants": "bun run --cwd packages/metrics variants",
     "stale": "cd research && node ../skills/lion-research/scripts/replay.mjs > /dev/null && cd .. && node research/probes/stale.mjs",
     "pairs": "bun run --cwd packages/metrics pairs",
+    "policy": "bun run --cwd packages/metrics policy",
+    "mcp:repo": "bun run --cwd packages/metrics mcp-repo",
     "history": "bun run --cwd packages/history history"
   },
   "devDependencies": {

@@ -266,14 +266,35 @@
       ]
     ]
   ],
-  ["relation", "commit_source", ["source", "published"]],
+  [
+    "relation",
+    "commit_source",
+    ["source", "published"],
+    {
+      "certified": true,
+      "description": "Git commit source recorded in Lion's project history with its commit date",
+      "references": {
+        "source": ["source", "id"]
+      },
+      "synonyms": ["commit", "git_commit"]
+    }
+  ],
   [
     "rule",
     ["commit_source", "?s", "?p"],
     ["source", "?s", "?url", "?_", "Lion repository", "?_", "?p"],
     ["string/includes", "?url", "/commit/"]
   ],
-  ["relation", "in_force", ["rule"]],
+  [
+    "relation",
+    "in_force",
+    ["rule"],
+    {
+      "certified": true,
+      "description": "Design rule currently in force according to the project record",
+      "synonyms": ["active_rule", "current_decision"]
+    }
+  ],
   [
     "rule",
     ["in_force", "?r"],
@@ -286,7 +307,19 @@
       "Lion repository"
     ]
   ],
-  ["relation", "predicted", ["rule", "case", "value", "claim"]],
+  [
+    "relation",
+    "predicted",
+    ["rule", "case", "value", "claim"],
+    {
+      "certified": true,
+      "description": "Observable probe outcome predicted by an in-force project rule",
+      "references": {
+        "claim": ["claim", "id"]
+      },
+      "synonyms": ["rule_prediction"]
+    }
+  ],
   [
     "rule",
     ["predicted", "?r", "?case", "?v", "?c"],

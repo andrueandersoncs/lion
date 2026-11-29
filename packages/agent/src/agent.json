@@ -242,6 +242,124 @@
   ],
   [
     "define",
+    "lion-check-tool",
+    [
+      "()",
+      "AI",
+      "tool",
+      {
+        "description": "Statically analyze, lint, and generate RFC 6902 auto-fix patches for a Lion JSON program without running it.",
+        "inputSchema": [
+          "()",
+          "Zod",
+          "object",
+          {
+            "programJson": [
+              "()",
+              ["()", "Zod", "string"],
+              "describe",
+              "Lion JSON program serialized as a JSON string."
+            ],
+            "applyFixes": ["()", ["()", "Zod", "boolean"], "optional"]
+          }
+        ],
+        "execute": [
+          "=>",
+          [
+            "lambda",
+            ["input", "options"],
+            [
+              "()",
+              "LionHost",
+              "checkLion",
+              [".", "input", "programJson"],
+              [".", "input", "applyFixes"]
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "memory-commit-tool",
+    [
+      "()",
+      "AI",
+      "tool",
+      {
+        "description": "Commit structured Lion facts or rules to the agent's journaled LogicDatabase (agent_note, agent_decision, supersedes).",
+        "inputSchema": [
+          "()",
+          "Zod",
+          "object",
+          {
+            "programJson": [
+              "()",
+              ["()", "Zod", "string"],
+              "describe",
+              "Lion JSON program (fact/rule/retract) to commit atomically."
+            ]
+          }
+        ],
+        "execute": [
+          "=>",
+          [
+            "lambda",
+            ["input", "options"],
+            ["()", "LionHost", "commitMemory", [".", "input", "programJson"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "memory-preview-tool",
+    [
+      "()",
+      "AI",
+      "tool",
+      {
+        "description": "Preview counterfactual changes against the agent's journaled Lion memory using assuming without mutating state.",
+        "inputSchema": [
+          "()",
+          "Zod",
+          "object",
+          {
+            "changesJson": [
+              "()",
+              ["()", "Zod", "string"],
+              "describe",
+              "JSON array of Lion fact/retract/rule change forms to assume."
+            ],
+            "goalJson": [
+              "()",
+              ["()", "Zod", "string"],
+              "describe",
+              "Lion find/query expression to evaluate under the assumed changes."
+            ]
+          }
+        ],
+        "execute": [
+          "=>",
+          [
+            "lambda",
+            ["input", "options"],
+            [
+              "()",
+              "LionHost",
+              "previewAssuming",
+              [".", "input", "changesJson"],
+              [".", "input", "goalJson"]
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
     "add-message-box",
     [
       "lambda",
@@ -498,7 +616,10 @@
               "tools": {
                 "read-file": "file-read-tool",
                 "read-directory": "read-directory-tool",
-                "edit-file": "edit-file-tool"
+                "edit-file": "edit-file-tool",
+                "lion-check": "lion-check-tool",
+                "memory-commit": "memory-commit-tool",
+                "memory-preview": "memory-preview-tool"
               }
             }
           ],

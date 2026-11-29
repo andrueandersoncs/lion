@@ -35,6 +35,9 @@ jobs:
       - name: Check site asset versions
         run: bun run --cwd packages/site-runtime stamp --check
 
+      - name: Check Lion repo policy invariants
+        run: bun run policy
+
       - name: Typecheck workspaces
         run: bun run typecheck
 

@@ -42,7 +42,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { Effect } from "effect";
 import { errorWords } from "./src/corpus-agents.ts";
+import { load } from "./src/lion.ts";
 import {
   agentsCauseQuestion,
   agentsQuestion,
@@ -69,8 +71,9 @@ import {
   readTurbo,
   readVariants,
 } from "./src/loop.ts";
+import { diffMetricMaps, readRunMetrics } from "./src/loop-diff.ts";
 import { readArguments } from "./src/report.ts";
-import { REPOSITORY } from "./src/sources.ts";
+import { CORE, REPOSITORY } from "./src/sources.ts";
 import { flakyOf, logCheck, readLogged } from "./src/telemetry.ts";
 
 const RECORD = join(REPOSITORY, "improvement");
@@ -542,7 +545,7 @@ const observe = (label: string | undefined) => {
   status();
 };
 
-const [command, label] = args.rest;
+const [command, label, secondLabel] = args.rest;
 if (command === "scores") {
   scores();
 } else if (command === "observe") {
@@ -556,9 +559,32 @@ if (command === "scores") {
       ? "No check the commit hook ran both passed and failed on the same files."
       : `These passed and failed on the same files:\n${flaky.map((check) => `  ${check}`).join("\n")}`
   );
+} else if (command === "diff" && label && secondLabel) {
+  const notesDir = join(RECORD, "notes");
+  const before = readRunMetrics(notesDir, label);
+  const after = readRunMetrics(notesDir, secondLabel);
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const lion = yield* load(join(REPOSITORY, CORE));
+      const deltas = yield* diffMetricMaps(lion, before, after);
+      if (deltas.length === 0) {
+        console.log(
+          `No numeric metric changes between ${label} and ${secondLabel}.`
+        );
+        return;
+      }
+      console.log(`Metric deltas (${label} -> ${secondLabel}):`);
+      for (const d of deltas) {
+        const sign = d.delta > 0 ? "+" : "";
+        console.log(
+          `  ${d.question}: ${d.before} -> ${d.after} (${sign}${d.delta})`
+        );
+      }
+    })
+  );
 } else {
   console.error(
-    "Usage: bun run loop scores | observe <label> | status | flaky"
+    "Usage: bun run loop scores | observe <label> | status | flaky | diff <before> <after>"
   );
   process.exitCode = 1;
 }

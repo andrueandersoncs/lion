@@ -17,8 +17,11 @@
     "source",
     ["id", "url", "title", "publisher", "kind", "published"],
     {
+      "certified": true,
+      "description": "Primary, secondary, or tertiary research document cited in the research graph",
       "key": "id",
-      "schema": "Source"
+      "schema": "Source",
+      "synonyms": ["reference", "paper", "document"]
     }
   ],
   [
@@ -26,16 +29,37 @@
     "claim",
     ["id", "source", "quote", "says"],
     {
-      "key": "id"
+      "certified": true,
+      "description": "Verbatim quoted claim extracted from a cited research source",
+      "key": "id",
+      "references": {
+        "source": ["source", "id"]
+      },
+      "synonyms": ["evidence", "citation", "excerpt"]
     }
   ],
-  ["relation", "attributed", ["claim", "to"]],
+  [
+    "relation",
+    "attributed",
+    ["claim", "to"],
+    {
+      "certified": true,
+      "description": "Attribution of a quoted claim to an original author or source",
+      "references": {
+        "claim": ["claim", "id"]
+      },
+      "synonyms": ["credited_to"]
+    }
+  ],
   [
     "relation",
     "assumption",
     ["id", "statement"],
     {
-      "key": "id"
+      "certified": true,
+      "description": "Hypothesis or invariant tested against the research model",
+      "key": "id",
+      "synonyms": ["hypothesis", "research_assumption"]
     }
   ],
   [
@@ -43,7 +67,13 @@
     "located",
     ["claim", "where"],
     {
-      "key": "claim"
+      "certified": true,
+      "description": "Section or location of a claim inside its source document",
+      "key": "claim",
+      "references": {
+        "claim": ["claim", "id"]
+      },
+      "synonyms": ["claim_location"]
     }
   ],
   ["relation", "context", ["field"]],
@@ -53,7 +83,10 @@
     "decided",
     ["key", "value", "words"],
     {
-      "key": "key"
+      "certified": true,
+      "description": "Resolved terminology or disambiguation choice across research runs",
+      "key": "key",
+      "synonyms": ["resolution"]
     }
   ],
   [
@@ -61,13 +94,65 @@
     "lead",
     ["id", "statement", "patience"],
     {
-      "key": "id"
+      "certified": true,
+      "description": "Active research investigation lead with a patience budget",
+      "key": "id",
+      "synonyms": ["investigation", "research_thread"]
     }
   ],
-  ["relation", "pursues", ["lead", "question"]],
-  ["relation", "read_for", ["source", "lead", "order"]],
-  ["relation", "answer", ["question", "value", "claim"]],
-  ["relation", "violated", ["assumption", "witness"]],
+  [
+    "relation",
+    "pursues",
+    ["lead", "question"],
+    {
+      "certified": true,
+      "description": "Question pursued by a research lead",
+      "references": {
+        "lead": ["lead", "id"]
+      },
+      "synonyms": ["lead_question"]
+    }
+  ],
+  [
+    "relation",
+    "read_for",
+    ["source", "lead", "order"],
+    {
+      "certified": true,
+      "description": "Reading order of a source inspected for a research lead",
+      "references": {
+        "lead": ["lead", "id"],
+        "source": ["source", "id"]
+      },
+      "synonyms": ["reading_log"]
+    }
+  ],
+  [
+    "relation",
+    "answer",
+    ["question", "value", "claim"],
+    {
+      "certified": true,
+      "description": "Structured answer to a research question backed by a quoted claim",
+      "references": {
+        "claim": ["claim", "id"]
+      },
+      "synonyms": ["finding", "fact_answer"]
+    }
+  ],
+  [
+    "relation",
+    "violated",
+    ["assumption", "witness"],
+    {
+      "certified": true,
+      "description": "Counterexample witness refuting a research assumption",
+      "references": {
+        "assumption": ["assumption", "id"]
+      },
+      "synonyms": ["refuted_assumption"]
+    }
+  ],
   ["relation", "unquoted", ["claim", "field", "value"]],
   [
     "relation",

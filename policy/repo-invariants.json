@@ -1,0 +1,404 @@
+[
+  "begin",
+  [
+    "relation",
+    "workspace_pkg",
+    ["name", "dir", "version", "is_public"],
+    {
+      "certified": true,
+      "description": "Workspace packages in the Lion monorepo and their published status",
+      "key": ["name"],
+      "synonyms": ["package", "workspace", "crate"]
+    }
+  ],
+  [
+    "relation",
+    "workspace_dep",
+    ["from_pkg", "to_pkg"],
+    {
+      "certified": true,
+      "description": "Declared dependency edge between two Lion workspace packages",
+      "references": {
+        "from_pkg": ["workspace_pkg", "name"],
+        "to_pkg": ["workspace_pkg", "name"]
+      },
+      "synonyms": ["package_dependency", "dep"]
+    }
+  ],
+  [
+    "relation",
+    "source_file",
+    ["pkg", "path", "layer", "is_test"],
+    {
+      "certified": true,
+      "description": "TypeScript source file in a workspace package with its top-level layer",
+      "key": ["path"],
+      "references": {
+        "pkg": ["workspace_pkg", "name"]
+      },
+      "synonyms": ["module", "ts_file", "code_file"]
+    }
+  ],
+  [
+    "relation",
+    "file_import",
+    ["path", "target", "target_layer"],
+    {
+      "certified": true,
+      "description": "Static import or re-export specifier from a source file",
+      "references": {
+        "path": ["source_file", "path"]
+      },
+      "synonyms": ["import", "dependency"]
+    }
+  ],
+  [
+    "relation",
+    "forbidden_io_target",
+    ["target"],
+    {
+      "certified": true,
+      "description": "Host I/O or runtime module specifiers disallowed inside zero-I/O @lionlang/core",
+      "key": ["target"],
+      "synonyms": ["io_module", "host_module"]
+    }
+  ],
+  [
+    "relation",
+    "forbidden_layer_edge",
+    ["from_layer", "to_layer"],
+    {
+      "certified": true,
+      "description": "Disallowed architectural layer import direction inside @lionlang/core",
+      "synonyms": ["layer_boundary", "architecture_rule"]
+    }
+  ],
+  [
+    "relation",
+    "pkg_version_source",
+    ["pkg", "source", "version"],
+    {
+      "certified": true,
+      "description": "Recorded package version string across package.json and CLI/MCP entrypoints",
+      "references": {
+        "pkg": ["workspace_pkg", "name"]
+      },
+      "synonyms": ["version", "release_version"]
+    }
+  ],
+  [
+    "relation",
+    "core_module",
+    ["subpath"],
+    {
+      "certified": true,
+      "description": "Public subpath corresponding to a non-test module in packages/core/src",
+      "key": ["subpath"],
+      "synonyms": ["core_source_module"]
+    }
+  ],
+  [
+    "relation",
+    "core_export",
+    ["subpath"],
+    {
+      "certified": true,
+      "description": "Subpath exported in packages/core/package.json exports map",
+      "key": ["subpath"],
+      "synonyms": ["package_export"]
+    }
+  ],
+  [
+    "relation",
+    "stdlib_fn",
+    ["name"],
+    {
+      "certified": true,
+      "description": "Standard library function exported by @lionlang/core/modules",
+      "key": ["name"],
+      "synonyms": ["builtin", "stdlib_function"]
+    }
+  ],
+  [
+    "relation",
+    "arity_entry",
+    ["name"],
+    {
+      "certified": true,
+      "description": "Arity specification recorded in packages/core/src/modules/tests/arity.test.ts TAKES",
+      "key": ["name"],
+      "synonyms": ["arity_spec", "takes_entry"]
+    }
+  ],
+  [
+    "relation",
+    "workspace_reaches",
+    ["from_pkg", "to_pkg"],
+    {
+      "certified": true,
+      "description": "Transitive dependency reachability between workspace packages",
+      "synonyms": ["transitive_dep"]
+    }
+  ],
+  [
+    "relation",
+    "package_dep_cycle",
+    ["pkg"],
+    {
+      "certified": true,
+      "description": "Workspace package participating in a cyclic dependency chain",
+      "synonyms": ["dep_cycle", "circular_package"]
+    }
+  ],
+  [
+    "relation",
+    "forbidden_io_import",
+    ["path", "target"],
+    {
+      "certified": true,
+      "description": "Zero-I/O violation: non-test file in @lionlang/core importing host I/O",
+      "synonyms": ["io_violation"]
+    }
+  ],
+  [
+    "relation",
+    "core_workspace_import",
+    ["path", "target"],
+    {
+      "certified": true,
+      "description": "Boundary violation: @lionlang/core importing another workspace package",
+      "synonyms": ["workspace_boundary_violation"]
+    }
+  ],
+  [
+    "relation",
+    "layer_violation",
+    ["path", "from_layer", "target", "to_layer"],
+    {
+      "certified": true,
+      "description": "Internal layering violation inside @lionlang/core",
+      "synonyms": ["architecture_violation"]
+    }
+  ],
+  [
+    "relation",
+    "version_drift",
+    ["pkg", "src_a", "ver_a", "src_b", "ver_b"],
+    {
+      "certified": true,
+      "description": "Inconsistent release version strings for a workspace package",
+      "synonyms": ["version_mismatch"]
+    }
+  ],
+  [
+    "relation",
+    "missing_core_export",
+    ["subpath"],
+    {
+      "certified": true,
+      "description": "Core source module omitted from packages/core/package.json exports",
+      "synonyms": ["unexported_module"]
+    }
+  ],
+  [
+    "relation",
+    "stale_core_export",
+    ["subpath"],
+    {
+      "certified": true,
+      "description": "Export entry in packages/core/package.json with no matching source file",
+      "synonyms": ["dangling_export"]
+    }
+  ],
+  [
+    "relation",
+    "missing_stdlib_arity",
+    ["name"],
+    {
+      "certified": true,
+      "description": "Stdlib function missing from arity.test.ts TAKES table",
+      "synonyms": ["missing_arity_spec"]
+    }
+  ],
+  [
+    "relation",
+    "policy_violation",
+    ["kind", "subject", "detail"],
+    {
+      "certified": true,
+      "description": "Unified repository architecture and release policy violation",
+      "synonyms": ["violation", "policy_failure", "invariant_violation"]
+    }
+  ],
+  [
+    "fact",
+    ["forbidden_io_target", "fs"],
+    ["forbidden_io_target", "http"],
+    ["forbidden_io_target", "https"],
+    ["forbidden_io_target", "net"],
+    ["forbidden_io_target", "path"],
+    ["forbidden_io_target", "child_process"],
+    ["forbidden_io_target", "worker_threads"],
+    ["forbidden_io_target", "os"],
+    ["forbidden_io_target", "crypto"],
+    ["forbidden_io_target", "url"],
+    ["forbidden_io_target", "readline"],
+    ["forbidden_io_target", "stream"],
+    ["forbidden_io_target", "bun"]
+  ],
+  [
+    "fact",
+    ["forbidden_layer_edge", "evaluation", "analysis"],
+    ["forbidden_layer_edge", "logic", "analysis"],
+    ["forbidden_layer_edge", "numbers", "evaluation"],
+    ["forbidden_layer_edge", "numbers", "logic"],
+    ["forbidden_layer_edge", "numbers", "modules"],
+    ["forbidden_layer_edge", "numbers", "analysis"],
+    ["forbidden_layer_edge", "types", "evaluation"],
+    ["forbidden_layer_edge", "types", "logic"],
+    ["forbidden_layer_edge", "types", "modules"],
+    ["forbidden_layer_edge", "types", "analysis"]
+  ],
+  ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
+  [
+    "rule",
+    ["workspace_reaches", "?a", "?c"],
+    ["workspace_dep", "?a", "?b"],
+    ["workspace_reaches", "?b", "?c"]
+  ],
+  [
+    "rule",
+    ["package_dep_cycle", "?pkg"],
+    ["workspace_reaches", "?pkg", "?pkg"]
+  ],
+  [
+    "rule",
+    ["forbidden_io_import", "?path", "?target"],
+    ["source_file", "@lionlang/core", "?path", "?layer", false],
+    ["file_import", "?path", "?target", "?tl"],
+    ["=", true, ["string/startsWith", "?target", "node:"]]
+  ],
+  [
+    "rule",
+    ["forbidden_io_import", "?path", "?target"],
+    ["source_file", "@lionlang/core", "?path", "?layer", false],
+    ["file_import", "?path", "?target", "?tl"],
+    ["=", true, ["string/startsWith", "?target", "bun:"]]
+  ],
+  [
+    "rule",
+    ["forbidden_io_import", "?path", "?target"],
+    ["source_file", "@lionlang/core", "?path", "?layer", false],
+    ["file_import", "?path", "?target", "?tl"],
+    ["forbidden_io_target", "?target"]
+  ],
+  [
+    "rule",
+    ["core_workspace_import", "?path", "?target"],
+    ["source_file", "@lionlang/core", "?path", "?layer", false],
+    ["file_import", "?path", "?target", "?tl"],
+    ["=", true, ["string/startsWith", "?target", "@lionlang/"]]
+  ],
+  [
+    "rule",
+    ["layer_violation", "?path", "?from_layer", "?target", "?to_layer"],
+    ["source_file", "@lionlang/core", "?path", "?from_layer", false],
+    ["file_import", "?path", "?target", "?to_layer"],
+    ["forbidden_layer_edge", "?from_layer", "?to_layer"]
+  ],
+  [
+    "rule",
+    ["version_drift", "?pkg", "?src_a", "?ver_a", "?src_b", "?ver_b"],
+    ["pkg_version_source", "?pkg", "?src_a", "?ver_a"],
+    ["pkg_version_source", "?pkg", "?src_b", "?ver_b"],
+    ["=", -1, ["value/compare", "?src_a", "?src_b"]],
+    ["=", false, ["value/equals?", "?ver_a", "?ver_b"]]
+  ],
+  [
+    "rule",
+    ["missing_core_export", "?subpath"],
+    ["core_module", "?subpath"],
+    ["not", ["core_export", "?subpath"]]
+  ],
+  [
+    "rule",
+    ["stale_core_export", "?subpath"],
+    ["core_export", "?subpath"],
+    ["not", ["core_module", "?subpath"]]
+  ],
+  [
+    "rule",
+    ["missing_stdlib_arity", "?name"],
+    ["stdlib_fn", "?name"],
+    ["not", ["arity_entry", "?name"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "forbidden-io", "?path", "?target"],
+    ["forbidden_io_import", "?path", "?target"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "core-workspace-import", "?path", "?target"],
+    ["core_workspace_import", "?path", "?target"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "layer-violation", "?path", "?target"],
+    ["layer_violation", "?path", "?from", "?target", "?to"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "package-dep-cycle", "?pkg", "?pkg"],
+    ["package_dep_cycle", "?pkg"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "version-drift", "?pkg", "?detail"],
+    ["version_drift", "?pkg", "?src_a", "?ver_a", "?src_b", "?ver_b"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "?src_a",
+        "=",
+        "?ver_a",
+        " vs ",
+        "?src_b",
+        "=",
+        "?ver_b"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-core-export",
+      "?subpath",
+      "packages/core/package.json"
+    ],
+    ["missing_core_export", "?subpath"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "stale-core-export",
+      "?subpath",
+      "packages/core/package.json"
+    ],
+    ["stale_core_export", "?subpath"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-stdlib-arity",
+      "?name",
+      "packages/core/src/modules/tests/arity.test.ts"
+    ],
+    ["missing_stdlib_arity", "?name"]
+  ]
+]

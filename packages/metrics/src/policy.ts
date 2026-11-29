@@ -1,0 +1,534 @@
+/**
+ * Declarative repository architecture and release policy gate evaluated in Lion.
+ *
+ * Extracts structural facts from the monorepo (workspace packages, package
+ * dependencies, `@lionlang/core` source files and imports, package.json exports,
+ * CLI version constants, and stdlib arity specs), loads `policy/repo-invariants.json`
+ * into a Lion `LogicDatabase`, derives `policy_violation(kind, subject, detail)`,
+ * and runs `why` + `proof/valid?` on every violation for verifiable provenance.
+ */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { Effect } from "effect";
+import { evaluate, type Lion, newDatabase } from "./lion.ts";
+
+export interface WorkspacePackageFact {
+  readonly dir: string;
+  readonly isPublic: boolean;
+  readonly name: string;
+  readonly version: string;
+}
+
+export interface SourceFileFact {
+  readonly isTest: boolean;
+  readonly layer: string;
+  readonly path: string;
+  readonly pkg: string;
+}
+
+export interface FileImportFact {
+  readonly path: string;
+  readonly target: string;
+  readonly targetLayer: string;
+}
+
+export interface VersionSourceFact {
+  readonly pkg: string;
+  readonly source: string;
+  readonly version: string;
+}
+
+export interface RepoFacts {
+  readonly arityEntries: readonly string[];
+  readonly coreExports: readonly string[];
+  readonly coreModules: readonly string[];
+  readonly fileImports: readonly FileImportFact[];
+  readonly sourceFiles: readonly SourceFileFact[];
+  readonly stdlibFns: readonly string[];
+  readonly versionSources: readonly VersionSourceFact[];
+  readonly workspaceDeps: readonly (readonly [string, string])[];
+  readonly workspacePkgs: readonly WorkspacePackageFact[];
+}
+
+export interface PolicyViolation {
+  readonly detail: string;
+  readonly kind: string;
+  readonly proofValid: boolean;
+  readonly subject: string;
+  readonly why: unknown;
+}
+
+export interface PolicyReport {
+  readonly factCount: number;
+  readonly ok: boolean;
+  readonly violations: readonly PolicyViolation[];
+}
+
+export interface PolicyDiffReport {
+  readonly current: PolicyReport;
+  readonly newViolations: readonly PolicyViolation[];
+  readonly resolvedViolations: readonly PolicyViolation[];
+}
+
+const IMPORT_RE =
+  /^\s*(?:import|export)\s+(?:type\s+)?[\s\S]*?\bfrom\s+["']([^"']+)["']/gm;
+const CLI_VERSION_RE = /export\s+const\s+VERSION\s*=\s*"([^"]+)"/;
+const MCP_VERSION_RE = /version:\s*"([^"]+)"/;
+const TAKES_BLOCK_RE = /const\s+TAKES\b[\s\S]*?=\s*\{([\s\S]*?)\n\};/;
+const TAKES_KEY_RE = /"([^"]+)":\s*\[/g;
+
+const readJsonFile = <T>(filePath: string): T =>
+  JSON.parse(readFileSync(filePath, "utf8")) as T;
+
+const walkTsFiles = (dir: string, out: string[] = []): string[] => {
+  if (!existsSync(dir)) {
+    return out;
+  }
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== "node_modules" && entry.name !== "dist") {
+        walkTsFiles(full, out);
+      }
+    } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
+      out.push(full);
+    }
+  }
+  return out;
+};
+
+const targetLayerOf = (
+  repoRoot: string,
+  fileRel: string,
+  target: string
+): string => {
+  if (target.startsWith("@/")) {
+    return target.slice(2).split("/")[0] ?? "external";
+  }
+  if (target.startsWith(".") && fileRel.startsWith("packages/core/src/")) {
+    const resolved = relative(
+      join(repoRoot, "packages/core/src"),
+      resolve(dirname(join(repoRoot, fileRel)), target)
+    );
+    if (!resolved.startsWith("..")) {
+      return resolved.split("/")[0] ?? "external";
+    }
+  }
+  return "external";
+};
+
+const extractTakesKeys = (repoRoot: string): string[] => {
+  const arityPath = join(
+    repoRoot,
+    "packages/core/src/modules/tests/arity.test.ts"
+  );
+  if (!existsSync(arityPath)) {
+    return [];
+  }
+  const source = readFileSync(arityPath, "utf8");
+  const block = TAKES_BLOCK_RE.exec(source)?.[1] ?? "";
+  const keys: string[] = [];
+  for (const match of block.matchAll(TAKES_KEY_RE)) {
+    if (match[1] !== undefined) {
+      keys.push(match[1]);
+    }
+  }
+  return keys;
+};
+
+interface PkgJson {
+  readonly dependencies?: Readonly<Record<string, string>>;
+  readonly devDependencies?: Readonly<Record<string, string>>;
+  readonly exports?: Readonly<Record<string, unknown>>;
+  readonly name?: string;
+  readonly peerDependencies?: Readonly<Record<string, string>>;
+  readonly private?: boolean;
+  readonly version?: string;
+}
+
+const collectDepNames = (pkg: PkgJson): string[] => {
+  const names: string[] = [];
+  for (const depMap of [
+    pkg.dependencies,
+    pkg.devDependencies,
+    pkg.peerDependencies,
+  ]) {
+    names.push(...Object.keys(depMap ?? {}));
+  }
+  return names;
+};
+
+const collectCoreExportKeys = (pkg: PkgJson): string[] =>
+  pkg.exports
+    ? Object.keys(pkg.exports).filter((key) => key !== "./package.json")
+    : [];
+
+const collectWorkspacePackageData = (repoRoot: string) => {
+  const packagesDir = join(repoRoot, "packages");
+  const workspacePkgs: WorkspacePackageFact[] = [];
+  const rawDeps: [string, string][] = [];
+  const versionSources: VersionSourceFact[] = [];
+  const coreExports: string[] = [];
+
+  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+    const pkgPath = join(packagesDir, entry.name, "package.json");
+    if (!(entry.isDirectory() && existsSync(pkgPath))) {
+      continue;
+    }
+    const pkg = readJsonFile<PkgJson>(pkgPath);
+    const name = pkg.name ?? entry.name;
+    const version = pkg.version ?? "0.0.0";
+    workspacePkgs.push({
+      dir: `packages/${entry.name}`,
+      isPublic: pkg.private !== true,
+      name,
+      version,
+    });
+    versionSources.push({
+      pkg: name,
+      source: `packages/${entry.name}/package.json`,
+      version,
+    });
+    for (const depName of collectDepNames(pkg)) {
+      rawDeps.push([name, depName]);
+    }
+    if (name === "@lionlang/core") {
+      coreExports.push(...collectCoreExportKeys(pkg));
+    }
+  }
+
+  const pkgNames = new Set(workspacePkgs.map((p) => p.name));
+  const workspaceDeps = rawDeps.filter(([, to]) => pkgNames.has(to));
+  return { coreExports, versionSources, workspaceDeps, workspacePkgs };
+};
+
+const collectCliVersionSources = (repoRoot: string): VersionSourceFact[] => {
+  const out: VersionSourceFact[] = [];
+  const checks: readonly (readonly [string, RegExp])[] = [
+    ["packages/cli/src/index.ts", CLI_VERSION_RE],
+    ["packages/cli/src/mcp.ts", MCP_VERSION_RE],
+  ];
+  for (const [relPath, pattern] of checks) {
+    const absPath = join(repoRoot, relPath);
+    if (!existsSync(absPath)) {
+      continue;
+    }
+    const match = pattern.exec(readFileSync(absPath, "utf8"));
+    if (match?.[1]) {
+      out.push({ pkg: "@lionlang/cli", source: relPath, version: match[1] });
+    }
+  }
+  return out;
+};
+
+const collectCoreSourceData = (repoRoot: string) => {
+  const coreSrcRoot = join(repoRoot, "packages/core/src");
+  const sourceFiles: SourceFileFact[] = [];
+  const fileImports: FileImportFact[] = [];
+  const coreModules: string[] = [];
+
+  for (const absPath of walkTsFiles(coreSrcRoot)) {
+    const rel = relative(repoRoot, absPath).replaceAll("\\", "/");
+    const sub = relative(coreSrcRoot, absPath).replaceAll("\\", "/");
+    const isTest = sub.includes("/tests/") || sub.endsWith(".test.ts");
+    const layer = sub.split("/")[0] ?? "root";
+    sourceFiles.push({ isTest, layer, path: rel, pkg: "@lionlang/core" });
+    if (!isTest && sub.endsWith(".ts")) {
+      const bare = sub.slice(0, -3);
+      coreModules.push(bare === "modules/index" ? "./modules" : `./${bare}`);
+    }
+    const text = readFileSync(absPath, "utf8");
+    const seen = new Set<string>();
+    for (const match of text.matchAll(IMPORT_RE)) {
+      const target = match[1];
+      if (!target || seen.has(target)) {
+        continue;
+      }
+      seen.add(target);
+      fileImports.push({
+        path: rel,
+        target,
+        targetLayer: targetLayerOf(repoRoot, rel, target),
+      });
+    }
+  }
+
+  return { coreModules, fileImports, sourceFiles };
+};
+
+/** Collects workspace architecture and release facts from disk. */
+export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
+  const pkgData = collectWorkspacePackageData(repoRoot);
+  const srcData = collectCoreSourceData(repoRoot);
+  const stdlibFns = Object.keys(lion.stdlib).filter(
+    (key) => typeof lion.stdlib[key] === "function"
+  );
+
+  return {
+    arityEntries: extractTakesKeys(repoRoot),
+    coreExports: pkgData.coreExports,
+    coreModules: srcData.coreModules,
+    fileImports: srcData.fileImports,
+    sourceFiles: srcData.sourceFiles,
+    stdlibFns,
+    versionSources: [
+      ...pkgData.versionSources,
+      ...collectCliVersionSources(repoRoot),
+    ],
+    workspaceDeps: pkgData.workspaceDeps,
+    workspacePkgs: pkgData.workspacePkgs,
+  };
+};
+
+const q = (value: string): readonly ["quote", string] => ["quote", value];
+
+/** Encodes `RepoFacts` as Lion `fact` atoms. */
+export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
+  const atoms: unknown[] = [];
+  for (const pkg of facts.workspacePkgs) {
+    atoms.push([
+      "workspace_pkg",
+      q(pkg.name),
+      q(pkg.dir),
+      q(pkg.version),
+      pkg.isPublic,
+    ]);
+  }
+  for (const [from, to] of facts.workspaceDeps) {
+    atoms.push(["workspace_dep", q(from), q(to)]);
+  }
+  for (const sf of facts.sourceFiles) {
+    atoms.push(["source_file", q(sf.pkg), q(sf.path), q(sf.layer), sf.isTest]);
+  }
+  for (const imp of facts.fileImports) {
+    atoms.push(["file_import", q(imp.path), q(imp.target), q(imp.targetLayer)]);
+  }
+  for (const vs of facts.versionSources) {
+    atoms.push(["pkg_version_source", q(vs.pkg), q(vs.source), q(vs.version)]);
+  }
+  for (const mod of facts.coreModules) {
+    atoms.push(["core_module", q(mod)]);
+  }
+  for (const exp of facts.coreExports) {
+    atoms.push(["core_export", q(exp)]);
+  }
+  for (const fn of facts.stdlibFns) {
+    atoms.push(["stdlib_fn", q(fn)]);
+  }
+  for (const entry of facts.arityEntries) {
+    atoms.push(["arity_entry", q(entry)]);
+  }
+  return atoms;
+};
+
+/** Loads the declarative Lion policy program from `policy/repo-invariants.json`. */
+export const loadPolicyProgram = (repoRoot: string): unknown =>
+  readJsonFile<unknown>(join(repoRoot, "policy/repo-invariants.json"));
+
+const policyErrorReport = (
+  factCount: number,
+  kind: string,
+  subject: string,
+  detail: string
+): PolicyReport => ({
+  factCount,
+  ok: false,
+  violations: [{ detail, kind, proofValid: false, subject, why: null }],
+});
+
+const explainViolationRow = (
+  lion: Lion,
+  db: unknown,
+  row: Record<string, unknown>
+): Effect.Effect<PolicyViolation> =>
+  Effect.gen(function* () {
+    const kind = String(row.kind ?? "");
+    const subject = String(row.subject ?? "");
+    const detail = String(row.detail ?? "");
+    const whyGoal = ["policy_violation", q(kind), q(subject), q(detail)];
+    const whyOutcome = yield* evaluate(lion, ["why", whyGoal], {
+      database: db,
+    });
+    const validOutcome = whyOutcome.ok
+      ? yield* evaluate(lion, ["proof/valid?", ["why", whyGoal]], {
+          database: db,
+        })
+      : { error: "why failed", ok: false as const };
+    return {
+      detail,
+      kind,
+      proofValid: validOutcome.ok && validOutcome.value === true,
+      subject,
+      why: whyOutcome.ok ? whyOutcome.value : null,
+    };
+  });
+
+/** Evaluates all policy invariants in Lion and produces `why` proofs for any violation. */
+export const evaluateRepoPolicy = (
+  lion: Lion,
+  policyProgram: unknown,
+  facts: RepoFacts
+): Effect.Effect<PolicyReport> =>
+  Effect.gen(function* () {
+    const db = newDatabase(lion);
+    const loadOutcome = yield* evaluate(lion, policyProgram, { database: db });
+    if (!loadOutcome.ok) {
+      return policyErrorReport(
+        0,
+        "policy-load-error",
+        "policy/repo-invariants.json",
+        loadOutcome.error
+      );
+    }
+
+    const atoms = factsToLionAtoms(facts);
+    if (atoms.length > 0) {
+      const factOutcome = yield* evaluate(lion, ["fact", ...atoms], {
+        database: db,
+      });
+      if (!factOutcome.ok) {
+        return policyErrorReport(
+          atoms.length,
+          "policy-fact-error",
+          "facts",
+          factOutcome.error
+        );
+      }
+    }
+
+    const queried = yield* evaluate(
+      lion,
+      ["query", ["policy_violation", "?kind", "?subject", "?detail"]],
+      { database: db }
+    );
+    if (!(queried.ok && Array.isArray(queried.value))) {
+      return policyErrorReport(
+        atoms.length,
+        "policy-query-error",
+        "policy_violation",
+        queried.ok ? "unexpected query output" : queried.error
+      );
+    }
+
+    const rows = queried.value as readonly Record<string, unknown>[];
+    const violations = yield* Effect.forEach(rows, (row) =>
+      explainViolationRow(lion, db, row)
+    );
+    violations.sort((a, b) =>
+      `${a.kind}:${a.subject}:${a.detail}`.localeCompare(
+        `${b.kind}:${b.subject}:${b.detail}`
+      )
+    );
+
+    return {
+      factCount: atoms.length,
+      ok: violations.length === 0,
+      violations,
+    };
+  });
+
+/**
+ * Compares baseline and candidate policy facts using Lion's `assuming`
+ * counterfactual evaluation to identify newly introduced vs. resolved violations.
+ */
+export const diffRepoPolicy = (
+  lion: Lion,
+  policyProgram: unknown,
+  baseline: RepoFacts,
+  candidate: RepoFacts
+): Effect.Effect<PolicyDiffReport> =>
+  Effect.gen(function* () {
+    const db = newDatabase(lion);
+    yield* evaluate(lion, policyProgram, { database: db });
+    yield* evaluate(
+      lion,
+      ["relation", "baseline_violation", ["kind", "subject", "detail"]],
+      { database: db }
+    );
+    const baseAtoms = factsToLionAtoms(baseline);
+    if (baseAtoms.length > 0) {
+      yield* evaluate(lion, ["fact", ...baseAtoms], { database: db });
+    }
+    const baseQueried = yield* evaluate(
+      lion,
+      ["query", ["policy_violation", "?kind", "?subject", "?detail"]],
+      { database: db }
+    );
+    if (baseQueried.ok && Array.isArray(baseQueried.value)) {
+      const baseViolAtoms = (
+        baseQueried.value as Record<string, unknown>[]
+      ).map((row) => [
+        "baseline_violation",
+        q(String(row.kind ?? "")),
+        q(String(row.subject ?? "")),
+        q(String(row.detail ?? "")),
+      ]);
+      if (baseViolAtoms.length > 0) {
+        yield* evaluate(lion, ["fact", ...baseViolAtoms], { database: db });
+      }
+    }
+
+    const candAtoms = factsToLionAtoms(candidate);
+    const changes: unknown[] = [];
+    for (const atom of baseAtoms) {
+      changes.push(["retract", atom]);
+    }
+    if (candAtoms.length > 0) {
+      changes.push(["fact", ...candAtoms]);
+    }
+
+    const newOutcome = yield* evaluate(
+      lion,
+      [
+        "assuming",
+        ...changes,
+        [
+          "find",
+          { detail: "?detail", kind: "?kind", subject: "?subject" },
+          [
+            "and",
+            ["policy_violation", "?kind", "?subject", "?detail"],
+            ["not", ["baseline_violation", "?kind", "?subject", "?detail"]],
+          ],
+        ],
+      ],
+      { database: db }
+    );
+    const resolvedOutcome = yield* evaluate(
+      lion,
+      [
+        "assuming",
+        ...changes,
+        [
+          "find",
+          { detail: "?detail", kind: "?kind", subject: "?subject" },
+          [
+            "and",
+            ["baseline_violation", "?kind", "?subject", "?detail"],
+            ["not", ["policy_violation", "?kind", "?subject", "?detail"]],
+          ],
+        ],
+      ],
+      { database: db }
+    );
+
+    const current = yield* evaluateRepoPolicy(lion, policyProgram, candidate);
+    const toViolation = (row: Record<string, unknown>): PolicyViolation => ({
+      detail: String(row.detail ?? ""),
+      kind: String(row.kind ?? ""),
+      proofValid: true,
+      subject: String(row.subject ?? ""),
+      why: null,
+    });
+
+    const newViolations =
+      newOutcome.ok && Array.isArray(newOutcome.value)
+        ? (newOutcome.value as Record<string, unknown>[]).map(toViolation)
+        : [];
+    const resolvedViolations =
+      resolvedOutcome.ok && Array.isArray(resolvedOutcome.value)
+        ? (resolvedOutcome.value as Record<string, unknown>[]).map(toViolation)
+        : [];
+
+    return { current, newViolations, resolvedViolations };
+  });

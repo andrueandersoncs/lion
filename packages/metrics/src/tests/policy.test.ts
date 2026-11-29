@@ -1,0 +1,218 @@
+/**
+ * Property-based tests for Lion's declarative repo architecture & release policy gate.
+ */
+import { join } from "node:path";
+import { describe, expect, it } from "@effect/vitest";
+import { Arbitrary, Effect, Schema } from "effect";
+import { load } from "../lion.ts";
+import {
+  collectRepoFacts,
+  diffRepoPolicy,
+  evaluateRepoPolicy,
+  loadPolicyProgram,
+  type RepoFacts,
+} from "../policy.ts";
+import { CORE, REPOSITORY } from "../sources.ts";
+
+const identArb = Arbitrary.schema(
+  Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{1,8}$/))
+);
+const ioTargetArb = Arbitrary.schema(
+  Schema.Literals(["node:fs", "node:http", "bun:sqlite", "fs", "child_process"])
+);
+const layerPairArb = Arbitrary.schema(
+  Schema.Literals([
+    "evaluation->analysis",
+    "logic->analysis",
+    "numbers->logic",
+    "types->evaluation",
+  ])
+);
+
+const emptyFacts = (): RepoFacts => ({
+  arityEntries: [],
+  coreExports: [],
+  coreModules: [],
+  fileImports: [],
+  sourceFiles: [],
+  stdlibFns: [],
+  versionSources: [],
+  workspaceDeps: [],
+  workspacePkgs: [
+    {
+      dir: "packages/core",
+      isPublic: true,
+      name: "@lionlang/core",
+      version: "0.23.0",
+    },
+  ],
+});
+
+const policyProgram = loadPolicyProgram(REPOSITORY);
+
+describe("declarative Lion repo policy gate", () => {
+  it.effect("passes on the live Lion monorepo with zero violations", () =>
+    Effect.gen(function* () {
+      const lion = yield* load(join(REPOSITORY, CORE));
+      const facts = collectRepoFacts(REPOSITORY, lion);
+      const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+      expect(report.factCount).toBeGreaterThan(100);
+      expect(report.violations).toEqual([]);
+      expect(report.ok).toBe(true);
+    })
+  );
+
+  it.effect.prop(
+    "detects forbidden host I/O imports in non-test @lionlang/core files with valid why proofs",
+    { modName: identArb, target: ioTargetArb },
+    ({ modName, target }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const path = `packages/core/src/logic/${modName}.ts`;
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          fileImports: [{ path, target, targetLayer: "external" }],
+          sourceFiles: [
+            {
+              isTest: false,
+              layer: "logic",
+              path,
+              pkg: "@lionlang/core",
+            },
+          ],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        expect(report.ok).toBe(false);
+        const hit = report.violations.find(
+          (v) => v.kind === "forbidden-io" && v.subject === path
+        );
+        expect(hit).toBeDefined();
+        expect(hit?.detail).toBe(target);
+        expect(hit?.proofValid).toBe(true);
+      }),
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.effect.prop(
+    "allows host I/O imports inside @lionlang/core test files",
+    { modName: identArb, target: ioTargetArb },
+    ({ modName, target }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const path = `packages/core/src/logic/tests/${modName}.test.ts`;
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          fileImports: [{ path, target, targetLayer: "external" }],
+          sourceFiles: [
+            {
+              isTest: true,
+              layer: "logic",
+              path,
+              pkg: "@lionlang/core",
+            },
+          ],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        expect(report.ok).toBe(true);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "catches layer violations, version drift, package cycles, and export/arity gaps with valid why proofs",
+    { layerPair: layerPairArb, name: identArb },
+    ({ layerPair, name }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const [fromLayer, toLayer] = layerPair.split("->") as [string, string];
+        const path = `packages/core/src/${fromLayer}/${name}.ts`;
+        const pkgA = `@lionlang/${name}a`;
+        const pkgB = `@lionlang/${name}b`;
+
+        const facts: RepoFacts = {
+          arityEntries: [],
+          coreExports: [`./logic/stale_${name}`],
+          coreModules: [`./logic/missing_${name}`],
+          fileImports: [
+            { path, target: `@/${toLayer}/foo`, targetLayer: toLayer },
+          ],
+          sourceFiles: [
+            {
+              isTest: false,
+              layer: fromLayer,
+              path,
+              pkg: "@lionlang/core",
+            },
+          ],
+          stdlibFns: [`custom/${name}`],
+          versionSources: [
+            { pkg: pkgA, source: "a/package.json", version: "1.0.0" },
+            { pkg: pkgA, source: "b/index.ts", version: "1.0.1" },
+          ],
+          workspaceDeps: [
+            [pkgA, pkgB],
+            [pkgB, pkgA],
+          ],
+          workspacePkgs: [
+            ...emptyFacts().workspacePkgs,
+            {
+              dir: `packages/${name}a`,
+              isPublic: false,
+              name: pkgA,
+              version: "1.0.0",
+            },
+            {
+              dir: `packages/${name}b`,
+              isPublic: false,
+              name: pkgB,
+              version: "1.0.0",
+            },
+          ],
+        };
+
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        expect(report.ok).toBe(false);
+        const kinds = new Set(report.violations.map((v) => v.kind));
+        expect(kinds.has("layer-violation")).toBe(true);
+        expect(kinds.has("version-drift")).toBe(true);
+        expect(kinds.has("package-dep-cycle")).toBe(true);
+        expect(kinds.has("missing-core-export")).toBe(true);
+        expect(kinds.has("stale-core-export")).toBe(true);
+        expect(kinds.has("missing-stdlib-arity")).toBe(true);
+        for (const v of report.violations) {
+          expect(v.proofValid).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "computes new and resolved violations via assuming + was two-state diff",
+    { modName: identArb },
+    ({ modName }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const clean = emptyFacts();
+        const broken: RepoFacts = {
+          ...clean,
+          coreModules: [`./logic/${modName}`],
+        };
+
+        const introduced = yield* diffRepoPolicy(
+          lion,
+          policyProgram,
+          clean,
+          broken
+        );
+        expect(introduced.newViolations.length).toBe(1);
+        expect(introduced.newViolations[0]?.kind).toBe("missing-core-export");
+        expect(introduced.resolvedViolations.length).toBe(0);
+
+        const fixed = yield* diffRepoPolicy(lion, policyProgram, broken, clean);
+        expect(fixed.newViolations.length).toBe(0);
+        expect(fixed.resolvedViolations.length).toBe(1);
+        expect(fixed.resolvedViolations[0]?.kind).toBe("missing-core-export");
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+});

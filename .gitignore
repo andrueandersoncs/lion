@@ -47,3 +47,5 @@ research/runs/*/explorer.html
 research/runs/*/page-check.json
 # Written by research/probes/chase-model/test.ts and test2.ts each time they run.
 research/probes/chase-model/*examples.json
+# Local Lion runtime WAL / repo MCP stores
+.lion/
