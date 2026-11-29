@@ -1,5 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { parseWire } from "@lionlang/core/evaluation/wire";
+import {
+  MemoryObjectStore,
+  ObjectStoreJournalStore,
+} from "@lionlang/core/logic/object-store";
 import { sameValue } from "@lionlang/core/logic/terms";
 import { fromRational, ratio } from "@lionlang/core/numbers/exact";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -317,5 +321,100 @@ describe("HTTP + SSE Lion server", () => {
         }
       }),
     { arbitrary: { runs: 5 } }
+  );
+
+  it.effect.prop(
+    "persists quorum state across HTTP restarts and catches up lagging HTTP followers via Prolly InstallSnapshot",
+    { v1: smallInt, v2: smallInt },
+    ({ v1, v2 }) =>
+      Effect.promise(async () => {
+        const obj2 = new MemoryObjectStore();
+        const peers: Record<string, string> = { n1: "", n2: "", n3: "" };
+        const s1 = await startLionServer({
+          port: 0,
+          quorum: { nodeId: "n1", peers },
+        });
+        const s2 = await startLionServer({
+          objectStoreJournal: new ObjectStoreJournalStore(obj2, "n2"),
+          port: 0,
+          quorum: { nodeId: "n2", peers },
+        });
+        peers.n1 = s1.url;
+        peers.n2 = s2.url;
+        // n3 starts offline (unreachable) while n1+n2 commit and compact.
+        peers.n3 = "http://127.0.0.1:1";
+
+        let s2Closed = false;
+        let s2Restarted:
+          | Awaited<ReturnType<typeof startLionServer>>
+          | undefined;
+        let s3: Awaited<ReturnType<typeof startLionServer>> | undefined;
+        try {
+          const c1 = new LionClient({ baseUrl: s1.url });
+          const elected = await c1.quorumElect();
+          expect(elected.elected).toBe(true);
+
+          await c1.commit(["relation", "kv", ["k", "v"], { key: "k" }]);
+          await c1.commit(["fact", ["kv", "a", v1]]);
+
+          // Compact leader WAL into a Prolly snapshot via HTTP.
+          const compactRes = await fetch(`${s1.url}/v1/quorum/compact`, {
+            body: JSON.stringify({}),
+            headers: { "content-type": "application/json" },
+            method: "POST",
+          });
+          expect(compactRes.ok).toBe(true);
+          const compactJson = (await compactRes.json()) as {
+            readonly snapshotIndex: number;
+            readonly trimmedEntries: number;
+          };
+          expect(compactJson.snapshotIndex).toBe(2);
+          expect(compactJson.trimmedEntries).toBe(2);
+
+          // Commit one more entry AFTER compaction.
+          await c1.commit(["fact", ["kv", "b", v2]]);
+
+          // Bring lagging follower n3 online and replicate: catches up via /v1/quorum/snapshot!
+          s3 = await startLionServer({
+            port: 0,
+            quorum: { nodeId: "n3", peers },
+          });
+          peers.n3 = s3.url;
+          const repRes = await fetch(`${s1.url}/v1/quorum/replicate`, {
+            method: "POST",
+          });
+          expect(repRes.ok).toBe(true);
+
+          const c3 = new LionClient({ baseUrl: s3.url });
+          const [m1, m3] = await Promise.all([c1.merkle(), c3.merkle()]);
+          expect(m3.hash).toBe(m1.hash);
+
+          // Crash and restart n2 backed by the same ObjectStore: Raft term/vote/state survive!
+          await s2.close();
+          s2Closed = true;
+          s2Restarted = await startLionServer({
+            objectStoreJournal: new ObjectStoreJournalStore(obj2, "n2"),
+            port: 0,
+            quorum: { nodeId: "n2", peers },
+          });
+          const c2Restarted = new LionClient({ baseUrl: s2Restarted.url });
+          const status2 = await c2Restarted.quorumStatus();
+          expect(status2.term).toBeGreaterThanOrEqual(1);
+          expect(status2.votedFor).toBe("n1");
+          expect((await c2Restarted.merkle()).hash).toBe(m1.hash);
+        } finally {
+          await s1.close();
+          if (!s2Closed) {
+            await s2.close();
+          }
+          if (s2Restarted !== undefined) {
+            await s2Restarted.close();
+          }
+          if (s3 !== undefined) {
+            await s3.close();
+          }
+        }
+      }),
+    { arbitrary: { runs: 3 } }
   );
 });

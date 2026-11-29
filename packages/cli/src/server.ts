@@ -24,6 +24,7 @@ import {
 import type { ProllyNode, ProllyRoot } from "@lionlang/core/logic/prolly";
 import type {
   AppendEntriesRequest,
+  InstallSnapshotRequest,
   VoteRequest,
 } from "@lionlang/core/logic/quorum";
 import { Effect, Exit } from "effect";
@@ -268,6 +269,18 @@ const handleQuorumPostRoute = async (
     case "/v1/quorum/append": {
       const body = JSON.parse(await readBody(req)) as AppendEntriesRequest;
       await handleEffect(res, session.quorumHandleAppend(body));
+      return true;
+    }
+    case "/v1/quorum/snapshot": {
+      const body = JSON.parse(await readBody(req)) as InstallSnapshotRequest;
+      await handleEffect(res, session.quorumHandleSnapshot(body));
+      return true;
+    }
+    case "/v1/quorum/compact": {
+      const body = await readOptionalJson(req);
+      const upToIndex =
+        typeof body.upToIndex === "number" ? body.upToIndex : undefined;
+      await handleEffect(res, session.quorumCompact(upToIndex));
       return true;
     }
     default:

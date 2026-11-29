@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 247 questions have been decided, 118 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 413 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 248 questions have been decided, 119 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 414 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -253,6 +253,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-28 | [`quorum-wal-consensus`](#quorum-wal-consensus) | `in-memory-raft-over-journal-with-pluggable-transport` | [Quorum WAL consensus and live Prolly Merkle diff & peer sync in @lionlang/repl](#quorum-wal-and-repl-prolly-diff) |
 | 2026-11-29 | [`euf-congruence-closure-and-lemma-chaining`](#euf-congruence-closure-and-lemma-chaining) | `ackermann-nelson-oppen-plus-weakmap-lemma-chaining` | [EUF congruence closure, compositional lemma chaining, and strong remainder induction](#lean4-euf-lemmas-strong-induction) |
 | 2026-11-29 | [`tla-liveness-fairness-and-refinement`](#tla-liveness-fairness-and-refinement) | `emerson-lei-scc-fair-cycles-with-kernel-certificates` | [TLA+ temporal liveness under weak/strong fairness, stuttering-invariant refinement, and symmetry reduction](#tla-liveness-fairness-refinement) |
+| 2026-11-29 | [`quorum-durability-and-prolly-install-snapshot`](#quorum-durability-and-prolly-install-snapshot) | `object-store-quorum-state-and-prolly-install-snapshot` | [Crash-durable Quorum WAL persistence and Prolly InstallSnapshot catch-up](#quorum-durability-and-prolly-snapshot) |
 
 <a id="program-representation"></a>
 
@@ -5753,3 +5754,31 @@ Recorded 2026-11-29 in `history/notes/tla-liveness-fairness-refinement.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `tla-liveness-fairness-and-refinement`: `emerson-lei-scc-fair-cycles-with-kernel-certificates`. "Liveness reuses Lion's iterative Tarjan SCC (`stronglyConnected` in `strata.ts`) with Emerson-Lei fair-cycle elimination under TLA+ stuttering semantics (`⟨A⟩_vars` requires a state change), emitting either a kernel-verifiable `liveness` certificate (re-checked independently by `proof/valid?`) or an exact lasso counterexample (`prefix`, `cycle`)."
+
+<a id="quorum-durability-and-prolly-install-snapshot"></a>
+
+## quorum-durability-and-prolly-install-snapshot
+
+Now: `object-store-quorum-state-and-prolly-install-snapshot`.
+
+- 2026-11-29 `quorum-durability-and-prolly-install-snapshot`: `object-store-quorum-state-and-prolly-install-snapshot` over `ephemeral-in-memory-quorum-metadata`, `custom-snapshot-wire-format`: "Added a zero-I/O `QuorumStateStore` interface (`MemoryQuorumStateStore` and `ObjectStoreQuorumStateStore` backed by `ObjectStore`) and `QuorumNode.open()` to persist and recover Raft `term`, `votedFor`, log entries, `commitIndex`, and Prolly snapshot pointers on every consensus state transition (including durable `handleRequestVoteDurable`)." (`quorum-durability-and-prolly-snapshot.json`)
+
+<a id="quorum-durability-and-prolly-snapshot"></a>
+
+### Crash-durable Quorum WAL persistence and Prolly InstallSnapshot catch-up
+
+Recorded 2026-11-29 in `history/notes/quorum-durability-and-prolly-snapshot.json`.
+
+**Context.** Lion's Raft-style Quorum WAL (`QuorumNode` in `@lionlang/core/logic/quorum`) previously kept `term`, `votedFor`, and log entries solely in memory without log compaction or snapshot catch-up. Process restarts risked losing `votedFor` (election safety) or uncommitted WAL entries, and long-lived clusters could not compact old WAL prefixes or catch up partitioned followers without replaying the entire log from index 1.
+
+**Decision.** Added a zero-I/O `QuorumStateStore` interface (`MemoryQuorumStateStore` and `ObjectStoreQuorumStateStore` backed by `ObjectStore`) and `QuorumNode.open()` to persist and recover Raft `term`, `votedFor`, log entries, `commitIndex`, and Prolly snapshot pointers on every consensus state transition (including durable `handleRequestVoteDurable`). Added snapshot-aware log indexing (`snapshotIndex`, `snapshotTerm`, `snapshotRoot`), `compactLog()`, `JournaledDatabase.installProllySnapshot()`, and Raft `InstallSnapshot` RPCs (`handleInstallSnapshot`, automatic leader fallback in `replicateToPeer`, plus HTTP `/v1/quorum/snapshot` and `/v1/quorum/compact` in `lion serve`) powered directly by Lion's existing content-addressed Prolly Merkle snapshots.
+
+**Consequences.** Quorum nodes backed by any `ObjectStore` (`MemoryObjectStore`, `FileObjectStore`, `SqliteObjectStore`) now survive crashes and restarts without violating Raft election safety, leaders can compact committed WAL prefixes into Prolly snapshots, and lagging or newly restarted followers catch up automatically via `InstallSnapshot` followed by `AppendEntries` to converge to identical Prolly Merkle roots.
+
+**Alternatives considered.**
+
+- Introduce a bespoke binary snapshot format separate from Prolly trees. Reusing Lion's existing content-addressed Prolly Merkle root and block store (`snapshotDatabaseToProlly` / `loadDatabaseFromProlly`) keeps the format unified across checkpoints, peer diffing, and Raft `InstallSnapshot` with zero extra serialization layers.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quorum-durability-and-prolly-install-snapshot`: `object-store-quorum-state-and-prolly-install-snapshot`. "Added a zero-I/O `QuorumStateStore` interface (`MemoryQuorumStateStore` and `ObjectStoreQuorumStateStore` backed by `ObjectStore`) and `QuorumNode.open()` to persist and recover Raft `term`, `votedFor`, log entries, `commitIndex`, and Prolly snapshot pointers on every consensus state transition (including durable `handleRequestVoteDurable`)."

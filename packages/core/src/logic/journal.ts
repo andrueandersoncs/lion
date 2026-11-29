@@ -294,6 +294,10 @@ class MerkleTracker {
     | undefined;
   readonly blockStore: BlockStore = new MemoryBlockStore();
 
+  invalidate(): void {
+    this.cached = undefined;
+  }
+
   rootOf(database: LogicDatabase): Effect.Effect<ProllyRoot, LogicError> {
     const self = this;
     return Effect.gen(function* () {
@@ -379,6 +383,37 @@ export class JournaledDatabase {
     hashes: readonly string[]
   ): Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError> {
     return this._merkle.getBlocks(this._database, hashes);
+  }
+
+  /**
+   * Replaces the live database state from a verified Prolly Merkle snapshot
+   * (used by Raft `InstallSnapshot` catch-up and crash recovery), persisting
+   * a compacted checkpoint into `this.store` so subsequent reopens start from
+   * the installed snapshot.
+   */
+  installProllySnapshot(
+    root: ProllyRoot,
+    blocks: Readonly<Record<string, ProllyNode>>,
+    revision: number
+  ): Effect.Effect<void, EvaluationError> {
+    const self = this;
+    return Effect.gen(function* () {
+      for (const [hash, node] of Object.entries(blocks)) {
+        yield* self._merkle.blockStore.put(hash, node);
+        if (self.store.blockStore !== undefined) {
+          yield* self.store.blockStore.put(hash, node);
+        }
+      }
+      const restored = yield* loadDatabaseFromProlly(
+        root,
+        self._merkle.blockStore,
+        self.environment
+      );
+      self._database = restored;
+      self._revision = Math.max(self._revision, revision);
+      self._merkle.invalidate();
+      yield* self.compact();
+    });
   }
 
   /**

@@ -61,7 +61,11 @@ import {
 import {
   type AppendEntriesRequest,
   type AppendEntriesResponse,
+  type InstallSnapshotRequest,
+  type InstallSnapshotResponse,
+  ObjectStoreQuorumStateStore,
   QuorumNode,
+  type QuorumStateStore,
   type QuorumTransport,
   type VoteRequest,
   type VoteResponse,
@@ -93,6 +97,7 @@ export interface QuorumPeerConfig {
   readonly fetchFn?: typeof fetch;
   readonly nodeId: string;
   readonly peers: Readonly<Record<string, string>>;
+  readonly stateStore?: QuorumStateStore;
 }
 
 export interface LionMcpOptions {
@@ -351,6 +356,8 @@ const createHttpQuorumTransport = (
   return {
     appendEntries: (peerId, request) =>
       postJson<AppendEntriesResponse>(peerId, "/v1/quorum/append", request),
+    installSnapshot: (peerId, request) =>
+      postJson<InstallSnapshotResponse>(peerId, "/v1/quorum/snapshot", request),
     requestVote: (peerId, request) =>
       postJson<VoteResponse>(peerId, "/v1/quorum/vote", request),
   };
@@ -480,6 +487,35 @@ const summarizeProllyDiff = (
   });
 
 /** Stateful sandboxed Lion session shared by both MCP and HTTP servers. */
+const openSessionQuorumNode = (
+  journal: JournaledDatabase,
+  options: LionMcpOptions
+): Effect.Effect<QuorumNode | undefined, unknown> => {
+  if (options.quorum === undefined) {
+    return Effect.succeed(undefined);
+  }
+  const stateStore =
+    options.quorum.stateStore ??
+    (options.objectStoreJournal === undefined
+      ? undefined
+      : new ObjectStoreQuorumStateStore(
+          options.objectStoreJournal.objectStore,
+          options.quorum.nodeId,
+          `${options.objectStoreJournal.prefix}/quorum`
+        ));
+  return QuorumNode.open({
+    journal,
+    nodeId: options.quorum.nodeId,
+    peers: Object.keys(options.quorum.peers),
+    ...(stateStore === undefined ? {} : { stateStore }),
+    transport: createHttpQuorumTransport(
+      options.quorum.peers,
+      options.authToken,
+      options.quorum.fetchFn
+    ),
+  });
+};
+
 export class LionRuntimeSession {
   readonly authToken: string | undefined;
   readonly branches = new Map<string, Branch>();
@@ -508,6 +544,7 @@ export class LionRuntimeSession {
     readonly objectStoreJournal?: ObjectStoreJournalStore;
     readonly permissions?: DatabasePermissions;
     readonly quorum?: QuorumPeerConfig;
+    readonly quorumNode?: QuorumNode;
     readonly replica?: ReadReplica;
     readonly spillThreshold?: number;
   }) {
@@ -524,18 +561,22 @@ export class LionRuntimeSession {
     this.spillThreshold = Math.max(0, params.spillThreshold ?? 0);
     this.lastCompactRevision = params.journal?.revision ?? 0;
     this.quorumNode =
-      params.quorum !== undefined && params.journal !== undefined
+      params.quorumNode ??
+      (params.quorum !== undefined && params.journal !== undefined
         ? new QuorumNode({
             journal: params.journal,
             nodeId: params.quorum.nodeId,
             peers: Object.keys(params.quorum.peers),
+            ...(params.quorum.stateStore === undefined
+              ? {}
+              : { stateStore: params.quorum.stateStore }),
             transport: createHttpQuorumTransport(
               params.quorum.peers,
               params.authToken,
               params.quorum.fetchFn
             ),
           })
-        : undefined;
+        : undefined);
   }
 
   get revision(): number {
@@ -571,34 +612,35 @@ export class LionRuntimeSession {
           })
       );
     }
-    return Effect.map(
-      openJournal(store, environment),
-      (journal) =>
-        new LionRuntimeSession({
-          ...(options.authToken === undefined
-            ? {}
-            : { authToken: options.authToken }),
-          ...(options.compactEvery === undefined
-            ? {}
-            : { compactEvery: options.compactEvery }),
-          environment,
-          ...(options.groupCommitMs === undefined
-            ? {}
-            : { groupCommitMs: options.groupCommitMs }),
-          journal,
-          ...(options.limits === undefined ? {} : { limits: options.limits }),
-          ...(options.objectStoreJournal === undefined
-            ? {}
-            : { objectStoreJournal: options.objectStoreJournal }),
-          ...(options.permissions === undefined
-            ? {}
-            : { permissions: options.permissions }),
-          ...(options.quorum === undefined ? {} : { quorum: options.quorum }),
-          ...(options.spillThreshold === undefined
-            ? {}
-            : { spillThreshold: options.spillThreshold }),
-        })
-    );
+    return Effect.gen(function* () {
+      const journal = yield* openJournal(store, environment);
+      const quorumNode = yield* openSessionQuorumNode(journal, options);
+      return new LionRuntimeSession({
+        ...(options.authToken === undefined
+          ? {}
+          : { authToken: options.authToken }),
+        ...(options.compactEvery === undefined
+          ? {}
+          : { compactEvery: options.compactEvery }),
+        environment,
+        ...(options.groupCommitMs === undefined
+          ? {}
+          : { groupCommitMs: options.groupCommitMs }),
+        journal,
+        ...(options.limits === undefined ? {} : { limits: options.limits }),
+        ...(options.objectStoreJournal === undefined
+          ? {}
+          : { objectStoreJournal: options.objectStoreJournal }),
+        ...(options.permissions === undefined
+          ? {}
+          : { permissions: options.permissions }),
+        ...(options.quorum === undefined ? {} : { quorum: options.quorum }),
+        ...(quorumNode === undefined ? {} : { quorumNode }),
+        ...(options.spillThreshold === undefined
+          ? {}
+          : { spillThreshold: options.spillThreshold }),
+      });
+    });
   }
 
   resolveJournal(branchName?: string): JournaledDatabase | undefined {
@@ -1007,7 +1049,7 @@ export class LionRuntimeSession {
         new LogicError({ message: "Quorum consensus is not configured." })
       );
     }
-    return Effect.succeed(this.quorumNode.handleRequestVote(request));
+    return this.quorumNode.handleRequestVoteDurable(request);
   }
 
   quorumHandleAppend(request: AppendEntriesRequest) {
@@ -1017,6 +1059,24 @@ export class LionRuntimeSession {
       );
     }
     return this.quorumNode.handleAppendEntries(request);
+  }
+
+  quorumHandleSnapshot(request: InstallSnapshotRequest) {
+    if (this.quorumNode === undefined) {
+      return Effect.fail(
+        new LogicError({ message: "Quorum consensus is not configured." })
+      );
+    }
+    return this.quorumNode.handleInstallSnapshot(request);
+  }
+
+  quorumCompact(upToIndex?: number) {
+    if (this.quorumNode === undefined) {
+      return Effect.fail(
+        new LogicError({ message: "Quorum consensus is not configured." })
+      );
+    }
+    return this.quorumNode.compactLog(upToIndex);
   }
 
   private remoteProllySource(options: {
