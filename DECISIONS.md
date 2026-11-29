@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 248 questions have been decided, 119 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 414 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 249 questions have been decided, 120 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 415 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -254,6 +254,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-29 | [`euf-congruence-closure-and-lemma-chaining`](#euf-congruence-closure-and-lemma-chaining) | `ackermann-nelson-oppen-plus-weakmap-lemma-chaining` | [EUF congruence closure, compositional lemma chaining, and strong remainder induction](#lean4-euf-lemmas-strong-induction) |
 | 2026-11-29 | [`tla-liveness-fairness-and-refinement`](#tla-liveness-fairness-and-refinement) | `emerson-lei-scc-fair-cycles-with-kernel-certificates` | [TLA+ temporal liveness under weak/strong fairness, stuttering-invariant refinement, and symmetry reduction](#tla-liveness-fairness-refinement) |
 | 2026-11-29 | [`quorum-durability-and-prolly-install-snapshot`](#quorum-durability-and-prolly-install-snapshot) | `object-store-quorum-state-and-prolly-install-snapshot` | [Crash-durable Quorum WAL persistence and Prolly InstallSnapshot catch-up](#quorum-durability-and-prolly-snapshot) |
+| 2026-11-29 | [`hotspot-simplification-and-message-rule-coverage`](#hotspot-simplification-and-message-rule-coverage) | `simplify-top-hotspots-and-zero-unread-messages` | [Core hotspot simplification, 100% message-rule coverage, and Lean 4 / TLA+ research probe refresh](#core-simplification-messages-and-probes) |
 
 <a id="program-representation"></a>
 
@@ -5782,3 +5783,31 @@ Recorded 2026-11-29 in `history/notes/quorum-durability-and-prolly-snapshot.json
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `quorum-durability-and-prolly-install-snapshot`: `object-store-quorum-state-and-prolly-install-snapshot`. "Added a zero-I/O `QuorumStateStore` interface (`MemoryQuorumStateStore` and `ObjectStoreQuorumStateStore` backed by `ObjectStore`) and `QuorumNode.open()` to persist and recover Raft `term`, `votedFor`, log entries, `commitIndex`, and Prolly snapshot pointers on every consensus state transition (including durable `handleRequestVoteDurable`)."
+
+<a id="hotspot-simplification-and-message-rule-coverage"></a>
+
+## hotspot-simplification-and-message-rule-coverage
+
+Now: `simplify-top-hotspots-and-zero-unread-messages`.
+
+- 2026-11-29 `hotspot-simplification-and-message-rule-coverage`: `simplify-top-hotspots-and-zero-unread-messages` over `deferring-message-rules-and-complexity-cleanup`: "The hardest function complexity across the entire `@lionlang/core` codebase dropped from 23 to 17, nesting-weighted decisions dropped by 13, core messages dropped by 5 with 100% message-rule coverage (0 unread, 0 to unify), and all 1,654 research model claims verify with verbatim quotes against the updated Lean 4 and TLA+ probe runs." (`core-simplification-messages-and-probes.json`)
+
+<a id="core-simplification-messages-and-probes"></a>
+
+### Core hotspot simplification, 100% message-rule coverage, and Lean 4 / TLA+ research probe refresh
+
+Recorded 2026-11-29 in `history/notes/core-simplification-messages-and-probes.json`.
+
+**Context.** Tracks 1-3 added EUF congruence certificates, TLA+ liveness/refinement checking, and crash-durable Quorum WAL compaction/InstallSnapshot. Before closing the sequence, `measure` flagged four high-branch functions (`checkLivenessCertificate`, `checkCongruenceCertificate`, `invariantRowSchema`, `mergeBoundAcc`), 33 error messages lacked readings in `packages/metrics/src/message-rules.json`, and the Lean 4 and TLA+ research probes predated the newly shipped implementations.
+
+**Decision.** Simplified `checkLivenessCertificate` (`logic/temporal.ts`), `checkCongruenceCertificate` (`logic/euf.ts`), `invariantRowSchema` and `mergeBoundAcc` (`logic/proof.ts`), unified 5 duplicate error messages in `logic/temporal.ts`, registered all remaining unread messages in `packages/metrics/src/message-rules.json` (reaching 0 unread and 0 to-unify across all 362 core messages and 200 rules), and refreshed the Lean 4 and TLA+ research probes (`lion-probes-ln-2026-11-29`, `lion-probes-tl-2026-11-29`, `research/steps/73-ln-tl-implemented.json`).
+
+**Consequences.** The hardest function complexity across the entire `@lionlang/core` codebase dropped from 23 to 17, nesting-weighted decisions dropped by 13, core messages dropped by 5 with 100% message-rule coverage (0 unread, 0 to unify), and all 1,654 research model claims verify with verbatim quotes against the updated Lean 4 and TLA+ probe runs.
+
+**Alternatives considered.**
+
+- Leave unread messages and high-complexity certificate checkers for a later cleanup. Lion's complexity and message-rule metrics are designed to be kept at zero debt after every feature wave so every new error message maps to a stated rule and core hotspots stay bounded.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `hotspot-simplification-and-message-rule-coverage`: `simplify-top-hotspots-and-zero-unread-messages`. "The hardest function complexity across the entire `@lionlang/core` codebase dropped from 23 to 17, nesting-weighted decisions dropped by 13, core messages dropped by 5 with 100% message-rule coverage (0 unread, 0 to unify), and all 1,654 research model claims verify with verbatim quotes against the updated Lean 4 and TLA+ probe runs."

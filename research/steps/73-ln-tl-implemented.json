@@ -1,0 +1,240 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "source",
+      ["quote", "lion-probes-ln-2026-11-29"],
+      ["quote", "file://research/probes/run.mjs"],
+      [
+        "quote",
+        "Refreshed Lion probes for Lean 4 capabilities (EUF congruence closure, strong remainder induction for gcd, and compositional proof/prove { using } lemma chaining) at f0ae8ed"
+      ],
+      ["quote", "Lion probes"],
+      ["quote", "primary"],
+      ["quote", 20261129161800]
+    ],
+    [
+      "source",
+      ["quote", "lion-probes-tl-2026-11-29"],
+      ["quote", "file://research/probes/run.mjs"],
+      [
+        "quote",
+        "Refreshed Lion probes for TLA+ capabilities (proof/liveness under WF/SF, stuttering-invariant proof/refines, and TLC-style symmetry quotient reduction) at f0ae8ed"
+      ],
+      ["quote", "Lion probes"],
+      ["quote", "primary"],
+      ["quote", 20261129161801]
+    ],
+    [
+      "claim",
+      ["quote", "ln-after-1"],
+      ["quote", "lion-probes-ln-2026-11-29"],
+      ["quote", "== program ln-congruence.json"],
+      [
+        "quote",
+        {
+          "lion": "bidirectional congruence closure over uninterpreted functions and constructors",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ln-after-1"], ["quote", "program ln-congruence.json: returns [{}] (proved) via Ackermann congruence closure and EGraph"]],
+    [
+      "claim",
+      ["quote", "ln-after-2"],
+      ["quote", "lion-probes-ln-2026-11-29"],
+      ["quote", "== program ln-congruence.json"],
+      [
+        "quote",
+        {
+          "lion": "cooperating equality whiteboard combining arithmetic, rings, and case analysis",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ln-after-2"], ["quote", "program ln-congruence.json: QF_EUF + LIA + LRA solved jointly with kernel-checkable CongruenceCertificate"]],
+    [
+      "claim",
+      ["quote", "ln-after-3"],
+      ["quote", "lion-probes-ln-2026-11-29"],
+      ["quote", "== program ln-termination.json"],
+      [
+        "quote",
+        {
+          "lion": "induction over non-structural recursive functions via explicit decreasing measures",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ln-after-3"], ["quote", "program ln-termination.json: Euclid gcd(a, b) > 0 returns [{}] via strong remainder induction"]],
+    [
+      "claim",
+      ["quote", "ln-after-4"],
+      ["quote", "lion-probes-ln-2026-11-29"],
+      ["quote", "== program ln-termination.json"],
+      [
+        "quote",
+        {
+          "lion": "lexicographic termination proofs for multi-argument and mutual recursion",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ln-after-4"], ["quote", "program ln-termination.json: strong remainder + 2-argument lexicographic decrease guard"]],
+    [
+      "claim",
+      ["quote", "ln-after-5"],
+      ["quote", "lion-probes-ln-2026-11-29"],
+      [
+        "quote",
+        "\"lemma proved\": true,\n  \"chained theorem proved\": true,\n  \"chained proof kind\": \"lemma\",\n  \"chained certificate valid\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "reusing a proved lemma certificate as a premise inside another proof",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ln-after-5"], ["quote", "program ln-lemma-using.json: proof/prove { using: [sq_nonneg] } emits kernel-verified lemma certificate"]],
+    [
+      "claim",
+      ["quote", "ln-after-6"],
+      ["quote", "lion-probes-ln-2026-11-29"],
+      [
+        "quote",
+        "\"chained proof kind\": \"lemma\",\n  \"chained certificate valid\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "stepwise subgoal decomposition checked by a small kernel",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ln-after-6"], ["quote", "program ln-lemma-using.json"]],
+    [
+      "claim",
+      ["quote", "tl-after-1"],
+      ["quote", "lion-probes-tl-2026-11-29"],
+      [
+        "quote",
+        "\"wf liveness holds\": true,\n  \"wf certificate valid\": true,\n  \"sf liveness holds\": true,\n  \"sf certificate valid\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "temporal liveness properties over infinite executions despite stuttering",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "tl-after-1"], ["quote", "program tl-liveness-wf-sf-refines.json"]],
+    [
+      "claim",
+      ["quote", "tl-after-2"],
+      ["quote", "lion-probes-tl-2026-11-29"],
+      [
+        "quote",
+        "\"wf liveness holds\": true,\n  \"wf certificate valid\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "weak fairness (WF) excluding infinite stuttering when an action stays enabled",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "tl-after-2"], ["quote", "program tl-liveness-wf-sf-refines.json"]],
+    [
+      "claim",
+      ["quote", "tl-after-3"],
+      ["quote", "lion-probes-tl-2026-11-29"],
+      [
+        "quote",
+        "\"sf liveness holds\": true,\n  \"sf certificate valid\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "strong fairness (SF) excluding starvation when an action is intermittently enabled",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "tl-after-3"], ["quote", "program tl-liveness-wf-sf-refines.json"]],
+    [
+      "claim",
+      ["quote", "tl-after-4"],
+      ["quote", "lion-probes-tl-2026-11-29"],
+      [
+        "quote",
+        "\"refinement holds\": true,\n  \"refinement certificate valid\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "checking whether a concrete state machine implements an abstract state machine",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "tl-after-4"], ["quote", "program tl-liveness-wf-sf-refines.json"]],
+    [
+      "claim",
+      ["quote", "tl-after-5"],
+      ["quote", "lion-probes-tl-2026-11-29"],
+      [
+        "quote",
+        "\"refinement holds\": true,\n  \"refinement certificate valid\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "compositional refinement where internal concrete steps map to abstract stuttering",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "tl-after-5"], ["quote", "program tl-liveness-wf-sf-refines.json"]],
+    [
+      "claim",
+      ["quote", "tl-after-6"],
+      ["quote", "lion-probes-tl-2026-11-29"],
+      [
+        "quote",
+        "\"symmetry quotient states\": 7,\n  \"symmetry safety holds\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "factorial state-space reduction for symmetric concurrent protocols",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "tl-after-6"], ["quote", "program tl-liveness-wf-sf-refines.json: 20 concrete states collapsed to 7 canonical equivalence classes"]],
+    [
+      "claim",
+      ["quote", "tl-after-7"],
+      ["quote", "lion-probes-tl-2026-11-29"],
+      [
+        "quote",
+        "\"symmetry quotient states\": 7,\n  \"symmetry safety holds\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "canonical quotient states collapsing interchangeable process identities",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "tl-after-7"], ["quote", "program tl-liveness-wf-sf-refines.json"]]
+  ],
+  "recorded"
+]

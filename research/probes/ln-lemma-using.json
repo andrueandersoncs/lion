@@ -1,0 +1,61 @@
+[
+  "begin",
+  [
+    "define",
+    "sq_nonneg",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?x"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/number?"],
+            ["number/lessThan", ["number/multiply", "?x", "?x"], 0]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "sum_sq",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/number?"],
+            ["schema/fits?", "?b", "value/number?"],
+            [
+              "number/lessThan",
+              [
+                "number/add",
+                ["number/multiply", "?a", "?a"],
+                ["number/multiply", "?b", "?b"]
+              ],
+              0
+            ]
+          ]
+        ]
+      ],
+      { "using": ["array/make", "sq_nonneg"] }
+    ]
+  ],
+  {
+    "lemma proved": ["object/get", "sq_nonneg", "proved"],
+    "chained theorem proved": ["object/get", "sum_sq", "proved"],
+    "chained proof kind": [
+      "object/get",
+      ["object/get", "sum_sq", "proof"],
+      "kind"
+    ],
+    "chained certificate valid": ["proof/valid?", "sum_sq"]
+  }
+]

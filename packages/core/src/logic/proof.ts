@@ -509,6 +509,47 @@ export const verifyProof = (proof: unknown, claim?: unknown): boolean => {
   return claim === undefined ? true : verifyClaimBinding(proof, claim);
 };
 
+const matchesWholeRow = (
+  rowTerm: unknown,
+  cols: readonly string[],
+  varNames: readonly string[]
+): boolean => {
+  if (rowTerm instanceof DeferredCall && rowTerm.args.length === cols.length) {
+    return rowTerm.args.every(
+      (a, i) => a instanceof LogicVariable && a.name === varNames[i]
+    );
+  }
+  return (
+    isPlainObject(rowTerm) &&
+    cols.every(
+      (col, i) =>
+        rowTerm[col] instanceof LogicVariable &&
+        (rowTerm[col] as LogicVariable).name === varNames[i]
+    )
+  );
+};
+
+const columnLevelSchema = (
+  rowTerm: unknown,
+  atomArgs: readonly LogicVariable[],
+  cols: readonly string[],
+  fn: unknown
+): Record<string, unknown> | undefined => {
+  if (!(rowTerm instanceof LogicVariable) || rowTerm.anonymous) {
+    return undefined;
+  }
+  const indices = atomArgs.flatMap((v, i) =>
+    !v.anonymous && v.name === rowTerm.name ? [i] : []
+  );
+  if (indices.length !== 1) {
+    return undefined;
+  }
+  const targetIndex = indices[0] as number;
+  return Object.fromEntries(
+    cols.map((col, i) => [col, i === targetIndex ? fn : ANY_REST_SCHEMA])
+  );
+};
+
 const invariantRowSchema = (
   inv: Invariant
 ): readonly [string, unknown] | undefined => {
@@ -537,44 +578,13 @@ const invariantRowSchema = (
     return undefined;
   }
   const rowTerm = inner.args[0];
-  const varNames = atom.args.map((v) => (v as LogicVariable).name);
+  const varNames = atom.args.map((v) => v.name);
   const cols = atom.relation.columns;
-  const matchesDeferred =
-    rowTerm instanceof DeferredCall &&
-    rowTerm.args.length === cols.length &&
-    rowTerm.args.every(
-      (a, i) => a instanceof LogicVariable && a.name === varNames[i]
-    );
-  const matchesObject =
-    isPlainObject(rowTerm) &&
-    cols.every(
-      (col, i) =>
-        rowTerm[col] instanceof LogicVariable &&
-        (rowTerm[col] as LogicVariable).name === varNames[i]
-    );
-  if (matchesDeferred || matchesObject) {
+  if (matchesWholeRow(rowTerm, cols, varNames)) {
     return [atom.relation.name, inner.fn];
   }
-  // Column-level schema invariant: ["and", [rel, ?c1, ..., ?ck], ["not", [S, ?ck]]].
-  if (rowTerm instanceof LogicVariable && !rowTerm.anonymous) {
-    const colIndices = atom.args.flatMap((v, i) =>
-      !(v as LogicVariable).anonymous &&
-      (v as LogicVariable).name === rowTerm.name
-        ? [i]
-        : []
-    );
-    if (colIndices.length === 1) {
-      const targetIndex = colIndices[0] as number;
-      const colSchema = Object.fromEntries(
-        cols.map((col, i) => [
-          col,
-          i === targetIndex ? inner.fn : ANY_REST_SCHEMA,
-        ])
-      );
-      return [atom.relation.name, colSchema];
-    }
-  }
-  return undefined;
+  const colSchema = columnLevelSchema(rowTerm, atom.args, cols, inner.fn);
+  return colSchema === undefined ? undefined : [atom.relation.name, colSchema];
 };
 
 /**
@@ -2254,6 +2264,15 @@ interface BoundAccumulator {
   lowUnbounded: boolean;
 }
 
+const widensEdge = (
+  next: BoundEntry,
+  current: BoundEntry,
+  dir: -1 | 1
+): boolean => {
+  const cmp = compare(next.value, current.value) * dir;
+  return cmp > 0 || (cmp === 0 && next.inclusive && !current.inclusive);
+};
+
 const mergeBoundAcc = (
   acc: BoundAccumulator,
   low: BoundAccumulator["low"],
@@ -2261,35 +2280,31 @@ const mergeBoundAcc = (
 ) => {
   if (!acc.anySat) {
     acc.anySat = true;
-    if (low === undefined) {
-      acc.lowUnbounded = true;
-    } else {
-      acc.low = low;
-    }
-    if (high === undefined) {
-      acc.highUnbounded = true;
-    } else {
-      acc.high = high;
-    }
+    acc.lowUnbounded = low === undefined;
+    acc.low = low;
+    acc.highUnbounded = high === undefined;
+    acc.high = high;
     return;
   }
   if (low === undefined) {
     acc.lowUnbounded = true;
     acc.low = undefined;
-  } else if (!acc.lowUnbounded && acc.low !== undefined) {
-    const cmp = compare(low.value, acc.low.value);
-    if (cmp < 0 || (cmp === 0 && low.inclusive && !acc.low.inclusive)) {
-      acc.low = low;
-    }
+  } else if (
+    !acc.lowUnbounded &&
+    acc.low !== undefined &&
+    widensEdge(low, acc.low, -1)
+  ) {
+    acc.low = low;
   }
   if (high === undefined) {
     acc.highUnbounded = true;
     acc.high = undefined;
-  } else if (!acc.highUnbounded && acc.high !== undefined) {
-    const cmp = compare(high.value, acc.high.value);
-    if (cmp > 0 || (cmp === 0 && high.inclusive && !acc.high.inclusive)) {
-      acc.high = high;
-    }
+  } else if (
+    !acc.highUnbounded &&
+    acc.high !== undefined &&
+    widensEdge(high, acc.high, 1)
+  ) {
+    acc.high = high;
   }
 };
 

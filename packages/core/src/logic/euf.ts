@@ -506,6 +506,25 @@ const checkSingleStep = (
   }
 };
 
+const isStringPair = (v: unknown): v is readonly [string, string] =>
+  Array.isArray(v) &&
+  v.length === 2 &&
+  typeof v[0] === "string" &&
+  typeof v[1] === "string";
+
+const parseEqualityGivens = (
+  equalities: readonly unknown[]
+): Set<string> | undefined => {
+  const givens = new Set<string>();
+  for (const pair of equalities) {
+    if (!isStringPair(pair)) {
+      return undefined;
+    }
+    givens.add(eqKey(pair[0], pair[1]));
+  }
+  return givens;
+};
+
 /**
  * Trusted kernel checker for `CongruenceCertificate`: replays the proof steps
  * purely structurally without invoking the solver.
@@ -518,25 +537,16 @@ export const checkCongruenceCertificate = (cert: unknown): boolean => {
   if (
     c.kind !== "congruence" ||
     !Array.isArray(c.equalities) ||
-    !Array.isArray(c.disequality) ||
-    c.disequality.length !== 2 ||
+    !isStringPair(c.disequality) ||
     !Array.isArray(c.steps)
   ) {
     return false;
   }
-  const givens = new Set<string>();
-  const proved = new Set<string>();
-  for (const pair of c.equalities) {
-    if (
-      !Array.isArray(pair) ||
-      pair.length !== 2 ||
-      typeof pair[0] !== "string" ||
-      typeof pair[1] !== "string"
-    ) {
-      return false;
-    }
-    givens.add(eqKey(pair[0], pair[1]));
+  const givens = parseEqualityGivens(c.equalities);
+  if (givens === undefined) {
+    return false;
   }
+  const proved = new Set<string>();
   const allowedRules = new Set<string>(
     Array.isArray(c.rules)
       ? c.rules.filter((r): r is string => typeof r === "string")
@@ -548,7 +558,5 @@ export const checkCongruenceCertificate = (cert: unknown): boolean => {
     }
   }
   const [lhs, rhs] = c.disequality;
-  return typeof lhs === "string" && typeof rhs === "string"
-    ? lhs === rhs || proved.has(eqKey(lhs, rhs))
-    : false;
+  return lhs === rhs || proved.has(eqKey(lhs, rhs));
 };

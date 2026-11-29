@@ -1,0 +1,241 @@
+[
+  "begin",
+  [
+    "define",
+    "worker_step",
+    [
+      "lambda",
+      ["state", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "state"],
+        [["=", "state", "idle"], "done"],
+        ["else", "done"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "wf_live",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "work"],
+        "init": ["array/make", "idle"],
+        "p": "idle",
+        "q": "done",
+        "step": "worker_step",
+        "wf": ["array/make", "work"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "osc_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "s", "done"], null],
+        [
+          ["=", "act", "toggle"],
+          ["number/remainder", ["number/add", "s", 1], 2]
+        ],
+        [["and", ["=", "act", "grant"], ["=", "s", 0]], "done"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "sf_live",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "toggle", "grant"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": "done",
+        "sf": ["array/make", "grant"],
+        "step": "osc_step",
+        "wf": ["array/make", "toggle"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "buf_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", "act", "enqueue"],
+            [
+              "number/lessThan",
+              [
+                "number/add",
+                ["object/get", "s", "c"],
+                ["object/get", "s", "pending"]
+              ],
+              2
+            ]
+          ],
+          {
+            "c": ["object/get", "s", "c"],
+            "pending": ["number/add", ["object/get", "s", "pending"], 1]
+          }
+        ],
+        [
+          [
+            "and",
+            ["=", "act", "flush"],
+            ["number/greaterThan", ["object/get", "s", "pending"], 0]
+          ],
+          {
+            "c": ["number/add", ["object/get", "s", "c"], 1],
+            "pending": ["number/subtract", ["object/get", "s", "pending"], 1]
+          }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ref_ok",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": ["lambda", ["a1", "a2"], ["=", "a2", ["number/add", "a1", 1]]]
+        },
+        "concrete": {
+          "actions": ["array/make", "enqueue", "flush"],
+          "init": ["array/make", { "c": 0, "pending": 0 }],
+          "step": "buf_step"
+        },
+        "map": ["lambda", ["s"], ["object/get", "s", "c"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "mutex_step",
+    [
+      "lambda",
+      ["s"],
+      [
+        "begin",
+        ["define", "a", ["array/at", "s", 0]],
+        ["define", "b", ["array/at", "s", 1]],
+        ["define", "c", ["array/at", "s", 2]],
+        [
+          "array/concat",
+          [
+            "cond",
+            [
+              ["=", "a", "idle"],
+              ["array/make", ["array/make", "wait", "b", "c"]]
+            ],
+            [
+              [
+                "and",
+                ["=", "a", "wait"],
+                ["boolean/not", ["=", "b", "crit"]],
+                ["boolean/not", ["=", "c", "crit"]]
+              ],
+              ["array/make", ["array/make", "crit", "b", "c"]]
+            ],
+            [
+              ["=", "a", "crit"],
+              ["array/make", ["array/make", "idle", "b", "c"]]
+            ],
+            ["else", ["array/make"]]
+          ],
+          [
+            "cond",
+            [
+              ["=", "b", "idle"],
+              ["array/make", ["array/make", "a", "wait", "c"]]
+            ],
+            [
+              [
+                "and",
+                ["=", "b", "wait"],
+                ["boolean/not", ["=", "a", "crit"]],
+                ["boolean/not", ["=", "c", "crit"]]
+              ],
+              ["array/make", ["array/make", "a", "crit", "c"]]
+            ],
+            [
+              ["=", "b", "crit"],
+              ["array/make", ["array/make", "a", "idle", "c"]]
+            ],
+            ["else", ["array/make"]]
+          ],
+          [
+            "cond",
+            [
+              ["=", "c", "idle"],
+              ["array/make", ["array/make", "a", "b", "wait"]]
+            ],
+            [
+              [
+                "and",
+                ["=", "c", "wait"],
+                ["boolean/not", ["=", "a", "crit"]],
+                ["boolean/not", ["=", "b", "crit"]]
+              ],
+              ["array/make", ["array/make", "a", "b", "crit"]]
+            ],
+            [
+              ["=", "c", "crit"],
+              ["array/make", ["array/make", "a", "b", "idle"]]
+            ],
+            ["else", ["array/make"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "sym_mutex",
+    [
+      "proof/liveness",
+      {
+        "init": ["array/make", ["array/make", "idle", "idle", "idle"]],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "number/lessThanOrEqualTo",
+            [
+              "array/length",
+              ["array/filter", "s", ["lambda", ["x"], ["=", "x", "crit"]]]
+            ],
+            1
+          ]
+        ],
+        "step": "mutex_step",
+        "symmetry": ["lambda", ["s"], ["array/sort", "s"]]
+      }
+    ]
+  ],
+  {
+    "wf liveness holds": ["object/get", "wf_live", "holds"],
+    "wf certificate valid": ["proof/valid?", "wf_live"],
+    "sf liveness holds": ["object/get", "sf_live", "holds"],
+    "sf certificate valid": ["proof/valid?", "sf_live"],
+    "refinement holds": ["object/get", "ref_ok", "refines"],
+    "refinement certificate valid": ["proof/valid?", "ref_ok"],
+    "symmetry quotient states": ["object/get", "sym_mutex", "checkedStates"],
+    "symmetry safety holds": ["object/get", "sym_mutex", "holds"]
+  }
+]

@@ -567,6 +567,63 @@ const isIndexList = (v: unknown, limit: number): v is readonly number[] =>
 const isStringList = (v: unknown): v is readonly string[] =>
   Array.isArray(v) && v.every((x) => typeof x === "string");
 
+const parseIndexedEdge = (
+  raw: unknown,
+  maxState: number,
+  actions: readonly string[]
+): IndexedEdge | undefined => {
+  if (!Array.isArray(raw) || raw.length !== 3) {
+    return undefined;
+  }
+  const [from, to, actIdx] = raw;
+  const valid =
+    isNonNegInt(from) &&
+    isNonNegInt(to) &&
+    isNonNegInt(actIdx) &&
+    from < maxState &&
+    to < maxState &&
+    actIdx < actions.length;
+  return valid ? { action: actions[actIdx] as string, from, to } : undefined;
+};
+
+const isLivenessCertShape = (
+  cert: Record<string, unknown>
+): cert is Record<string, unknown> & {
+  readonly actions: readonly string[];
+  readonly checkedStates: number;
+  readonly checkedTransitions: number;
+  readonly edges: readonly unknown[];
+  readonly initial: readonly number[];
+  readonly pIndices: readonly number[];
+  readonly qIndices: readonly number[];
+  readonly sf: readonly string[];
+  readonly stuttering: boolean;
+  readonly wf: readonly string[];
+} => {
+  const states = cert.checkedStates;
+  const validBasic =
+    cert.kind === "liveness" &&
+    cert.proved === true &&
+    isNonNegInt(states) &&
+    isNonNegInt(cert.checkedTransitions) &&
+    typeof cert.stuttering === "boolean";
+  if (!validBasic) {
+    return false;
+  }
+  const validLists =
+    isStringList(cert.actions) &&
+    isStringList(cert.wf) &&
+    isStringList(cert.sf) &&
+    Array.isArray(cert.edges) &&
+    cert.edges.length === cert.checkedTransitions;
+  return (
+    validLists &&
+    isIndexList(cert.initial, states) &&
+    isIndexList(cert.pIndices, states) &&
+    isIndexList(cert.qIndices, states)
+  );
+};
+
 /**
  * Trusted proof-kernel verifier for `kind: "liveness"` certificates.
  * Independently replays the Tarjan/Emerson-Lei fair-cycle check on the
@@ -575,47 +632,19 @@ const isStringList = (v: unknown): v is readonly string[] =>
 export const checkLivenessCertificate = (
   cert: Record<string, unknown>
 ): boolean => {
-  if (
-    cert.kind !== "liveness" ||
-    cert.proved !== true ||
-    !isNonNegInt(cert.checkedStates) ||
-    !isNonNegInt(cert.checkedTransitions) ||
-    typeof cert.stuttering !== "boolean" ||
-    !isStringList(cert.actions) ||
-    !isStringList(cert.wf) ||
-    !isStringList(cert.sf) ||
-    !isIndexList(cert.initial, cert.checkedStates) ||
-    !isIndexList(cert.pIndices, cert.checkedStates) ||
-    !isIndexList(cert.qIndices, cert.checkedStates) ||
-    !Array.isArray(cert.edges) ||
-    cert.edges.length !== cert.checkedTransitions
-  ) {
+  if (!isLivenessCertShape(cert)) {
     return false;
   }
-
   const edges: IndexedEdge[] = [];
   for (const raw of cert.edges) {
-    if (
-      !Array.isArray(raw) ||
-      raw.length !== 3 ||
-      !isNonNegInt(raw[0]) ||
-      !isNonNegInt(raw[1]) ||
-      !isNonNegInt(raw[2]) ||
-      raw[0] >= cert.checkedStates ||
-      raw[1] >= cert.checkedStates ||
-      raw[2] >= cert.actions.length
-    ) {
+    const parsed = parseIndexedEdge(raw, cert.checkedStates, cert.actions);
+    if (parsed === undefined) {
       return false;
     }
-    edges.push({
-      action: cert.actions[raw[2]] as string,
-      from: raw[0],
-      to: raw[1],
-    });
+    edges.push(parsed);
   }
-
   const states = Array.from({ length: cert.checkedStates }, (_, i) => i);
-  const rechecked = checkIndexedLeadsTo(
+  return checkIndexedLeadsTo(
     {
       edges,
       initial: cert.initial,
@@ -624,8 +653,7 @@ export const checkLivenessCertificate = (
       states,
     },
     { sf: cert.sf, stuttering: cert.stuttering, wf: cert.wf }
-  );
-  return rechecked.proved === true;
+  ).proved;
 };
 
 /**
@@ -670,6 +698,29 @@ const readRelationRows = (
     return records.map((rec) => vars.map((v) => rec[v.name]));
   });
 
+const optionsObjectError = (caller: string, value: unknown) =>
+  logicError(`${caller} expects an options object, but found ${show(value)}.`);
+
+const maxStatesError = (caller: string, maxStates: number) =>
+  logicError(
+    `${caller} exceeded maxStates (${maxStates}) during state-space exploration.`
+  );
+
+const stepColumnsError = (caller: string, name: string) =>
+  logicError(
+    `${caller} step relation "${name}" must have 2 (from, to) or 3 (from, action, to) columns.`
+  );
+
+const boolPredicateError = (label: string, value: unknown) =>
+  logicError(
+    `${label} predicate must return true or false, but returned ${show(value)}.`
+  );
+
+const unaryRelationError = (label: string, rel: RelationInfo) =>
+  logicError(
+    `${label} relation "${rel.name}" must have 1 column, but has ${rel.columns.length}.`
+  );
+
 /** Evaluates a state predicate (`(state) -> boolean`, 1-col relation, or constant value). */
 const makeStateMatcher = (
   database: LogicDatabase,
@@ -683,9 +734,7 @@ const makeStateMatcher = (
     const rel = resolveRelation(database, spec);
     if (rel !== undefined) {
       if (rel.columns.length !== 1) {
-        return yield* logicError(
-          `${label} relation "${rel.name}" must have 1 column, but has ${rel.columns.length}.`
-        );
+        return yield* unaryRelationError(label, rel);
       }
       const rows = yield* readRelationRows(database, rel);
       const keys = new Set(rows.map((r) => valueKey(r[0])));
@@ -696,9 +745,7 @@ const makeStateMatcher = (
         Effect.gen(function* () {
           const out = yield* call(spec, state);
           if (typeof out !== "boolean") {
-            return yield* logicError(
-              `${label} predicate must return true or false, but returned ${show(out)}.`
-            );
+            return yield* boolPredicateError(label, out);
           }
           return out;
         });
@@ -716,9 +763,7 @@ const readInitialStates = (
     const rel = resolveRelation(database, init);
     if (rel !== undefined) {
       if (rel.columns.length !== 1) {
-        return yield* logicError(
-          `${caller} initial relation "${rel.name}" must have 1 column, but has ${rel.columns.length}.`
-        );
+        return yield* unaryRelationError(`${caller} initial`, rel);
       }
       const rows = yield* readRelationRows(database, rel);
       return rows.map((r) => r[0]);
@@ -747,9 +792,7 @@ const makeRelationSuccessorFn = (
 > =>
   Effect.gen(function* () {
     if (rel.columns.length !== 2 && rel.columns.length !== 3) {
-      return yield* logicError(
-        `${caller} step relation "${rel.name}" must have 2 (from, to) or 3 (from, action, to) columns.`
-      );
+      return yield* stepColumnsError(caller, rel.name);
     }
     const rows = yield* readRelationRows(database, rel);
     const byFrom = new Map<string, TransitionStep[]>();
@@ -885,9 +928,7 @@ const exploreReachable = (
           return existing;
         }
         if (states.length >= maxStates) {
-          return yield* logicError(
-            `${caller} exceeded maxStates (${maxStates}) during state-space exploration.`
-          );
+          return yield* maxStatesError(caller, maxStates);
         }
         const idx = states.length;
         states.push(canonical);
@@ -999,9 +1040,7 @@ export const proveLiveness = (
 ): Effect.Effect<LivenessResult, EvaluationError> =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
-      return yield* logicError(
-        `proof/liveness expects an options object, but found ${show(spec)}.`
-      );
+      return yield* optionsObjectError("proof/liveness", spec);
     }
     const actions = yield* readStringArrayOption(
       spec,
@@ -1091,9 +1130,7 @@ const makeAbstractStepChecker = (
     const rel = resolveRelation(database, step);
     if (rel !== undefined) {
       if (rel.columns.length !== 2 && rel.columns.length !== 3) {
-        return yield* logicError(
-          `proof/refines abstract step relation "${rel.name}" must have 2 or 3 columns.`
-        );
+        return yield* stepColumnsError("proof/refines abstract", rel.name);
       }
       const rows = yield* readRelationRows(database, rel);
       const allowed = new Set(
@@ -1126,9 +1163,7 @@ const makeAbstractStepChecker = (
       Effect.gen(function* () {
         const out = yield* call(step, aFrom, aTo);
         if (typeof out !== "boolean") {
-          return yield* logicError(
-            `proof/refines abstract.step predicate must return true or false, but returned ${show(out)}.`
-          );
+          return yield* boolPredicateError("proof/refines abstract.step", out);
         }
         return out;
       });
@@ -1204,9 +1239,7 @@ const internRefinementState = (
       return existing;
     }
     if (state.states.length >= ctx.maxStates) {
-      return yield* logicError(
-        `proof/refines exceeded maxStates (${ctx.maxStates}) during state-space exploration.`
-      );
+      return yield* maxStatesError("proof/refines", ctx.maxStates);
     }
     const idx = state.states.length;
     state.states.push(canonical);
@@ -1339,9 +1372,7 @@ export const proveRefinement = (
 ): Effect.Effect<RefinementResult, EvaluationError> =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
-      return yield* logicError(
-        `proof/refines expects an options object, but found ${show(spec)}.`
-      );
+      return yield* optionsObjectError("proof/refines", spec);
     }
     if (!(isPlainObject(spec.concrete) && isPlainObject(spec.abstract))) {
       return yield* logicError(
