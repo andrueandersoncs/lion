@@ -396,7 +396,10 @@ export const evaluateRelation = (
       yield* environment.meter.requirePermission("declare-relation", name);
     }
     const store = yield* database;
-    const { key, merge, schema } = yield* parseRelationOptions(name, options);
+    const { key, merge, metadata, schema } = yield* parseRelationOptions(
+      name,
+      options
+    );
     const rowSchema =
       schema === undefined ? undefined : store.schemas.get(schema);
     if (schema !== undefined && rowSchema === undefined) {
@@ -418,7 +421,8 @@ export const evaluateRelation = (
       name,
       columns,
       key,
-      resolvedMerge
+      resolvedMerge,
+      metadata
     );
     const value = relationValue(relation);
     setGlobalBinding(environment, name, value);

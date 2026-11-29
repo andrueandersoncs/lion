@@ -182,12 +182,71 @@ const handleWatchRoute = async (
   });
 };
 
+const parseBoolParam = (raw: string | null): boolean | undefined => {
+  if (raw === "true") {
+    return true;
+  }
+  if (raw === "false") {
+    return false;
+  }
+  return undefined;
+};
+
+const handleOntologyGetRoute = async (
+  session: LionRuntimeSession,
+  url: URL,
+  branch: string | undefined,
+  res: http.ServerResponse
+): Promise<boolean> => {
+  switch (url.pathname) {
+    case "/v1/ontology/fks": {
+      const includeInferred = parseBoolParam(
+        url.searchParams.get("includeInferred")
+      );
+      await handleEffect(
+        res,
+        session.discoverForeignKeys({
+          ...(branch === undefined ? {} : { branch }),
+          ...(includeInferred === undefined ? {} : { includeInferred }),
+        })
+      );
+      return true;
+    }
+    case "/v1/ontology/join-path": {
+      const from = url.searchParams.get("from") ?? "";
+      const to = url.searchParams.get("to") ?? "";
+      await handleEffect(res, session.findJoinPath(from, to, branch));
+      return true;
+    }
+    case "/v1/ontology/ossie": {
+      const modelName = url.searchParams.get("modelName") ?? undefined;
+      const includeInferredFks = parseBoolParam(
+        url.searchParams.get("includeInferred")
+      );
+      await handleEffect(
+        res,
+        session.exportOssie({
+          ...(branch === undefined ? {} : { branch }),
+          ...(includeInferredFks === undefined ? {} : { includeInferredFks }),
+          ...(modelName === undefined ? {} : { modelName }),
+        })
+      );
+      return true;
+    }
+    default:
+      return false;
+  }
+};
+
 const handleGetRoute = async (
   session: LionRuntimeSession,
   url: URL,
   res: http.ServerResponse
 ): Promise<boolean> => {
   const branch = url.searchParams.get("branch") ?? undefined;
+  if (url.pathname.startsWith("/v1/ontology/")) {
+    return handleOntologyGetRoute(session, url, branch, res);
+  }
   switch (url.pathname) {
     case "/health":
       sendJson(res, 200, {
@@ -205,13 +264,7 @@ const handleGetRoute = async (
         rawMode === "full" || rawMode === "query" || rawMode === "mutation"
           ? rawMode
           : undefined;
-      const rawStrict = url.searchParams.get("strict");
-      let strictCalls: boolean | undefined;
-      if (rawStrict === "true") {
-        strictCalls = true;
-      } else if (rawStrict === "false") {
-        strictCalls = false;
-      }
+      const strictCalls = parseBoolParam(url.searchParams.get("strict"));
       await handleEffect(
         res,
         session.programSchema({
@@ -288,6 +341,62 @@ const handleQuorumPostRoute = async (
   }
 };
 
+const handleOntologyPostRoute = async (
+  session: LionRuntimeSession,
+  pathname: string,
+  req: http.IncomingMessage,
+  res: http.ServerResponse
+): Promise<boolean> => {
+  switch (pathname) {
+    case "/v1/ontology/search": {
+      const body = JSON.parse(await readBody(req)) as {
+        readonly branch?: string;
+        readonly limit?: number;
+        readonly query: string;
+        readonly seenRelations?: readonly string[];
+      };
+      await handleEffect(
+        res,
+        session.searchOntology(body.query ?? "", {
+          ...(body.branch === undefined ? {} : { branch: body.branch }),
+          ...(body.limit === undefined ? {} : { limit: body.limit }),
+          ...(body.seenRelations === undefined
+            ? {}
+            : { seenRelations: body.seenRelations }),
+        })
+      );
+      return true;
+    }
+    case "/v1/ontology/answerable": {
+      const body = JSON.parse(await readBody(req)) as {
+        readonly branch?: string;
+        readonly concepts?: readonly string[];
+        readonly question?: string;
+      };
+      const input = Array.isArray(body.concepts)
+        ? body.concepts
+        : (body.question ?? "");
+      await handleEffect(res, session.checkAnswerable(input, body.branch));
+      return true;
+    }
+    case "/v1/ontology/ossie/import": {
+      const body = JSON.parse(await readBody(req)) as {
+        readonly branch?: string;
+        readonly "mapping.yaml"?: string;
+        readonly mappingYaml?: string;
+        readonly "ontology.yaml"?: string;
+        readonly ontologyYaml?: string;
+        readonly "semantic_model.yaml"?: string;
+        readonly semanticModelYaml?: string;
+      };
+      await handleEffect(res, session.importOssie(body, body.branch));
+      return true;
+    }
+    default:
+      return false;
+  }
+};
+
 const handlePostRoute = async (
   session: LionRuntimeSession,
   pathname: string,
@@ -296,6 +405,9 @@ const handlePostRoute = async (
 ): Promise<boolean> => {
   if (pathname.startsWith("/v1/quorum/")) {
     return handleQuorumPostRoute(session, pathname, req, res);
+  }
+  if (pathname.startsWith("/v1/ontology/")) {
+    return handleOntologyPostRoute(session, pathname, req, res);
   }
   switch (pathname) {
     case "/v1/check": {

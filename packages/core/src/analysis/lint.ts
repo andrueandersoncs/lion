@@ -22,6 +22,9 @@ import { Effect } from "effect";
 import { pathToPointer, type StructuralPath } from "@/analysis/analyze";
 import { run } from "@/evaluation/evaluate";
 import { listWrittenAsCall } from "@/logic/compile";
+import type { LogicDatabase } from "@/logic/database";
+import { keyColumns } from "@/logic/model";
+import { valueKey } from "@/logic/terms";
 import { stdlib } from "@/modules";
 
 /** A part of a program a lint warns of, with where it stands. */
@@ -296,10 +299,370 @@ const termAt = (program: unknown, pointer: string): unknown =>
       program
     );
 
+const FANOUT_AGGREGATES = new Set([
+  "aggregate/collect",
+  "aggregate/count",
+  "aggregate/mean",
+  "aggregate/median",
+  "aggregate/sum",
+]);
+
+interface RelationJoinProfile {
+  readonly columns: readonly string[];
+  readonly key: readonly string[] | undefined;
+  readonly repeatingCols: ReadonlySet<string>;
+  readonly uniqueCols: ReadonlySet<string>;
+}
+
+const isLogicVarName = (v: unknown): v is string =>
+  typeof v === "string" && v.startsWith("?") && !v.startsWith("?_");
+
+const collectVars = (expr: unknown, into: Set<string>): void => {
+  if (isLogicVarName(expr)) {
+    into.add(expr);
+    return;
+  }
+  if (Array.isArray(expr)) {
+    for (const item of expr) {
+      collectVars(item, into);
+    }
+    return;
+  }
+  if (typeof expr === "object" && expr !== null) {
+    for (const val of Object.values(expr)) {
+      collectVars(val, into);
+    }
+  }
+};
+
+const isGroundLiteral = (v: unknown): boolean =>
+  v === null ||
+  typeof v === "boolean" ||
+  typeof v === "number" ||
+  (typeof v === "string" && !v.startsWith("?")) ||
+  (Array.isArray(v) && v[0] === "quote");
+
+const columnHasDuplicates = (
+  tuples: ReadonlySet<readonly unknown[]>,
+  index: number
+): boolean => {
+  const seen = new Set<string>();
+  for (const tuple of tuples) {
+    const k = valueKey(tuple[index]);
+    if (seen.has(k)) {
+      return true;
+    }
+    seen.add(k);
+  }
+  return false;
+};
+
+/** Profiles declared keys and live base-fact uniqueness from a `LogicDatabase`. */
+const profilesFromDatabase = (
+  database?: LogicDatabase
+): Map<string, RelationJoinProfile> => {
+  const out = new Map<string, RelationJoinProfile>();
+  if (database === undefined) {
+    return out;
+  }
+  for (const [name, rel] of database.relations) {
+    const key =
+      rel.key === undefined
+        ? undefined
+        : keyColumns(rel).filter((col): col is string => col !== undefined);
+    const repeatingCols = new Set<string>();
+    const uniqueCols = new Set<string>();
+    const tuples = database.facts.get(name);
+    if (tuples !== undefined && tuples.size >= 2) {
+      const rows = new Set(tuples.values());
+      for (let i = 0; i < rel.columns.length; i += 1) {
+        const colName = rel.columns[i] as string;
+        if (columnHasDuplicates(rows, i)) {
+          repeatingCols.add(colName);
+        } else {
+          uniqueCols.add(colName);
+        }
+      }
+    }
+    out.set(name, { columns: rel.columns, key, repeatingCols, uniqueCols });
+  }
+  return out;
+};
+
+/** Walks `program` to collect inline `["relation", name, cols, opts?]` declarations. */
+const collectProgramRelations = (
+  program: unknown,
+  profiles: Map<string, RelationJoinProfile>
+): void => {
+  if (!Array.isArray(program)) {
+    return;
+  }
+  if (
+    program[0] === "relation" &&
+    typeof program[1] === "string" &&
+    Array.isArray(program[2]) &&
+    program[2].every((c) => typeof c === "string")
+  ) {
+    const name = program[1];
+    const columns = program[2] as readonly string[];
+    const opts =
+      typeof program[3] === "object" &&
+      program[3] !== null &&
+      !Array.isArray(program[3])
+        ? (program[3] as Record<string, unknown>)
+        : undefined;
+    const rawKey = opts?.key;
+    let key: readonly string[] | undefined;
+    if (typeof rawKey === "string") {
+      key = [rawKey];
+    } else if (
+      Array.isArray(rawKey) &&
+      rawKey.every((c) => typeof c === "string")
+    ) {
+      key = rawKey as readonly string[];
+    }
+    const existing = profiles.get(name);
+    profiles.set(name, {
+      columns,
+      key: key ?? existing?.key,
+      repeatingCols: existing?.repeatingCols ?? new Set(),
+      uniqueCols: existing?.uniqueCols ?? new Set(),
+    });
+    return;
+  }
+  for (const item of program) {
+    collectProgramRelations(item, profiles);
+  }
+};
+
+interface BodyAtom {
+  readonly args: readonly unknown[];
+  readonly relName: string;
+}
+
+const flattenPositiveBody = (
+  goals: readonly unknown[],
+  profiles: ReadonlyMap<string, RelationJoinProfile>,
+  atoms: BodyAtom[],
+  pinnedVars: Set<string>
+): void => {
+  for (const goal of goals) {
+    if (!Array.isArray(goal) || typeof goal[0] !== "string") {
+      continue;
+    }
+    const head = goal[0];
+    if (head === "and") {
+      flattenPositiveBody(goal.slice(1), profiles, atoms, pinnedVars);
+      continue;
+    }
+    if (
+      (head === "=" ||
+        head === "number/equals?" ||
+        head === "string/equals?") &&
+      goal.length === 3
+    ) {
+      if (isLogicVarName(goal[1]) && isGroundLiteral(goal[2])) {
+        pinnedVars.add(goal[1]);
+      } else if (isLogicVarName(goal[2]) && isGroundLiteral(goal[1])) {
+        pinnedVars.add(goal[2]);
+      }
+      continue;
+    }
+    if (profiles.has(head)) {
+      atoms.push({ args: goal.slice(1), relName: head });
+    }
+  }
+};
+
+const detailFanoutColumns = (
+  detail: BodyAtom,
+  spec: RelationJoinProfile,
+  measuredVars: ReadonlySet<string>,
+  groupedVars: ReadonlySet<string>,
+  pinnedVars: ReadonlySet<string>
+): readonly string[] => {
+  const fixedCols = new Set<string>();
+  const joinedCols: string[] = [];
+  for (
+    let i = 0;
+    i < Math.min(detail.args.length, spec.columns.length);
+    i += 1
+  ) {
+    const arg = detail.args[i];
+    const col = spec.columns[i] as string;
+    if (isLogicVarName(arg) && measuredVars.has(arg)) {
+      fixedCols.add(col);
+      joinedCols.push(col);
+    } else if (
+      isGroundLiteral(arg) ||
+      (isLogicVarName(arg) && (groupedVars.has(arg) || pinnedVars.has(arg)))
+    ) {
+      fixedCols.add(col);
+    }
+  }
+  if (joinedCols.length === 0) {
+    return [];
+  }
+  const keyFixed =
+    spec.key !== undefined &&
+    spec.key.length > 0 &&
+    spec.key.every((c) => fixedCols.has(c));
+  const uniqueFixed = [...spec.uniqueCols].some((c) => fixedCols.has(c));
+  if (keyFixed || uniqueFixed) {
+    return [];
+  }
+  const hasUncoveredKey = spec.key !== undefined && spec.key.length > 0;
+  const repeatsOnJoin = joinedCols.every((c) => spec.repeatingCols.has(c));
+  return hasUncoveredKey || repeatsOnJoin ? joinedCols : [];
+};
+
+const collectAtomVars = (atoms: readonly BodyAtom[]): ReadonlySet<string> => {
+  const vars = new Set<string>();
+  for (const atom of atoms) {
+    for (const arg of atom.args) {
+      if (isLogicVarName(arg)) {
+        vars.add(arg);
+      }
+    }
+  }
+  return vars;
+};
+
+const lintAggregateFanouts = (
+  agg: { readonly expr: unknown; readonly name: string },
+  at: string,
+  atoms: readonly BodyAtom[],
+  groupedVars: ReadonlySet<string>,
+  pinnedVars: ReadonlySet<string>,
+  profiles: ReadonlyMap<string, RelationJoinProfile>,
+  emitted: Set<string>,
+  out: Linted[]
+): void => {
+  const aggVars = new Set<string>();
+  collectVars(agg.expr, aggVars);
+  const measured = atoms.filter((atom) =>
+    atom.args.some((a) => isLogicVarName(a) && aggVars.has(a))
+  );
+  if (measured.length === 0) {
+    return;
+  }
+  const measuredSet = new Set(measured);
+  const measuredVars = collectAtomVars(measured);
+  const measuredName = measured.map((m) => m.relName).join(", ");
+  for (const detail of atoms) {
+    if (measuredSet.has(detail)) {
+      continue;
+    }
+    const spec = profiles.get(detail.relName);
+    if (spec === undefined) {
+      continue;
+    }
+    const badCols = detailFanoutColumns(
+      detail,
+      spec,
+      measuredVars,
+      groupedVars,
+      pinnedVars
+    );
+    const dedupKey = `${agg.name}|${measuredName}|${detail.relName}|${badCols.join(",")}`;
+    if (badCols.length === 0 || emitted.has(dedupKey)) {
+      continue;
+    }
+    emitted.add(dedupKey);
+    const colList = badCols.map((c) => `"${c}"`).join(", ");
+    out.push({
+      at,
+      warning: `${agg.name} over "${measuredName}" may be inflated by joining "${detail.relName}" on non-unique column ${colList}: each "${measuredName}" row is counted once per matching "${detail.relName}" row. Pre-aggregate "${detail.relName}" in a separate rule grouped by ${colList} before joining, or use aggregate/countUnique.`,
+    });
+  }
+};
+
+const lintRuleFanouts = (
+  ruleForm: readonly unknown[],
+  at: string,
+  profiles: ReadonlyMap<string, RelationJoinProfile>,
+  out: Linted[]
+): void => {
+  const head = ruleForm[1];
+  if (!Array.isArray(head) || head.length < 2) {
+    return;
+  }
+  const aggCalls: { readonly expr: unknown; readonly name: string }[] = [];
+  const groupedVars = new Set<string>();
+  for (const arg of head.slice(1)) {
+    if (
+      Array.isArray(arg) &&
+      typeof arg[0] === "string" &&
+      FANOUT_AGGREGATES.has(arg[0])
+    ) {
+      aggCalls.push({ expr: arg[1], name: arg[0] });
+    } else {
+      collectVars(arg, groupedVars);
+    }
+  }
+  if (aggCalls.length === 0) {
+    return;
+  }
+  const atoms: BodyAtom[] = [];
+  const pinnedVars = new Set<string>();
+  flattenPositiveBody(ruleForm.slice(2), profiles, atoms, pinnedVars);
+  if (atoms.length < 2) {
+    return;
+  }
+  const emitted = new Set<string>();
+  for (const agg of aggCalls) {
+    lintAggregateFanouts(
+      agg,
+      at,
+      atoms,
+      groupedVars,
+      pinnedVars,
+      profiles,
+      emitted,
+      out
+    );
+  }
+};
+
+/**
+ * Deterministic aggregate join-fanout detector: finds rules whose row-sensitive
+ * aggregate (`sum`, `mean`, `median`, `count`, `collect`) joins a detail
+ * relation on a non-unique column (per declared `key` or live fact profile).
+ */
+export const findJoinFanouts = (
+  program: unknown,
+  database?: LogicDatabase
+): Linted[] => {
+  const profiles = profilesFromDatabase(database);
+  collectProgramRelations(program, profiles);
+  if (profiles.size < 2) {
+    return [];
+  }
+  const out: Linted[] = [];
+  const walk = (node: unknown, path: StructuralPath): void => {
+    if (!Array.isArray(node)) {
+      return;
+    }
+    if (node[0] === "rule") {
+      lintRuleFanouts(node, pathToPointer(path), profiles, out);
+      return;
+    }
+    if (node[0] === "quote") {
+      return;
+    }
+    node.forEach((child, i) => {
+      walk(child, [...path, i]);
+    });
+  };
+  walk(program, []);
+  return out;
+};
+
 /** What the lints find in a program, each with where it stands. */
 export const lint = (
   program: unknown,
-  declared: readonly string[] = []
+  declared: readonly string[] = [],
+  database?: LogicDatabase
 ): Effect.Effect<Linted[]> =>
   run(lintProgram(program, declared), stdlib).pipe(
     Effect.map((raw) => {
@@ -332,6 +695,7 @@ export const lint = (
           warning: `Fact argument ${JSON.stringify(variable)} is an unquoted logic variable; to mean the string itself, write ["quote", ${JSON.stringify(variable)}].`,
         });
       }
+      out.push(...findJoinFanouts(program, database));
       return out.sort((a, b) => Number(a.at > b.at) - Number(a.at < b.at));
     }),
     Effect.orDie

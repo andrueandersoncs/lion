@@ -50,6 +50,13 @@ import {
 } from "@lionlang/core/logic/json-schema";
 import type { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
 import {
+  checkAnswerable,
+  discoverForeignKeys,
+  findJoinPath,
+  probeEmptyQuery,
+  searchOntology,
+} from "@lionlang/core/logic/ontology";
+import {
   extractProllyDeltaFacts,
   MemoryBlockStore,
   type ProllyBlockFetcher,
@@ -74,6 +81,11 @@ import { spillRelation } from "@lionlang/core/logic/spine";
 import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Cause, Effect, Exit } from "effect";
+import {
+  exportOssieBundle,
+  importOssieBundle,
+  type OssieBundle,
+} from "./ossie";
 
 export interface JsonRpcRequest {
   readonly id?: number | string | null;
@@ -273,6 +285,52 @@ const TOOL_DEFINITIONS = [
       type: "object",
     },
     name: "lion_sync",
+  },
+  {
+    description:
+      "Search the database ontology by domain concept, synonym, column, or description; boosts certified relations and computes shortest foreign-key join paths from already-seen relations.",
+    inputSchema: {
+      properties: {
+        branch: { type: "string" },
+        limit: {
+          description: "Maximum number of hits to return.",
+          type: "integer",
+        },
+        query: {
+          description: "Concept, synonym, relation, or column search query.",
+          type: "string",
+        },
+        seenRelations: {
+          description:
+            "Optional list of already-inspected relations to compute shortest join paths from.",
+          items: { type: "string" },
+          type: "array",
+        },
+      },
+      required: ["query"],
+      type: "object",
+    },
+    name: "lion_search",
+  },
+  {
+    description:
+      "Pre-flight answerability check: grades how well the database ontology covers a natural-language question or list of required concepts, listing missing concepts and join paths.",
+    inputSchema: {
+      properties: {
+        branch: { type: "string" },
+        concepts: {
+          description: "Explicit list of required domain concepts.",
+          items: { type: "string" },
+          type: "array",
+        },
+        question: {
+          description: "Natural-language question to grade for coverage.",
+          type: "string",
+        },
+      },
+      type: "object",
+    },
+    name: "lion_answerable",
   },
   {
     description:
@@ -681,7 +739,7 @@ export class LionRuntimeSession {
           ...(n.warning === undefined ? {} : { warning: n.warning }),
         }));
       const declared = [...db.relations.keys()];
-      const lints = yield* lint(decoded, declared);
+      const lints = yield* lint(decoded, declared, db);
       const fixes = yield* suggestFixes(decoded, {
         declared,
         environment: env,
@@ -723,7 +781,12 @@ export class LionRuntimeSession {
           permissions: { readOnly: true },
         }
       );
+      const diagnostics =
+        Array.isArray(value) && value.length === 0
+          ? probeEmptyQuery(target.database, decoded)
+          : [];
       return {
+        ...(diagnostics.length === 0 ? {} : { diagnostics }),
         metrics,
         revision: target.revision,
         value,
@@ -959,18 +1022,158 @@ export class LionRuntimeSession {
     const db = target.database;
     return Effect.succeed({
       branches: [...this.branches.keys()].sort(),
+      foreignKeys: discoverForeignKeys(db),
       invariants: db.invariants.length,
       jsonSchemas: databaseToJsonSchema(db),
       mode: this.mode,
       relations: [...db.relations.values()].map((r) => ({
+        ...(r.certified === undefined ? {} : { certified: r.certified }),
         columns: r.columns,
+        ...(r.description === undefined ? {} : { description: r.description }),
         facts: db.facts.get(r.name)?.size ?? 0,
         name: r.name,
+        ...(r.references === undefined ? {} : { references: r.references }),
+        ...(r.synonyms === undefined ? {} : { synonyms: r.synonyms }),
       })),
       revision: target.revision,
       rules: db.rules.length,
       schemas: [...db.schemas.keys()].sort(),
       totalFacts: countBaseFacts(db),
+    });
+  }
+
+  searchOntology(
+    query: string,
+    options: {
+      readonly branch?: string;
+      readonly limit?: number;
+      readonly seenRelations?: readonly string[];
+    } = {}
+  ) {
+    const target = this.resolveReadable(options.branch);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${options.branch}".`));
+    }
+    const hits = searchOntology(target.database, query, {
+      ...(options.limit === undefined ? {} : { limit: options.limit }),
+      ...(options.seenRelations === undefined
+        ? {}
+        : { seenRelations: options.seenRelations }),
+    });
+    return Effect.succeed({
+      hits,
+      query,
+      revision: target.revision,
+    });
+  }
+
+  checkAnswerable(input: string | readonly string[], branchName?: string) {
+    const target = this.resolveReadable(branchName);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
+    }
+    return Effect.succeed({
+      ...checkAnswerable(target.database, input),
+      revision: target.revision,
+    });
+  }
+
+  discoverForeignKeys(
+    options: {
+      readonly branch?: string;
+      readonly includeInferred?: boolean;
+      readonly minContainment?: number;
+    } = {}
+  ) {
+    const target = this.resolveReadable(options.branch);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${options.branch}".`));
+    }
+    return Effect.succeed({
+      foreignKeys: discoverForeignKeys(target.database, {
+        ...(options.includeInferred === undefined
+          ? {}
+          : { includeInferred: options.includeInferred }),
+        ...(options.minContainment === undefined
+          ? {}
+          : { minContainment: options.minContainment }),
+      }),
+      revision: target.revision,
+    });
+  }
+
+  findJoinPath(from: string, to: string, branchName?: string) {
+    const target = this.resolveReadable(branchName);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
+    }
+    const path = findJoinPath(target.database, from, to);
+    return Effect.succeed({
+      found: path !== undefined,
+      from,
+      path: path ?? [],
+      revision: target.revision,
+      to,
+    });
+  }
+
+  exportOssie(
+    options: {
+      readonly branch?: string;
+      readonly includeInferredFks?: boolean;
+      readonly modelName?: string;
+    } = {}
+  ) {
+    const target = this.resolveReadable(options.branch);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${options.branch}".`));
+    }
+    const files = exportOssieBundle(target.database, {
+      ...(options.includeInferredFks === undefined
+        ? {}
+        : { includeInferredFks: options.includeInferredFks }),
+      ...(options.modelName === undefined
+        ? {}
+        : { modelName: options.modelName }),
+    });
+    return Effect.succeed({
+      files,
+      format: "ossie",
+      revision: target.revision,
+    });
+  }
+
+  importOssie(
+    bundle:
+      | Partial<OssieBundle>
+      | {
+          readonly mappingYaml?: string;
+          readonly ontologyYaml?: string;
+          readonly semanticModelYaml: string;
+        },
+    branchName?: string
+  ): Effect.Effect<Record<string, unknown>, unknown> {
+    const self = this;
+    return Effect.gen(function* () {
+      const imported = yield* Effect.try({
+        catch: (err) => err,
+        try: () => importOssieBundle(bundle),
+      });
+      if (imported.relations.length === 0) {
+        return {
+          changed: false,
+          importedRelations: [],
+          revision: self.revision,
+        };
+      }
+      const committed = yield* self.commit(imported.program, {
+        ...(branchName === undefined ? {} : { branch: branchName }),
+        meta: { format: "ossie", kind: "ossie-import" },
+      });
+      return {
+        ...committed,
+        importedRelations: imported.relations,
+      };
     });
   }
 
@@ -1617,6 +1820,33 @@ const dispatchSchemaTool = (
   });
 };
 
+const dispatchSearchTool = (
+  session: LionRuntimeSession,
+  args: Record<string, unknown>
+) => {
+  const branch = optionalString(args.branch);
+  const limit = typeof args.limit === "number" ? args.limit : undefined;
+  const seenRelations = Array.isArray(args.seenRelations)
+    ? args.seenRelations.filter((s): s is string => typeof s === "string")
+    : undefined;
+  return session.searchOntology(String(args.query ?? ""), {
+    ...(branch === undefined ? {} : { branch }),
+    ...(limit === undefined ? {} : { limit }),
+    ...(seenRelations === undefined ? {} : { seenRelations }),
+  });
+};
+
+const dispatchAnswerableTool = (
+  session: LionRuntimeSession,
+  args: Record<string, unknown>
+) => {
+  const branch = optionalString(args.branch);
+  const input = Array.isArray(args.concepts)
+    ? args.concepts.filter((s): s is string => typeof s === "string")
+    : String(args.question ?? "");
+  return session.checkAnswerable(input, branch);
+};
+
 const dispatchTool = (
   session: LionRuntimeSession,
   name: unknown,
@@ -1647,6 +1877,10 @@ const dispatchTool = (
       return dispatchSchemaTool(session, args);
     case "lion_inspect":
       return session.inspect(optionalString(args.branch));
+    case "lion_search":
+      return dispatchSearchTool(session, args);
+    case "lion_answerable":
+      return dispatchAnswerableTool(session, args);
     case "lion_branch": {
       const branchName = optionalString(args.name);
       const reqBase =

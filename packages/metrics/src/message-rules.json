@@ -3866,6 +3866,124 @@
       "reads",
       ["quote", "… does not return a uniform number, truth, or list sort"],
       "solver-induction-guard"
+    ],
+    [
+      "stated",
+      "relation-metadata",
+      "options",
+      [
+        "quote",
+        "A relation's ontology metadata options (description, synonyms, certified, references) must be well-typed and reference declared columns"
+      ]
+    ],
+    [
+      "reads",
+      ["quote", "The description of \"…\" must be a string, but found …."],
+      "relation-metadata"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The synonyms of \"…\" must be a list of non-empty strings, but found …."
+      ],
+      "relation-metadata"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The certified option of \"…\" must be true or false, but found …."
+      ],
+      "relation-metadata"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The references of \"…\" must map a column name to [relation, column], as in {\"supplier_id\": [\"supplier\", \"id\"]}, but found …."
+      ],
+      "relation-metadata"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The references of \"…\" name \"…\", which is not one of its columns (…)."
+      ],
+      "relation-metadata"
+    ],
+    [
+      "kept",
+      "relation-metadata",
+      [
+        "quote",
+        "each names a distinct ontology metadata option or unknown referenced column"
+      ]
+    ],
+    [
+      "stated",
+      "join-fanout",
+      "aggregates",
+      [
+        "quote",
+        "Row-duplication-sensitive aggregates over a join warn when the joined relation can repeat on the join column"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… over \"…\" may be inflated by joining \"…\" on non-unique column …: each \"…\" row is counted once per matching \"…\" row. Pre-aggregate \"…\" in a separate rule grouped by … before joining, or use aggregate/countUnique."
+      ],
+      "join-fanout"
+    ],
+    [
+      "stated",
+      "empty-filter-probe",
+      "goals",
+      [
+        "quote",
+        "Empty-result probing diagnoses single filters that match no rows on their own versus conjunction-only emptiness"
+      ]
+    ],
+    [
+      "reads",
+      ["quote", "Column \"…\" of \"…\" has no row matching … …"],
+      "empty-filter-probe"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Filter \"….… … …\" matched … row(s) alone, so the combination of filters or joins eliminated all rows."
+      ],
+      "empty-filter-probe"
+    ],
+    [
+      "reads",
+      ["quote", "… (actual numeric range: …..…)."],
+      "empty-filter-probe"
+    ],
+    ["reads", ["quote", "… (relation has no rows)."], "empty-filter-probe"],
+    [
+      "reads",
+      ["quote", "…, but has type-mismatched value(s): …."],
+      "empty-filter-probe"
+    ],
+    [
+      "reads",
+      ["quote", "…, but matches case-insensitively: …."],
+      "empty-filter-probe"
+    ],
+    ["reads", ["quote", "…. Sample values: …."], "empty-filter-probe"],
+    [
+      "kept",
+      "empty-filter-probe",
+      [
+        "quote",
+        "each states a distinct empty-filter diagnostic cause (case mismatch, type mismatch, numeric range, sample values, or conjunction-only emptiness)"
+      ]
     ]
   ]
 ]

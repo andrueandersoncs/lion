@@ -1,4 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { join as joinPath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import { lint } from "@lionlang/core/analysis/lint";
@@ -29,6 +30,11 @@ import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 
 import { serveMcpStdio } from "./mcp.ts";
+import {
+  exportOssieBundle,
+  importOssieBundle,
+  OSSIE_EXPORT_FILES,
+} from "./ossie.ts";
 import { startLionServer } from "./server.ts";
 import { openObjectStoreFromSpec, openStoreFromSpec } from "./storage.ts";
 
@@ -465,7 +471,7 @@ const checkCommand = Command.make(
       // What the analysis finds, then what the lints written in Lion find.
       const found = [
         ...findings(program, environment),
-        ...(yield* lint(program, declared)),
+        ...(yield* lint(program, declared, store)),
       ];
       yield* Console.log(JSON.stringify(found, null, 2));
       if (found.some((each) => "error" in each)) {
@@ -1435,12 +1441,161 @@ const schemaCommand = Command.make(
   )
 );
 
+const ossieOutDirFlag = Flag.String("out-dir").pipe(
+  Flag.withDescription(
+    "Directory to write semantic_model.yaml, ontology.yaml, and mapping.yaml (prints JSON bundle to stdout when omitted)"
+  ),
+  Flag.optional
+);
+
+const ossieModelNameFlag = Flag.String("model-name").pipe(
+  Flag.withDescription("Semantic model name for Apache Ossie export"),
+  Flag.withDefault("lion")
+);
+
+const ossieExportCommand = Command.make(
+  "export",
+  {
+    database: checkDatabase,
+    modelName: ossieModelNameFlag,
+    outDir: ossieOutDirFlag,
+  },
+  Effect.fn(
+    function* ({ database, modelName, outDir }) {
+      const dbPath = Option.getOrUndefined(database);
+      if (dbPath === undefined) {
+        return yield* new CliError.UserError({
+          cause: new Error(
+            "Provide --database <path> to export an Apache Ossie bundle."
+          ),
+        });
+      }
+      const { store } = yield* readDatabase(dbPath);
+      const bundle = exportOssieBundle(store, { modelName });
+      const dir = Option.getOrUndefined(outDir);
+      if (dir === undefined) {
+        yield* Console.log(JSON.stringify(bundle, null, 2));
+        return;
+      }
+      yield* Effect.tryPromise({
+        catch: (cause) => new CliError.UserError({ cause }),
+        try: async () => {
+          await mkdir(dir, { recursive: true });
+          for (const filename of OSSIE_EXPORT_FILES) {
+            await writeFile(joinPath(dir, filename), bundle[filename], "utf8");
+          }
+        },
+      });
+      yield* Console.log(
+        JSON.stringify({ files: OSSIE_EXPORT_FILES, outDir: dir }, null, 2)
+      );
+    },
+    Effect.mapError((cause) =>
+      cause instanceof CliError.UserError
+        ? cause
+        : new CliError.UserError({ cause })
+    )
+  )
+).pipe(
+  Command.withDescription(
+    "Export a Lion database ontology as an Apache Ossie 3-file YAML bundle"
+  )
+);
+
+const ossieSourceArg = Argument.String("source").pipe(
+  Argument.withDescription(
+    "Path to an Apache Ossie directory (containing semantic_model.yaml) or a single semantic_model.yaml file"
+  )
+);
+
+const readOssieBundleFromPath = async (sourcePath: string) => {
+  const info = await stat(sourcePath);
+  if (!info.isDirectory()) {
+    const semanticYaml = await readFile(sourcePath, "utf8");
+    return { "semantic_model.yaml": semanticYaml };
+  }
+  const readOptional = async (name: string) => {
+    try {
+      return await readFile(joinPath(sourcePath, name), "utf8");
+    } catch {
+      return undefined;
+    }
+  };
+  const semanticYaml = await readFile(
+    joinPath(sourcePath, "semantic_model.yaml"),
+    "utf8"
+  );
+  const ontologyYaml = await readOptional("ontology.yaml");
+  const mappingYaml = await readOptional("mapping.yaml");
+  return {
+    ...(mappingYaml === undefined ? {} : { "mapping.yaml": mappingYaml }),
+    ...(ontologyYaml === undefined ? {} : { "ontology.yaml": ontologyYaml }),
+    "semantic_model.yaml": semanticYaml,
+  };
+};
+
+const ossieImportCommand = Command.make(
+  "import",
+  {
+    database: checkDatabase,
+    source: ossieSourceArg,
+  },
+  Effect.fn(
+    function* ({ database, source }) {
+      const bundle = yield* Effect.tryPromise({
+        catch: (cause) => new CliError.UserError({ cause }),
+        try: () => readOssieBundleFromPath(source),
+      });
+      const { program: lionProgram, relations } = yield* Effect.try({
+        catch: (cause) => new CliError.UserError({ cause }),
+        try: () => importOssieBundle(bundle),
+      });
+      const dbPath = Option.getOrUndefined(database);
+      if (dbPath === undefined) {
+        yield* Console.log(JSON.stringify(lionProgram, null, 2));
+        return;
+      }
+      const { store } = yield* readDatabase(dbPath);
+      yield* run(lionProgram, stdlib, { database: store });
+      const saved = yield* saveDatabase(store);
+      yield* Effect.tryPromise({
+        catch: (cause) => new CliError.UserError({ cause }),
+        try: () => writeFile(dbPath, `${writeJson(saved)}\n`, "utf8"),
+      });
+      yield* Console.log(
+        JSON.stringify(
+          { database: dbPath, importedRelations: relations },
+          null,
+          2
+        )
+      );
+    },
+    Effect.mapError((cause) =>
+      cause instanceof CliError.UserError
+        ? cause
+        : new CliError.UserError({ cause })
+    )
+  )
+).pipe(
+  Command.withDescription(
+    "Import an Apache Ossie YAML bundle into Lion relation declarations (or apply to --database)"
+  )
+);
+
+const ossieCommand = Command.make("ossie").pipe(
+  Command.withSubcommands([ossieExportCommand, ossieImportCommand]),
+  Command.withDescription(
+    "Export or import Apache Ossie (Open Semantic Interchange) YAML bundles"
+  )
+);
+
 export const command = evaluateCommand.pipe(
   Command.withSubcommands([
     replCommand,
     workerCommand,
     checkCommand,
     schemaCommand,
+    ossieCommand,
     inspectCommand,
     diffCommand,
     serveCommand,

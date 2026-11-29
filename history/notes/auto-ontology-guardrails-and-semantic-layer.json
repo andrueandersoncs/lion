@@ -1,0 +1,24 @@
+{
+  "title": "Auto-Ontology guardrails, semantic ontology layer, empty-result probing, and Apache Ossie interchange",
+  "context": "Our research pass on NVIDIA/auto-ontology (commit 6725131) identified four concrete mechanisms missing from Lion that directly address agent query failure modes: (1) silent aggregate inflation from many-to-one joins, (2) silent empty results from case/type/range literal mismatches, (3) governed relation ontology metadata with foreign-key discovery, join-path routing, semantic MCP search, and pre-flight answerability grading, and (4) portable Apache Ossie 3-file YAML semantic model interchange.",
+  "decision": "Implemented all four tracks across `@lionlang/core` and `@lionlang/cli`: (A) deterministic aggregate join-fanout lint (`findJoinFanouts`) in `@lionlang/core/analysis/lint` combining declared keys and live database uniqueness profiling, wired into `lion check` and `lion_check`; (B) automatic empty-result single-filter probing (`probeEmptyQuery`) in `@lionlang/core/logic/ontology` surfacing case mismatches, type mismatches, numeric bounds, sample values, and conjunction-only emptiness, wired into `lion_eval` / `POST /v1/eval`; (C) governed relation ontology metadata (`description`, `synonyms`, `certified`, `references`) persisted losslessly across snapshots and Prolly trees, plus zero-I/O `profileRelationUniqueness`, `discoverForeignKeys` (with dense 0..16 domain guard), `findJoinPath`, `searchOntology`, and `checkAnswerable`, exposed via MCP tools `lion_search` and `lion_answerable` and HTTP `/v1/ontology/*`; (D) zero-dependency Apache Ossie 3-file YAML bundle export/import (`packages/cli/src/ossie.ts`) wired into `lion ossie export|import` and `/v1/ontology/ossie*`.",
+  "consequences": "Running `bun run variants` across all 1,162 repository programs catches `research/probes/ao-join-fanout.json` with zero false positives. All 375 core messages map to 203 rules with 0 unread and 0 to unify. Relation ontology metadata round-trips losslessly through snapshots, Prolly trees, and Apache Ossie YAML bundles, and all 11 newly implemented Auto Ontology capabilities are verified in `research/steps/77-ao-implemented.json`.",
+  "alternatives": [
+    {
+      "option": "Introduce a separate external YAML sidecar catalog disconnected from Lion relation declarations",
+      "rejected": "Keeping optional `description`, `synonyms`, `certified`, and `references` directly on `relation` declarations makes ontology metadata first-class in snapshots, journals, Prolly trees, and `lion check`, while still exporting and importing cleanly to Apache Ossie YAML at the CLI/HTTP boundary."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implemented all four tracks across `@lionlang/core` and `@lionlang/cli`: (A) deterministic aggregate join-fanout lint (`findJoinFanouts`) in `@lionlang/core/analysis/lint` combining declared keys and live database uniqueness profiling, wired into `lion check` and `lion_check`; (B) automatic empty-result single-filter probing (`probeEmptyQuery`) in `@lionlang/core/logic/ontology` surfacing case mismatches, type mismatches, numeric bounds, sample values, and conjunction-only emptiness, wired into `lion_eval` / `POST /v1/eval`; (C) governed relation ontology metadata (`description`, `synonyms`, `certified`, `references`) persisted losslessly across snapshots and Prolly trees, plus zero-I/O `profileRelationUniqueness`, `discoverForeignKeys` (with dense 0..16 domain guard), `findJoinPath`, `searchOntology`, and `checkAnswerable`, exposed via MCP tools `lion_search` and `lion_answerable` and HTTP `/v1/ontology/*`; (D) zero-dependency Apache Ossie 3-file YAML bundle export/import (`packages/cli/src/ossie.ts`) wired into `lion ossie export|import` and `/v1/ontology/ossie*`.",
+      "says": {
+        "decision": "auto-ontology-guardrails-and-semantic-layer",
+        "chose": "first-class-relation-ontology-guardrails-and-ossie-interchange",
+        "over": ["external-sidecar-catalog-only"],
+        "because": "attaching optional metadata directly to relation declarations keeps snapshots, Prolly trees, static fanout lint, empty-result probing, FK discovery, and Ossie YAML export unified in one language model",
+        "area": "logic"
+      }
+    }
+  ]
+}

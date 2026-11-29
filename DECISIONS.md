@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 249 questions have been decided, 120 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 415 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 250 questions have been decided, 121 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 416 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -255,6 +255,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-29 | [`tla-liveness-fairness-and-refinement`](#tla-liveness-fairness-and-refinement) | `emerson-lei-scc-fair-cycles-with-kernel-certificates` | [TLA+ temporal liveness under weak/strong fairness, stuttering-invariant refinement, and symmetry reduction](#tla-liveness-fairness-refinement) |
 | 2026-11-29 | [`quorum-durability-and-prolly-install-snapshot`](#quorum-durability-and-prolly-install-snapshot) | `object-store-quorum-state-and-prolly-install-snapshot` | [Crash-durable Quorum WAL persistence and Prolly InstallSnapshot catch-up](#quorum-durability-and-prolly-snapshot) |
 | 2026-11-29 | [`hotspot-simplification-and-message-rule-coverage`](#hotspot-simplification-and-message-rule-coverage) | `simplify-top-hotspots-and-zero-unread-messages` | [Core hotspot simplification, 100% message-rule coverage, and Lean 4 / TLA+ research probe refresh](#core-simplification-messages-and-probes) |
+| 2026-11-29 | [`auto-ontology-guardrails-and-semantic-layer`](#auto-ontology-guardrails-and-semantic-layer) | `first-class-relation-ontology-guardrails-and-ossie-interchange` | [Auto-Ontology guardrails, semantic ontology layer, empty-result probing, and Apache Ossie interchange](#auto-ontology-guardrails-and-semantic-layer) |
 
 <a id="program-representation"></a>
 
@@ -5811,3 +5812,31 @@ Recorded 2026-11-29 in `history/notes/core-simplification-messages-and-probes.js
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `hotspot-simplification-and-message-rule-coverage`: `simplify-top-hotspots-and-zero-unread-messages`. "The hardest function complexity across the entire `@lionlang/core` codebase dropped from 23 to 17, nesting-weighted decisions dropped by 13, core messages dropped by 5 with 100% message-rule coverage (0 unread, 0 to unify), and all 1,654 research model claims verify with verbatim quotes against the updated Lean 4 and TLA+ probe runs."
+
+<a id="auto-ontology-guardrails-and-semantic-layer"></a>
+
+## auto-ontology-guardrails-and-semantic-layer
+
+Now: `first-class-relation-ontology-guardrails-and-ossie-interchange`.
+
+- 2026-11-29 `auto-ontology-guardrails-and-semantic-layer`: `first-class-relation-ontology-guardrails-and-ossie-interchange` over `external-sidecar-catalog-only`: "Implemented all four tracks across `@lionlang/core` and `@lionlang/cli`: (A) deterministic aggregate join-fanout lint (`findJoinFanouts`) in `@lionlang/core/analysis/lint` combining declared keys and live database uniqueness profiling, wired into `lion check` and `lion_check`; (B) automatic empty-result single-filter probing (`probeEmptyQuery`) in `@lionlang/core/logic/ontology` surfacing case mismatches, type mismatches, numeric bounds, sample values, and conjunction-only emptiness, wired into `lion_eval` / `POST /v1/eval`; (C) governed relation ontology metadata (`description`, `synonyms`, `certified`, `references`) persisted losslessly across snapshots and Prolly trees, plus zero-I/O `profileRelationUniqueness`, `discoverForeignKeys` (with dense 0..16 domain guard), `findJoinPath`, `searchOntology`, and `checkAnswerable`, exposed via MCP tools `lion_search` and `lion_answerable` and HTTP `/v1/ontology/*`; (D) zero-dependency Apache Ossie 3-file YAML bundle export/import (`packages/cli/src/ossie.ts`) wired into `lion ossie export|import` and `/v1/ontology/ossie*`." (`auto-ontology-guardrails-and-semantic-layer.json`)
+
+<a id="auto-ontology-guardrails-and-semantic-layer"></a>
+
+### Auto-Ontology guardrails, semantic ontology layer, empty-result probing, and Apache Ossie interchange
+
+Recorded 2026-11-29 in `history/notes/auto-ontology-guardrails-and-semantic-layer.json`.
+
+**Context.** Our research pass on NVIDIA/auto-ontology (commit 6725131) identified four concrete mechanisms missing from Lion that directly address agent query failure modes: (1) silent aggregate inflation from many-to-one joins, (2) silent empty results from case/type/range literal mismatches, (3) governed relation ontology metadata with foreign-key discovery, join-path routing, semantic MCP search, and pre-flight answerability grading, and (4) portable Apache Ossie 3-file YAML semantic model interchange.
+
+**Decision.** Implemented all four tracks across `@lionlang/core` and `@lionlang/cli`: (A) deterministic aggregate join-fanout lint (`findJoinFanouts`) in `@lionlang/core/analysis/lint` combining declared keys and live database uniqueness profiling, wired into `lion check` and `lion_check`; (B) automatic empty-result single-filter probing (`probeEmptyQuery`) in `@lionlang/core/logic/ontology` surfacing case mismatches, type mismatches, numeric bounds, sample values, and conjunction-only emptiness, wired into `lion_eval` / `POST /v1/eval`; (C) governed relation ontology metadata (`description`, `synonyms`, `certified`, `references`) persisted losslessly across snapshots and Prolly trees, plus zero-I/O `profileRelationUniqueness`, `discoverForeignKeys` (with dense 0..16 domain guard), `findJoinPath`, `searchOntology`, and `checkAnswerable`, exposed via MCP tools `lion_search` and `lion_answerable` and HTTP `/v1/ontology/*`; (D) zero-dependency Apache Ossie 3-file YAML bundle export/import (`packages/cli/src/ossie.ts`) wired into `lion ossie export|import` and `/v1/ontology/ossie*`.
+
+**Consequences.** Running `bun run variants` across all 1,162 repository programs catches `research/probes/ao-join-fanout.json` with zero false positives. All 375 core messages map to 203 rules with 0 unread and 0 to unify. Relation ontology metadata round-trips losslessly through snapshots, Prolly trees, and Apache Ossie YAML bundles, and all 11 newly implemented Auto Ontology capabilities are verified in `research/steps/77-ao-implemented.json`.
+
+**Alternatives considered.**
+
+- Introduce a separate external YAML sidecar catalog disconnected from Lion relation declarations. Keeping optional `description`, `synonyms`, `certified`, and `references` directly on `relation` declarations makes ontology metadata first-class in snapshots, journals, Prolly trees, and `lion check`, while still exporting and importing cleanly to Apache Ossie YAML at the CLI/HTTP boundary.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `auto-ontology-guardrails-and-semantic-layer`: `first-class-relation-ontology-guardrails-and-ossie-interchange`. "Implemented all four tracks across `@lionlang/core` and `@lionlang/cli`: (A) deterministic aggregate join-fanout lint (`findJoinFanouts`) in `@lionlang/core/analysis/lint` combining declared keys and live database uniqueness profiling, wired into `lion check` and `lion_check`; (B) automatic empty-result single-filter probing (`probeEmptyQuery`) in `@lionlang/core/logic/ontology` surfacing case mismatches, type mismatches, numeric bounds, sample values, and conjunction-only emptiness, wired into `lion_eval` / `POST /v1/eval`; (C) governed relation ontology metadata (`description`, `synonyms`, `certified`, `references`) persisted losslessly across snapshots and Prolly trees, plus zero-I/O `profileRelationUniqueness`, `discoverForeignKeys` (with dense 0..16 domain guard), `findJoinPath`, `searchOntology`, and `checkAnswerable`, exposed via MCP tools `lion_search` and `lion_answerable` and HTTP `/v1/ontology/*`; (D) zero-dependency Apache Ossie 3-file YAML bundle export/import (`packages/cli/src/ossie.ts`) wired into `lion ossie export|import` and `/v1/ontology/ossie*`."

@@ -14,11 +14,10 @@ import { LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import {
   type LogicDatabase,
-  mergeOption,
+  relationDeclarationForm,
   writtenRules,
 } from "@/logic/database";
 import { canonicalJson, sha256Hex } from "@/logic/envelope";
-import { keyColumns } from "@/logic/model";
 import { loadDatabase, type SnapshotOptions } from "@/logic/snapshot";
 import { quoted, schemaOf, valueKey, type Writer, write } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
@@ -894,19 +893,7 @@ const encodeDatabaseMetadata = (
   out: ProllyEntry[]
 ): void => {
   for (const relation of database.relations.values()) {
-    const merge = mergeOption(relation);
-    const form =
-      relation.key === undefined
-        ? ["relation", relation.name, relation.columns]
-        : [
-            "relation",
-            relation.name,
-            relation.columns,
-            {
-              key: keyColumns(relation),
-              ...(merge === undefined ? {} : { merge }),
-            },
-          ];
+    const form = relationDeclarationForm(relation);
     out.push({
       key: `0:rel:${relation.name}`,
       value: canonicalJson(encodeWire(form)),

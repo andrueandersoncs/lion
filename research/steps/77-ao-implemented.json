@@ -1,0 +1,176 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "source",
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      ["quote", "file://research/probes/run.mjs"],
+      [
+        "quote",
+        "Refreshed Lion probes for NVIDIA Auto Ontology capabilities (join-fanout lint, empty-result filter probing, relation ontology metadata, FK discovery, join-path BFS, semantic MCP search, answerability grading, and Apache Ossie YAML interchange)"
+      ],
+      ["quote", "Lion probes"],
+      ["quote", "primary"],
+      ["quote", 20261129172600]
+    ],
+    [
+      "claim",
+      ["quote", "ao-after-1"],
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      ["quote", "== program ao-join-fanout.json"],
+      [
+        "quote",
+        {
+          "lion": "static detection of aggregates silently inflated by many-to-one joins",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-after-1"], ["quote", "program ao-join-fanout.json: lion check warns at /8 on aggregate/sum over supplier joined with shipment on non-unique supplier_id"]],
+    [
+      "claim",
+      ["quote", "ao-after-2"],
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      ["quote", "== program ao-join-fanout.json"],
+      [
+        "quote",
+        {
+          "lion": "catalog uniqueness profiling (distinct_ratio and single-column keys) for query linting",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-after-2"], ["quote", "profileRelationUniqueness and live-database lint profiling in @lionlang/core/analysis/lint and @lionlang/core/logic/ontology"]],
+    [
+      "claim",
+      ["quote", "ao-after-3"],
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      ["quote", "== program ao-join-fanout.json"],
+      [
+        "quote",
+        {
+          "lion": "actionable grain-fix suggestions recommending pre-aggregation before joining",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-after-3"], ["quote", "join-fanout lint advises pre-aggregating detail relation grouped by join column or using aggregate/countUnique"]],
+    [
+      "claim",
+      ["quote", "ao-after-4"],
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      ["quote", "== program ao-empty-filter.json"],
+      [
+        "quote",
+        {
+          "lion": "automatic diagnostic probing of literal filters when a query returns zero rows",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-after-4"], ["quote", "probeEmptyQuery wired into LionRuntimeSession.evalReadOnly / lion_eval / POST /v1/eval"]],
+    [
+      "claim",
+      ["quote", "ao-after-5"],
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      ["quote", "== program ao-empty-filter.json"],
+      [
+        "quote",
+        {
+          "lion": "surfacing case-insensitive matches, type mismatches, and stored value ranges on empty answers",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-after-5"], ["quote", "probeEmptyQuery reports caseMatches, typeMismatches, numericRange, sampleValues, and conjunction-empty hints"]],
+    [
+      "claim",
+      ["quote", "ao-after-6"],
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      [
+        "quote",
+        "== program ao-relation-metadata.json"
+      ],
+      [
+        "quote",
+        {
+          "lion": "relation and metric ontology metadata (descriptions, synonyms, and certification status)",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-after-6"], ["quote", "program ao-relation-metadata.json now succeeds cleanly; description, synonyms, certified, and references persist across snapshots and Prolly trees"]],
+    [
+      "claim",
+      ["quote", "ao-after-7"],
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      ["quote", "== program ao-relation-metadata.json"],
+      [
+        "quote",
+        {
+          "lion": "pre-flight question answerability coverage grading before running expensive agent loops",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-after-7"], ["quote", "checkAnswerable in @lionlang/core/logic/ontology, MCP lion_answerable, and POST /v1/ontology/answerable"]],
+    [
+      "claim",
+      ["quote", "ao-after-8"],
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      ["quote", "== program ao-relation-metadata.json"],
+      [
+        "quote",
+        {
+          "lion": "curated semantic MCP search with catalog visibility guardrails rejecting hallucinated names",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-after-8"], ["quote", "searchOntology in @lionlang/core/logic/ontology, MCP lion_search, and POST /v1/ontology/search"]],
+    [
+      "claim",
+      ["quote", "ao-after-9"],
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      ["quote", "== program ao-relation-metadata.json"],
+      [
+        "quote",
+        {
+          "lion": "declared and data-confirmed foreign key relationships between relations",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-after-9"], ["quote", "discoverForeignKeys with declared references, containment inference, dense 0..16 guard, and GET /v1/ontology/fks"]],
+    [
+      "claim",
+      ["quote", "ao-after-10"],
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      ["quote", "== program ao-relation-metadata.json"],
+      [
+        "quote",
+        {
+          "lion": "automatic shortest semantic join-path discovery between relations for agent retrieval",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-after-10"], ["quote", "findJoinPath undirected BFS over declared + inferred FK graph, searchOntology seenRelations expansion, and GET /v1/ontology/join-path"]],
+    [
+      "claim",
+      ["quote", "ao-after-11"],
+      ["quote", "lion-probes-ao-2026-11-29-after"],
+      ["quote", "== program ao-relation-metadata.json"],
+      [
+        "quote",
+        {
+          "lion": "portable Apache Ossie YAML import and export of semantic models and ontologies",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "ao-after-11"], ["quote", "packages/cli/src/ossie.ts (lion ossie export/import + GET /v1/ontology/ossie + POST /v1/ontology/ossie/import)"]]
+  ],
+  "recorded"
+]

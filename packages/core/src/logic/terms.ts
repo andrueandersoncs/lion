@@ -178,7 +178,20 @@ export interface ComputedRelation {
   readonly inputs: number;
 }
 
-export interface RelationInfo {
+export interface RelationMetadata {
+  /** True when this relation is governed/verified for production analytics. */
+  readonly certified?: boolean;
+  /** Human-readable business meaning of this relation. */
+  readonly description?: string;
+  /** Declared foreign keys mapping column name -> [targetRelation, targetColumn]. */
+  readonly references?: Readonly<
+    Record<string, readonly [targetRelation: string, targetColumn: string]>
+  >;
+  /** Alternate domain terms used to discover this relation. */
+  readonly synonyms?: readonly string[];
+}
+
+export interface RelationInfo extends RelationMetadata {
   readonly columns: readonly string[];
   /** Set for relations computed from other relations instead of declared. */
   readonly computed?: ComputedRelation;

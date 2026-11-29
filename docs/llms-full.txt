@@ -6931,7 +6931,7 @@ Result:
 ```
 
 - Declares a relation in the current database and binds `name` to it in the global environment. Returns the relation, a function: calling it with one term per column builds a goal. Each term is a schema for its column: a value, a variable, a [pattern](https://lionlang.dev/docs.html#logic-patterns), or a predicate.
-- Column names must be distinct. Options are read as written, not evaluated. They are `"key"`, `"schema"`, and `"merge"`.
+- Column names must be distinct. Options are read as written, not evaluated. They are `"key"`, `"schema"`, `"merge"`, and optional semantic ontology metadata: `"description"` (string), `"synonyms"` (list of non-empty strings), `"certified"` (boolean), and `"references"` (record mapping a column name to `[targetRelation, targetColumn]`).
 - With a key, the relation holds at most one row per key: adding a fact whose key is present replaces the old row. A key can name one column or several.
 - With a merge, which needs a key, the rows a key gets combine instead: each column the merge names, outside the key, combines the values of every candidate with its aggregate, such as `"aggregate/min"`, `"aggregate/sum"`, or `"aggregate/count"`. Every fact of the relation and every row its rules give is a candidate, counted once, a fact never replaces another, and a column the merge does not name must agree. A rule's head gives a merged column plainly, or with the same aggregate. The relation is aggregated: it is derived in full before the rules that read it, and with a lattice aggregate, `"aggregate/min"`, `"aggregate/max"`, `"aggregate/shortest"`, or `"aggregate/union"`, it can go through recursion.
 - A relation whose rules aggregate merges the same way, with the aggregates of its rules' heads and the other columns of the head as its key: its facts, and the rows of its rules with plain heads, are candidates too, whatever order they come in.
@@ -7017,6 +7017,26 @@ Error:
 
 ```text
 LogicError: Adding this fact breaks an invariant, so nothing changed. The invariant expected no answers but found 1, such as {"id":2,"status":"lost","note":"none"}: ["and",["order","?id","?status","?note"],["not",["Order",{"id":"?id","status":"?status","note":"?note"}]]]. {"id":2,"status":"lost","note":"none"} does not fit "Order": "status" must fit ["schema/anyOf","open","paid"] but is "lost".
+```
+
+Relations can also declare governed ontology metadata — `description`, `synonyms`, `certified`, and foreign-key `references` — which persists across snapshots and Prolly trees and powers semantic search, join-path routing, and Apache Ossie export:
+
+**Example: A relation with ontology metadata**
+
+```json
+["begin",
+  ["relation", "supplier", ["id", "name"],
+    {"key": "id", "description": "Approved vendor accounts", "synonyms": ["vendor"], "certified": true}],
+  ["relation", "shipment", ["id", "supplier_id", "qty"],
+    {"key": "id", "references": {"supplier_id": ["supplier", "id"]}}],
+  ["fact", ["supplier", "s1", "Acme"], ["shipment", "sh1", "s1", 12]],
+  ["query", ["and", ["shipment", "?sh", "?s", "?qty"], ["supplier", "?s", "?name"]]]]
+```
+
+Result:
+
+```json
+[{"sh":"sh1","s":"s1","qty":12,"name":"Acme"}]
 ```
 
 ### `schema`

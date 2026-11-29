@@ -11,8 +11,11 @@
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
-import { LogicDatabase, writtenRules } from "@/logic/database";
-import { keyColumns } from "@/logic/model";
+import {
+  LogicDatabase,
+  relationDeclarationForm,
+  writtenRules,
+} from "@/logic/database";
 import {
   quoted,
   type RelationInfo,
@@ -53,32 +56,11 @@ const writer = (
   },
 });
 
-/** The `relation` form that declares a relation again: its key and merge. */
+/** The `relation` form that declares a relation again: its key, merge, and metadata. */
 const relationForm = (
   relation: RelationInfo,
   goal: (item: unknown) => unknown
-) => {
-  if (relation.key === undefined) {
-    return ["relation", relation.name, relation.columns];
-  }
-  const merge =
-    relation.merge === undefined
-      ? undefined
-      : Object.fromEntries(
-          relation.merge.map(([position, kind]) => [
-            relation.columns[position],
-            typeof kind === "string"
-              ? `aggregate/${kind}`
-              : goal(kind.closed ?? kind.fn),
-          ])
-        );
-  return [
-    "relation",
-    relation.name,
-    relation.columns,
-    { key: keyColumns(relation), ...(merge === undefined ? {} : { merge }) },
-  ];
-};
+) => relationDeclarationForm(relation, (kind) => goal(kind.closed ?? kind.fn));
 
 /**
  * A `schema` form for the schemas of each form that declared them. A shape

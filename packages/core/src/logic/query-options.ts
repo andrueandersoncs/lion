@@ -35,7 +35,15 @@ const FORMS = {
   },
   invariant: { names: ["assert"], example: '{"assert": "none"}' },
   relation: {
-    names: ["key", "schema", "merge"],
+    names: [
+      "key",
+      "schema",
+      "merge",
+      "description",
+      "synonyms",
+      "certified",
+      "references",
+    ],
     example: '{"key": ["id"]}',
   },
   retract: {
@@ -246,12 +254,102 @@ const mergeProblem = (
   return;
 };
 
-/** Checks a relation's columns, key, and merge against each other; undefined if valid. */
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === "string" && value.trim().length > 0;
+
+const parseReferences = (
+  value: unknown
+): Readonly<Record<string, readonly [string, string]>> | undefined => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+  const result: Record<string, readonly [string, string]> = {};
+  for (const [column, target] of Object.entries(
+    value as Record<string, unknown>
+  )) {
+    if (
+      !(
+        Array.isArray(target) &&
+        target.length === 2 &&
+        isNonEmptyString(target[0]) &&
+        isNonEmptyString(target[1])
+      )
+    ) {
+      return undefined;
+    }
+    result[column] = [target[0], target[1]];
+  }
+  return result;
+};
+
+const metadataProblem = (
+  name: string,
+  raw: Record<string, unknown>,
+  parsedReferences:
+    | Readonly<Record<string, readonly [string, string]>>
+    | undefined
+): string | undefined => {
+  const { certified, description, references, synonyms } = raw;
+  if (!(description === undefined || typeof description === "string")) {
+    return `The description of "${name}" must be a string, but found ${show(description)}.`;
+  }
+  if (
+    !(
+      synonyms === undefined ||
+      (Array.isArray(synonyms) && synonyms.every(isNonEmptyString))
+    )
+  ) {
+    return `The synonyms of "${name}" must be a list of non-empty strings, but found ${show(synonyms)}.`;
+  }
+  if (!(certified === undefined || typeof certified === "boolean")) {
+    return `The certified option of "${name}" must be true or false, but found ${show(certified)}.`;
+  }
+  if (references !== undefined && parsedReferences === undefined) {
+    return `The references of "${name}" must map a column name to [relation, column], as in {"supplier_id": ["supplier", "id"]}, but found ${show(references)}.`;
+  }
+  return undefined;
+};
+
+const parseRelationMetadata = (name: string, raw: Record<string, unknown>) => {
+  const { certified, description, references, synonyms } = raw;
+  const parsedReferences =
+    references === undefined ? undefined : parseReferences(references);
+  const problem = metadataProblem(name, raw, parsedReferences);
+  if (problem !== undefined) {
+    return fail(problem);
+  }
+  return Effect.succeed({
+    ...(certified === undefined ? {} : { certified: certified as boolean }),
+    ...(description === undefined
+      ? {}
+      : { description: description as string }),
+    ...(parsedReferences === undefined ? {} : { references: parsedReferences }),
+    ...(synonyms === undefined
+      ? {}
+      : { synonyms: synonyms as readonly string[] }),
+  });
+};
+
+const referencesProblem = (
+  name: string,
+  columns: readonly string[],
+  references: Readonly<Record<string, readonly [string, string]>>
+): string | undefined => {
+  for (const column of Object.keys(references)) {
+    if (!columns.includes(column)) {
+      return `The references of "${name}" name "${column}", which is not one of its columns (${columns.join(", ")}).`;
+    }
+  }
+  return undefined;
+};
+
+/** Checks a relation's columns, key, merge, and references against each other; undefined if valid. */
 export const validateRelationParts = (
   name: string,
   columns: readonly string[],
   key?: readonly string[],
-  merge?: readonly (readonly [string, unknown])[]
+  merge?: readonly (readonly [string, unknown])[],
+  references?: Readonly<Record<string, readonly [string, string]>>
 ): string | undefined => {
   const repeated = repeatedIn(columns);
   if (repeated !== undefined) {
@@ -261,19 +359,24 @@ export const validateRelationParts = (
   if (badKey !== undefined) {
     return badKey;
   }
-  return merge === undefined || merge.length === 0
+  const badMerge =
+    merge === undefined || merge.length === 0
+      ? undefined
+      : mergeProblem(name, columns, key, merge);
+  if (badMerge !== undefined) {
+    return badMerge;
+  }
+  return references === undefined
     ? undefined
-    : mergeProblem(name, columns, key, merge);
+    : referencesProblem(name, columns, references);
 };
 
-/** Parses and validates a relation's options record (`key`, `schema`, `merge`). */
+/** Parses and validates a relation's options record (`key`, `schema`, `merge`, ontology metadata). */
 export const parseRelationOptions = (name: string, options: unknown) =>
   Effect.gen(function* () {
-    const {
-      key: given,
-      merge,
-      schema,
-    } = options === undefined ? {} : yield* readOptions("relation", options);
+    const raw =
+      options === undefined ? {} : yield* readOptions("relation", options);
+    const { key: given, merge, schema } = raw;
     const key = typeof given === "string" ? [given] : given;
     const isKey =
       Array.isArray(key) && key.every((column) => typeof column === "string");
@@ -306,6 +409,7 @@ export const parseRelationOptions = (name: string, options: unknown) =>
         `The merge of "${name}" must be a record from a column to the aggregate that joins its values, as in {"price": "aggregate/min"}, but found ${show(merge)}.`
       );
     }
+    const metadata = yield* parseRelationMetadata(name, raw);
     return {
       key: key as readonly string[] | undefined,
       merge: merges as
@@ -314,11 +418,12 @@ export const parseRelationOptions = (name: string, options: unknown) =>
             string | CustomMerge | readonly unknown[],
           ])[]
         | undefined,
+      metadata,
       schema,
     };
   });
 
-/** Validates a relation declaration's options, columns, key, and merge together. */
+/** Validates a relation declaration's options, columns, key, merge, and references together. */
 export const parseRelationDeclaration = (
   name: string,
   columns: readonly string[],
@@ -329,7 +434,8 @@ export const parseRelationDeclaration = (
       name,
       columns,
       parsed.key,
-      parsed.merge
+      parsed.merge,
+      parsed.metadata.references
     );
     return problem === undefined ? Effect.succeed(parsed) : fail(problem);
   });

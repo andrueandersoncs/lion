@@ -91,6 +91,7 @@ import {
   mergeLabel,
   nameOf,
   type RelationInfo,
+  type RelationMetadata,
   relationOf,
   render,
   replaceVariables,
@@ -269,6 +270,56 @@ export const mergeOption = (relation: RelationInfo) =>
         ])
       );
 
+/** Returns only the populated ontology metadata fields of a relation. */
+export const relationMetadataOptions = (
+  relation: RelationInfo
+): Record<string, unknown> => ({
+  ...(relation.description === undefined
+    ? {}
+    : { description: relation.description }),
+  ...(relation.synonyms === undefined ? {} : { synonyms: relation.synonyms }),
+  ...(relation.certified === undefined
+    ? {}
+    : { certified: relation.certified }),
+  ...(relation.references === undefined
+    ? {}
+    : { references: relation.references }),
+});
+
+const serializeMergeKind = (
+  kind: MergeKind,
+  formatCustomMerge?: (kind: CustomMerge) => unknown
+): unknown => {
+  if (typeof kind === "string") {
+    return `aggregate/${kind}`;
+  }
+  return formatCustomMerge ? formatCustomMerge(kind) : kind.written;
+};
+
+/** Reconstructs the `relation` declaration form for snapshots and Prolly trees. */
+export const relationDeclarationForm = (
+  relation: RelationInfo,
+  formatCustomMerge?: (kind: CustomMerge) => unknown
+): unknown[] => {
+  const merge =
+    relation.merge === undefined
+      ? undefined
+      : Object.fromEntries(
+          relation.merge.map(([position, kind]) => [
+            relation.columns[position],
+            serializeMergeKind(kind, formatCustomMerge),
+          ])
+        );
+  const options: Record<string, unknown> = {
+    ...(relation.key === undefined ? {} : { key: keyColumns(relation) }),
+    ...(merge === undefined ? {} : { merge }),
+    ...relationMetadataOptions(relation),
+  };
+  return Object.keys(options).length === 0
+    ? ["relation", relation.name, relation.columns]
+    : ["relation", relation.name, relation.columns, options];
+};
+
 const describeRelation = (relation: RelationInfo) => {
   const columns = `columns ${JSON.stringify(relation.columns)}`;
   const key =
@@ -279,7 +330,12 @@ const describeRelation = (relation: RelationInfo) => {
     relation.merge === undefined
       ? ""
       : ` and merge ${JSON.stringify(mergeOption(relation))}`;
-  return `${columns}${key}${merge}`;
+  const meta = relationMetadataOptions(relation);
+  const metadata =
+    Object.keys(meta).length === 0
+      ? ""
+      : ` and metadata ${JSON.stringify(meta)}`;
+  return `${columns}${key}${merge}${metadata}`;
 };
 
 /**
@@ -323,7 +379,8 @@ export const declareRelation = (
   name: string,
   columns: readonly string[],
   key?: readonly string[],
-  merge?: readonly (readonly [string, string | CustomMerge])[]
+  merge?: readonly (readonly [string, string | CustomMerge])[],
+  metadata?: RelationMetadata
 ): Effect.Effect<RelationInfo, LogicError> => {
   const columnProblem = validateRelationParts(name, columns);
   if (columnProblem !== undefined) {
@@ -338,7 +395,13 @@ export const declareRelation = (
   if (used !== undefined) {
     return logicError(used);
   }
-  const problem = validateRelationParts(name, columns, key, merge);
+  const problem = validateRelationParts(
+    name,
+    columns,
+    key,
+    merge,
+    metadata?.references
+  );
   if (problem !== undefined) {
     return logicError(problem);
   }
@@ -363,6 +426,18 @@ export const declareRelation = (
             )
             .sort(([a], [b]) => a - b),
         }),
+    ...(metadata?.description === undefined
+      ? {}
+      : { description: metadata.description }),
+    ...(metadata?.synonyms === undefined
+      ? {}
+      : { synonyms: [...metadata.synonyms] }),
+    ...(metadata?.certified === undefined
+      ? {}
+      : { certified: metadata.certified }),
+    ...(metadata?.references === undefined
+      ? {}
+      : { references: { ...metadata.references } }),
   };
   const existing = database.relations.get(name);
   if (existing !== undefined) {
