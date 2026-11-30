@@ -1,0 +1,273 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "source",
+      ["quote", "lion-probes-af-2026-12-01"],
+      ["quote", "file://research/probes/run.mjs"],
+      [
+        "quote",
+        "Lion probes comparing NVIDIA/AutoFA mechanisms against Lion @lionlang/core@0.25.0 (98.33% verified Lion-to-TS self-hosted extraction) / @lionlang/cli@0.24.0 at 4206022"
+      ],
+      ["quote", "Lion probes"],
+      ["quote", "primary"],
+      ["quote", 20261201133300]
+    ],
+    [
+      "claim",
+      ["quote", "af-p1"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "\"contract_sha256\": \"94644c79f51947cafaf9048487e91c5f70beb95f8cd85ff44a1edfa2e4f646e7\",\n  \"verdicts\": [\n    [\n      \"item_fatal\",\n      \"confirmed\"\n    ],\n    [\n      \"item_partial\",\n      \"uncertain\"\n    ],\n    [\n      \"item_recovered\",\n      \"rejected\"\n    ]\n  ],\n  \"fatal_why_valid\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "content-addressed SHA-256 claim contracts with exact verbatim quote verification and three-valued verdict aggregation",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p1"], ["quote", "program af-claim-contract.json: SHA-256 contract digest, verbatim quote invariants, and 3-valued verdict derivation"]],
+    [
+      "claim",
+      ["quote", "af-p2"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "\"item_recovered\",\n      \"rejected\"\n    ]\n  ],\n  \"fatal_why_valid\": true"
+      ],
+      [
+        "quote",
+        {
+          "lion": "causal failure-contribution rules rejecting recovered intermediate errors with kernel-checked derivation provenance",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p2"], ["quote", "program af-claim-contract.json: recovered error rejected and why proof kernel-validated with proof/sensitivity"]],
+    [
+      "claim",
+      ["quote", "af-p3"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "\"recall_abstention_bounds\": [\n      \"5/6\",\n      \"1\"\n    ],\n    \"task_recall\": \"0.8\",\n    \"ppv_at_pi0_rational\": \"1\",\n    \"ppv_at_pi0_dec\": 1,\n    \"exact_fisher_p_rational\": \"1/126\",\n    \"exact_fisher_p_dec\": 0.007937"
+      ],
+      [
+        "quote",
+        {
+          "lion": "exact rational contingency statistics, base-rate ppv@pi0, exact Fisher p-values, abstention bounds, and Pareto dominance",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p3"], ["quote", "program af-association-stats.json: exact rational 1/126 Fisher p-value, 5/6..1 abstention bounds, task_recall 0.8, and Pareto frontier"]],
+    [
+      "claim",
+      ["quote", "af-p4"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "\"native_localisation\": {\n    \"field_sha256\": \"ec902077a27a1c44f4905e343b3a94806d67dc49669ef2925f712c1388d3719a\",\n    \"matches\": [\n      {\n        \"match\": \"pytest failed\",\n        \"index\": 8"
+      ],
+      [
+        "quote",
+        {
+          "lion": "native regex passage localisation with exact character offsets and field digests without AST hooking",
+          "has": true
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p4"], ["quote", "program af-taxonomy-cheating.json: native string/matchAll offsets and string/sha256 field digest"]],
+    [
+      "claim",
+      ["quote", "af-p5"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "Relation \"attempt\" is already declared with columns [\"task\",\"try\",\"message\"]."
+      ],
+      [
+        "quote",
+        {
+          "lion": "monotonic additive relation column evolution with typed backfills preserving historical facts",
+          "has": false
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p5"], ["quote", "program af-schema-evolve.json"]],
+    [
+      "claim",
+      ["quote", "af-p6"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "Relation \"attempt\" is already declared with columns [\"task\",\"try\",\"message\"]."
+      ],
+      [
+        "quote",
+        {
+          "lion": "import-time validation that widened relation keys declare non-null backfills",
+          "has": false
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p6"], ["quote", "program af-schema-evolve.json"]],
+    [
+      "claim",
+      ["quote", "af-p7"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "\"unsafe-goal\",\n    2,\n    2"
+      ],
+      [
+        "quote",
+        {
+          "lion": "base-rate normalized precision (ppv@pi0), exact Fisher test, and abstention bounds over passing and failing agent runs",
+          "has": false
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p7"], ["quote", "program af-agent-errors-gap.json: packages/metrics agent-errors.json counts recovered error on passing task identically to fatal failure"]],
+    [
+      "claim",
+      ["quote", "af-p8"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "\"unsafe-goal\",\n    2,\n    2"
+      ],
+      [
+        "quote",
+        {
+          "lion": "interaction-centric model-vs-harness-vs-grader failure taxonomy with earliest-unrecovered-failure attribution",
+          "has": false
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p8"], ["quote", "program af-agent-errors-gap.json: current agent-errors.json has no model/harness/grader attribution"]],
+    [
+      "claim",
+      ["quote", "af-p9"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "\"unsafe-goal\",\n    2,\n    2"
+      ],
+      [
+        "quote",
+        {
+          "lion": "exposure-tracked fresh confirmation preventing task leakage when validating discovered failure rules",
+          "has": false
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p9"], ["quote", "program af-agent-errors-gap.json: current metrics pipeline has no task-exposure confirmation tracking"]],
+    [
+      "claim",
+      ["quote", "af-p10"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "\"unsafe-goal\",\n    2,\n    2"
+      ],
+      [
+        "quote",
+        {
+          "lion": "two-stage preflight screening for agent eval gaming (git-history lookup, test tampering, skip markers)",
+          "has": false
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p10"], ["quote", "program af-agent-errors-gap.json: current corpus-agents/skill-eval runners have no preflight cheating screen"]],
+    [
+      "claim",
+      ["quote", "af-p11"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "\"unsafe-goal\",\n    2,\n    2"
+      ],
+      [
+        "quote",
+        {
+          "lion": "contaminated-pass classification separating attempted gaming from passes caused by cheating",
+          "has": false
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p11"], ["quote", "program af-agent-errors-gap.json"]],
+    [
+      "claim",
+      ["quote", "af-p12"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "\"string/matches?\" takes 2 to 3 arguments but got 4."
+      ],
+      [
+        "quote",
+        {
+          "lion": "bounded-time or ReDoS-safe regex evaluation preventing catastrophic backtracking hangs",
+          "has": false
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p12"], ["quote", "program af-regex-safety.json: string/matches? wraps JS RegExp with no timeout/budget option"]],
+    [
+      "claim",
+      ["quote", "af-p13"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "\"string/matches?\" takes 2 to 3 arguments but got 4."
+      ],
+      [
+        "quote",
+        {
+          "lion": "static proxy-detector linting rejecting bare length or schema-token heuristics",
+          "has": false
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p13"], ["quote", "program af-regex-safety.json: lion check has no behavioral-proxy lint for detector rules"]],
+    [
+      "claim",
+      ["quote", "af-p14"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "Relation \"attempt\" is already declared with columns [\"task\",\"try\",\"message\"]."
+      ],
+      [
+        "quote",
+        {
+          "lion": "non-aborting typed ingestion findings separating data loss (MISSING, UNREAD, UNBACKED) from diagnostics (CONTESTED, ORPHAN)",
+          "has": false
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p14"], ["quote", "program af-schema-evolve.json: Lion invariants hard-abort rather than emitting typed non-aborting ingestion findings"]],
+    [
+      "claim",
+      ["quote", "af-p15"],
+      ["quote", "lion-probes-af-2026-12-01"],
+      [
+        "quote",
+        "Relation \"attempt\" is already declared with columns [\"task\",\"try\",\"message\"]."
+      ],
+      [
+        "quote",
+        {
+          "lion": "reporting UNCHECKED cardinality constraints silently skipped under absent optional groups",
+          "has": false
+        }
+      ]
+    ],
+    ["located", ["quote", "af-p15"], ["quote", "program af-schema-evolve.json"]]
+  ]
+]

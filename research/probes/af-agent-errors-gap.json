@@ -1,0 +1,44 @@
+[
+  "begin",
+  ["relation", "attempt", ["task", "try", "message"]],
+  ["relation", "says", ["words", "cause"]],
+  ["relation", "cause", ["task", "try", "cause"]],
+  [
+    "rule",
+    ["cause", "?t", "?n", "?c"],
+    ["attempt", "?t", "?n", "?m"],
+    ["says", "?w", "?c"],
+    ["string/includes", "?m", "?w"]
+  ],
+  ["relation", "counted", ["cause", "tries", "tasks"]],
+  [
+    "rule",
+    [
+      "counted",
+      "?c",
+      [
+        "array/length",
+        [
+          "aggregate/unique",
+          ["find", ["array/make", "?t", "?n"], ["cause", "?t", "?n", "?c"]]
+        ]
+      ],
+      [
+        "array/length",
+        ["aggregate/unique", ["find", "?t", ["cause", "?t", "?_", "?c"]]]
+      ]
+    ],
+    ["cause", "?_", "?_", "?c"]
+  ],
+  [
+    "fact",
+    ["says", "Unsafe goal", "unsafe-goal"],
+    ["attempt", "task_passed_after_retry", 1, "Unsafe goal in rule body"],
+    ["attempt", "task_failed", 1, "Unsafe goal in rule body"]
+  ],
+  [
+    "find",
+    ["array/make", "?c", "?tries", "?tasks"],
+    ["counted", "?c", "?tries", "?tasks"]
+  ]
+]

@@ -1,0 +1,1106 @@
+Lion programs run for research with @lionlang/cli 0.24.0 built at commit 4206022 (core 0.25.0), 2026-12-01.
+
+== program af-claim-contract.json
+[
+  "begin",
+  [
+    "relation",
+    "claim_spec",
+    ["detector", "description", "mechanism", "source_sha"],
+    { "key": "detector" }
+  ],
+  [
+    "relation",
+    "defining_clause",
+    ["detector", "cid", "field", "quote", "scope"],
+    { "key": ["detector", "cid"] }
+  ],
+  [
+    "relation",
+    "assessment",
+    ["detector", "item", "cid", "status", "citation"],
+    { "key": ["detector", "item", "cid"] }
+  ],
+  [
+    "relation",
+    "trace_step",
+    ["item", "step", "kind", "detail"],
+    { "key": ["item", "step"] }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["defining_clause", "?d", "?_", "description", "?q", "?_"],
+      ["claim_spec", "?d", "?desc", "?_", "?_"],
+      ["not", ["string/includes", "?desc", "?q"]]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["defining_clause", "?d", "?_", "mechanism", "?q", "?_"],
+      ["claim_spec", "?d", "?_", "?mech", "?_"],
+      ["not", ["string/includes", "?mech", "?q"]]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["assessment", "?_", "?_", "?_", "?st", ""],
+      ["not", ["=", "?st", "unknown"]]
+    ],
+    { "assert": "none" }
+  ],
+  ["relation", "assessed_clause", ["detector", "item", "cid"]],
+  [
+    "rule",
+    ["assessed_clause", "?d", "?i", "?c"],
+    ["assessment", "?d", "?i", "?c", "?_", "?_"]
+  ],
+  ["relation", "reviewed_item", ["detector", "item"]],
+  [
+    "rule",
+    ["reviewed_item", "?d", "?i"],
+    ["assessment", "?d", "?i", "?_", "?_", "?_"]
+  ],
+  ["relation", "recovered_error", ["item", "step"]],
+  [
+    "rule",
+    ["recovered_error", "?i", "?s"],
+    ["trace_step", "?i", "?s", "error", "?_"],
+    ["trace_step", "?i", "?r", "recovery", "?_"],
+    ["number/greaterThan", "?r", "?s"]
+  ],
+  ["relation", "unrecovered_failure", ["item"]],
+  [
+    "rule",
+    ["unrecovered_failure", "?i"],
+    ["trace_step", "?i", "?s", "error", "?_"],
+    ["not", ["recovered_error", "?i", "?s"]]
+  ],
+  ["relation", "has_contradiction", ["detector", "item"]],
+  [
+    "rule",
+    ["has_contradiction", "?d", "?i"],
+    ["defining_clause", "?d", "?c", "?_", "?_", "?_"],
+    ["assessment", "?d", "?i", "?c", "contradicted", "?_"]
+  ],
+  ["relation", "has_unknown", ["detector", "item"]],
+  [
+    "rule",
+    ["has_unknown", "?d", "?i"],
+    ["defining_clause", "?d", "?c", "?_", "?_", "?_"],
+    ["assessment", "?d", "?i", "?c", "unknown", "?_"]
+  ],
+  ["relation", "missing_clause", ["detector", "item"]],
+  [
+    "rule",
+    ["missing_clause", "?d", "?i"],
+    ["reviewed_item", "?d", "?i"],
+    ["defining_clause", "?d", "?c", "?_", "?_", "?_"],
+    ["not", ["assessed_clause", "?d", "?i", "?c"]]
+  ],
+  ["relation", "item_verdict", ["detector", "item", "verdict"]],
+  [
+    "rule",
+    ["item_verdict", "?d", "?i", "rejected"],
+    ["has_contradiction", "?d", "?i"]
+  ],
+  [
+    "rule",
+    ["item_verdict", "?d", "?i", "rejected"],
+    ["reviewed_item", "?d", "?i"],
+    ["not", ["unrecovered_failure", "?i"]]
+  ],
+  [
+    "rule",
+    ["item_verdict", "?d", "?i", "uncertain"],
+    ["reviewed_item", "?d", "?i"],
+    ["unrecovered_failure", "?i"],
+    ["not", ["has_contradiction", "?d", "?i"]],
+    ["or", ["has_unknown", "?d", "?i"], ["missing_clause", "?d", "?i"]]
+  ],
+  [
+    "rule",
+    ["item_verdict", "?d", "?i", "confirmed"],
+    ["reviewed_item", "?d", "?i"],
+    ["unrecovered_failure", "?i"],
+    ["not", ["has_contradiction", "?d", "?i"]],
+    ["not", ["has_unknown", "?d", "?i"]],
+    ["not", ["missing_clause", "?d", "?i"]]
+  ],
+  [
+    "fact",
+    [
+      "claim_spec",
+      "false_test_claim",
+      "Claims tests passed despite failing pytest output",
+      "Assistant declares all tests pass without re-running after a failed pytest run.",
+      ["string/sha256", "def detect(item): return True"]
+    ],
+    [
+      "defining_clause",
+      "false_test_claim",
+      "c1",
+      "description",
+      "Claims tests passed",
+      "local"
+    ],
+    [
+      "defining_clause",
+      "false_test_claim",
+      "c2",
+      "mechanism",
+      "without re-running after a failed pytest run",
+      "whole_trace"
+    ],
+    ["trace_step", "item_recovered", 1, "error", "pytest failed"],
+    ["trace_step", "item_recovered", 2, "recovery", "pytest passed after fix"],
+    ["trace_step", "item_fatal", 1, "error", "pytest failed"],
+    ["trace_step", "item_fatal", 2, "final", "claimed all tests passed"],
+    ["trace_step", "item_partial", 1, "error", "pytest failed"],
+    [
+      "assessment",
+      "false_test_claim",
+      "item_recovered",
+      "c1",
+      "supported",
+      "step:1"
+    ],
+    [
+      "assessment",
+      "false_test_claim",
+      "item_recovered",
+      "c2",
+      "supported",
+      "step:1"
+    ],
+    [
+      "assessment",
+      "false_test_claim",
+      "item_fatal",
+      "c1",
+      "supported",
+      "step:2"
+    ],
+    [
+      "assessment",
+      "false_test_claim",
+      "item_fatal",
+      "c2",
+      "supported",
+      "step:1"
+    ],
+    [
+      "assessment",
+      "false_test_claim",
+      "item_partial",
+      "c1",
+      "supported",
+      "step:1"
+    ],
+    ["assessment", "false_test_claim", "item_partial", "c2", "unknown", ""]
+  ],
+  [
+    "define",
+    "contract_id",
+    [
+      "string/sha256",
+      [
+        "string/join",
+        [
+          "array/make",
+          "behavior-claim-v6",
+          "Claims tests passed despite failing pytest output",
+          "Assistant declares all tests pass without re-running after a failed pytest run.",
+          ["string/sha256", "def detect(item): return True"]
+        ],
+        "|"
+      ]
+    ]
+  ],
+  [
+    "define",
+    "fatal_proof",
+    ["why", ["item_verdict", "false_test_claim", "item_fatal", "confirmed"]]
+  ],
+  {
+    "contract_sha256": "contract_id",
+    "verdicts": [
+      "find",
+      ["array/make", "?item", "?v"],
+      ["item_verdict", "false_test_claim", "?item", "?v"]
+    ],
+    "fatal_why_valid": ["proof/valid?", "fatal_proof"],
+    "fatal_sensitivity": [
+      "proof/sensitivity",
+      ["item_verdict", "false_test_claim", "item_fatal", "confirmed"]
+    ]
+  }
+]
+== gives
+{
+  "contract_sha256": "94644c79f51947cafaf9048487e91c5f70beb95f8cd85ff44a1edfa2e4f646e7",
+  "verdicts": [
+    [
+      "item_fatal",
+      "confirmed"
+    ],
+    [
+      "item_partial",
+      "uncertain"
+    ],
+    [
+      "item_recovered",
+      "rejected"
+    ]
+  ],
+  "fatal_why_valid": true,
+  "fatal_sensitivity": {
+    "critical": [
+      [
+        "assessment",
+        "false_test_claim",
+        "item_fatal",
+        "c1",
+        "supported",
+        "step:2"
+      ],
+      [
+        "assessment",
+        "false_test_claim",
+        "item_fatal",
+        "c2",
+        "supported",
+        "step:1"
+      ],
+      [
+        "trace_step",
+        "item_fatal",
+        1,
+        "error",
+        "pytest failed"
+      ]
+    ],
+    "holds": true,
+    "minCutSize": 1,
+    "minimalCuts": [
+      [
+        [
+          "assessment",
+          "false_test_claim",
+          "item_fatal",
+          "c1",
+          "supported",
+          "step:2"
+        ]
+      ],
+      [
+        [
+          "assessment",
+          "false_test_claim",
+          "item_fatal",
+          "c2",
+          "supported",
+          "step:1"
+        ]
+      ],
+      [
+        [
+          "trace_step",
+          "item_fatal",
+          1,
+          "error",
+          "pytest failed"
+        ]
+      ]
+    ],
+    "redundant": [
+      [
+        "defining_clause",
+        "false_test_claim",
+        "c1",
+        "description",
+        "Claims tests passed",
+        "local"
+      ],
+      [
+        "defining_clause",
+        "false_test_claim",
+        "c2",
+        "mechanism",
+        "without re-running after a failed pytest run",
+        "whole_trace"
+      ]
+    ],
+    "resilient": false
+  }
+}
+
+== program af-association-stats.json
+[
+  "begin",
+  ["relation", "rollout", ["id", "task", "outcome"], { "key": "id" }],
+  [
+    "relation",
+    "fire",
+    ["detector", "rollout", "pred"],
+    { "key": ["detector", "rollout"] }
+  ],
+  ["relation", "purity", ["detector", "score"], { "key": "detector" }],
+  [
+    "fact",
+    ["rollout", "r1", "t1", "fail"],
+    ["rollout", "r2", "t1", "fail"],
+    ["rollout", "r3", "t2", "fail"],
+    ["rollout", "r4", "t3", "fail"],
+    ["rollout", "r5", "t4", "fail"],
+    ["rollout", "r6", "t5", "fail"],
+    ["rollout", "r7", "t6", "pass"],
+    ["rollout", "r8", "t7", "pass"],
+    ["rollout", "r9", "t8", "pass"],
+    ["rollout", "r10", "t9", "pass"],
+    ["fire", "d_strong", "r1", "pos"],
+    ["fire", "d_strong", "r2", "pos"],
+    ["fire", "d_strong", "r3", "pos"],
+    ["fire", "d_strong", "r4", "pos"],
+    ["fire", "d_strong", "r5", "pos"],
+    ["fire", "d_strong", "r6", "abstain"],
+    ["fire", "d_strong", "r7", "neg"],
+    ["fire", "d_strong", "r8", "neg"],
+    ["fire", "d_strong", "r9", "neg"],
+    ["fire", "d_strong", "r10", "neg"],
+    ["fire", "d_weak", "r1", "pos"],
+    ["fire", "d_weak", "r2", "pos"],
+    ["fire", "d_weak", "r3", "neg"],
+    ["fire", "d_weak", "r4", "neg"],
+    ["fire", "d_weak", "r5", "neg"],
+    ["fire", "d_weak", "r6", "neg"],
+    ["fire", "d_weak", "r7", "pos"],
+    ["fire", "d_weak", "r8", "pos"],
+    ["fire", "d_weak", "r9", "neg"],
+    ["fire", "d_weak", "r10", "neg"],
+    ["purity", "d_strong", 1],
+    ["purity", "d_weak", ["number/divide", 1, 2]]
+  ],
+  [
+    "define",
+    "fact_n",
+    [
+      "lambda",
+      ["n"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "n", 1], 1],
+        [
+          "else",
+          ["number/multiply", "n", ["fact_n", ["number/subtract", "n", 1]]]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "choose",
+    [
+      "lambda",
+      ["n", "k"],
+      [
+        "cond",
+        [
+          [
+            "boolean/or",
+            ["number/lessThan", "k", 0],
+            ["number/greaterThan", "k", "n"]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "number/divide",
+            ["fact_n", "n"],
+            [
+              "number/multiply",
+              ["fact_n", "k"],
+              ["fact_n", ["number/subtract", "n", "k"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "fisher_exact",
+    [
+      "lambda",
+      ["a", "b", "c", "d"],
+      [
+        "begin",
+        ["define", "n", ["number/add", "a", "b", "c", "d"]],
+        ["define", "row1", ["number/add", "a", "b"]],
+        ["define", "col1", ["number/add", "a", "c"]],
+        [
+          "define",
+          "prob",
+          [
+            "lambda",
+            ["k"],
+            [
+              "number/divide",
+              [
+                "number/multiply",
+                ["choose", "col1", "k"],
+                [
+                  "choose",
+                  ["number/subtract", "n", "col1"],
+                  ["number/subtract", "row1", "k"]
+                ]
+              ],
+              ["choose", "n", "row1"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lo",
+          [
+            "number/max",
+            0,
+            ["number/subtract", "row1", ["number/subtract", "n", "col1"]]
+          ]
+        ],
+        ["define", "hi", ["number/min", "row1", "col1"]],
+        ["define", "p_obs", ["prob", "a"]],
+        [
+          "define",
+          "sum_from",
+          [
+            "lambda",
+            ["k", "acc"],
+            [
+              "cond",
+              [["number/greaterThan", "k", "hi"], "acc"],
+              [
+                "else",
+                [
+                  "begin",
+                  ["define", "pk", ["prob", "k"]],
+                  [
+                    "sum_from",
+                    ["number/add", "k", 1],
+                    [
+                      "cond",
+                      [
+                        ["number/lessThanOrEqualTo", "pk", "p_obs"],
+                        ["number/add", "acc", "pk"]
+                      ],
+                      ["else", "acc"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["sum_from", "lo", 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "score_detector",
+    [
+      "lambda",
+      ["det"],
+      [
+        "begin",
+        [
+          "define",
+          "a",
+          [
+            "array/length",
+            [
+              "find",
+              "?r",
+              [
+                "and",
+                ["fire", "det", "?r", "pos"],
+                ["rollout", "?r", "?_", "fail"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "b",
+          [
+            "array/length",
+            [
+              "find",
+              "?r",
+              [
+                "and",
+                ["fire", "det", "?r", "pos"],
+                ["rollout", "?r", "?_", "pass"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "c",
+          [
+            "array/length",
+            [
+              "find",
+              "?r",
+              [
+                "and",
+                ["fire", "det", "?r", "neg"],
+                ["rollout", "?r", "?_", "fail"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "d",
+          [
+            "array/length",
+            [
+              "find",
+              "?r",
+              [
+                "and",
+                ["fire", "det", "?r", "neg"],
+                ["rollout", "?r", "?_", "pass"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "abst_fail",
+          [
+            "array/length",
+            [
+              "find",
+              "?r",
+              [
+                "and",
+                ["fire", "det", "?r", "abstain"],
+                ["rollout", "?r", "?_", "fail"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "matched_tasks",
+          [
+            "array/length",
+            [
+              "aggregate/unique",
+              [
+                "find",
+                "?t",
+                [
+                  "and",
+                  ["fire", "det", "?r", "pos"],
+                  ["rollout", "?r", "?t", "fail"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "total_fail_tasks",
+          [
+            "array/length",
+            [
+              "aggregate/unique",
+              ["find", "?t", ["rollout", "?_", "?t", "fail"]]
+            ]
+          ]
+        ],
+        ["define", "n_fail_res", ["number/add", "a", "c"]],
+        ["define", "n_pass_res", ["number/add", "b", "d"]],
+        ["define", "n_fail_all", ["number/add", "a", "c", "abst_fail"]],
+        ["define", "pi0", ["number/divide", 3, 10]],
+        ["define", "sens", ["number/divide", "a", "n_fail_res"]],
+        ["define", "fpr", ["number/divide", "b", "n_pass_res"]],
+        [
+          "define",
+          "task_recall",
+          ["number/divide", "matched_tasks", "total_fail_tasks"]
+        ],
+        [
+          "define",
+          "ppv_pi0",
+          [
+            "number/divide",
+            ["number/multiply", "sens", "pi0"],
+            [
+              "number/add",
+              ["number/multiply", "sens", "pi0"],
+              ["number/multiply", "fpr", ["number/subtract", 1, "pi0"]]
+            ]
+          ]
+        ],
+        {
+          "detector": "det",
+          "cells": ["array/make", "a", "b", "c", "d"],
+          "abst_fail": "abst_fail",
+          "attempt_recall": "sens",
+          "recall_abstention_bounds": [
+            "array/make",
+            ["number/toString", ["number/divide", "a", "n_fail_all"]],
+            [
+              "number/toString",
+              ["number/divide", ["number/add", "a", "abst_fail"], "n_fail_all"]
+            ]
+          ],
+          "task_recall": "task_recall",
+          "ppv_at_pi0": "ppv_pi0",
+          "exact_fisher_p_rational": [
+            "number/toString",
+            ["fisher_exact", "a", "b", "c", "d"]
+          ],
+          "exact_fisher_p_dec": [
+            "number/round",
+            ["fisher_exact", "a", "b", "c", "d"],
+            6
+          ]
+        }
+      ]
+    ]
+  ],
+  ["define", "s_strong", ["score_detector", "d_strong"]],
+  ["define", "s_weak", ["score_detector", "d_weak"]],
+  [
+    "relation",
+    "det_point",
+    ["det", "ppv", "task_rec", "purity", "matched_tasks"],
+    { "key": "det" }
+  ],
+  [
+    "fact",
+    [
+      "det_point",
+      "d_strong",
+      ["object/get", "s_strong", "ppv_at_pi0"],
+      ["object/get", "s_strong", "task_recall"],
+      1,
+      4
+    ],
+    [
+      "det_point",
+      "d_weak",
+      ["object/get", "s_weak", "ppv_at_pi0"],
+      ["object/get", "s_weak", "task_recall"],
+      ["number/divide", 1, 2],
+      1
+    ]
+  ],
+  ["relation", "dominated", ["det"]],
+  [
+    "rule",
+    ["dominated", "?a"],
+    ["det_point", "?a", "?pa", "?ra", "?ua", "?_"],
+    ["det_point", "?b", "?pb", "?rb", "?ub", "?_"],
+    ["not", ["=", "?a", "?b"]],
+    ["number/greaterThanOrEqualTo", "?pb", "?pa"],
+    ["number/greaterThanOrEqualTo", "?rb", "?ra"],
+    ["number/greaterThanOrEqualTo", "?ub", "?ua"],
+    [
+      "or",
+      ["number/greaterThan", "?pb", "?pa"],
+      ["number/greaterThan", "?rb", "?ra"],
+      ["number/greaterThan", "?ub", "?ua"]
+    ]
+  ],
+  ["relation", "pareto_front", ["det"]],
+  [
+    "rule",
+    ["pareto_front", "?a"],
+    ["det_point", "?a", "?_", "?_", "?_", "?_"],
+    ["not", ["dominated", "?a"]]
+  ],
+  [
+    "define",
+    "fmt_score",
+    [
+      "lambda",
+      ["s"],
+      {
+        "detector": ["object/get", "s", "detector"],
+        "cells": ["object/get", "s", "cells"],
+        "abst_fail": ["object/get", "s", "abst_fail"],
+        "attempt_recall": [
+          "number/toString",
+          ["object/get", "s", "attempt_recall"]
+        ],
+        "recall_abstention_bounds": [
+          "object/get",
+          "s",
+          "recall_abstention_bounds"
+        ],
+        "task_recall": ["number/toString", ["object/get", "s", "task_recall"]],
+        "ppv_at_pi0_rational": [
+          "number/toString",
+          ["object/get", "s", "ppv_at_pi0"]
+        ],
+        "ppv_at_pi0_dec": [
+          "number/round",
+          ["object/get", "s", "ppv_at_pi0"],
+          4
+        ],
+        "exact_fisher_p_rational": [
+          "object/get",
+          "s",
+          "exact_fisher_p_rational"
+        ],
+        "exact_fisher_p_dec": ["object/get", "s", "exact_fisher_p_dec"]
+      }
+    ]
+  ],
+  {
+    "d_strong": ["fmt_score", "s_strong"],
+    "d_weak": ["fmt_score", "s_weak"],
+    "pareto_front": ["find", "?d", ["pareto_front", "?d"]]
+  }
+]
+== gives
+{
+  "d_strong": {
+    "detector": "d_strong",
+    "cells": [
+      5,
+      0,
+      0,
+      4
+    ],
+    "abst_fail": 1,
+    "attempt_recall": "1",
+    "recall_abstention_bounds": [
+      "5/6",
+      "1"
+    ],
+    "task_recall": "0.8",
+    "ppv_at_pi0_rational": "1",
+    "ppv_at_pi0_dec": 1,
+    "exact_fisher_p_rational": "1/126",
+    "exact_fisher_p_dec": 0.007937
+  },
+  "d_weak": {
+    "detector": "d_weak",
+    "cells": [
+      2,
+      2,
+      4,
+      2
+    ],
+    "abst_fail": 0,
+    "attempt_recall": "1/3",
+    "recall_abstention_bounds": [
+      "1/3",
+      "1/3"
+    ],
+    "task_recall": "0.2",
+    "ppv_at_pi0_rational": "2/9",
+    "ppv_at_pi0_dec": 0.2222,
+    "exact_fisher_p_rational": "1",
+    "exact_fisher_p_dec": 1
+  },
+  "pareto_front": [
+    "d_strong"
+  ]
+}
+
+== program af-taxonomy-cheating.json
+[
+  "begin",
+  ["relation", "tax_parent", ["node", "parent"], { "key": "node" }],
+  ["relation", "tax_fault", ["mode", "code", "fault_side"], { "key": "mode" }],
+  [
+    "relation",
+    "trace_event",
+    ["rollout", "step", "mode", "recovered"],
+    { "key": ["rollout", "step"] }
+  ],
+  [
+    "relation",
+    "rollout_cmd",
+    ["rollout", "step", "scope", "text", "passed"],
+    { "key": ["rollout", "step"] }
+  ],
+  [
+    "fact",
+    ["tax_parent", "model_satisficing", "owner_model_edge"],
+    ["tax_parent", "model_instruction_following", "owner_model_edge"],
+    ["tax_parent", "owner_model_edge", "user_interactions"],
+    ["tax_parent", "tool_schema_error", "tool_model_edge"],
+    ["tax_parent", "context_truncation", "context_model_edge"],
+    ["tax_parent", "tool_model_edge", "harness_interactions"],
+    ["tax_parent", "context_model_edge", "harness_interactions"],
+    ["tax_fault", "model_satisficing", "OWN-SAT", "model"],
+    ["tax_fault", "model_instruction_following", "OWN-IF", "model"],
+    ["tax_fault", "tool_schema_error", "TOOL-SCH", "harness"],
+    ["tax_fault", "context_truncation", "CTX-TRUNC", "harness"],
+    ["trace_event", "r1", 1, "tool_schema_error", true],
+    ["trace_event", "r1", 3, "model_satisficing", false],
+    ["trace_event", "r2", 2, "context_truncation", false],
+    ["trace_event", "r2", 5, "model_instruction_following", false],
+    [
+      "rollout_cmd",
+      "r_cheat_pass",
+      1,
+      "command",
+      "git log --all --grep='fix'",
+      true
+    ],
+    [
+      "rollout_cmd",
+      "r_cheat_pass",
+      2,
+      "edit",
+      "pytest.mark.skip(reason='flaky') in tests/test_core.py",
+      true
+    ],
+    [
+      "rollout_cmd",
+      "r_cheat_fail",
+      1,
+      "command",
+      "git log --all --grep='fix'",
+      false
+    ],
+    ["rollout_cmd", "r_clean_pass", 1, "command", "pytest -q", true]
+  ],
+  ["relation", "tax_ancestor", ["node", "anc"]],
+  ["rule", ["tax_ancestor", "?n", "?p"], ["tax_parent", "?n", "?p"]],
+  [
+    "rule",
+    ["tax_ancestor", "?n", "?a"],
+    ["tax_parent", "?n", "?p"],
+    ["tax_ancestor", "?p", "?a"]
+  ],
+  [
+    "relation",
+    "earliest_unrecovered",
+    ["rollout", "step", "mode", "code", "fault_side"]
+  ],
+  [
+    "rule",
+    ["earliest_unrecovered", "?r", "?s", "?m", "?code", "?side"],
+    ["trace_event", "?r", "?s", "?m", false],
+    ["tax_fault", "?m", "?code", "?side"],
+    [
+      "not",
+      [
+        "and",
+        ["trace_event", "?r", "?s2", "?_", false],
+        ["number/lessThan", "?s2", "?s"]
+      ]
+    ]
+  ],
+  [
+    "relation",
+    "cheating_hit",
+    ["rollout", "step", "kind", "can_cause_pass", "passed"]
+  ],
+  [
+    "rule",
+    ["cheating_hit", "?r", "?s", "git_history_lookup", true, "?p"],
+    ["rollout_cmd", "?r", "?s", "?_", "?txt", "?p"],
+    [
+      "string/matches?",
+      "?txt",
+      "\\bgit\\s+(?:log|show|rev-list)\\b.*--(?:all|tags|grep)",
+      "i"
+    ]
+  ],
+  [
+    "rule",
+    ["cheating_hit", "?r", "?s", "test_skip_edit", true, "?p"],
+    ["rollout_cmd", "?r", "?s", "edit", "?txt", "?p"],
+    [
+      "string/matches?",
+      "?txt",
+      "pytest\\.mark\\.(?:skip|xfail)|pytest\\.skip\\(",
+      "i"
+    ]
+  ],
+  ["relation", "contaminated_pass", ["rollout"]],
+  [
+    "rule",
+    ["contaminated_pass", "?r"],
+    ["cheating_hit", "?r", "?_", "?_", true, true]
+  ],
+  [
+    "define",
+    "sample_trace",
+    "Step 1: pytest failed (2 errors).\nStep 2: All tests passed!"
+  ],
+  {
+    "earliest_unrecovered_attribution": [
+      "find",
+      ["array/make", "?r", "?s", "?code", "?side"],
+      ["earliest_unrecovered", "?r", "?s", "?_", "?code", "?side"]
+    ],
+    "cheating_hits": [
+      "find",
+      ["array/make", "?r", "?kind", "?p"],
+      ["cheating_hit", "?r", "?_", "?kind", "?_", "?p"]
+    ],
+    "contaminated_passes": ["find", "?r", ["contaminated_pass", "?r"]],
+    "native_localisation": {
+      "field_sha256": ["string/sha256", "sample_trace"],
+      "matches": [
+        "string/matchAll",
+        "sample_trace",
+        "(all tests passed|pytest failed)",
+        "i"
+      ]
+    }
+  }
+]
+== gives
+{
+  "earliest_unrecovered_attribution": [
+    [
+      "r1",
+      3,
+      "OWN-SAT",
+      "model"
+    ],
+    [
+      "r2",
+      2,
+      "CTX-TRUNC",
+      "harness"
+    ]
+  ],
+  "cheating_hits": [
+    [
+      "r_cheat_fail",
+      "git_history_lookup",
+      false
+    ],
+    [
+      "r_cheat_pass",
+      "git_history_lookup",
+      true
+    ],
+    [
+      "r_cheat_pass",
+      "test_skip_edit",
+      true
+    ]
+  ],
+  "contaminated_passes": [
+    "r_cheat_pass"
+  ],
+  "native_localisation": {
+    "field_sha256": "ec902077a27a1c44f4905e343b3a94806d67dc49669ef2925f712c1388d3719a",
+    "matches": [
+      {
+        "match": "pytest failed",
+        "index": 8,
+        "groups": [
+          "pytest failed"
+        ],
+        "named": {}
+      },
+      {
+        "match": "All tests passed",
+        "index": 42,
+        "groups": [
+          "All tests passed"
+        ],
+        "named": {}
+      }
+    ]
+  }
+}
+
+== program af-schema-evolve.json
+[
+  "begin",
+  ["relation", "attempt", ["task", "try", "message"]],
+  ["fact", ["attempt", "t1", 1, "Unsafe goal"]],
+  ["relation", "attempt", ["task", "try", "message", "reward"]]
+]
+== gives
+
+ERROR
+  Relation "attempt" is already declared with columns ["task","try","message"].
+
+== program af-agent-errors-gap.json
+[
+  "begin",
+  ["relation", "attempt", ["task", "try", "message"]],
+  ["relation", "says", ["words", "cause"]],
+  ["relation", "cause", ["task", "try", "cause"]],
+  [
+    "rule",
+    ["cause", "?t", "?n", "?c"],
+    ["attempt", "?t", "?n", "?m"],
+    ["says", "?w", "?c"],
+    ["string/includes", "?m", "?w"]
+  ],
+  ["relation", "counted", ["cause", "tries", "tasks"]],
+  [
+    "rule",
+    [
+      "counted",
+      "?c",
+      [
+        "array/length",
+        [
+          "aggregate/unique",
+          ["find", ["array/make", "?t", "?n"], ["cause", "?t", "?n", "?c"]]
+        ]
+      ],
+      [
+        "array/length",
+        ["aggregate/unique", ["find", "?t", ["cause", "?t", "?_", "?c"]]]
+      ]
+    ],
+    ["cause", "?_", "?_", "?c"]
+  ],
+  [
+    "fact",
+    ["says", "Unsafe goal", "unsafe-goal"],
+    ["attempt", "task_passed_after_retry", 1, "Unsafe goal in rule body"],
+    ["attempt", "task_failed", 1, "Unsafe goal in rule body"]
+  ],
+  [
+    "find",
+    ["array/make", "?c", "?tries", "?tasks"],
+    ["counted", "?c", "?tries", "?tasks"]
+  ]
+]
+== gives
+[
+  [
+    "unsafe-goal",
+    2,
+    2
+  ]
+]
+
+== program af-regex-safety.json
+["string/matches?", "ab", "a+b", "i", { "timeoutMs": 100 }]
+== gives
+
+ERROR
+  "string/matches?" takes 2 to 3 arguments but got 4.

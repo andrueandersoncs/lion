@@ -1,0 +1,215 @@
+{
+  "title": "What Can Lion Adopt from NVIDIA AutoFA (and How Does an Equivalent Lion Implementation Compare)?",
+  "summary": [
+    "string/concat",
+    "Weighing ",
+    ["words/count", ["array/length", ["ours"]], "mechanism", "mechanisms"],
+    " from NVIDIA/AutoFA (commit b562282, v0.1.0, ~150k LOC Python) against six Lion probes at 4206022 (98.33% self-hosted Lion-to-TS core), Lion ALREADY expresses AutoFA's content-addressed three-valued claim contracts, causal recovery checks, exact rational contingency statistics (with exact 1/126 Fisher p-values and abstention bounds), Pareto dominance, earliest-unrecovered taxonomy attribution, preflight cheating tiers, and native string/matchAll localisation natively — while adding zero-solver kernel proofs (proof/valid?) and epistemic sensitivity (proof/sensitivity) that AutoFA lacks. Of the five mechanisms Lion does not yet ship, the model ranks “",
+    ["label", ["quote", "eval-failure-analysis"]],
+    "” first (3 gains), followed by “",
+    ["label", ["quote", "preflight-cheating-screen"]],
+    "”, “",
+    ["label", ["quote", "additive-relation-evolution"]],
+    "”, “",
+    ["label", ["quote", "bounded-regex-matching"]],
+    "”, and “",
+    ["label", ["quote", "ingestion-completeness-findings"]],
+    "” (2 gains each), all ready at Stage 1."
+  ],
+  "names": {
+    "eval-failure-analysis": "Lion-native agent failure analysis (ppv@pi0, exact Fisher, model-vs-harness taxonomy, exposure tracking)",
+    "preflight-cheating-screen": "Two-stage preflight eval-gaming & contaminated-pass screening",
+    "additive-relation-evolution": "Monotonic additive relation column evolution with typed backfills",
+    "bounded-regex-matching": "Bounded/ReDoS-safe regex execution & static proxy-detector linting",
+    "ingestion-completeness-findings": "Non-aborting typed ingestion findings (LOSS vs diagnostics + UNCHECKED)",
+    "claim-contract-aggregation": "Content-addressed SHA-256 three-valued claim contracts & causal recovery checks",
+    "exact-association-and-localisation": "Exact rational association scoring, abstention bounds, Pareto front & native localisation"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "auto-fa"]]]
+      ]
+    ],
+    "label": [
+      "lambda",
+      ["c"],
+      [
+        "object/get",
+        [
+          "quote",
+          {
+            "eval-failure-analysis": "Lion-native agent failure analysis (ppv@pi0, exact Fisher, model-vs-harness taxonomy, exposure tracking)",
+            "preflight-cheating-screen": "Two-stage preflight eval-gaming & contaminated-pass screening",
+            "additive-relation-evolution": "Monotonic additive relation column evolution with typed backfills",
+            "bounded-regex-matching": "Bounded/ReDoS-safe regex execution & static proxy-detector linting",
+            "ingestion-completeness-findings": "Non-aborting typed ingestion findings (LOSS vs diagnostics + UNCHECKED)",
+            "claim-contract-aggregation": "Content-addressed SHA-256 three-valued claim contracts & causal recovery checks",
+            "exact-association-and-localisation": "Exact rational association scoring, abstention bounds, Pareto front & native localisation"
+          }
+        ],
+        "c"
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The answer",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Mechanisms weighed",
+              "value": ["words/number", ["array/length", ["ours"]]]
+            },
+            {
+              "label": "Already native in Lion",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "auto-fa"]],
+                      ["verdict", "?c", ["quote", "Lion does this already"]]
+                    ]
+                  ]
+                ]
+              ],
+              "note": "Proven with executable Lion probes (af-claim-contract, af-association-stats, af-taxonomy-cheating)"
+            },
+            {
+              "label": "Worth adopting",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "auto-fa"]],
+                      ["verdict", "?c", ["quote", "worth adopting"]]
+                    ]
+                  ]
+                ]
+              ],
+              "note": "Spans @lionlang/metrics (written in Lion) and @lionlang/core / CLI"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "AutoFA candidates weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "auto-fa"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            {
+              "order": ["verdict", "candidate"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Build stages and global ranks",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "auto-fa"]],
+              ["stage", "?candidate", "?stage"],
+              ["rank", "?candidate", "?rank"]
+            ],
+            {
+              "order": ["stage", "rank", "candidate"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tradeoffs and precedents",
+      "blocks": [
+        {
+          "type": "table",
+          "heading": "Caveats documented in NVIDIA/AutoFA",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "auto-fa"]],
+              ["caveat", "?candidate", "?concern", "?technique"]
+            ],
+            {
+              "order": "candidate"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Working system precedents",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "auto-fa"]],
+              ["precedent", "?candidate", "?technique", "?system"]
+            ],
+            {
+              "order": "candidate"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs tested",
+      "blocks": [
+        {
+          "type": "table",
+          "heading": "Assumptions overturned by Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["string/startsWith", "?assumption", "af-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Assumptions confirmed by Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["string/startsWith", "?assumption", "af-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
