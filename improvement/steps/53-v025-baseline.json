@@ -1,0 +1,1169 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "ran"
+   ],
+   [
+    "quote",
+    "bun run loop scores \"--skip\" \"bench,scale,replay,mutations,tests\""
+   ]
+  ],
+  [
+   "about",
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "."
+   ],
+   [
+    "quote",
+    "27b2708dcf3e545f73c652f1982b0a610d3a43f3"
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-3"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "ran measure: bun run measure, exit 0, 1 s"
+   ],
+   [
+    "quote",
+    {
+     "seconds of check": "measure",
+     "observation": "v025-baseline"
+    }
+   ],
+   [
+    "quote",
+    1
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-4"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "grid exceptions, core: 2"
+   ],
+   [
+    "quote",
+    {
+     "grid exceptions": "core"
+    }
+   ],
+   [
+    "quote",
+    2
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-5"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "undocumented grid exceptions, core: 0"
+   ],
+   [
+    "quote",
+    {
+     "undocumented grid exceptions": "core"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-6"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "ran instruments: git diff --numstat HEAD -- packages/metrics/src/grid-cases.ts packages/metrics/src/mutations.ts packages/metrics/src/workloads.ts packages/metrics/src/benchmarks.ts packages/metrics/src/code.ts packages/metrics/src/vocabulary.ts packages/metrics/src/affected.json packages/metrics/src/loop.ts packages/metrics/corpus packages/metrics/src/capability.ts history/research/probes.json improvement/steps/00-core.json skills/lion-reasoning/scripts improvement/notes/01-frame.json, exit 0, 0 s"
+   ],
+   [
+    "quote",
+    {
+     "seconds of check": "instruments",
+     "observation": "v025-baseline"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-7"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "instrument lines removed, since the base: 0"
+   ],
+   [
+    "quote",
+    {
+     "instrument lines removed": "since the base"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-8"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "flaky checks, telemetry: 0"
+   ],
+   [
+    "quote",
+    {
+     "flaky checks": "telemetry"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-9"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "ran stale: bun run stale, exit 0, 37 s"
+   ],
+   [
+    "quote",
+    {
+     "seconds of check": "stale",
+     "observation": "v025-baseline"
+    }
+   ],
+   [
+    "quote",
+    37
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-10"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "answers resting on stale probes, research: 351"
+   ],
+   [
+    "quote",
+    {
+     "answers resting on stale probes": "research"
+    }
+   ],
+   [
+    "quote",
+    351
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-11"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "ran variants: bun run variants, exit 0, 6 s"
+   ],
+   [
+    "quote",
+    {
+     "seconds of check": "variants",
+     "observation": "v025-baseline"
+    }
+   ],
+   [
+    "quote",
+    6
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-12"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "known mistakes found, programs: 1"
+   ],
+   [
+    "quote",
+    {
+     "known mistakes found": "programs"
+    }
+   ],
+   [
+    "quote",
+    1
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-13"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "ran oracle: bun run oracle, exit 0, 0 s"
+   ],
+   [
+    "quote",
+    {
+     "seconds of check": "oracle",
+     "observation": "v025-baseline"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-14"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "solver disagreements, oracle: 0"
+   ],
+   [
+    "quote",
+    {
+     "solver disagreements": "oracle"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-15"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "ran pairs: bun run pairs, exit 0, 65 s"
+   ],
+   [
+    "quote",
+    {
+     "seconds of check": "pairs",
+     "observation": "v025-baseline"
+    }
+   ],
+   [
+    "quote",
+    65
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-16"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "surprising pairs, grid: 0"
+   ],
+   [
+    "quote",
+    {
+     "surprising pairs": "grid"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-17"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "ran capability: bun run capability --json, exit 0, 3 s"
+   ],
+   [
+    "quote",
+    {
+     "seconds of check": "capability",
+     "observation": "v025-baseline"
+    }
+   ],
+   [
+    "quote",
+    3
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-18"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, public, computation: 27"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "public",
+     "pillar": "computation"
+    }
+   ],
+   [
+    "quote",
+    27
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-19"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, public, logic: 18"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "public",
+     "pillar": "logic"
+    }
+   ],
+   [
+    "quote",
+    18
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-20"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, public, proofs: 16"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "public",
+     "pillar": "proofs"
+    }
+   ],
+   [
+    "quote",
+    16
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-21"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, public, all: 61"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "public",
+     "pillar": "all"
+    }
+   ],
+   [
+    "quote",
+    61
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-22"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, ontology, computation: 0"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "ontology",
+     "pillar": "computation"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-23"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, ontology, logic: 3"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "ontology",
+     "pillar": "logic"
+    }
+   ],
+   [
+    "quote",
+    3
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-24"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, ontology, proofs: 0"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "ontology",
+     "pillar": "proofs"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-25"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, ontology, all: 3"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "ontology",
+     "pillar": "all"
+    }
+   ],
+   [
+    "quote",
+    3
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-26"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, openrulebench, computation: 0"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "openrulebench",
+     "pillar": "computation"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-27"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, openrulebench, logic: 4"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "openrulebench",
+     "pillar": "logic"
+    }
+   ],
+   [
+    "quote",
+    4
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-28"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, openrulebench, proofs: 0"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "openrulebench",
+     "pillar": "proofs"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-29"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, openrulebench, all: 4"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "openrulebench",
+     "pillar": "all"
+    }
+   ],
+   [
+    "quote",
+    4
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-30"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, smt-comp, computation: 0"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "smt-comp",
+     "pillar": "computation"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-31"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, smt-comp, logic: 0"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "smt-comp",
+     "pillar": "logic"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-32"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, smt-comp, proofs: 4"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "smt-comp",
+     "pillar": "proofs"
+    }
+   ],
+   [
+    "quote",
+    4
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-33"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, smt-comp, all: 4"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "smt-comp",
+     "pillar": "all"
+    }
+   ],
+   [
+    "quote",
+    4
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-34"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, sv-comp, computation: 0"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "sv-comp",
+     "pillar": "computation"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-35"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, sv-comp, logic: 0"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "sv-comp",
+     "pillar": "logic"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-36"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, sv-comp, proofs: 3"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "sv-comp",
+     "pillar": "proofs"
+    }
+   ],
+   [
+    "quote",
+    3
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-37"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, sv-comp, all: 3"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "sv-comp",
+     "pillar": "all"
+    }
+   ],
+   [
+    "quote",
+    3
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-38"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, tla-plus, computation: 0"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "tla-plus",
+     "pillar": "computation"
+    }
+   ],
+   [
+    "quote",
+    0
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-39"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, tla-plus, logic: 2"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "tla-plus",
+     "pillar": "logic"
+    }
+   ],
+   [
+    "quote",
+    2
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-40"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, tla-plus, proofs: 2"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "tla-plus",
+     "pillar": "proofs"
+    }
+   ],
+   [
+    "quote",
+    2
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-41"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "capability passed, tla-plus, all: 4"
+   ],
+   [
+    "quote",
+    {
+     "capability passed": "tla-plus",
+     "pillar": "all"
+    }
+   ],
+   [
+    "quote",
+    4
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-42"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "code lines per passed task, core: 924.9"
+   ],
+   [
+    "quote",
+    {
+     "code lines per passed task": "core"
+    }
+   ],
+   [
+    "quote",
+    924.9
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-43"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "messages per passed task, core: 6.4"
+   ],
+   [
+    "quote",
+    {
+     "messages per passed task": "core"
+    }
+   ],
+   [
+    "quote",
+    6.4
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-44"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "ran record: bun run history check, exit 0, 96 s"
+   ],
+   [
+    "quote",
+    {
+     "seconds of check": "record",
+     "observation": "v025-baseline"
+    }
+   ],
+   [
+    "quote",
+    96
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-45"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "record check, history: holds"
+   ],
+   [
+    "quote",
+    {
+     "record check": "history"
+    }
+   ],
+   [
+    "quote",
+    "holds"
+   ]
+  ],
+  [
+   "observed",
+   [
+    "quote",
+    "v025-baseline-46"
+   ],
+   [
+    "quote",
+    "v025-baseline"
+   ],
+   [
+    "quote",
+    "rules no probe checks, record: 94"
+   ],
+   [
+    "quote",
+    {
+     "rules no probe checks": "record"
+    }
+   ],
+   [
+    "quote",
+    94
+   ]
+  ]
+ ],
+ "recorded"
+]
