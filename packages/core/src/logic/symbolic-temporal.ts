@@ -31,6 +31,7 @@ import {
 } from "@/logic/bmc";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
+import { checkSymbolicLivenessCertificate as checkSymbolicLivenessKernel } from "@/logic/temporal-kernel";
 import { DeferredCall, isPlainObject, LogicForm, show } from "@/logic/terms";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
@@ -493,16 +494,4 @@ export const proveSymbolicRefinement = (
   });
 
 /** Trusted kernel verifier for `kind: "symbolic-liveness"` certificates. */
-export const checkSymbolicLivenessCertificate = (
-  cert: Record<string, unknown>,
-  verifySub: (sub: unknown) => boolean
-): boolean =>
-  cert.kind === "symbolic-liveness" &&
-  cert.proved === true &&
-  typeof cert.rankArity === "number" &&
-  Number.isInteger(cert.rankArity) &&
-  cert.rankArity >= 1 &&
-  verifySub(cert.nonNeg) &&
-  verifySub(cert.nonIncrease) &&
-  verifySub(cert.decrease) &&
-  (cert.enabled === undefined || verifySub(cert.enabled));
+export const checkSymbolicLivenessCertificate = checkSymbolicLivenessKernel;

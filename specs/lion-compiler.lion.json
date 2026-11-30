@@ -2129,6 +2129,14 @@
                 ["object/get", "env", "returnType", "unknown"],
                 "unknown"
               ]
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                ["object/get", "env", "returnType", "unknown"],
+                " is "
+              ]
             ]
           ],
           [

@@ -40,6 +40,12 @@ import {
   skolemizeFormula,
 } from "@/logic/smt-theories";
 import {
+  checkArrayAxiomCertificate as checkArrayAxiomKernel,
+  checkArrayExtCertificate as checkArrayExtKernel,
+  checkForallInstCertificate as checkForallInstKernel,
+  substituteBoundVars,
+} from "@/logic/smt-theory-kernel";
+import {
   type Constraint,
   cases,
   constant,
@@ -1297,20 +1303,6 @@ const splitForallAxioms = (
   return formula;
 };
 
-const substituteForall = (
-  expr: unknown,
-  bound: ReadonlySet<string>,
-  subst: Readonly<Record<string, unknown>>
-): unknown => {
-  if (typeof expr === "string" && bound.has(expr) && expr in subst) {
-    return subst[expr];
-  }
-  if (!Array.isArray(expr) || isQuotedLiteral(expr)) {
-    return expr;
-  }
-  return expr.map((item) => substituteForall(item, bound, subst));
-};
-
 const collectGroundTerms = (node: unknown, out: Map<string, unknown>): void => {
   if (typeof node === "number" || typeof node === "string") {
     out.set(JSON.stringify(node), node);
@@ -1460,8 +1452,7 @@ const emitForallInstance = (
   lemmas: DpllTLemma[]
 ): Effect.Effect<unknown | undefined, EvaluationError> =>
   Effect.gen(function* () {
-    const bound = new Set(axiom.vars);
-    const instance = substituteForall(axiom.body, bound, subst);
+    const instance = substituteBoundVars(axiom.body, axiom.vars, subst);
     const key = JSON.stringify(instance);
     if (seenInstances.has(key)) {
       return undefined;
@@ -1883,83 +1874,14 @@ export const solveSmt = (
     );
   });
 
-const ARRAY_AXIOM_FIELDS = ["array", "index", "value", "readIndex"] as const;
-
-const hasValidArrayOps = (readOp: unknown, writeOp: unknown): boolean =>
-  (readOp === "select" && writeOp === "store") ||
-  (readOp === "object/get" && writeOp === "object/set");
-
 /** Independent kernel checker for McCarthy `array-axiom` (Read-over-Write) certificates. */
-export const checkArrayAxiomCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert) || cert.kind !== "array-axiom") {
-    return false;
-  }
-  if (cert.rule !== "row-same" && cert.rule !== "row-other") {
-    return false;
-  }
-  if (
-    !(
-      hasValidArrayOps(cert.readOp, cert.writeOp) &&
-      Array.isArray(cert.readTerm) &&
-      ARRAY_AXIOM_FIELDS.every((f) => f in cert)
-    )
-  ) {
-    return false;
-  }
-  const expectedRead = [
-    cert.readOp,
-    [cert.writeOp, cert.array, cert.index, cert.value],
-    cert.readIndex,
-  ];
-  const expectedVal =
-    cert.rule === "row-same"
-      ? cert.value
-      : [cert.readOp, cert.array, cert.readIndex];
-  return (
-    JSON.stringify(cert.readTerm) === JSON.stringify(expectedRead) &&
-    JSON.stringify(cert.expected) === JSON.stringify(expectedVal)
-  );
-};
+export const checkArrayAxiomCertificate = checkArrayAxiomKernel;
 
 /** Independent kernel checker for `array-ext` (extensionality witness) certificates. */
-export const checkArrayExtCertificate = (cert: unknown): boolean =>
-  isPlainObject(cert) &&
-  cert.kind === "array-ext" &&
-  (cert.readOp === "select" || cert.readOp === "object/get") &&
-  "lhs" in cert &&
-  "rhs" in cert &&
-  typeof cert.witness === "string" &&
-  cert.witness.length > 0;
+export const checkArrayExtCertificate = checkArrayExtKernel;
 
 /** Independent kernel checker for bounded `forall-inst` E-matching certificates. */
-export const checkForallInstCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert) || cert.kind !== "forall-inst") {
-    return false;
-  }
-  if (
-    !(
-      Array.isArray(cert.vars) &&
-      cert.vars.every((v) => typeof v === "string" && v.length > 0) &&
-      isPlainObject(cert.subst) &&
-      "body" in cert &&
-      "instance" in cert
-    )
-  ) {
-    return false;
-  }
-  const bound = new Set(cert.vars as readonly string[]);
-  for (const v of bound) {
-    if (!(v in cert.subst)) {
-      return false;
-    }
-  }
-  const expected = substituteForall(
-    cert.body,
-    bound,
-    cert.subst as Readonly<Record<string, unknown>>
-  );
-  return JSON.stringify(cert.instance) === JSON.stringify(expected);
-};
+export const checkForallInstCertificate = checkForallInstKernel;
 
 const checkTheoryLemmaCertificate = (cert: unknown): boolean => {
   if (!isPlainObject(cert)) {

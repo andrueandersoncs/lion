@@ -13,6 +13,12 @@
  */
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
+import {
+  getAtPath,
+  instantiatePattern,
+  isPatternVar,
+  replaceAtPath,
+} from "@/logic/simp-kernel";
 import { checkDpllTCertificate, solveSmt } from "@/logic/smt";
 import { isPlainObject, sameValue, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
@@ -61,9 +67,6 @@ export interface SimpResult {
   readonly steps?: number;
 }
 
-const isPatternVar = (value: unknown): value is string =>
-  typeof value === "string" && value.startsWith("?") && value.length > 1;
-
 const matchPattern = (
   pattern: unknown,
   term: unknown,
@@ -96,70 +99,6 @@ const matchPattern = (
     );
   }
   return sameValue(pattern, term);
-};
-
-const instantiatePattern = (
-  template: unknown,
-  bindings: Readonly<Record<string, unknown>>
-): unknown => {
-  if (isPatternVar(template)) {
-    return Object.hasOwn(bindings, template) ? bindings[template] : template;
-  }
-  if (Array.isArray(template)) {
-    return template.map((item) => instantiatePattern(item, bindings));
-  }
-  if (isPlainObject(template)) {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(template)) {
-      out[k] = instantiatePattern(v, bindings);
-    }
-    return out;
-  }
-  return template;
-};
-
-const getAtPath = (
-  term: unknown,
-  path: readonly (number | string)[]
-): { readonly found: boolean; readonly value: unknown } => {
-  let cur = term;
-  for (const seg of path) {
-    if (typeof seg === "number") {
-      if (!Array.isArray(cur) || seg < 0 || seg >= cur.length) {
-        return { found: false, value: undefined };
-      }
-      cur = cur[seg];
-    } else if (isPlainObject(cur) && Object.hasOwn(cur, seg)) {
-      cur = cur[seg];
-    } else {
-      return { found: false, value: undefined };
-    }
-  }
-  return { found: true, value: cur };
-};
-
-const replaceAtPath = (
-  term: unknown,
-  path: readonly (number | string)[],
-  replacement: unknown,
-  offset = 0
-): unknown => {
-  if (offset === path.length) {
-    return replacement;
-  }
-  const seg = path[offset];
-  if (typeof seg === "number" && Array.isArray(term)) {
-    return term.map((item, idx) =>
-      idx === seg ? replaceAtPath(item, path, replacement, offset + 1) : item
-    );
-  }
-  if (typeof seg === "string" && isPlainObject(term)) {
-    return {
-      ...term,
-      [seg]: replaceAtPath(term[seg], path, replacement, offset + 1),
-    };
-  }
-  return term;
 };
 
 const dischargeCondition = (

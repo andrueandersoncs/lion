@@ -1,0 +1,286 @@
+{
+  "module": "sat-kernel",
+  "target": "packages/core/src/logic/sat-kernel.ts",
+  "description": "Verified SAT literal algebra, CNF/RUP certificate shape validation, and unit-propagation clause classification kernel.",
+  "imports": [
+    {
+      "from": "@/logic/terms",
+      "lionAliases": {
+        "isPlainObject": "value/object?"
+      },
+      "names": ["isPlainObject"]
+    }
+  ],
+  "types": {
+    "ClauseStatusKind": "\"conflict\" | \"open\" | \"sat\" | \"unit\""
+  },
+  "functions": [
+    {
+      "name": "litVar",
+      "doc": "Variable index (positive integer) of a nonzero DIMACS literal.",
+      "params": [["lit", "number"]],
+      "returns": "number",
+      "body": ["number/absolute", "lit"]
+    },
+    {
+      "name": "litSign",
+      "doc": "Polarity sign (+1 for positive, -1 for negative) of a nonzero DIMACS literal.",
+      "params": [["lit", "number"]],
+      "returns": "number",
+      "body": ["cond", [["number/greaterThan", "lit", 0], 1], ["else", -1]]
+    },
+    {
+      "name": "isNonZeroInt",
+      "doc": "Whether a value is a nonzero integer DIMACS literal.",
+      "params": [["v", "unknown"]],
+      "returns": "v is number",
+      "body": [
+        "and",
+        ["value/number?", "v"],
+        ["value/integer?", "v"],
+        ["not", ["=", "v", 0]]
+      ]
+    },
+    {
+      "name": "isCnfClause",
+      "doc": "Whether a value is an array of nonzero integer DIMACS literals.",
+      "params": [["v", "unknown"]],
+      "returns": "v is readonly number[]",
+      "body": [
+        "and",
+        ["value/array?", "v"],
+        ["array/every?", "v", ["lambda", ["lit"], ["isNonZeroInt", "lit"]]]
+      ]
+    },
+    {
+      "name": "isCnfMatrix",
+      "doc": "Whether a value is a CNF clause list (array of valid DIMACS clauses).",
+      "params": [["v", "unknown"]],
+      "returns": "v is readonly (readonly number[])[]",
+      "body": [
+        "and",
+        ["value/array?", "v"],
+        ["array/every?", "v", ["lambda", ["c"], ["isCnfClause", "c"]]]
+      ]
+    },
+    {
+      "name": "isValidHints",
+      "doc": "Whether LRAT/RUP clause hints match the proof length with 1-based positive integer clause IDs.",
+      "params": [["hints", "unknown"], ["expectedLength", "number"]],
+      "returns": "hints is readonly (readonly number[])[]",
+      "body": [
+        "and",
+        ["value/array?", "hints"],
+        ["=", ["array/length", "hints"], "expectedLength"],
+        [
+          "array/every?",
+          "hints",
+          [
+            "lambda",
+            ["h"],
+            [
+              "and",
+              ["value/array?", "h"],
+              [
+                "array/every?",
+                "h",
+                [
+                  "lambda",
+                  ["id"],
+                  [
+                    "and",
+                    ["value/number?", "id"],
+                    ["value/integer?", "id"],
+                    ["number/greaterThanOrEqualTo", "id", 1]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidRupShape",
+      "doc": "Validates the structural shape of a `kind: \"rup\"` UNSAT certificate ending in the empty clause [].",
+      "params": [["rec", "unknown"]],
+      "returns": "rec is { readonly clauses: readonly (readonly number[])[]; readonly hints?: unknown; readonly proof: readonly (readonly number[])[] }",
+      "body": [
+        "cond",
+        [["not", ["isPlainObject", "rec"]], false],
+        [
+          [
+            "not",
+            ["value/equals?", ["object/get", "rec", "kind", null], "rup"]
+          ],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "clauseList", ["object/get", "rec", "clauses", null]],
+            ["define", "steps", ["object/get", "rec", "proof", null]],
+            [
+              "cond",
+              [["not", ["isCnfMatrix", "clauseList"]], false],
+              [["not", ["isCnfMatrix", "steps"]], false],
+              [["=", ["array/length", "steps"], 0], false],
+              [
+                "else",
+                [
+                  "=",
+                  [
+                    "array/length",
+                    ["array/at", "steps", -1, ["array/make", 1]]
+                  ],
+                  0
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyClauseStatus",
+      "doc": "Classifies a clause under a partial assignment from its satisfied flag and unassigned literal count.",
+      "params": [["satHit", "boolean"], ["unassigned", "number"]],
+      "returns": "ClauseStatusKind",
+      "body": [
+        "cond",
+        ["satHit", "sat"],
+        [["=", "unassigned", 0], "conflict"],
+        [["=", "unassigned", 1], "unit"],
+        ["else", "open"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "DIMACS literal algebra: litVar(-x) = litVar(x) and litSign(-x) = -litSign(x) for all nonzero integers x",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?x"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            ["not", ["=", "?x", 0]],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  ["litVar", ["number/subtract", 0, "?x"]],
+                  ["litVar", "?x"]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  ["litSign", ["number/subtract", 0, "?x"]],
+                  ["number/subtract", 0, ["litSign", "?x"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyClauseStatus soundness for all non-negative unassigned counts",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?u"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?u", 0],
+            [
+              "or",
+              ["not", ["=", ["classifyClauseStatus", true, "?u"], "sat"]],
+              [
+                "and",
+                ["=", "?u", 0],
+                [
+                  "not",
+                  ["=", ["classifyClauseStatus", false, "?u"], "conflict"]
+                ]
+              ],
+              [
+                "and",
+                ["=", "?u", 1],
+                ["not", ["=", ["classifyClauseStatus", false, "?u"], "unit"]]
+              ],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?u", 2],
+                ["not", ["=", ["classifyClauseStatus", false, "?u"], "open"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidRupShape requires kind='rup', valid nonzero clauses, and final empty clause []",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isValidRupShape",
+            {
+              "clauses": ["array/make", ["array/make", 1], ["array/make", -1]],
+              "kind": "rup",
+              "proof": ["array/make", ["array/make"]]
+            }
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidRupShape",
+            {
+              "clauses": ["array/make", ["array/make", 1]],
+              "kind": "rup",
+              "proof": ["array/make", ["array/make", 1]]
+            }
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidRupShape",
+            {
+              "clauses": ["array/make", ["array/make", 0]],
+              "kind": "rup",
+              "proof": ["array/make", ["array/make"]]
+            }
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidRupShape",
+            {
+              "clauses": ["array/make"],
+              "kind": "rup",
+              "proof": ["array/make"]
+            }
+          ],
+          false
+        ]
+      ]
+    }
+  ]
+}

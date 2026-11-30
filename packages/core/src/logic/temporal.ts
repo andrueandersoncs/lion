@@ -34,6 +34,7 @@ import {
   type SymbolicLivenessResult,
   type SymbolicRefinementResult,
 } from "@/logic/symbolic-temporal";
+import { refinementCountsValid } from "@/logic/temporal-kernel";
 import {
   Atom,
   isPlainObject,
@@ -791,8 +792,13 @@ export const checkRefinementCertificate = (
     isNonNegInt(cert.initialChecked) &&
     isNonNegInt(cert.stutteringSteps) &&
     isNonNegInt(cert.abstractSteps) &&
-    cert.checkedStates >= cert.initialChecked &&
-    cert.stutteringSteps + cert.abstractSteps === cert.checkedTransitions &&
+    refinementCountsValid(
+      cert.checkedStates,
+      cert.initialChecked,
+      cert.checkedTransitions,
+      cert.abstractSteps,
+      cert.stutteringSteps
+    ) &&
     replayFiniteRefinement(cert)
   );
 };

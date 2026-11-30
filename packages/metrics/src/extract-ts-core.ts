@@ -642,7 +642,8 @@ const coerceReturnExpr = (exprTs: string, env: CompileEnv): string => {
   if (
     env.dynamicTypes === true &&
     env.returnType !== undefined &&
-    env.returnType !== "unknown"
+    env.returnType !== "unknown" &&
+    !env.returnType.includes(" is ")
   ) {
     return `((${exprTs}) as unknown as ${env.returnType})`;
   }

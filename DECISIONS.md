@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 258 questions have been decided, 129 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 427 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 259 questions have been decided, 130 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 428 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -264,6 +264,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-30 | [`lean-tla-wave2-verification-engine`](#lean-tla-wave2-verification-engine) | `in-memory-kernel-checked-lean-tla-wave2` | [Lean 4 & TLA+ Wave 2: kernel claim binding, LRAT SAT, SMT bit-vectors/ADTs/extensionality, IC3/PDR with Farkas interpolation, symbolic ranking liveness, general LTL, proof/calc, and proof/trace](#lean-tla-wave2) |
 | 2026-11-30 | [`docs-source-format`](#docs-source-format) | `lion-programs-diataxis` | [Author all Lion documentation as Lion programs under Diátaxis in docs-model/](#lion-diataxis-docs) |
 | 2026-11-30 | [`verified-lion-to-typescript-self-hosting`](#verified-lion-to-typescript-self-hosting) | `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler` | [Proof-kernel soundness hardening, verified Lion-to-TypeScript extraction, and self-hosted compiler bootstrap](#self-hosting-verified-kernel) |
+| 2026-11-30 | [`conjunction-cases-proofs-and-full-verified-proof-kernel`](#conjunction-cases-proofs-and-full-verified-proof-kernel) | `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels` | [Conjunction proof certificates and five additional verified Lion-to-TypeScript proof-kernel modules](#complete-verified-proof-kernel) |
 
 <a id="program-representation"></a>
 
@@ -6076,3 +6077,31 @@ Recorded 2026-11-30 in `history/notes/self-hosting-verified-kernel.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `verified-lion-to-typescript-self-hosting`: `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler`. "Fixed all five kernel/Prolly soundness gaps with property tests, enforced a pure-kernel-boundary rule in policy/repo-invariants.json, built a verified Lion-to-TypeScript compiler (`bun run extract`) that refuses codegen unless every declared theorem proves and passes `proof/valid?`, migrated 13 core modules (`exact-math`, `certificate-kernel`, `calc-ops`, `calc-kernel`, `proof-kernel`, `trace-kernel`, `ltl-kernel`, `euf-kernel`, `polynomial-ops`, `quorum-core`, `autofix-patch`, `lion-meta-eval`, and `lion-compiler`, 61 kernel-checked theorems total) into `specs/*.lion.json`, and self-hosted the compiler itself with an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (`bun run extract --bootstrap`)."
+
+<a id="conjunction-cases-proofs-and-full-verified-proof-kernel"></a>
+
+## conjunction-cases-proofs-and-full-verified-proof-kernel
+
+Now: `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels`.
+
+- 2026-11-30 `conjunction-cases-proofs-and-full-verified-proof-kernel`: `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels` over `leave-sat-smt-temporal-simp-calm-kernels-hand-written`, `work-around-uncheckable-conjunction-proofs-per-spec`: "Added `proveConjunction` in `packages/core/src/logic/proof.ts` so top-level conjunction goals assemble kernel-verifiable `{ kind: "cases", cases: [...] }` certificates when every conjunct proves and passes `proof/valid?`; fixed `dynamicTypes` return-coercion in both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` to preserve TypeScript `value is T` type predicates; and specified, formally verified, extracted, and wired five new zero-I/O kernel modules (`sat-kernel`, `smt-theory-kernel`, `temporal-kernel`, `simp-kernel`, and `calm-kernel`), bringing the verified self-hosted suite to 18 specs and 78 kernel-checked theorems while maintaining an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (86,925 bytes)." (`complete-verified-proof-kernel.json`)
+
+<a id="complete-verified-proof-kernel"></a>
+
+### Conjunction proof certificates and five additional verified Lion-to-TypeScript proof-kernel modules
+
+Recorded 2026-11-30 in `history/notes/complete-verified-proof-kernel.json`.
+
+**Context.** Milestone 1 established the self-hosted Lion-to-TypeScript compiler and 13 verified specs (61 theorems), leaving five remaining proof-kernel and static-analysis components hand-written in TypeScript: SAT RUP/CNF shape & clause-status classification, SMT theory axiom checkers (ADT disjointness/injectivity/acyclicity, McCarthy Read-over-Write arrays, array extensionality, bounded forall instantiation), TLA+ symbolic liveness & refinement accounting, term-rewriting pattern instantiation & structural path navigation/replacement (`proof/simp`), and CALM join-semilattice & coordination-point classification. Writing universally quantified conjunction theorems for those specs also exposed a prover gap where `proof/prove` on top-level `and` goals returned uncheckable `{ check: ... }` leaves instead of splitting into kernel-valid `{ kind: "cases", cases: [...] }` certificates.
+
+**Decision.** Added `proveConjunction` in `packages/core/src/logic/proof.ts` so top-level conjunction goals assemble kernel-verifiable `{ kind: "cases", cases: [...] }` certificates when every conjunct proves and passes `proof/valid?`; fixed `dynamicTypes` return-coercion in both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` to preserve TypeScript `value is T` type predicates; and specified, formally verified, extracted, and wired five new zero-I/O kernel modules (`sat-kernel`, `smt-theory-kernel`, `temporal-kernel`, `simp-kernel`, and `calm-kernel`), bringing the verified self-hosted suite to 18 specs and 78 kernel-checked theorems while maintaining an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (86,925 bytes).
+
+**Consequences.** All remaining SAT, SMT theory (ADT, McCarthy array, extensionality, forall instantiation), TLA+ symbolic liveness/refinement accounting, `proof/simp` pattern/path rewriting, and CALM lattice/coordination kernel checkers are now generated directly from formally proved Lion specifications and enforced under `pure_kernel_file` in `policy/repo-invariants.json`. Top-level conjunctions of quantified goals now produce directly `proof/valid?`-verified `cases` certificates.
+
+**Alternatives considered.**
+
+- Leave the remaining five proof-kernel checkers hand-written in TypeScript and split conjunction theorems manually in every spec. Splitting the prover's conjunction handling in `proof.ts` strengthens Lion itself for all users while enabling direct formal verification and code generation of the complete trusted proof kernel.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `conjunction-cases-proofs-and-full-verified-proof-kernel`: `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels`. "Added `proveConjunction` in `packages/core/src/logic/proof.ts` so top-level conjunction goals assemble kernel-verifiable `{ kind: "cases", cases: [...] }` certificates when every conjunct proves and passes `proof/valid?`; fixed `dynamicTypes` return-coercion in both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` to preserve TypeScript `value is T` type predicates; and specified, formally verified, extracted, and wired five new zero-I/O kernel modules (`sat-kernel`, `smt-theory-kernel`, `temporal-kernel`, `simp-kernel`, and `calm-kernel`), bringing the verified self-hosted suite to 18 specs and 78 kernel-checked theorems while maintaining an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (86,925 bytes)."

@@ -1187,7 +1187,15 @@ const coerceReturnExpr = (exprTs: unknown, env: unknown): string => {
       "returnType" as unknown as string
     )
       ? (env as unknown as Record<string, unknown>).returnType
-      : "unknown") !== "unknown"
+      : "unknown") !== "unknown" &&
+    !(
+      (Object.hasOwn(
+        env as unknown as Record<string, unknown>,
+        "returnType" as unknown as string
+      )
+        ? (env as unknown as Record<string, unknown>).returnType
+        : "unknown") as unknown as string
+    ).includes(" is " as unknown as string)
   ) {
     return `${"(("}${exprTs}${") as unknown as "}${Object.hasOwn(env as unknown as Record<string, unknown>, "returnType" as unknown as string) ? (env as unknown as Record<string, unknown>).returnType : "unknown"}${")"}` as unknown as string;
   }

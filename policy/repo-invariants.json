@@ -383,6 +383,11 @@
     ["pure_kernel_file", "packages/core/src/logic/proof-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/polynomial-ops.ts"],
     ["pure_kernel_file", "packages/core/src/logic/quorum-core.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/sat-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/smt-theory-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/temporal-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/simp-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calm-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
     ["complexity_ceiling", 14]
   ],

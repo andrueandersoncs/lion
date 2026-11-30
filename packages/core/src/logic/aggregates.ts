@@ -5,6 +5,7 @@
  */
 import { Effect, Exit, Option } from "effect";
 import { LogicError } from "@/errors/evaluation";
+import { isBuiltinLatticeAggregate } from "@/logic/calm-kernel";
 import {
   type CustomMerge,
   compareValues,
@@ -238,7 +239,7 @@ export const LATTICE_AGGREGATES = Object.keys(AGGREGATORS).filter(
 
 /** True when a built-in aggregate or solver-certified custom merge forms a join-semilattice. */
 export const isLatticeMerge = (kind: MergeKind): boolean =>
-  typeof kind === "string" ? LATTICE_AGGREGATES.includes(kind) : kind.aci;
+  typeof kind === "string" ? isBuiltinLatticeAggregate(kind) : kind.aci;
 
 /** Runs a user-defined two-argument merge lambda synchronously inside aggregation. */
 const runCustomJoin = (

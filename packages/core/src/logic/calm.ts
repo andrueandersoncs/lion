@@ -14,6 +14,10 @@ import { LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { isLatticeMerge } from "@/logic/aggregates";
+import {
+  classifyNonMonotonicForm,
+  isDatabaseCoordinationFree,
+} from "@/logic/calm-kernel";
 import { type CompiledRule, headsOf } from "@/logic/compile";
 import { type LogicDatabase, writtenRules } from "@/logic/database";
 import { factsName, originalName } from "@/logic/magic";
@@ -21,7 +25,6 @@ import { isOpaque, mentioned } from "@/logic/strata";
 import {
   Atom,
   DeferredCall,
-  isForm,
   LogicForm,
   type RelationInfo,
 } from "@/logic/terms";
@@ -111,27 +114,20 @@ const scanLiteralForNonMonotonicity = (
   points: CoordinationPoint[],
   seen: Set<string>
 ): void => {
-  if (isForm(term, "not")) {
-    addPoint(
-      points,
-      seen,
-      headName,
-      "negation",
-      `Rule for "${headName}" uses negation ("not").`
-    );
-    return;
-  }
-  if (isForm(term, "assuming")) {
-    addPoint(
-      points,
-      seen,
-      headName,
-      "assuming",
-      `Rule for "${headName}" evaluates counterfactual "assuming".`
-    );
-    return;
-  }
   if (term instanceof LogicForm) {
+    const nonMono = classifyNonMonotonicForm(term.form);
+    if (nonMono !== undefined) {
+      addPoint(
+        points,
+        seen,
+        headName,
+        nonMono,
+        nonMono === "negation"
+          ? `Rule for "${headName}" uses negation ("not").`
+          : `Rule for "${headName}" evaluates counterfactual "assuming".`
+      );
+      return;
+    }
     for (const part of term.parts) {
       scanLiteralForNonMonotonicity(part, headName, points, seen);
     }
@@ -303,8 +299,10 @@ export const analyzeCalm = (database: LogicDatabase): CalmAnalysis => {
   return {
     confluentRelations,
     coordinatedRelations,
-    coordinationFree:
-      coordinatedRelations.length === 0 && database.invariants.length === 0,
+    coordinationFree: isDatabaseCoordinationFree(
+      coordinatedRelations.length,
+      database.invariants.length
+    ),
     points,
   };
 };

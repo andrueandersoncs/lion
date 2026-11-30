@@ -2423,6 +2423,26 @@ const proveGoalDirect = (
     return unprovedRecord(counterexample, treeRecord, assumptions);
   });
 
+const proveConjunction = (
+  model: Model,
+  parts: readonly unknown[],
+  vars: Vars
+): LogicEffect<Record<string, unknown> | undefined> =>
+  Effect.gen(function* () {
+    const subProofs: unknown[] = [];
+    for (const part of parts) {
+      const sub = yield* proveGoal(model, part, vars);
+      if (sub.proved !== true || !verifyProofValue(sub.proof)) {
+        return undefined;
+      }
+      subProofs.push(sub.proof);
+    }
+    return {
+      proof: { cases: subProofs, kind: "cases" as const },
+      proved: true,
+    };
+  });
+
 /**
  * First-class goal prover (`proof/prove`): proves or refutes any closed goal,
  * returning a kernel-verifiable `proof` (linear/split certificate, induction
@@ -2448,7 +2468,20 @@ export const proveGoal = (
         ? { proof: { kind: "trivial", value: true }, proved: true }
         : { proved: false };
     }
-    return yield* proveGoalDirect(model, goal, vars);
+    const direct = yield* proveGoalDirect(model, goal, vars);
+    if (
+      direct.proved === true &&
+      !verifyProofValue(direct.proof) &&
+      isForm(goal, "and") &&
+      goal.parts.length >= 2
+    ) {
+      const split = yield* proveConjunction(model, goal.parts, vars);
+      if (split !== undefined) {
+        provedGoals.set(split, goal);
+        return split;
+      }
+    }
+    return direct;
   });
 
 const witnessRecord = (

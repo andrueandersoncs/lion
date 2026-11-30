@@ -11,7 +11,11 @@
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import type { EGraph } from "@/logic/euf";
-import { isPlainObject, show } from "@/logic/terms";
+import {
+  checkAdtAxiomCertificate as checkAdtAxiomKernel,
+  occursStrictlyInside,
+} from "@/logic/smt-theory-kernel";
+import { show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface AdtAxiomCertificate {
@@ -334,20 +338,6 @@ export const decodeBvModel = (
   return out;
 };
 
-/** Checks whether `needle` occurs strictly inside `haystack` (ADT occurs-check). */
-const occursStrictlyInside = (needle: string, haystack: unknown): boolean => {
-  if (!Array.isArray(haystack) || haystack.length < 2) {
-    return false;
-  }
-  for (let i = 1; i < haystack.length; i += 1) {
-    const arg = haystack[i];
-    if (arg === needle || occursStrictlyInside(needle, arg)) {
-      return true;
-    }
-  }
-  return false;
-};
-
 /** Checks whether an expression is an application of one of the declared ADT constructors. */
 const isCtorApp = (
   expr: unknown,
@@ -454,38 +444,8 @@ export const checkAdtEqualities = (
   return undefined;
 };
 
-const isCtorArray = (v: unknown): v is readonly [string, ...unknown[]] =>
-  Array.isArray(v) && typeof v[0] === "string";
-
-const checkAdtDisjoint = (lhs: unknown, rhs: unknown): boolean =>
-  isCtorArray(lhs) &&
-  isCtorArray(rhs) &&
-  (lhs[0] !== rhs[0] || lhs.length !== rhs.length);
-
-const checkAdtInjective = (lhs: unknown, rhs: unknown): boolean =>
-  isCtorArray(lhs) &&
-  isCtorArray(rhs) &&
-  lhs[0] === rhs[0] &&
-  lhs.length === rhs.length &&
-  lhs.length >= 2;
-
-const checkAdtAcyclic = (lhs: unknown, rhs: unknown): boolean =>
-  (typeof lhs === "string" && occursStrictlyInside(lhs, rhs)) ||
-  (typeof rhs === "string" && occursStrictlyInside(rhs, lhs));
-
 /** Trusted kernel checker for `adt-axiom` (disjointness, injectivity, acyclicity) certificates. */
-export const checkAdtAxiomCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert) || cert.kind !== "adt-axiom") {
-    return false;
-  }
-  if (cert.rule === "disjointness") {
-    return checkAdtDisjoint(cert.lhs, cert.rhs);
-  }
-  if (cert.rule === "injectivity") {
-    return checkAdtInjective(cert.lhs, cert.rhs);
-  }
-  return cert.rule === "acyclicity" && checkAdtAcyclic(cert.lhs, cert.rhs);
-};
+export const checkAdtAxiomCertificate = checkAdtAxiomKernel;
 
 const buildSkolemSubst = (
   vars: readonly unknown[],

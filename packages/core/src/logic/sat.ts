@@ -11,6 +11,12 @@
  */
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
+import {
+  classifyClauseStatus,
+  isCnfMatrix,
+  isValidHints,
+  isValidRupShape,
+} from "@/logic/sat-kernel";
 import { isPlainObject, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
@@ -650,16 +656,6 @@ const runCdcl = (
   return { sat: "unknown" };
 };
 
-const isCnfMatrix = (value: unknown): value is readonly (readonly number[])[] =>
-  Array.isArray(value) &&
-  value.every(
-    (clause) =>
-      Array.isArray(clause) &&
-      clause.every(
-        (lit) => typeof lit === "number" && Number.isInteger(lit) && lit !== 0
-      )
-  );
-
 const parseMaxDecisions = (
   input: unknown
 ): Effect.Effect<number, EvaluationError> => {
@@ -786,20 +782,15 @@ const inspectClause = (
   for (const lit of clause) {
     const val = litValue(assignment, lit);
     if (val === 1) {
-      return { kind: "sat", unit: 0 };
+      return { kind: classifyClauseStatus(true, unassigned), unit: 0 };
     }
     if (val === 0) {
       unassigned += 1;
       lastUnassigned = lit;
     }
   }
-  if (unassigned === 0) {
-    return { kind: "conflict", unit: 0 };
-  }
-  if (unassigned === 1) {
-    return { kind: "unit", unit: lastUnassigned };
-  }
-  return { kind: "open", unit: 0 };
+  const kind = classifyClauseStatus(false, unassigned);
+  return { kind, unit: kind === "unit" ? lastUnassigned : 0 };
 };
 
 const seedNegatedClause = (
@@ -868,18 +859,6 @@ const checkSingleRupStep = (
   return false;
 };
 
-const isValidHints = (
-  hints: unknown,
-  expectedLength: number
-): hints is readonly (readonly number[])[] =>
-  Array.isArray(hints) &&
-  hints.length === expectedLength &&
-  hints.every(
-    (h) =>
-      Array.isArray(h) &&
-      h.every((id) => typeof id === "number" && Number.isInteger(id) && id >= 1)
-  );
-
 const maxVarInClauses = (
   clauses: readonly (readonly number[])[],
   steps: readonly (readonly number[])[]
@@ -897,20 +876,6 @@ const maxVarInClauses = (
   }
   return maxVar;
 };
-
-const isValidRupShape = (
-  proof: unknown
-): proof is {
-  readonly clauses: readonly (readonly number[])[];
-  readonly hints?: unknown;
-  readonly proof: readonly (readonly number[])[];
-} =>
-  isPlainObject(proof) &&
-  proof.kind === "rup" &&
-  isCnfMatrix(proof.clauses) &&
-  isCnfMatrix(proof.proof) &&
-  proof.proof.length > 0 &&
-  proof.proof.at(-1)?.length === 0;
 
 /** Small trusted kernel checker for RUP / LRAT-hinted UNSAT certificates. */
 export const checkRupCertificate = (proof: unknown): boolean => {

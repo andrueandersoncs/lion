@@ -315,4 +315,65 @@ describe("kernel and solver soundness properties", () => {
         expect(prollyAnswer).toEqual([Math.max(a, b)]);
       })
   );
+
+  it.effect.prop(
+    "proof/prove on conjunctions of universally quantified arithmetic goals returns a kernel-valid cases certificate",
+    { a: smallPos, b: smallPos },
+    ({ a, b }) =>
+      Effect.gen(function* () {
+        const db = new LogicDatabase();
+        const res = (yield* run(
+          [
+            "proof/prove",
+            [
+              "and",
+              [
+                "not",
+                [
+                  "exists",
+                  ["?x"],
+                  [
+                    "and",
+                    ["schema/fits?", "?x", "value/integer?"],
+                    ["number/greaterThanOrEqualTo", "?x", 0],
+                    ["number/lessThan", ["number/add", "?x", a], a],
+                  ],
+                ],
+              ],
+              [
+                "not",
+                [
+                  "exists",
+                  ["?y"],
+                  [
+                    "and",
+                    ["schema/fits?", "?y", "value/integer?"],
+                    ["number/greaterThanOrEqualTo", "?y", 0],
+                    ["number/lessThan", ["number/add", "?y", b], b],
+                  ],
+                ],
+              ],
+            ],
+          ],
+          stdlib,
+          { database: db }
+        )) as {
+          readonly proof?: {
+            readonly cases?: readonly unknown[];
+            readonly kind?: string;
+          };
+          readonly proved: boolean;
+        };
+
+        expect(res.proved).toBe(true);
+        expect(res.proof?.kind).toBe("cases");
+        expect(res.proof?.cases?.length).toBe(2);
+        expect(
+          yield* run(["proof/valid?", ["quote", res.proof]], stdlib, {
+            database: db,
+          })
+        ).toBe(true);
+      }),
+    { arbitrary: { runs: 15 } }
+  );
 });
