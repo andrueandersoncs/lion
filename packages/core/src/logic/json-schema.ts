@@ -528,6 +528,44 @@ const buildDynamicCallDef = (
  * (preventing hallucinated `module/fn` names), and—when `database` is given—
  * emits exact-arity tuple schemas for every declared relation and schema.
  */
+const appendDatabaseDefs = (
+  database: LogicDatabase | undefined,
+  defs: Record<string, JsonSchema>,
+  callBranches: JsonSchema[],
+  reservedNames: string[]
+): void => {
+  if (database === undefined) {
+    return;
+  }
+  for (const [name, info] of database.relations) {
+    const defName = `Rel_${name}`;
+    reservedNames.push(name);
+    defs[defName] = tupleForm(
+      name,
+      info.columns.map((column) => ({
+        ...EXPR_REF,
+        description: column,
+      }))
+    );
+    callBranches.push({ $ref: `#/$defs/${defName}` });
+  }
+  for (const name of database.schemas.keys()) {
+    const defName = `Schema_${name}`;
+    reservedNames.push(name);
+    defs[defName] = tupleForm(name, [EXPR_REF]);
+    callBranches.push({ $ref: `#/$defs/${defName}` });
+  }
+};
+
+const formsForMode = (
+  mode: "full" | "mutation" | "query"
+): readonly string[] => {
+  if (mode === "query") {
+    return READ_ONLY_FORMS;
+  }
+  return mode === "mutation" ? MUTATION_FORMS : SPECIAL_FORM_NAMES;
+};
+
 export const lionProgramJsonSchema = (
   options: LionProgramJsonSchemaOptions = {}
 ): JsonSchema => {
@@ -602,14 +640,7 @@ export const lionProgramJsonSchema = (
     ...buildSpecialFormDefs(),
   };
 
-  let allowedFormNames: readonly string[];
-  if (mode === "query") {
-    allowedFormNames = READ_ONLY_FORMS;
-  } else if (mode === "mutation") {
-    allowedFormNames = MUTATION_FORMS;
-  } else {
-    allowedFormNames = SPECIAL_FORM_NAMES;
-  }
+  const allowedFormNames = formsForMode(mode);
 
   const callBranches: JsonSchema[] = allowedFormNames.map((name) => ({
     $ref: `#/$defs/${FORM_DEF_BY_NAME[name]}`,
@@ -631,26 +662,7 @@ export const lionProgramJsonSchema = (
     callBranches.push({ $ref: "#/$defs/LibraryCall" });
   }
 
-  if (options.database !== undefined) {
-    for (const [name, info] of options.database.relations) {
-      const defName = `Rel_${name}`;
-      reservedNames.push(name);
-      defs[defName] = tupleForm(
-        name,
-        info.columns.map((column) => ({
-          ...EXPR_REF,
-          description: column,
-        }))
-      );
-      callBranches.push({ $ref: `#/$defs/${defName}` });
-    }
-    for (const name of options.database.schemas.keys()) {
-      const defName = `Schema_${name}`;
-      reservedNames.push(name);
-      defs[defName] = tupleForm(name, [EXPR_REF]);
-      callBranches.push({ $ref: `#/$defs/${defName}` });
-    }
-  }
+  appendDatabaseDefs(options.database, defs, callBranches, reservedNames);
 
   if (!strictCalls) {
     defs.DynamicCall = buildDynamicCallDef(

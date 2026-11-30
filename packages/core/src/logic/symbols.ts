@@ -246,6 +246,35 @@ const normalized = (a: Formula): readonly (readonly Constraint[])[] => {
   return out;
 };
 
+const shannonPivot = (
+  maps: readonly Map<string, Constraint>[]
+):
+  | { c: Constraint; key: string; oppKey: string; score: number }
+  | undefined => {
+  const counts = new Map<string, { c: Constraint; count: number }>();
+  for (const m of maps) {
+    for (const [key, c] of m) {
+      const entry = counts.get(key);
+      if (entry === undefined) {
+        counts.set(key, { c, count: 1 });
+      } else {
+        entry.count += 1;
+      }
+    }
+  }
+  let pivot:
+    | { c: Constraint; key: string; oppKey: string; score: number }
+    | undefined;
+  for (const [key, { c, count }] of counts) {
+    const oppKey = constraintKey(opposite(c));
+    const opp = counts.get(oppKey);
+    if (opp !== undefined && count + opp.count > (pivot?.score ?? 0)) {
+      pivot = { c, key, oppKey, score: count + opp.count };
+    }
+  }
+  return pivot;
+};
+
 const negateNormalized = (a: readonly (readonly Constraint[])[]): Formula => {
   if (a.length === 0) {
     return TRUE;
@@ -280,27 +309,7 @@ const negateNormalized = (a: readonly (readonly Constraint[])[]): Formula => {
   }
   // Shannon decomposition on any constraint appearing in both polarities:
   // !((c & P) | (!c & Q)) = (c & !P) | (!c & !Q).
-  const counts = new Map<string, { c: Constraint; count: number }>();
-  for (const m of maps) {
-    for (const [key, c] of m) {
-      const entry = counts.get(key);
-      if (entry === undefined) {
-        counts.set(key, { c, count: 1 });
-      } else {
-        entry.count += 1;
-      }
-    }
-  }
-  let pivot:
-    | { c: Constraint; key: string; oppKey: string; score: number }
-    | undefined;
-  for (const [key, { c, count }] of counts) {
-    const oppKey = constraintKey(opposite(c));
-    const opp = counts.get(oppKey);
-    if (opp !== undefined && count + opp.count > (pivot?.score ?? 0)) {
-      pivot = { c, key, oppKey, score: count + opp.count };
-    }
-  }
+  const pivot = shannonPivot(maps);
   if (pivot !== undefined) {
     const { c, key, oppKey } = pivot;
     const pos = a
@@ -764,6 +773,23 @@ const equalNumber = (
  * The formula that two symbolic values are the same value, or undefined when
  * equality involves a nonlinear polynomial that cannot be decided.
  */
+const tryEqualCompound = (
+  a: Sym,
+  b: Sym,
+  atoms?: Map<unknown, number>,
+  sorts?: ReadonlyMap<string, Sort>
+): Formula | undefined => {
+  if (a.kind === "record" || b.kind === "record") {
+    return equalRecord(a, b, atoms, sorts);
+  }
+  if (a.kind === "list" || b.kind === "list") {
+    return equalList(a, b, atoms, sorts);
+  }
+  return a.kind === "value" && b.kind === "value" && sameValue(a.value, b.value)
+    ? TRUE
+    : FALSE;
+};
+
 export const tryEqual = (
   a: Sym,
   b: Sym,
@@ -786,15 +812,7 @@ export const tryEqual = (
   if (b.kind === "opaque") {
     return equalOpaque(b, a, atoms);
   }
-  if (a.kind === "record" || b.kind === "record") {
-    return equalRecord(a, b, atoms, sorts);
-  }
-  if (a.kind === "list" || b.kind === "list") {
-    return equalList(a, b, atoms, sorts);
-  }
-  return a.kind === "value" && b.kind === "value" && sameValue(a.value, b.value)
-    ? TRUE
-    : FALSE;
+  return tryEqualCompound(a, b, atoms, sorts);
 };
 
 /** The formula that two symbolic values are the same value (for linear values). */
@@ -1066,6 +1084,37 @@ const collectNamed = (
   }
 };
 
+const fnSchemaInhabited = (
+  schema: (...args: never[]) => unknown,
+  alive: ReadonlySet<SchemaInfo>
+): boolean => {
+  const allowed = allowedBy(schema);
+  if (allowed !== undefined) {
+    return allowed.length > 0;
+  }
+  const built = buildOf(schema);
+  if (built === undefined) {
+    return true;
+  }
+  switch (nameOf(built.by)) {
+    case "schema/anyOf":
+      return built.args.some((arg) => shapeInhabited(arg, alive));
+    case "schema/allOf":
+      return built.args.every((arg) => shapeInhabited(arg, alive));
+    case "schema/optional":
+    case "schema/arrayOf":
+    case "schema/recordOf":
+      return true;
+    case "schema/open":
+      return (
+        shapeInhabited(built.args[0], alive) &&
+        (built.args.length < 2 || shapeInhabited(built.args[1], alive))
+      );
+    default:
+      return true;
+  }
+};
+
 /** Whether a schema shape is inhabited assuming only named schemas in `alive` are inhabited. */
 const shapeInhabited = (
   schema: unknown,
@@ -1079,31 +1128,7 @@ const shapeInhabited = (
     return named.definition === undefined ? true : alive.has(named);
   }
   if (typeof schema === "function") {
-    const allowed = allowedBy(schema);
-    if (allowed !== undefined) {
-      return allowed.length > 0;
-    }
-    const built = buildOf(schema);
-    if (built === undefined) {
-      return true;
-    }
-    switch (nameOf(built.by)) {
-      case "schema/anyOf":
-        return built.args.some((arg) => shapeInhabited(arg, alive));
-      case "schema/allOf":
-        return built.args.every((arg) => shapeInhabited(arg, alive));
-      case "schema/optional":
-      case "schema/arrayOf":
-      case "schema/recordOf":
-        return true;
-      case "schema/open":
-        return (
-          shapeInhabited(built.args[0], alive) &&
-          (built.args.length < 2 || shapeInhabited(built.args[1], alive))
-        );
-      default:
-        return true;
-    }
+    return fnSchemaInhabited(schema as (...args: never[]) => unknown, alive);
   }
   if (Array.isArray(schema)) {
     return schema.every((item) => shapeInhabited(item, alive));

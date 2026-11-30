@@ -266,7 +266,7 @@ describe("declarative Lion repo policy gate", () => {
           ...emptyFacts(),
           coreHardestFunctions: [
             {
-              cyclomatic: 17 + overBy,
+              cyclomatic: 14 + overBy,
               fn: `complex_${slug}`,
               path: `packages/core/src/logic/${slug}.ts`,
             },

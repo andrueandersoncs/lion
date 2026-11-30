@@ -143,4 +143,32 @@
    "pipeK": ["object/get", "pipe", "k"],
    "pipeValid": ["proof/valid?", ["object/get", "pipe", "proof"]]}]
 </lion-example>
+
+<h2>Quantified axioms (<code>forall</code> E-matching) and automatic invariant strengthening</h2>
+<p><code>proof/smt</code> supports universally quantified axioms via trigger-guided E-matching with kernel-checked <code>forall-inst</code> certificates, and <code>proof/invariant</code> accepts <code>{"strengthen": true}</code> to synthesize missing auxiliary linear lemmas from counterexamples to induction (PDR-lite) — emitting standard kernel-verified <code>inductive-invariant</code> proofs:</p>
+<lion-example name="Quantified forall E-matching and PDR-lite invariant strengthening">
+["begin",
+  ["define", "q",
+    ["proof/smt", ["quote",
+      ["and",
+        ["forall", ["x"], ["=", ["inv", ["inv", "x"]], "x"]],
+        ["=", ["inv", "a"], "b"],
+        ["!=", ["inv", "b"], "a"]]]]],
+  ["define", "pdr",
+    ["proof/invariant", {
+      "vars": {"x": "value/integer?", "y": "value/integer?"},
+      "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "x"], 0], ["=", ["object/get", "s", "y"], 0]]],
+      "next": ["lambda", ["s", "s2"],
+        ["and",
+          ["=", ["object/get", "s2", "x"], ["number/add", ["object/get", "s", "x"], 1]],
+          ["=", ["object/get", "s2", "y"], ["number/add", ["object/get", "s", "y"], ["object/get", "s", "x"]]]]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "y"], 0]],
+      "strengthen": true
+    }]],
+  {"forallSat": ["object/get", "q", "satisfiable"],
+   "forallValid": ["proof/valid?", ["object/get", "q", "proof"]],
+   "pdrProved": ["object/get", "pdr", "proved"],
+   "pdrLemmas": ["object/get", "pdr", "strengthened"],
+   "pdrValid": ["proof/valid?", ["object/get", "pdr", "proof"]]}]
+</lion-example>
 </article>

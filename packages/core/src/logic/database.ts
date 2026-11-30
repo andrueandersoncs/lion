@@ -375,6 +375,47 @@ export const factsRule = (relation: RelationInfo): CompiledRule => {
   };
 };
 
+const buildRelationInfo = (
+  name: string,
+  columns: readonly string[],
+  key?: readonly string[],
+  merge?: readonly (readonly [string, string | CustomMerge])[],
+  metadata?: RelationMetadata
+): RelationInfo => ({
+  name,
+  columns: [...columns],
+  ...(key === undefined
+    ? {}
+    : { key: key.map((column) => columns.indexOf(column)) }),
+  ...(merge === undefined || merge.length === 0
+    ? {}
+    : {
+        merge: merge
+          .map(
+            ([column, kind]) =>
+              [
+                columns.indexOf(column),
+                typeof kind === "string"
+                  ? kind.slice("aggregate/".length)
+                  : kind,
+              ] as const
+          )
+          .sort(([a], [b]) => a - b),
+      }),
+  ...(metadata?.description === undefined
+    ? {}
+    : { description: metadata.description }),
+  ...(metadata?.synonyms === undefined
+    ? {}
+    : { synonyms: [...metadata.synonyms] }),
+  ...(metadata?.certified === undefined
+    ? {}
+    : { certified: metadata.certified }),
+  ...(metadata?.references === undefined
+    ? {}
+    : { references: { ...metadata.references } }),
+});
+
 export const declareRelation = (
   database: LogicDatabase,
   name: string,
@@ -406,40 +447,7 @@ export const declareRelation = (
   if (problem !== undefined) {
     return logicError(problem);
   }
-  const relation: RelationInfo = {
-    name,
-    columns: [...columns],
-    ...(key === undefined
-      ? {}
-      : { key: key.map((column) => columns.indexOf(column)) }),
-    ...(merge === undefined || merge.length === 0
-      ? {}
-      : {
-          merge: merge
-            .map(
-              ([column, kind]) =>
-                [
-                  columns.indexOf(column),
-                  typeof kind === "string"
-                    ? kind.slice("aggregate/".length)
-                    : kind,
-                ] as const
-            )
-            .sort(([a], [b]) => a - b),
-        }),
-    ...(metadata?.description === undefined
-      ? {}
-      : { description: metadata.description }),
-    ...(metadata?.synonyms === undefined
-      ? {}
-      : { synonyms: [...metadata.synonyms] }),
-    ...(metadata?.certified === undefined
-      ? {}
-      : { certified: metadata.certified }),
-    ...(metadata?.references === undefined
-      ? {}
-      : { references: { ...metadata.references } }),
-  };
+  const relation = buildRelationInfo(name, columns, key, merge, metadata);
   const existing = database.relations.get(name);
   if (existing !== undefined) {
     return describeRelation(existing) === describeRelation(relation)

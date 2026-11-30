@@ -549,6 +549,34 @@ const parseLines = (raw: unknown): Whole[] | undefined => {
   return lines;
 };
 
+const parseStepPair = (
+  pair: unknown,
+  lines: readonly Whole[]
+): readonly [number, bigint] | undefined => {
+  if (!Array.isArray(pair) || pair.length !== 2) {
+    return undefined;
+  }
+  const [rawAt, rawM] = pair;
+  if (
+    typeof rawAt !== "number" ||
+    !Number.isInteger(rawAt) ||
+    rawAt < 0 ||
+    rawAt >= lines.length
+  ) {
+    return undefined;
+  }
+  const line = lines[rawAt];
+  const m = parseIntBig(rawM);
+  if (
+    line === undefined ||
+    m === undefined ||
+    (compareNumbers(rawM as LionNumber, 0) < 0 && line.relation !== "=")
+  ) {
+    return undefined;
+  }
+  return [rawAt, m];
+};
+
 const parseStepFrom = (
   step: unknown,
   lines: readonly Whole[]
@@ -569,28 +597,11 @@ const parseStepFrom = (
   const { from, tightened } = step as { from: unknown[]; tightened: boolean };
   const parsedFrom: (readonly [number, bigint])[] = [];
   for (const pair of from) {
-    if (!Array.isArray(pair) || pair.length !== 2) {
+    const parsed = parseStepPair(pair, lines);
+    if (parsed === undefined) {
       return undefined;
     }
-    const [rawAt, rawM] = pair;
-    if (
-      typeof rawAt !== "number" ||
-      !Number.isInteger(rawAt) ||
-      rawAt < 0 ||
-      rawAt >= lines.length
-    ) {
-      return undefined;
-    }
-    const line = lines[rawAt];
-    const m = parseIntBig(rawM);
-    if (
-      line === undefined ||
-      m === undefined ||
-      (compareNumbers(rawM as LionNumber, 0) < 0 && line.relation !== "=")
-    ) {
-      return undefined;
-    }
-    parsedFrom.push([rawAt, m]);
+    parsedFrom.push(parsed);
   }
   return { from: parsedFrom, tightened };
 };

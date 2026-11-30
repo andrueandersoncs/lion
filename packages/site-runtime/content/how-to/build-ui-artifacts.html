@@ -1,0 +1,48 @@
+<article id="build-ui-artifacts" data-title="Build Graph-as-Code apps and shareable public HTML UI artifacts" data-summary="Declare schema, logic rules, counterfactual assuming branches, formal proofs, and 35 interactive ui/* elements in one Lion JSON program, test them live in the Playground, and export standalone HTML artifacts with lion artifact.">
+<p>With <code>@lionlang/ui</code>, a single Lion JSON program can declare its governed data schema, recursive Datalog rules, counterfactual <code>assuming</code> branches, kernel-verified SMT/PDR proofs, and its entire interactive user interface — then compile into a standalone public HTML page with zero backend required.</p>
+
+<h2>Explore live public artifacts and the Playground</h2>
+<p>Open the <a href="./playground.html">Lion Playground &amp; Artifact Studio</a> to edit Lion JSON live, share programs via URL hash, or export 100% single-file offline HTML pages directly from the browser. Three flagship Graph-as-Code artifacts are pre-built and runnable right now:</p>
+<ul>
+  <li><a href="./artifacts/graph-as-code.html">Agent Operational Knowledge Graph</a> — schema as code, clickable SVG <code>ui/graph</code>, counterfactual <code>assuming</code> branch toggle with <code>ui/diff</code>, <code>proof/smt</code> (<code>forall</code> E-matching + arrays + Nelson-Oppen), PDR strengthening, and <code>ui/why</code> provenance.</li>
+  <li><a href="./artifacts/verified-escrow.html">Verified Escrow Protocol Studio</a> — live sliders driving <code>proof/smt</code> (QF_AUFLIA), <code>k</code>-induction, and <code>proof/bmc</code> counterexample traces.</li>
+  <li><a href="./artifacts/governed-ontology.html">Governed Supply Chain Ontology</a> — foreign-key relations, fanout-safe pre-aggregation, interactive region filter, and schema lineage graph.</li>
+</ul>
+
+<h2>UI primitives (35 elements)</h2>
+<p><code>@lionlang/ui</code> provides 35 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:</p>
+<ul>
+  <li><strong>Layout &amp; Navigation:</strong> <code>ui/stack</code>, <code>ui/row</code>, <code>ui/grid</code>, <code>ui/split</code>, <code>ui/card</code>, <code>ui/hero</code>, <code>ui/tabs</code>, <code>ui/accordion</code>, <code>ui/divider</code></li>
+  <li><strong>Data &amp; Graphs:</strong> <code>ui/graph</code> (interactive clickable layered/radial SVG), <code>ui/table</code>, <code>ui/chart</code>, <code>ui/metric</code>, <code>ui/kv</code>, <code>ui/list</code>, <code>ui/tree</code>, <code>ui/diff</code>, <code>ui/badge</code>, <code>ui/alert</code>, <code>ui/progress</code>, <code>ui/code</code>, <code>ui/text</code>, <code>ui/heading</code>, <code>ui/link</code>, <code>ui/empty</code></li>
+  <li><strong>Interactive Controls:</strong> <code>ui/button</code>, <code>ui/input</code>, <code>ui/textarea</code>, <code>ui/select</code>, <code>ui/toggle</code>, <code>ui/checkbox</code>, <code>ui/slider</code></li>
+  <li><strong>Logic &amp; Verification:</strong> <code>ui/why</code> (derivation provenance tree), <code>ui/proof</code> (SMT, k-induction, PDR auto-lemma, and BMC inspector), <code>ui/frame</code></li>
+</ul>
+
+<h2>Build a pure Graph-as-Code logic + UI specification</h2>
+<p>Every Lion UI artifact uses plain relations for state and a <code>view</code> function returning nested UI nodes. Because UI nodes are plain JSON objects, you can inspect and test them in pure Lion without a browser:</p>
+<lion-example name="Graph-as-Code entity reachability and counterfactual assuming branch">
+["begin",
+  ["relation", "entity", ["id", "kind"], {"key": ["id"]}],
+  ["relation", "link", ["from", "to", "rel"], {"references": {"from": ["entity", "id"], "to": ["entity", "id"]}}],
+  ["relation", "reaches", ["src", "dst"]],
+  ["fact",
+    ["entity", "planner", "agent"],
+    ["entity", "verifier", "agent"],
+    ["entity", "ledger", "service"],
+    ["link", "planner", "verifier", "submits_to"],
+    ["link", "verifier", "ledger", "commits"]],
+  ["rule", ["reaches", "?a", "?b"], ["link", "?a", "?b", "?_"]],
+  ["rule", ["reaches", "?a", "?c"], ["link", "?a", "?b", "?_"], ["reaches", "?b", "?c"]],
+  {"mainReaches": ["find", "?d", ["reaches", "planner", "?d"]],
+   "branchEdges": ["assuming", ["fact", ["link", "planner", "ledger", "direct_bypass"]],
+     ["find", "?r", ["link", "planner", "ledger", "?r"]]]}]
+</lion-example>
+
+<h2>Export a standalone public HTML artifact from the CLI</h2>
+<code-block lang="shell">
+lion artifact packages/examples/graph-as-code-agent-memory.json \
+  --title "Agent Knowledge Graph" \
+  --out agent-knowledge-graph.html
+</code-block>
+<p>Open <code>agent-knowledge-graph.html</code> directly from disk or host it on any static file server (GitHub Pages, S3, Cloudflare Pages, Vercel) — all queries, counterfactual branches, and formal proofs execute locally in the visitor's browser.</p>
+</article>

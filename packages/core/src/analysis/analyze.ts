@@ -374,6 +374,36 @@ const headNode = (
     ...(warning === undefined ? {} : { warning }),
   };
 };
+const isPrimitiveExpr = (
+  expression: LionExpressionType
+): expression is boolean | Exact | null | number =>
+  expression === null ||
+  typeof expression !== "object" ||
+  expression instanceof Exact;
+
+const analyzeRecord = (
+  expression: Record<string, LionExpressionType>,
+  path: StructuralPath,
+  base: {
+    readonly path: StructuralPath;
+    readonly pointer: string;
+    readonly quoted: boolean;
+  },
+  context: Context
+): SemanticNode => {
+  const entries = Object.entries(expression);
+  return {
+    ...base,
+    kind: "record",
+    label: entries.length === 0 ? "empty record" : `record · ${entries.length}`,
+    children: entries.map(([key, value], order) => ({
+      role: key,
+      order,
+      node: analyzeNode(value, [...path, key], context),
+    })),
+  };
+};
+
 const analyzeNode = (
   expression: LionExpressionType,
   path: StructuralPath,
@@ -389,11 +419,7 @@ const analyzeNode = (
     );
   }
   const base = { path, pointer: pathToPointer(path), quoted };
-  if (
-    expression === null ||
-    typeof expression !== "object" ||
-    expression instanceof Exact
-  ) {
+  if (isPrimitiveExpr(expression)) {
     return {
       ...base,
       kind: "primitive",
@@ -404,18 +430,12 @@ const analyzeNode = (
     };
   }
   if (!Array.isArray(expression)) {
-    const entries = Object.entries(expression);
-    return {
-      ...base,
-      kind: "record",
-      label:
-        entries.length === 0 ? "empty record" : `record · ${entries.length}`,
-      children: entries.map(([key, value], order) => ({
-        role: key,
-        order,
-        node: analyzeNode(value, [...path, key], context),
-      })),
-    };
+    return analyzeRecord(
+      expression as Record<string, LionExpressionType>,
+      path,
+      base,
+      context
+    );
   }
   const head = expression[0];
   if (quoted || expression.length === 0) {
@@ -849,6 +869,30 @@ interface StaticArity {
   readonly what?: string;
 }
 
+const defineArity = (
+  node: SemanticNode,
+  mutated: ReadonlySet<string>
+): readonly (readonly [string, StaticArity])[] => {
+  const nameNode = node.children.find((c) => c.role === "binding")?.node;
+  const valueNode = node.children.find((c) => c.role === "value")?.node;
+  const params =
+    valueNode?.specialForm === "lambda"
+      ? valueNode.children.find((c) => c.role === "parameters")?.node
+      : undefined;
+  return nameNode?.meaning?.kind === "binding" &&
+    nameNode.meaning.binding.kind === "define" &&
+    nameNode.meaning.binding.at.length === 1 &&
+    !mutated.has(nameNode.meaning.binding.id) &&
+    (params?.kind === "array" || params?.kind === "empty-array")
+    ? [
+        [
+          nameNode.meaning.binding.id,
+          { range: [params.children.length, params.children.length] },
+        ],
+      ]
+    : [];
+};
+
 const nodeArities = (
   node: SemanticNode,
   expression: LionExpressionType,
@@ -885,24 +929,7 @@ const nodeArities = (
     );
   }
   if (node.specialForm === "define") {
-    const nameNode = node.children.find((c) => c.role === "binding")?.node;
-    const valueNode = node.children.find((c) => c.role === "value")?.node;
-    const params =
-      valueNode?.specialForm === "lambda"
-        ? valueNode.children.find((c) => c.role === "parameters")?.node
-        : undefined;
-    return nameNode?.meaning?.kind === "binding" &&
-      nameNode.meaning.binding.kind === "define" &&
-      nameNode.meaning.binding.at.length === 1 &&
-      !mutated.has(nameNode.meaning.binding.id) &&
-      (params?.kind === "array" || params?.kind === "empty-array")
-      ? [
-          [
-            nameNode.meaning.binding.id,
-            { range: [params.children.length, params.children.length] },
-          ],
-        ]
-      : [];
+    return defineArity(node, mutated);
   }
   return [];
 };

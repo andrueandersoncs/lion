@@ -49,6 +49,7 @@ import { checkRewriteCertificate } from "@/logic/simp";
 import {
   checkArrayAxiomCertificate,
   checkDpllTCertificate,
+  checkForallInstCertificate,
   checkSosCertificate,
 } from "@/logic/smt";
 import {
@@ -226,6 +227,13 @@ const verifyWhyPremise = (node: unknown): boolean => {
   return "fact" in node ? verifyDerivation(node) : false;
 };
 
+const isRuleHeader = (rule: unknown, headName: string): boolean =>
+  Array.isArray(rule) &&
+  rule.length >= 3 &&
+  rule[0] === "rule" &&
+  Array.isArray(rule[1]) &&
+  (rule[1][0] === "exists" || rule[1][0] === headName);
+
 /** Checks a `why` derivation tree (`{ fact, given | computed | rule + because/matches }`). */
 const verifyDerivation = (rec: Record<string, unknown>): boolean => {
   if (
@@ -238,28 +246,17 @@ const verifyDerivation = (rec: Record<string, unknown>): boolean => {
   if (rec.given === true || rec.computed === true) {
     return true;
   }
-  if (
-    !Array.isArray(rec.rule) ||
-    rec.rule.length < 3 ||
-    rec.rule[0] !== "rule" ||
-    !Array.isArray(rec.rule[1])
-  ) {
-    return false;
-  }
-  const head = rec.rule[1];
-  if (head[0] !== "exists" && head[0] !== rec.fact[0]) {
+  if (!isRuleHeader(rec.rule, rec.fact[0])) {
     return false;
   }
   if (Array.isArray(rec.because)) {
     return rec.because.every(verifyWhyPremise);
   }
-  if (Array.isArray(rec.matches)) {
-    return (
-      rec.matches.length > 0 &&
-      rec.matches.every((m) => Array.isArray(m) && m.every(verifyWhyPremise))
-    );
-  }
-  return false;
+  return (
+    Array.isArray(rec.matches) &&
+    rec.matches.length > 0 &&
+    rec.matches.every((m) => Array.isArray(m) && m.every(verifyWhyPremise))
+  );
 };
 
 /**
@@ -316,6 +313,22 @@ const verifyInductionProof = (proof: Record<string, unknown>): boolean => {
 const verifiedEdge = (value: unknown, proof: unknown): Rational | undefined =>
   isNumber(value) && verifyProofValue(proof) ? toRational(value) : undefined;
 
+const boundsEdgesValid = (
+  rec: Record<string, unknown>,
+  minRat: Rational | null,
+  maxRat: Rational | null
+): boolean => {
+  if (minRat !== null && maxRat !== null && compare(minRat, maxRat) > 0) {
+    return false;
+  }
+  return (
+    minRat !== null ||
+    maxRat !== null ||
+    isRecord(rec.witnessMin) ||
+    isRecord(rec.witnessMax)
+  );
+};
+
 const verifyBoundsResult = (rec: Record<string, unknown>): boolean => {
   if (rec.satisfiable === false) {
     return "proof" in rec && verifyProofValue(rec.proof);
@@ -325,17 +338,10 @@ const verifyBoundsResult = (rec: Record<string, unknown>): boolean => {
   }
   const minRat = rec.min === null ? null : verifiedEdge(rec.min, rec.minProof);
   const maxRat = rec.max === null ? null : verifiedEdge(rec.max, rec.maxProof);
-  if (minRat === undefined || maxRat === undefined) {
-    return false;
-  }
-  if (minRat !== null && maxRat !== null && compare(minRat, maxRat) > 0) {
-    return false;
-  }
   return (
-    minRat !== null ||
-    maxRat !== null ||
-    isRecord(rec.witnessMin) ||
-    isRecord(rec.witnessMax)
+    minRat !== undefined &&
+    maxRat !== undefined &&
+    boundsEdgesValid(rec, minRat, maxRat)
   );
 };
 
@@ -395,6 +401,7 @@ const KINDED_PROOF_VERIFIERS: Readonly<
     proof.cases.every((item) => verifyProofValue(item)),
   congruence: checkCongruenceCertificate,
   "dpll-t": checkDpllTCertificate,
+  "forall-inst": checkForallInstCertificate,
   "inductive-invariant": verifyInductiveInvariantCertificate,
   induction: verifyInductionProof,
   "k-induction": verifyKInductionCertificate,
@@ -426,6 +433,10 @@ const verifyKindedProof = (
   return KINDED_PROOF_VERIFIERS[kind]?.(proof);
 };
 
+const isAbsentProofRecord = (proof: Record<string, unknown>): boolean =>
+  "absent" in proof &&
+  ("certificate" in proof || "induction" in proof || "because" in proof);
+
 const verifyProofValue = (proof: unknown): boolean => {
   if (Array.isArray(proof)) {
     return proof.length > 0 && proof.every((item) => verifyProofValue(item));
@@ -449,13 +460,7 @@ const verifyProofValue = (proof: unknown): boolean => {
   if ("fact" in proof) {
     return verifyDerivation(proof);
   }
-  if (
-    "absent" in proof &&
-    ("certificate" in proof || "induction" in proof || "because" in proof)
-  ) {
-    return verifyWhyPremise(proof);
-  }
-  return false;
+  return isAbsentProofRecord(proof) ? verifyWhyPremise(proof) : false;
 };
 
 const BOUND_CLAIM_KEYS = new Set([
@@ -526,31 +531,36 @@ const verifyBoundsClaim = (
   );
 };
 
+const verifyArrayClaimBinding = (
+  proof: unknown,
+  claim: readonly unknown[]
+): boolean => {
+  const inner =
+    isRecord(proof) && proof.proved === true && "proof" in proof
+      ? proof.proof
+      : proof;
+  return (
+    isRecord(inner) &&
+    (("fact" in inner && sameValue(inner.fact, claim)) ||
+      ("absent" in inner && sameValue(inner.absent, claim)))
+  );
+};
+
+const verifyStringClaimBinding = (proof: unknown, claim: string): boolean =>
+  isRecord(proof) &&
+  proof.kind === "induction" &&
+  proof.basis === "rules" &&
+  (proof.target === claim ||
+    (Array.isArray(proof.target) && proof.target.includes(claim)));
+
 const verifyClaimBinding = (proof: unknown, claim: unknown): boolean => {
   if (isRecord(claim)) {
     return isRecord(proof) && verifyBoundsClaim(proof, claim);
   }
   if (typeof claim === "string") {
-    return (
-      isRecord(proof) &&
-      proof.kind === "induction" &&
-      proof.basis === "rules" &&
-      (proof.target === claim ||
-        (Array.isArray(proof.target) && proof.target.includes(claim)))
-    );
+    return verifyStringClaimBinding(proof, claim);
   }
-  if (Array.isArray(claim)) {
-    const inner =
-      isRecord(proof) && proof.proved === true && "proof" in proof
-        ? proof.proof
-        : proof;
-    return (
-      isRecord(inner) &&
-      (("fact" in inner && sameValue(inner.fact, claim)) ||
-        ("absent" in inner && sameValue(inner.absent, claim)))
-    );
-  }
-  return false;
+  return Array.isArray(claim) ? verifyArrayClaimBinding(proof, claim) : false;
 };
 
 export const verifyProof = (proof: unknown, claim?: unknown): boolean => {

@@ -26,6 +26,7 @@ import {
   valueKey,
 } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
+import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 
@@ -1589,10 +1590,136 @@ const ossieCommand = Command.make("ossie").pipe(
   )
 );
 
+const artifactRuntimeScript = new URL(
+  "../dist/artifact-runtime.js",
+  import.meta.url
+);
+const artifactStylesFile = new URL(
+  "../dist/artifact-styles.css",
+  import.meta.url
+);
+
+const artifactOutFlag = Flag.String("out").pipe(
+  Flag.withAlias("o"),
+  Flag.withDescription("Write the generated HTML artifact to this file path"),
+  Flag.optional
+);
+
+const artifactTitleFlag = Flag.String("title").pipe(
+  Flag.withDescription("HTML document title for the public artifact"),
+  Flag.withDefault("Lion Public Artifact")
+);
+
+const artifactDescriptionFlag = Flag.String("description").pipe(
+  Flag.withDescription("Short meta description for shared link previews"),
+  Flag.optional
+);
+
+const artifactThemeFlag = Flag.String("theme").pipe(
+  Flag.withDescription("Color theme preset: dark or light"),
+  Flag.withDefault("dark")
+);
+
+const artifactRuntimeSrcFlag = Flag.String("runtime-src").pipe(
+  Flag.withDescription(
+    "External URL for lion-artifact-runtime.js (omit to inline the full runtime for offline single-file HTML)"
+  ),
+  Flag.optional
+);
+
+const artifactCommand = Command.make(
+  "artifact",
+  {
+    description: artifactDescriptionFlag,
+    file,
+    out: artifactOutFlag,
+    runtimeSrc: artifactRuntimeSrcFlag,
+    theme: artifactThemeFlag,
+    title: artifactTitleFlag,
+  },
+  Effect.fn(
+    function* ({ description, file, out, runtimeSrc, theme, title }) {
+      const sourcePath = Option.getOrUndefined(file);
+      if (sourcePath === undefined) {
+        return yield* Effect.fail(
+          new CliError.UserError({
+            cause: new Error("Provide a Lion JSON program path or - for stdin"),
+          })
+        );
+      }
+      const rawJson = yield* Effect.tryPromise({
+        catch: (cause) => new CliError.UserError({ cause }),
+        try: () =>
+          sourcePath === "-"
+            ? new Response(process.stdin).text()
+            : readFile(sourcePath, "utf8"),
+      });
+      const parsed = yield* readJson(rawJson);
+      const css = yield* Effect.tryPromise({
+        catch: () =>
+          new CliError.UserError({
+            cause: new Error(
+              `Missing artifact styles at ${fileURLToPath(artifactStylesFile)}: run \`bun run --cwd packages/cli build\`.`
+            ),
+          }),
+        try: () => readFile(fileURLToPath(artifactStylesFile), "utf8"),
+      });
+      const extRuntime = Option.getOrUndefined(runtimeSrc);
+      const inlineRuntimeJs =
+        extRuntime === undefined
+          ? yield* Effect.tryPromise({
+              catch: () =>
+                new CliError.UserError({
+                  cause: new Error(
+                    `Missing artifact runtime at ${fileURLToPath(artifactRuntimeScript)}: run \`bun run --cwd packages/cli build\`.`
+                  ),
+                }),
+              try: () => readFile(fileURLToPath(artifactRuntimeScript), "utf8"),
+            })
+          : undefined;
+
+      const html = buildPublicArtifactHtml({
+        css,
+        ...(Option.isSome(description)
+          ? { description: description.value }
+          : {}),
+        ...(inlineRuntimeJs === undefined ? {} : { inlineRuntimeJs }),
+        program: parsed,
+        ...(extRuntime === undefined ? {} : { runtimeScriptUrl: extRuntime }),
+        theme: theme === "light" ? "light" : "dark",
+        title,
+      });
+
+      const outPath = Option.getOrUndefined(out);
+      if (outPath === undefined) {
+        yield* Console.log(html);
+        return;
+      }
+      yield* Effect.tryPromise({
+        catch: (cause) => new CliError.UserError({ cause }),
+        try: () => writeFile(outPath, html, "utf8"),
+      });
+      yield* Console.log(
+        JSON.stringify({ bytes: Buffer.byteLength(html, "utf8"), out: outPath })
+      );
+    },
+    Effect.mapError((cause) =>
+      cause instanceof CliError.UserError
+        ? cause
+        : new CliError.UserError({ cause })
+    )
+  )
+).pipe(
+  Command.withDescription(
+    "Export a Lion UI program as a standalone shareable public HTML artifact"
+  )
+);
+
 export const command = evaluateCommand.pipe(
   Command.withSubcommands([
     replCommand,
     workerCommand,
+    artifactCommand,
     checkCommand,
     schemaCommand,
     ossieCommand,

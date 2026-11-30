@@ -2546,6 +2546,26 @@ const argExtremum = (
     return cases;
   });
 
+const applyLambda = (
+  fn: unknown,
+  info: LambdaInfo,
+  args: readonly Sym[],
+  ctx: Context,
+  depth: number
+): Result => {
+  const guard = ctx.guard ?? TRUE;
+  if (ctx.inductive === undefined) {
+    return inline(fn, info, args, ctx, depth, guard);
+  }
+  return Effect.flatMap(
+    ctx.inductive.call(fn, info, args, ctx, guard),
+    (intercepted) =>
+      intercepted === undefined
+        ? inline(fn, info, args, ctx, depth, guard)
+        : Effect.succeed(intercepted)
+  );
+};
+
 /**
  * Applies a function to symbolic values: a library function by what it
  * does to them, a lambda by its body, and any function to values that hold
@@ -2567,16 +2587,7 @@ const applyFunction = (
   }
   const info = lambdaInfo(fn);
   if (info !== undefined) {
-    if (ctx.inductive !== undefined) {
-      return Effect.flatMap(
-        ctx.inductive.call(fn, info, args, ctx, ctx.guard ?? TRUE),
-        (intercepted) =>
-          intercepted === undefined
-            ? inline(fn, info, args, ctx, depth, ctx.guard ?? TRUE)
-            : Effect.succeed(intercepted)
-      );
-    }
-    return inline(fn, info, args, ctx, depth, ctx.guard ?? TRUE);
+    return applyLambda(fn, info, args, ctx, depth);
   }
   const built = buildOf(fn);
   if (built !== undefined && nameOf(built.by) === "func/partial") {
@@ -3961,6 +3972,40 @@ const fitsOpen = (
   return allFit(pairs, context, depth);
 };
 
+const fitsArrayOf = (
+  sym: Sym,
+  itemSchema: unknown,
+  most: number | undefined,
+  context: Context,
+  depth: number
+): Fit => {
+  if (sym.kind === "list" && sym.rest !== undefined) {
+    const symRest = sym.rest;
+    return Effect.gen(function* () {
+      const alive = yield* isInhabited(symRest, context);
+      if (most !== undefined && (sym.items.length > most || alive)) {
+        return FALSE;
+      }
+      if (alive && !(yield* subschema(symRest, itemSchema, context, 1))) {
+        return FALSE;
+      }
+      return yield* allFit(
+        sym.items.map((item) => [item, itemSchema] as const),
+        context,
+        depth
+      );
+    });
+  }
+  const items = itemsOf(sym);
+  return items === undefined || (most !== undefined && items.length > most)
+    ? Effect.succeed(FALSE)
+    : allFit(
+        items.map((item) => [item, itemSchema] as const),
+        context,
+        depth
+      );
+};
+
 const fitsBuilt = (
   sym: Sym,
   name: string | undefined,
@@ -3981,34 +4026,14 @@ const fitsBuilt = (
       );
     case "schema/optional":
       return fitsOf(sym, args[0], context, depth, open);
-    case "schema/arrayOf": {
-      const most = args[1] as number | undefined;
-      if (sym.kind === "list" && sym.rest !== undefined) {
-        const symRest = sym.rest;
-        return Effect.gen(function* () {
-          const alive = yield* isInhabited(symRest, context);
-          if (most !== undefined && (sym.items.length > most || alive)) {
-            return FALSE;
-          }
-          if (alive && !(yield* subschema(symRest, args[0], context, 1))) {
-            return FALSE;
-          }
-          return yield* allFit(
-            sym.items.map((item) => [item, args[0]] as const),
-            context,
-            depth
-          );
-        });
-      }
-      const items = itemsOf(sym);
-      return items === undefined || (most !== undefined && items.length > most)
-        ? Effect.succeed(FALSE)
-        : allFit(
-            items.map((item) => [item, args[0]] as const),
-            context,
-            depth
-          );
-    }
+    case "schema/arrayOf":
+      return fitsArrayOf(
+        sym,
+        args[0],
+        args[1] as number | undefined,
+        context,
+        depth
+      );
     case "schema/recordOf": {
       if (sym.kind === "record" && sym.rest !== undefined) {
         const symRest = sym.rest;

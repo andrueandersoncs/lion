@@ -8,7 +8,9 @@ import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
+import { buildPublicArtifactHtml } from "../artifact.ts";
 import { createUiSession, makeUiBindings } from "../index.ts";
+import { sanitizeHref } from "../render-rich.ts";
 import { isUiNode, UI_KINDS, type UiNode } from "../types.ts";
 
 const OPTIONS = { arbitrary: { runs: 100 } };
@@ -207,5 +209,50 @@ describe("@lionlang/ui interactive & streaming sessions", () => {
         expect(v2.children.length).toBe(a === b ? 1 : 2);
       }),
     OPTIONS
+  );
+});
+
+describe("@lionlang/ui rich elements & public artifact builder", () => {
+  it.prop(
+    "neutralizes unsafe URL schemes in ui/link and preserves safe schemes",
+    {
+      badScheme: element(["javascript:", "data:", "vbscript:", "file://"]),
+      path: element(["docs", "graph/1", "artifact"]),
+      safePrefix: element([
+        "https://lionlang.dev/",
+        "http://localhost/",
+        "/",
+        "#",
+      ]),
+    },
+    ({ badScheme, path, safePrefix }) => {
+      expect(sanitizeHref(`${badScheme}alert(1)`)).toBe("#");
+      expect(sanitizeHref(`${safePrefix}${path}`)).toBe(`${safePrefix}${path}`);
+    }
+  );
+
+  it.prop(
+    "escapes </script> and HTML tags when building standalone public HTML artifacts",
+    {
+      payload: element([
+        "</script><script>alert(1)</script>",
+        "<b>Graph & Policy</b>",
+        'quote "test" & <tag>',
+      ]),
+      theme: element(["dark", "light"] as const),
+    },
+    ({ payload, theme }) => {
+      const html = buildPublicArtifactHtml({
+        program: ["ui/hero", { title: payload }],
+        theme,
+        title: payload,
+      });
+      expect(html).toContain(`data-lion-theme="${theme}"`);
+      expect(html).toContain('id="lion-artifact-program"');
+      // Only the expected closing </script> tags for the program and runtime exist
+      const scriptCloses = html.match(/<\/script>/gi) ?? [];
+      expect(scriptCloses.length).toBe(2);
+      expect(html).not.toContain("<script>alert(1)</script>");
+    }
   );
 });

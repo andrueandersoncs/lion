@@ -94,6 +94,7 @@ const KINDS: readonly Kind[] = [
       "prove-commands",
       "verify-protocols",
       "govern-ontologies",
+      "build-ui-artifacts",
       "check-data",
       "take-data-apart",
       "explain-results",

@@ -111,6 +111,12 @@ lion ossie import --dir &lt;dir&gt; [--database &lt;path&gt;]
 </code-block>
 <p>Exports governed Lion relation metadata (<code>description</code>, <code>synonyms</code>, <code>certified</code>, <code>references</code>, keys, and inferred FKs) into an Apache Ossie 3-file YAML bundle (<code>semantic_model.yaml</code>, <code>ontology.yaml</code>, <code>mapping.yaml</code>), or imports an Ossie bundle back into runnable Lion relation declarations.</p>
 
+<h2 id="cli-artifact"><code>lion artifact</code></h2>
+<code-block lang="shell">
+lion artifact &lt;file&gt; [--out &lt;path.html&gt;] [--title &lt;text&gt;] [--description &lt;text&gt;] [--theme dark|light] [--runtime-src &lt;url&gt;]
+</code-block>
+<p>Packages any Lion JSON UI program into a standalone, shareable public HTML artifact that evaluates Datalog queries, counterfactual <code>assuming</code> branches, and formal <code>proof/*</code> certificates live in the browser. Omit <code>--runtime-src</code> to inline the full browser runtime for a 100% single-file offline HTML page, or pass <code>--runtime-src</code> to share a hosted runtime script across multiple pages.</p>
+
 <h2 id="cli-worker"><code>lion worker</code></h2>
 <code-block lang="shell">
 lion worker &gt; lion-worker.js

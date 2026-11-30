@@ -1,0 +1,1314 @@
+<!doctype html>
+<html lang="en" data-lion-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lion Playground &amp; Public Artifact Studio</title>
+  <meta name="description" content="Write Lion Graph-as-Code programs, run live Datalog + SMT + PDR proofs in the browser, and export standalone shareable HTML artifacts.">
+  <style id="lion-ui-base-css">/*
+ * Default themeable stylesheet for `@lionlang/ui/dom`.
+ *
+ * Customize any visual token by overriding `--lion-ui-*` custom properties on
+ * `:root` or your mount container, switch to the built-in light preset with
+ * `data-lion-theme="light"`, or skip this stylesheet entirely and pass
+ * `classes` to `renderUi()`.
+ */
+:root {
+  --lion-ui-bg: #14151b;
+  --lion-ui-surface: rgba(255, 255, 255, 0.025);
+  --lion-ui-surface-inset: rgba(6, 6, 8, 0.78);
+  --lion-ui-surface-elevated: #181920;
+  --lion-ui-border: #27272a;
+  --lion-ui-border-strong: #3f3f46;
+  --lion-ui-fg: #fafafa;
+  --lion-ui-fg-subtle: #e4e4e7;
+  --lion-ui-muted: #a1a1aa;
+  --lion-ui-muted-strong: #71717a;
+  --lion-ui-accent: #f59e0b;
+  --lion-ui-accent-bright: #fbbf24;
+  --lion-ui-ok: #4ade80;
+  --lion-ui-ok-border: #22c55e;
+  --lion-ui-error: #fca5a5;
+  --lion-ui-error-border: #ef4444;
+  --lion-ui-radius: 10px;
+  --lion-ui-radius-sm: 6px;
+  --lion-ui-font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --lion-ui-font-mono: "JetBrains Mono", "Fira Code", monospace;
+}
+
+[data-lion-theme="light"] {
+  --lion-ui-bg: #ffffff;
+  --lion-ui-surface: #fafafa;
+  --lion-ui-surface-inset: #f4f4f5;
+  --lion-ui-surface-elevated: #ffffff;
+  --lion-ui-border: #e4e4e7;
+  --lion-ui-border-strong: #d4d4d8;
+  --lion-ui-fg: #09090b;
+  --lion-ui-fg-subtle: #27272a;
+  --lion-ui-muted: #52525b;
+  --lion-ui-muted-strong: #71717a;
+  --lion-ui-accent: #d97706;
+  --lion-ui-accent-bright: #b45309;
+  --lion-ui-ok: #15803d;
+  --lion-ui-ok-border: #16a34a;
+  --lion-ui-error: #b91c1c;
+  --lion-ui-error-border: #dc2626;
+}
+
+.lion-ui-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.lion-ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.lion-ui-row.align-center {
+  align-items: center;
+}
+
+.lion-ui-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-cols, 2), minmax(0, 1fr));
+}
+
+.gap-sm {
+  gap: 0.55rem;
+}
+
+.gap-md {
+  gap: 0.9rem;
+}
+
+.gap-lg {
+  gap: 1.25rem;
+}
+
+.lion-ui-card {
+  padding: 1.25rem;
+  font-family: var(--lion-ui-font-sans);
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+
+.lion-ui-card-head {
+  margin-bottom: 1rem;
+}
+
+.lion-ui-card-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-card-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-text.is-muted {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 100px;
+}
+
+.lion-ui-badge.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.lion-ui-badge.is-warn {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.lion-ui-badge.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.lion-ui-metric {
+  display: flex;
+  flex: 1 1 130px;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.8rem 0.95rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-metric-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-metric-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-metric.is-ok .lion-ui-metric-value {
+  color: var(--lion-ui-ok);
+}
+
+.lion-ui-metric.is-warn .lion-ui-metric-value {
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-metric.is-error .lion-ui-metric-value {
+  color: var(--lion-ui-error);
+}
+
+.lion-ui-metric-delta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  color: var(--lion-ui-muted-strong);
+}
+
+.lion-ui-alert {
+  padding: 0.8rem 1rem;
+  font-size: 0.86rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-left: 3px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+}
+
+.lion-ui-alert.is-ok {
+  background: rgba(34, 197, 94, 0.08);
+  border-left-color: var(--lion-ui-ok-border);
+}
+
+.lion-ui-alert.is-warn {
+  background: rgba(245, 158, 11, 0.09);
+  border-left-color: var(--lion-ui-accent);
+}
+
+.lion-ui-alert.is-error {
+  background: rgba(239, 68, 68, 0.09);
+  border-left-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-alert-title {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.86rem;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-alert-body {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.lion-ui-field-label {
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-field-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+/* Custom accessible dropdown (no native OS white popup) */
+.lion-ui-select-root {
+  position: relative;
+}
+
+.lion-ui-select-trigger {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  cursor: pointer;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.lion-ui-select-trigger:hover {
+  border-color: var(--lion-ui-muted);
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-trigger {
+  border-color: var(--lion-ui-accent);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-select-chevron {
+  flex-shrink: 0;
+  color: var(--lion-ui-muted);
+  transition: transform 0.15s;
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-chevron {
+  transform: rotate(180deg);
+}
+
+.lion-ui-select-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75);
+}
+
+.lion-ui-select-menu[hidden] {
+  display: none;
+}
+
+.lion-ui-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-fg-subtle);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.lion-ui-select-option:hover {
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-select-option.is-selected {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.lion-ui-select-check {
+  font-size: 0.78rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-slider {
+  width: 100%;
+  accent-color: var(--lion-ui-accent);
+  cursor: pointer;
+}
+
+.lion-ui-toggle {
+  display: inline-flex;
+  gap: 0.65rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.lion-ui-toggle-input {
+  position: absolute;
+  opacity: 0;
+}
+
+.lion-ui-toggle-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  background: var(--lion-ui-border-strong);
+  border-radius: 100px;
+  transition: background-color 0.15s;
+}
+
+.lion-ui-toggle-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  content: "";
+  background: var(--lion-ui-fg);
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track {
+  background: var(--lion-ui-accent);
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track::after {
+  transform: translateX(16px);
+}
+
+.lion-ui-toggle-label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-button {
+  align-self: flex-start;
+  padding: 0.5rem 0.9rem;
+  font-family: var(--lion-ui-font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition: background-color 0.15s;
+}
+
+.lion-ui-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.lion-ui-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-table {
+  width: 100%;
+  font-size: 0.82rem;
+  border-collapse: collapse;
+}
+
+.lion-ui-table th {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-table td {
+  padding: 0.5rem 0.75rem;
+  color: var(--lion-ui-fg-subtle);
+  border-top: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why {
+  padding: 0.75rem 0.9rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-why-title {
+  margin-bottom: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lion-ui-why-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.lion-ui-why-tag {
+  padding: 0.08rem 0.45rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.lion-ui-why-tag.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-why-tag.is-accent {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-why-tag.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-why-tag.is-muted {
+  color: var(--lion-ui-muted);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-why-atom {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  color: var(--lion-ui-fg-subtle);
+  word-break: break-word;
+}
+
+.lion-ui-why-children,
+.lion-ui-why-but {
+  padding-left: 0.9rem;
+  margin-top: 0.45rem;
+  border-left: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  color: var(--lion-ui-error);
+  text-transform: uppercase;
+}
+
+.lion-ui-proof {
+  padding: 1rem 1.15rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+
+.lion-ui-proof-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lion-ui-proof-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-proof-bounds {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.lion-ui-proof-stat {
+  padding: 0.25rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-note {
+  margin-top: 0.55rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-note.is-error {
+  color: var(--lion-ui-error);
+}
+
+/* Deliverable components: chart, timeline, diff, source */
+.lion-ui-chart,
+.lion-ui-timeline,
+.lion-ui-diff,
+.lion-ui-source {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lion-ui-chart-title,
+.lion-ui-timeline-title,
+.lion-ui-diff-title,
+.lion-ui-source-header {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-chart-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-chart-row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) 3fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.lion-ui-chart-track {
+  height: 0.55rem;
+  overflow: hidden;
+  background: var(--lion-ui-track, rgba(148, 163, 184, 0.25));
+  border-radius: 999px;
+}
+
+.lion-ui-chart-fill {
+  height: 100%;
+  background: var(--lion-ui-accent, #2563eb);
+  border-radius: 999px;
+}
+
+.lion-ui-timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0 0 0 0.85rem;
+  margin: 0;
+  list-style: none;
+  border-left: 2px solid var(--lion-ui-border, rgba(148, 163, 184, 0.35));
+}
+
+.lion-ui-timeline-time {
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-timeline-heading {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.lion-ui-timeline-detail {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+}
+
+.lion-ui-diff-line {
+  padding: 0.2rem 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  border-radius: 0.25rem;
+}
+
+.lion-ui-diff-line.is-added {
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-diff-line.is-removed {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-source {
+  padding: 0.65rem 0.85rem;
+  margin: 0;
+  background: var(--lion-ui-surface-subtle, rgba(148, 163, 184, 0.08));
+  border-left: 3px solid var(--lion-ui-accent, #2563eb);
+  border-radius: 0.35rem;
+}
+
+.lion-ui-source-body {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.lion-ui-source-quote {
+  padding: 0 0.15rem;
+  color: inherit;
+  background: rgba(250, 204, 21, 0.35);
+  border-radius: 0.2rem;
+}
+
+/* --- Rich UI primitives (hero, split, tabs, accordion, kv, list, link, graph, textarea, checkbox) --- */
+.lion-ui-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1.5rem 1.65rem;
+  background: linear-gradient(
+    135deg,
+    var(--lion-ui-surface-elevated),
+    var(--lion-ui-surface)
+  );
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-hero-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.lion-ui-hero-title {
+  margin: 0;
+  font-size: 1.65rem;
+  line-height: 1.2;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-hero-subtitle {
+  max-width: 72ch;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-badges,
+.lion-ui-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.lion-ui-split {
+  display: grid;
+  grid-template-columns: var(--ui-split, 1fr 1fr);
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .lion-ui-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lion-ui-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.lion-ui-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--lion-ui-border);
+}
+.lion-ui-tab {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.42rem 0.8rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--lion-ui-radius-sm);
+}
+.lion-ui-tab:hover {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface);
+}
+.lion-ui-tab.is-active {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-accent);
+}
+.lion-ui-tab-badge {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.72rem;
+  color: var(--lion-ui-fg-subtle);
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+
+.lion-ui-accordion {
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-accordion-summary {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lion-ui-accordion-subtitle {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.lion-ui-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.lion-ui-kv-title,
+.lion-ui-list-title,
+.lion-ui-graph-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-kv-cols, 2), minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.lion-ui-kv-item {
+  padding: 0.6rem 0.75rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+.lion-ui-kv-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-kv-value {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-kv-value.is-mono {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+}
+
+.lion-ui-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lion-ui-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.lion-ui-list-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font: inherit;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+button.lion-ui-list-row {
+  cursor: pointer;
+}
+button.lion-ui-list-row:hover {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+}
+.lion-ui-list-row.is-selected {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-accent);
+}
+.lion-ui-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.lion-ui-list-heading {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.lion-ui-list-sub {
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-list-side {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.lion-ui-list-meta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-link {
+  font-size: 0.88rem;
+  color: var(--lion-ui-accent-bright);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lion-ui-graph {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-graph-svg {
+  width: 100%;
+  height: auto;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge {
+  opacity: 0.75;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.lion-ui-graph-edge.is-ok {
+  color: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-edge.is-accent {
+  color: var(--lion-ui-accent);
+}
+.lion-ui-graph-edge.is-error {
+  color: var(--lion-ui-error-border);
+}
+.lion-ui-graph-edge-label {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10.5px;
+  fill: var(--lion-ui-muted);
+}
+.lion-ui-graph-node[role="button"] {
+  cursor: pointer;
+}
+.lion-ui-graph-rect {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border-strong);
+  stroke-width: 1.5;
+}
+.lion-ui-graph-node.is-ok .lion-ui-graph-rect {
+  stroke: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-node.is-accent .lion-ui-graph-rect,
+.lion-ui-graph-node.is-selected .lion-ui-graph-rect {
+  stroke: var(--lion-ui-accent);
+  stroke-width: 2.4;
+}
+.lion-ui-graph-node.is-error .lion-ui-graph-rect {
+  stroke: var(--lion-ui-error-border);
+}
+.lion-ui-graph-label {
+  font-family: var(--lion-ui-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--lion-ui-fg);
+}
+.lion-ui-graph-sub {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10px;
+  fill: var(--lion-ui-muted);
+}
+
+.lion-ui-textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  resize: vertical;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-checkbox {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+}
+.lion-ui-checkbox-input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--lion-ui-accent);
+}
+</style>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--lion-ui-bg, #14151b);
+      color: var(--lion-ui-fg, #fafafa);
+      font-family: var(--lion-ui-font-sans, system-ui, sans-serif);
+      display: flex;
+      flex-direction: column;
+    }
+    .pg-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid var(--lion-ui-border, #27272a);
+      background: var(--lion-ui-surface-elevated, #181920);
+    }
+    .pg-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: -0.01em;
+    }
+    .pg-brand a {
+      color: var(--lion-ui-muted, #a1a1aa);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.82rem;
+    }
+    .pg-brand a:hover { color: var(--lion-ui-fg, #fafafa); }
+    .pg-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .pg-select, .pg-btn {
+      font: inherit;
+      font-size: 0.82rem;
+      border-radius: 7px;
+      padding: 0.4rem 0.72rem;
+      border: 1px solid var(--lion-ui-border-strong, #3f3f46);
+      background: var(--lion-ui-surface-inset, rgba(6,6,8,0.78));
+      color: var(--lion-ui-fg, #fafafa);
+      cursor: pointer;
+    }
+    .pg-btn-primary {
+      background: var(--lion-ui-accent, #7c8cff);
+      border-color: transparent;
+      color: #0b0d16;
+      font-weight: 600;
+    }
+    .pg-btn:hover { opacity: 0.9; }
+    .pg-main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(340px, 0.95fr) minmax(420px, 1.35fr);
+      min-height: calc(100vh - 58px);
+    }
+    @media (max-width: 960px) {
+      .pg-main { grid-template-columns: 1fr; }
+    }
+    .pg-editor-pane {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--lion-ui-border, #27272a);
+      min-height: 460px;
+    }
+    .pg-pane-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.9rem;
+      font-size: 0.78rem;
+      color: var(--lion-ui-muted, #a1a1aa);
+      border-bottom: 1px solid var(--lion-ui-border, #27272a);
+      background: var(--lion-ui-surface, rgba(255,255,255,0.025));
+    }
+    .pg-editor {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      outline: none;
+      resize: none;
+      padding: 0.9rem 1rem;
+      background: transparent;
+      color: var(--lion-ui-fg, #fafafa);
+      font-family: var(--lion-ui-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      tab-size: 2;
+    }
+    .pg-preview-pane {
+      display: flex;
+      flex-direction: column;
+      overflow: auto;
+    }
+    .pg-preview {
+      padding: 1.25rem;
+      flex: 1;
+    }
+    .pg-status {
+      font-size: 0.78rem;
+      color: var(--lion-ui-ok, #34d399);
+    }
+    .pg-status[data-error="true"] {
+      color: var(--lion-ui-danger, #f87171);
+    }
+    .pg-links {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      font-size: 0.78rem;
+    }
+    .pg-links a {
+      color: var(--lion-ui-accent, #7c8cff);
+      text-decoration: none;
+    }
+    .pg-links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header class="pg-header">
+    <div class="pg-brand">
+      <span>Lion Playground &amp; Artifact Studio</span>
+      <a href="./docs.html">Docs</a>
+      <a href="./index.html">Home</a>
+    </div>
+    <div class="pg-toolbar">
+      <select id="pg-preset" class="pg-select" aria-label="Choose example preset">
+        <option value="graph-as-code">Agent Operational Knowledge Graph (Lion Graph-as-Code)</option>
+        <option value="verified-escrow">Verified Escrow Protocol Studio (Lion SMT + k-Induction)</option>
+        <option value="governed-ontology">Governed Supply Chain Ontology (Lion Semantic Layer)</option>
+      </select>
+      <button id="pg-run" class="pg-btn pg-btn-primary" type="button">Run (Cmd+Enter)</button>
+      <button id="pg-share" class="pg-btn" type="button">Share URL</button>
+      <button id="pg-export" class="pg-btn" type="button">Export Public HTML</button>
+      <button id="pg-theme" class="pg-btn" type="button">Light Theme</button>
+    </div>
+  </header>
+  <main class="pg-main">
+    <section class="pg-editor-pane">
+      <div class="pg-pane-bar">
+        <span>Lion JSON Program</span>
+        <span id="pg-status" class="pg-status">Ready</span>
+      </div>
+      <textarea id="pg-editor" class="pg-editor" spellcheck="false" aria-label="Lion JSON source code"></textarea>
+    </section>
+    <section class="pg-preview-pane">
+      <div class="pg-pane-bar">
+        <span>Live Rendered Lion UI Artifact</span>
+        <div class="pg-links">
+          <span>Public Artifacts:</span>
+          <a href="./artifacts/graph-as-code.html">graph-as-code</a>
+          <a href="./artifacts/verified-escrow.html">verified-escrow</a>
+          <a href="./artifacts/governed-ontology.html">governed-ontology</a>
+        </div>
+      </div>
+      <div id="pg-preview" class="pg-preview" data-lion-theme="dark"></div>
+    </section>
+  </main>
+  <script id="pg-presets-data" type="application/json">[{"description":"Omnigraph-inspired operational agent knowledge graph: schema as code, assuming counterfactual branch diffs, SMT forall + arrays, PDR strengthening, and interactive Lion UI.","exampleFile":"graph-as-code-agent-memory.json","id":"graph-as-code","slug":"graph-as-code.html","title":"Agent Operational Knowledge Graph (Lion Graph-as-Code)","program":["begin",["relation","entity",["id","label","kind","owner","status"],{"certified":true,"description":"Operational knowledge graph nodes governed as code","key":["id"]}],["relation","link",["from","to","rel"],{"certified":true,"description":"Directed typed edges between operational graph entities","references":{"from":["entity","id"],"to":["entity","id"]}}],["relation","ui_state",["k","v"],{"key":["k"]}],["fact",["entity","planner","Planner Agent","agent","ops-team","ok"],["entity","verifier","Verifier Agent","agent","safety-team","ok"],["entity","ledger","Escrow Ledger","service","core-eng","accent"],["entity","policy","Cedar & SMT Gate","policy","security","ok"],["entity","snapshot","Prolly Branch #42","branch","core-eng","accent"],["link","planner","snapshot","proposes"],["link","snapshot","verifier","reviewed_by"],["link","verifier","policy","proves_with"],["link","policy","ledger","guards"],["ui_state","selected","snapshot"],["ui_state","tab","graph"],["ui_state","simulate_branch",false]],["relation","reaches",["src","dst"]],["rule",["reaches","?a","?b"],["link","?a","?b","?_"]],["rule",["reaches","?a","?c"],["link","?a","?b","?_"],["reaches","?b","?c"]],["define","smt_guard",["proof/smt",["quote",["and",["forall",["x"],["implies",["\u003e=","x",0],["\u003e=",["bal","x"],0]]],["\u003e=","acct",0],["=","b",["store","a","acct",["bal","acct"]]],["\u003c=","acct","target"],["\u003c=","target","acct"],["\u003c",["select","b","target"],0]]]],{"persist":true}],["define","pdr_inv",["proof/invariant",{"init":["lambda",["s"],["and",["=",["object/get","s","x"],0],["=",["object/get","s","y"],0]]],"invariant":["lambda",["s"],["number/greaterThanOrEqualTo",["object/get","s","y"],0]],"next":["lambda",["s","s2"],["and",["=",["object/get","s2","x"],["number/add",["object/get","s","x"],1]],["=",["object/get","s2","y"],["number/add",["object/get","s","y"],["object/get","s","x"]]]]],"strengthen":true,"vars":{"x":"value/integer?","y":"value/integer?"}}],{"persist":true}],["define","view",["lambda",[],["begin",["define","sel",["array/head",["find","?v",["ui_state","selected","?v"]]]],["define","active_tab",["array/head",["find","?v",["ui_state","tab","?v"]]]],["define","sim",["array/head",["find","?v",["ui_state","simulate_branch","?v"]]]],["define","nodes",["find",{"group":"?kind","id":"?id","label":"?label","subtitle":"?kind","tone":"?status"},["entity","?id","?label","?kind","?_owner","?status"]]],["define","edges",["cond",["sim",["assuming",["fact",["link","planner","ledger","direct_write (UNREVIEWED)"]],["find",{"from":"?a","label":"?r","to":"?b"},["link","?a","?b","?r"]]]],["else",["find",{"from":"?a","label":"?r","to":"?b"},["link","?a","?b","?r"]]]]],["define","sel_row",["array/head",["find",{"id":"sel","kind":"?k","label":"?l","owner":"?o","status":"?s"},["entity","sel","?l","?k","?o","?s"]]]],["define","downstream",["find","?d",["reaches","sel","?d"]]],["define","why_ledger",["why",["reaches","planner","ledger"]]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"Schema as Code","tone":"accent"},{"label":"Branches & assuming","tone":"ok"},{"label":"SMT + PDR Verified","tone":"ok"},{"label":"100% Lion UI","tone":"accent"}]],"eyebrow":"Lion Graph-as-Code Public Artifact","subtitle":"Inspired by Omnigraph & Graph-as-Code: operational agent memory, schema governance, counterfactual branch simulation, formal proofs, and interactive UI declared in one JSON program.","title":"Agent Operational Knowledge Graph"}],["ui/grid",{"cols":4,"gap":"md"},["ui/metric",{"label":"Graph Entities","value":["array/length","nodes"]}],["ui/metric",{"label":"Active Edges","value":["array/length","edges"]}],["ui/metric",{"label":"SMT Guard (QF_AUFLIA)","tone":"ok","value":["cond",[["proof/valid?",["object/get","smt_guard","proof"]],"Verified"],["else","Failed"]]}],["ui/metric",{"label":"PDR Auto-Lemma","tone":"ok","value":["array/head",["object/get","pdr_inv","strengthened"]]}]],["ui/tabs",{"active":"active_tab","onChange":["quote",["fact",["ui_state","tab","value"]]],"tabs":["array/make",{"badge":["array/length","nodes"],"id":"graph","label":"Knowledge Graph"},{"badge":2,"id":"proofs","label":"Formal Proofs & Policies"},{"id":"provenance","label":"Why Provenance"}]},["cond",[["=","active_tab","graph"],["ui/stack",{"gap":"md"},["ui/card",["ui/row",{"align":"center","gap":"md"},["ui/toggle",{"checked":"sim","label":"Simulate counterfactual branch: Planner bypasses Verifier (assuming)","onChange":["quote",["fact",["ui_state","simulate_branch","value"]]]}]]],["cond",["sim",["ui/alert",{"title":"Branch Policy Alert (Counterfactual assuming)","tone":"warn"},"Simulated branch introduces an unreviewed edge planner -\u003e ledger. In production, Lion invariants block direct writes that bypass verifier + policy."]]],["ui/split",{"gap":"md","ratio":"2:1"},["ui/graph",{"edges":"edges","height":300,"layout":"layered","nodes":"nodes","onSelect":["quote",["fact",["ui_state","selected","value"]]],"selected":"sel","title":"Click any entity node to inspect"}],["ui/card",{"title":"Selected Entity Inspector"},["ui/kv",{"columns":1,"items":["array/make",{"label":"Entity ID","mono":true,"value":"sel"},{"label":"Label","value":["object/get","sel_row","label"]},{"label":"Type","value":["object/get","sel_row","kind"]},{"label":"Owner","value":["object/get","sel_row","owner"]},{"label":"Reachable Downstream","value":["array/length","downstream"]}]}]]],["cond",["sim",["ui/diff",{"added":["quote",["[\"link\", \"planner\", \"ledger\", \"direct_write (UNREVIEWED)\"]"]],"removed":["quote",[]],"title":"Counterfactual Branch Diff (main vs proposed)"}]]]]],[["=","active_tab","proofs"],["ui/grid",{"cols":2,"gap":"md"},["ui/proof",{"summary":"Combines forall E-matching, McCarthy array read-over-write (select/store), Nelson-Oppen LIA+EUF, and RUP refutation.","title":"Escrow Array + Quantified Balance Guard (proof/smt)","valid":["proof/valid?",["object/get","smt_guard","proof"]]},"smt_guard"],["ui/proof",{"summary":"Automatically synthesized auxiliary lemma x \u003e= 0 via CTI-guided PDR-lite strengthening and verified initiation + consecution + safety.","title":"Accumulator Non-Negativity (proof/invariant strengthen)","valid":["proof/valid?",["object/get","pdr_inv","proof"]]},"pdr_inv"]]],["else",["ui/card",{"title":"Kernel-Checked Derivation: planner reaches ledger"},["ui/why",{"title":"why(reaches(planner, ledger))"},"why_ledger"]]]]]]]],{"persist":true}],["view"]]},{"description":"Interactive formal verification studio in Lion: live QF_AUFLIA array proofs, k-induction invariants, and bounded model checking counterexamples.","exampleFile":"verified-escrow-protocol.json","id":"verified-escrow","slug":"verified-escrow.html","title":"Verified Escrow Protocol Studio (Lion SMT + k-Induction)","program":["begin",["relation","ctrl",["k","v"],{"key":["k"]}],["fact",["ctrl","deposit",25],["ctrl","k_bound",3]],["define","view",["lambda",[],["begin",["define","dep",["array/head",["find","?v",["ctrl","deposit","?v"]]]],["define","kb",["array/head",["find","?v",["ctrl","k_bound","?v"]]]],["define","arr_proof",["proof/smt",["array/make","and",["array/make","=","ledger2",["array/make","store","ledger1","acct","dep"]],["quote",["\u003c=","acct","q"]],["quote",["\u003c=","q","acct"]],["array/make","\u003c",["quote",["select","ledger2","q"]],"dep"]]]],["define","pipe_proof",["proof/invariant",{"init":["lambda",["s"],["and",["=",["object/get","s","staged"],"dep"],["=",["object/get","s","committed"],"dep"]]],"invariant":["lambda",["s"],["number/greaterThanOrEqualTo",["object/get","s","committed"],"dep"]],"k":"kb","next":["lambda",["s","s2"],["and",["=",["object/get","s2","staged"],["number/add","dep",10]],["=",["object/get","s2","committed"],["object/get","s","staged"]]]],"vars":{"committed":"value/integer?","staged":"value/integer?"}}]],["define","bmc_ce",["proof/bmc",{"depth":4,"init":["lambda",["s"],["and",["=",["object/get","s","inflight"],0],["=",["object/get","s","cap"],2]]],"next":["lambda",["s","s2"],["and",["=",["object/get","s2","inflight"],["number/add",["object/get","s","inflight"],1]],["=",["object/get","s2","cap"],["object/get","s","cap"]]]],"property":["lambda",["s"],["number/lessThan",["object/get","s","inflight"],["object/get","s","cap"]]],"vars":{"cap":"value/integer?","inflight":"value/integer?"}}]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"QF_AUFLIA Arrays","tone":"ok"},{"label":"Automated k-Induction","tone":"ok"},{"label":"Symbolic BMC","tone":"accent"}]],"eyebrow":"Lion Formal Verification Artifact","subtitle":"Interactive verification dashboard for a two-stage replicated escrow ledger. Drag the sliders to re-run SMT and k-induction live in your browser.","title":"Verified Replicated Escrow Protocol"}],["ui/card",{"title":"Interactive Protocol Parameters"},["ui/grid",{"cols":2,"gap":"md"},["ui/slider",{"label":"Initial Escrow Deposit Floor","max":200,"min":0,"onChange":["quote",["fact",["ctrl","deposit","value"]]],"step":5,"value":"dep"}],["ui/slider",{"label":"k-Induction Depth Limit (1 fails, \u003e= 2 proves)","max":5,"min":1,"onChange":["quote",["fact",["ctrl","k_bound","value"]]],"step":1,"value":"kb"}]]],["ui/graph",{"edges":["quote",[{"from":"client","label":"deposit","to":"staged","tone":"accent"},{"from":"staged","label":"quorum_wal","to":"committed","tone":"ok"},{"from":"committed","label":"prolly_sync","to":"replica","tone":"ok"}]],"height":200,"layout":"layered","nodes":["quote",[{"group":"ingress","id":"client","label":"Client Deposit","subtitle":"amount \u003e= floor"},{"group":"wal","id":"staged","label":"Staged WAL","subtitle":"stage 1","tone":"accent"},{"group":"state","id":"committed","label":"Committed Ledger","subtitle":"stage 2","tone":"ok"},{"group":"peer","id":"replica","label":"Peer Replica","subtitle":"Prolly sync","tone":"ok"}]],"title":"Two-Stage Quorum Commit Pipeline"}],["ui/grid",{"cols":3,"gap":"md"},["ui/proof",{"summary":"Proves reading back the written escrow account never drops below deposit floor.","title":"Array Ledger Read-over-Write (proof/smt)","valid":["proof/valid?",["object/get","arr_proof","proof"]]},"arr_proof"],["ui/proof",{"summary":"Fails at k=1; automatically proved at k=2 with kernel-verified k-induction certificate.","title":"2-Stage Pipeline Invariant (proof/invariant)","valid":["cond",[["object/get","pipe_proof","proved"],["proof/valid?",["object/get","pipe_proof","proof"]]],["else",false]]},"pipe_proof"],["ui/proof",{"summary":"Unrolls symbolic transitions to expose an unbounded in-flight overflow at depth 2.","title":"In-Flight Cap Violation (proof/bmc)","valid":false},"bmc_ce"]]]]],{"persist":true}],["view"]]},{"description":"Foreign-key governed enterprise supply-chain ontology with fanout-safe pre-aggregation, interactive region filtering, and schema lineage graph.","exampleFile":"governed-enterprise-ontology.json","id":"governed-ontology","slug":"governed-ontology.html","title":"Governed Supply Chain Ontology (Lion Semantic Layer)","program":["begin",["relation","region",["id","name"],{"certified":true,"description":"Sales regions","key":["id"]}],["relation","supplier",["id","name","region_id","budget"],{"certified":true,"description":"Approved suppliers with annual budgets","key":["id"],"references":{"region_id":["region","id"]}}],["relation","shipment",["id","supplier_id","units"],{"certified":true,"description":"Fulfilled supply shipments","key":["id"],"references":{"supplier_id":["supplier","id"]}}],["relation","filter",["k","v"],{"key":["k"]}],["fact",["region","na","North America"],["region","eu","Europe"],["supplier","s1","Acme Robotics","na",1200],["supplier","s2","Northstar Bio","na",900],["supplier","s3","Alpen Optics","eu",1500],["shipment","sh1","s1",40],["shipment","sh2","s1",35],["shipment","sh3","s2",25],["shipment","sh4","s3",80],["shipment","sh5","s3",50],["filter","active_region","all"]],["relation","shipped_per_supplier",["supplier_id","units"],{"key":["supplier_id"]}],["rule",["shipped_per_supplier","?sid",["aggregate/sum","?u"]],["shipment","?_id","?sid","?u"]],["define","view",["lambda",[],["begin",["define","reg",["array/head",["find","?v",["filter","active_region","?v"]]]],["define","rows",["cond",[["=","reg","all"],["find",{"budget":"?b","region":"?rname","supplier":"?sname","units":"?u"},["and",["supplier","?sid","?sname","?rid","?b"],["region","?rid","?rname"],["shipped_per_supplier","?sid","?u"]]]],["else",["find",{"budget":"?b","region":"?rname","supplier":"?sname","units":"?u"},["and",["supplier","?sid","?sname","reg","?b"],["region","reg","?rname"],["shipped_per_supplier","?sid","?u"]]]]]],["define","total_budget",["array/reduce","rows",0,["lambda",["acc","r"],["number/add","acc",["object/get","r","budget"]]]]],["define","total_units",["array/reduce","rows",0,["lambda",["acc","r"],["number/add","acc",["object/get","r","units"]]]]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"Certified Ontology","tone":"ok"},{"label":"Zero Join Fanout","tone":"ok"},{"label":"Interactive Lion UI","tone":"accent"}]],"eyebrow":"Governed Enterprise Ontology Artifact","subtitle":"Foreign-key governed relations with fanout-safe pre-aggregation, interactive region filtering, and live entity lineage graph.","title":"Supply Chain Budget & Fulfillment Explorer"}],["ui/row",{"align":"center","gap":"md"},["ui/select",{"label":"Filter Region","onChange":["quote",["fact",["filter","active_region","value"]]],"options":["quote",[{"label":"All Regions","value":"all"},{"label":"North America","value":"na"},{"label":"Europe","value":"eu"}]],"value":"reg"}],["ui/metric",{"label":"Certified Budget ($k)","tone":"ok","value":"total_budget"}],["ui/metric",{"label":"Units Shipped","tone":"accent","value":"total_units"}]],["ui/stack",{"gap":"md"},["ui/graph",{"edges":["quote",[{"from":"supplier","label":"region_id -\u003e id","to":"region","tone":"ok"},{"from":"shipment","label":"supplier_id -\u003e id","to":"supplier","tone":"accent"},{"from":"shipped_per_supplier","label":"pre-aggregates","to":"shipment","tone":"ok"}]],"height":230,"layout":"layered","nodes":["quote",[{"group":"derived","id":"shipped_per_supplier","label":"shipped_per_supplier","subtitle":"key: supplier_id","tone":"ok"},{"group":"fact","id":"shipment","label":"shipment","subtitle":"key: id"},{"group":"dim","id":"supplier","label":"supplier","subtitle":"key: id","tone":"accent"},{"group":"dim","id":"region","label":"region","subtitle":"key: id","tone":"ok"}]],"title":"Foreign-Key Schema & Safe Pre-Aggregation Graph"}],["ui/table",{"columns":["quote",["supplier","region","budget","units"]],"rows":"rows","title":"Fanout-Safe Supplier Rollup"}]]]]],{"persist":true}],["view"]]}]</script>
+  <script type="module">
+    import { buildPublicArtifactHtml, mountLionArtifact } from "./lion-artifact-runtime.js";
+
+    const presets = JSON.parse(document.getElementById("pg-presets-data").textContent);
+    const presetSelect = document.getElementById("pg-preset");
+    const editor = document.getElementById("pg-editor");
+    const preview = document.getElementById("pg-preview");
+    const statusEl = document.getElementById("pg-status");
+    const runBtn = document.getElementById("pg-run");
+    const shareBtn = document.getElementById("pg-share");
+    const exportBtn = document.getElementById("pg-export");
+    const themeBtn = document.getElementById("pg-theme");
+
+    let currentTheme = "dark";
+    let handle = null;
+
+    const setStatus = (text, isError = false) => {
+      statusEl.textContent = text;
+      statusEl.dataset.error = isError ? "true" : "false";
+    };
+
+    const runSource = () => {
+      const text = editor.value;
+      const t0 = performance.now();
+      setStatus("Running...");
+      handle = mountLionArtifact(preview, text, {
+        theme: currentTheme,
+        onError: (msg) => setStatus("Error: " + msg, true),
+        onProgramLoaded: () => {
+          const ms = Math.max(1, Math.round(performance.now() - t0));
+          setStatus("Rendered live in " + ms + " ms");
+        },
+      });
+    };
+
+    const encodeHash = (str) => {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (const b of bytes) bin += String.fromCharCode(b);
+      return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+    };
+
+    const decodeHash = (b64) => {
+      const padded = b64.replaceAll("-", "+").replaceAll("_", "/");
+      const bin = atob(padded);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    };
+
+    const loadPreset = (id) => {
+      const found = presets.find((p) => p.id === id) ?? presets[0];
+      presetSelect.value = found.id;
+      editor.value = JSON.stringify(found.program, null, 2);
+      runSource();
+    };
+
+    presetSelect.addEventListener("change", () => loadPreset(presetSelect.value));
+    runBtn.addEventListener("click", runSource);
+    editor.addEventListener("keydown", (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
+        ev.preventDefault();
+        runSource();
+      }
+    });
+
+    themeBtn.addEventListener("click", () => {
+      currentTheme = currentTheme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.lionTheme = currentTheme;
+      preview.dataset.lionTheme = currentTheme;
+      themeBtn.textContent = currentTheme === "dark" ? "Light Theme" : "Dark Theme";
+      runSource();
+    });
+
+    shareBtn.addEventListener("click", async () => {
+      const hash = "#code=" + encodeHash(editor.value);
+      history.replaceState(null, "", hash);
+      const url = location.href;
+      try {
+        await navigator.clipboard?.writeText(url);
+        setStatus("Share URL copied to clipboard (" + url.length + " chars)");
+      } catch {
+        setStatus("Updated URL hash with encoded program");
+      }
+    });
+
+    exportBtn.addEventListener("click", async () => {
+      setStatus("Packaging standalone HTML artifact...");
+      try {
+        const res = await fetch("./lion-artifact-runtime.js");
+        const inlineRuntimeJs = res.ok ? await res.text() : undefined;
+        const css = document.getElementById("lion-ui-base-css")?.textContent ?? "";
+        const preset = presets.find((p) => p.id === presetSelect.value);
+        const html = buildPublicArtifactHtml({
+          css,
+          description: preset?.description ?? "Standalone interactive Lion UI artifact",
+          ...(inlineRuntimeJs ? { inlineRuntimeJs } : { runtimeScriptUrl: "./lion-artifact-runtime.js" }),
+          program: editor.value,
+          theme: currentTheme,
+          title: preset?.title ?? "Lion Public Artifact",
+        });
+        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = (preset?.id ?? "lion-artifact") + ".html";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        setStatus("Exported standalone HTML (" + Math.round(html.length / 1024) + " KB)");
+      } catch (err) {
+        setStatus("Export failed: " + String(err), true);
+      }
+    });
+
+    // Boot from #code=... hash or default preset
+    const hashMatch = location.hash.match(/^#code=([A-Za-z0-9_-]+)$/);
+    if (hashMatch) {
+      try {
+        editor.value = decodeHash(hashMatch[1]);
+        runSource();
+      } catch {
+        loadPreset(presets[0].id);
+      }
+    } else {
+      loadPreset(presets[0].id);
+    }
+  </script>
+</body>
+</html>

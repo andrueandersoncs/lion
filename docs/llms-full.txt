@@ -105,6 +105,7 @@ npx skills add andrueandersoncs/lion
 - [Prove that every command keeps a rule](https://lionlang.dev/docs.html#prove-commands): Prove for every state and every command that a step keeps a rule, see a state that breaks the proof, find the rules a proof needs, check a proof's certificate yourself, and ask whether one schema includes another.
 - [Verify protocols with symbolic invariants, BMC, liveness, rewriting, and SAT](https://lionlang.dev/docs.html#verify-protocols): Prove unbounded protocol invariants with proof/invariant, catch state-machine bugs with proof/bmc, prove progress under fairness with proof/liveness and refinement with proof/refines, and verify term rewrites and SAT UNSAT proofs with proof/simp, proof/sat, and proof/valid?.
 - [Govern ontologies, prevent join fanout, and enforce workflow policies](https://lionlang.dev/docs.html#govern-ontologies): Attach description, synonyms, certified, and foreign-key references to relations, avoid aggregate join fanout, and enforce completion invariants and counterfactual assuming diffs.
+- [Build Graph-as-Code apps and shareable public HTML UI artifacts](https://lionlang.dev/docs.html#build-ui-artifacts): Declare schema, logic rules, counterfactual assuming branches, formal proofs, and 35 interactive ui/* elements in one Lion JSON program, test them live in the Playground, and export standalone HTML artifacts with lion artifact.
 - [Check the shape of data](https://lionlang.dev/docs.html#check-data): Say what a value must be with a schema, find where data does not fit, and have a relation refuse rows that do not.
 - [Take data apart](https://lionlang.dev/docs.html#take-data-apart): Bind logic variables to the parts of records and lists with patterns, in relation calls, queries, and rules.
 - [Explain a result](https://lionlang.dev/docs.html#explain-results): Find out why a fact holds: which rule derived it, from which facts, all the way down. Or why it does not: which rules could have given it, and what stopped each one.
@@ -4813,6 +4814,50 @@ Result:
 {"arrValid":true,"pipeK":2,"pipeValid":true}
 ```
 
+### Quantified axioms (`forall` E-matching) and automatic invariant strengthening
+
+`proof/smt` supports universally quantified axioms via trigger-guided E-matching with kernel-checked `forall-inst` certificates, and `proof/invariant` accepts `{"strengthen": true}` to synthesize missing auxiliary linear lemmas from counterexamples to induction (PDR-lite) — emitting standard kernel-verified `inductive-invariant` proofs:
+
+**Example: Quantified forall E-matching and PDR-lite invariant strengthening**
+
+```json
+["begin",
+  ["define", "q",
+    ["proof/smt", ["quote",
+      ["and",
+        ["forall", ["x"], ["=", ["inv", ["inv", "x"]], "x"]],
+        ["=", ["inv", "a"], "b"],
+        ["!=", ["inv", "b"], "a"]]]]],
+  ["define", "pdr",
+    ["proof/invariant", {
+      "vars": {"x": "value/integer?", "y": "value/integer?"},
+      "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "x"], 0], ["=", ["object/get", "s", "y"], 0]]],
+      "next": ["lambda", ["s", "s2"],
+        ["and",
+          ["=", ["object/get", "s2", "x"], ["number/add", ["object/get", "s", "x"], 1]],
+          ["=", ["object/get", "s2", "y"], ["number/add", ["object/get", "s", "y"], ["object/get", "s", "x"]]]]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "y"], 0]],
+      "strengthen": true
+    }]],
+  {"forallSat": ["object/get", "q", "satisfiable"],
+   "forallValid": ["proof/valid?", ["object/get", "q", "proof"]],
+   "pdrProved": ["object/get", "pdr", "proved"],
+   "pdrLemmas": ["object/get", "pdr", "strengthened"],
+   "pdrValid": ["proof/valid?", ["object/get", "pdr", "proof"]]}]
+```
+
+Result:
+
+```json
+{
+  "forallSat": false,
+  "forallValid": true,
+  "pdrProved": true,
+  "pdrLemmas": ["x >= 0"],
+  "pdrValid": true
+}
+```
+
 ---
 
 ## Govern ontologies, prevent join fanout, and enforce workflow policies
@@ -4916,6 +4961,77 @@ Result:
 ```json
 {"before":["typescript"],"after":["lion-datalog"]}
 ```
+
+---
+
+## Build Graph-as-Code apps and shareable public HTML UI artifacts
+
+URL: https://lionlang.dev/docs.html#build-ui-artifacts
+Section: How-to guides (How-to guide)
+
+> Declare schema, logic rules, counterfactual assuming branches, formal proofs, and 35 interactive ui/* elements in one Lion JSON program, test them live in the Playground, and export standalone HTML artifacts with lion artifact.
+
+With `@lionlang/ui`, a single Lion JSON program can declare its governed data schema, recursive Datalog rules, counterfactual `assuming` branches, kernel-verified SMT/PDR proofs, and its entire interactive user interface — then compile into a standalone public HTML page with zero backend required.
+
+### Explore live public artifacts and the Playground
+
+Open the [Lion Playground & Artifact Studio](./playground.html) to edit Lion JSON live, share programs via URL hash, or export 100% single-file offline HTML pages directly from the browser. Three flagship Graph-as-Code artifacts are pre-built and runnable right now:
+
+- [Agent Operational Knowledge Graph](./artifacts/graph-as-code.html) — schema as code, clickable SVG `ui/graph`, counterfactual `assuming` branch toggle with `ui/diff`, `proof/smt` (`forall` E-matching + arrays + Nelson-Oppen), PDR strengthening, and `ui/why` provenance.
+- [Verified Escrow Protocol Studio](./artifacts/verified-escrow.html) — live sliders driving `proof/smt` (QF_AUFLIA), `k`-induction, and `proof/bmc` counterexample traces.
+- [Governed Supply Chain Ontology](./artifacts/governed-ontology.html) — foreign-key relations, fanout-safe pre-aggregation, interactive region filter, and schema lineage graph.
+
+### UI primitives (35 elements)
+
+`@lionlang/ui` provides 35 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
+
+- **Layout & Navigation:** `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/card`, `ui/hero`, `ui/tabs`, `ui/accordion`, `ui/divider`
+- **Data & Graphs:** `ui/graph` (interactive clickable layered/radial SVG), `ui/table`, `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/tree`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/empty`
+- **Interactive Controls:** `ui/button`, `ui/input`, `ui/textarea`, `ui/select`, `ui/toggle`, `ui/checkbox`, `ui/slider`
+- **Logic & Verification:** `ui/why` (derivation provenance tree), `ui/proof` (SMT, k-induction, PDR auto-lemma, and BMC inspector), `ui/frame`
+
+### Build a pure Graph-as-Code logic + UI specification
+
+Every Lion UI artifact uses plain relations for state and a `view` function returning nested UI nodes. Because UI nodes are plain JSON objects, you can inspect and test them in pure Lion without a browser:
+
+**Example: Graph-as-Code entity reachability and counterfactual assuming branch**
+
+```json
+["begin",
+  ["relation", "entity", ["id", "kind"], {"key": ["id"]}],
+  ["relation", "link", ["from", "to", "rel"], {"references": {"from": ["entity", "id"], "to": ["entity", "id"]}}],
+  ["relation", "reaches", ["src", "dst"]],
+  ["fact",
+    ["entity", "planner", "agent"],
+    ["entity", "verifier", "agent"],
+    ["entity", "ledger", "service"],
+    ["link", "planner", "verifier", "submits_to"],
+    ["link", "verifier", "ledger", "commits"]],
+  ["rule", ["reaches", "?a", "?b"], ["link", "?a", "?b", "?_"]],
+  ["rule", ["reaches", "?a", "?c"], ["link", "?a", "?b", "?_"], ["reaches", "?b", "?c"]],
+  {"mainReaches": ["find", "?d", ["reaches", "planner", "?d"]],
+   "branchEdges": ["assuming", ["fact", ["link", "planner", "ledger", "direct_bypass"]],
+     ["find", "?r", ["link", "planner", "ledger", "?r"]]]}]
+```
+
+Result:
+
+```json
+{
+  "mainReaches": ["ledger","verifier"],
+  "branchEdges": ["direct_bypass"]
+}
+```
+
+### Export a standalone public HTML artifact from the CLI
+
+```shell
+lion artifact packages/examples/graph-as-code-agent-memory.json \
+  --title "Agent Knowledge Graph" \
+  --out agent-knowledge-graph.html
+```
+
+Open `agent-knowledge-graph.html` directly from disk or host it on any static file server (GitHub Pages, S3, Cloudflare Pages, Vercel) — all queries, counterfactual branches, and formal proofs execute locally in the visitor's browser.
 
 ---
 
@@ -10303,6 +10419,14 @@ lion ossie import --dir <dir> [--database <path>]
 ```
 
 Exports governed Lion relation metadata (`description`, `synonyms`, `certified`, `references`, keys, and inferred FKs) into an Apache Ossie 3-file YAML bundle (`semantic_model.yaml`, `ontology.yaml`, `mapping.yaml`), or imports an Ossie bundle back into runnable Lion relation declarations.
+
+### `lion artifact`
+
+```shell
+lion artifact <file> [--out <path.html>] [--title <text>] [--description <text>] [--theme dark|light] [--runtime-src <url>]
+```
+
+Packages any Lion JSON UI program into a standalone, shareable public HTML artifact that evaluates Datalog queries, counterfactual `assuming` branches, and formal `proof/*` certificates live in the browser. Omit `--runtime-src` to inline the full browser runtime for a 100% single-file offline HTML page, or pass `--runtime-src` to share a hosted runtime script across multiple pages.
 
 ### `lion worker`
 

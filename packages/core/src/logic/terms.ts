@@ -856,6 +856,28 @@ const shownName = (variable: LogicVariable) =>
  * reader shares this one shape: messages and `why`, the keys that tell rules
  * apart, and snapshots.
  */
+const writeLogicForm = (
+  item: LogicForm,
+  inner: (value: unknown) => unknown
+): unknown => {
+  if (item.form === "exists") {
+    const [names, goal] = item.parts;
+    return [
+      "exists",
+      (names as readonly string[]).map((name) => `?${name}`),
+      inner(goal),
+    ];
+  }
+  const [goal, assert] = item.parts;
+  if (item.form === "invariant") {
+    return ["invariant", inner(goal), { assert }];
+  }
+  if (item.form === "where") {
+    return { where: inner(goal) };
+  }
+  return [item.form, ...item.parts.map(inner)];
+};
+
 export const write = (item: unknown, writer: Writer): unknown => {
   const inner = (value: unknown) => write(value, writer);
   if (item instanceof LogicVariable) {
@@ -868,23 +890,8 @@ export const write = (item: unknown, writer: Writer): unknown => {
     const args = item.args.map(inner);
     return item.relation.computed?.form(args) ?? [item.relation.name, ...args];
   }
-  if (isForm(item, "exists")) {
-    const [names, goal] = item.parts;
-    return [
-      "exists",
-      (names as readonly string[]).map((name) => `?${name}`),
-      inner(goal),
-    ];
-  }
   if (item instanceof LogicForm) {
-    const [goal, assert] = item.parts;
-    if (item.form === "invariant") {
-      return ["invariant", inner(goal), { assert }];
-    }
-    if (item.form === "where") {
-      return { where: inner(goal) };
-    }
-    return [item.form, ...item.parts.map(inner)];
+    return writeLogicForm(item, inner);
   }
   if (item instanceof Unknown) {
     // Its variables are its own, whatever values an answer gives others.
@@ -1194,32 +1201,36 @@ const compareLists = (a: readonly unknown[], b: readonly unknown[]): number => {
  * their sorted entries, and unknowns by how they are written, so sorting
  * never depends on how an answer was found.
  */
+const compareOrderable = (a: boolean | string, b: boolean | string): number => {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+};
+
+const sortedRecordEntries = (record: Record<string, unknown>) =>
+  Object.keys(record)
+    .sort()
+    .map((key) => [key, record[key]]);
+
 export const compareValues = (a: unknown, b: unknown): number => {
   const rank = typeRank(a) - typeRank(b);
   if (rank !== 0) {
     return Math.sign(rank);
   }
-  if (typeof a === "number" && typeof b === "number") {
-    return Math.sign(a - b);
-  }
   if (isNumber(a) && isNumber(b)) {
-    return compareNumbers(a, b);
+    return typeof a === "number" && typeof b === "number"
+      ? Math.sign(a - b)
+      : compareNumbers(a, b);
   }
   if (typeof a === "boolean" || typeof a === "string") {
-    if (a === b) {
-      return 0;
-    }
-    return (a as string) < (b as string) ? -1 : 1;
+    return compareOrderable(a, b as boolean | string);
   }
   if (Array.isArray(a) && Array.isArray(b)) {
     return compareLists(a, b);
   }
   if (isPlainObject(a) && isPlainObject(b)) {
-    const entries = (record: Record<string, unknown>) =>
-      Object.keys(record)
-        .sort()
-        .map((key) => [key, record[key]]);
-    return compareLists(entries(a), entries(b));
+    return compareLists(sortedRecordEntries(a), sortedRecordEntries(b));
   }
   return a instanceof Unknown && b instanceof Unknown
     ? compareValues(a.form, b.form)

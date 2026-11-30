@@ -482,23 +482,12 @@ export const isEvaluable = (
 
 type Ready = (term: unknown, asSchema?: boolean) => boolean;
 
-/**
- * Whether a goal that is not a relation goal can run: "in", "=", and
- * schema/fits? bind a variable from what is known; anything else is a test,
- * which needs every variable it waits for.
- */
-const formReady = (literal: Literal, known: Ready, free: Ready) => {
-  const [first, second] = literal.parts;
-  if (isForm(literal, "in")) {
-    return known(second) && (free(first) || known(first));
-  }
-  if (isForm(literal, "=")) {
-    const [left, right] = [known(first), known(second)];
-    return (left || free(first)) && (right || free(second)) && (left || right);
-  }
-  if (!isForm(literal, "schema/fits?")) {
-    return known(literal);
-  }
+const schemaFitReady = (
+  first: unknown,
+  second: unknown,
+  known: Ready,
+  free: Ready
+): boolean => {
   if (known(first)) {
     return free(second, true) || known(second);
   }
@@ -515,6 +504,25 @@ const formReady = (literal: Literal, known: Ready, free: Ready) => {
       ? second.variables.length > 0 || !(first instanceof LogicVariable)
       : unlisted(second) === undefined)
   );
+};
+
+/**
+ * Whether a goal that is not a relation goal can run: "in", "=", and
+ * schema/fits? bind a variable from what is known; anything else is a test,
+ * which needs every variable it waits for.
+ */
+const formReady = (literal: Literal, known: Ready, free: Ready) => {
+  const [first, second] = literal.parts;
+  if (isForm(literal, "in")) {
+    return known(second) && (free(first) || known(first));
+  }
+  if (isForm(literal, "=")) {
+    const [left, right] = [known(first), known(second)];
+    return (left || free(first)) && (right || free(second)) && (left || right);
+  }
+  return isForm(literal, "schema/fits?")
+    ? schemaFitReady(first, second, known, free)
+    : known(literal);
 };
 
 const isReady = (

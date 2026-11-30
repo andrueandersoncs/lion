@@ -13,6 +13,19 @@
  * - Omit the default stylesheet and pass `classes: { card: "...", ... }` for
  *   Tailwind / CSS Modules / custom design systems.
  */
+import {
+  type RichRenderer,
+  renderAccordion,
+  renderCheckbox,
+  renderGraph,
+  renderHero,
+  renderKv,
+  renderLink,
+  renderList,
+  renderSplit,
+  renderTabs,
+  renderTextarea,
+} from "./render-rich.ts";
 import { isUiNode, type UiChild, type UiKind, type UiNode } from "./types.ts";
 
 export interface RenderUiOptions {
@@ -267,6 +280,29 @@ const proofBadge = (
   return ["unchecked", "is-muted"];
 };
 
+const summarizeProofKind = (
+  data: Record<string, unknown> | null
+): string | undefined => {
+  const inner =
+    data && typeof data.proof === "object" && data.proof !== null
+      ? (data.proof as Record<string, unknown>)
+      : data;
+  if (!(inner && typeof inner.kind === "string")) {
+    return undefined;
+  }
+  const parts: string[] = [inner.kind];
+  if (inner.kind === "dpll-t" && Array.isArray(inner.lemmas)) {
+    parts.push(`${inner.lemmas.length} theory lemmas`);
+  }
+  if (inner.kind === "k-induction" && typeof inner.k === "number") {
+    parts.push(`k = ${inner.k}`);
+  }
+  if (Array.isArray(data?.strengthened) && data.strengthened.length > 0) {
+    parts.push(`lemmas: ${(data.strengthened as string[]).join(", ")}`);
+  }
+  return parts.join(" · ");
+};
+
 const renderProofBody = (
   doc: Document,
   card: HTMLElement,
@@ -298,6 +334,20 @@ const renderProofBody = (
       "lion-ui-proof-note is-error"
     );
     return;
+  }
+  if (data && Array.isArray(data.trace) && data.trace.length > 0) {
+    appendText(
+      doc,
+      card,
+      "p",
+      `Trace (${data.trace.length} steps): ${data.trace.map((s, i) => `s${i}=${JSON.stringify(s)}`).join(" → ")}`,
+      "lion-ui-proof-note is-error"
+    );
+    return;
+  }
+  const kindNote = summarizeProofKind(data);
+  if (kindNote !== undefined) {
+    appendText(doc, card, "p", kindNote, "lion-ui-proof-note");
   }
   if (props.summary) {
     appendText(doc, card, "p", str(props.summary), "lion-ui-proof-note");
@@ -893,6 +943,32 @@ const renderProgress: ElementRenderer = (node, ctx) => {
   return el;
 };
 
+const tableColumnLabel = (col: unknown): string =>
+  typeof col === "object" && col !== null && "label" in col
+    ? str((col as Record<string, unknown>).label)
+    : str(col);
+
+const tableColumnKey = (col: unknown): string =>
+  typeof col === "object" && col !== null && "key" in col
+    ? str((col as Record<string, unknown>).key)
+    : str(col);
+
+const tableRowCells = (
+  row: unknown,
+  columnKeys: readonly string[]
+): readonly unknown[] => {
+  if (Array.isArray(row)) {
+    return row;
+  }
+  if (typeof row === "object" && row !== null && !isUiNode(row)) {
+    const rec = row as Record<string, unknown>;
+    return columnKeys.length > 0
+      ? columnKeys.map((k) => rec[k])
+      : Object.values(rec);
+  }
+  return [row];
+};
+
 const renderTable: ElementRenderer = (node, ctx) => {
   const { doc } = ctx;
   const wrap = makeEl(
@@ -909,16 +985,16 @@ const renderTable: ElementRenderer = (node, ctx) => {
     const thead = doc.createElement("thead");
     const tr = doc.createElement("tr");
     for (const col of columns) {
-      appendText(doc, tr, "th", str(col));
+      appendText(doc, tr, "th", tableColumnLabel(col));
     }
     thead.append(tr);
     table.append(thead);
   }
   const tbody = doc.createElement("tbody");
+  const columnKeys = columns.map(tableColumnKey);
   for (const row of rows) {
     const tr = doc.createElement("tr");
-    const cells = Array.isArray(row) ? row : [row];
-    for (const cell of cells) {
+    for (const cell of tableRowCells(row, columnKeys)) {
       const td = doc.createElement("td");
       if (isUiNode(cell)) {
         td.append(renderElement(cell, ctx));
@@ -1143,18 +1219,41 @@ const renderSource: ElementRenderer = (node, ctx) => {
   return wrap;
 };
 
+const wrapRich =
+  (fn: RichRenderer): ElementRenderer =>
+  (node, ctx, existing) =>
+    fn(
+      node,
+      {
+        classes: ctx.classes,
+        doc: ctx.doc,
+        onAction: ctx.onAction,
+        patchChildren: (parent, children) =>
+          patchChildren(parent, children, ctx),
+        unstyled: ctx.unstyled,
+      },
+      existing
+    );
+
 const RENDERERS: Readonly<Record<UiKind, ElementRenderer>> = {
+  accordion: wrapRich(renderAccordion),
   alert: renderAlert,
   badge: renderSimple("span", "badge", "lion-ui-badge"),
   button: renderButton,
   card: renderCard,
   chart: renderChart,
+  checkbox: wrapRich(renderCheckbox),
   code: renderCode,
   diff: renderDiff,
   divider: renderDivider,
+  graph: wrapRich(renderGraph),
   grid: renderLayout("grid"),
   heading: renderHeading,
+  hero: wrapRich(renderHero),
   input: renderInputControl("input"),
+  kv: wrapRich(renderKv),
+  link: wrapRich(renderLink),
+  list: wrapRich(renderList),
   metric: renderMetric,
   number: renderInputControl("number"),
   progress: renderProgress,
@@ -1163,9 +1262,12 @@ const RENDERERS: Readonly<Record<UiKind, ElementRenderer>> = {
   select: renderSelect,
   slider: renderInputControl("slider"),
   source: renderSource,
+  split: wrapRich(renderSplit),
   stack: renderLayout("stack"),
   table: renderTable,
+  tabs: wrapRich(renderTabs),
   text: renderSimple("p", "text", "lion-ui-text"),
+  textarea: wrapRich(renderTextarea),
   timeline: renderTimeline,
   toggle: renderToggle,
   why: renderWhy,
@@ -1197,7 +1299,7 @@ export const renderUi = (
   const existing = container.firstElementChild as HTMLElement | null;
   const next = renderElement(node, ctx, existing ?? undefined);
   if (!existing) {
-    container.append(next);
+    container.replaceChildren(next);
   } else if (next !== existing) {
     container.replaceChild(next, existing);
   }

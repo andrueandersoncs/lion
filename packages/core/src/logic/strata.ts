@@ -54,6 +54,15 @@ const HELD = new WeakMap<object, readonly RelationInfo[]>();
  * Collects the relations a term mentions, however deep. `open` holds the
  * schemas being looked through, since a named schema can hold itself.
  */
+const isObjectOrFn = (term: unknown): term is object =>
+  typeof term === "function" || (typeof term === "object" && term !== null);
+
+const isInspectableData = (term: object): boolean =>
+  term instanceof LogicValue ||
+  typeof term === "function" ||
+  Array.isArray(term) ||
+  isPlainObject(term);
+
 const mention = (term: unknown, into: RelationInfo[], open?: Set<unknown>) => {
   const relation = term instanceof Atom ? term.relation : relationOf(term);
   if (relation !== undefined) {
@@ -65,7 +74,7 @@ const mention = (term: unknown, into: RelationInfo[], open?: Set<unknown>) => {
     }
     return;
   }
-  if (!(typeof term === "function" || (typeof term === "object" && term))) {
+  if (!isObjectOrFn(term)) {
     return;
   }
   let held = HELD.get(term);
@@ -110,7 +119,7 @@ const isSeen = (fn: object) => {
 const OPAQUE = new WeakMap<object, boolean>();
 
 const holdsOpaque = (term: unknown, open: Set<unknown>): boolean => {
-  if (!(typeof term === "function" || (typeof term === "object" && term))) {
+  if (!isObjectOrFn(term)) {
     return false;
   }
   const known = OPAQUE.get(term);
@@ -121,11 +130,7 @@ const holdsOpaque = (term: unknown, open: Set<unknown>): boolean => {
     return true;
   }
   // A host object that is not plain data can do anything when it is called.
-  const isData =
-    term instanceof LogicValue ||
-    typeof term === "function" ||
-    Array.isArray(term) ||
-    isPlainObject(term);
+  const isData = isInspectableData(term);
   open.add(term);
   const parts = term instanceof LogicValue ? term.parts : schemaParts(term);
   const opaque = !isData || parts.some((part) => holdsOpaque(part, open));

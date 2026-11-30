@@ -731,6 +731,19 @@ const decide = (
  * other unknown as if it could be any number: the least and the greatest,
  * each with whether it may be reached. Undefined ends are open.
  */
+const tighterEnd = (
+  current: { value: Rational; strict: boolean } | undefined,
+  bound: Rational,
+  strict: boolean,
+  direction: 1 | -1
+): { value: Rational; strict: boolean } => {
+  if (current === undefined) {
+    return { strict, value: bound };
+  }
+  const cmp = compare(bound, current.value) * direction;
+  return cmp > 0 || (cmp === 0 && strict) ? { strict, value: bound } : current;
+};
+
 const rangeOf = (
   name: string,
   constraints: readonly Constraint[],
@@ -756,21 +769,11 @@ const rangeOf = (
     // k·x + c ≥ 0: x ≥ -c/k when k > 0, x ≤ -c/k when k < 0.
     const bound = negate(divide(c.linear.constant, k));
     const strict = c.relation === ">";
-    if (
-      (c.relation === "=" || compare(k, ZERO) > 0) &&
-      (low === undefined ||
-        compare(bound, low.value) > 0 ||
-        (compare(bound, low.value) === 0 && strict))
-    ) {
-      low = { strict, value: bound };
+    if (c.relation === "=" || compare(k, ZERO) > 0) {
+      low = tighterEnd(low, bound, strict, 1);
     }
-    if (
-      (c.relation === "=" || compare(k, ZERO) < 0) &&
-      (high === undefined ||
-        compare(bound, high.value) < 0 ||
-        (compare(bound, high.value) === 0 && strict))
-    ) {
-      high = { strict, value: bound };
+    if (c.relation === "=" || compare(k, ZERO) < 0) {
+      high = tighterEnd(high, bound, strict, -1);
     }
   }
   return { high, low };

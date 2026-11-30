@@ -352,7 +352,7 @@
     ["forbidden_layer_edge", "types", "logic"],
     ["forbidden_layer_edge", "types", "modules"],
     ["forbidden_layer_edge", "types", "analysis"],
-    ["complexity_ceiling", 17]
+    ["complexity_ceiling", 14]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
   [

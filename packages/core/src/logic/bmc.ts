@@ -11,19 +11,21 @@
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { writing } from "@/evaluation/asking";
+import { lookup } from "@/evaluation/environment";
 import { apply } from "@/evaluation/special-forms/function";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { proveGoal } from "@/logic/proof";
 import { logicFormToSmtExpr, solveSmt } from "@/logic/smt";
 import {
+  DeferredCall,
   isGoal,
   isPlainObject,
   LogicForm,
   LogicVariable,
   show,
 } from "@/logic/terms";
-import type { LionEnvironmentService } from "@/services/evaluation";
+import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
 
 const optionsObjectError = (caller: string, value: unknown) =>
@@ -31,6 +33,7 @@ const optionsObjectError = (caller: string, value: unknown) =>
 const DEFAULT_BMC_DEPTH = 5;
 const MAX_BMC_DEPTH = 32;
 const MAX_INDUCTION_K = 16;
+const MAX_STRENGTHEN_ROUNDS = 4;
 
 export interface InductiveInvariantResult {
   readonly counterexample?: unknown;
@@ -52,6 +55,7 @@ export interface InductiveInvariantResult {
         readonly safety?: unknown;
       };
   readonly proved: boolean;
+  readonly strengthened?: readonly string[];
 }
 
 export interface BmcStepProof {
@@ -555,9 +559,292 @@ const runKInductionLoop = (
     };
   });
 
+interface StrengtheningLemma {
+  readonly build: (state: Record<string, LogicVariable>) => DeferredCall;
+  readonly label: string;
+}
+
+interface ComparisonFns {
+  readonly gte: unknown;
+  readonly lte: unknown;
+}
+
+const candidateLemmasFromCti = (
+  cti: Record<string, unknown>,
+  seen: ReadonlySet<string>,
+  cmp: ComparisonFns
+): readonly StrengtheningLemma[] => {
+  const out: StrengtheningLemma[] = [];
+  const push = (
+    label: string,
+    build: (state: Record<string, LogicVariable>) => DeferredCall
+  ) => {
+    if (!seen.has(label)) {
+      out.push({ build, label });
+    }
+  };
+  const numFields = Object.entries(cti).filter(
+    (entry): entry is [string, number] =>
+      typeof entry[1] === "number" && Number.isFinite(entry[1])
+  );
+  for (const [field, val] of numFields) {
+    if (val < 0) {
+      push(
+        `${field} >= 0`,
+        (st) =>
+          new DeferredCall(cmp.gte, "number/greaterThanOrEqualTo", [
+            st[field] as LogicVariable,
+            0,
+          ])
+      );
+      push(
+        `${field} >= ${val + 1}`,
+        (st) =>
+          new DeferredCall(cmp.gte, "number/greaterThanOrEqualTo", [
+            st[field] as LogicVariable,
+            val + 1,
+          ])
+      );
+    } else if (val > 0) {
+      push(
+        `${field} <= 0`,
+        (st) =>
+          new DeferredCall(cmp.lte, "number/lessThanOrEqualTo", [
+            st[field] as LogicVariable,
+            0,
+          ])
+      );
+    }
+  }
+  for (let i = 0; i < numFields.length; i += 1) {
+    for (let j = i + 1; j < numFields.length; j += 1) {
+      const [f1, v1] = numFields[i] as [string, number];
+      const [f2, v2] = numFields[j] as [string, number];
+      if (v1 < v2) {
+        push(
+          `${f1} >= ${f2}`,
+          (st) =>
+            new DeferredCall(cmp.gte, "number/greaterThanOrEqualTo", [
+              st[f1] as LogicVariable,
+              st[f2] as LogicVariable,
+            ])
+        );
+      } else if (v1 > v2) {
+        push(
+          `${f1} <= ${f2}`,
+          (st) =>
+            new DeferredCall(cmp.lte, "number/lessThanOrEqualTo", [
+              st[f1] as LogicVariable,
+              st[f2] as LogicVariable,
+            ])
+        );
+      }
+    }
+  }
+  return out;
+};
+
+const conjoinLemmas = (
+  baseFormula: unknown,
+  state: Record<string, LogicVariable>,
+  lemmas: readonly StrengtheningLemma[]
+): unknown =>
+  lemmas.length === 0
+    ? baseFormula
+    : new LogicForm("and", [
+        baseFormula,
+        ...lemmas.map((lemma) => lemma.build(state)),
+      ]);
+
+const findInductiveLemma = (
+  model: Model,
+  s0: SymbolicState,
+  s1: SymbolicState,
+  initFormula: unknown,
+  nextFormula: unknown,
+  effInv0: unknown,
+  candidates: readonly StrengtheningLemma[]
+): Effect.Effect<
+  StrengtheningLemma | undefined,
+  EvaluationError,
+  LionEnvironmentService
+> =>
+  Effect.gen(function* () {
+    const st0 = s0.state as Record<string, LogicVariable>;
+    const st1 = s1.state as Record<string, LogicVariable>;
+    for (const cand of candidates) {
+      const l0 = cand.build(st0);
+      const initOk = yield* dischargeObligation(
+        model,
+        s0.varNames,
+        [...s0.guards, initFormula],
+        l0
+      );
+      if (!initOk.proved) {
+        continue;
+      }
+      const l1 = cand.build(st1);
+      const consOk = yield* dischargeObligation(
+        model,
+        [...s0.varNames, ...s1.varNames],
+        [...s0.guards, ...s1.guards, effInv0, l0, nextFormula],
+        l1
+      );
+      if (consOk.proved) {
+        return cand;
+      }
+    }
+    return undefined;
+  });
+
+const finalizeStrengthenedProof = (
+  model: Model,
+  s0: SymbolicState,
+  initFormula: unknown,
+  inv0: unknown,
+  nextInv0: unknown,
+  consecutionProof: unknown,
+  propFn: unknown | undefined,
+  lemmas: readonly StrengtheningLemma[]
+): Effect.Effect<
+  InductiveInvariantResult | undefined,
+  EvaluationError,
+  LionEnvironmentService
+> =>
+  Effect.gen(function* () {
+    const initRes = yield* dischargeObligation(
+      model,
+      s0.varNames,
+      [...s0.guards, initFormula],
+      nextInv0
+    );
+    if (!initRes.proved) {
+      return undefined;
+    }
+    const safetyGoal =
+      propFn === undefined
+        ? inv0
+        : yield* evalSymbolicFormula(
+            propFn,
+            [s0.state],
+            "proof/invariant property"
+          );
+    const safety = yield* dischargeObligation(
+      model,
+      s0.varNames,
+      [...s0.guards, nextInv0],
+      safetyGoal
+    );
+    if (!safety.proved) {
+      return undefined;
+    }
+    return {
+      proof: {
+        consecution: consecutionProof,
+        initiation: initRes.proof,
+        kind: "inductive-invariant" as const,
+        safety: safety.proof,
+      },
+      proved: true,
+      strengthened: lemmas.map((l) => l.label),
+    };
+  });
+
+const tryStrengthenInvariant = (
+  model: Model,
+  varsSpec: Record<string, unknown>,
+  fns: InvariantFns,
+  initialCe: unknown
+): Effect.Effect<
+  InductiveInvariantResult | undefined,
+  EvaluationError,
+  LionEnvironmentService
+> =>
+  Effect.gen(function* () {
+    const s0 = buildSymbolicState("s", varsSpec);
+    const s1 = buildSymbolicState("s_next", varsSpec);
+    const st0 = s0.state as Record<string, LogicVariable>;
+    const st1 = s1.state as Record<string, LogicVariable>;
+    const initFormula = yield* evalSymbolicFormula(
+      fns.initFn,
+      [s0.state],
+      "proof/invariant init"
+    );
+    const nextFormula = yield* evalSymbolicFormula(
+      fns.nextFn,
+      [s0.state, s1.state],
+      "proof/invariant next"
+    );
+    const inv0 = yield* evalSymbolicFormula(
+      fns.invFn,
+      [s0.state],
+      "proof/invariant invariant"
+    );
+    const inv1 = yield* evalSymbolicFormula(
+      fns.invFn,
+      [s1.state],
+      "proof/invariant invariant"
+    );
+    const env = yield* LionEnvironmentService;
+    const gteRaw = lookup(env, "number/greaterThanOrEqualTo");
+    const lteRaw = lookup(env, "number/lessThanOrEqualTo");
+    const cmp: ComparisonFns = {
+      gte: typeof gteRaw === "function" ? gteRaw : undefined,
+      lte: typeof lteRaw === "function" ? lteRaw : undefined,
+    };
+    const lemmas: StrengtheningLemma[] = [];
+    const seen = new Set<string>();
+    let cti: unknown = isPlainObject(initialCe) ? initialCe.from : initialCe;
+
+    for (let round = 0; round < MAX_STRENGTHEN_ROUNDS; round += 1) {
+      if (!isPlainObject(cti)) {
+        return undefined;
+      }
+      const effInv0 = conjoinLemmas(inv0, st0, lemmas);
+      const picked = yield* findInductiveLemma(
+        model,
+        s0,
+        s1,
+        initFormula,
+        nextFormula,
+        effInv0,
+        candidateLemmasFromCti(cti, seen, cmp)
+      );
+      if (picked === undefined) {
+        return undefined;
+      }
+      lemmas.push(picked);
+      seen.add(picked.label);
+
+      const nextInv0 = conjoinLemmas(inv0, st0, lemmas);
+      const nextInv1 = conjoinLemmas(inv1, st1, lemmas);
+      const cons = yield* dischargeObligation(
+        model,
+        [...s0.varNames, ...s1.varNames],
+        [...s0.guards, ...s1.guards, nextInv0, nextFormula],
+        nextInv1
+      );
+      if (!cons.proved) {
+        cti = decodeWitnessState(cons.counterexample, "s", varsSpec);
+        continue;
+      }
+      return yield* finalizeStrengthenedProof(
+        model,
+        s0,
+        initFormula,
+        inv0,
+        nextInv0,
+        cons.proof,
+        fns.propFn,
+        lemmas
+      );
+    }
+    return undefined;
+  });
+
 /**
- * Proves a TLAPS-style inductive invariant (or automated k-induction when `k > 1`)
- * over a symbolic state machine:
+ * Proves a TLAPS-style inductive invariant (or automated k-induction when `k > 1`,
+ * or CTI-guided PDR-lite strengthening when `strengthen: true`) over a symbolic state machine:
  *   1. Base cases (0..k-1): init(s_0) ∧ next(s_0,s_1) ∧ … ⇒ invariant(s_j)
  *   2. k-Consecution:       invariant(s_0) ∧ next(s_0,s_1) ∧ … ∧ invariant(s_{k-1}) ∧ next(s_{k-1},s_k) ⇒ invariant(s_k)
  *   3. Safety (opt):        vars(s) ∧ invariant(s) ⇒ property(s)
@@ -594,12 +881,26 @@ export const proveInductiveInvariant = (
       MAX_INDUCTION_K,
       1
     );
-    return yield* runKInductionLoop(
-      new Model(database.facts, database.rules),
-      varsSpec,
-      { initFn, invFn, nextFn, propFn },
-      maxK
-    );
+    const model = new Model(database.facts, database.rules);
+    const fns: InvariantFns = { initFn, invFn, nextFn, propFn };
+    const result = yield* runKInductionLoop(model, varsSpec, fns, maxK);
+    if (
+      !result.proved &&
+      result.phase === "consecution" &&
+      spec.strengthen === true &&
+      isPlainObject(varsSpec)
+    ) {
+      const strengthened = yield* tryStrengthenInvariant(
+        model,
+        varsSpec,
+        fns,
+        result.counterexample
+      );
+      if (strengthened !== undefined) {
+        return strengthened;
+      }
+    }
+    return result;
   });
 
 /**

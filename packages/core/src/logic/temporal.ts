@@ -370,6 +370,22 @@ const findFairScc = (
   return undefined;
 };
 
+const findSccWitnessEdge = (
+  action: string,
+  members: ReadonlySet<number>,
+  adj: ReadonlyMap<number, readonly IndexedEdge[]>
+): IndexedEdge | undefined => {
+  for (const u of members) {
+    const edge = (adj.get(u) ?? []).find(
+      (e) => e.action === action && e.from !== e.to && members.has(e.to)
+    );
+    if (edge !== undefined) {
+      return edge;
+    }
+  }
+  return undefined;
+};
+
 /** Constructs a concrete fair closed walk inside a fair SCC starting at `entry`. */
 const buildFairCycleWalk = (
   entry: number,
@@ -410,15 +426,7 @@ const buildFairCycleWalk = (
   // or (for WF) visit a state in SCC where the action is disabled.
   const requiredActions = new Set([...wf, ...sf]);
   for (const action of requiredActions) {
-    let witnessEdge: IndexedEdge | undefined;
-    for (const u of members) {
-      witnessEdge = (adj.get(u) ?? []).find(
-        (e) => e.action === action && e.from !== e.to && members.has(e.to)
-      );
-      if (witnessEdge !== undefined) {
-        break;
-      }
-    }
+    const witnessEdge = findSccWitnessEdge(action, members, adj);
     if (witnessEdge !== undefined) {
       moveTo(witnessEdge.from);
       walkNodes.push(witnessEdge.to);

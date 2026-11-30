@@ -354,15 +354,28 @@ const replayRewriteChain = (
   return sameValue(current, expectedEnd);
 };
 
+const checkRewriteEqCertificate = (
+  proof: Record<string, unknown>,
+  rules: readonly (readonly [unknown, unknown])[]
+): boolean =>
+  "left" in proof &&
+  "right" in proof &&
+  "normalForm" in proof &&
+  Array.isArray(proof.leftSteps) &&
+  Array.isArray(proof.rightSteps) &&
+  replayRewriteChain(proof.left, proof.normalForm, rules, proof.leftSteps) &&
+  replayRewriteChain(proof.right, proof.normalForm, rules, proof.rightSteps);
+
 /** Small trusted kernel checker for `rewrite` and `rewrite-eq` certificates. */
 export const checkRewriteCertificate = (proof: unknown): boolean => {
   if (!(isPlainObject(proof) && Array.isArray(proof.rules))) {
     return false;
   }
-  const rules = proof.rules;
-  if (!rules.every((r) => Array.isArray(r) && r.length === 2)) {
+  const rawRules = proof.rules;
+  if (!rawRules.every((r) => Array.isArray(r) && r.length === 2)) {
     return false;
   }
+  const rules = rawRules as readonly (readonly [unknown, unknown])[];
   if (proof.kind === "rewrite") {
     return (
       "from" in proof &&
@@ -371,21 +384,7 @@ export const checkRewriteCertificate = (proof: unknown): boolean => {
       replayRewriteChain(proof.from, proof.to, rules, proof.steps)
     );
   }
-  if (proof.kind === "rewrite-eq") {
-    return (
-      "left" in proof &&
-      "right" in proof &&
-      "normalForm" in proof &&
-      Array.isArray(proof.leftSteps) &&
-      Array.isArray(proof.rightSteps) &&
-      replayRewriteChain(
-        proof.left,
-        proof.normalForm,
-        rules,
-        proof.leftSteps
-      ) &&
-      replayRewriteChain(proof.right, proof.normalForm, rules, proof.rightSteps)
-    );
-  }
-  return false;
+  return proof.kind === "rewrite-eq"
+    ? checkRewriteEqCertificate(proof, rules)
+    : false;
 };

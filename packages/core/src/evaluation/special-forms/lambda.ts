@@ -61,6 +61,31 @@ type References = Map<string, boolean>;
 
 const REFERENCES = new WeakMap<object, References>();
 
+const collectLambda = (
+  parameters: unknown,
+  body: unknown,
+  returnSchema: unknown,
+  into: References
+) => {
+  // A lambda's parameters shadow the names around it in its body; the
+  // schemas of its contracts are read where the lambda is written.
+  if (typeof parameters !== "string" && !Array.isArray(parameters)) {
+    return;
+  }
+  const names = parameterNames(parameters);
+  for (const schema of parameterSchemas(parameters)) {
+    collect(schema, false, into);
+  }
+  if (returnSchema !== undefined) {
+    collect(returnSchema, false, into);
+  }
+  for (const [name, isQuoted] of references(body)) {
+    if (!names.includes(name)) {
+      collect(name, isQuoted, into);
+    }
+  }
+};
+
 const collect = (form: unknown, quoted: boolean, into: References) => {
   if (typeof form === "string") {
     into.set(form, quoted && (into.get(form) ?? true));
@@ -76,20 +101,7 @@ const collect = (form: unknown, quoted: boolean, into: References) => {
     head === "lambda" &&
     (Array.isArray(parameters) || typeof parameters === "string")
   ) {
-    // A lambda's parameters shadow the names around it in its body; the
-    // schemas of its contracts are read where the lambda is written.
-    const names = parameterNames(parameters);
-    for (const schema of parameterSchemas(parameters)) {
-      collect(schema, false, into);
-    }
-    if (returnSchema !== undefined) {
-      collect(returnSchema, false, into);
-    }
-    for (const [name, isQuoted] of references(body)) {
-      if (!names.includes(name)) {
-        collect(name, isQuoted, into);
-      }
-    }
+    collectLambda(parameters, body, returnSchema, into);
     return;
   }
   for (const item of Object.values(form)) {

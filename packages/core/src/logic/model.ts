@@ -1361,6 +1361,106 @@ const matchesAny = (
  * question: it holds when it has a match. Any other goal is a filter, which
  * must be true or false.
  */
+export const holdsBindingForm = (
+  model: Model,
+  goal: LogicForm,
+  vars: Vars
+): LogicEffect<boolean> => {
+  const [first, second] = goal.parts;
+  // With a variable left to bind, the goal holds when it has an answer.
+  return Effect.flatMap(
+    bound(model, goal, vars),
+    (found): LogicEffect<boolean> => {
+      if (found !== undefined) {
+        return Effect.succeed(found.length > 0);
+      }
+      return goal.form === "="
+        ? Effect.zipWith(
+            term(model, first, vars),
+            term(model, second, vars),
+            sameValue
+          )
+        : Effect.zipWith(
+            listOf(model, second, vars),
+            term(model, first, vars),
+            (items, element) => itemKeys(items).has(valueKey(element))
+          );
+    }
+  );
+};
+
+const holdsAssuming = (
+  model: Model,
+  goal: LogicForm,
+  vars: Vars
+): LogicEffect<boolean> =>
+  Effect.flatMap(assumed(model, goal, vars), (value) =>
+    typeof value === "boolean"
+      ? Effect.succeed(value)
+      : logicError(
+          `As a goal, ${show(instantiate(goal, vars))} must be true or false, but its expression gives ${show(value)}. Use it as a value, as in ["=", "?found", ["assuming", ...]].`
+        )
+  );
+
+const holdsTruthTerm = (
+  model: Model,
+  goal: Goal,
+  vars: Vars
+): LogicEffect<boolean> =>
+  Effect.flatMap(term(model, goal, vars), (value) =>
+    typeof value === "boolean"
+      ? Effect.succeed(value)
+      : logicError(notTruth(instantiate(goal, vars), value))
+  );
+
+const HOLDS_FORMS: Readonly<
+  Record<
+    string,
+    (
+      model: Model,
+      goal: LogicForm,
+      vars: Vars,
+      optimistic: boolean
+    ) => LogicEffect<boolean>
+  >
+> = {
+  "=": (model, goal, vars) => holdsBindingForm(model, goal, vars),
+  and: (model, goal, vars, optimistic) =>
+    isRelational(goal)
+      ? Effect.map(
+          solve(model, goal, vars, optimistic),
+          (found) => found.length > 0
+        )
+      : decide(model, goal, vars, optimistic),
+  assuming: (model, goal, vars) => holdsAssuming(model, goal, vars),
+  exists: (model, goal, vars, optimistic) =>
+    Effect.map(
+      solve(model, goal, vars, optimistic),
+      (found) => found.length > 0
+    ),
+  in: (model, goal, vars) => holdsBindingForm(model, goal, vars),
+  not: (model, goal, vars, optimistic) =>
+    Effect.map(
+      holds(model, goal.parts[0] as Goal, vars, !optimistic),
+      (held) => !held
+    ),
+  or: (model, goal, vars, optimistic) =>
+    isRelational(goal)
+      ? Effect.map(
+          solve(model, goal, vars, optimistic),
+          (found) => found.length > 0
+        )
+      : decide(model, goal, vars, optimistic),
+  "schema/fits?": (model, goal, vars) => holdsBindingForm(model, goal, vars),
+  was: (model, goal, vars, optimistic) =>
+    holds(
+      model.before ?? model.base?.before ?? model,
+      goal.parts[0] as Goal,
+      vars,
+      optimistic
+    ),
+};
+
 export const holds = (
   model: Model,
   goal: Goal,
@@ -1373,71 +1473,11 @@ export const holds = (
   if (goal instanceof Atom) {
     return matchesAny(model, goal, vars, optimistic);
   }
-  const [first, second] = goal.parts;
-  switch (goal instanceof LogicForm ? goal.form : undefined) {
-    case "not":
-      return Effect.map(
-        holds(model, first as Goal, vars, !optimistic),
-        (held) => !held
-      );
-    case "was":
-      return holds(
-        model.before ?? model.base?.before ?? model,
-        first as Goal,
-        vars,
-        optimistic
-      );
-    case "and":
-    case "or":
-      return isRelational(goal)
-        ? Effect.map(
-            solve(model, goal, vars, optimistic),
-            (found) => found.length > 0
-          )
-        : decide(model, goal as LogicForm, vars, optimistic);
-    case "exists":
-      return Effect.map(
-        solve(model, goal as LogicForm, vars, optimistic),
-        (found) => found.length > 0
-      );
-    case "assuming":
-      return Effect.flatMap(assumed(model, goal as LogicForm, vars), (value) =>
-        typeof value === "boolean"
-          ? Effect.succeed(value)
-          : logicError(
-              `As a goal, ${show(instantiate(goal, vars))} must be true or false, but its expression gives ${show(value)}. Use it as a value, as in ["=", "?found", ["assuming", ...]].`
-            )
-      );
-    case "=":
-    case "in":
-    case "schema/fits?":
-      // With a variable left to bind, the goal holds when it has an answer.
-      return Effect.flatMap(
-        bound(model, goal as LogicForm, vars),
-        (found): LogicEffect<boolean> => {
-          if (found !== undefined) {
-            return Effect.succeed(found.length > 0);
-          }
-          return (goal as LogicForm).form === "="
-            ? Effect.zipWith(
-                term(model, first, vars),
-                term(model, second, vars),
-                sameValue
-              )
-            : Effect.zipWith(
-                listOf(model, second, vars),
-                term(model, first, vars),
-                (items, element) => itemKeys(items).has(valueKey(element))
-              );
-        }
-      );
-    default:
-      return Effect.flatMap(term(model, goal, vars), (value) =>
-        typeof value === "boolean"
-          ? Effect.succeed(value)
-          : logicError(notTruth(instantiate(goal, vars), value))
-      );
-  }
+  const handler =
+    goal instanceof LogicForm ? HOLDS_FORMS[goal.form] : undefined;
+  return handler === undefined
+    ? holdsTruthTerm(model, goal, vars)
+    : handler(model, goal as LogicForm, vars, optimistic);
 };
 
 /**
@@ -2660,23 +2700,13 @@ const latersOf = (
  * them, and a hub's many rows are read only where a later goal has as
  * many. Undefined when no later goal has fewer rows.
  */
-const fewest = (
-  atom: Atom,
+const pickBestLater = (
   found: Found,
   vars: Vars,
-  rows: Rows,
+  initialLeast: number,
   laters: readonly Later[]
 ) => {
-  if (
-    found.free.length === 0 ||
-    found.patterns.length > 0 ||
-    rows.having === undefined
-  ) {
-    return;
-  }
-  let least = Array.isArray(found.tuples)
-    ? found.tuples.length
-    : (rows.count?.(found.positions, found.known) ?? Number.POSITIVE_INFINITY);
+  let least = initialLeast;
   let best:
     | {
         later: Later;
@@ -2709,6 +2739,27 @@ const fewest = (
       best = { later, named, positions, values };
     }
   }
+  return best;
+};
+
+const fewest = (
+  atom: Atom,
+  found: Found,
+  vars: Vars,
+  rows: Rows,
+  laters: readonly Later[]
+) => {
+  if (
+    found.free.length === 0 ||
+    found.patterns.length > 0 ||
+    rows.having === undefined
+  ) {
+    return;
+  }
+  const initialLeast = Array.isArray(found.tuples)
+    ? found.tuples.length
+    : (rows.count?.(found.positions, found.known) ?? Number.POSITIVE_INFINITY);
+  const best = pickBestLater(found, vars, initialLeast, laters);
   if (best === undefined) {
     return;
   }

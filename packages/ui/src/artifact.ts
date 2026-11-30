@@ -1,0 +1,140 @@
+/**
+ * Pure, zero-I/O standalone public HTML artifact builder (`@lionlang/ui/artifact`).
+ *
+ * Generates a self-contained, shareable HTML document whose entire interactive
+ * UI, Datalog queries, and formal proofs are evaluated and rendered by Lion in
+ * the browser. Works in Node, Bun, and browser environments alike.
+ */
+
+export interface PublicArtifactOptions {
+  /** Optional CSS stylesheet content to inline into `<style>`. */
+  readonly css?: string;
+  /** Short meta description for shared links. */
+  readonly description?: string;
+  /** Optional inline JS bundle for 100% offline single-file HTML export. */
+  readonly inlineRuntimeJs?: string;
+  /** Lion program (parsed JSON value or raw JSON string). */
+  readonly program: unknown;
+  /** External module URL when not inlining the runtime (default: `./lion-artifact-runtime.js`). */
+  readonly runtimeScriptUrl?: string;
+  /** Color theme preset (`"dark"` or `"light"`). */
+  readonly theme?: "dark" | "light";
+  /** Document `<title>` shown in browser tabs and link previews. */
+  readonly title: string;
+}
+
+const escapeHtml = (text: string): string =>
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+
+/** Escapes `</script>` and HTML comment markers inside embedded `<script>` blocks. */
+const escapeScriptPayload = (text: string): string =>
+  text.replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
+
+const SHELL_CSS = `
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--lion-ui-bg, #14151b);
+  color: var(--lion-ui-fg, #fafafa);
+  font-family: var(--lion-ui-font-sans, system-ui, sans-serif);
+}
+.lion-artifact-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.lion-artifact-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--lion-ui-border, #27272a);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-source {
+  margin-top: 0.5rem;
+  border: 1px solid var(--lion-ui-border, #27272a);
+  border-radius: var(--lion-ui-radius, 10px);
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface, rgba(255,255,255,0.025));
+}
+.lion-artifact-source summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.lion-artifact-source pre {
+  margin: 0.75rem 0 0;
+  max-height: 360px;
+  overflow: auto;
+  font-family: var(--lion-ui-font-mono, monospace);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lion-artifact-copy {
+  cursor: pointer;
+  border: 1px solid var(--lion-ui-border-strong, #3f3f46);
+  background: transparent;
+  color: var(--lion-ui-fg, #fafafa);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+}
+`;
+
+/** Builds a complete, shareable public HTML page driven by a Lion UI program. */
+export const buildPublicArtifactHtml = (
+  options: PublicArtifactOptions
+): string => {
+  const theme = options.theme ?? "dark";
+  const sourceJson =
+    typeof options.program === "string"
+      ? options.program
+      : JSON.stringify(options.program, null, 2);
+  const runtimeTag =
+    options.inlineRuntimeJs === undefined
+      ? `<script type="module" src="${escapeHtml(options.runtimeScriptUrl ?? "./lion-artifact-runtime.js")}"></script>`
+      : `<script type="module">${options.inlineRuntimeJs.replaceAll("</script>", "<\\/script>")}</script>`;
+
+  return `<!doctype html>
+<html lang="en" data-lion-theme="${theme}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escapeHtml(options.title)}</title>
+  ${options.description ? `<meta name="description" content="${escapeHtml(options.description)}">` : ""}
+  <style>${options.css ?? ""}\n${SHELL_CSS}</style>
+</head>
+<body>
+  <main class="lion-artifact-shell">
+    <div id="lion-artifact-root" data-lion-theme="${theme}">Loading Lion artifact…</div>
+    <details class="lion-artifact-source">
+      <summary>Inspect Lion Program Source (JSON)</summary>
+      <pre>${escapeHtml(sourceJson)}</pre>
+    </details>
+    <footer class="lion-artifact-footer">
+      <span>Generated &amp; executed live in-browser by <strong>Lion</strong> (Graph-as-Code + Declarative UI)</span>
+      <button id="lion-artifact-copy" class="lion-artifact-copy" type="button">Copy Lion JSON</button>
+    </footer>
+  </main>
+  <script id="lion-artifact-program" type="application/json">${escapeScriptPayload(sourceJson)}</script>
+  ${runtimeTag}
+</body>
+</html>
+`;
+};

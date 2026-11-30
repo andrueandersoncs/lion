@@ -470,4 +470,143 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
       }),
     { arbitrary: { runs: 10 } }
   );
+
+  it.effect.prop(
+    "instantiates quantified forall axioms via E-matching with kernel-checked forall-inst certificates",
+    { bound: nonNegArb, shift: smallPosArb },
+    ({ bound, shift }) =>
+      Effect.gen(function* () {
+        // Involution law: forall x. inv(inv(x)) = x, a = b, inv(inv(a)) != b -> UNSAT
+        const invol = (yield* run(
+          [
+            "proof/smt",
+            [
+              "quote",
+              [
+                "and",
+                ["forall", ["x"], ["=", ["inv", ["inv", "x"]], "x"]],
+                ["=", "a", "b"],
+                ["!=", ["inv", ["inv", "a"]], "b"],
+              ],
+            ],
+          ],
+          stdlib
+        )) as {
+          readonly proof: Record<string, unknown>;
+          readonly proved: boolean;
+          readonly satisfiable: boolean;
+        };
+        expect(invol.satisfiable).toBe(false);
+        expect(invol.proved).toBe(true);
+        expect(verifyProof(invol.proof)).toBe(true);
+
+        // Quantified arithmetic axiom: forall i. i >= 0 => f(i) >= bound
+        const mono = (yield* run(
+          [
+            "proof/smt",
+            [
+              "quote",
+              [
+                "and",
+                [
+                  "forall",
+                  ["i"],
+                  ["implies", [">=", "i", 0], [">=", ["f", "i"], bound]],
+                ],
+                [">=", "k", shift],
+                ["<", ["f", "k"], bound],
+              ],
+            ],
+          ],
+          stdlib
+        )) as {
+          readonly proof: Record<string, unknown>;
+          readonly proved: boolean;
+          readonly satisfiable: boolean;
+        };
+        expect(mono.satisfiable).toBe(false);
+        expect(mono.proved).toBe(true);
+        expect(verifyProof(mono.proof)).toBe(true);
+
+        // Tampering with a forall-inst certificate fails independent kernel verification
+        expect(
+          verifyProof({
+            body: ["=", ["inv", ["inv", "x"]], "x"],
+            instance: ["=", ["inv", ["inv", "a"]], "b"],
+            kind: "forall-inst",
+            subst: { x: "a" },
+            vars: ["x"],
+          })
+        ).toBe(false);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "strengthens non-inductive invariants automatically via CTI-guided PDR-lite lemmas",
+    { base: nonNegArb, step: smallPosArb },
+    ({ base, step }) =>
+      Effect.gen(function* () {
+        const spec = {
+          init: [
+            "lambda",
+            ["s"],
+            [
+              "and",
+              ["=", ["object/get", "s", "x"], 0],
+              ["=", ["object/get", "s", "y"], base],
+            ],
+          ],
+          invariant: [
+            "lambda",
+            ["s"],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "y"], base],
+          ],
+          next: [
+            "lambda",
+            ["s", "s2"],
+            [
+              "and",
+              [
+                "=",
+                ["object/get", "s2", "x"],
+                ["number/add", ["object/get", "s", "x"], step],
+              ],
+              [
+                "=",
+                ["object/get", "s2", "y"],
+                [
+                  "number/add",
+                  ["object/get", "s", "y"],
+                  ["object/get", "s", "x"],
+                ],
+              ],
+            ],
+          ],
+          vars: { x: "value/integer?", y: "value/integer?" },
+        };
+
+        // Plain 1-induction fails without auxiliary lemma x >= 0
+        const plain = (yield* run(["proof/invariant", spec], stdlib)) as {
+          readonly phase?: string;
+          readonly proved: boolean;
+        };
+        expect(plain.proved).toBe(false);
+        expect(plain.phase).toBe("consecution");
+
+        // strengthen: true automatically discovers x >= 0 and produces a kernel-valid proof
+        const auto = (yield* run(
+          ["proof/invariant", { ...spec, strengthen: true }],
+          stdlib
+        )) as {
+          readonly proof?: Record<string, unknown>;
+          readonly proved: boolean;
+          readonly strengthened?: readonly string[];
+        };
+        expect(auto.proved).toBe(true);
+        expect(auto.strengthened).toContain("x >= 0");
+        expect(verifyProof(auto.proof)).toBe(true);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
 });

@@ -208,6 +208,37 @@ const listListing = (
   };
 };
 
+const arrayOfListing = (
+  item: unknown,
+  most: unknown,
+  schema: unknown,
+  path: Path
+): Listing => {
+  if (most === undefined) {
+    return new Unlisted(listWithoutMost(schema, item));
+  }
+  if (most === 0) {
+    return () => [[]];
+  }
+  const each = listing(item, inward(path));
+  if (each instanceof Unlisted) {
+    return each;
+  }
+  return () => {
+    const choices = each();
+    let longest: unknown[][] = [[]];
+    const lists: unknown[][] = [[]];
+    for (let length = 1; length <= (most as number); length += 1) {
+      longest = extend(longest, choices, (list, value) => [...list, value]);
+      lists.push(...longest);
+      if (lists.length > MOST_LISTED) {
+        throw tooMany();
+      }
+    }
+    return lists;
+  };
+};
+
 /** The values what a function of the `schema` module builds allows. */
 const builtListing = (
   name: string | undefined,
@@ -232,32 +263,8 @@ const builtListing = (
     }
     case "schema/optional":
       return listing(args[0], path);
-    case "schema/arrayOf": {
-      const [item, most] = args;
-      if (most === undefined) {
-        return new Unlisted(listWithoutMost(schema, item));
-      }
-      if (most === 0) {
-        return () => [[]];
-      }
-      const each = listing(item, inward(path));
-      if (each instanceof Unlisted) {
-        return each;
-      }
-      return () => {
-        const choices = each();
-        let longest: unknown[][] = [[]];
-        const lists: unknown[][] = [[]];
-        for (let length = 1; length <= (most as number); length += 1) {
-          longest = extend(longest, choices, (list, value) => [...list, value]);
-          lists.push(...longest);
-          if (lists.length > MOST_LISTED) {
-            throw tooMany();
-          }
-        }
-        return lists;
-      };
-    }
+    case "schema/arrayOf":
+      return arrayOfListing(args[0], args[1], schema, path);
     case "schema/recordOf":
       return new Unlisted(`${show(schema)} allows records with any keys`);
     case "schema/open": {

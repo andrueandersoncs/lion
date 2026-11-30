@@ -243,23 +243,28 @@ const callGoalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
  * variables). When `skipNot` is true (for `query` output columns), variables
  * that appear only inside `not` are excluded.
  */
+const SKIP_GOAL_FORMS = new Set<string | undefined>([
+  "quote",
+  "find",
+  "lambda",
+]);
+const OPAQUE_GOAL_FORMS = new Set<string | undefined>(["eval", "delay"]);
+const SKIP_FREE_TERM_FORMS = new Set<string | undefined>([
+  "quote",
+  "some",
+  "find",
+  "lambda",
+  "assuming",
+]);
+
 const goalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
-  if (
-    node.quoted ||
-    node.specialForm === "quote" ||
-    node.specialForm === "find" ||
-    node.specialForm === "lambda"
-  ) {
+  if (node.quoted || SKIP_GOAL_FORMS.has(node.specialForm)) {
     return EMPTY_GOAL;
   }
   if (node.kind === "primitive") {
     return primitiveGoalVars(node);
   }
-  if (
-    node.kind === "invalid-call" ||
-    node.specialForm === "eval" ||
-    node.specialForm === "delay"
-  ) {
+  if (node.kind === "invalid-call" || OPAQUE_GOAL_FORMS.has(node.specialForm)) {
     return OPAQUE_GOAL;
   }
   if (node.specialForm === "not" && skipNot) {
@@ -315,11 +320,7 @@ const freeTermVars = (
 ): string[] => {
   if (
     node.quoted ||
-    node.specialForm === "quote" ||
-    node.specialForm === "some" ||
-    node.specialForm === "find" ||
-    node.specialForm === "lambda" ||
-    node.specialForm === "assuming" ||
+    SKIP_FREE_TERM_FORMS.has(node.specialForm) ||
     isRelationCall(node)
   ) {
     return [];

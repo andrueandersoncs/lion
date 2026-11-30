@@ -16,6 +16,8 @@
   },
   "exports": {
     ".": "./dist/index.mjs",
+    "./artifact": "./dist/artifact.mjs",
+    "./browser-runtime": "./dist/browser-runtime.mjs",
     "./dom": "./dist/dom.mjs",
     "./types": "./dist/types.mjs",
     "./package.json": "./package.json"
