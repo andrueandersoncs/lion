@@ -11,12 +11,16 @@
 
 import { isPlainObject } from "@/logic/terms";
 
+const __get = (o: unknown, k: string, fb: unknown): unknown =>
+  Object.hasOwn(o as Record<string, unknown>, k)
+    ? (o as Record<string, unknown>)[k]
+    : fb;
+
 /** Whether a term is a rewrite pattern variable (`?x` with length > 1). */
 export const isPatternVar = (value: unknown): value is string =>
   typeof value === "string" &&
-  (value as unknown as string).startsWith("?" as unknown as string) &&
-  ((value as unknown as string).length as unknown as number) >
-    (1 as unknown as number);
+  (value as unknown as string).startsWith("?") &&
+  (value as unknown as string).length > 1;
 
 /** Substitutes pattern variables in a rewrite template according to `bindings`. */
 export const instantiatePattern = (
@@ -30,14 +34,7 @@ export const instantiatePattern = (
         template as unknown as string
       )
     ) {
-      return Object.hasOwn(
-        bindings as unknown as Record<string, unknown>,
-        template as unknown as string
-      )
-        ? (bindings as unknown as Record<string, unknown>)[
-            template as unknown as string
-          ]
-        : null;
+      return __get(bindings, template as unknown as string, null);
     }
     return template;
   }
@@ -47,22 +44,13 @@ export const instantiatePattern = (
     );
   }
   if (isPlainObject(template)) {
-    return (
-      Object.keys(
-        template as unknown as Record<string, unknown>
-      ) as unknown as readonly unknown[]
+    return Object.keys(
+      template as unknown as Record<string, unknown>
     ).reduce<unknown>(
       (acc: unknown, k: unknown) => ({
         ...(acc as unknown as Record<string, unknown>),
         [k as unknown as string]: instantiatePattern(
-          Object.hasOwn(
-            template as unknown as Record<string, unknown>,
-            k as unknown as string
-          )
-            ? (template as unknown as Record<string, unknown>)[
-                k as unknown as string
-              ]
-            : null,
+          __get(template, k as unknown as string, null),
           bindings
         ),
       }),
@@ -83,7 +71,7 @@ const getAtPathLoop = (
   while (true) {
     if (
       (idx as unknown as number) >=
-      ((path as unknown as readonly unknown[]).length as unknown as number)
+      (path as unknown as readonly unknown[]).length
     ) {
       return { found: true, value: cur } as unknown as {
         readonly found: boolean;
@@ -97,14 +85,13 @@ const getAtPathLoop = (
       typeof seg === "number" &&
       Number.isFinite(seg) &&
       Array.isArray(cur) &&
-      (seg as unknown as number) >= (0 as unknown as number) &&
-      (seg as unknown as number) <
-        ((cur as unknown as readonly unknown[]).length as unknown as number)
+      (seg as unknown as number) >= 0 &&
+      (seg as unknown as number) < (cur as unknown as readonly unknown[]).length
     ) {
       const __next_cur =
         (cur as unknown as readonly unknown[]).at(seg as unknown as number) ??
         null;
-      const __next_idx = (idx as unknown as number) + (1 as unknown as number);
+      const __next_idx = (idx as unknown as number) + 1;
       cur = __next_cur;
       idx = __next_idx;
       continue;
@@ -117,13 +104,8 @@ const getAtPathLoop = (
         seg as unknown as string
       )
     ) {
-      const __next_cur = Object.hasOwn(
-        cur as unknown as Record<string, unknown>,
-        seg as unknown as string
-      )
-        ? (cur as unknown as Record<string, unknown>)[seg as unknown as string]
-        : null;
-      const __next_idx = (idx as unknown as number) + (1 as unknown as number);
+      const __next_cur = __get(cur, seg as unknown as string, null);
+      const __next_idx = (idx as unknown as number) + 1;
       cur = __next_cur;
       idx = __next_idx;
       continue;
@@ -154,22 +136,18 @@ const replaceAtPathLoop = (
   if ((path as unknown as readonly unknown[]).length === 0) {
     return replacement;
   }
-  const seg =
-    (path as unknown as readonly unknown[]).at(0 as unknown as number) ?? null;
-  const rest = (path as unknown as readonly unknown[]).slice(
-    1 as unknown as number
-  );
+  const seg = (path as unknown as readonly unknown[]).at(0) ?? null;
+  const rest = (path as unknown as readonly unknown[]).slice(1);
   if (
     typeof seg === "number" &&
     Number.isFinite(seg) &&
     Array.isArray(term) &&
-    (seg as unknown as number) >= (0 as unknown as number) &&
-    (seg as unknown as number) <
-      ((term as unknown as readonly unknown[]).length as unknown as number)
+    (seg as unknown as number) >= 0 &&
+    (seg as unknown as number) < (term as unknown as readonly unknown[]).length
   ) {
     return [
       ...((term as unknown as readonly unknown[]).slice(
-        0 as unknown as number,
+        0,
         seg as unknown as number
       ) as unknown as readonly unknown[]),
       ...([
@@ -182,8 +160,7 @@ const replaceAtPathLoop = (
         ),
       ] as unknown as readonly unknown[]),
       ...((term as unknown as readonly unknown[]).slice(
-        ((seg as unknown as number) +
-          (1 as unknown as number)) as unknown as number
+        ((seg as unknown as number) + 1) as unknown as number
       ) as unknown as readonly unknown[]),
     ];
   }
@@ -191,14 +168,7 @@ const replaceAtPathLoop = (
     return {
       ...(term as unknown as Record<string, unknown>),
       [seg as unknown as string]: replaceAtPathLoop(
-        Object.hasOwn(
-          term as unknown as Record<string, unknown>,
-          seg as unknown as string
-        )
-          ? (term as unknown as Record<string, unknown>)[
-              seg as unknown as string
-            ]
-          : null,
+        __get(term, seg as unknown as string, null),
         rest,
         replacement
       ),

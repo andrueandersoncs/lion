@@ -1,0 +1,302 @@
+{
+  "module": "wire-kernel",
+  "target": "packages/core/src/evaluation/wire-kernel.ts",
+  "dynamicTypes": true,
+  "description": "Verified JSON wire-codec tag classification, escaping bijection, and arbitrary-precision rational-pair validation kernel.",
+  "constants": [
+    {
+      "name": "RATIONAL_TAG",
+      "doc": "Wire envelope tag for lossless exact rational values.",
+      "type": "string",
+      "value": "$lion/rational"
+    },
+    {
+      "name": "ESCAPED_TAG",
+      "doc": "Wire envelope tag for escaping user objects that collide with wire tags.",
+      "type": "string",
+      "value": "$lion/escaped"
+    },
+    {
+      "name": "WIRE_DIGITS",
+      "type": "string",
+      "export": false,
+      "value": "0123456789"
+    },
+    {
+      "name": "WIRE_NONZERO",
+      "type": "string",
+      "export": false,
+      "value": "123456789"
+    }
+  ],
+  "types": {
+    "WireRecordKind": "\"escaped\" | \"plain\" | \"rational\"",
+    "RationalPairStatus": "\"bad-pair\" | \"ok\" | \"too-many-digits\" | \"zero-denominator\""
+  },
+  "functions": [
+    {
+      "name": "classifyWireKeys",
+      "doc": "Classifies a JSON object's own keys as a wire rational tag, escaped user record, or plain record.",
+      "params": [["keys", "readonly string[]"]],
+      "returns": "WireRecordKind",
+      "body": [
+        "cond",
+        [["not", ["=", ["array/length", "keys"], 1]], "plain"],
+        [
+          ["value/equals?", ["array/at", "keys", 0, ""], "RATIONAL_TAG"],
+          "rational"
+        ],
+        [
+          ["value/equals?", ["array/at", "keys", 0, ""], "ESCAPED_TAG"],
+          "escaped"
+        ],
+        ["else", "plain"]
+      ]
+    },
+    {
+      "name": "isWireTaggedKeys",
+      "doc": "Whether a JSON object's keys collide with a single-key Lion wire tag and must be escaped.",
+      "params": [["keys", "readonly string[]"]],
+      "returns": "boolean",
+      "body": ["not", ["value/equals?", ["classifyWireKeys", "keys"], "plain"]]
+    },
+    {
+      "name": "wrapWireRecord",
+      "doc": "Escapes an encoded record iff its sole key collides with a Lion wire tag.",
+      "params": [["rec", "Record<string, unknown>"]],
+      "returns": "Record<string, unknown>",
+      "body": [
+        "cond",
+        [
+          ["isWireTaggedKeys", ["object/keys", "rec"]],
+          ["object/set", {}, "ESCAPED_TAG", "rec"]
+        ],
+        ["else", "rec"]
+      ]
+    },
+    {
+      "name": "isValidIntegerText",
+      "doc": "Pure Lion decimal integer string validator (`^-?\\d+$`).",
+      "params": [["text", "unknown"]],
+      "returns": "text is string",
+      "body": [
+        "cond",
+        [["not", ["value/string?", "text"]], false],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "digits",
+              [
+                "cond",
+                [
+                  ["string/startsWith", "text", "-"],
+                  ["string/slice", "text", 1]
+                ],
+                ["else", "text"]
+              ]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["string/length", "digits"], 0],
+              [
+                "array/every?",
+                ["string/chars", "digits"],
+                ["lambda", ["ch"], ["string/includes", "WIRE_DIGITS", "ch"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isZeroIntText",
+      "doc": "Whether a valid decimal integer string represents zero (e.g. \"0\", \"-0\", \"00\").",
+      "export": false,
+      "params": [["text", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "not",
+        [
+          "array/some?",
+          ["string/chars", "text"],
+          ["lambda", ["ch"], ["string/includes", "WIRE_NONZERO", "ch"]]
+        ]
+      ]
+    },
+    {
+      "name": "validateRationalPair",
+      "doc": "Validates a wire `[nText, dText]` rational pair against integer syntax, digit budget, and nonzero denominator.",
+      "params": [["pair", "unknown"], ["maxDigits", "number"]],
+      "returns": "RationalPairStatus",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["not", ["value/array?", "pair"]],
+            ["not", ["=", ["array/length", "pair"], 2]]
+          ],
+          "bad-pair"
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "nText", ["array/at", "pair", 0, null]],
+            ["define", "dText", ["array/at", "pair", 1, null]],
+            [
+              "cond",
+              [
+                [
+                  "not",
+                  [
+                    "and",
+                    ["isValidIntegerText", "nText"],
+                    ["isValidIntegerText", "dText"]
+                  ]
+                ],
+                "bad-pair"
+              ],
+              [
+                [
+                  "or",
+                  [
+                    "number/greaterThan",
+                    ["string/length", "nText"],
+                    ["number/add", "maxDigits", 1]
+                  ],
+                  [
+                    "number/greaterThan",
+                    ["string/length", "dText"],
+                    ["number/add", "maxDigits", 1]
+                  ]
+                ],
+                "too-many-digits"
+              ],
+              [["isZeroIntText", "dText"], "zero-denominator"],
+              ["else", "ok"]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "wrapWireRecord + classifyWireKeys bijection: tagged user objects wrap to escaped while plain objects stay plain",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "classifyWireKeys",
+            ["object/keys", ["wrapWireRecord", { "$lion/rational": 1 }]]
+          ],
+          "escaped"
+        ],
+        [
+          "=",
+          [
+            "classifyWireKeys",
+            ["object/keys", ["wrapWireRecord", { "$lion/escaped": 1 }]]
+          ],
+          "escaped"
+        ],
+        [
+          "=",
+          ["classifyWireKeys", ["object/keys", ["wrapWireRecord", { "a": 1 }]]],
+          "plain"
+        ],
+        [
+          "=",
+          [
+            "classifyWireKeys",
+            [
+              "object/keys",
+              ["wrapWireRecord", { "$lion/rational": 1, "extra": 2 }]
+            ]
+          ],
+          "plain"
+        ]
+      ]
+    },
+    {
+      "name": "isValidIntegerText accepts valid decimal integers and rejects empty, sign-only, decimal, and non-digit strings",
+      "goal": [
+        "and",
+        ["=", ["isValidIntegerText", "0"], true],
+        ["=", ["isValidIntegerText", "-42"], true],
+        ["=", ["isValidIntegerText", "12345"], true],
+        ["=", ["isValidIntegerText", ""], false],
+        ["=", ["isValidIntegerText", "-"], false],
+        ["=", ["isValidIntegerText", "1.5"], false],
+        ["=", ["isValidIntegerText", "0x10"], false],
+        ["=", ["isValidIntegerText", 42], false]
+      ]
+    },
+    {
+      "name": "validateRationalPair enforces digit budget for all maxDigits >= 2 and rejects zero denominators or malformed pairs",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?m"],
+            [
+              "and",
+              ["schema/fits?", "?m", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?m", 2],
+              [
+                "not",
+                [
+                  "=",
+                  ["validateRationalPair", ["quote", ["-1", "3"]], "?m"],
+                  "ok"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?m"],
+            [
+              "and",
+              ["schema/fits?", "?m", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?m", 2],
+              [
+                "not",
+                [
+                  "=",
+                  ["validateRationalPair", ["quote", ["1", "0"]], "?m"],
+                  "zero-denominator"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "=",
+          ["validateRationalPair", ["quote", ["1", "-0"]], 10],
+          "zero-denominator"
+        ],
+        [
+          "=",
+          ["validateRationalPair", ["quote", ["abc", "3"]], 10],
+          "bad-pair"
+        ],
+        [
+          "=",
+          ["validateRationalPair", ["quote", ["12345", "1"]], 2],
+          "too-many-digits"
+        ]
+      ]
+    }
+  ]
+}

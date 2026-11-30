@@ -376,4 +376,50 @@ describe("kernel and solver soundness properties", () => {
       }),
     { arbitrary: { runs: 15 } }
   );
+
+  it.effect.prop(
+    "proof/prove on mixed quantified + concrete-true conjunctions unwraps into a kernel-valid certificate",
+    { a: smallPos },
+    ({ a }) =>
+      Effect.gen(function* () {
+        const db = new LogicDatabase();
+        const res = (yield* run(
+          [
+            "proof/prove",
+            [
+              "and",
+              [
+                "not",
+                [
+                  "exists",
+                  ["?x"],
+                  [
+                    "and",
+                    ["schema/fits?", "?x", "value/integer?"],
+                    ["number/greaterThanOrEqualTo", "?x", 0],
+                    ["number/lessThan", ["number/add", "?x", a], a],
+                  ],
+                ],
+              ],
+              ["=", ["number/add", a, 1], a + 1],
+            ],
+          ],
+          stdlib,
+          { database: db }
+        )) as {
+          readonly proof?: Record<string, unknown>;
+          readonly proved: boolean;
+        };
+
+        expect(res.proved).toBe(true);
+        expect(res.proof).toBeDefined();
+        expect("check" in (res.proof ?? {})).toBe(false);
+        expect(
+          yield* run(["proof/valid?", ["quote", res.proof]], stdlib, {
+            database: db,
+          })
+        ).toBe(true);
+      }),
+    { arbitrary: { runs: 15 } }
+  );
 });

@@ -21,46 +21,38 @@ const LOWER_OR_DIGIT: string = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 const DIGIT_CHARS: string = "0123456789";
 
+const __get = (o: unknown, k: string, fb: unknown): unknown =>
+  Object.hasOwn(o as Record<string, unknown>, k)
+    ? (o as Record<string, unknown>)[k]
+    : fb;
+
 /** Whether a string is a valid JS/TS identifier (pure Lion, zero regex). */
 export const isValidIdent = (text: unknown): boolean =>
-  (((text as unknown as string).length as unknown as number) >
-    (0 as unknown as number) &&
+  ((text as unknown as string).length > 0 &&
     (IDENT_START as unknown as string).includes(
-      (text as unknown as string).slice(
-        0 as unknown as number,
-        1 as unknown as number
-      ) as unknown as string
+      (text as unknown as string).slice(0, 1) as unknown as string
     ) &&
-    (
-      Array.from(text as unknown as string) as unknown as readonly unknown[]
-    ).every((ch: unknown) =>
+    Array.from(text as unknown as string).every((ch: unknown) =>
       (IDENT_CONT as unknown as string).includes(ch as unknown as string)
     )) as unknown as boolean;
 
 /** Whether a TypeScript expression string is a simple bigint literal like 0n or -1n. */
 const isBigintLiteralStr = (text: unknown): boolean => {
   if (
-    !(text as unknown as string).endsWith("n" as unknown as string) ||
-    ((text as unknown as string).length as unknown as number) <
-      (2 as unknown as number)
+    !(text as unknown as string).endsWith("n") ||
+    (text as unknown as string).length < 2
   ) {
-    return false as unknown as boolean;
+    return false;
   }
   const body = (text as unknown as string).slice(
-    0 as unknown as number,
-    (((text as unknown as string).length as unknown as number) -
-      (1 as unknown as number)) as unknown as number
+    0,
+    ((text as unknown as string).length - 1) as unknown as number
   );
-  const digits = (body as unknown as string).startsWith(
-    "-" as unknown as string
-  )
-    ? (body as unknown as string).slice(1 as unknown as number)
+  const digits = (body as unknown as string).startsWith("-")
+    ? (body as unknown as string).slice(1)
     : body;
-  return (((digits as unknown as string).length as unknown as number) >
-    (0 as unknown as number) &&
-    (
-      Array.from(digits as unknown as string) as unknown as readonly unknown[]
-    ).every((ch: unknown) =>
+  return ((digits as unknown as string).length > 0 &&
+    Array.from(digits as unknown as string).every((ch: unknown) =>
       (DIGIT_CHARS as unknown as string).includes(ch as unknown as string)
     )) as unknown as boolean;
 };
@@ -70,21 +62,10 @@ export const tableConstName = (fnName: unknown): string => {
   const chList = Array.from(fnName as unknown as string);
   const folded = (chList as unknown as readonly unknown[]).reduce<unknown>(
     (st: unknown, ch: unknown) => {
-      const prevCh = Object.hasOwn(
-        st as unknown as Record<string, unknown>,
-        "prev" as unknown as string
-      )
-        ? (st as unknown as Record<string, unknown>).prev
-        : "";
-      const outStr = Object.hasOwn(
-        st as unknown as Record<string, unknown>,
-        "out" as unknown as string
-      )
-        ? (st as unknown as Record<string, unknown>).out
-        : "";
+      const prevCh = __get(st, "prev", "");
+      const outStr = __get(st, "out", "");
       const sep =
-        ((prevCh as unknown as string).length as unknown as number) >
-          (0 as unknown as number) &&
+        (prevCh as unknown as string).length > 0 &&
         (LOWER_OR_DIGIT as unknown as string).includes(
           prevCh as unknown as string
         ) &&
@@ -98,7 +79,7 @@ export const tableConstName = (fnName: unknown): string => {
     },
     { out: "", prev: "" }
   );
-  return `${Object.hasOwn(folded as unknown as Record<string, unknown>, "out" as unknown as string) ? (folded as unknown as Record<string, unknown>).out : ""}${"_TABLE"}` as unknown as string;
+  return `${__get(folded, "out", "")}${"_TABLE"}` as unknown as string;
 };
 
 const PAREN_DELTA_TABLE: Readonly<Record<string, number>> = {
@@ -121,22 +102,20 @@ const stripOuterParensLoop = (
   while (true) {
     if (
       (idx as unknown as number) >=
-      ((((text as unknown as string).length as unknown as number) -
-        (1 as unknown as number)) as unknown as number)
+      (((text as unknown as string).length - 1) as unknown as number)
     ) {
-      return true as unknown as boolean;
+      return true;
     }
     const ch = (text as unknown as string).slice(
       idx as unknown as number,
-      ((idx as unknown as number) +
-        (1 as unknown as number)) as unknown as number
+      ((idx as unknown as number) + 1) as unknown as number
     );
     const nextDepth =
       (depth as unknown as number) + (parenDelta(ch) as unknown as number);
     if (nextDepth === 0) {
-      return false as unknown as boolean;
+      return false;
     }
-    const __next_idx = (idx as unknown as number) + (1 as unknown as number);
+    const __next_idx = (idx as unknown as number) + 1;
     const __next_depth = nextDepth;
     idx = __next_idx;
     depth = __next_depth;
@@ -147,17 +126,16 @@ const stripOuterParensLoop = (
 export const stripOuterParens = (text: unknown): string => {
   if (
     !(
-      (text as unknown as string).startsWith("(" as unknown as string) &&
-      (text as unknown as string).endsWith(")" as unknown as string)
+      (text as unknown as string).startsWith("(") &&
+      (text as unknown as string).endsWith(")")
     )
   ) {
     return text as unknown as string;
   }
   if (stripOuterParensLoop(text, 0, 0)) {
     return (text as unknown as string).slice(
-      1 as unknown as number,
-      (((text as unknown as string).length as unknown as number) -
-        (1 as unknown as number)) as unknown as number
+      1,
+      ((text as unknown as string).length - 1) as unknown as number
     ) as unknown as string;
   }
   return text as unknown as string;
@@ -191,30 +169,15 @@ const binaryOpOf = (head: unknown): string | undefined =>
 /** Checks whether a symbol name is bound in locals, siblings, or imports. */
 const isKnownIdent = (name: unknown, env: unknown): boolean =>
   (Object.hasOwn(
-    (Object.hasOwn(
-      env as unknown as Record<string, unknown>,
-      "locals" as unknown as string
-    )
-      ? (env as unknown as Record<string, unknown>).locals
-      : {}) as unknown as Record<string, unknown>,
+    __get(env, "locals", {}) as unknown as Record<string, unknown>,
     name as unknown as string
   ) ||
     Object.hasOwn(
-      (Object.hasOwn(
-        env as unknown as Record<string, unknown>,
-        "siblings" as unknown as string
-      )
-        ? (env as unknown as Record<string, unknown>).siblings
-        : {}) as unknown as Record<string, unknown>,
+      __get(env, "siblings", {}) as unknown as Record<string, unknown>,
       name as unknown as string
     ) ||
     Object.hasOwn(
-      (Object.hasOwn(
-        env as unknown as Record<string, unknown>,
-        "imported" as unknown as string
-      )
-        ? (env as unknown as Record<string, unknown>).imported
-        : {}) as unknown as Record<string, unknown>,
+      __get(env, "imported", {}) as unknown as Record<string, unknown>,
       name as unknown as string
     )) as unknown as boolean;
 
@@ -225,22 +188,19 @@ const isStringLitExpr = (expr: unknown, env: unknown): boolean => {
   }
   if (
     Array.isArray(expr) &&
-    (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "quote" &&
-    typeof (expr as unknown as readonly unknown[]).at(
-      1 as unknown as number
-    ) === "string"
+    (expr as unknown as readonly unknown[]).at(0) === "quote" &&
+    typeof (expr as unknown as readonly unknown[]).at(1) === "string"
   ) {
-    return true as unknown as boolean;
+    return true;
   }
-  return false as unknown as boolean;
+  return false;
 };
 
 /** Extracts the string payload from a string literal or quoted string. */
 const stringLitVal = (expr: unknown): string =>
   (typeof expr === "string"
     ? expr
-    : ((expr as unknown as readonly unknown[]).at(1 as unknown as number) ??
+    : ((expr as unknown as readonly unknown[]).at(1) ??
       "")) as unknown as string;
 
 /** Checks whether a Lion expression is a compile-time constant literal. */
@@ -250,57 +210,100 @@ const isPureLitVal = (expr: unknown, env: unknown): boolean => {
     typeof expr === "boolean" ||
     (typeof expr === "number" && Number.isFinite(expr))
   ) {
-    return true as unknown as boolean;
+    return true;
   }
   if (typeof expr === "string") {
     return !isKnownIdent(expr, env) as unknown as boolean;
   }
   if (
     Array.isArray(expr) &&
-    (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "quote"
+    (expr as unknown as readonly unknown[]).at(0) === "quote"
   ) {
-    return true as unknown as boolean;
+    return true;
   }
-  return false as unknown as boolean;
+  return false;
 };
 
-/** Wraps a TS expression in a type cast when dynamicTypes mode is enabled. */
+/** Whether a TS expression string is a simple integer literal like 0 or -42. */
+const isNumberLitStr = (text: unknown): boolean => {
+  const digits = (text as unknown as string).startsWith("-")
+    ? (text as unknown as string).slice(1)
+    : text;
+  return ((digits as unknown as string).length > 0 &&
+    Array.from(digits as unknown as string).every((ch: unknown) =>
+      (DIGIT_CHARS as unknown as string).includes(ch as unknown as string)
+    )) as unknown as boolean;
+};
+
+/** Whether a TS expression string is a double-quoted literal containing no inner quotes. */
+const isSimpleStrLit = (text: unknown): boolean =>
+  ((text as unknown as string).length >= 2 &&
+    (text as unknown as string).startsWith('"' as unknown as string) &&
+    (text as unknown as string).endsWith('"' as unknown as string) &&
+    !(
+      (text as unknown as string).slice(
+        1,
+        ((text as unknown as string).length - 1) as unknown as number
+      ) as unknown as string
+    ).includes('"' as unknown as string)) as unknown as boolean;
+
+/** Whether a compiled TS expression statically already has the target primitive or array type. */
+const alreadyTypedAs = (ts: unknown, ty: unknown): boolean => {
+  if (ty === "boolean") {
+    return (ts === "true" ||
+      ts === "false" ||
+      (ts as unknown as string).startsWith("Array.isArray(") ||
+      (ts as unknown as string).startsWith("Object.hasOwn(") ||
+      (ts as unknown as string).startsWith("Number.isInteger(") ||
+      (ts as unknown as string).startsWith("(typeof (") ||
+      (ts as unknown as string).startsWith("!(")) as unknown as boolean;
+  }
+  if (ty === "number") {
+    return (isNumberLitStr(ts) ||
+      (ts as unknown as string).endsWith(".length") ||
+      (ts as unknown as string).startsWith("Math.") ||
+      (ts as unknown as string).startsWith("Number(")) as unknown as boolean;
+  }
+  if (ty === "string") {
+    return (isSimpleStrLit(ts) ||
+      ((ts as unknown as string).length >= 2 &&
+        (ts as unknown as string).startsWith("`") &&
+        (ts as unknown as string).endsWith("`")) ||
+      (ts as unknown as string).startsWith("String(") ||
+      (ts as unknown as string).startsWith(
+        "JSON.stringify("
+      )) as unknown as boolean;
+  }
+  if (ty === "readonly unknown[]") {
+    return ((ts as unknown as string).startsWith("Object.keys(") ||
+      (ts as unknown as string).startsWith("Object.values(") ||
+      (ts as unknown as string).startsWith("Object.entries(") ||
+      (ts as unknown as string).startsWith(
+        "Array.from("
+      )) as unknown as boolean;
+  }
+  return false;
+};
+
+/** Wraps a TS expression in a type cast when dynamicTypes mode is enabled and not statically typed. */
 const asDyn = (ts: unknown, ty: unknown, env: unknown): string =>
-  ((Object.hasOwn(
-    env as unknown as Record<string, unknown>,
-    "dynamicTypes" as unknown as string
-  )
-    ? (env as unknown as Record<string, unknown>).dynamicTypes
-    : false) === true
+  (__get(env, "dynamicTypes", false) === true && !alreadyTypedAs(ts, ty)
     ? `${"("}${ts}${" as unknown as "}${ty}${")"}`
     : ts) as unknown as string;
 
 /** Emits a numeric literal in number or bigint mode. */
 const compileNumLit = (val: unknown, env: unknown): string =>
-  ((Object.hasOwn(
-    env as unknown as Record<string, unknown>,
-    "numericMode" as unknown as string
-  )
-    ? (env as unknown as Record<string, unknown>).numericMode
-    : "number") === "bigint" && Number.isInteger(val)
+  (__get(env, "numericMode", "number") === "bigint" && Number.isInteger(val)
     ? `${String(val)}${"n"}`
     : JSON.stringify(val)) as unknown as string;
 
 /** Emits a quoted/primitive literal value in TS. */
 const compileLit = (val: unknown, env: unknown): string => {
   if (val === null) {
-    if (
-      (Object.hasOwn(
-        env as unknown as Record<string, unknown>,
-        "nullAsUndefined" as unknown as string
-      )
-        ? (env as unknown as Record<string, unknown>).nullAsUndefined
-        : false) === true
-    ) {
-      return "undefined" as unknown as string;
+    if (__get(env, "nullAsUndefined", false) === true) {
+      return "undefined";
     }
-    return "null" as unknown as string;
+    return "null";
   }
   if (typeof val === "number" && Number.isFinite(val)) {
     return compileNumLit(val, env) as unknown as string;
@@ -344,14 +347,7 @@ const compileUnaryCall = (
       | undefined;
   }
   if (head === "number/absolute") {
-    if (
-      (Object.hasOwn(
-        env as unknown as Record<string, unknown>,
-        "numericMode" as unknown as string
-      )
-        ? (env as unknown as Record<string, unknown>).numericMode
-        : "number") === "bigint"
-    ) {
+    if (__get(env, "numericMode", "number") === "bigint") {
       return compileBigintAbs(a) as unknown as string | undefined;
     }
     return `${"Math.abs("}${asDyn(a, "number", env)}${")"}` as unknown as
@@ -498,39 +494,32 @@ const compileValuePredCall = (
 const compileLogical = (op: unknown, args: unknown, env: unknown): string => {
   if ((args as unknown as readonly unknown[]).length === 0) {
     if (op === "&&") {
-      return "true" as unknown as string;
+      return "true";
     }
-    return "false" as unknown as string;
+    return "false";
   }
   if ((args as unknown as readonly unknown[]).length === 1) {
     return compileExpr(
-      (args as unknown as readonly unknown[]).at(0 as unknown as number),
+      (args as unknown as readonly unknown[]).at(0),
       env
     ) as unknown as string;
   }
-  return `${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(`${" "}${op}${" "}` as unknown as string)}${")"}` as unknown as string;
+  return `${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(`${" "}${op}${" "}`)}${")"}` as unknown as string;
 };
 
 /** Compiles `not` / `boolean/not`, folding `!(a === b)` into `(a !== b)`. */
 const compileNot = (args: unknown, env: unknown): string => {
-  const inner = (args as unknown as readonly unknown[]).at(
-    0 as unknown as number
-  );
+  const inner = (args as unknown as readonly unknown[]).at(0);
   if (
     Array.isArray(inner) &&
     (inner as unknown as readonly unknown[]).length === 3 &&
-    ((inner as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "=" ||
-      (inner as unknown as readonly unknown[]).at(0 as unknown as number) ===
-        "value/equals?" ||
-      (inner as unknown as readonly unknown[]).at(0 as unknown as number) ===
-        "number/equals?" ||
-      (inner as unknown as readonly unknown[]).at(0 as unknown as number) ===
-        "string/equals?" ||
-      (inner as unknown as readonly unknown[]).at(0 as unknown as number) ===
-        "boolean/equals?")
+    ((inner as unknown as readonly unknown[]).at(0) === "=" ||
+      (inner as unknown as readonly unknown[]).at(0) === "value/equals?" ||
+      (inner as unknown as readonly unknown[]).at(0) === "number/equals?" ||
+      (inner as unknown as readonly unknown[]).at(0) === "string/equals?" ||
+      (inner as unknown as readonly unknown[]).at(0) === "boolean/equals?")
   ) {
-    return `${"("}${compileExpr((inner as unknown as readonly unknown[]).at(1 as unknown as number), env)}${" !== "}${compileExpr((inner as unknown as readonly unknown[]).at(2 as unknown as number), env)}${")"}` as unknown as string;
+    return `${"("}${compileExpr((inner as unknown as readonly unknown[]).at(1), env)}${" !== "}${compileExpr((inner as unknown as readonly unknown[]).at(2), env)}${")"}` as unknown as string;
   }
   return `${"!("}${compileExpr(inner, env)}${")"}` as unknown as string;
 };
@@ -538,24 +527,17 @@ const compileNot = (args: unknown, env: unknown): string => {
 /** Compiles a `cond` expression into chained ternary expressions. */
 const compileCondExpr = (clauses: unknown, env: unknown): string => {
   if ((clauses as unknown as readonly unknown[]).length === 0) {
-    return "undefined" as unknown as string;
+    return "undefined";
   }
-  const first = (clauses as unknown as readonly unknown[]).at(
-    0 as unknown as number
-  );
-  const rest = (clauses as unknown as readonly unknown[]).slice(
-    1 as unknown as number
-  );
-  if (
-    (first as unknown as readonly unknown[]).at(0 as unknown as number) ===
-    "else"
-  ) {
+  const first = (clauses as unknown as readonly unknown[]).at(0);
+  const rest = (clauses as unknown as readonly unknown[]).slice(1);
+  if ((first as unknown as readonly unknown[]).at(0) === "else") {
     return compileExpr(
-      (first as unknown as readonly unknown[]).at(1 as unknown as number),
+      (first as unknown as readonly unknown[]).at(1),
       env
     ) as unknown as string;
   }
-  return `${"("}${stripOuterParens(compileExpr((first as unknown as readonly unknown[]).at(0 as unknown as number), env))}${" ? "}${compileExpr((first as unknown as readonly unknown[]).at(1 as unknown as number), env)}${" : "}${(rest as unknown as readonly unknown[]).length === 0 ? "undefined" : compileCondExpr(rest, env)}${")"}` as unknown as string;
+  return `${"("}${stripOuterParens(compileExpr((first as unknown as readonly unknown[]).at(0), env))}${" ? "}${compileExpr((first as unknown as readonly unknown[]).at(1), env)}${" : "}${(rest as unknown as readonly unknown[]).length === 0 ? "undefined" : compileCondExpr(rest, env)}${")"}` as unknown as string;
 };
 
 /** Compiles variadic `number/add` and `number/multiply`. */
@@ -570,40 +552,35 @@ const compileVariadicArith = (
   }
   if ((args as unknown as readonly unknown[]).length === 1) {
     return asDyn(
-      compileExpr(
-        (args as unknown as readonly unknown[]).at(0 as unknown as number),
-        env
-      ),
+      compileExpr((args as unknown as readonly unknown[]).at(0), env),
       "number",
       env
     ) as unknown as string;
   }
-  return `${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => asDyn(compileExpr(a, env), "number", env)) as unknown as readonly unknown[]).join(`${" "}${op}${" "}` as unknown as string)}${")"}` as unknown as string;
+  return `${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => asDyn(compileExpr(a, env), "number", env)) as unknown as readonly unknown[]).join(`${" "}${op}${" "}`)}${")"}` as unknown as string;
 };
 
-/** Compiles 2-arg and 3-arg `object/get` with property-access optimization. */
+/** Compiles 2-arg and 3-arg `object/get` with property-access optimization and `__get` helper in dynamicTypes mode. */
 const compileObjectGet = (args: unknown, env: unknown): string => {
+  if (
+    __get(env, "dynamicTypes", false) === true &&
+    (args as unknown as readonly unknown[]).length >= 3
+  ) {
+    return `${"__get("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${", "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}` as unknown as string;
+  }
   const obj = asDyn(
-    compileExpr(
-      (args as unknown as readonly unknown[]).at(0 as unknown as number),
-      env
-    ),
+    compileExpr((args as unknown as readonly unknown[]).at(0), env),
     "Record<string, unknown>",
     env
   );
-  const key = (args as unknown as readonly unknown[]).at(
-    1 as unknown as number
-  );
+  const key = (args as unknown as readonly unknown[]).at(1);
   const keyTs = asDyn(compileExpr(key, env), "string", env);
   const access =
     isStringLitExpr(key, env) && isValidIdent(stringLitVal(key))
       ? `${"("}${obj}${")."}${stringLitVal(key)}`
       : `${"("}${obj}${")["}${keyTs}${"]"}`;
-  if (
-    ((args as unknown as readonly unknown[]).length as unknown as number) >=
-    (3 as unknown as number)
-  ) {
-    return `${"(Object.hasOwn("}${obj}${", "}${keyTs}${") ? "}${access}${" : "}${compileExpr((args as unknown as readonly unknown[]).at(2 as unknown as number), env)}${")"}` as unknown as string;
+  if ((args as unknown as readonly unknown[]).length >= 3) {
+    return `${"(Object.hasOwn("}${obj}${", "}${keyTs}${") ? "}${access}${" : "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}` as unknown as string;
   }
   return access as unknown as string;
 };
@@ -613,84 +590,59 @@ const hasNestedControl = (clauses: unknown): boolean =>
   (clauses as unknown as readonly unknown[]).some(
     (c: unknown) =>
       Array.isArray(c) &&
-      Array.isArray(
-        (c as unknown as readonly unknown[]).at(1 as unknown as number)
-      ) &&
+      Array.isArray((c as unknown as readonly unknown[]).at(1)) &&
       ((
         (c as unknown as readonly unknown[]).at(
-          1 as unknown as number
+          1
         ) as unknown as readonly unknown[]
-      ).at(0 as unknown as number) === "begin" ||
+      ).at(0) === "begin" ||
         (
           (c as unknown as readonly unknown[]).at(
-            1 as unknown as number
+            1
           ) as unknown as readonly unknown[]
-        ).at(0 as unknown as number) === "cond")
+        ).at(0) === "cond")
   ) as unknown as boolean;
 
 /** Compiles a Pure Lion Core `lambda` into a TS arrow function. */
 const compileLambda = (args: unknown, env: unknown): string => {
-  const params =
-    (args as unknown as readonly unknown[]).at(0 as unknown as number) ?? [];
+  const params = (args as unknown as readonly unknown[]).at(0) ?? [];
   const nextLocals = (params as unknown as readonly unknown[]).reduce<unknown>(
     (acc: unknown, p: unknown) => ({
       ...(acc as unknown as Record<string, unknown>),
       [p as unknown as string]: true,
     }),
-    Object.hasOwn(
-      env as unknown as Record<string, unknown>,
-      "locals" as unknown as string
-    )
-      ? (env as unknown as Record<string, unknown>).locals
-      : {}
+    __get(env, "locals", {})
   );
   const nextEnv = {
     ...(env as unknown as Record<string, unknown>),
-    ["locals" as unknown as string]: nextLocals,
+    locals: nextLocals,
   };
-  const body = (args as unknown as readonly unknown[]).at(
-    1 as unknown as number
-  );
+  const body = (args as unknown as readonly unknown[]).at(1);
   const paramList =
-    (Object.hasOwn(
-      env as unknown as Record<string, unknown>,
-      "dynamicTypes" as unknown as string
-    )
-      ? (env as unknown as Record<string, unknown>).dynamicTypes
-      : false) === true
+    __get(env, "dynamicTypes", false) === true
       ? (
           (params as unknown as readonly unknown[]).map(
             (p: unknown) => `${p}${": unknown"}`
           ) as unknown as readonly unknown[]
-        ).join(", " as unknown as string)
-      : (params as unknown as readonly unknown[]).join(
-          ", " as unknown as string
-        );
+        ).join(", ")
+      : (params as unknown as readonly unknown[]).join(", ");
   if (
     Array.isArray(body) &&
-    (body as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "begin" &&
-    ((body as unknown as readonly unknown[]).length as unknown as number) >=
-      (2 as unknown as number)
+    (body as unknown as readonly unknown[]).at(0) === "begin" &&
+    (body as unknown as readonly unknown[]).length >= 2
   ) {
-    return `${"(("}${paramList}${") => {\n"}${emitBlockBody((body as unknown as readonly unknown[]).slice(1 as unknown as number), nextEnv, "  ", null)}${"\n})"}` as unknown as string;
+    return `${"(("}${paramList}${") => {\n"}${emitBlockBody((body as unknown as readonly unknown[]).slice(1), nextEnv, "  ", null)}${"\n})"}` as unknown as string;
   }
   if (
     Array.isArray(body) &&
-    (body as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "cond" &&
-    (((body as unknown as readonly unknown[]).length as unknown as number) >=
-      (4 as unknown as number) ||
-      hasNestedControl(
-        (body as unknown as readonly unknown[]).slice(1 as unknown as number)
-      ))
+    (body as unknown as readonly unknown[]).at(0) === "cond" &&
+    ((body as unknown as readonly unknown[]).length >= 4 ||
+      hasNestedControl((body as unknown as readonly unknown[]).slice(1)))
   ) {
-    return `${"(("}${paramList}${") => {\n"}${emitCondStatements((body as unknown as readonly unknown[]).slice(1 as unknown as number), nextEnv, "  ", null)}${"\n})"}` as unknown as string;
+    return `${"(("}${paramList}${") => {\n"}${emitCondStatements((body as unknown as readonly unknown[]).slice(1), nextEnv, "  ", null)}${"\n})"}` as unknown as string;
   }
   const bodyTs = stripOuterParens(compileExpr(body, nextEnv));
-  const safeBody = (bodyTs as unknown as string).startsWith(
-    "{" as unknown as string
-  )
+  const safeBody = (bodyTs as unknown as string).startsWith("{")
     ? `${"("}${bodyTs}${")"}`
     : bodyTs;
   return `${"(("}${paramList}${") => "}${safeBody}${")"}` as unknown as string;
@@ -703,32 +655,23 @@ const compileArraySpecial = (
   env: unknown
 ): string | undefined => {
   if (head === "array/make") {
-    return `${"["}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", " as unknown as string)}${"]"}` as unknown as
+    return `${"["}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${"]"}` as unknown as
       | string
       | undefined;
   }
   if (head === "array/at") {
     const arr = asDyn(
-      compileExpr(
-        (args as unknown as readonly unknown[]).at(0 as unknown as number),
-        env
-      ),
+      compileExpr((args as unknown as readonly unknown[]).at(0), env),
       "readonly unknown[]",
       env
     );
     const idx = asDyn(
-      compileExpr(
-        (args as unknown as readonly unknown[]).at(1 as unknown as number),
-        env
-      ),
+      compileExpr((args as unknown as readonly unknown[]).at(1), env),
       "number",
       env
     );
-    if (
-      ((args as unknown as readonly unknown[]).length as unknown as number) >=
-      (3 as unknown as number)
-    ) {
-      return `${"(("}${arr}${").at("}${idx}${") ?? "}${compileExpr((args as unknown as readonly unknown[]).at(2 as unknown as number), env)}${")"}` as unknown as
+    if ((args as unknown as readonly unknown[]).length >= 3) {
+      return `${"(("}${arr}${").at("}${idx}${") ?? "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}` as unknown as
         | string
         | undefined;
     }
@@ -740,32 +683,23 @@ const compileArraySpecial = (
     if ((args as unknown as readonly unknown[]).length === 0) {
       return "[]" as unknown as string | undefined;
     }
-    return `${"["}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"...("}${asDyn(compileExpr(a, env), "readonly unknown[]", env)}${")"}`) as unknown as readonly unknown[]).join(", " as unknown as string)}${"]"}` as unknown as
+    return `${"["}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"...("}${asDyn(compileExpr(a, env), "readonly unknown[]", env)}${")"}`) as unknown as readonly unknown[]).join(", ")}${"]"}` as unknown as
       | string
       | undefined;
   }
   if (head === "array/slice") {
     const arr = asDyn(
-      compileExpr(
-        (args as unknown as readonly unknown[]).at(0 as unknown as number),
-        env
-      ),
+      compileExpr((args as unknown as readonly unknown[]).at(0), env),
       "readonly unknown[]",
       env
     );
     const s0 = asDyn(
-      compileExpr(
-        (args as unknown as readonly unknown[]).at(1 as unknown as number),
-        env
-      ),
+      compileExpr((args as unknown as readonly unknown[]).at(1), env),
       "number",
       env
     );
-    if (
-      ((args as unknown as readonly unknown[]).length as unknown as number) >=
-      (3 as unknown as number)
-    ) {
-      return `${"("}${arr}${").slice("}${s0}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2 as unknown as number), env), "number", env)}${")"}` as unknown as
+    if ((args as unknown as readonly unknown[]).length >= 3) {
+      return `${"("}${arr}${").slice("}${s0}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2), env), "number", env)}${")"}` as unknown as
         | string
         | undefined;
     }
@@ -774,28 +708,22 @@ const compileArraySpecial = (
       | undefined;
   }
   if (head === "array/reduce") {
-    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0 as unknown as number), env), "readonly unknown[]", env)}${").reduce"}${(Object.hasOwn(env as unknown as Record<string, unknown>, "dynamicTypes" as unknown as string) ? (env as unknown as Record<string, unknown>).dynamicTypes : false) === true ? "<unknown>" : ""}${"("}${compileExpr((args as unknown as readonly unknown[]).at(2 as unknown as number), env)}${", "}${compileExpr((args as unknown as readonly unknown[]).at(1 as unknown as number), env)}${")"}` as unknown as
+    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "readonly unknown[]", env)}${").reduce"}${__get(env, "dynamicTypes", false) === true ? "<unknown>" : ""}${"("}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${", "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}` as unknown as
       | string
       | undefined;
   }
   if (head === "array/sort") {
     const listTs = asDyn(
-      compileExpr(
-        (args as unknown as readonly unknown[]).at(0 as unknown as number),
-        env
-      ),
+      compileExpr((args as unknown as readonly unknown[]).at(0), env),
       "readonly unknown[]",
       env
     );
-    if (
-      ((args as unknown as readonly unknown[]).length as unknown as number) <
-      (2 as unknown as number)
-    ) {
+    if ((args as unknown as readonly unknown[]).length < 2) {
       return `${"[...("}${listTs}${")].sort()"}` as unknown as
         | string
         | undefined;
     }
-    return `${"[...("}${listTs}${")].sort((__a, __b) => { const __before = "}${compileExpr((args as unknown as readonly unknown[]).at(1 as unknown as number), env)}${"; if (__before(__a, __b)) { return -1; } return __before(__b, __a) ? 1 : 0; })"}` as unknown as
+    return `${"[...("}${listTs}${")].sort((__a, __b) => { const __before = "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${"; if (__before(__a, __b)) { return -1; } return __before(__b, __a) ? 1 : 0; })"}` as unknown as
       | string
       | undefined;
   }
@@ -827,13 +755,12 @@ const compileArrayMethod = (
   if (method === "") {
     return undefined as unknown as string | undefined;
   }
-  const base = `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0 as unknown as number), env), "readonly unknown[]", env)}${")."}${method}${"("}${compileExpr((args as unknown as readonly unknown[]).at(1 as unknown as number), env)}${")"}`;
+  const base = `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "readonly unknown[]", env)}${")."}${method}${"("}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}`;
   if (
     method === "find" &&
-    ((args as unknown as readonly unknown[]).length as unknown as number) >=
-      (3 as unknown as number)
+    (args as unknown as readonly unknown[]).length >= 3
   ) {
-    return `${"("}${base}${" ?? "}${compileExpr((args as unknown as readonly unknown[]).at(2 as unknown as number), env)}${")"}` as unknown as
+    return `${"("}${base}${" ?? "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}` as unknown as
       | string
       | undefined;
   }
@@ -847,42 +774,33 @@ const compileStringSpecial = (
   env: unknown
 ): string | undefined => {
   if (head === "string/concat") {
-    return `${"`"}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"${"}${compileExpr(a, env)}${"}"}`) as unknown as readonly unknown[]).join("" as unknown as string)}${"`"}` as unknown as
+    return `${"`"}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"${"}${compileExpr(a, env)}${"}"}`) as unknown as readonly unknown[]).join("")}${"`"}` as unknown as
       | string
       | undefined;
   }
   if (head === "string/join") {
-    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0 as unknown as number), env), "readonly unknown[]", env)}${").join("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1 as unknown as number), env), "string", env)}${")"}` as unknown as
+    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "readonly unknown[]", env)}${").join("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${")"}` as unknown as
       | string
       | undefined;
   }
   if (head === "string/replaceAll") {
-    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0 as unknown as number), env), "string", env)}${").replaceAll("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1 as unknown as number), env), "string", env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2 as unknown as number), env), "string", env)}${")"}` as unknown as
+    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "string", env)}${").replaceAll("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2), env), "string", env)}${")"}` as unknown as
       | string
       | undefined;
   }
   if (head === "string/slice") {
     const s = asDyn(
-      compileExpr(
-        (args as unknown as readonly unknown[]).at(0 as unknown as number),
-        env
-      ),
+      compileExpr((args as unknown as readonly unknown[]).at(0), env),
       "string",
       env
     );
     const a0 = asDyn(
-      compileExpr(
-        (args as unknown as readonly unknown[]).at(1 as unknown as number),
-        env
-      ),
+      compileExpr((args as unknown as readonly unknown[]).at(1), env),
       "number",
       env
     );
-    if (
-      ((args as unknown as readonly unknown[]).length as unknown as number) >=
-      (3 as unknown as number)
-    ) {
-      return `${"("}${s}${").slice("}${a0}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2 as unknown as number), env), "number", env)}${")"}` as unknown as
+    if ((args as unknown as readonly unknown[]).length >= 3) {
+      return `${"("}${s}${").slice("}${a0}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2), env), "number", env)}${")"}` as unknown as
         | string
         | undefined;
     }
@@ -897,7 +815,7 @@ const compileStringSpecial = (
     head === "string/split" ||
     head === "string/startsWith"
   ) {
-    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0 as unknown as number), env), "string", env)}${")."}${(head as unknown as string).slice(7 as unknown as number)}${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1 as unknown as number), env), "string", env)}${")"}` as unknown as
+    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "string", env)}${")."}${(head as unknown as string).slice(7)}${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${")"}` as unknown as
       | string
       | undefined;
   }
@@ -914,22 +832,48 @@ const compileObjectSpecial = (
     return compileObjectGet(args, env) as unknown as string | undefined;
   }
   if (head === "object/has?") {
-    return `${"Object.hasOwn("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0 as unknown as number), env), "Record<string, unknown>", env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1 as unknown as number), env), "string", env)}${")"}` as unknown as
+    return `${"Object.hasOwn("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "Record<string, unknown>", env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${")"}` as unknown as
       | string
       | undefined;
   }
   if (head === "object/merge") {
-    return `${"{ "}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"...("}${asDyn(compileExpr(a, env), "Record<string, unknown>", env)}${")"}`) as unknown as readonly unknown[]).join(", " as unknown as string)}${" }"}` as unknown as
+    return `${"{ "}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"...("}${asDyn(compileExpr(a, env), "Record<string, unknown>", env)}${")"}`) as unknown as readonly unknown[]).join(", ")}${" }"}` as unknown as
       | string
       | undefined;
   }
   if (head === "object/remove") {
-    return `${"Object.fromEntries(Object.entries("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0 as unknown as number), env), "Record<string, unknown>", env)}${").filter(([__k]) => __k !== "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1 as unknown as number), env), "string", env)}${"))"}` as unknown as
+    return `${"Object.fromEntries(Object.entries("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "Record<string, unknown>", env)}${").filter(([__k]) => __k !== "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${"))"}` as unknown as
       | string
       | undefined;
   }
   if (head === "object/set") {
-    return `${"{ ...("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0 as unknown as number), env), "Record<string, unknown>", env)}${"), ["}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1 as unknown as number), env), "string", env)}${"]: "}${compileExpr((args as unknown as readonly unknown[]).at(2 as unknown as number), env)}${" }"}` as unknown as
+    const objTs = asDyn(
+      compileExpr((args as unknown as readonly unknown[]).at(0), env),
+      "Record<string, unknown>",
+      env
+    );
+    const keyExpr = (args as unknown as readonly unknown[]).at(1);
+    const valTs = compileExpr(
+      (args as unknown as readonly unknown[]).at(2),
+      env
+    );
+    if (isStringLitExpr(keyExpr, env)) {
+      const k = stringLitVal(keyExpr);
+      if (isValidIdent(k) && valTs === k) {
+        return `${"{ ...("}${objTs}${"), "}${k}${" }"}` as unknown as
+          | string
+          | undefined;
+      }
+      if (isValidIdent(k)) {
+        return `${"{ ...("}${objTs}${"), "}${k}${": "}${valTs}${" }"}` as unknown as
+          | string
+          | undefined;
+      }
+      return `${"{ ...("}${objTs}${"), "}${JSON.stringify(k)}${": "}${valTs}${" }"}` as unknown as
+        | string
+        | undefined;
+    }
+    return `${"{ ...("}${objTs}${"), ["}${asDyn(compileExpr(keyExpr, env), "string", env)}${"]: "}${valTs}${" }"}` as unknown as
       | string
       | undefined;
   }
@@ -942,13 +886,7 @@ const compileMathSpecial = (
   args: unknown,
   env: unknown
 ): string | undefined => {
-  const isBig =
-    (Object.hasOwn(
-      env as unknown as Record<string, unknown>,
-      "numericMode" as unknown as string
-    )
-      ? (env as unknown as Record<string, unknown>).numericMode
-      : "number") === "bigint";
+  const isBig = __get(env, "numericMode", "number") === "bigint";
   if (head === "number/add") {
     return compileVariadicArith(
       "+",
@@ -966,7 +904,7 @@ const compileMathSpecial = (
     ) as unknown as string | undefined;
   }
   if (head === "number/power") {
-    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0 as unknown as number), env)}${" ** "}${compileExpr((args as unknown as readonly unknown[]).at(1 as unknown as number), env)}${")"}` as unknown as
+    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${" ** "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}` as unknown as
       | string
       | undefined;
   }
@@ -976,11 +914,11 @@ const compileMathSpecial = (
 /** Compiles an expression-position `begin` form. */
 const compileBeginExpr = (args: unknown, env: unknown): string => {
   if ((args as unknown as readonly unknown[]).length === 0) {
-    return "undefined" as unknown as string;
+    return "undefined";
   }
   if ((args as unknown as readonly unknown[]).length === 1) {
     return compileExpr(
-      (args as unknown as readonly unknown[]).at(0 as unknown as number),
+      (args as unknown as readonly unknown[]).at(0),
       env
     ) as unknown as string;
   }
@@ -1003,7 +941,7 @@ const compileCoreSpecial = (
     return compileNot(args, env) as unknown as string | undefined;
   }
   if (head === "boolean/xor") {
-    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0 as unknown as number), env)}${" !== "}${compileExpr((args as unknown as readonly unknown[]).at(1 as unknown as number), env)}${")"}` as unknown as
+    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${" !== "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}` as unknown as
       | string
       | undefined;
   }
@@ -1015,7 +953,7 @@ const compileCoreSpecial = (
   }
   if (head === "quote") {
     return compileLit(
-      (args as unknown as readonly unknown[]).at(0 as unknown as number),
+      (args as unknown as readonly unknown[]).at(0),
       env
     ) as unknown as string | undefined;
   }
@@ -1048,10 +986,10 @@ const compileCall = (head: unknown, args: unknown, env: unknown): string => {
 
 /** Casts a binary operator operand for dynamicTypes based on operator namespace. */
 const castBinOperand = (head: unknown, raw: unknown, env: unknown): string => {
-  if ((head as unknown as string).startsWith("number/" as unknown as string)) {
+  if ((head as unknown as string).startsWith("number/")) {
     return asDyn(raw, "number", env) as unknown as string;
   }
-  if ((head as unknown as string).startsWith("string/" as unknown as string)) {
+  if ((head as unknown as string).startsWith("string/")) {
     return asDyn(raw, "string", env) as unknown as string;
   }
   return raw as unknown as string;
@@ -1059,7 +997,7 @@ const castBinOperand = (head: unknown, raw: unknown, env: unknown): string => {
 
 /** Emits a direct function call head(arg0, arg1, ...). */
 const emitDirectCall = (head: unknown, args: unknown, env: unknown): string =>
-  `${head}${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", " as unknown as string)}${")"}` as unknown as string;
+  `${head}${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}` as unknown as string;
 
 /** Compiles unary, binary, or direct sibling/local/imported function calls. */
 const compileFallbackCall = (
@@ -1069,7 +1007,7 @@ const compileFallbackCall = (
 ): string => {
   if ((args as unknown as readonly unknown[]).length === 1) {
     const argTs = compileExpr(
-      (args as unknown as readonly unknown[]).at(0 as unknown as number),
+      (args as unknown as readonly unknown[]).at(0),
       env
     );
     const uRes = compileUnaryCall(head, argTs, env);
@@ -1083,18 +1021,12 @@ const compileFallbackCall = (
     if (binOp !== undefined) {
       const lhs = castBinOperand(
         head,
-        compileExpr(
-          (args as unknown as readonly unknown[]).at(0 as unknown as number),
-          env
-        ),
+        compileExpr((args as unknown as readonly unknown[]).at(0), env),
         env
       );
       const rhs = castBinOperand(
         head,
-        compileExpr(
-          (args as unknown as readonly unknown[]).at(1 as unknown as number),
-          env
-        ),
+        compileExpr((args as unknown as readonly unknown[]).at(1), env),
         env
       );
       return `${"("}${lhs}${" "}${binOp}${" "}${rhs}${")"}` as unknown as string;
@@ -1123,81 +1055,58 @@ export const compileExpr = (expr: unknown, env: unknown): string => {
   }
   if (Array.isArray(expr)) {
     return compileCall(
-      (expr as unknown as readonly unknown[]).at(0 as unknown as number) ?? "",
-      (expr as unknown as readonly unknown[]).slice(1 as unknown as number),
+      (expr as unknown as readonly unknown[]).at(0) ?? "",
+      (expr as unknown as readonly unknown[]).slice(1),
       env
     ) as unknown as string;
   }
   if (typeof expr === "object" && expr !== null && !Array.isArray(expr)) {
     return `${"{ "}${(
-      (
-        Object.entries(
-          expr as unknown as Record<string, unknown>
-        ) as unknown as readonly unknown[]
-      ).map((entry: unknown) => {
-        const k =
-          (entry as unknown as readonly unknown[]).at(0 as unknown as number) ??
-          "";
-        const valTs = compileExpr(
-          (entry as unknown as readonly unknown[]).at(1 as unknown as number),
-          env
-        );
-        if (isValidIdent(k) && valTs === k) {
-          return k as unknown as string;
+      Object.entries(expr as unknown as Record<string, unknown>).map(
+        (entry: unknown) => {
+          const k = (entry as unknown as readonly unknown[]).at(0) ?? "";
+          const valTs = compileExpr(
+            (entry as unknown as readonly unknown[]).at(1),
+            env
+          );
+          if (isValidIdent(k) && valTs === k) {
+            return k as unknown as string;
+          }
+          return `${JSON.stringify(k)}${": "}${valTs}` as unknown as string;
         }
-        return `${JSON.stringify(k)}${": "}${valTs}` as unknown as string;
-      }) as unknown as readonly unknown[]
-    ).join(", " as unknown as string)}${" }"}` as unknown as string;
+      ) as unknown as readonly unknown[]
+    ).join(", ")}${" }"}` as unknown as string;
   }
-  return "undefined" as unknown as string;
+  return "undefined";
 };
+
+/** Whether a stripped return expression is an atomic literal already matching returnType. */
+const isAtomicReturnOfType = (exprTs: unknown, retType: unknown): boolean =>
+  ((retType === "boolean" && (exprTs === "true" || exprTs === "false")) ||
+    (retType === "number" && isNumberLitStr(exprTs)) ||
+    (retType === "string" && isSimpleStrLit(exprTs))) as unknown as boolean;
 
 /** Coerces bigint returns to JS number or narrows dynamicTypes return types. */
 const coerceReturnExpr = (exprTs: unknown, env: unknown): string => {
-  if (
-    (Object.hasOwn(
-      env as unknown as Record<string, unknown>,
-      "returnAsNumber" as unknown as string
-    )
-      ? (env as unknown as Record<string, unknown>).returnAsNumber
-      : false) === true
-  ) {
+  if (__get(env, "returnAsNumber", false) === true) {
     if (isBigintLiteralStr(exprTs)) {
       return (exprTs as unknown as string).slice(
-        0 as unknown as number,
-        (((exprTs as unknown as string).length as unknown as number) -
-          (1 as unknown as number)) as unknown as number
+        0,
+        ((exprTs as unknown as string).length - 1) as unknown as number
       ) as unknown as string;
     }
     return `${"Number("}${exprTs}${")"}` as unknown as string;
   }
   if (
-    (Object.hasOwn(
-      env as unknown as Record<string, unknown>,
-      "dynamicTypes" as unknown as string
-    )
-      ? (env as unknown as Record<string, unknown>).dynamicTypes
-      : false) === true &&
-    Object.hasOwn(
-      env as unknown as Record<string, unknown>,
-      "returnType" as unknown as string
+    __get(env, "dynamicTypes", false) === true &&
+    Object.hasOwn(env as unknown as Record<string, unknown>, "returnType") &&
+    __get(env, "returnType", "unknown") !== "unknown" &&
+    !(__get(env, "returnType", "unknown") as unknown as string).includes(
+      " is "
     ) &&
-    (Object.hasOwn(
-      env as unknown as Record<string, unknown>,
-      "returnType" as unknown as string
-    )
-      ? (env as unknown as Record<string, unknown>).returnType
-      : "unknown") !== "unknown" &&
-    !(
-      (Object.hasOwn(
-        env as unknown as Record<string, unknown>,
-        "returnType" as unknown as string
-      )
-        ? (env as unknown as Record<string, unknown>).returnType
-        : "unknown") as unknown as string
-    ).includes(" is " as unknown as string)
+    !isAtomicReturnOfType(exprTs, __get(env, "returnType", "unknown"))
   ) {
-    return `${"(("}${exprTs}${") as unknown as "}${Object.hasOwn(env as unknown as Record<string, unknown>, "returnType" as unknown as string) ? (env as unknown as Record<string, unknown>).returnType : "unknown"}${")"}` as unknown as string;
+    return `${"(("}${exprTs}${") as unknown as "}${__get(env, "returnType", "unknown")}${")"}` as unknown as string;
   }
   return exprTs as unknown as string;
 };
@@ -1210,50 +1119,28 @@ const emitTailStep = (
   params: unknown
 ): string => {
   const pairs = (
-    (
-      Object.entries(
-        params as unknown as Record<string, unknown>
-      ) as unknown as readonly unknown[]
-    ).map((entry: unknown) => ({
-      exprTs: stripOuterParens(
-        compileExpr(
-          (callExpr as unknown as readonly unknown[]).at(
-            ((Number(
-              (entry as unknown as readonly unknown[]).at(
-                0 as unknown as number
-              ) ?? "0"
-            ) as unknown as number) +
-              (1 as unknown as number)) as unknown as number
-          ),
-          env
-        )
-      ),
-      param:
-        (entry as unknown as readonly unknown[]).at(1 as unknown as number) ??
-        "",
-    })) as unknown as readonly unknown[]
-  ).filter(
-    (p: unknown) =>
-      (Object.hasOwn(
-        p as unknown as Record<string, unknown>,
-        "exprTs" as unknown as string
-      )
-        ? (p as unknown as Record<string, unknown>).exprTs
-        : "") !==
-      (Object.hasOwn(
-        p as unknown as Record<string, unknown>,
-        "param" as unknown as string
-      )
-        ? (p as unknown as Record<string, unknown>).param
-        : "")
-  );
+    Object.entries(params as unknown as Record<string, unknown>).map(
+      (entry: unknown) => ({
+        exprTs: stripOuterParens(
+          compileExpr(
+            (callExpr as unknown as readonly unknown[]).at(
+              (Number((entry as unknown as readonly unknown[]).at(0) ?? "0") +
+                1) as unknown as number
+            ),
+            env
+          )
+        ),
+        param: (entry as unknown as readonly unknown[]).at(1) ?? "",
+      })
+    ) as unknown as readonly unknown[]
+  ).filter((p: unknown) => __get(p, "exprTs", "") !== __get(p, "param", ""));
   const tmps = (pairs as unknown as readonly unknown[]).map(
     (p: unknown) =>
-      `${indent}${"const __next_"}${Object.hasOwn(p as unknown as Record<string, unknown>, "param" as unknown as string) ? (p as unknown as Record<string, unknown>).param : ""}${" = "}${Object.hasOwn(p as unknown as Record<string, unknown>, "exprTs" as unknown as string) ? (p as unknown as Record<string, unknown>).exprTs : ""}${";"}`
+      `${indent}${"const __next_"}${__get(p, "param", "")}${" = "}${__get(p, "exprTs", "")}${";"}`
   );
   const assigns = (pairs as unknown as readonly unknown[]).map(
     (p: unknown) =>
-      `${indent}${Object.hasOwn(p as unknown as Record<string, unknown>, "param" as unknown as string) ? (p as unknown as Record<string, unknown>).param : ""}${" = __next_"}${Object.hasOwn(p as unknown as Record<string, unknown>, "param" as unknown as string) ? (p as unknown as Record<string, unknown>).param : ""}${";"}`
+      `${indent}${__get(p, "param", "")}${" = __next_"}${__get(p, "param", "")}${";"}`
   );
   return (
     [
@@ -1261,7 +1148,7 @@ const emitTailStep = (
       ...(assigns as unknown as readonly unknown[]),
       ...([`${indent}${"continue;"}`] as unknown as readonly unknown[]),
     ] as unknown as readonly unknown[]
-  ).join("\n" as unknown as string) as unknown as string;
+  ).join("\n") as unknown as string;
 };
 
 /** Emits a statement-position return (or tail-call loop step). */
@@ -1273,13 +1160,11 @@ const emitStatementReturn = (
 ): string => {
   if (
     Array.isArray(expr) &&
-    (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "begin" &&
-    ((expr as unknown as readonly unknown[]).length as unknown as number) >=
-      (2 as unknown as number)
+    (expr as unknown as readonly unknown[]).at(0) === "begin" &&
+    (expr as unknown as readonly unknown[]).length >= 2
   ) {
     return emitBlockBody(
-      (expr as unknown as readonly unknown[]).slice(1 as unknown as number),
+      (expr as unknown as readonly unknown[]).slice(1),
       env,
       indent,
       tailTarget
@@ -1287,13 +1172,11 @@ const emitStatementReturn = (
   }
   if (
     Array.isArray(expr) &&
-    (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "cond" &&
-    ((expr as unknown as readonly unknown[]).length as unknown as number) >=
-      (3 as unknown as number)
+    (expr as unknown as readonly unknown[]).at(0) === "cond" &&
+    (expr as unknown as readonly unknown[]).length >= 3
   ) {
     return emitCondStatements(
-      (expr as unknown as readonly unknown[]).slice(1 as unknown as number),
+      (expr as unknown as readonly unknown[]).slice(1),
       env,
       indent,
       tailTarget
@@ -1304,34 +1187,16 @@ const emitStatementReturn = (
     tailTarget !== null &&
     !Array.isArray(tailTarget) &&
     Array.isArray(expr) &&
-    (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      (Object.hasOwn(
-        tailTarget as unknown as Record<string, unknown>,
-        "name" as unknown as string
-      )
-        ? (tailTarget as unknown as Record<string, unknown>).name
-        : "") &&
-    ((expr as unknown as readonly unknown[]).length as unknown as number) -
-      (1 as unknown as number) ===
-      (
-        (Object.hasOwn(
-          tailTarget as unknown as Record<string, unknown>,
-          "params" as unknown as string
-        )
-          ? (tailTarget as unknown as Record<string, unknown>).params
-          : []) as unknown as readonly unknown[]
-      ).length
+    (expr as unknown as readonly unknown[]).at(0) ===
+      __get(tailTarget, "name", "") &&
+    (expr as unknown as readonly unknown[]).length - 1 ===
+      (__get(tailTarget, "params", []) as unknown as readonly unknown[]).length
   ) {
     return emitTailStep(
       expr,
       env,
       indent,
-      Object.hasOwn(
-        tailTarget as unknown as Record<string, unknown>,
-        "params" as unknown as string
-      )
-        ? (tailTarget as unknown as Record<string, unknown>).params
-        : []
+      __get(tailTarget, "params", [])
     ) as unknown as string;
   }
   return `${indent}${"return "}${coerceReturnExpr(stripOuterParens(compileExpr(expr, env)), env)}${";"}` as unknown as string;
@@ -1346,19 +1211,16 @@ const emitCondStatements = (
 ): string =>
   (
     (clauses as unknown as readonly unknown[]).map((clause: unknown) =>
-      (clause as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "else"
+      (clause as unknown as readonly unknown[]).at(0) === "else"
         ? emitStatementReturn(
-            (clause as unknown as readonly unknown[]).at(
-              1 as unknown as number
-            ),
+            (clause as unknown as readonly unknown[]).at(1),
             env,
             indent,
             tailTarget
           )
-        : `${indent}${"if ("}${stripOuterParens(compileExpr((clause as unknown as readonly unknown[]).at(0 as unknown as number), env))}${") {\n"}${emitStatementReturn((clause as unknown as readonly unknown[]).at(1 as unknown as number), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`
+        : `${indent}${"if ("}${stripOuterParens(compileExpr((clause as unknown as readonly unknown[]).at(0), env))}${") {\n"}${emitStatementReturn((clause as unknown as readonly unknown[]).at(1), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`
     ) as unknown as readonly unknown[]
-  ).join("\n" as unknown as string) as unknown as string;
+  ).join("\n") as unknown as string;
 
 /** Emits a `begin` sequence of local `const` definitions followed by a return statement. */
 const emitBlockBody = (
@@ -1368,46 +1230,26 @@ const emitBlockBody = (
   tailTarget: unknown
 ): string => {
   const initForms = (forms as unknown as readonly unknown[]).slice(
-    0 as unknown as number,
-    (((forms as unknown as readonly unknown[]).length as unknown as number) -
-      (1 as unknown as number)) as unknown as number
+    0,
+    ((forms as unknown as readonly unknown[]).length - 1) as unknown as number
   );
-  const lastForm = (forms as unknown as readonly unknown[]).at(
-    -1 as unknown as number
-  );
+  const lastForm = (forms as unknown as readonly unknown[]).at(-1);
   const folded = (initForms as unknown as readonly unknown[]).reduce<unknown>(
     (st: unknown, form: unknown) => {
-      const cEnv = Object.hasOwn(
-        st as unknown as Record<string, unknown>,
-        "curEnv" as unknown as string
-      )
-        ? (st as unknown as Record<string, unknown>).curEnv
-        : initEnv;
-      const varName =
-        (form as unknown as readonly unknown[]).at(1 as unknown as number) ??
-        "";
-      const line = `${indent}${"const "}${varName}${" = "}${stripOuterParens(compileExpr((form as unknown as readonly unknown[]).at(2 as unknown as number), cEnv))}${";"}`;
+      const cEnv = __get(st, "curEnv", initEnv);
+      const varName = (form as unknown as readonly unknown[]).at(1) ?? "";
+      const line = `${indent}${"const "}${varName}${" = "}${stripOuterParens(compileExpr((form as unknown as readonly unknown[]).at(2), cEnv))}${";"}`;
       const nextLocals = {
-        ...((Object.hasOwn(
-          cEnv as unknown as Record<string, unknown>,
-          "locals" as unknown as string
-        )
-          ? (cEnv as unknown as Record<string, unknown>).locals
-          : {}) as unknown as Record<string, unknown>),
+        ...(__get(cEnv, "locals", {}) as unknown as Record<string, unknown>),
         [varName as unknown as string]: true,
       };
       return {
         curEnv: {
           ...(cEnv as unknown as Record<string, unknown>),
-          ["locals" as unknown as string]: nextLocals,
+          locals: nextLocals,
         },
         lines: [
-          ...((Object.hasOwn(
-            st as unknown as Record<string, unknown>,
-            "lines" as unknown as string
-          )
-            ? (st as unknown as Record<string, unknown>).lines
-            : []) as unknown as readonly unknown[]),
+          ...(__get(st, "lines", []) as unknown as readonly unknown[]),
           ...([line] as unknown as readonly unknown[]),
         ],
       } as unknown as string;
@@ -1416,57 +1258,27 @@ const emitBlockBody = (
   );
   const retLine = emitStatementReturn(
     lastForm,
-    Object.hasOwn(
-      folded as unknown as Record<string, unknown>,
-      "curEnv" as unknown as string
-    )
-      ? (folded as unknown as Record<string, unknown>).curEnv
-      : initEnv,
+    __get(folded, "curEnv", initEnv),
     indent,
     tailTarget
   );
   return (
     [
-      ...((Object.hasOwn(
-        folded as unknown as Record<string, unknown>,
-        "lines" as unknown as string
-      )
-        ? (folded as unknown as Record<string, unknown>).lines
-        : []) as unknown as readonly unknown[]),
+      ...(__get(folded, "lines", []) as unknown as readonly unknown[]),
       ...([retLine] as unknown as readonly unknown[]),
     ] as unknown as readonly unknown[]
-  ).join("\n" as unknown as string) as unknown as string;
+  ).join("\n") as unknown as string;
 };
 
 /** Sums two { tail, nonTail } self-call counts. */
 const addCallCounts = (a: unknown, b: unknown): Record<string, unknown> =>
   ({
     nonTail:
-      ((Object.hasOwn(
-        a as unknown as Record<string, unknown>,
-        "nonTail" as unknown as string
-      )
-        ? (a as unknown as Record<string, unknown>).nonTail
-        : 0) as unknown as number) +
-      ((Object.hasOwn(
-        b as unknown as Record<string, unknown>,
-        "nonTail" as unknown as string
-      )
-        ? (b as unknown as Record<string, unknown>).nonTail
-        : 0) as unknown as number),
+      (__get(a, "nonTail", 0) as unknown as number) +
+      (__get(b, "nonTail", 0) as unknown as number),
     tail:
-      ((Object.hasOwn(
-        a as unknown as Record<string, unknown>,
-        "tail" as unknown as string
-      )
-        ? (a as unknown as Record<string, unknown>).tail
-        : 0) as unknown as number) +
-      ((Object.hasOwn(
-        b as unknown as Record<string, unknown>,
-        "tail" as unknown as string
-      )
-        ? (b as unknown as Record<string, unknown>).tail
-        : 0) as unknown as number),
+      (__get(a, "tail", 0) as unknown as number) +
+      (__get(b, "tail", 0) as unknown as number),
   }) as unknown as Record<string, unknown>;
 
 /** Counts tail and non-tail recursive calls to `fnName` inside `expr`. */
@@ -1480,10 +1292,8 @@ const countSelfCalls = (
     (expr as unknown as readonly unknown[]).length === 0
   ) {
     if (typeof expr === "object" && expr !== null && !Array.isArray(expr)) {
-      return (
-        Object.values(
-          expr as unknown as Record<string, unknown>
-        ) as unknown as readonly unknown[]
+      return Object.values(
+        expr as unknown as Record<string, unknown>
       ).reduce<unknown>(
         (acc: unknown, v: unknown) =>
           addCallCounts(acc, countSelfCalls(v, fnName, false)),
@@ -1493,26 +1303,21 @@ const countSelfCalls = (
     return { nonTail: 0, tail: 0 } as unknown as Record<string, unknown>;
   }
   if (
-    (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "quote" ||
-    (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "lambda"
+    (expr as unknown as readonly unknown[]).at(0) === "quote" ||
+    (expr as unknown as readonly unknown[]).at(0) === "lambda"
   ) {
     return { nonTail: 0, tail: 0 } as unknown as Record<string, unknown>;
   }
   if (
-    (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "begin" &&
-    ((expr as unknown as readonly unknown[]).length as unknown as number) >=
-      (2 as unknown as number)
+    (expr as unknown as readonly unknown[]).at(0) === "begin" &&
+    (expr as unknown as readonly unknown[]).length >= 2
   ) {
     return addCallCounts(
       (
         (expr as unknown as readonly unknown[]).slice(
-          1 as unknown as number,
-          (((expr as unknown as readonly unknown[])
-            .length as unknown as number) -
-            (1 as unknown as number)) as unknown as number
+          1,
+          ((expr as unknown as readonly unknown[]).length -
+            1) as unknown as number
         ) as unknown as readonly unknown[]
       ).reduce<unknown>(
         (acc: unknown, v: unknown) =>
@@ -1520,40 +1325,31 @@ const countSelfCalls = (
         { nonTail: 0, tail: 0 }
       ),
       countSelfCalls(
-        (expr as unknown as readonly unknown[]).at(-1 as unknown as number),
+        (expr as unknown as readonly unknown[]).at(-1),
         fnName,
         inTail
       )
     ) as unknown as Record<string, unknown>;
   }
-  if (
-    (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-    "cond"
-  ) {
+  if ((expr as unknown as readonly unknown[]).at(0) === "cond") {
     return (
       (expr as unknown as readonly unknown[]).slice(
-        1 as unknown as number
+        1
       ) as unknown as readonly unknown[]
     ).reduce<unknown>(
       (acc: unknown, clause: unknown) =>
         addCallCounts(
           acc,
           addCallCounts(
-            (clause as unknown as readonly unknown[]).at(
-              0 as unknown as number
-            ) === "else"
+            (clause as unknown as readonly unknown[]).at(0) === "else"
               ? { nonTail: 0, tail: 0 }
               : countSelfCalls(
-                  (clause as unknown as readonly unknown[]).at(
-                    0 as unknown as number
-                  ),
+                  (clause as unknown as readonly unknown[]).at(0),
                   fnName,
                   false
                 ),
             countSelfCalls(
-              (clause as unknown as readonly unknown[]).at(
-                1 as unknown as number
-              ),
+              (clause as unknown as readonly unknown[]).at(1),
               fnName,
               inTail
             )
@@ -1565,19 +1361,17 @@ const countSelfCalls = (
   return addCallCounts(
     {
       nonTail:
-        (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-          fnName && !inTail
+        (expr as unknown as readonly unknown[]).at(0) === fnName && !inTail
           ? 1
           : 0,
       tail:
-        (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-          fnName && inTail
+        (expr as unknown as readonly unknown[]).at(0) === fnName && inTail
           ? 1
           : 0,
     },
     (
       (expr as unknown as readonly unknown[]).slice(
-        1 as unknown as number
+        1
       ) as unknown as readonly unknown[]
     ).reduce<unknown>(
       (acc: unknown, v: unknown) =>
@@ -1603,27 +1397,17 @@ const collectMutatedTailParams = (
       return mutated as unknown as Record<string, unknown>;
     }
     if (
-      (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-        fnName &&
-      ((expr as unknown as readonly unknown[]).length as unknown as number) -
-        (1 as unknown as number) ===
+      (expr as unknown as readonly unknown[]).at(0) === fnName &&
+      (expr as unknown as readonly unknown[]).length - 1 ===
         (params as unknown as readonly unknown[]).length
     ) {
-      return (
-        Object.entries(
-          params as unknown as Record<string, unknown>
-        ) as unknown as readonly unknown[]
+      return Object.entries(
+        params as unknown as Record<string, unknown>
       ).reduce<unknown>((acc: unknown, entry: unknown) => {
-        const pName =
-          (entry as unknown as readonly unknown[]).at(1 as unknown as number) ??
-          "";
+        const pName = (entry as unknown as readonly unknown[]).at(1) ?? "";
         const argExpr = (expr as unknown as readonly unknown[]).at(
-          ((Number(
-            (entry as unknown as readonly unknown[]).at(
-              0 as unknown as number
-            ) ?? "0"
-          ) as unknown as number) +
-            (1 as unknown as number)) as unknown as number
+          (Number((entry as unknown as readonly unknown[]).at(0) ?? "0") +
+            1) as unknown as number
         );
         if (argExpr !== pName) {
           return {
@@ -1634,30 +1418,20 @@ const collectMutatedTailParams = (
         return acc as unknown as Record<string, unknown>;
       }, mutated) as unknown as Record<string, unknown>;
     }
-    if (
-      (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "begin"
-    ) {
-      const __next_expr = (expr as unknown as readonly unknown[]).at(
-        -1 as unknown as number
-      );
+    if ((expr as unknown as readonly unknown[]).at(0) === "begin") {
+      const __next_expr = (expr as unknown as readonly unknown[]).at(-1);
       expr = __next_expr;
       continue;
     }
-    if (
-      (expr as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "cond"
-    ) {
+    if ((expr as unknown as readonly unknown[]).at(0) === "cond") {
       return (
         (expr as unknown as readonly unknown[]).slice(
-          1 as unknown as number
+          1
         ) as unknown as readonly unknown[]
       ).reduce<unknown>(
         (acc: unknown, clause: unknown) =>
           collectMutatedTailParams(
-            (clause as unknown as readonly unknown[]).at(
-              1 as unknown as number
-            ),
+            (clause as unknown as readonly unknown[]).at(1),
             fnName,
             params,
             acc
@@ -1677,39 +1451,23 @@ const parseStringMatchClause = (clause: unknown, env: unknown): unknown => {
   ) {
     return undefined;
   }
-  const test = (clause as unknown as readonly unknown[]).at(
-    0 as unknown as number
-  );
-  const res = (clause as unknown as readonly unknown[]).at(
-    1 as unknown as number
-  );
+  const test = (clause as unknown as readonly unknown[]).at(0);
+  const res = (clause as unknown as readonly unknown[]).at(1);
   if (
     !Array.isArray(test) ||
     (test as unknown as readonly unknown[]).length !== 3 ||
     !(
-      (test as unknown as readonly unknown[]).at(0 as unknown as number) ===
-        "value/equals?" ||
-      (test as unknown as readonly unknown[]).at(0 as unknown as number) ===
-        "=" ||
-      (test as unknown as readonly unknown[]).at(0 as unknown as number) ===
-        "string/equals?"
+      (test as unknown as readonly unknown[]).at(0) === "value/equals?" ||
+      (test as unknown as readonly unknown[]).at(0) === "=" ||
+      (test as unknown as readonly unknown[]).at(0) === "string/equals?"
     ) ||
     !isPureLitVal(res, env)
   ) {
     return undefined;
   }
-  const lhs = (test as unknown as readonly unknown[]).at(
-    1 as unknown as number
-  );
-  const rhs = (test as unknown as readonly unknown[]).at(
-    2 as unknown as number
-  );
-  const localMap = Object.hasOwn(
-    env as unknown as Record<string, unknown>,
-    "locals" as unknown as string
-  )
-    ? (env as unknown as Record<string, unknown>).locals
-    : {};
+  const lhs = (test as unknown as readonly unknown[]).at(1);
+  const rhs = (test as unknown as readonly unknown[]).at(2);
+  const localMap = __get(env, "locals", {});
   if (
     typeof lhs === "string" &&
     Object.hasOwn(
@@ -1735,33 +1493,23 @@ const parseStringMatchClause = (clause: unknown, env: unknown): unknown => {
 
 /** Detects a string-keyed constant-result `cond` eligible for O(1) lookup table compilation. */
 const matchStringTableCond = (clauses: unknown, env: unknown): unknown => {
-  if (
-    ((clauses as unknown as readonly unknown[]).length as unknown as number) <
-    (3 as unknown as number)
-  ) {
+  if ((clauses as unknown as readonly unknown[]).length < 3) {
     return undefined;
   }
-  const last = (clauses as unknown as readonly unknown[]).at(
-    -1 as unknown as number
-  );
+  const last = (clauses as unknown as readonly unknown[]).at(-1);
   if (
     !Array.isArray(last) ||
-    (last as unknown as readonly unknown[]).at(0 as unknown as number) !==
-      "else" ||
+    (last as unknown as readonly unknown[]).at(0) !== "else" ||
     (last as unknown as readonly unknown[]).length !== 2 ||
-    !isPureLitVal(
-      (last as unknown as readonly unknown[]).at(1 as unknown as number),
-      env
-    )
+    !isPureLitVal((last as unknown as readonly unknown[]).at(1), env)
   ) {
     return undefined;
   }
   const parsed = (
     (clauses as unknown as readonly unknown[]).slice(
-      0 as unknown as number,
-      (((clauses as unknown as readonly unknown[])
-        .length as unknown as number) -
-        (1 as unknown as number)) as unknown as number
+      0,
+      ((clauses as unknown as readonly unknown[]).length -
+        1) as unknown as number
     ) as unknown as readonly unknown[]
   ).map((c: unknown) => parseStringMatchClause(c, env));
   if (
@@ -1773,26 +1521,23 @@ const matchStringTableCond = (clauses: unknown, env: unknown): unknown => {
   }
   const keyVar =
     (
-      ((parsed as unknown as readonly unknown[]).at(0 as unknown as number) ??
+      ((parsed as unknown as readonly unknown[]).at(0) ??
         []) as unknown as readonly unknown[]
-    ).at(0 as unknown as number) ?? "";
+    ).at(0) ?? "";
   if (
     !(parsed as unknown as readonly unknown[]).every(
       (p: unknown) =>
-        ((p as unknown as readonly unknown[]).at(0 as unknown as number) ??
-          "") === keyVar
+        ((p as unknown as readonly unknown[]).at(0) ?? "") === keyVar
     )
   ) {
     return undefined;
   }
   return {
-    fallback: (last as unknown as readonly unknown[]).at(
-      1 as unknown as number
-    ),
+    fallback: (last as unknown as readonly unknown[]).at(1),
     keyVar,
     table: (parsed as unknown as readonly unknown[]).map((p: unknown) => [
-      (p as unknown as readonly unknown[]).at(1 as unknown as number) ?? "",
-      (p as unknown as readonly unknown[]).at(2 as unknown as number),
+      (p as unknown as readonly unknown[]).at(1) ?? "",
+      (p as unknown as readonly unknown[]).at(2),
     ]),
   };
 };
@@ -1804,27 +1549,14 @@ const emitTableFunction = (
   header: unknown,
   env: unknown
 ): string => {
-  const tName = tableConstName(
-    Object.hasOwn(
-      fn as unknown as Record<string, unknown>,
-      "name" as unknown as string
-    )
-      ? (fn as unknown as Record<string, unknown>).name
-      : ""
-  );
+  const tName = tableConstName(__get(fn, "name", ""));
   const sortedRows = [
-    ...((Object.hasOwn(
-      matched as unknown as Record<string, unknown>,
-      "table" as unknown as string
-    )
-      ? (matched as unknown as Record<string, unknown>).table
-      : []) as unknown as readonly unknown[]),
+    ...(__get(matched, "table", []) as unknown as readonly unknown[]),
   ].sort((__a, __b) => {
     const __before = (a: unknown, b: unknown) =>
-      (((a as unknown as readonly unknown[]).at(0 as unknown as number) ??
+      (((a as unknown as readonly unknown[]).at(0) ??
         "") as unknown as string) <
-      (((b as unknown as readonly unknown[]).at(0 as unknown as number) ??
-        "") as unknown as string);
+      (((b as unknown as readonly unknown[]).at(0) ?? "") as unknown as string);
     if (__before(__a, __b)) {
       return -1;
     }
@@ -1833,71 +1565,35 @@ const emitTableFunction = (
   const rowsTs = (
     (sortedRows as unknown as readonly unknown[]).map(
       (r: unknown) =>
-        `${"  "}${JSON.stringify((r as unknown as readonly unknown[]).at(0 as unknown as number) ?? "")}${": "}${compileExpr((r as unknown as readonly unknown[]).at(1 as unknown as number), env)}${","}`
+        `${"  "}${JSON.stringify((r as unknown as readonly unknown[]).at(0) ?? "")}${": "}${compileExpr((r as unknown as readonly unknown[]).at(1), env)}${","}`
     ) as unknown as readonly unknown[]
-  ).join("\n" as unknown as string);
-  const fbTs = compileExpr(
-    Object.hasOwn(
-      matched as unknown as Record<string, unknown>,
-      "fallback" as unknown as string
-    )
-      ? (matched as unknown as Record<string, unknown>).fallback
-      : null,
-    env
-  );
-  const kVar = asDyn(
-    Object.hasOwn(
-      matched as unknown as Record<string, unknown>,
-      "keyVar" as unknown as string
-    )
-      ? (matched as unknown as Record<string, unknown>).keyVar
-      : "",
-    "string",
-    env
-  );
+  ).join("\n");
+  const fbTs = compileExpr(__get(matched, "fallback", null), env);
+  const kVar = asDyn(__get(matched, "keyVar", ""), "string", env);
   const lookup =
     fbTs === "undefined"
       ? `${tName}${"["}${kVar}${"]"}`
       : `${tName}${"["}${kVar}${"] ?? "}${fbTs}`;
-  return `${"const "}${tName}${": Readonly<Record<string, "}${Object.hasOwn(fn as unknown as Record<string, unknown>, "returns" as unknown as string) ? (fn as unknown as Record<string, unknown>).returns : "unknown"}${">> = {\n"}${rowsTs}${"\n};\n\n"}${header}${"\n  "}${lookup}${";"}` as unknown as string;
+  return `${"const "}${tName}${": Readonly<Record<string, "}${__get(fn, "returns", "unknown")}${">> = {\n"}${rowsTs}${"\n};\n\n"}${header}${"\n  "}${lookup}${";"}` as unknown as string;
 };
 
 /** Emits a zero-allocation `while (true)` loop for a self-tail-recursive function. */
 const emitTailRecursiveFunction = (fn: unknown, env: unknown): string => {
-  const fnName = Object.hasOwn(
-    fn as unknown as Record<string, unknown>,
-    "name" as unknown as string
-  )
-    ? (fn as unknown as Record<string, unknown>).name
-    : "";
-  const fnParams = Object.hasOwn(
-    fn as unknown as Record<string, unknown>,
-    "params" as unknown as string
-  )
-    ? (fn as unknown as Record<string, unknown>).params
-    : [];
+  const fnName = __get(fn, "name", "");
+  const fnParams = __get(fn, "params", []);
   const paramNames = (fnParams as unknown as readonly unknown[]).map(
-    (p: unknown) =>
-      (p as unknown as readonly unknown[]).at(0 as unknown as number) ?? ""
+    (p: unknown) => (p as unknown as readonly unknown[]).at(0) ?? ""
   );
   const mutated = collectMutatedTailParams(
-    Object.hasOwn(
-      fn as unknown as Record<string, unknown>,
-      "body" as unknown as string
-    )
-      ? (fn as unknown as Record<string, unknown>).body
-      : null,
+    __get(fn, "body", null),
     fnName,
     paramNames,
     {}
   );
   const paramsTs = (
     (fnParams as unknown as readonly unknown[]).map((p: unknown) => {
-      const pName =
-        (p as unknown as readonly unknown[]).at(0 as unknown as number) ?? "";
-      const pType =
-        (p as unknown as readonly unknown[]).at(1 as unknown as number) ??
-        "unknown";
+      const pName = (p as unknown as readonly unknown[]).at(0) ?? "";
+      const pType = (p as unknown as readonly unknown[]).at(1) ?? "unknown";
       if (
         Object.hasOwn(
           mutated as unknown as Record<string, unknown>,
@@ -1908,29 +1604,18 @@ const emitTailRecursiveFunction = (fn: unknown, env: unknown): string => {
       }
       return `${pName}${": "}${pType}` as unknown as string;
     }) as unknown as readonly unknown[]
-  ).join(", " as unknown as string);
-  const exp =
-    (Object.hasOwn(
-      fn as unknown as Record<string, unknown>,
-      "export" as unknown as string
-    )
-      ? (fn as unknown as Record<string, unknown>).export
-      : true) === false
-      ? ""
-      : "export ";
-  const docStr = Object.hasOwn(
-    fn as unknown as Record<string, unknown>,
-    "doc" as unknown as string
-  )
-    ? `${"/** "}${Object.hasOwn(fn as unknown as Record<string, unknown>, "doc" as unknown as string) ? (fn as unknown as Record<string, unknown>).doc : ""}${" */\n"}`
+  ).join(", ");
+  const exp = __get(fn, "export", true) === false ? "" : "export ";
+  const docStr = Object.hasOwn(fn as unknown as Record<string, unknown>, "doc")
+    ? `${"/** "}${__get(fn, "doc", "")}${" */\n"}`
     : "";
   const tpStr = Object.hasOwn(
     fn as unknown as Record<string, unknown>,
-    "typeParams" as unknown as string
+    "typeParams"
   )
-    ? `${"<"}${Object.hasOwn(fn as unknown as Record<string, unknown>, "typeParams" as unknown as string) ? (fn as unknown as Record<string, unknown>).typeParams : ""}${">"}`
+    ? `${"<"}${__get(fn, "typeParams", "")}${">"}`
     : "";
-  const header = `${docStr}${exp}${"const "}${fnName}${" = "}${tpStr}${"("}${paramsTs}${"): "}${Object.hasOwn(fn as unknown as Record<string, unknown>, "returns" as unknown as string) ? (fn as unknown as Record<string, unknown>).returns : "unknown"}${" =>"}`;
+  const header = `${docStr}${exp}${"const "}${fnName}${" = "}${tpStr}${"("}${paramsTs}${"): "}${__get(fn, "returns", "unknown")}${" =>"}`;
   const initLets = (
     (paramNames as unknown as readonly unknown[]).filter((p: unknown) =>
       Object.hasOwn(
@@ -1939,24 +1624,14 @@ const emitTailRecursiveFunction = (fn: unknown, env: unknown): string => {
       )
     ) as unknown as readonly unknown[]
   ).map((p: unknown) => `${"  let "}${p}${" = __init_"}${p}${";"}`);
-  const rawBody = emitStatementReturn(
-    Object.hasOwn(
-      fn as unknown as Record<string, unknown>,
-      "body" as unknown as string
-    )
-      ? (fn as unknown as Record<string, unknown>).body
-      : null,
-    env,
-    "    ",
-    { name: fnName, params: paramNames }
-  );
-  const loopBody = (rawBody as unknown as string).endsWith(
-    "\n    continue;" as unknown as string
-  )
+  const rawBody = emitStatementReturn(__get(fn, "body", null), env, "    ", {
+    name: fnName,
+    params: paramNames,
+  });
+  const loopBody = (rawBody as unknown as string).endsWith("\n    continue;")
     ? (rawBody as unknown as string).slice(
-        0 as unknown as number,
-        (((rawBody as unknown as string).length as unknown as number) -
-          (14 as unknown as number)) as unknown as number
+        0,
+        ((rawBody as unknown as string).length - 14) as unknown as number
       )
     : rawBody;
   return (
@@ -1970,7 +1645,7 @@ const emitTailRecursiveFunction = (fn: unknown, env: unknown): string => {
         "};",
       ] as unknown as readonly unknown[]),
     ] as unknown as readonly unknown[]
-  ).join("\n" as unknown as string) as unknown as string;
+  ).join("\n") as unknown as string;
 };
 
 /** Builds the JSDoc + export + signature header for a compiled function. */
@@ -1978,31 +1653,20 @@ const emitFunctionHeader = (fn: unknown, fnParams: unknown): string => {
   const paramsTs = (
     (fnParams as unknown as readonly unknown[]).map(
       (p: unknown) =>
-        `${(p as unknown as readonly unknown[]).at(0 as unknown as number) ?? ""}${": "}${(p as unknown as readonly unknown[]).at(1 as unknown as number) ?? "unknown"}`
+        `${(p as unknown as readonly unknown[]).at(0) ?? ""}${": "}${(p as unknown as readonly unknown[]).at(1) ?? "unknown"}`
     ) as unknown as readonly unknown[]
-  ).join(", " as unknown as string);
-  const exp =
-    (Object.hasOwn(
-      fn as unknown as Record<string, unknown>,
-      "export" as unknown as string
-    )
-      ? (fn as unknown as Record<string, unknown>).export
-      : true) === false
-      ? ""
-      : "export ";
-  const docStr = Object.hasOwn(
-    fn as unknown as Record<string, unknown>,
-    "doc" as unknown as string
-  )
-    ? `${"/** "}${Object.hasOwn(fn as unknown as Record<string, unknown>, "doc" as unknown as string) ? (fn as unknown as Record<string, unknown>).doc : ""}${" */\n"}`
+  ).join(", ");
+  const exp = __get(fn, "export", true) === false ? "" : "export ";
+  const docStr = Object.hasOwn(fn as unknown as Record<string, unknown>, "doc")
+    ? `${"/** "}${__get(fn, "doc", "")}${" */\n"}`
     : "";
   const tpStr = Object.hasOwn(
     fn as unknown as Record<string, unknown>,
-    "typeParams" as unknown as string
+    "typeParams"
   )
-    ? `${"<"}${Object.hasOwn(fn as unknown as Record<string, unknown>, "typeParams" as unknown as string) ? (fn as unknown as Record<string, unknown>).typeParams : ""}${">"}`
+    ? `${"<"}${__get(fn, "typeParams", "")}${">"}`
     : "";
-  return `${docStr}${exp}${"const "}${Object.hasOwn(fn as unknown as Record<string, unknown>, "name" as unknown as string) ? (fn as unknown as Record<string, unknown>).name : ""}${" = "}${tpStr}${"("}${paramsTs}${"): "}${Object.hasOwn(fn as unknown as Record<string, unknown>, "returns" as unknown as string) ? (fn as unknown as Record<string, unknown>).returns : "unknown"}${" =>"}` as unknown as string;
+  return `${docStr}${exp}${"const "}${__get(fn, "name", "")}${" = "}${tpStr}${"("}${paramsTs}${"): "}${__get(fn, "returns", "unknown")}${" =>"}` as unknown as string;
 };
 
 /** Emits a top-level `cond` function as O(1) lookup table, `if`-chain, or ternary. */
@@ -2012,16 +1676,13 @@ const emitCondFunction = (
   header: unknown,
   env: unknown
 ): string => {
-  const clauses = (fnBody as unknown as readonly unknown[]).slice(
-    1 as unknown as number
-  );
+  const clauses = (fnBody as unknown as readonly unknown[]).slice(1);
   const matched = matchStringTableCond(clauses, env);
   if (matched !== undefined) {
     return emitTableFunction(fn, matched, header, env) as unknown as string;
   }
   if (
-    ((fnBody as unknown as readonly unknown[]).length as unknown as number) >=
-      (4 as unknown as number) ||
+    (fnBody as unknown as readonly unknown[]).length >= 4 ||
     hasNestedControl(clauses)
   ) {
     return `${header}${" {\n"}${emitCondStatements(clauses, env, "  ", undefined)}${"\n};"}` as unknown as string;
@@ -2041,23 +1702,13 @@ const emitFunction = (
   modNumMode: unknown,
   dynTypes: unknown
 ): string => {
-  const numMode = Object.hasOwn(
-    fn as unknown as Record<string, unknown>,
-    "numericMode" as unknown as string
-  )
-    ? (fn as unknown as Record<string, unknown>).numericMode
-    : modNumMode;
-  const fnParams = Object.hasOwn(
-    fn as unknown as Record<string, unknown>,
-    "params" as unknown as string
-  )
-    ? (fn as unknown as Record<string, unknown>).params
-    : [];
+  const numMode = __get(fn, "numericMode", modNumMode);
+  const fnParams = __get(fn, "params", []);
   const locals = (fnParams as unknown as readonly unknown[]).reduce<unknown>(
     (acc: unknown, p: unknown) => ({
       ...(acc as unknown as Record<string, unknown>),
-      [((p as unknown as readonly unknown[]).at(0 as unknown as number) ??
-        "") as unknown as string]: true,
+      [((p as unknown as readonly unknown[]).at(0) ?? "") as unknown as string]:
+        true,
     }),
     {}
   );
@@ -2065,83 +1716,41 @@ const emitFunction = (
     dynamicTypes: dynTypes,
     imported,
     locals,
-    nullAsUndefined:
-      (Object.hasOwn(
-        fn as unknown as Record<string, unknown>,
-        "nullAsUndefined" as unknown as string
-      )
-        ? (fn as unknown as Record<string, unknown>).nullAsUndefined
-        : false) === true,
+    nullAsUndefined: __get(fn, "nullAsUndefined", false) === true,
     numericMode: numMode,
     returnAsNumber:
-      numMode === "bigint" &&
-      (Object.hasOwn(
-        fn as unknown as Record<string, unknown>,
-        "returns" as unknown as string
-      )
-        ? (fn as unknown as Record<string, unknown>).returns
-        : "") === "number",
-    returnType: Object.hasOwn(
-      fn as unknown as Record<string, unknown>,
-      "returns" as unknown as string
-    )
-      ? (fn as unknown as Record<string, unknown>).returns
-      : "unknown",
+      numMode === "bigint" && __get(fn, "returns", "") === "number",
+    returnType: __get(fn, "returns", "unknown"),
     siblings,
   };
-  const fnBody = Object.hasOwn(
-    fn as unknown as Record<string, unknown>,
-    "body" as unknown as string
-  )
-    ? (fn as unknown as Record<string, unknown>).body
-    : undefined;
-  const fnName = Object.hasOwn(
-    fn as unknown as Record<string, unknown>,
-    "name" as unknown as string
-  )
-    ? (fn as unknown as Record<string, unknown>).name
-    : "";
+  const fnBody = __get(fn, "body", undefined);
+  const fnName = __get(fn, "name", "");
   const calls = countSelfCalls(fnBody, fnName, true);
   if (
-    ((Object.hasOwn(
-      calls as unknown as Record<string, unknown>,
-      "tail" as unknown as string
-    )
-      ? (calls as unknown as Record<string, unknown>).tail
-      : 0) as unknown as number) > (0 as unknown as number) &&
-    (Object.hasOwn(
-      calls as unknown as Record<string, unknown>,
-      "nonTail" as unknown as string
-    )
-      ? (calls as unknown as Record<string, unknown>).nonTail
-      : 0) === 0
+    (__get(calls, "tail", 0) as unknown as number) > 0 &&
+    __get(calls, "nonTail", 0) === 0
   ) {
     return emitTailRecursiveFunction(fn, env) as unknown as string;
   }
   const header = emitFunctionHeader(fn, fnParams);
   if (
     Array.isArray(fnBody) &&
-    (fnBody as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "cond"
+    (fnBody as unknown as readonly unknown[]).at(0) === "cond"
   ) {
     return emitCondFunction(fn, fnBody, header, env) as unknown as string;
   }
   if (
     Array.isArray(fnBody) &&
-    (fnBody as unknown as readonly unknown[]).at(0 as unknown as number) ===
-      "begin" &&
-    ((fnBody as unknown as readonly unknown[]).length as unknown as number) >=
-      (2 as unknown as number)
+    (fnBody as unknown as readonly unknown[]).at(0) === "begin" &&
+    (fnBody as unknown as readonly unknown[]).length >= 2
   ) {
-    return `${header}${" {\n"}${emitBlockBody((fnBody as unknown as readonly unknown[]).slice(1 as unknown as number), env, "  ", undefined)}${"\n};"}` as unknown as string;
+    return `${header}${" {\n"}${emitBlockBody((fnBody as unknown as readonly unknown[]).slice(1), env, "  ", undefined)}${"\n};"}` as unknown as string;
   }
   const exprTs = coerceReturnExpr(
     stripOuterParens(compileExpr(fnBody, env)),
     env
   );
-  const safeExpr = (exprTs as unknown as string).startsWith(
-    "{" as unknown as string
-  )
+  const safeExpr = (exprTs as unknown as string).startsWith("{")
     ? `${"("}${exprTs}${")"}`
     : exprTs;
   return `${header}${"\n  "}${safeExpr}${";"}` as unknown as string;
@@ -2149,39 +1758,16 @@ const emitFunction = (
 
 /** Reads the sort key of an import specifier entry. */
 const keyOfEntry = (entry: unknown): string =>
-  (Object.hasOwn(
-    entry as unknown as Record<string, unknown>,
-    "key" as unknown as string
-  )
-    ? (entry as unknown as Record<string, unknown>).key
-    : "") as unknown as string;
+  __get(entry, "key", "") as unknown as string;
 
 /** Emits a Biome-sorted TypeScript import declaration. */
 const emitImportLine = (imp: unknown): string => {
-  const vNames = Object.hasOwn(
-    imp as unknown as Record<string, unknown>,
-    "names" as unknown as string
-  )
-    ? (imp as unknown as Record<string, unknown>).names
-    : [];
-  const tNames = Object.hasOwn(
-    imp as unknown as Record<string, unknown>,
-    "typeNames" as unknown as string
-  )
-    ? (imp as unknown as Record<string, unknown>).typeNames
-    : [];
-  const fromStr = JSON.stringify(
-    Object.hasOwn(
-      imp as unknown as Record<string, unknown>,
-      "from" as unknown as string
-    )
-      ? (imp as unknown as Record<string, unknown>).from
-      : ""
-  );
+  const vNames = __get(imp, "names", []);
+  const tNames = __get(imp, "typeNames", []);
+  const fromStr = JSON.stringify(__get(imp, "from", ""));
   if (
     (vNames as unknown as readonly unknown[]).length === 0 &&
-    ((tNames as unknown as readonly unknown[]).length as unknown as number) >
-      (0 as unknown as number)
+    (tNames as unknown as readonly unknown[]).length > 0
   ) {
     return `${"import type { "}${(
       [...(tNames as unknown as readonly unknown[])].sort((__a, __b) => {
@@ -2192,9 +1778,7 @@ const emitImportLine = (imp: unknown): string => {
         }
         return __before(__b, __a) ? 1 : 0;
       }) as unknown as readonly unknown[]
-    ).join(
-      ", " as unknown as string
-    )}${" } from "}${fromStr}${";"}` as unknown as string;
+    ).join(", ")}${" } from "}${fromStr}${";"}` as unknown as string;
   }
   const entries = [
     ...([
@@ -2216,7 +1800,7 @@ const emitImportLine = (imp: unknown): string => {
     }
     return __before(__b, __a) ? 1 : 0;
   });
-  return `${"import { "}${((entries as unknown as readonly unknown[]).map((e: unknown) => (Object.hasOwn(e as unknown as Record<string, unknown>, "text" as unknown as string) ? (e as unknown as Record<string, unknown>).text : "")) as unknown as readonly unknown[]).join(", " as unknown as string)}${" } from "}${fromStr}${";"}` as unknown as string;
+  return `${"import { "}${((entries as unknown as readonly unknown[]).map((e: unknown) => __get(e, "text", "")) as unknown as readonly unknown[]).join(", ")}${" } from "}${fromStr}${";"}` as unknown as string;
 };
 
 /** Emits a module-level constant declaration. */
@@ -2231,36 +1815,17 @@ const emitConstant = (
     imported,
     locals: {},
     nullAsUndefined: false,
-    numericMode: Object.hasOwn(
-      c as unknown as Record<string, unknown>,
-      "numericMode" as unknown as string
-    )
-      ? (c as unknown as Record<string, unknown>).numericMode
-      : modNumMode,
+    numericMode: __get(c, "numericMode", modNumMode),
     siblings,
   };
-  const exp =
-    (Object.hasOwn(
-      c as unknown as Record<string, unknown>,
-      "export" as unknown as string
-    )
-      ? (c as unknown as Record<string, unknown>).export
-      : true) === false
-      ? ""
-      : "export ";
-  const docStr = Object.hasOwn(
-    c as unknown as Record<string, unknown>,
-    "doc" as unknown as string
-  )
-    ? `${"/** "}${Object.hasOwn(c as unknown as Record<string, unknown>, "doc" as unknown as string) ? (c as unknown as Record<string, unknown>).doc : ""}${" */\n"}`
+  const exp = __get(c, "export", true) === false ? "" : "export ";
+  const docStr = Object.hasOwn(c as unknown as Record<string, unknown>, "doc")
+    ? `${"/** "}${__get(c, "doc", "")}${" */\n"}`
     : "";
-  const typeAnn = Object.hasOwn(
-    c as unknown as Record<string, unknown>,
-    "type" as unknown as string
-  )
-    ? `${": "}${Object.hasOwn(c as unknown as Record<string, unknown>, "type" as unknown as string) ? (c as unknown as Record<string, unknown>).type : ""}`
+  const typeAnn = Object.hasOwn(c as unknown as Record<string, unknown>, "type")
+    ? `${": "}${__get(c, "type", "")}`
     : "";
-  return `${docStr}${exp}${"const "}${Object.hasOwn(c as unknown as Record<string, unknown>, "name" as unknown as string) ? (c as unknown as Record<string, unknown>).name : ""}${typeAnn}${" = "}${stripOuterParens(compileExpr(Object.hasOwn(c as unknown as Record<string, unknown>, "value" as unknown as string) ? (c as unknown as Record<string, unknown>).value : null, env))}${";"}` as unknown as string;
+  return `${docStr}${exp}${"const "}${__get(c, "name", "")}${typeAnn}${" = "}${stripOuterParens(compileExpr(__get(c, "value", null), env))}${";"}` as unknown as string;
 };
 
 /** Self-hosted compiler entrypoint: compiles a verified LionModuleSpec into TypeScript source. */
@@ -2269,37 +1834,11 @@ export const emitModuleRaw = (
   specRelPath: string,
   theorems: readonly Record<string, unknown>[]
 ): string => {
-  const modNumMode = Object.hasOwn(
-    spec as unknown as Record<string, unknown>,
-    "numericMode" as unknown as string
-  )
-    ? (spec as unknown as Record<string, unknown>).numericMode
-    : "number";
-  const dynTypes =
-    (Object.hasOwn(
-      spec as unknown as Record<string, unknown>,
-      "dynamicTypes" as unknown as string
-    )
-      ? (spec as unknown as Record<string, unknown>).dynamicTypes
-      : false) === true;
-  const fns = Object.hasOwn(
-    spec as unknown as Record<string, unknown>,
-    "functions" as unknown as string
-  )
-    ? (spec as unknown as Record<string, unknown>).functions
-    : [];
-  const consts = Object.hasOwn(
-    spec as unknown as Record<string, unknown>,
-    "constants" as unknown as string
-  )
-    ? (spec as unknown as Record<string, unknown>).constants
-    : [];
-  const imps = Object.hasOwn(
-    spec as unknown as Record<string, unknown>,
-    "imports" as unknown as string
-  )
-    ? (spec as unknown as Record<string, unknown>).imports
-    : [];
+  const modNumMode = __get(spec, "numericMode", "number");
+  const dynTypes = __get(spec, "dynamicTypes", false) === true;
+  const fns = __get(spec, "functions", []);
+  const consts = __get(spec, "constants", []);
+  const imps = __get(spec, "imports", []);
   const siblings = (
     [
       ...(fns as unknown as readonly unknown[]),
@@ -2308,24 +1847,14 @@ export const emitModuleRaw = (
   ).reduce<unknown>(
     (acc: unknown, item: unknown) => ({
       ...(acc as unknown as Record<string, unknown>),
-      [(Object.hasOwn(
-        item as unknown as Record<string, unknown>,
-        "name" as unknown as string
-      )
-        ? (item as unknown as Record<string, unknown>).name
-        : "") as unknown as string]: true,
+      [__get(item, "name", "") as unknown as string]: true,
     }),
     {}
   );
   const imported = (imps as unknown as readonly unknown[]).reduce<unknown>(
     (acc: unknown, imp: unknown) =>
       (
-        (Object.hasOwn(
-          imp as unknown as Record<string, unknown>,
-          "names" as unknown as string
-        )
-          ? (imp as unknown as Record<string, unknown>).names
-          : []) as unknown as readonly unknown[]
+        __get(imp, "names", []) as unknown as readonly unknown[]
       ).reduce<unknown>(
         (inner: unknown, n: unknown) => ({
           ...(inner as unknown as Record<string, unknown>),
@@ -2337,57 +1866,42 @@ export const emitModuleRaw = (
   );
   const thmLines = (theorems as unknown as readonly unknown[]).map(
     (t: unknown) =>
-      `${" * - ["}${Object.hasOwn(t as unknown as Record<string, unknown>, "kind" as unknown as string) ? (t as unknown as Record<string, unknown>).kind : "prove"}${"] "}${Object.hasOwn(t as unknown as Record<string, unknown>, "name" as unknown as string) ? (t as unknown as Record<string, unknown>).name : ""}${" (proved: "}${Object.hasOwn(t as unknown as Record<string, unknown>, "proved" as unknown as string) ? (t as unknown as Record<string, unknown>).proved : false}${", proof/valid?: "}${Object.hasOwn(t as unknown as Record<string, unknown>, "proofValid" as unknown as string) ? (t as unknown as Record<string, unknown>).proofValid : false}${")"}`
+      `${" * - ["}${__get(t, "kind", "prove")}${"] "}${__get(t, "name", "")}${" (proved: "}${__get(t, "proved", false)}${", proof/valid?: "}${__get(t, "proofValid", false)}${")"}`
   );
   const header = (
     [
       ...([
         `${"// Generated from "}${specRelPath}${" by `bun run extract`. Do not edit by hand."}`,
         "/**",
-        `${" * "}${Object.hasOwn(spec as unknown as Record<string, unknown>, "description" as unknown as string) ? (spec as unknown as Record<string, unknown>).description : ""}`,
+        `${" * "}${__get(spec, "description", "")}`,
         " *",
         " * Formally verified in Lion (`proof/valid?` = true):",
       ] as unknown as readonly unknown[]),
       ...(thmLines as unknown as readonly unknown[]),
       ...([" */"] as unknown as readonly unknown[]),
     ] as unknown as readonly unknown[]
-  ).join("\n" as unknown as string);
+  ).join("\n");
   const impBlocks =
-    ((imps as unknown as readonly unknown[]).length as unknown as number) >
-    (0 as unknown as number)
+    (imps as unknown as readonly unknown[]).length > 0
       ? [
           (
             (imps as unknown as readonly unknown[]).map((i: unknown) =>
               emitImportLine(i)
             ) as unknown as readonly unknown[]
-          ).join("\n" as unknown as string),
+          ).join("\n"),
         ]
       : [];
-  const ifaceBlocks = (
-    Object.entries(
-      (Object.hasOwn(
-        spec as unknown as Record<string, unknown>,
-        "interfaces" as unknown as string
-      )
-        ? (spec as unknown as Record<string, unknown>).interfaces
-        : {}) as unknown as Record<string, unknown>
-    ) as unknown as readonly unknown[]
+  const ifaceBlocks = Object.entries(
+    __get(spec, "interfaces", {}) as unknown as Record<string, unknown>
   ).map(
     (e: unknown) =>
-      `${"export interface "}${(e as unknown as readonly unknown[]).at(0 as unknown as number) ?? ""}${" "}${(e as unknown as readonly unknown[]).at(1 as unknown as number) ?? ""}`
+      `${"export interface "}${(e as unknown as readonly unknown[]).at(0) ?? ""}${" "}${(e as unknown as readonly unknown[]).at(1) ?? ""}`
   );
-  const typeBlocks = (
-    Object.entries(
-      (Object.hasOwn(
-        spec as unknown as Record<string, unknown>,
-        "types" as unknown as string
-      )
-        ? (spec as unknown as Record<string, unknown>).types
-        : {}) as unknown as Record<string, unknown>
-    ) as unknown as readonly unknown[]
+  const typeBlocks = Object.entries(
+    __get(spec, "types", {}) as unknown as Record<string, unknown>
   ).map(
     (e: unknown) =>
-      `${"export type "}${(e as unknown as readonly unknown[]).at(0 as unknown as number) ?? ""}${" = "}${(e as unknown as readonly unknown[]).at(1 as unknown as number) ?? ""}${";"}`
+      `${"export type "}${(e as unknown as readonly unknown[]).at(0) ?? ""}${" = "}${(e as unknown as readonly unknown[]).at(1) ?? ""}${";"}`
   );
   const constBlocks = (consts as unknown as readonly unknown[]).map(
     (c: unknown) => emitConstant(c, siblings, imported, modNumMode)
@@ -2395,5 +1909,14 @@ export const emitModuleRaw = (
   const fnBlocks = (fns as unknown as readonly unknown[]).map((f: unknown) =>
     emitFunction(f, siblings, imported, modNumMode, dynTypes)
   );
-  return `${([...([header] as unknown as readonly unknown[]), ...(impBlocks as unknown as readonly unknown[]), ...(ifaceBlocks as unknown as readonly unknown[]), ...(typeBlocks as unknown as readonly unknown[]), ...(constBlocks as unknown as readonly unknown[]), ...(fnBlocks as unknown as readonly unknown[])] as unknown as readonly unknown[]).join("\n\n" as unknown as string)}${"\n"}` as unknown as string;
+  const helperBlocks =
+    dynTypes &&
+    (fnBlocks as unknown as readonly unknown[]).some((b: unknown) =>
+      (b as unknown as string).includes("__get(")
+    )
+      ? [
+          "const __get = (o: unknown, k: string, fb: unknown): unknown =>\n  Object.hasOwn(o as Record<string, unknown>, k)\n    ? (o as Record<string, unknown>)[k]\n    : fb;",
+        ]
+      : [];
+  return `${([...([header] as unknown as readonly unknown[]), ...(impBlocks as unknown as readonly unknown[]), ...(ifaceBlocks as unknown as readonly unknown[]), ...(typeBlocks as unknown as readonly unknown[]), ...(constBlocks as unknown as readonly unknown[]), ...(helperBlocks as unknown as readonly unknown[]), ...(fnBlocks as unknown as readonly unknown[])] as unknown as readonly unknown[]).join("\n\n")}${"\n"}` as unknown as string;
 };

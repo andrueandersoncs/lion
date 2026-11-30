@@ -11,24 +11,20 @@
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { readJson } from "@/evaluation/reading";
+import {
+  classifyWireKeys,
+  ESCAPED_TAG,
+  RATIONAL_TAG,
+  validateRationalPair,
+  wrapWireRecord,
+} from "@/evaluation/wire-kernel";
 import { DIGITS, Exact, fromRational, ratio } from "@/numbers/exact";
-
-const RATIONAL_TAG = "$lion/rational";
-const ESCAPED_TAG = "$lion/escaped";
-const INTEGER_TEXT = /^-?\d+$/;
 
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
   !(value instanceof Exact);
-
-const isWireTaggedRecord = (record: Record<string, unknown>): boolean => {
-  const keys = Object.keys(record);
-  return (
-    keys.length === 1 && (keys[0] === RATIONAL_TAG || keys[0] === ESCAPED_TAG)
-  );
-};
 
 /**
  * Converts a Lion value into a plain JSON-safe value where every `Exact`
@@ -46,7 +42,7 @@ export const encodeWire = (value: unknown): unknown => {
     for (const [key, item] of Object.entries(value)) {
       out[key] = encodeWire(item);
     }
-    return isWireTaggedRecord(out) ? { [ESCAPED_TAG]: out } : out;
+    return wrapWireRecord(out);
   }
   return value;
 };
@@ -54,14 +50,8 @@ export const encodeWire = (value: unknown): unknown => {
 const decodeRationalPair = (
   pair: unknown
 ): Effect.Effect<unknown, LogicError> => {
-  if (
-    !Array.isArray(pair) ||
-    pair.length !== 2 ||
-    typeof pair[0] !== "string" ||
-    typeof pair[1] !== "string" ||
-    !INTEGER_TEXT.test(pair[0]) ||
-    !INTEGER_TEXT.test(pair[1])
-  ) {
+  const status = validateRationalPair(pair, DIGITS);
+  if (status === "bad-pair") {
     return Effect.fail(
       new LogicError({
         message:
@@ -69,23 +59,22 @@ const decodeRationalPair = (
       })
     );
   }
-  const [nText, dText] = pair;
-  if (nText.length > DIGITS + 1 || dText.length > DIGITS + 1) {
+  if (status === "too-many-digits") {
     return Effect.fail(
       new LogicError({
         message: `Wire rational exceeds the limit of ${DIGITS} digits.`,
       })
     );
   }
-  const d = BigInt(dText);
-  if (d === 0n) {
+  if (status === "zero-denominator") {
     return Effect.fail(
       new LogicError({
         message: "Wire rational denominator cannot be zero.",
       })
     );
   }
-  return Effect.succeed(fromRational(ratio(BigInt(nText), d)));
+  const [nText, dText] = pair as readonly [string, string];
+  return Effect.succeed(fromRational(ratio(BigInt(nText), BigInt(dText))));
 };
 
 /**
@@ -103,11 +92,11 @@ export const decodeWire = (
     if (!isPlainRecord(value)) {
       return Effect.succeed(value);
     }
-    const keys = Object.keys(value);
-    if (keys.length === 1 && keys[0] === RATIONAL_TAG) {
+    const kind = classifyWireKeys(Object.keys(value));
+    if (kind === "rational") {
       return decodeRationalPair(value[RATIONAL_TAG]);
     }
-    if (keys.length === 1 && keys[0] === ESCAPED_TAG) {
+    if (kind === "escaped") {
       const inner = value[ESCAPED_TAG];
       if (!isPlainRecord(inner)) {
         return Effect.fail(

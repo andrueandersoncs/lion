@@ -15,12 +15,15 @@ import { isPlainObject, sameValue } from "@/logic/terms";
 
 export type MetaEnv = Readonly<Record<string, unknown>>;
 
+const __get = (o: unknown, k: string, fb: unknown): unknown =>
+  Object.hasOwn(o as Record<string, unknown>, k)
+    ? (o as Record<string, unknown>)[k]
+    : fb;
+
 /** Evaluates core numeric binary/unary primitives. */
 const evalArithOp = (head: string, args: readonly unknown[]): unknown => {
-  const a =
-    (args as unknown as readonly unknown[]).at(0 as unknown as number) ?? 0;
-  const b =
-    (args as unknown as readonly unknown[]).at(1 as unknown as number) ?? 0;
+  const a = (args as unknown as readonly unknown[]).at(0) ?? 0;
+  const b = (args as unknown as readonly unknown[]).at(1) ?? 0;
   if (head === "number/add") {
     return (args as unknown as readonly unknown[]).reduce<unknown>(
       (acc: unknown, v: unknown) =>
@@ -55,10 +58,8 @@ const evalArithOp = (head: string, args: readonly unknown[]): unknown => {
 
 /** Evaluates numeric and value comparison primitives. */
 const evalCmpOp = (head: string, args: readonly unknown[]): unknown => {
-  const a =
-    (args as unknown as readonly unknown[]).at(0 as unknown as number) ?? null;
-  const b =
-    (args as unknown as readonly unknown[]).at(1 as unknown as number) ?? null;
+  const a = (args as unknown as readonly unknown[]).at(0) ?? null;
+  const b = (args as unknown as readonly unknown[]).at(1) ?? null;
   if (
     head === "=" ||
     head === "value/equals?" ||
@@ -87,12 +88,9 @@ const evalCmpOp = (head: string, args: readonly unknown[]): unknown => {
 
 /** Evaluates core array, string, and object primitives. */
 const evalDataOp = (head: string, args: readonly unknown[]): unknown => {
-  const a =
-    (args as unknown as readonly unknown[]).at(0 as unknown as number) ?? null;
-  const b =
-    (args as unknown as readonly unknown[]).at(1 as unknown as number) ?? null;
-  const c =
-    (args as unknown as readonly unknown[]).at(2 as unknown as number) ?? null;
+  const a = (args as unknown as readonly unknown[]).at(0) ?? null;
+  const b = (args as unknown as readonly unknown[]).at(1) ?? null;
+  const c = (args as unknown as readonly unknown[]).at(2) ?? null;
   if (head === "array/make") {
     return args;
   }
@@ -103,20 +101,13 @@ const evalDataOp = (head: string, args: readonly unknown[]): unknown => {
     return (a as unknown as readonly unknown[]).at(b as unknown as number) ?? c;
   }
   if (head === "string/concat") {
-    return (args as unknown as readonly unknown[]).join(
-      "" as unknown as string
-    );
+    return (args as unknown as readonly unknown[]).join("");
   }
   if (head === "string/length") {
     return (a as unknown as string).length;
   }
   if (head === "object/get") {
-    return Object.hasOwn(
-      a as unknown as Record<string, unknown>,
-      b as unknown as string
-    )
-      ? (a as unknown as Record<string, unknown>)[b as unknown as string]
-      : c;
+    return __get(a, b as unknown as string, c);
   }
   if (head === "object/has?") {
     return Object.hasOwn(
@@ -176,7 +167,7 @@ const bindParams = (
   while (true) {
     if (
       (idx as unknown as number) >=
-      ((params as unknown as readonly unknown[]).length as unknown as number)
+      (params as unknown as readonly unknown[]).length
     ) {
       return {
         ...(env as unknown as Record<string, unknown>),
@@ -190,7 +181,7 @@ const bindParams = (
         (vals as unknown as readonly unknown[]).at(idx as unknown as number) ??
         null,
     };
-    const __next_idx = (idx as unknown as number) + (1 as unknown as number);
+    const __next_idx = (idx as unknown as number) + 1;
     env = __next_env;
     idx = __next_idx;
   }
@@ -207,7 +198,7 @@ const evalBeginForms = (
   while (true) {
     if (
       (idx as unknown as number) >=
-      ((forms as unknown as readonly unknown[]).length as unknown as number)
+      (forms as unknown as readonly unknown[]).length
     ) {
       return null;
     }
@@ -215,26 +206,22 @@ const evalBeginForms = (
       (forms as unknown as readonly unknown[]).at(idx as unknown as number) ??
       null;
     const isLast =
-      (idx as unknown as number) + (1 as unknown as number) ===
+      (idx as unknown as number) + 1 ===
       (forms as unknown as readonly unknown[]).length;
     if (
       Array.isArray(form) &&
       (form as unknown as readonly unknown[]).length === 3 &&
-      ((form as unknown as readonly unknown[]).at(0 as unknown as number) ??
-        null) === "define"
+      ((form as unknown as readonly unknown[]).at(0) ?? null) === "define"
     ) {
-      const defName =
-        (form as unknown as readonly unknown[]).at(1 as unknown as number) ??
-        "";
+      const defName = (form as unknown as readonly unknown[]).at(1) ?? "";
       const defVal = metaEval(
-        (form as unknown as readonly unknown[]).at(2 as unknown as number) ??
-          null,
+        (form as unknown as readonly unknown[]).at(2) ?? null,
         env
       );
       if (isLast) {
         return defVal;
       }
-      const __next_idx = (idx as unknown as number) + (1 as unknown as number);
+      const __next_idx = (idx as unknown as number) + 1;
       const __next_env = {
         ...(env as unknown as Record<string, unknown>),
         [defName as unknown as string]: defVal,
@@ -246,7 +233,7 @@ const evalBeginForms = (
     if (isLast) {
       return metaEval(form, env);
     }
-    const __next_idx = (idx as unknown as number) + (1 as unknown as number);
+    const __next_idx = (idx as unknown as number) + 1;
     idx = __next_idx;
   }
 };
@@ -261,26 +248,22 @@ const evalCondClauses = (
   while (true) {
     if (
       (idx as unknown as number) >=
-      ((clauses as unknown as readonly unknown[]).length as unknown as number)
+      (clauses as unknown as readonly unknown[]).length
     ) {
       return null;
     }
     const clause =
       (clauses as unknown as readonly unknown[]).at(idx as unknown as number) ??
       null;
-    const testExpr =
-      (clause as unknown as readonly unknown[]).at(0 as unknown as number) ??
-      null;
-    const bodyExpr =
-      (clause as unknown as readonly unknown[]).at(1 as unknown as number) ??
-      null;
+    const testExpr = (clause as unknown as readonly unknown[]).at(0) ?? null;
+    const bodyExpr = (clause as unknown as readonly unknown[]).at(1) ?? null;
     if (testExpr === "else") {
       return metaEval(bodyExpr, env);
     }
     if (metaEval(testExpr, env) === true) {
       return metaEval(bodyExpr, env);
     }
-    const __next_idx = (idx as unknown as number) + (1 as unknown as number);
+    const __next_idx = (idx as unknown as number) + 1;
     idx = __next_idx;
   }
 };
@@ -296,7 +279,7 @@ const evalShortCircuit = (
   while (true) {
     if (
       (idx as unknown as number) >=
-      ((args as unknown as readonly unknown[]).length as unknown as number)
+      (args as unknown as readonly unknown[]).length
     ) {
       return !stopOn as unknown as boolean;
     }
@@ -308,27 +291,18 @@ const evalShortCircuit = (
     if (v === stopOn) {
       return stopOn as unknown as boolean;
     }
-    const __next_idx = (idx as unknown as number) + (1 as unknown as number);
+    const __next_idx = (idx as unknown as number) + 1;
     idx = __next_idx;
   }
 };
 
 /** Evaluates every field value of a Lion JSON record expression. */
 const evalRecord = (rec: Record<string, unknown>, env: MetaEnv): unknown =>
-  (
-    Object.keys(
-      rec as unknown as Record<string, unknown>
-    ) as unknown as readonly unknown[]
-  ).reduce<unknown>(
+  Object.keys(rec as unknown as Record<string, unknown>).reduce<unknown>(
     (acc: unknown, k: unknown) => ({
       ...(acc as unknown as Record<string, unknown>),
       [k as unknown as string]: metaEval(
-        Object.hasOwn(
-          rec as unknown as Record<string, unknown>,
-          k as unknown as string
-        )
-          ? (rec as unknown as Record<string, unknown>)[k as unknown as string]
-          : null,
+        __get(rec, k as unknown as string, null),
         env
       ),
     }),
@@ -337,38 +311,10 @@ const evalRecord = (rec: Record<string, unknown>, env: MetaEnv): unknown =>
 
 /** Applies either a lexical closure value or a builtin operator to evaluated arguments. */
 const applyMeta = (fnVal: unknown, args: readonly unknown[]): unknown => {
-  if (
-    isPlainObject(fnVal) &&
-    (Object.hasOwn(
-      fnVal as unknown as Record<string, unknown>,
-      "__closure" as unknown as string
-    )
-      ? (fnVal as unknown as Record<string, unknown>).__closure
-      : false) === true
-  ) {
+  if (isPlainObject(fnVal) && __get(fnVal, "__closure", false) === true) {
     return metaEval(
-      Object.hasOwn(
-        fnVal as unknown as Record<string, unknown>,
-        "body" as unknown as string
-      )
-        ? (fnVal as unknown as Record<string, unknown>).body
-        : null,
-      bindParams(
-        Object.hasOwn(
-          fnVal as unknown as Record<string, unknown>,
-          "env" as unknown as string
-        )
-          ? (fnVal as unknown as Record<string, unknown>).env
-          : {},
-        Object.hasOwn(
-          fnVal as unknown as Record<string, unknown>,
-          "params" as unknown as string
-        )
-          ? (fnVal as unknown as Record<string, unknown>).params
-          : [],
-        args,
-        0
-      )
+      __get(fnVal, "body", null),
+      bindParams(__get(fnVal, "env", {}), __get(fnVal, "params", []), args, 0)
     );
   }
   if (typeof fnVal === "string") {
@@ -379,15 +325,10 @@ const applyMeta = (fnVal: unknown, args: readonly unknown[]): unknown => {
 
 /** Evaluates a non-empty Lion array form (special form or function call). */
 const evalForm = (form: readonly unknown[], env: MetaEnv): unknown => {
-  const head =
-    (form as unknown as readonly unknown[]).at(0 as unknown as number) ?? null;
-  const rest = (form as unknown as readonly unknown[]).slice(
-    1 as unknown as number
-  );
+  const head = (form as unknown as readonly unknown[]).at(0) ?? null;
+  const rest = (form as unknown as readonly unknown[]).slice(1);
   if (head === "quote") {
-    return (
-      (rest as unknown as readonly unknown[]).at(0 as unknown as number) ?? null
-    );
+    return (rest as unknown as readonly unknown[]).at(0) ?? null;
   }
   if (head === "begin") {
     return evalBeginForms(rest, 0, env);
@@ -404,13 +345,9 @@ const evalForm = (form: readonly unknown[], env: MetaEnv): unknown => {
   if (head === "lambda") {
     return {
       __closure: true,
-      body:
-        (rest as unknown as readonly unknown[]).at(1 as unknown as number) ??
-        null,
+      body: (rest as unknown as readonly unknown[]).at(1) ?? null,
       env,
-      params:
-        (rest as unknown as readonly unknown[]).at(0 as unknown as number) ??
-        [],
+      params: (rest as unknown as readonly unknown[]).at(0) ?? [],
     };
   }
   return applyMeta(
@@ -430,19 +367,13 @@ export const metaEval = (expr: unknown, env: MetaEnv): unknown => {
         expr as unknown as string
       )
     ) {
-      return Object.hasOwn(
-        env as unknown as Record<string, unknown>,
-        expr as unknown as string
-      )
-        ? (env as unknown as Record<string, unknown>)[expr as unknown as string]
-        : null;
+      return __get(env, expr as unknown as string, null);
     }
     return expr;
   }
   if (
     Array.isArray(expr) &&
-    ((expr as unknown as readonly unknown[]).length as unknown as number) >
-      (0 as unknown as number)
+    (expr as unknown as readonly unknown[]).length > 0
   ) {
     return evalForm(expr, env);
   }

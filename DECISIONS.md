@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 259 questions have been decided, 130 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 428 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 260 questions have been decided, 131 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 429 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -265,6 +265,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-30 | [`docs-source-format`](#docs-source-format) | `lion-programs-diataxis` | [Author all Lion documentation as Lion programs under Diátaxis in docs-model/](#lion-diataxis-docs) |
 | 2026-11-30 | [`verified-lion-to-typescript-self-hosting`](#verified-lion-to-typescript-self-hosting) | `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler` | [Proof-kernel soundness hardening, verified Lion-to-TypeScript extraction, and self-hosted compiler bootstrap](#self-hosting-verified-kernel) |
 | 2026-11-30 | [`conjunction-cases-proofs-and-full-verified-proof-kernel`](#conjunction-cases-proofs-and-full-verified-proof-kernel) | `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels` | [Conjunction proof certificates and five additional verified Lion-to-TypeScript proof-kernel modules](#complete-verified-proof-kernel) |
+| 2026-11-30 | [`lean-lion-ts-codegen-and-full-kinded-verifier-extraction`](#lean-lion-ts-codegen-and-full-kinded-verifier-extraction) | `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels` | [Lean Lion-to-TypeScript codegen, single-conjunct proof unwrapping, and four verified verifier/wire kernels](#lean-codegen-and-full-verifier-extraction) |
 
 <a id="program-representation"></a>
 
@@ -6105,3 +6106,31 @@ Recorded 2026-11-30 in `history/notes/complete-verified-proof-kernel.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `conjunction-cases-proofs-and-full-verified-proof-kernel`: `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels`. "Added `proveConjunction` in `packages/core/src/logic/proof.ts` so top-level conjunction goals assemble kernel-verifiable `{ kind: "cases", cases: [...] }` certificates when every conjunct proves and passes `proof/valid?`; fixed `dynamicTypes` return-coercion in both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` to preserve TypeScript `value is T` type predicates; and specified, formally verified, extracted, and wired five new zero-I/O kernel modules (`sat-kernel`, `smt-theory-kernel`, `temporal-kernel`, `simp-kernel`, and `calm-kernel`), bringing the verified self-hosted suite to 18 specs and 78 kernel-checked theorems while maintaining an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (86,925 bytes)."
+
+<a id="lean-lion-ts-codegen-and-full-kinded-verifier-extraction"></a>
+
+## lean-lion-ts-codegen-and-full-kinded-verifier-extraction
+
+Now: `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels`.
+
+- 2026-11-30 `lean-lion-ts-codegen-and-full-kinded-verifier-extraction`: `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels` over `verbose-inline-dynamic-casts-and-ternaries`, `leaving-sos-dpll-t-invariant-and-wire-verifiers-hand-written`: "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with static type-skipping (`alreadyTypedAs`, `isAtomicReturnOfType`), a shared `__get` helper for `dynamicTypes` 3-arg `object/get`, and literal property keys on `object/set`; extended `proveConjunction` in `packages/core/src/logic/proof.ts` to handle 1-element simplified `and` forms; and specified, formally verified, extracted, and wired four new zero-I/O kernels (`sos-kernel`, `dpll-t-kernel`, `invariant-cert-kernel`, and `wire-kernel`), bringing the verified suite to 22 specs and 92 kernel-checked theorems with an exact Stage-1 === Stage-2 bootstrap fixed point at 70,495 bytes (down 18.9% from 86,925 bytes)." (`lean-codegen-and-full-verifier-extraction.json`)
+
+<a id="lean-codegen-and-full-verifier-extraction"></a>
+
+### Lean Lion-to-TypeScript codegen, single-conjunct proof unwrapping, and four verified verifier/wire kernels
+
+Recorded 2026-11-30 in `history/notes/lean-codegen-and-full-verifier-extraction.json`.
+
+**Context.** In dynamicTypes mode, the self-hosted Lion-to-TypeScript compiler emitted redundant `as unknown as T` casts on statically known primitives/arrays and repeated verbose 6-line `Object.hasOwn(...) ? ... : fb` ternaries on every `object/get`, inflating generated file size and cyclomatic/cognitive complexity. Meanwhile, four core certificate-verification and wire-codec components remained hand-written in TypeScript (`sos`, `dpll-t`, `bmc`/`inductive-invariant`/`k-induction` in `proof.ts`, and JSON wire tag/rational validation in `wire.ts`), and `proveGoal` failed to unwrap 1-element simplified `and` conjunctions into kernel-valid certificates.
+
+**Decision.** Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with static type-skipping (`alreadyTypedAs`, `isAtomicReturnOfType`), a shared `__get` helper for `dynamicTypes` 3-arg `object/get`, and literal property keys on `object/set`; extended `proveConjunction` in `packages/core/src/logic/proof.ts` to handle 1-element simplified `and` forms; and specified, formally verified, extracted, and wired four new zero-I/O kernels (`sos-kernel`, `dpll-t-kernel`, `invariant-cert-kernel`, and `wire-kernel`), bringing the verified suite to 22 specs and 92 kernel-checked theorems with an exact Stage-1 === Stage-2 bootstrap fixed point at 70,495 bytes (down 18.9% from 86,925 bytes).
+
+**Consequences.** Every kinded proof verifier in `proof.ts`'s `KINDED_PROOF_VERIFIERS` table plus the JSON wire codec tag/rational validator is now backed by formally verified Lion specifications enforced under `pure_kernel_file` in `policy/repo-invariants.json`. Leaner compiler codegen offset almost the entire line footprint of adding four new modules (+36 code lines, -16 nesting-weighted decisions vs `812b5e1`) and cut `lion-compiler.ts` by 16.4 KB.
+
+**Alternatives considered.**
+
+- Continue emitting inline `Object.hasOwn` ternaries and unconditional casts in `dynamicTypes` mode. Each inline `object/get` added 6 lines and +1 cyclomatic branch, making generated TypeScript larger and more complex than the hand-written code it replaced.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lean-lion-ts-codegen-and-full-kinded-verifier-extraction`: `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels`. "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with static type-skipping (`alreadyTypedAs`, `isAtomicReturnOfType`), a shared `__get` helper for `dynamicTypes` 3-arg `object/get`, and literal property keys on `object/set`; extended `proveConjunction` in `packages/core/src/logic/proof.ts` to handle 1-element simplified `and` forms; and specified, formally verified, extracted, and wired four new zero-I/O kernels (`sos-kernel`, `dpll-t-kernel`, `invariant-cert-kernel`, and `wire-kernel`), bringing the verified suite to 22 specs and 92 kernel-checked theorems with an exact Stage-1 === Stage-2 bootstrap fixed point at 70,495 bytes (down 18.9% from 86,925 bytes)."

@@ -11,18 +11,22 @@
 
 import { isPlainObject, sameValue } from "@/logic/terms";
 
+const __get = (o: unknown, k: string, fb: unknown): unknown =>
+  Object.hasOwn(o as Record<string, unknown>, k)
+    ? (o as Record<string, unknown>)[k]
+    : fb;
+
 /** Checks whether variable `needle` occurs strictly inside an ADT constructor term `haystack` (occurs-check). */
 export const occursStrictlyInside = (
   needle: string,
   haystack: unknown
 ): boolean =>
   (!Array.isArray(haystack) ||
-  ((haystack as unknown as readonly unknown[]).length as unknown as number) <
-    (2 as unknown as number)
+  (haystack as unknown as readonly unknown[]).length < 2
     ? false
     : (
         (haystack as unknown as readonly unknown[]).slice(
-          1 as unknown as number
+          1
         ) as unknown as readonly unknown[]
       ).some(
         (arg: unknown) => arg === needle || occursStrictlyInside(needle, arg)
@@ -31,18 +35,15 @@ export const occursStrictlyInside = (
 /** Whether a value is a constructor application array `[ctorName, ...args]`. */
 const isCtorArray = (v: unknown): boolean =>
   (Array.isArray(v) &&
-    typeof (
-      (v as unknown as readonly unknown[]).at(0 as unknown as number) ?? null
-    ) === "string") as unknown as boolean;
+    typeof ((v as unknown as readonly unknown[]).at(0) ?? null) ===
+      "string") as unknown as boolean;
 
 /** Checks ADT constructor disjointness (different head tag or arity). */
 const checkAdtDisjoint = (lhsTerm: unknown, rhsTerm: unknown): boolean =>
   (isCtorArray(lhsTerm) &&
     isCtorArray(rhsTerm) &&
-    (((lhsTerm as unknown as readonly unknown[]).at(0 as unknown as number) ??
-      null) !==
-      ((rhsTerm as unknown as readonly unknown[]).at(0 as unknown as number) ??
-        null) ||
+    (((lhsTerm as unknown as readonly unknown[]).at(0) ?? null) !==
+      ((rhsTerm as unknown as readonly unknown[]).at(0) ?? null) ||
       (lhsTerm as unknown as readonly unknown[]).length !==
         (rhsTerm as unknown as readonly unknown[])
           .length)) as unknown as boolean;
@@ -51,14 +52,12 @@ const checkAdtDisjoint = (lhsTerm: unknown, rhsTerm: unknown): boolean =>
 const checkAdtInjective = (lhsTerm: unknown, rhsTerm: unknown): boolean =>
   (isCtorArray(lhsTerm) &&
     isCtorArray(rhsTerm) &&
-    ((lhsTerm as unknown as readonly unknown[]).at(0 as unknown as number) ??
-      null) ===
-      ((rhsTerm as unknown as readonly unknown[]).at(0 as unknown as number) ??
-        null) &&
+    ((lhsTerm as unknown as readonly unknown[]).at(0) ?? null) ===
+      ((rhsTerm as unknown as readonly unknown[]).at(0) ?? null) &&
     (lhsTerm as unknown as readonly unknown[]).length ===
       (rhsTerm as unknown as readonly unknown[]).length &&
-    ((lhsTerm as unknown as readonly unknown[]).length as unknown as number) >=
-      (2 as unknown as number)) as unknown as boolean;
+    (lhsTerm as unknown as readonly unknown[]).length >=
+      2) as unknown as boolean;
 
 /** Checks ADT acyclicity (strict occurs-check in either direction). */
 const checkAdtAcyclic = (lhsTerm: unknown, rhsTerm: unknown): boolean =>
@@ -69,36 +68,14 @@ const checkAdtAcyclic = (lhsTerm: unknown, rhsTerm: unknown): boolean =>
 /** Trusted kernel checker for `adt-axiom` (disjointness, injectivity, acyclicity) certificates. */
 export const checkAdtAxiomCertificate = (cert: unknown): boolean => {
   if (!isPlainObject(cert)) {
-    return false as unknown as boolean;
+    return false;
   }
-  if (
-    (Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "kind" as unknown as string
-    )
-      ? (cert as unknown as Record<string, unknown>).kind
-      : null) !== "adt-axiom"
-  ) {
-    return false as unknown as boolean;
+  if (__get(cert, "kind", null) !== "adt-axiom") {
+    return false;
   }
-  const r = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "rule" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).rule
-    : null;
-  const lhsTerm = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "lhs" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).lhs
-    : null;
-  const rhsTerm = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "rhs" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).rhs
-    : null;
+  const r = __get(cert, "rule", null);
+  const lhsTerm = __get(cert, "lhs", null);
+  const rhsTerm = __get(cert, "rhs", null);
   if (r === "disjointness") {
     return checkAdtDisjoint(lhsTerm, rhsTerm) as unknown as boolean;
   }
@@ -108,7 +85,7 @@ export const checkAdtAxiomCertificate = (cert: unknown): boolean => {
   if (r === "acyclicity") {
     return checkAdtAcyclic(lhsTerm, rhsTerm) as unknown as boolean;
   }
-  return false as unknown as boolean;
+  return false;
 };
 
 /** Checks that a read/write operator pair is either (select, store) or (object/get, object/set). */
@@ -119,29 +96,14 @@ const hasValidArrayOps = (readOp: unknown, writeOp: unknown): boolean =>
 
 /** Checks that all 6 McCarthy array-axiom payload fields exist on the certificate. */
 const hasArrayAxiomFields = (cert: unknown): boolean =>
-  (Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "array" as unknown as string
-  ) &&
+  (Object.hasOwn(cert as unknown as Record<string, unknown>, "array") &&
+    Object.hasOwn(cert as unknown as Record<string, unknown>, "expected") &&
+    Object.hasOwn(cert as unknown as Record<string, unknown>, "index") &&
+    Object.hasOwn(cert as unknown as Record<string, unknown>, "readIndex") &&
+    Object.hasOwn(cert as unknown as Record<string, unknown>, "readTerm") &&
     Object.hasOwn(
       cert as unknown as Record<string, unknown>,
-      "expected" as unknown as string
-    ) &&
-    Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "index" as unknown as string
-    ) &&
-    Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "readIndex" as unknown as string
-    ) &&
-    Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "readTerm" as unknown as string
-    ) &&
-    Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "value" as unknown as string
+      "value"
     )) as unknown as boolean;
 
 /** Checks that the McCarthy readTerm and expected value match the rule and array fields. */
@@ -151,48 +113,15 @@ const checkArrayAxiomPayload = (
   rOp: unknown,
   wOp: unknown
 ): boolean => {
-  const arr = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "array" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).array
-    : null;
-  const idx = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "index" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).index
-    : null;
-  const val = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "value" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).value
-    : null;
-  const rIdx = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "readIndex" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).readIndex
-    : null;
+  const arr = __get(cert, "array", null);
+  const idx = __get(cert, "index", null);
+  const val = __get(cert, "value", null);
+  const rIdx = __get(cert, "readIndex", null);
   const expectedRead = [rOp, [wOp, arr, idx, val], rIdx];
   const expectedVal = r === "row-same" ? val : [rOp, arr, rIdx];
-  return (sameValue(
-    Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "readTerm" as unknown as string
-    )
-      ? (cert as unknown as Record<string, unknown>).readTerm
-      : null,
-    expectedRead
-  ) &&
+  return (sameValue(__get(cert, "readTerm", null), expectedRead) &&
     sameValue(
-      Object.hasOwn(
-        cert as unknown as Record<string, unknown>,
-        "expected" as unknown as string
-      )
-        ? (cert as unknown as Record<string, unknown>).expected
-        : null,
+      __get(cert, "expected", null),
       expectedVal
     )) as unknown as boolean;
 };
@@ -200,56 +129,25 @@ const checkArrayAxiomPayload = (
 /** Independent kernel checker for McCarthy `array-axiom` (Read-over-Write) certificates. */
 export const checkArrayAxiomCertificate = (cert: unknown): boolean => {
   if (!isPlainObject(cert)) {
-    return false as unknown as boolean;
+    return false;
   }
-  if (
-    (Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "kind" as unknown as string
-    )
-      ? (cert as unknown as Record<string, unknown>).kind
-      : null) !== "array-axiom"
-  ) {
-    return false as unknown as boolean;
+  if (__get(cert, "kind", null) !== "array-axiom") {
+    return false;
   }
-  const r = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "rule" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).rule
-    : null;
-  const rOp = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "readOp" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).readOp
-    : null;
-  const wOp = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "writeOp" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).writeOp
-    : null;
+  const r = __get(cert, "rule", null);
+  const rOp = __get(cert, "readOp", null);
+  const wOp = __get(cert, "writeOp", null);
   if (!(r === "row-same" || r === "row-other")) {
-    return false as unknown as boolean;
+    return false;
   }
   if (!hasValidArrayOps(rOp, wOp)) {
-    return false as unknown as boolean;
+    return false;
   }
   if (!hasArrayAxiomFields(cert)) {
-    return false as unknown as boolean;
+    return false;
   }
-  if (
-    !Array.isArray(
-      Object.hasOwn(
-        cert as unknown as Record<string, unknown>,
-        "readTerm" as unknown as string
-      )
-        ? (cert as unknown as Record<string, unknown>).readTerm
-        : null
-    )
-  ) {
-    return false as unknown as boolean;
+  if (!Array.isArray(__get(cert, "readTerm", null))) {
+    return false;
   }
   return checkArrayAxiomPayload(cert, r, rOp, wOp) as unknown as boolean;
 };
@@ -257,42 +155,18 @@ export const checkArrayAxiomCertificate = (cert: unknown): boolean => {
 /** Independent kernel checker for `array-ext` (extensionality witness) certificates. */
 export const checkArrayExtCertificate = (cert: unknown): boolean => {
   if (!isPlainObject(cert)) {
-    return false as unknown as boolean;
+    return false;
   }
-  if (
-    (Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "kind" as unknown as string
-    )
-      ? (cert as unknown as Record<string, unknown>).kind
-      : null) !== "array-ext"
-  ) {
-    return false as unknown as boolean;
+  if (__get(cert, "kind", null) !== "array-ext") {
+    return false;
   }
-  const rOp = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "readOp" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).readOp
-    : null;
-  const wit = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "witness" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).witness
-    : null;
+  const rOp = __get(cert, "readOp", null);
+  const wit = __get(cert, "witness", null);
   return ((rOp === "select" || rOp === "object/get") &&
-    Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "lhs" as unknown as string
-    ) &&
-    Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "rhs" as unknown as string
-    ) &&
+    Object.hasOwn(cert as unknown as Record<string, unknown>, "lhs") &&
+    Object.hasOwn(cert as unknown as Record<string, unknown>, "rhs") &&
     typeof wit === "string" &&
-    ((wit as unknown as string).length as unknown as number) >
-      (0 as unknown as number)) as unknown as boolean;
+    (wit as unknown as string).length > 0) as unknown as boolean;
 };
 
 /** Dynamic-typed helper substituting bound quantifier variables while skipping `quote` literals. */
@@ -309,18 +183,12 @@ const substituteBoundVarsDyn = (
       expr as unknown as string
     )
   ) {
-    return Object.hasOwn(
-      subst as unknown as Record<string, unknown>,
-      expr as unknown as string
-    )
-      ? (subst as unknown as Record<string, unknown>)[expr as unknown as string]
-      : null;
+    return __get(subst, expr as unknown as string, null);
   }
   if (
     !Array.isArray(expr) ||
     ((expr as unknown as readonly unknown[]).length === 2 &&
-      ((expr as unknown as readonly unknown[]).at(0 as unknown as number) ??
-        null) === "quote")
+      ((expr as unknown as readonly unknown[]).at(0) ?? null) === "quote")
   ) {
     return expr;
   }
@@ -343,8 +211,7 @@ const isValidForallSubst = (varList: unknown, substMap: unknown): boolean =>
     (varList as unknown as readonly unknown[]).every(
       (v: unknown) =>
         typeof v === "string" &&
-        ((v as unknown as string).length as unknown as number) >
-          (0 as unknown as number) &&
+        (v as unknown as string).length > 0 &&
         Object.hasOwn(
           substMap as unknown as Record<string, unknown>,
           v as unknown as string
@@ -354,63 +221,26 @@ const isValidForallSubst = (varList: unknown, substMap: unknown): boolean =>
 /** Independent kernel checker for bounded `forall-inst` E-matching certificates. */
 export const checkForallInstCertificate = (cert: unknown): boolean => {
   if (!isPlainObject(cert)) {
-    return false as unknown as boolean;
+    return false;
   }
-  if (
-    (Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "kind" as unknown as string
-    )
-      ? (cert as unknown as Record<string, unknown>).kind
-      : null) !== "forall-inst"
-  ) {
-    return false as unknown as boolean;
+  if (__get(cert, "kind", null) !== "forall-inst") {
+    return false;
   }
-  const varList = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "vars" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).vars
-    : null;
-  const substMap = Object.hasOwn(
-    cert as unknown as Record<string, unknown>,
-    "subst" as unknown as string
-  )
-    ? (cert as unknown as Record<string, unknown>).subst
-    : null;
+  const varList = __get(cert, "vars", null);
+  const substMap = __get(cert, "subst", null);
   if (!isValidForallSubst(varList, substMap)) {
-    return false as unknown as boolean;
+    return false;
   }
   if (
     !(
-      Object.hasOwn(
-        cert as unknown as Record<string, unknown>,
-        "body" as unknown as string
-      ) &&
-      Object.hasOwn(
-        cert as unknown as Record<string, unknown>,
-        "instance" as unknown as string
-      )
+      Object.hasOwn(cert as unknown as Record<string, unknown>, "body") &&
+      Object.hasOwn(cert as unknown as Record<string, unknown>, "instance")
     )
   ) {
-    return false as unknown as boolean;
+    return false;
   }
   return sameValue(
-    Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "instance" as unknown as string
-    )
-      ? (cert as unknown as Record<string, unknown>).instance
-      : null,
-    substituteBoundVarsDyn(
-      Object.hasOwn(
-        cert as unknown as Record<string, unknown>,
-        "body" as unknown as string
-      )
-        ? (cert as unknown as Record<string, unknown>).body
-        : null,
-      varList,
-      substMap
-    )
+    __get(cert, "instance", null),
+    substituteBoundVarsDyn(__get(cert, "body", null), varList, substMap)
   ) as unknown as boolean;
 };

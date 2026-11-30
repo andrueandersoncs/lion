@@ -373,15 +373,136 @@
       ]
     },
     {
+      "name": "isNumberLitStr",
+      "doc": "Whether a TS expression string is a simple integer literal like 0 or -42.",
+      "export": false,
+      "params": [["text", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "digits",
+          [
+            "cond",
+            [["string/startsWith", "text", "-"], ["string/slice", "text", 1]],
+            ["else", "text"]
+          ]
+        ],
+        [
+          "and",
+          ["number/greaterThan", ["string/length", "digits"], 0],
+          [
+            "array/every?",
+            ["string/chars", "digits"],
+            ["lambda", ["ch"], ["string/includes", "DIGIT_CHARS", "ch"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSimpleStrLit",
+      "doc": "Whether a TS expression string is a double-quoted literal containing no inner quotes.",
+      "export": false,
+      "params": [["text", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", ["string/length", "text"], 2],
+        ["string/startsWith", "text", "\""],
+        ["string/endsWith", "text", "\""],
+        [
+          "not",
+          [
+            "string/includes",
+            [
+              "string/slice",
+              "text",
+              1,
+              ["number/subtract", ["string/length", "text"], 1]
+            ],
+            "\""
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "alreadyTypedAs",
+      "doc": "Whether a compiled TS expression statically already has the target primitive or array type.",
+      "export": false,
+      "params": [["ts", "unknown"], ["ty", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "ty", "boolean"],
+          [
+            "or",
+            ["value/equals?", "ts", "true"],
+            ["value/equals?", "ts", "false"],
+            ["string/startsWith", "ts", "Array.isArray("],
+            ["string/startsWith", "ts", "Object.hasOwn("],
+            ["string/startsWith", "ts", "Number.isInteger("],
+            ["string/startsWith", "ts", "(typeof ("],
+            ["string/startsWith", "ts", "!("]
+          ]
+        ],
+        [
+          ["value/equals?", "ty", "number"],
+          [
+            "or",
+            ["isNumberLitStr", "ts"],
+            ["string/endsWith", "ts", ".length"],
+            ["string/startsWith", "ts", "Math."],
+            ["string/startsWith", "ts", "Number("]
+          ]
+        ],
+        [
+          ["value/equals?", "ty", "string"],
+          [
+            "or",
+            ["isSimpleStrLit", "ts"],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", ["string/length", "ts"], 2],
+              ["string/startsWith", "ts", "`"],
+              ["string/endsWith", "ts", "`"]
+            ],
+            ["string/startsWith", "ts", "String("],
+            ["string/startsWith", "ts", "JSON.stringify("]
+          ]
+        ],
+        [
+          ["value/equals?", "ty", "readonly unknown[]"],
+          [
+            "or",
+            ["string/startsWith", "ts", "Object.keys("],
+            ["string/startsWith", "ts", "Object.values("],
+            ["string/startsWith", "ts", "Object.entries("],
+            ["string/startsWith", "ts", "Array.from("]
+          ]
+        ],
+        ["else", false]
+      ]
+    },
+    {
       "name": "asDyn",
-      "doc": "Wraps a TS expression in a type cast when dynamicTypes mode is enabled.",
+      "doc": "Wraps a TS expression in a type cast when dynamicTypes mode is enabled and not statically typed.",
       "export": false,
       "params": [["ts", "unknown"], ["ty", "unknown"], ["env", "unknown"]],
       "returns": "string",
       "body": [
         "cond",
         [
-          ["value/equals?", ["object/get", "env", "dynamicTypes", false], true],
+          [
+            "and",
+            [
+              "value/equals?",
+              ["object/get", "env", "dynamicTypes", false],
+              true
+            ],
+            ["not", ["alreadyTypedAs", "ts", "ty"]]
+          ],
           ["string/concat", "(", "ts", " as unknown as ", "ty", ")"]
         ],
         ["else", "ts"]
@@ -904,62 +1025,94 @@
     },
     {
       "name": "compileObjectGet",
-      "doc": "Compiles 2-arg and 3-arg `object/get` with property-access optimization.",
+      "doc": "Compiles 2-arg and 3-arg `object/get` with property-access optimization and `__get` helper in dynamicTypes mode.",
       "export": false,
       "params": [["args", "unknown"], ["env", "unknown"]],
       "returns": "string",
       "body": [
-        "begin",
+        "cond",
         [
-          "define",
-          "obj",
           [
-            "asDyn",
-            ["compileExpr", ["array/at", "args", 0], "env"],
-            "Record<string, unknown>",
-            "env"
-          ]
-        ],
-        ["define", "key", ["array/at", "args", 1]],
-        [
-          "define",
-          "keyTs",
-          ["asDyn", ["compileExpr", "key", "env"], "string", "env"]
-        ],
-        [
-          "define",
-          "access",
-          [
-            "cond",
+            "and",
             [
-              [
-                "and",
-                ["isStringLitExpr", "key", "env"],
-                ["isValidIdent", ["stringLitVal", "key"]]
-              ],
-              ["string/concat", "(", "obj", ").", ["stringLitVal", "key"]]
+              "value/equals?",
+              ["object/get", "env", "dynamicTypes", false],
+              true
             ],
-            ["else", ["string/concat", "(", "obj", ")[", "keyTs", "]"]]
+            ["number/greaterThanOrEqualTo", ["array/length", "args"], 3]
+          ],
+          [
+            "string/concat",
+            "__get(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ", ",
+            [
+              "asDyn",
+              ["compileExpr", ["array/at", "args", 1], "env"],
+              "string",
+              "env"
+            ],
+            ", ",
+            ["compileExpr", ["array/at", "args", 2], "env"],
+            ")"
           ]
         ],
         [
-          "cond",
+          "else",
           [
-            ["number/greaterThanOrEqualTo", ["array/length", "args"], 3],
+            "begin",
             [
-              "string/concat",
-              "(Object.hasOwn(",
+              "define",
               "obj",
-              ", ",
+              [
+                "asDyn",
+                ["compileExpr", ["array/at", "args", 0], "env"],
+                "Record<string, unknown>",
+                "env"
+              ]
+            ],
+            ["define", "key", ["array/at", "args", 1]],
+            [
+              "define",
               "keyTs",
-              ") ? ",
+              ["asDyn", ["compileExpr", "key", "env"], "string", "env"]
+            ],
+            [
+              "define",
               "access",
-              " : ",
-              ["compileExpr", ["array/at", "args", 2], "env"],
-              ")"
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["isStringLitExpr", "key", "env"],
+                    ["isValidIdent", ["stringLitVal", "key"]]
+                  ],
+                  ["string/concat", "(", "obj", ").", ["stringLitVal", "key"]]
+                ],
+                ["else", ["string/concat", "(", "obj", ")[", "keyTs", "]"]]
+              ]
+            ],
+            [
+              "cond",
+              [
+                ["number/greaterThanOrEqualTo", ["array/length", "args"], 3],
+                [
+                  "string/concat",
+                  "(Object.hasOwn(",
+                  "obj",
+                  ", ",
+                  "keyTs",
+                  ") ? ",
+                  "access",
+                  " : ",
+                  ["compileExpr", ["array/at", "args", 2], "env"],
+                  ")"
+                ]
+              ],
+              ["else", "access"]
             ]
-          ],
-          ["else", "access"]
+          ]
         ]
       ]
     },
@@ -1669,24 +1822,83 @@
         [
           ["value/equals?", "head", ["quote", "object/set"]],
           [
-            "string/concat",
-            "{ ...(",
+            "begin",
             [
-              "asDyn",
-              ["compileExpr", ["array/at", "args", 0], "env"],
-              "Record<string, unknown>",
-              "env"
+              "define",
+              "objTs",
+              [
+                "asDyn",
+                ["compileExpr", ["array/at", "args", 0], "env"],
+                "Record<string, unknown>",
+                "env"
+              ]
             ],
-            "), [",
+            ["define", "keyExpr", ["array/at", "args", 1]],
             [
-              "asDyn",
-              ["compileExpr", ["array/at", "args", 1], "env"],
-              "string",
-              "env"
+              "define",
+              "valTs",
+              ["compileExpr", ["array/at", "args", 2], "env"]
             ],
-            "]: ",
-            ["compileExpr", ["array/at", "args", 2], "env"],
-            " }"
+            [
+              "cond",
+              [
+                ["isStringLitExpr", "keyExpr", "env"],
+                [
+                  "begin",
+                  ["define", "k", ["stringLitVal", "keyExpr"]],
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        ["isValidIdent", "k"],
+                        ["value/equals?", "valTs", "k"]
+                      ],
+                      ["string/concat", "{ ...(", "objTs", "), ", "k", " }"]
+                    ],
+                    [
+                      ["isValidIdent", "k"],
+                      [
+                        "string/concat",
+                        "{ ...(",
+                        "objTs",
+                        "), ",
+                        "k",
+                        ": ",
+                        "valTs",
+                        " }"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "string/concat",
+                        "{ ...(",
+                        "objTs",
+                        "), ",
+                        ["object/json-stringify", "k"],
+                        ": ",
+                        "valTs",
+                        " }"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "string/concat",
+                  "{ ...(",
+                  "objTs",
+                  "), [",
+                  ["asDyn", ["compileExpr", "keyExpr", "env"], "string", "env"],
+                  "]: ",
+                  "valTs",
+                  " }"
+                ]
+              ]
+            ]
           ]
         ],
         ["else", null]
@@ -2086,6 +2298,35 @@
       ]
     },
     {
+      "name": "isAtomicReturnOfType",
+      "doc": "Whether a stripped return expression is an atomic literal already matching returnType.",
+      "export": false,
+      "params": [["exprTs", "unknown"], ["retType", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "and",
+          ["value/equals?", "retType", "boolean"],
+          [
+            "or",
+            ["value/equals?", "exprTs", "true"],
+            ["value/equals?", "exprTs", "false"]
+          ]
+        ],
+        [
+          "and",
+          ["value/equals?", "retType", "number"],
+          ["isNumberLitStr", "exprTs"]
+        ],
+        [
+          "and",
+          ["value/equals?", "retType", "string"],
+          ["isSimpleStrLit", "exprTs"]
+        ]
+      ]
+    },
+    {
       "name": "coerceReturnExpr",
       "doc": "Coerces bigint returns to JS number or narrows dynamicTypes return types.",
       "export": false,
@@ -2136,6 +2377,14 @@
                 "string/includes",
                 ["object/get", "env", "returnType", "unknown"],
                 " is "
+              ]
+            ],
+            [
+              "not",
+              [
+                "isAtomicReturnOfType",
+                "exprTs",
+                ["object/get", "env", "returnType", "unknown"]
               ]
             ]
           ],
@@ -4024,6 +4273,29 @@
           ]
         ],
         [
+          "define",
+          "helperBlocks",
+          [
+            "cond",
+            [
+              [
+                "and",
+                "dynTypes",
+                [
+                  "array/some?",
+                  "fnBlocks",
+                  ["lambda", ["b"], ["string/includes", "b", "__get("]]
+                ]
+              ],
+              [
+                "array/make",
+                "const __get = (o: unknown, k: string, fb: unknown): unknown =>\n  Object.hasOwn(o as Record<string, unknown>, k)\n    ? (o as Record<string, unknown>)[k]\n    : fb;"
+              ]
+            ],
+            ["else", ["array/make"]]
+          ]
+        ],
+        [
           "string/concat",
           [
             "string/join",
@@ -4034,6 +4306,7 @@
               "ifaceBlocks",
               "typeBlocks",
               "constBlocks",
+              "helperBlocks",
               "fnBlocks"
             ],
             "\n\n"

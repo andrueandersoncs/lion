@@ -276,8 +276,65 @@ const compileLogical = (
   return `(${args.map((a) => compileExpr(a, env)).join(` ${op} `)})`;
 };
 
+const DIGIT_CHARS = "0123456789";
+
+const isNumberLitStr = (text: string): boolean => {
+  const digits = text.startsWith("-") ? text.slice(1) : text;
+  return (
+    digits.length > 0 &&
+    Array.from(digits).every((ch) => DIGIT_CHARS.includes(ch))
+  );
+};
+
+const isSimpleStrLit = (text: string): boolean =>
+  text.length >= 2 &&
+  text.startsWith('"') &&
+  text.endsWith('"') &&
+  !text.slice(1, -1).includes('"');
+
+const alreadyTypedAs = (ts: string, ty: string): boolean => {
+  if (ty === "boolean") {
+    return (
+      ts === "true" ||
+      ts === "false" ||
+      ts.startsWith("Array.isArray(") ||
+      ts.startsWith("Object.hasOwn(") ||
+      ts.startsWith("Number.isInteger(") ||
+      ts.startsWith("(typeof (") ||
+      ts.startsWith("!(")
+    );
+  }
+  if (ty === "number") {
+    return (
+      isNumberLitStr(ts) ||
+      ts.endsWith(".length") ||
+      ts.startsWith("Math.") ||
+      ts.startsWith("Number(")
+    );
+  }
+  if (ty === "string") {
+    return (
+      isSimpleStrLit(ts) ||
+      (ts.length >= 2 && ts.startsWith("`") && ts.endsWith("`")) ||
+      ts.startsWith("String(") ||
+      ts.startsWith("JSON.stringify(")
+    );
+  }
+  if (ty === "readonly unknown[]") {
+    return (
+      ts.startsWith("Object.keys(") ||
+      ts.startsWith("Object.values(") ||
+      ts.startsWith("Object.entries(") ||
+      ts.startsWith("Array.from(")
+    );
+  }
+  return false;
+};
+
 const asDyn = (ts: string, type: string, env: CompileEnv): string =>
-  env.dynamicTypes === true ? `(${ts} as unknown as ${type})` : ts;
+  env.dynamicTypes === true && !alreadyTypedAs(ts, type)
+    ? `(${ts} as unknown as ${type})`
+    : ts;
 
 const compileVariadicArith = (
   op: "+" | "*",
@@ -353,6 +410,12 @@ const compileObjectGet = (
   args: readonly unknown[],
   env: CompileEnv
 ): string => {
+  if (env.dynamicTypes === true && args.length >= 3) {
+    const obj = compileExpr(args[0], env);
+    const keyTs = asDyn(compileExpr(args[1], env), "string", env);
+    const fb = compileExpr(args[2], env);
+    return `__get(${obj}, ${keyTs}, ${fb})`;
+  }
   const obj = asDyn(compileExpr(args[0], env), "Record<string, unknown>", env);
   const key = args[1];
   const keyTs = asDyn(compileExpr(key, env), "string", env);
@@ -534,8 +597,22 @@ const SPECIAL_CALLS: Readonly<
     `{ ${args.map((a) => `...(${asDyn(compileExpr(a, env), "Record<string, unknown>", env)})`).join(", ")} }`,
   "object/remove": (args, env) =>
     `Object.fromEntries(Object.entries(${asDyn(compileExpr(args[0], env), "Record<string, unknown>", env)}).filter(([__k]) => __k !== ${asDyn(compileExpr(args[1], env), "string", env)}))`,
-  "object/set": (args, env) =>
-    `{ ...(${asDyn(compileExpr(args[0], env), "Record<string, unknown>", env)}), [${asDyn(compileExpr(args[1], env), "string", env)}]: ${compileExpr(args[2], env)} }`,
+  "object/set": (args, env) => {
+    const objTs = asDyn(
+      compileExpr(args[0], env),
+      "Record<string, unknown>",
+      env
+    );
+    const valTs = compileExpr(args[2], env);
+    if (isStringLiteralExpr(args[1], env)) {
+      const k = stringLiteralValue(args[1]);
+      if (IDENT_REGEX.test(k)) {
+        return `{ ...(${objTs}), ${valTs === k ? k : `${k}: ${valTs}`} }`;
+      }
+      return `{ ...(${objTs}), ${JSON.stringify(k)}: ${valTs} }`;
+    }
+    return `{ ...(${objTs}), [${asDyn(compileExpr(args[1], env), "string", env)}]: ${valTs} }`;
+  },
   or: (args, env) => compileLogical("||", args, env),
   quote: (args, env) => compileLiteral(args[0], env),
   "string/concat": (args, env) =>
@@ -632,6 +709,11 @@ export const compileExpr = (expr: unknown, env: CompileEnv): string => {
 
 const BIGINT_LIT_REGEX = /^-?\d+n$/;
 
+const isAtomicReturnOfType = (exprTs: string, returnType: string): boolean =>
+  (returnType === "boolean" && (exprTs === "true" || exprTs === "false")) ||
+  (returnType === "number" && isNumberLitStr(exprTs)) ||
+  (returnType === "string" && isSimpleStrLit(exprTs));
+
 const coerceReturnExpr = (exprTs: string, env: CompileEnv): string => {
   if (env.returnAsNumber === true) {
     if (BIGINT_LIT_REGEX.test(exprTs)) {
@@ -643,7 +725,8 @@ const coerceReturnExpr = (exprTs: string, env: CompileEnv): string => {
     env.dynamicTypes === true &&
     env.returnType !== undefined &&
     env.returnType !== "unknown" &&
-    !env.returnType.includes(" is ")
+    !env.returnType.includes(" is ") &&
+    !isAtomicReturnOfType(exprTs, env.returnType)
   ) {
     return `((${exprTs}) as unknown as ${env.returnType})`;
   }
@@ -1047,6 +1130,12 @@ export const emitModuleRaw = (
   const fnBlocks = spec.functions.map((fn) =>
     emitFunction(fn, siblings, imported, moduleNumericMode, dynamicTypes)
   );
+  const helperBlocks =
+    dynamicTypes && fnBlocks.some((b) => b.includes("__get("))
+      ? [
+          "const __get = (o: unknown, k: string, fb: unknown): unknown =>\n  Object.hasOwn(o as Record<string, unknown>, k)\n    ? (o as Record<string, unknown>)[k]\n    : fb;",
+        ]
+      : [];
 
   const sections = [
     header,
@@ -1054,6 +1143,7 @@ export const emitModuleRaw = (
     ...interfaceBlocks,
     ...typeBlocks,
     ...constBlocks,
+    ...helperBlocks,
     ...fnBlocks,
   ];
   return `${sections.join("\n\n")}\n`;

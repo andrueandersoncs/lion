@@ -1,0 +1,478 @@
+{
+  "module": "sos-kernel",
+  "target": "packages/core/src/logic/sos-kernel.ts",
+  "dynamicTypes": true,
+  "description": "Verified Sum-of-Squares (SOS) polynomial non-negativity proof-kernel checker.",
+  "imports": [
+    {
+      "from": "@/logic/terms",
+      "lionAliases": {
+        "isPlainObject": "value/object?"
+      },
+      "names": ["isPlainObject"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "SOS_DIGITS",
+      "type": "string",
+      "export": false,
+      "value": "0123456789"
+    },
+    {
+      "name": "SOS_NONZERO_DIGITS",
+      "type": "string",
+      "export": false,
+      "value": "123456789"
+    }
+  ],
+  "functions": [
+    {
+      "name": "isDecimalIntStr",
+      "doc": "Whether a value is a valid signed ASCII decimal integer string.",
+      "export": false,
+      "params": [["val", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["not", ["value/string?", "val"]], false],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "digits",
+              [
+                "cond",
+                [["string/startsWith", "val", "-"], ["string/slice", "val", 1]],
+                ["else", "val"]
+              ]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["string/length", "digits"], 0],
+              [
+                "array/every?",
+                ["string/chars", "digits"],
+                ["lambda", ["ch"], ["string/includes", "SOS_DIGITS", "ch"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "decimalIntSign",
+      "doc": "Exact sign (-1, 0, or +1) of an arbitrary-precision ASCII decimal integer string.",
+      "export": false,
+      "params": [["text", "unknown"]],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "hasNonZero",
+          [
+            "array/some?",
+            ["string/chars", "text"],
+            ["lambda", ["ch"], ["string/includes", "SOS_NONZERO_DIGITS", "ch"]]
+          ]
+        ],
+        [
+          "cond",
+          [["not", "hasNonZero"], 0],
+          [["string/startsWith", "text", "-"], -1],
+          ["else", 1]
+        ]
+      ]
+    },
+    {
+      "name": "parseRatTupleSign",
+      "doc": "Validates an exact rational [nStr, dStr] tuple (d > 0) and returns its sign (-1, 0, +1) or null if malformed.",
+      "params": [["tuple", "unknown"]],
+      "returns": "number | null",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["not", ["value/array?", "tuple"]],
+            ["not", ["=", ["array/length", "tuple"], 2]]
+          ],
+          null
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "nStr", ["array/at", "tuple", 0, null]],
+            ["define", "dStr", ["array/at", "tuple", 1, null]],
+            [
+              "cond",
+              [
+                [
+                  "not",
+                  [
+                    "and",
+                    ["isDecimalIntStr", "nStr"],
+                    ["isDecimalIntStr", "dStr"]
+                  ]
+                ],
+                null
+              ],
+              [["not", ["=", ["decimalIntSign", "dStr"], 1]], null],
+              ["else", ["decimalIntSign", "nStr"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isEvenSquareMonomial",
+      "doc": "Whether a `*`-separated monomial key has degree >= 2 and every variable appears an even number of times.",
+      "params": [["key", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "factors", ["string/split", "key", "*"]],
+        [
+          "cond",
+          [["number/lessThan", ["array/length", "factors"], 2], false],
+          [
+            "else",
+            [
+              "begin",
+              [
+                "define",
+                "counts",
+                [
+                  "array/reduce",
+                  "factors",
+                  {},
+                  [
+                    "lambda",
+                    ["acc", "f"],
+                    [
+                      "object/set",
+                      "acc",
+                      "f",
+                      ["number/add", ["object/get", "acc", "f", 0], 1]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "array/every?",
+                ["object/values", "counts"],
+                ["lambda", ["cnt"], ["=", ["number/remainder", "cnt", 2], 0]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "sosNormOp",
+      "doc": "Normalizes a polynomial comparison operator for sum-of-squares contradiction checking.",
+      "nullAsUndefined": true,
+      "params": [["op", "string"]],
+      "returns": "\"<\" | \"<=\" | \"=\" | undefined",
+      "body": [
+        "cond",
+        [["value/equals?", "op", "<"], "<"],
+        [["value/equals?", "op", "<="], "<="],
+        [["value/equals?", "op", "="], "="],
+        [["value/equals?", "op", ">"], "<"],
+        [["value/equals?", "op", ">="], "<="],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "sosConstantProvesUnsat",
+      "doc": "Whether a normalized SOS operator and exact constant sign (-1, 0, +1) certify algebraic impossibility.",
+      "params": [["normOp", "unknown"], ["constSign", "number"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "normOp", "<"],
+          ["number/greaterThanOrEqualTo", "constSign", 0]
+        ],
+        [
+          [
+            "or",
+            ["value/equals?", "normOp", "<="],
+            ["value/equals?", "normOp", "="]
+          ],
+          ["number/greaterThan", "constSign", 0]
+        ],
+        ["else", false]
+      ]
+    },
+    {
+      "name": "isPositiveSquareMonomial",
+      "doc": "Checks that a single SOS monomial entry has an even-square key and strictly positive rational coefficient.",
+      "export": false,
+      "params": [["entry", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["not", ["isPlainObject", "entry"]], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "mKey", ["object/get", "entry", "key", null]],
+            [
+              "define",
+              "coeffSign",
+              ["parseRatTupleSign", ["object/get", "entry", "coeff", null]]
+            ],
+            [
+              "and",
+              ["value/string?", "mKey"],
+              ["isEvenSquareMonomial", "mKey"],
+              ["=", "coeffSign", 1]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkSosCertificate",
+      "doc": "Trusted kernel checker for `SosCertificate` (even-power positive sum of squares).",
+      "params": [["cert", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["not", ["isPlainObject", "cert"]], false],
+        [
+          [
+            "not",
+            ["value/equals?", ["object/get", "cert", "kind", null], "sos"]
+          ],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "mons", ["object/get", "cert", "monomials", null]],
+            [
+              "define",
+              "cSign",
+              ["parseRatTupleSign", ["object/get", "cert", "constant", null]]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "or",
+                  ["not", ["value/array?", "mons"]],
+                  ["=", ["array/length", "mons"], 0],
+                  ["value/null?", "cSign"]
+                ],
+                false
+              ],
+              [
+                [
+                  "not",
+                  [
+                    "array/every?",
+                    "mons",
+                    ["lambda", ["m"], ["isPositiveSquareMonomial", "m"]]
+                  ]
+                ],
+                false
+              ],
+              [
+                "else",
+                [
+                  "sosConstantProvesUnsat",
+                  ["object/get", "cert", "op", null],
+                  "cSign"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isEvenSquareMonomial accepts even-multiplicity squares and rejects odd-power or degree-1 monomials",
+      "goal": [
+        "and",
+        ["=", ["isEvenSquareMonomial", "x*x"], true],
+        ["=", ["isEvenSquareMonomial", "x*y*x*y"], true],
+        ["=", ["isEvenSquareMonomial", "a*a*a*a"], true],
+        ["=", ["isEvenSquareMonomial", "x"], false],
+        ["=", ["isEvenSquareMonomial", "x*x*x"], false],
+        ["=", ["isEvenSquareMonomial", "x*y"], false]
+      ]
+    },
+    {
+      "name": "sosNormOp maps all 6 comparison operators soundly",
+      "goal": [
+        "and",
+        ["=", ["sosNormOp", "<"], "<"],
+        ["=", ["sosNormOp", "<="], "<="],
+        ["=", ["sosNormOp", "="], "="],
+        ["=", ["sosNormOp", ">"], "<"],
+        ["=", ["sosNormOp", ">="], "<="],
+        ["=", ["sosNormOp", "!="], null]
+      ]
+    },
+    {
+      "name": "sosConstantProvesUnsat soundness for all integer signs s",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?s"],
+          [
+            "and",
+            ["schema/fits?", "?s", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?s", 0],
+                ["not", ["=", ["sosConstantProvesUnsat", "<", "?s"], true]]
+              ],
+              [
+                "and",
+                ["number/lessThan", "?s", 0],
+                ["not", ["=", ["sosConstantProvesUnsat", "<", "?s"], false]]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?s", 0],
+                ["not", ["=", ["sosConstantProvesUnsat", "<=", "?s"], true]]
+              ],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?s", 0],
+                ["not", ["=", ["sosConstantProvesUnsat", "<=", "?s"], false]]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?s", 0],
+                ["not", ["=", ["sosConstantProvesUnsat", "=", "?s"], true]]
+              ],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?s", 0],
+                ["not", ["=", ["sosConstantProvesUnsat", "=", "?s"], false]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkSosCertificate accepts valid positive SOS certificates and rejects zero-constant <=, negative coeffs, odd degrees, or zero denominators",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "checkSosCertificate",
+            {
+              "constant": ["quote", ["0", "1"]],
+              "kind": "sos",
+              "monomials": [
+                "array/make",
+                { "coeff": ["quote", ["1", "1"]], "key": "x*x" }
+              ],
+              "op": "<"
+            }
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "checkSosCertificate",
+            {
+              "constant": ["quote", ["1", "2"]],
+              "kind": "sos",
+              "monomials": [
+                "array/make",
+                { "coeff": ["quote", ["3", "1"]], "key": "x*y*x*y" }
+              ],
+              "op": "<="
+            }
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "checkSosCertificate",
+            {
+              "constant": ["quote", ["0", "1"]],
+              "kind": "sos",
+              "monomials": [
+                "array/make",
+                { "coeff": ["quote", ["1", "1"]], "key": "x*x" }
+              ],
+              "op": "<="
+            }
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "checkSosCertificate",
+            {
+              "constant": ["quote", ["1", "1"]],
+              "kind": "sos",
+              "monomials": [
+                "array/make",
+                { "coeff": ["quote", ["-1", "1"]], "key": "x*x" }
+              ],
+              "op": "<"
+            }
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "checkSosCertificate",
+            {
+              "constant": ["quote", ["1", "1"]],
+              "kind": "sos",
+              "monomials": [
+                "array/make",
+                { "coeff": ["quote", ["1", "1"]], "key": "x*x*x" }
+              ],
+              "op": "<"
+            }
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "checkSosCertificate",
+            {
+              "constant": ["quote", ["1", "0"]],
+              "kind": "sos",
+              "monomials": [
+                "array/make",
+                { "coeff": ["quote", ["1", "1"]], "key": "x*x" }
+              ],
+              "op": "<"
+            }
+          ],
+          false
+        ]
+      ]
+    }
+  ]
+}

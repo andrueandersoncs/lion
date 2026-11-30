@@ -12,6 +12,14 @@
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { checksProof, refuteWithSplits } from "@/logic/certificate";
+import {
+  checkAdtAtomBinding,
+  checkArrayAtomBinding,
+  checkAxiomMembership,
+  clauseKey,
+  isFalseConstantConstraint,
+  isValidDpllTLemmaShape,
+} from "@/logic/dpll-t-kernel";
 import { appTermId, checkCongruenceCertificate, EGraph } from "@/logic/euf";
 import {
   type NumberSym,
@@ -56,6 +64,12 @@ import {
   toNumber,
   variable,
 } from "@/logic/solver";
+import {
+  checkSosCertificate as checkSosKernel,
+  isEvenSquareMonomial,
+  sosConstantProvesUnsat,
+  sosNormOp,
+} from "@/logic/sos-kernel";
 import {
   DeferredCall,
   isPlainObject,
@@ -424,51 +438,10 @@ const toPoly = (
   return combinePolyParts(op, parts);
 };
 
-const isEvenSquareMonomial = (key: string): boolean => {
-  const factors = key.split("*");
-  const counts = new Map<string, number>();
-  for (const f of factors) {
-    counts.set(f, (counts.get(f) ?? 0) + 1);
-  }
-  for (const count of counts.values()) {
-    if (count % 2 !== 0) {
-      return false;
-    }
-  }
-  return factors.length >= 2;
-};
-
 const ratTuple = (r: Rational): readonly [string, string] => [
   r.n.toString(),
   r.d.toString(),
 ];
-
-const parseRatTuple = (tuple: unknown): Rational | undefined => {
-  if (
-    !Array.isArray(tuple) ||
-    tuple.length !== 2 ||
-    typeof tuple[0] !== "string" ||
-    typeof tuple[1] !== "string"
-  ) {
-    return undefined;
-  }
-  try {
-    const n = BigInt(tuple[0]);
-    const d = BigInt(tuple[1]);
-    return d > 0n ? { d, n } : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-const SOS_NORM_OP: Readonly<Record<CmpOp, "<" | "<=" | "=" | undefined>> = {
-  "!=": undefined,
-  "<": "<",
-  "<=": "<=",
-  "=": "=",
-  ">": "<",
-  ">=": "<=",
-};
 
 const collectPositiveSquares = (
   nonlinear: ReadonlyMap<string, Rational>,
@@ -505,7 +478,7 @@ const checkSosContradiction = (
   ) {
     return undefined;
   }
-  const normOp = SOS_NORM_OP[op];
+  const normOp = sosNormOp(op);
   if (normOp === undefined) {
     return undefined;
   }
@@ -513,9 +486,7 @@ const checkSosContradiction = (
   const constVal = flipSign
     ? negate(diff.linear.constant)
     : diff.linear.constant;
-  const impossible =
-    normOp === "<" ? compare(constVal, ZERO) >= 0 : compare(constVal, ZERO) > 0;
-  if (!impossible) {
+  if (!sosConstantProvesUnsat(normOp, compare(constVal, ZERO))) {
     return undefined;
   }
   const monomials = collectPositiveSquares(diff.nonlinear, flipSign);
@@ -530,37 +501,8 @@ const checkSosContradiction = (
   };
 };
 
-const isPositiveSquareMonomial = (m: unknown): boolean => {
-  if (!isPlainObject(m) || typeof m.key !== "string") {
-    return false;
-  }
-  const coeff = parseRatTuple(m.coeff);
-  return (
-    coeff !== undefined &&
-    isEvenSquareMonomial(m.key) &&
-    compare(coeff, ZERO) > 0
-  );
-};
-
 /** Trusted kernel checker for `SosCertificate` (even-power positive sum of squares). */
-export const checkSosCertificate = (cert: unknown): boolean => {
-  if (
-    !isPlainObject(cert) ||
-    cert.kind !== "sos" ||
-    !Array.isArray(cert.monomials) ||
-    cert.monomials.length === 0
-  ) {
-    return false;
-  }
-  const c = parseRatTuple(cert.constant);
-  if (c === undefined || !cert.monomials.every(isPositiveSquareMonomial)) {
-    return false;
-  }
-  if (cert.op === "<") {
-    return compare(c, ZERO) >= 0;
-  }
-  return (cert.op === "<=" || cert.op === "=") && compare(c, ZERO) > 0;
-};
+export const checkSosCertificate = checkSosKernel;
 
 const polyToConstraint = (
   diff: NumberSym,
@@ -1911,41 +1853,6 @@ const checkTheoryLemmaCertificate = (cert: unknown): boolean => {
   return checksProof(cert);
 };
 
-const clauseKey = (clause: readonly number[]): string =>
-  [...clause].sort((a, b) => a - b).join(",");
-
-const checkAxiomMembership = (
-  cert: Record<string, unknown>,
-  axioms: readonly unknown[]
-): boolean => {
-  const varsKey = JSON.stringify(cert.vars);
-  const bodyKey = JSON.stringify(cert.body);
-  return axioms.some(
-    (ax) =>
-      isPlainObject(ax) &&
-      JSON.stringify(ax.vars) === varsKey &&
-      JSON.stringify(ax.body) === bodyKey
-  );
-};
-
-const isFalseConstantConstraint = (line: unknown): boolean => {
-  if (!(isPlainObject(line) && isPlainObject(line.sum))) {
-    return false;
-  }
-  if (Object.keys(line.sum).length > 0) {
-    return false;
-  }
-  const c = typeof line.constant === "number" ? line.constant : undefined;
-  if (c === undefined) {
-    return false;
-  }
-  return (
-    (line.relation === ">" && c <= 0) ||
-    (line.relation === ">=" && c < 0) ||
-    (line.relation === "=" && c !== 0)
-  );
-};
-
 const negatedAtomIsConstantFalse = (
   lit: number,
   atoms: Readonly<Record<string, unknown>>
@@ -2024,23 +1931,10 @@ const checkAtomBinding = (
   atoms: Readonly<Record<string, unknown>>
 ): boolean => {
   if (cert.kind === "array-axiom") {
-    const readKey = JSON.stringify(cert.readTerm);
-    return clause.some((lit) => {
-      const atom = atoms[String(Math.abs(lit))];
-      return Array.isArray(atom) && JSON.stringify(atom[1]) === readKey;
-    });
+    return checkArrayAtomBinding(clause, cert, atoms);
   }
   if (cert.kind === "adt-axiom") {
-    const lk = JSON.stringify(cert.lhs);
-    const rk = JSON.stringify(cert.rhs);
-    return clause.some((lit) => {
-      const atom = atoms[String(Math.abs(lit))];
-      return (
-        Array.isArray(atom) &&
-        JSON.stringify(atom[1]) === lk &&
-        JSON.stringify(atom[2]) === rk
-      );
-    });
+    return checkAdtAtomBinding(clause, cert, atoms);
   }
   if (
     cert.kind === "cases" ||
@@ -2058,16 +1952,10 @@ const checkSingleDpllTLemma = (
   atoms: Readonly<Record<string, unknown>> | undefined,
   axioms: readonly unknown[] | undefined
 ): boolean => {
-  if (
-    !(
-      isPlainObject(lemma) &&
-      Array.isArray(lemma.clause) &&
-      lemma.clause.every((l) => typeof l === "number" && Number.isInteger(l))
-    )
-  ) {
+  if (!isValidDpllTLemmaShape(lemma)) {
     return false;
   }
-  const clause = lemma.clause as readonly number[];
+  const clause = lemma.clause;
   if (!rupClauses.has(clauseKey(clause))) {
     return false;
   }
