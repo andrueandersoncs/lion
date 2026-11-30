@@ -29,6 +29,7 @@ import {
   planLiterals,
   scopeOf,
 } from "@/logic/compile";
+import { adornedName, factsName, magicName } from "@/logic/magic-kernel";
 import { dependencyEdges, strataOf } from "@/logic/strata";
 import {
   Atom,
@@ -50,38 +51,6 @@ export interface MagicProgram {
 }
 
 type Adornment = readonly boolean[];
-
-const adornmentKey = (adornment: Adornment) =>
-  adornment.map((bound) => (bound ? "b" : "f")).join("");
-
-// Rewritten relation names start with a character no Lion program writes.
-const REWRITTEN = "\u0000";
-const MAGIC = "magic^";
-
-const adornedName = (relation: string, adornment: Adornment) =>
-  `${REWRITTEN}${relation}^${adornmentKey(adornment)}`;
-
-const magicName = (relation: string, adornment: Adornment) =>
-  `${REWRITTEN}${MAGIC}${relation}^${adornmentKey(adornment)}`;
-
-const FACTS = `${REWRITTEN}facts^`;
-
-/** The name a rewritten rule reads a relation's facts under. */
-export const factsName = (relation: string) => `${FACTS}${relation}`;
-
-/** The relation whose facts a name from `factsName` reads, or undefined. */
-export const factsOf = (name: string) =>
-  name.startsWith(FACTS) ? name.slice(FACTS.length) : undefined;
-
-/** The relation a rewritten copy stands for, for messages. */
-export const originalName = (name: string) => {
-  if (!name.startsWith(REWRITTEN)) {
-    return name;
-  }
-  const inner = name.slice(REWRITTEN.length);
-  const relation = inner.startsWith(MAGIC) ? inner.slice(MAGIC.length) : inner;
-  return relation.slice(0, relation.lastIndexOf("^"));
-};
 
 /**
  * A term is known when it is JSON data or a variable that is already bound.

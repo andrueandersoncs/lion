@@ -788,18 +788,20 @@ const refuted = (telling: Telling, step: Solved, vars: Vars) =>
     };
   });
 
+const makeTelling = (model: Model): Telling => ({
+  fed: new Map(),
+  looking: new Map(),
+  model,
+  opened: new Map(),
+  rests: Number.POSITIVE_INFINITY,
+  resting: new Map(),
+  told: new Set(),
+});
+
 /** How a fact holds, or why it does not. */
 export const why = (model: Model, atom: Atom): LogicEffect<unknown> =>
   Effect.gen(function* () {
-    const telling: Telling = {
-      fed: new Map(),
-      looking: new Map(),
-      model,
-      opened: new Map(),
-      rests: Number.POSITIVE_INFINITY,
-      resting: new Map(),
-      told: new Set(),
-    };
+    const telling = makeTelling(model);
     return (yield* holds(model, atom, NO_VARS))
       ? yield* explain(telling, atom.relation, atom.args)
       : yield* missing(telling, atom, NO_VARS);
@@ -812,23 +814,13 @@ export const whyGoal = (
   vars: Vars = NO_VARS
 ): LogicEffect<{ readonly held: boolean; readonly tree: unknown }> =>
   Effect.gen(function* () {
-    const telling: Telling = {
-      fed: new Map(),
-      looking: new Map(),
-      model,
-      opened: new Map(),
-      rests: Number.POSITIVE_INFINITY,
-      resting: new Map(),
-      told: new Set(),
-    };
     if (typeof goal === "boolean") {
       return goal
         ? { held: true, tree: { check: true } }
         : { held: false, tree: { absent: false, because: [] } };
     }
-    const ok = yield* holds(model, goal as Parameters<typeof holds>[1], vars);
-    if (ok) {
-      return { held: true, tree: yield* held(telling, goal, vars) };
-    }
-    return { held: false, tree: yield* missing(telling, goal, vars) };
+    const telling = makeTelling(model);
+    return (yield* holds(model, goal as Parameters<typeof holds>[1], vars))
+      ? { held: true, tree: yield* held(telling, goal, vars) }
+      : { held: false, tree: yield* missing(telling, goal, vars) };
   });

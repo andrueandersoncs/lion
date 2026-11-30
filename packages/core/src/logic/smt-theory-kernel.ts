@@ -63,10 +63,7 @@ const checkAdtAcyclic = (lhsTerm: unknown, rhsTerm: unknown): boolean =>
 
 /** Trusted kernel checker for `adt-axiom` (disjointness, injectivity, acyclicity) certificates. */
 export const checkAdtAxiomCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert)) {
-    return false;
-  }
-  if (__get(cert, "kind", null) !== "adt-axiom") {
+  if (!isPlainObject(cert) || __get(cert, "kind", null) !== "adt-axiom") {
     return false;
   }
   const r = __get(cert, "rule", null);
@@ -120,25 +117,21 @@ const checkArrayAxiomPayload = (
 
 /** Independent kernel checker for McCarthy `array-axiom` (Read-over-Write) certificates. */
 export const checkArrayAxiomCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert)) {
-    return false;
-  }
-  if (__get(cert, "kind", null) !== "array-axiom") {
+  if (!isPlainObject(cert) || __get(cert, "kind", null) !== "array-axiom") {
     return false;
   }
   const r = __get(cert, "rule", null);
   const rOp = __get(cert, "readOp", null);
   const wOp = __get(cert, "writeOp", null);
-  if (!(r === "row-same" || r === "row-other")) {
-    return false;
-  }
-  if (!hasValidArrayOps(rOp, wOp)) {
-    return false;
-  }
-  if (!hasArrayAxiomFields(cert)) {
-    return false;
-  }
-  if (!Array.isArray(__get(cert, "readTerm", null))) {
+  if (
+    !(
+      r === "row-same" ||
+      (r === "row-other" &&
+        hasValidArrayOps(rOp, wOp) &&
+        hasArrayAxiomFields(cert) &&
+        Array.isArray(__get(cert, "readTerm", null)))
+    )
+  ) {
     return false;
   }
   return checkArrayAxiomPayload(cert, r, rOp, wOp);
@@ -146,10 +139,7 @@ export const checkArrayAxiomCertificate = (cert: unknown): boolean => {
 
 /** Independent kernel checker for `array-ext` (extensionality witness) certificates. */
 export const checkArrayExtCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert)) {
-    return false;
-  }
-  if (__get(cert, "kind", null) !== "array-ext") {
+  if (!isPlainObject(cert) || __get(cert, "kind", null) !== "array-ext") {
     return false;
   }
   const rOp = __get(cert, "readOp", null);
@@ -214,19 +204,14 @@ const isValidForallSubst = (varList: unknown, substMap: unknown): boolean =>
 
 /** Independent kernel checker for bounded `forall-inst` E-matching certificates. */
 export const checkForallInstCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert)) {
-    return false;
-  }
-  if (__get(cert, "kind", null) !== "forall-inst") {
+  if (!isPlainObject(cert) || __get(cert, "kind", null) !== "forall-inst") {
     return false;
   }
   const varList = __get(cert, "vars", null);
   const substMap = __get(cert, "subst", null);
-  if (!isValidForallSubst(varList, substMap)) {
-    return false;
-  }
   if (
     !(
+      isValidForallSubst(varList, substMap) &&
       Object.hasOwn(cert as unknown as Record<string, unknown>, "body") &&
       Object.hasOwn(cert as unknown as Record<string, unknown>, "instance")
     )

@@ -57,7 +57,8 @@ import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
 import { aggregator } from "@/logic/aggregates";
 import { type CompiledRule, headsOf, type Literal } from "@/logic/compile";
-import { guarded, originalName } from "@/logic/magic";
+import { guarded } from "@/logic/magic";
+import { originalName } from "@/logic/magic-kernel";
 import { readingOf, type Use } from "@/logic/maintain";
 import {
   aggregateKind,

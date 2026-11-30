@@ -537,7 +537,6 @@ const matchAppArgs = (
   tArgs: readonly string[],
   bound: ReadonlySet<string>,
   graph: EGraph,
-  exprById: ReadonlyMap<string, unknown>,
   subst: ReadonlyMap<string, string>
 ): readonly ReadonlyMap<string, string>[] => {
   let cur: readonly ReadonlyMap<string, string>[] = [subst];
@@ -545,7 +544,7 @@ const matchAppArgs = (
     const pArg = pArgs[i];
     const tArg = tArgs[i] as string;
     cur = cur.flatMap((s) =>
-      matchTriggerModuloEGraph(pArg, tArg, bound, graph, exprById, s)
+      matchTriggerModuloEGraph(pArg, tArg, bound, graph, s)
     );
     if (cur.length === 0) {
       break;
@@ -563,7 +562,6 @@ export const matchTriggerModuloEGraph = (
   termId: string,
   bound: ReadonlySet<string>,
   graph: EGraph,
-  exprById: ReadonlyMap<string, unknown>,
   subst: ReadonlyMap<string, string>
 ): readonly ReadonlyMap<string, string>[] => {
   if (typeof pattern === "string" && bound.has(pattern)) {
@@ -589,7 +587,7 @@ export const matchTriggerModuloEGraph = (
       app.fn === fn &&
       app.args.length === pArgs.length
     ) {
-      out.push(...matchAppArgs(pArgs, app.args, bound, graph, exprById, subst));
+      out.push(...matchAppArgs(pArgs, app.args, bound, graph, subst));
     }
   }
   return out;

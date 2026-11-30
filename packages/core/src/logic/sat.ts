@@ -682,6 +682,16 @@ const unwrapSatInput = (input: unknown): unknown => {
   return input;
 };
 
+const maxVarIn = (clauses: readonly (readonly number[])[]): number => {
+  let maxVar = 0;
+  for (const clause of clauses) {
+    for (const lit of clause) {
+      maxVar = Math.max(maxVar, Math.abs(lit));
+    }
+  }
+  return maxVar;
+};
+
 const prepareClauses = (
   input: unknown
 ): Effect.Effect<
@@ -697,16 +707,10 @@ const prepareClauses = (
     const maxDecisions = yield* parseMaxDecisions(input);
     const body = unwrapSatInput(input);
     if (isCnfMatrix(body)) {
-      let maxVar = 0;
-      for (const clause of body) {
-        for (const lit of clause) {
-          maxVar = Math.max(maxVar, Math.abs(lit));
-        }
-      }
       return {
         clauses: body,
         maxDecisions,
-        numVars: maxVar,
+        numVars: maxVarIn(body),
         varByName: new Map(),
       };
     }
@@ -715,8 +719,7 @@ const prepareClauses = (
       nextVar: 1,
       varByName: new Map(),
     };
-    const rootLit = yield* encodeFormula(body, ctx);
-    ctx.clauses.push([rootLit]);
+    ctx.clauses.push([yield* encodeFormula(body, ctx)]);
     return {
       clauses: ctx.clauses,
       maxDecisions,
@@ -859,24 +862,6 @@ const checkSingleRupStep = (
   return false;
 };
 
-const maxVarInClauses = (
-  clauses: readonly (readonly number[])[],
-  steps: readonly (readonly number[])[]
-): number => {
-  let maxVar = 0;
-  for (const c of clauses) {
-    for (const lit of c) {
-      maxVar = Math.max(maxVar, Math.abs(lit));
-    }
-  }
-  for (const c of steps) {
-    for (const lit of c) {
-      maxVar = Math.max(maxVar, Math.abs(lit));
-    }
-  }
-  return maxVar;
-};
-
 /** Small trusted kernel checker for RUP / LRAT-hinted UNSAT certificates. */
 export const checkRupCertificate = (proof: unknown): boolean => {
   if (!isValidRupShape(proof)) {
@@ -886,7 +871,7 @@ export const checkRupCertificate = (proof: unknown): boolean => {
   if (hasHints && !isValidHints(proof.hints, proof.proof.length)) {
     return false;
   }
-  const maxVar = maxVarInClauses(proof.clauses, proof.proof);
+  const maxVar = Math.max(maxVarIn(proof.clauses), maxVarIn(proof.proof));
   const db: (readonly number[])[] = [...proof.clauses];
   const hints = hasHints
     ? (proof.hints as readonly (readonly number[])[])

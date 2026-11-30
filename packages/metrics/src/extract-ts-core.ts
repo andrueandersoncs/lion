@@ -374,10 +374,30 @@ const compileVariadicArith = (
   if (args.length === 0) {
     return identity;
   }
+  const numTy = env.numericMode === "bigint" ? "bigint" : "number";
   if (args.length === 1) {
-    return asDyn(compileExpr(args[0], env), "number", env);
+    return asDyn(compileExpr(args[0], env), numTy, env);
   }
-  return `(${args.map((a) => asDyn(compileExpr(a, env), "number", env)).join(` ${op} `)})`;
+  return `(${args.map((a) => asDyn(compileExpr(a, env), numTy, env)).join(` ${op} `)})`;
+};
+
+const asSearchArray = (
+  arrTs: string,
+  needleTs: string,
+  env: CompileEnv
+): string => {
+  if (env.dynamicTypes !== true) {
+    return arrTs;
+  }
+  const pTy = env.paramTypes?.[arrTs];
+  if (
+    (pTy === "readonly string[]" || pTy === "string[]") &&
+    !alreadyTypedAs(needleTs, "string") &&
+    !paramMatchesType(needleTs, "string", env)
+  ) {
+    return `(${arrTs} as unknown as readonly unknown[])`;
+  }
+  return asDyn(arrTs, "readonly unknown[]", env);
 };
 
 const compileLambda = (args: readonly unknown[], env: CompileEnv): string => {
@@ -570,10 +590,14 @@ const SPECIAL_CALLS: Readonly<
   },
   "array/flat-map": (args, env) =>
     `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).flatMap(${compileExpr(args[1], env)})`,
-  "array/includes?": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).includes(${compileExpr(args[1], env)})`,
-  "array/indexOf": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).indexOf(${compileExpr(args[1], env)})`,
+  "array/includes?": (args, env) => {
+    const needle = compileExpr(args[1], env);
+    return `(${asSearchArray(compileExpr(args[0], env), needle, env)}).includes(${needle})`;
+  },
+  "array/indexOf": (args, env) => {
+    const needle = compileExpr(args[1], env);
+    return `(${asSearchArray(compileExpr(args[0], env), needle, env)}).indexOf(${needle})`;
+  },
   "array/make": (args, env) =>
     `[${args.map((a) => compileExpr(a, env)).join(", ")}]`,
   "array/map": (args, env) =>
@@ -694,8 +718,9 @@ const compileCall = (
     let lhs = compileExpr(args[0], env);
     let rhs = compileExpr(args[1], env);
     if (isNumBin) {
-      lhs = asDyn(lhs, "number", env);
-      rhs = asDyn(rhs, "number", env);
+      const numTy = env.numericMode === "bigint" ? "bigint" : "number";
+      lhs = asDyn(lhs, numTy, env);
+      rhs = asDyn(rhs, numTy, env);
     } else if (isStrBin) {
       lhs = asDyn(lhs, "string", env);
       rhs = asDyn(rhs, "string", env);
@@ -1016,6 +1041,39 @@ const emitStatementReturn = (
   return `${indent}return ${valueTs};`;
 };
 
+const isMergeableCondRhs = (rhs: unknown): boolean =>
+  rhs === false || rhs === true || rhs === null;
+
+const flushNegRun = (neg: readonly string[], out: string[]): void => {
+  if (neg.length === 1) {
+    out.push(neg[0] as string);
+  } else if (neg.length >= 2) {
+    const inner = neg
+      .map((t) => stripOuterParens(stripOuterParens(t.slice(1))))
+      .join(" && ");
+    out.push(`!(${inner})`);
+  }
+};
+
+const joinMergedCond = (tests: readonly string[]): string => {
+  if (tests.length === 1) {
+    return stripOuterParens(tests[0] as string);
+  }
+  const out: string[] = [];
+  let neg: string[] = [];
+  for (const t of tests) {
+    if (t.startsWith("!")) {
+      neg.push(t);
+    } else {
+      flushNegRun(neg, out);
+      neg = [];
+      out.push(t);
+    }
+  }
+  flushNegRun(neg, out);
+  return out.join(" || ");
+};
+
 const emitCondStatements = (
   clauses: readonly unknown[],
   env: CompileEnv,
@@ -1023,21 +1081,36 @@ const emitCondStatements = (
   tailTarget?: { readonly name: string; readonly params: readonly string[] }
 ): string => {
   const lines: string[] = [];
-  for (const clause of clauses) {
+  let i = 0;
+  while (i < clauses.length) {
+    const clause = clauses[i];
     if (!Array.isArray(clause) || clause.length !== 2) {
       throw new Error(`Unsupported cond clause: ${JSON.stringify(clause)}`);
     }
     if (clause[0] === "else") {
       lines.push(emitStatementReturn(clause[1], env, indent, tailTarget));
-    } else {
-      lines.push(
-        `${indent}if (${stripOuterParens(compileExpr(clause[0], env))}) {`
-      );
-      lines.push(
-        emitStatementReturn(clause[1], env, `${indent}  `, tailTarget)
-      );
-      lines.push(`${indent}}`);
+      i += 1;
+      continue;
     }
+    const tests: string[] = [compileExpr(clause[0], env)];
+    let j = i + 1;
+    while (j < clauses.length && isMergeableCondRhs(clause[1])) {
+      const next = clauses[j];
+      if (
+        !Array.isArray(next) ||
+        next.length !== 2 ||
+        next[0] === "else" ||
+        next[1] !== clause[1]
+      ) {
+        break;
+      }
+      tests.push(compileExpr(next[0], env));
+      j += 1;
+    }
+    lines.push(`${indent}if (${joinMergedCond(tests)}) {`);
+    lines.push(emitStatementReturn(clause[1], env, `${indent}  `, tailTarget));
+    lines.push(`${indent}}`);
+    i = j;
   }
   return lines.join("\n");
 };

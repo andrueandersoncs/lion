@@ -317,16 +317,6 @@ const certMatchesBound = (
   return lineMatchesBound(last, bound, isMin, inclusive);
 };
 
-const proofMatchesBound = (
-  proof: unknown,
-  bound: Rational,
-  isMin: boolean,
-  inclusive: boolean
-): boolean =>
-  Array.isArray(proof)
-    ? proof.every((c) => certMatchesBound(c, bound, isMin, inclusive))
-    : certMatchesBound(proof, bound, isMin, inclusive);
-
 const verifiedEdge = (
   value: unknown,
   proof: unknown,
@@ -337,12 +327,13 @@ const verifiedEdge = (
     return undefined;
   }
   const rat = toRational(value);
-  if (
-    isMin !== undefined &&
-    inclusive !== undefined &&
-    !proofMatchesBound(proof, rat, isMin, inclusive)
-  ) {
-    return undefined;
+  if (isMin !== undefined && inclusive !== undefined) {
+    const ok = Array.isArray(proof)
+      ? proof.every((c) => certMatchesBound(c, rat, isMin, inclusive))
+      : certMatchesBound(proof, rat, isMin, inclusive);
+    if (!ok) {
+      return undefined;
+    }
   }
   return rat;
 };
@@ -351,17 +342,12 @@ const boundsEdgesValid = (
   rec: Record<string, unknown>,
   minRat: Rational | null,
   maxRat: Rational | null
-): boolean => {
-  if (minRat !== null && maxRat !== null && compare(minRat, maxRat) > 0) {
-    return false;
-  }
-  return (
-    minRat !== null ||
+): boolean =>
+  (minRat === null || maxRat === null || compare(minRat, maxRat) <= 0) &&
+  (minRat !== null ||
     maxRat !== null ||
     isRecord(rec.witnessMin) ||
-    isRecord(rec.witnessMax)
-  );
-};
+    isRecord(rec.witnessMax));
 
 const verifyBoundsResult = (rec: Record<string, unknown>): boolean => {
   if (rec.satisfiable === false) {
@@ -438,19 +424,6 @@ const KINDED_PROOF_VERIFIERS: Readonly<
   trivial: verifyTrivialProof,
 };
 
-const verifyKindedProof = (
-  proof: Record<string, unknown>,
-  kind: unknown
-): boolean | undefined => {
-  if (
-    typeof kind !== "string" ||
-    !Object.hasOwn(KINDED_PROOF_VERIFIERS, kind)
-  ) {
-    return undefined;
-  }
-  return KINDED_PROOF_VERIFIERS[kind]?.(proof);
-};
-
 const verifyProofValue = (proof: unknown): boolean => {
   if (Array.isArray(proof)) {
     return proof.length > 0 && proof.every((item) => verifyProofValue(item));
@@ -458,9 +431,11 @@ const verifyProofValue = (proof: unknown): boolean => {
   if (!isRecord(proof)) {
     return false;
   }
-  const kinded = verifyKindedProof(proof, proof.kind);
-  if (kinded !== undefined) {
-    return kinded;
+  if (
+    typeof proof.kind === "string" &&
+    Object.hasOwn(KINDED_PROOF_VERIFIERS, proof.kind)
+  ) {
+    return KINDED_PROOF_VERIFIERS[proof.kind]?.(proof) ?? false;
   }
   if (typeof proof.satisfiable === "boolean") {
     return verifyBoundsResult(proof);
@@ -787,11 +762,12 @@ const symRecordFields = (
   return undefined;
 };
 
+type RuleCtx = Context & { readonly symbols: Map<string, Cases> };
+
 const resolveRecordField = (
   rec: NonNullable<ReturnType<typeof symRecordFields>>,
   k: string,
-  localSymbols: Map<string, Cases>,
-  localCtx: Context
+  localCtx: RuleCtx
 ): Effect.Effect<
   { readonly sym: Sym; readonly when: Formula } | undefined,
   Error
@@ -805,7 +781,7 @@ const resolveRecordField = (
       return undefined;
     }
     const shaped = yield* shapeFor(
-      `rest_${k}_${localSymbols.size}`,
+      `rest_${k}_${localCtx.symbols.size}`,
       rec.rest,
       localCtx
     );
@@ -831,8 +807,7 @@ const bindRecordEntries = (
   entries: readonly (readonly [string, unknown])[],
   open: boolean,
   colSym: Sym,
-  localSymbols: Map<string, Cases>,
-  localCtx: Context
+  localCtx: RuleCtx
 ): Effect.Effect<Formula, Error> =>
   Effect.gen(function* () {
     const rec = symRecordFields(colSym);
@@ -844,20 +819,12 @@ const bindRecordEntries = (
     }
     let f: Formula = TRUE;
     for (const [k, pat] of entries) {
-      const resolved = yield* resolveRecordField(
-        rec,
-        k,
-        localSymbols,
-        localCtx
-      );
+      const resolved = yield* resolveRecordField(rec, k, localCtx);
       if (resolved === undefined) {
         return FALSE;
       }
       f = and(f, resolved.when);
-      f = and(
-        f,
-        yield* bindAtomColumn(pat, resolved.sym, localSymbols, localCtx)
-      );
+      f = and(f, yield* bindAtomColumn(pat, resolved.sym, localCtx));
       if (f.length === 0) {
         return FALSE;
       }
@@ -910,15 +877,14 @@ const recordEntriesOf = (
 const bindVariableColumn = (
   arg: LogicVariable,
   colSym: Sym,
-  localSymbols: Map<string, Cases>,
-  localCtx: Context
+  localCtx: RuleCtx
 ): Formula => {
   if (arg.anonymous) {
     return TRUE;
   }
-  const existing = localSymbols.get(arg.name);
+  const existing = localCtx.symbols.get(arg.name);
   if (existing === undefined) {
-    localSymbols.set(arg.name, one(colSym));
+    localCtx.symbols.set(arg.name, one(colSym));
     return TRUE;
   }
   return existing.reduce<Formula>(
@@ -930,8 +896,7 @@ const bindVariableColumn = (
 const bindListColumn = (
   args: readonly unknown[],
   colSym: Sym,
-  localSymbols: Map<string, Cases>,
-  localCtx: Context
+  localCtx: RuleCtx
 ): Effect.Effect<Formula, Error> =>
   Effect.gen(function* () {
     const items = symListItems(colSym);
@@ -940,10 +905,7 @@ const bindListColumn = (
     }
     let f: Formula = TRUE;
     for (let i = 0; i < args.length; i += 1) {
-      f = and(
-        f,
-        yield* bindAtomColumn(args[i], items[i] as Sym, localSymbols, localCtx)
-      );
+      f = and(f, yield* bindAtomColumn(args[i], items[i] as Sym, localCtx));
       if (f.length === 0) {
         return FALSE;
       }
@@ -954,13 +916,12 @@ const bindListColumn = (
 const bindAllOfColumn = (
   parts: readonly unknown[],
   colSym: Sym,
-  localSymbols: Map<string, Cases>,
-  localCtx: Context
+  localCtx: RuleCtx
 ): Effect.Effect<Formula, Error> =>
   Effect.gen(function* () {
     let f: Formula = TRUE;
     for (const part of parts) {
-      f = and(f, yield* bindAtomColumn(part, colSym, localSymbols, localCtx));
+      f = and(f, yield* bindAtomColumn(part, colSym, localCtx));
       if (f.length === 0) {
         return FALSE;
       }
@@ -971,12 +932,11 @@ const bindAllOfColumn = (
 const bindAtomColumn = (
   arg: unknown,
   colSym: Sym,
-  localSymbols: Map<string, Cases>,
-  localCtx: Context
+  localCtx: RuleCtx
 ): Effect.Effect<Formula, Error> =>
   Effect.gen(function* () {
     if (arg instanceof LogicVariable) {
-      return bindVariableColumn(arg, colSym, localSymbols, localCtx);
+      return bindVariableColumn(arg, colSym, localCtx);
     }
     const recPat = recordEntriesOf(arg);
     if (recPat !== undefined) {
@@ -984,7 +944,6 @@ const bindAtomColumn = (
         recPat.entries,
         recPat.open,
         colSym,
-        localSymbols,
         localCtx
       );
     }
@@ -992,10 +951,10 @@ const bindAtomColumn = (
       return yield* fitsOf(colSym, arg, localCtx, 0);
     }
     if (isListTerm(arg) && arg instanceof DeferredCall) {
-      return yield* bindListColumn(arg.args, colSym, localSymbols, localCtx);
+      return yield* bindListColumn(arg.args, colSym, localCtx);
     }
     if (arg instanceof DeferredCall && nameOf(arg.fn) === "schema/allOf") {
-      return yield* bindAllOfColumn(arg.args, colSym, localSymbols, localCtx);
+      return yield* bindAllOfColumn(arg.args, colSym, localCtx);
     }
     const argCases = yield* symbolicTerm(arg, localCtx);
     return argCases.reduce<Formula>(
@@ -1006,11 +965,11 @@ const bindAtomColumn = (
 
 const unboundVar = (
   term: unknown,
-  localSymbols: ReadonlyMap<string, Cases>
+  localCtx: RuleCtx
 ): LogicVariable | undefined =>
   term instanceof LogicVariable &&
   !term.anonymous &&
-  !localSymbols.has(term.name)
+  !localCtx.symbols.has(term.name)
     ? term
     : undefined;
 
@@ -1018,8 +977,7 @@ const bindInFilter = (
   filter: Literal,
   elem: LogicVariable,
   listTerm: unknown,
-  localSymbols: Map<string, Cases>,
-  localCtx: Context
+  localCtx: RuleCtx
 ): Effect.Effect<boolean, Error> =>
   Effect.gen(function* () {
     const listCases = yield* symbolicTerm(listTerm, localCtx);
@@ -1038,65 +996,55 @@ const bindInFilter = (
     if (itemCases.length === 0) {
       return false;
     }
-    localSymbols.set(elem.name, itemCases);
+    localCtx.symbols.set(elem.name, itemCases);
     return true;
   });
 
-const tryBindEqFilter = (
+const bindEqSide = (
   left: unknown,
   right: unknown,
-  localSymbols: Map<string, Cases>,
-  localCtx: Context
-): Effect.Effect<boolean, Error> =>
-  Effect.gen(function* () {
-    const lv = unboundVar(left, localSymbols);
-    if (lv !== undefined) {
-      localSymbols.set(lv.name, yield* symbolicTerm(right, localCtx));
-      return true;
-    }
-    const rv = unboundVar(right, localSymbols);
-    if (rv !== undefined) {
-      localSymbols.set(rv.name, yield* symbolicTerm(left, localCtx));
-      return true;
-    }
-    return false;
-  });
+  localCtx: RuleCtx
+): { readonly name: string; readonly rhs: unknown } | undefined => {
+  const lv = unboundVar(left, localCtx);
+  if (lv !== undefined) {
+    return { name: lv.name, rhs: right };
+  }
+  const rv = unboundVar(right, localCtx);
+  return rv === undefined ? undefined : { name: rv.name, rhs: left };
+};
 
 const tryBindFilter = (
   filter: Literal,
-  localSymbols: Map<string, Cases>,
-  localCtx: Context
+  localCtx: RuleCtx
 ): Effect.Effect<"bound" | "empty" | "unhandled", Error> =>
   Effect.gen(function* () {
     if (isForm(filter, "=")) {
-      const [left, right] = filter.parts;
-      return (yield* tryBindEqFilter(left, right, localSymbols, localCtx))
-        ? "bound"
-        : "unhandled";
+      const bound = bindEqSide(filter.parts[0], filter.parts[1], localCtx);
+      if (bound !== undefined) {
+        localCtx.symbols.set(
+          bound.name,
+          yield* symbolicTerm(bound.rhs, localCtx)
+        );
+        return "bound";
+      }
+      return "unhandled";
     }
     if (isForm(filter, "schema/fits?")) {
-      const [target, schema] = filter.parts;
-      const tv = unboundVar(target, localSymbols);
+      const tv = unboundVar(filter.parts[0], localCtx);
       if (tv !== undefined) {
-        localSymbols.set(
+        localCtx.symbols.set(
           tv.name,
-          (yield* shapeFor(tv.name, schema, localCtx)).cases
+          (yield* shapeFor(tv.name, filter.parts[1], localCtx)).cases
         );
         return "bound";
       }
     }
     if (isForm(filter, "in")) {
-      const [elem, listTerm] = filter.parts;
-      const ev = unboundVar(elem, localSymbols);
+      const ev = unboundVar(filter.parts[0], localCtx);
       if (ev !== undefined) {
-        const ok = yield* bindInFilter(
-          filter,
-          ev,
-          listTerm,
-          localSymbols,
-          localCtx
-        );
-        return ok ? "bound" : "empty";
+        return (yield* bindInFilter(filter, ev, filter.parts[1], localCtx))
+          ? "bound"
+          : "empty";
       }
     }
     return "unhandled";
@@ -1105,13 +1053,12 @@ const tryBindFilter = (
 const applyRuleFilters = (
   filters: readonly Literal[],
   premiseIn: Formula,
-  localSymbols: Map<string, Cases>,
-  localCtx: Context
+  localCtx: RuleCtx
 ): Effect.Effect<Formula, Error> =>
   Effect.gen(function* () {
     let premise = premiseIn;
     for (const filter of filters) {
-      const bound = yield* tryBindFilter(filter, localSymbols, localCtx);
+      const bound = yield* tryBindFilter(filter, localCtx);
       if (bound === "empty") {
         return FALSE;
       }
@@ -1131,8 +1078,7 @@ const bindAtomRows = (
   atomShapes: readonly { readonly atom: Atom; readonly cases: Cases }[],
   rowSyms: readonly Sym[],
   premiseIn: Formula,
-  localSymbols: Map<string, Cases>,
-  localCtx: Context
+  localCtx: RuleCtx
 ): Effect.Effect<Formula, Error> =>
   Effect.gen(function* () {
     let premise = premiseIn;
@@ -1147,12 +1093,7 @@ const bindAtomRows = (
           ({ kind: "value", value: undefined } satisfies Sym);
         premise = and(
           premise,
-          yield* bindAtomColumn(
-            atom.args[colIdx],
-            colSym,
-            localSymbols,
-            localCtx
-          )
+          yield* bindAtomColumn(atom.args[colIdx], colSym, localCtx)
         );
         if (premise.length === 0) {
           return FALSE;
@@ -1162,25 +1103,12 @@ const bindAtomRows = (
     return premise;
   });
 
-const concreteCounterexample = (
-  headRecord: Extract<Sym, { readonly kind: "record" }>,
-  ans: Values
-): Record<string, unknown> =>
-  Object.fromEntries(
-    [...headRecord.fields].map(([col, sym]) => {
-      const val = concrete(sym, ans);
-      return [col, val === undefined ? `<${sym.kind}>` : val];
-    })
-  );
-
 const checkHeadRecord = (
   rule: CompiledRule,
   headRecord: Extract<Sym, { readonly kind: "record" }>,
   targetSchema: unknown,
   premiseAndHead: Formula,
   localCtx: Context,
-  localDefs: ReadonlyMap<string, readonly Constraint[]>,
-  localSorts: ReadonlyMap<string, Sort>,
   allCerts: ProofCertificate[]
 ): Effect.Effect<
   | { readonly counterexample: Record<string, unknown>; readonly ok: false }
@@ -1191,16 +1119,21 @@ const checkHeadRecord = (
     const headFits = yield* fitsOf(headRecord, targetSchema, localCtx, 0);
     const violation = and(premiseAndHead, not(headFits));
     for (const conj of violation) {
-      const full = withDefinitions(conj, localDefs);
-      const ans = solve(full, sortsFor(full, localSorts));
+      const full = withDefinitions(conj, localCtx.definitions);
+      const ans = solve(full, sortsFor(full, localCtx.sorts));
       if (ans !== undefined) {
         return {
-          counterexample: concreteCounterexample(headRecord, ans),
+          counterexample: Object.fromEntries(
+            [...headRecord.fields].map(([col, sym]) => {
+              const val = concrete(sym, ans);
+              return [col, val === undefined ? `<${sym.kind}>` : val];
+            })
+          ),
           ok: false,
         } as const;
       }
       for (const piece of splitCases(full)) {
-        const cert = refuteWithSplits(piece, sortsFor(piece, localSorts));
+        const cert = refuteWithSplits(piece, sortsFor(piece, localCtx.sorts));
         if (cert === undefined) {
           return yield* logicError(
             `proof/rules could not construct a certificate for rule ${show(rule.source)}.`
@@ -1230,16 +1163,15 @@ const SUPPORTED_RULE_AGGREGATES = new Set([
 const numericBoundsUnder = (
   sym: Extract<Sym, { readonly kind: "number" }>,
   premise: Formula,
-  localDefs: ReadonlyMap<string, readonly Constraint[]>,
-  localSorts: ReadonlyMap<string, Sort>
+  localCtx: Context
 ): Bounds | undefined => {
   if (sym.nonlinear !== undefined || sym.denominator !== undefined) {
     return undefined;
   }
   const acc = makeBoundsAcc();
   for (const conj of premise) {
-    const full = withDefinitions(conj, localDefs);
-    const b = linearBoundsOf(full, sortsFor(full, localSorts), sym.linear);
+    const full = withDefinitions(conj, localCtx.definitions);
+    const b = linearBoundsOf(full, sortsFor(full, localCtx.sorts), sym.linear);
     if (b !== undefined) {
       mergeBoundsInto(acc, b.low, b.high);
     }
@@ -1288,8 +1220,7 @@ const abstractNumericAggregate = (
   at: number,
   elemCases: Cases,
   premise: Formula,
-  localDefs: ReadonlyMap<string, readonly Constraint[]>,
-  localSorts: Map<string, Sort>
+  localCtx: Context
 ): Effect.Effect<Cases, Error> =>
   Effect.gen(function* () {
     const out: { readonly sym: Sym; readonly when: Formula }[] = [];
@@ -1299,17 +1230,18 @@ const abstractNumericAggregate = (
           `proof/rules expects a numeric argument for aggregate/${kind}.`
         );
       }
-      const vName = `__agg_${kind}_${at}_${localSorts.size}`;
-      const isInt = kind === "sum" && polyIntegral(ec.sym, localSorts);
-      localSorts.set(vName, isInt ? "integer" : "real");
+      const vName = `__agg_${kind}_${at}_${localCtx.sorts.size}`;
+      const isInt = kind === "sum" && polyIntegral(ec.sym, localCtx.sorts);
+      localCtx.sorts.set(vName, isInt ? "integer" : "real");
       const bounds = numericBoundsUnder(
         ec.sym,
         and(premise, ec.when),
-        localDefs,
-        localSorts
+        localCtx
       );
-      const when = and(ec.when, aggregateBoundFormula(vName, kind, bounds));
-      out.push({ sym: numberSym(variable(vName)), when });
+      out.push({
+        sym: numberSym(variable(vName)),
+        when: and(ec.when, aggregateBoundFormula(vName, kind, bounds)),
+      });
     }
     return out;
   });
@@ -1337,9 +1269,7 @@ const abstractAggregateHead = (
   aggCall: DeferredCall,
   at: number,
   premise: Formula,
-  localCtx: Context,
-  localDefs: ReadonlyMap<string, readonly Constraint[]>,
-  localSorts: Map<string, Sort>
+  localCtx: Context
 ): Effect.Effect<Cases, Error> =>
   Effect.gen(function* () {
     const kind = aggCall.aggregate;
@@ -1348,8 +1278,8 @@ const abstractAggregateHead = (
       return yield* symbolicTerm(arg, localCtx);
     }
     if (kind === "count" || kind === "countUnique") {
-      const vName = `__agg_count_${at}_${localSorts.size}`;
-      localSorts.set(vName, "integer");
+      const vName = `__agg_count_${at}_${localCtx.sorts.size}`;
+      localCtx.sorts.set(vName, "integer");
       return [
         {
           sym: numberSym(variable(vName)),
@@ -1376,8 +1306,7 @@ const abstractAggregateHead = (
         at,
         elemCases,
         premise,
-        localDefs,
-        localSorts
+        localCtx
       );
     }
     return yield* logicError(
@@ -1393,7 +1322,6 @@ const checkRuleCombo = (
   rowSyms: readonly Sym[],
   baseWhen: Formula,
   context: Context,
-  sorts: ReadonlyMap<string, Sort>,
   allCerts: ProofCertificate[]
 ): Effect.Effect<
   | { readonly counterexample: Record<string, unknown>; readonly ok: false }
@@ -1401,55 +1329,35 @@ const checkRuleCombo = (
   Error
 > =>
   Effect.gen(function* () {
-    const localSorts = new Map(sorts);
-    const localDefs = new Map(context.definitions);
-    const localSymbols = new Map<string, Cases>();
-    const localCtx: Context = {
+    const localCtx: RuleCtx = {
       ...context,
-      definitions: localDefs,
+      definitions: new Map(context.definitions),
       floors: new Map(context.floors),
-      sorts: localSorts,
-      symbols: localSymbols,
+      sorts: new Map(context.sorts),
+      symbols: new Map<string, Cases>(),
     };
     const afterAtoms = yield* bindAtomRows(
       atomShapes,
       rowSyms,
       baseWhen,
-      localSymbols,
       localCtx
     );
     if (afterAtoms.length === 0) {
       return { ok: true } as const;
     }
-    const premise = yield* applyRuleFilters(
-      filters,
-      afterAtoms,
-      localSymbols,
-      localCtx
-    );
+    const premise = yield* applyRuleFilters(filters, afterAtoms, localCtx);
     if (premise.length === 0) {
       return { ok: true } as const;
     }
     const headArgCases: Cases[] = [];
     for (const [at, arg] of rule.head.args.entries()) {
-      if (
+      headArgCases.push(
         rule.aggregates.includes(at) &&
-        arg instanceof DeferredCall &&
-        arg.aggregate !== undefined
-      ) {
-        headArgCases.push(
-          yield* abstractAggregateHead(
-            arg,
-            at,
-            premise,
-            localCtx,
-            localDefs,
-            localSorts
-          )
-        );
-      } else {
-        headArgCases.push(yield* symbolicTerm(arg, localCtx));
-      }
+          arg instanceof DeferredCall &&
+          arg.aggregate !== undefined
+          ? yield* abstractAggregateHead(arg, at, premise, localCtx)
+          : yield* symbolicTerm(arg, localCtx)
+      );
     }
     const headCols = rule.head.relation.columns;
     for (const { syms: headVals, when: headWhen } of product(headArgCases)) {
@@ -1463,8 +1371,6 @@ const checkRuleCombo = (
         targetSchema,
         and(premise, headWhen),
         localCtx,
-        localDefs,
-        localSorts,
         allCerts
       );
       if (!res.ok) {
@@ -1600,7 +1506,6 @@ const checkRuleByInduction = (
         rowSyms,
         baseWhen,
         context,
-        sorts,
         allCerts
       );
       if (!res.ok) {
@@ -2565,36 +2470,41 @@ const toBoundEntry = (
           : { witness: witnessRecord(symbols, end.witness, bVars) }),
       };
 
+interface BoundsChoiceCtx {
+  readonly bVars: Vars;
+  readonly evalCtx: Context;
+  readonly formula: Formula;
+  readonly state: BoundsRunState;
+  readonly symbols: ReadonlyMap<string, Cases>;
+}
+
 const solveTargetConjunction = (
   full: readonly Constraint[],
   num: ReturnType<typeof constant>,
   den: ReturnType<typeof constant> | undefined,
-  evalCtx: Context,
-  symbols: ReadonlyMap<string, Cases>,
-  bVars: Vars,
-  state: BoundsRunState
+  ctx: BoundsChoiceCtx
 ): void => {
-  const fullSorts = sortsWithTarget(full, num, den, evalCtx.sorts);
+  const fullSorts = sortsWithTarget(full, num, den, ctx.evalCtx.sorts);
   const res =
     den === undefined
       ? linearBoundsOf(full, fullSorts, num)
       : ratioBoundsOf(full, fullSorts, num, den);
   if (res === undefined) {
-    if (!refuteAllPieces(full, fullSorts, state.unsatCerts)) {
-      state.unsatCertComplete = false;
+    if (!refuteAllPieces(full, fullSorts, ctx.state.unsatCerts)) {
+      ctx.state.unsatCertComplete = false;
     }
     return;
   }
-  state.symbolicCases.push({
+  ctx.state.symbolicCases.push({
     constraints: full,
     ...(den === undefined ? {} : { den }),
     num,
     sorts: fullSorts,
   });
   mergeBoundsInto(
-    state.acc,
-    toBoundEntry(res.low, symbols, bVars),
-    toBoundEntry(res.high, symbols, bVars)
+    ctx.state.acc,
+    toBoundEntry(res.low, ctx.symbols, ctx.bVars),
+    toBoundEntry(res.high, ctx.symbols, ctx.bVars)
   );
 };
 
@@ -2616,35 +2526,34 @@ const sortsWithNonlinear = (
 };
 
 const solveNonlinearConjunctions = (
-  formula: Formula,
   when: Formula,
   linear: Linear,
   nonlinear: ReadonlyMap<string, Rational>,
-  evalCtx: Context,
-  symbols: ReadonlyMap<string, Cases>,
-  bVars: Vars,
-  state: BoundsRunState
+  ctx: BoundsChoiceCtx
 ): void => {
-  state.allSymbolic = false;
-  for (const conj of formula) {
+  ctx.state.allSymbolic = false;
+  for (const conj of ctx.formula) {
     for (const tConj of when) {
-      const full = withDefinitions([...conj, ...tConj], evalCtx.definitions);
+      const full = withDefinitions(
+        [...conj, ...tConj],
+        ctx.evalCtx.definitions
+      );
       const fullSorts = sortsWithNonlinear(
         full,
         linear,
         nonlinear,
-        evalCtx.sorts
+        ctx.evalCtx.sorts
       );
       const res = quadraticBoundsOf(full, fullSorts, linear, nonlinear);
       if (res === undefined) {
-        if (!refuteAllPieces(full, fullSorts, state.unsatCerts)) {
-          state.unsatCertComplete = false;
+        if (!refuteAllPieces(full, fullSorts, ctx.state.unsatCerts)) {
+          ctx.state.unsatCertComplete = false;
         }
       } else {
         mergeBoundsInto(
-          state.acc,
-          toBoundEntry(res.low, symbols, bVars),
-          toBoundEntry(res.high, symbols, bVars)
+          ctx.state.acc,
+          toBoundEntry(res.low, ctx.symbols, ctx.bVars),
+          toBoundEntry(res.high, ctx.symbols, ctx.bVars)
         );
       }
     }
@@ -2652,26 +2561,18 @@ const solveNonlinearConjunctions = (
 };
 
 const solveLinearConjunctions = (
-  formula: Formula,
   when: Formula,
   linear: Linear,
   denominator: Linear | undefined,
-  evalCtx: Context,
-  symbols: ReadonlyMap<string, Cases>,
-  bVars: Vars,
-  state: BoundsRunState
+  ctx: BoundsChoiceCtx
 ): void => {
-  for (const conj of formula) {
+  for (const conj of ctx.formula) {
     for (const tConj of when) {
-      const full = withDefinitions([...conj, ...tConj], evalCtx.definitions);
       solveTargetConjunction(
-        full,
+        withDefinitions([...conj, ...tConj], ctx.evalCtx.definitions),
         linear,
         denominator,
-        evalCtx,
-        symbols,
-        bVars,
-        state
+        ctx
       );
     }
   }
@@ -2713,6 +2614,13 @@ const processSymbolicChoice = (
     const targetCases = yield* symbolicTerm(target, evalCtx).pipe(
       Effect.mapError(asLogicFailure)
     );
+    const choiceCtx: BoundsChoiceCtx = {
+      bVars,
+      evalCtx,
+      formula: choice.formula,
+      state,
+      symbols: choice.symbols,
+    };
     for (const tc of targetCases) {
       if (tc.sym.kind !== "number") {
         return yield* logicError(
@@ -2721,14 +2629,10 @@ const processSymbolicChoice = (
       }
       if (tc.sym.nonlinear === undefined) {
         solveLinearConjunctions(
-          choice.formula,
           tc.when,
           tc.sym.linear,
           tc.sym.denominator,
-          evalCtx,
-          choice.symbols,
-          bVars,
-          state
+          choiceCtx
         );
       } else {
         if (tc.sym.denominator !== undefined) {
@@ -2737,14 +2641,10 @@ const processSymbolicChoice = (
           );
         }
         solveNonlinearConjunctions(
-          choice.formula,
           tc.when,
           tc.sym.linear,
           tc.sym.nonlinear,
-          evalCtx,
-          choice.symbols,
-          bVars,
-          state
+          choiceCtx
         );
       }
     }
@@ -2999,6 +2899,15 @@ const findSizeTwoCuts = (
     return minimalCuts;
   });
 
+const sensitivityTrivial = (holds: boolean): Record<string, unknown> => ({
+  critical: [],
+  holds,
+  minCutSize: holds ? null : 0,
+  minimalCuts: [],
+  redundant: [],
+  resilient: holds,
+});
+
 /**
  * All-derivations epistemic sensitivity analysis (`proof/sensitivity`):
  * tests which base facts in the derivation are single points of failure
@@ -3013,37 +2922,16 @@ export const sensitivityGoal = (
 ): LogicEffect<Record<string, unknown>> =>
   Effect.gen(function* () {
     if (typeof goal === "boolean") {
-      return {
-        critical: [],
-        holds: goal,
-        minCutSize: goal ? null : 0,
-        minimalCuts: [],
-        redundant: [],
-        resilient: goal,
-      };
+      return sensitivityTrivial(goal);
     }
     const { held, tree } = yield* whyGoal(model, goal, vars);
     if (!held) {
-      return {
-        critical: [],
-        holds: false,
-        minCutSize: 0,
-        minimalCuts: [],
-        redundant: [],
-        resilient: false,
-      };
+      return sensitivityTrivial(false);
     }
     const assume = (model.base ?? model).assume;
     const facts = isRecord(tree) ? extractExplanationFacts(tree) : [];
     if (facts.length === 0 || assume === undefined) {
-      return {
-        critical: [],
-        holds: true,
-        minCutSize: null,
-        minimalCuts: [],
-        redundant: [],
-        resilient: true,
-      };
+      return sensitivityTrivial(true);
     }
     const instantiated = substituteGoalVars(goal, vars);
     const { altDerivations, critical, redundant } =

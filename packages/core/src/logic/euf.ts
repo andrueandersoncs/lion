@@ -19,6 +19,7 @@ import {
   appTermId as eufAppTermId,
   isStringPair,
 } from "@/logic/euf-kernel";
+import { isPlainObject } from "@/logic/terms";
 
 export interface EufAppNode {
   readonly args: readonly string[];
@@ -527,27 +528,24 @@ const renderPattern = (
 };
 
 const isStringRecord = (v: unknown): v is Readonly<Record<string, string>> =>
-  typeof v === "object" &&
-  v !== null &&
-  !Array.isArray(v) &&
+  isPlainObject(v) &&
   Object.values(v).every((item) => typeof item === "string");
 
 const isValidPatternTerm = (v: unknown): v is PatternTerm => {
-  if (typeof v !== "object" || v === null || Array.isArray(v)) {
+  if (!isPlainObject(v)) {
     return false;
   }
-  const p = v as Record<string, unknown>;
-  if (p.kind === "pvar") {
-    return typeof p.name === "string";
+  if (v.kind === "pvar") {
+    return typeof v.name === "string";
   }
-  if (p.kind === "pconst") {
-    return typeof p.id === "string";
+  if (v.kind === "pconst") {
+    return typeof v.id === "string";
   }
   return (
-    p.kind === "papp" &&
-    typeof p.fn === "string" &&
-    Array.isArray(p.args) &&
-    p.args.every(isValidPatternTerm)
+    v.kind === "papp" &&
+    typeof v.fn === "string" &&
+    Array.isArray(v.args) &&
+    v.args.every(isValidPatternTerm)
   );
 };
 
@@ -561,15 +559,14 @@ const parseRuleDefs = (
   if (!Array.isArray(raw)) {
     return undefined;
   }
-  for (const item of raw) {
-    if (typeof item !== "object" || item === null || Array.isArray(item)) {
-      return undefined;
-    }
-    const r = item as Record<string, unknown>;
+  for (const r of raw) {
     if (
-      typeof r.name !== "string" ||
-      !isValidPatternTerm(r.lhs) ||
-      !isValidPatternTerm(r.rhs)
+      !(
+        isPlainObject(r) &&
+        typeof r.name === "string" &&
+        isValidPatternTerm(r.lhs) &&
+        isValidPatternTerm(r.rhs)
+      )
     ) {
       return undefined;
     }
@@ -661,7 +658,7 @@ const parseEqualityGivens = (
  * purely structurally without invoking the solver.
  */
 export const checkCongruenceCertificate = (cert: unknown): boolean => {
-  if (typeof cert !== "object" || cert === null || Array.isArray(cert)) {
+  if (!isPlainObject(cert)) {
     return false;
   }
   const c = cert as Partial<CongruenceCertificate>;

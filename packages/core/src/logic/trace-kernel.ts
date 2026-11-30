@@ -29,32 +29,22 @@ export const traceStepBalanceValid = (
 
 /** Trusted kernel verifier for `kind: "trace"` certificates. */
 export const checkTraceCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert)) {
-    return false;
-  }
-  if (cert.kind !== "trace") {
-    return false;
-  }
-  if (cert.proved !== true) {
+  if (!isPlainObject(cert) || cert.kind !== "trace" || cert.proved !== true) {
     return false;
   }
   const len = cert.length;
   const absSteps = cert.abstractSteps;
   const stutSteps = cert.stutteringSteps;
   const actions = cert.matchedActions;
-  if (!isNonNegInt(len)) {
-    return false;
-  }
-  if (!isNonNegInt(absSteps)) {
-    return false;
-  }
-  if (!isNonNegInt(stutSteps)) {
-    return false;
-  }
-  if (!Array.isArray(actions)) {
-    return false;
-  }
-  if (!actions.every((a) => typeof a === "string")) {
+  if (
+    !(
+      isNonNegInt(len) &&
+      isNonNegInt(absSteps) &&
+      isNonNegInt(stutSteps) &&
+      Array.isArray(actions) &&
+      actions.every((a) => typeof a === "string")
+    )
+  ) {
     return false;
   }
   return traceStepBalanceValid(len, absSteps, stutSteps, actions.length);

@@ -9,6 +9,12 @@
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { AGGREGATORS } from "@/logic/aggregates";
+import {
+  isNonNegativeInt as isCount,
+  isValidAssert,
+  repeatedIn,
+  validateKeyColumns,
+} from "@/logic/query-options-kernel";
 import { type CustomMerge, compareValues, show } from "@/logic/terms";
 import { fitsForm } from "@/schemas/evaluation";
 
@@ -63,9 +69,6 @@ export const FORM_OPTION_NAMES: readonly string[] = [
 
 const fail = (message: string) => Effect.fail(new LogicError({ message }));
 
-const isCount = (value: unknown) =>
-  typeof value === "number" && Number.isInteger(value) && value >= 0;
-
 /**
  * Reads the options record of a form, and fails with what is wrong with it:
  * it is not a record, it has an option the form does not take, or an option
@@ -101,7 +104,7 @@ export const readOptions = (form: keyof typeof FORMS, options: unknown) => {
     );
   }
   const { assert } = record;
-  return assert === undefined || assert === "some" || assert === "none"
+  return isValidAssert(assert)
     ? Effect.succeed(record)
     : fail(
         `The ${form} option "assert" must be "some" or "none", but found ${show(assert)}.`
@@ -156,10 +159,6 @@ export const parseQueryOptionsShape = (
         };
       });
 
-/** The first name a list repeats. */
-const repeatedIn = (names: readonly string[]) =>
-  names.find((name, at) => names.indexOf(name) !== at);
-
 const repeats = (name: string, column: string, where: string) =>
   `Relation "${name}" repeats the column "${column}"${where}.`;
 
@@ -176,17 +175,16 @@ const keyProblem = (
   columns: readonly string[],
   key: readonly string[]
 ) => {
-  if (key.length === 0) {
+  const res = validateKeyColumns(columns, key);
+  if (res.kind === "empty") {
     return `Relation "${name}" needs at least one key column.`;
   }
-  const unknown = key.find((column) => !columns.includes(column));
-  if (unknown !== undefined) {
-    return noColumn(name, unknown, "key", columns);
+  if (res.kind === "unknown") {
+    return noColumn(name, res.column as string, "key", columns);
   }
-  const repeated = repeatedIn(key);
-  return repeated === undefined
-    ? undefined
-    : repeats(name, repeated, " in its key");
+  return res.kind === "repeated"
+    ? repeats(name, res.column as string, " in its key")
+    : undefined;
 };
 
 const MERGES = Object.keys(AGGREGATORS).map((kind) => `"aggregate/${kind}"`);

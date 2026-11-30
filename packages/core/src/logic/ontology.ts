@@ -788,11 +788,18 @@ export const checkAnswerable = (
   };
 };
 
+type FilterOp = "=" | "<" | "<=" | ">" | ">=";
+
 interface ExtractedFilter {
   readonly column: string;
   readonly columnIndex: number;
-  readonly operator: "=" | "<" | "<=" | ">" | ">=";
+  readonly operator: FilterOp;
   readonly relation: string;
+  readonly value: unknown;
+}
+
+interface VarConstraint {
+  readonly operator: FilterOp;
   readonly value: unknown;
 }
 
@@ -824,26 +831,23 @@ const extractGoalList = (expression: unknown): readonly unknown[] => {
   return [expression];
 };
 
-const COMPARISON_OPS: Readonly<Record<string, "=" | "<" | "<=" | ">" | ">=">> =
-  {
-    "=": "=",
-    "<": "<",
-    "<=": "<=",
-    ">": ">",
-    ">=": ">=",
-    "number/<": "<",
-    "number/<=": "<=",
-    "number/=": "=",
-    "number/>": ">",
-    "number/>=": ">=",
-    "number/equals?": "=",
-    "string/equals?": "=",
-    "value/equals?": "=",
-  };
+const COMPARISON_OPS: Readonly<Record<string, FilterOp>> = {
+  "=": "=",
+  "<": "<",
+  "<=": "<=",
+  ">": ">",
+  ">=": ">=",
+  "number/<": "<",
+  "number/<=": "<=",
+  "number/=": "=",
+  "number/>": ">",
+  "number/>=": ">=",
+  "number/equals?": "=",
+  "string/equals?": "=",
+  "value/equals?": "=",
+};
 
-const FLIP_OP: Readonly<
-  Record<"<" | "<=" | "=" | ">" | ">=", "<" | "<=" | "=" | ">" | ">=">
-> = {
+const FLIP_OP: Readonly<Record<FilterOp, FilterOp>> = {
   "<": ">",
   "<=": ">=",
   "=": "=",
@@ -853,25 +857,9 @@ const FLIP_OP: Readonly<
 
 const collectVariableConstraints = (
   goals: readonly unknown[]
-): Map<
-  string,
-  {
-    readonly operator: "=" | "<" | "<=" | ">" | ">=";
-    readonly value: unknown;
-  }[]
-> => {
-  const map = new Map<
-    string,
-    {
-      readonly operator: "=" | "<" | "<=" | ">" | ">=";
-      readonly value: unknown;
-    }[]
-  >();
-  const add = (
-    variable: string,
-    operator: "=" | "<" | "<=" | ">" | ">=",
-    value: unknown
-  ) => {
+): Map<string, VarConstraint[]> => {
+  const map = new Map<string, VarConstraint[]>();
+  const add = (variable: string, operator: FilterOp, value: unknown) => {
     const list = map.get(variable) ?? [];
     list.push({ operator, value });
     map.set(variable, list);
@@ -900,13 +888,7 @@ const collectVariableConstraints = (
 const extractGoalFilters = (
   relation: RelationInfo,
   goal: readonly unknown[],
-  varConstraints: ReadonlyMap<
-    string,
-    {
-      readonly operator: "=" | "<" | "<=" | ">" | ">=";
-      readonly value: unknown;
-    }[]
-  >,
+  varConstraints: ReadonlyMap<string, VarConstraint[]>,
   filters: ExtractedFilter[]
 ): void => {
   for (let i = 0; i < relation.columns.length; i += 1) {
@@ -958,7 +940,7 @@ const extractFiltersFromQuery = (
 
 const matchesOperator = (
   actual: unknown,
-  operator: "=" | "<" | "<=" | ">" | ">=",
+  operator: FilterOp,
   expected: unknown
 ): boolean => {
   if (operator === "=") {
@@ -967,37 +949,44 @@ const matchesOperator = (
   if (typeof actual !== "number" || typeof expected !== "number") {
     return false;
   }
-  if (operator === "<") {
-    return actual < expected;
+  switch (operator) {
+    case "<":
+      return actual < expected;
+    case "<=":
+      return actual <= expected;
+    case ">":
+      return actual > expected;
+    default:
+      return actual >= expected;
   }
-  if (operator === "<=") {
-    return actual <= expected;
-  }
-  if (operator === ">") {
-    return actual > expected;
-  }
-  return actual >= expected;
 };
+
+interface FilterSummary {
+  readonly caseMatches: string[];
+  readonly numericRange:
+    | { readonly max: number; readonly min: number }
+    | undefined;
+  readonly sampleValues: unknown[];
+  readonly soloMatches: number;
+  readonly typeMismatches: unknown[];
+}
 
 const buildFilterHint = (
   filter: ExtractedFilter,
-  caseMatches: readonly string[],
-  typeMismatches: readonly unknown[],
-  numericRange: { readonly max: number; readonly min: number } | undefined,
-  sampleValues: readonly unknown[]
+  summary: FilterSummary
 ): string => {
   const base = `Column "${filter.column}" of "${filter.relation}" has no row matching ${filter.operator} ${JSON.stringify(render(filter.value))}`;
-  if (caseMatches.length > 0) {
-    return `${base}, but matches case-insensitively: ${JSON.stringify(caseMatches)}.`;
+  if (summary.caseMatches.length > 0) {
+    return `${base}, but matches case-insensitively: ${JSON.stringify(summary.caseMatches)}.`;
   }
-  if (typeMismatches.length > 0) {
-    return `${base}, but has type-mismatched value(s): ${JSON.stringify(typeMismatches)}.`;
+  if (summary.typeMismatches.length > 0) {
+    return `${base}, but has type-mismatched value(s): ${JSON.stringify(summary.typeMismatches)}.`;
   }
-  if (numericRange !== undefined && typeof filter.value === "number") {
-    return `${base} (actual numeric range: ${numericRange.min}..${numericRange.max}).`;
+  if (summary.numericRange !== undefined && typeof filter.value === "number") {
+    return `${base} (actual numeric range: ${summary.numericRange.min}..${summary.numericRange.max}).`;
   }
-  return sampleValues.length > 0
-    ? `${base}. Sample values: ${JSON.stringify(sampleValues)}.`
+  return summary.sampleValues.length > 0
+    ? `${base}. Sample values: ${JSON.stringify(summary.sampleValues)}.`
     : `${base} (relation has no rows).`;
 };
 
@@ -1019,34 +1008,41 @@ const isCaseMismatch = (
   cell.toLowerCase() === expectedLower &&
   cell !== expected;
 
-const recordDistinctCell = (
+const recordDistinct = (
   cell: unknown,
-  filterValue: unknown,
+  expected: unknown,
   expectedLower: string | undefined,
-  sampleValues: unknown[],
-  caseMatches: string[],
-  typeMismatches: unknown[]
+  summary: FilterSummary
 ): void => {
-  if (sampleValues.length < 8) {
-    sampleValues.push(render(cell));
+  if (summary.sampleValues.length < 8) {
+    summary.sampleValues.push(render(cell));
   }
-  if (isCaseMismatch(filterValue, expectedLower, cell)) {
-    caseMatches.push(cell);
+  if (isCaseMismatch(expected, expectedLower, cell)) {
+    summary.caseMatches.push(cell);
   }
-  if (isTypeMismatch(filterValue, cell)) {
-    typeMismatches.push(cell);
+  if (isTypeMismatch(expected, cell)) {
+    summary.typeMismatches.push(cell);
   }
 };
 
 const summarizeColumnForFilter = (
   rows: readonly (readonly unknown[])[],
   filter: ExtractedFilter
-) => {
-  let soloMatches = 0;
+): FilterSummary => {
+  const summary: {
+    caseMatches: string[];
+    numericRange: { readonly max: number; readonly min: number } | undefined;
+    sampleValues: unknown[];
+    soloMatches: number;
+    typeMismatches: unknown[];
+  } = {
+    caseMatches: [],
+    numericRange: undefined,
+    sampleValues: [],
+    soloMatches: 0,
+    typeMismatches: [],
+  };
   const distinctKeys = new Set<string>();
-  const sampleValues: unknown[] = [];
-  const caseMatches: string[] = [];
-  const typeMismatches: unknown[] = [];
   let minNum: number | undefined;
   let maxNum: number | undefined;
   const expectedLower =
@@ -1055,63 +1051,43 @@ const summarizeColumnForFilter = (
   for (const row of rows) {
     const cell = row[filter.columnIndex];
     if (matchesOperator(cell, filter.operator, filter.value)) {
-      soloMatches += 1;
+      summary.soloMatches += 1;
     }
     const key = valueKey(cell);
     if (!distinctKeys.has(key)) {
       distinctKeys.add(key);
-      recordDistinctCell(
-        cell,
-        filter.value,
-        expectedLower,
-        sampleValues,
-        caseMatches,
-        typeMismatches
-      );
+      recordDistinct(cell, filter.value, expectedLower, summary);
     }
     if (typeof cell === "number" && Number.isFinite(cell)) {
       minNum = minNum === undefined ? cell : Math.min(minNum, cell);
       maxNum = maxNum === undefined ? cell : Math.max(maxNum, cell);
     }
   }
-  const numericRange =
-    minNum !== undefined && maxNum !== undefined
-      ? { max: maxNum, min: minNum }
-      : undefined;
-  return {
-    caseMatches,
-    numericRange,
-    sampleValues,
-    soloMatches,
-    typeMismatches,
-  };
+  if (minNum !== undefined && maxNum !== undefined) {
+    summary.numericRange = { max: maxNum, min: minNum };
+  }
+  return summary;
 };
 
 const diagnoseSingleFilter = (
   rows: readonly (readonly unknown[])[],
   filter: ExtractedFilter
 ): EmptyFilterDiagnostic => {
+  const summary = summarizeColumnForFilter(rows, filter);
   const {
     caseMatches,
     numericRange,
     sampleValues,
     soloMatches,
     typeMismatches,
-  } = summarizeColumnForFilter(rows, filter);
-
+  } = summary;
   return {
     ...(caseMatches.length === 0 ? {} : { caseMatches }),
     column: filter.column,
     expected: render(filter.value),
     hint:
       soloMatches === 0
-        ? buildFilterHint(
-            filter,
-            caseMatches,
-            typeMismatches,
-            numericRange,
-            sampleValues
-          )
+        ? buildFilterHint(filter, summary)
         : `Filter "${filter.relation}.${filter.column} ${filter.operator} ${JSON.stringify(render(filter.value))}" matched ${soloMatches} row(s) alone, so the combination of filters or joins eliminated all rows.`,
     kind: soloMatches === 0 ? "empty-filter" : "conjunction-empty",
     ...(numericRange === undefined ? {} : { numericRange }),

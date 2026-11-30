@@ -60,10 +60,10 @@ export const parseRatTupleSign = (tuple: unknown): number | null => {
   }
   const nStr = (tuple as unknown as readonly unknown[]).at(0) ?? null;
   const dStr = (tuple as unknown as readonly unknown[]).at(1) ?? null;
-  if (!(isDecimalIntStr(nStr) && isDecimalIntStr(dStr))) {
-    return null as unknown as number | null;
-  }
-  if (decimalIntSign(dStr) !== 1) {
+  if (
+    !(isDecimalIntStr(nStr) && isDecimalIntStr(dStr)) ||
+    decimalIntSign(dStr) !== 1
+  ) {
     return null as unknown as number | null;
   }
   return decimalIntSign(nStr) as unknown as number | null;
@@ -130,10 +130,7 @@ const isPositiveSquareMonomial = (entry: unknown): boolean => {
 
 /** Trusted kernel checker for `SosCertificate` (even-power positive sum of squares). */
 export const checkSosCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert)) {
-    return false;
-  }
-  if (__get(cert, "kind", null) !== "sos") {
+  if (!isPlainObject(cert) || __get(cert, "kind", null) !== "sos") {
     return false;
   }
   const mons = __get(cert, "monomials", null);
@@ -141,11 +138,7 @@ export const checkSosCertificate = (cert: unknown): boolean => {
   if (
     !Array.isArray(mons) ||
     (mons as unknown as readonly unknown[]).length === 0 ||
-    cSign === null
-  ) {
-    return false;
-  }
-  if (
+    cSign === null ||
     !(mons as unknown as readonly unknown[]).every((m: unknown) =>
       isPositiveSquareMonomial(m)
     )

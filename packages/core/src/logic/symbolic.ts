@@ -1632,12 +1632,7 @@ const quantitySameUnit = (
     );
   });
 
-const quantityMultiply = (
-  args: readonly Sym[],
-  name: string,
-  context: Context,
-  depth: number
-): Result =>
+const quantityMultiply: LibraryFn = (args, name, context, depth) =>
   Effect.gen(function* () {
     if (args.length === 0) {
       return one(fromValue(1));
@@ -1661,20 +1656,18 @@ const quantityDivide = (
   context: Context,
   depth: number
 ): Result =>
-  Effect.gen(function* () {
-    const [top, bottom] = yield* Effect.all([
-      quantityOfSym(a, name),
-      quantityOfSym(b, name),
-    ]);
-    return yield* applyQuantityOp(
-      "number/divide",
-      [top.value, bottom.value],
-      multiplyUnits(top.unit, bottom.unit, -1),
-      name,
-      context,
-      depth
-    );
-  });
+  Effect.flatMap(
+    Effect.all([quantityOfSym(a, name), quantityOfSym(b, name)]),
+    ([top, bottom]) =>
+      applyQuantityOp(
+        "number/divide",
+        [top.value, bottom.value],
+        multiplyUnits(top.unit, bottom.unit, -1),
+        name,
+        context,
+        depth
+      )
+  );
 
 const quantityPower = (
   a: Sym,
@@ -2682,14 +2675,13 @@ const inline = (
         args
       ),
     ]);
-    const bodyResult = expression(
-      info.body,
+    const bodyResult = expressionAt(info.body, {
+      context: ctx,
+      depth: depth + 1,
+      environment: info.environment,
+      guard: ctx.guard ?? TRUE,
       scope,
-      info.environment,
-      ctx,
-      depth + 1,
-      ctx.guard ?? TRUE
-    );
+    });
     return returnSchema === undefined
       ? bodyResult
       : Effect.flatMap(bodyResult, (cases) =>
@@ -3214,16 +3206,6 @@ const expressionAt = (code: unknown, where: Where): Result => {
   }
   return callOf(head, rest, where);
 };
-
-/** The cases of an expression of Lion code, run on symbolic values. */
-const expression = (
-  code: unknown,
-  scope: ReadonlyMap<string, Cases>,
-  environment: Environment | undefined,
-  context: Context,
-  depth: number,
-  guard: Formula = context.guard ?? TRUE
-): Result => expressionAt(code, { context, depth, environment, guard, scope });
 
 /** Where a `cond` test holds: the cases in which it is true. */
 const holdsWhere = (test: unknown, where: Where) =>
@@ -3867,26 +3849,9 @@ const fitsOpen = (
       ? Effect.succeed(FALSE)
       : fitsRecord(fields, Object.entries(items), outerRest, context, depth);
   }
-  if (sym.kind === "list" && sym.rest !== undefined) {
-    if (sym.items.length < items.length) {
-      return Effect.succeed(FALSE);
-    }
-    const pairs: (readonly [Sym, unknown])[] = items.map(
-      (part, at) => [sym.items[at] as Sym, part] as const
-    );
-    if (rest.length > 0) {
-      pairs.push([
-        {
-          items: sym.items.slice(items.length),
-          kind: "list",
-          rest: sym.rest,
-        },
-        rest[0],
-      ]);
-    }
-    return allFit(pairs, context, depth);
-  }
-  const list = itemsOf(sym);
+  const symRest = sym.kind === "list" ? sym.rest : undefined;
+  const list =
+    symRest !== undefined && sym.kind === "list" ? sym.items : itemsOf(sym);
   if (list === undefined || list.length < items.length) {
     return Effect.succeed(FALSE);
   }
@@ -3894,43 +3859,62 @@ const fitsOpen = (
     (part, at) => [list[at] as Sym, part] as const
   );
   if (rest.length > 0) {
-    pairs.push([{ items: list.slice(items.length), kind: "list" }, rest[0]]);
+    pairs.push([
+      {
+        items: list.slice(items.length),
+        kind: "list",
+        ...(symRest === undefined ? {} : { rest: symRest }),
+      },
+      rest[0],
+    ]);
   }
   return allFit(pairs, context, depth);
 };
 
-const fitsArrayOf = (
+const fitsUniformContainer = (
   sym: Sym,
+  kind: "list" | "record",
   itemSchema: unknown,
-  most: number | undefined,
   context: Context,
-  depth: number
+  depth: number,
+  most?: number
 ): Fit => {
-  if (sym.kind === "list" && sym.rest !== undefined) {
-    const symRest = sym.rest;
-    return Effect.gen(function* () {
-      const alive = yield* isInhabited(symRest, context);
-      if (most !== undefined && (sym.items.length > most || alive)) {
-        return FALSE;
-      }
-      if (alive && !(yield* subschema(symRest, itemSchema, context, 1))) {
-        return FALSE;
-      }
-      return yield* allFit(
-        sym.items.map((item) => [item, itemSchema] as const),
-        context,
-        depth
-      );
-    });
+  const symRest = sym.kind === kind ? sym.rest : undefined;
+  let entries: readonly Sym[] | undefined;
+  if (kind === "list") {
+    entries =
+      sym.kind === "list" && symRest !== undefined ? sym.items : itemsOf(sym);
+  } else {
+    const fields =
+      sym.kind === "record" && symRest !== undefined
+        ? sym.fields
+        : fieldsOf(sym);
+    entries = fields === undefined ? undefined : [...fields.values()];
   }
-  const items = itemsOf(sym);
-  return items === undefined || (most !== undefined && items.length > most)
-    ? Effect.succeed(FALSE)
-    : allFit(
-        items.map((item) => [item, itemSchema] as const),
-        context,
-        depth
-      );
+  if (entries === undefined) {
+    return Effect.succeed(FALSE);
+  }
+  const checkEntries = () =>
+    allFit(
+      entries.map((item) => [item, itemSchema] as const),
+      context,
+      depth
+    );
+  if (symRest === undefined) {
+    return most !== undefined && entries.length > most
+      ? Effect.succeed(FALSE)
+      : checkEntries();
+  }
+  return Effect.gen(function* () {
+    const alive = yield* isInhabited(symRest, context);
+    if (most !== undefined && (entries.length > most || alive)) {
+      return FALSE;
+    }
+    if (alive && !(yield* subschema(symRest, itemSchema, context, 1))) {
+      return FALSE;
+    }
+    return yield* checkEntries();
+  });
 };
 
 const fitsBuilt = (
@@ -3954,37 +3938,16 @@ const fitsBuilt = (
     case "schema/optional":
       return fitsOf(sym, args[0], context, depth, open);
     case "schema/arrayOf":
-      return fitsArrayOf(
+      return fitsUniformContainer(
         sym,
+        "list",
         args[0],
-        args[1] as number | undefined,
         context,
-        depth
+        depth,
+        args[1] as number | undefined
       );
-    case "schema/recordOf": {
-      if (sym.kind === "record" && sym.rest !== undefined) {
-        const symRest = sym.rest;
-        return Effect.gen(function* () {
-          const alive = yield* isInhabited(symRest, context);
-          if (alive && !(yield* subschema(symRest, args[0], context, 1))) {
-            return FALSE;
-          }
-          return yield* allFit(
-            [...sym.fields.values()].map((field) => [field, args[0]] as const),
-            context,
-            depth
-          );
-        });
-      }
-      const fields = fieldsOf(sym);
-      return fields === undefined
-        ? Effect.succeed(FALSE)
-        : allFit(
-            [...fields.values()].map((field) => [field, args[0]] as const),
-            context,
-            depth
-          );
-    }
+    case "schema/recordOf":
+      return fitsUniformContainer(sym, "record", args[0], context, depth);
     case "schema/open":
       return fitsOpen(sym, args, context, depth);
     default:

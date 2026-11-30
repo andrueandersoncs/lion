@@ -611,12 +611,10 @@ const buildProductGraph = (input: LtlCheckInput, gba: Gba): ProductGraph => {
   };
 };
 
-const isNonTrivialProductScc = (
+/** True when `members` has at least one cycle (size > 1 or an internal self-loop). */
+export const isNonTrivialScc = (
   members: ReadonlySet<number>,
-  adj: ReadonlyMap<
-    number,
-    readonly { readonly action: string; readonly to: number }[]
-  >
+  adj: ReadonlyMap<number, readonly { readonly to: number }[]>
 ): boolean => {
   if (members.size > 1) {
     return true;
@@ -648,13 +646,14 @@ const actionsTakenInScc = (
   return taken;
 };
 
-const findFairnessIssue = (
+/** Checks whether SCC `members` violates any `WF(a)` or `SF(a)` constraint. */
+export const findFairnessViolation = (
   members: ReadonlySet<number>,
   taken: ReadonlySet<string>,
   enabledByAction: ReadonlyMap<string, ReadonlySet<number>>,
   wf: readonly string[],
   sf: readonly string[]
-): { readonly action: string; readonly kind: "sf" | "wf" } | undefined => {
+): { readonly action: string; readonly rule: "sf" | "wf" } | undefined => {
   const wfFail = wf.find((a) => {
     const en = enabledByAction.get(a);
     return (
@@ -662,7 +661,7 @@ const findFairnessIssue = (
     );
   });
   if (wfFail !== undefined) {
-    return { action: wfFail, kind: "wf" };
+    return { action: wfFail, rule: "wf" };
   }
   const sfFail = sf.find((a) => {
     const en = enabledByAction.get(a);
@@ -670,55 +669,56 @@ const findFairnessIssue = (
       !taken.has(a) && en !== undefined && [...members].some((u) => en.has(u))
     );
   });
-  return sfFail === undefined ? undefined : { action: sfFail, kind: "sf" };
+  return sfFail === undefined ? undefined : { action: sfFail, rule: "sf" };
 };
+
+interface ProductFairEnv {
+  readonly acceptSets: readonly ReadonlySet<number>[];
+  readonly adj: ReadonlyMap<
+    number,
+    readonly { readonly action: string; readonly to: number }[]
+  >;
+  readonly enabledByAction: ReadonlyMap<string, ReadonlySet<number>>;
+  readonly origState: readonly number[];
+  readonly sf: readonly string[];
+  readonly wf: readonly string[];
+}
 
 const findProductFairAcceptingScc = (
   subset: ReadonlySet<number>,
-  adj: ReadonlyMap<
-    number,
-    readonly { readonly action: string; readonly to: number }[]
-  >,
-  acceptSets: readonly ReadonlySet<number>[],
-  enabledByAction: ReadonlyMap<string, ReadonlySet<number>>,
-  wf: readonly string[],
-  sf: readonly string[],
-  origState: readonly number[]
+  env: ProductFairEnv
 ): ReadonlySet<number> | undefined => {
   if (subset.size === 0) {
     return undefined;
   }
-  const sccs = stronglyConnected([...subset].map(String), (id) => {
-    const u = Number(id);
-    return (adj.get(u) ?? [])
+  const sccs = stronglyConnected([...subset].map(String), (id) =>
+    (env.adj.get(Number(id)) ?? [])
       .filter((e) => subset.has(e.to))
-      .map((e) => String(e.to));
-  });
+      .map((e) => String(e.to))
+  );
   for (const raw of sccs) {
     const members = new Set(raw.map(Number));
-    const missesAccept = acceptSets.some(
+    const missesAccept = env.acceptSets.some(
       (acc) => ![...members].some((u) => acc.has(u))
     );
-    if (!isNonTrivialProductScc(members, adj) || missesAccept) {
+    if (!isNonTrivialScc(members, env.adj) || missesAccept) {
       continue;
     }
-    const taken = actionsTakenInScc(members, adj, origState);
-    const issue = findFairnessIssue(members, taken, enabledByAction, wf, sf);
+    const taken = actionsTakenInScc(members, env.adj, env.origState);
+    const issue = findFairnessViolation(
+      members,
+      taken,
+      env.enabledByAction,
+      env.wf,
+      env.sf
+    );
     if (issue === undefined) {
       return members;
     }
-    if (issue.kind === "sf") {
-      const en = enabledByAction.get(issue.action) as ReadonlySet<number>;
+    if (issue.rule === "sf") {
+      const en = env.enabledByAction.get(issue.action) as ReadonlySet<number>;
       const pruned = new Set([...members].filter((u) => !en.has(u)));
-      const sub = findProductFairAcceptingScc(
-        pruned,
-        adj,
-        acceptSets,
-        enabledByAction,
-        wf,
-        sf,
-        origState
-      );
+      const sub = findProductFairAcceptingScc(pruned, env);
       if (sub !== undefined) {
         return sub;
       }
@@ -863,15 +863,14 @@ export const checkGeneralLtl = (input: LtlCheckInput): LtlCheckResult => {
   const product = buildProductGraph(input, gba);
   const allNodes = new Set(Array.from({ length: product.size }, (_, i) => i));
   const enabledByAction = computeEnabledProductSets(input.edges, product);
-  const badScc = findProductFairAcceptingScc(
-    allNodes,
-    product.adj,
-    product.acceptSets,
+  const badScc = findProductFairAcceptingScc(allNodes, {
+    acceptSets: product.acceptSets,
+    adj: product.adj,
     enabledByAction,
-    input.wf,
-    input.sf,
-    product.origState
-  );
+    origState: product.origState,
+    sf: input.sf,
+    wf: input.wf,
+  });
   if (badScc !== undefined) {
     return {
       checkedStates: input.states.length,
@@ -1021,12 +1020,7 @@ export const checkLtlCertificate = (cert: Record<string, unknown>): boolean => {
   return (
     findProductFairAcceptingScc(
       new Set(Array.from({ length: n }, (_, i) => i)),
-      adj,
-      acceptSets,
-      enabledByAction,
-      wf,
-      sf,
-      origState
+      { acceptSets, adj, enabledByAction, origState, sf, wf }
     ) === undefined
   );
 };

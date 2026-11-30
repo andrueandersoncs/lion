@@ -1050,49 +1050,27 @@ export class InMemoryQuorumNetwork {
   /** Returns a `QuorumTransport` bound to `senderId`. */
   transportFor(senderId: string): QuorumTransport {
     const self = this;
+    const deliver = <A, E>(
+      peerId: string,
+      call: (target: QuorumNode) => Effect.Effect<A, E>
+    ): Effect.Effect<A | undefined, never> =>
+      Effect.gen(function* () {
+        const target = self.nodes.get(peerId);
+        if (target === undefined || !self.canDeliver(senderId, peerId)) {
+          return undefined;
+        }
+        const outcome = yield* Effect.exit(call(target));
+        return Exit.isSuccess(outcome) && self.canDeliver(peerId, senderId)
+          ? outcome.value
+          : undefined;
+      });
     return {
       appendEntries: (peerId, request) =>
-        Effect.gen(function* () {
-          const target = self.nodes.get(peerId);
-          if (target === undefined || !self.canDeliver(senderId, peerId)) {
-            return undefined;
-          }
-          const outcome = yield* Effect.exit(
-            target.handleAppendEntries(request)
-          );
-          if (Exit.isFailure(outcome)) {
-            return undefined;
-          }
-          return self.canDeliver(peerId, senderId) ? outcome.value : undefined;
-        }),
+        deliver(peerId, (target) => target.handleAppendEntries(request)),
       installSnapshot: (peerId, request) =>
-        Effect.gen(function* () {
-          const target = self.nodes.get(peerId);
-          if (target === undefined || !self.canDeliver(senderId, peerId)) {
-            return undefined;
-          }
-          const outcome = yield* Effect.exit(
-            target.handleInstallSnapshot(request)
-          );
-          if (Exit.isFailure(outcome)) {
-            return undefined;
-          }
-          return self.canDeliver(peerId, senderId) ? outcome.value : undefined;
-        }),
+        deliver(peerId, (target) => target.handleInstallSnapshot(request)),
       requestVote: (peerId, request) =>
-        Effect.gen(function* () {
-          const target = self.nodes.get(peerId);
-          if (target === undefined || !self.canDeliver(senderId, peerId)) {
-            return undefined;
-          }
-          const outcome = yield* Effect.exit(
-            target.handleRequestVoteDurable(request)
-          );
-          if (Exit.isFailure(outcome)) {
-            return undefined;
-          }
-          return self.canDeliver(peerId, senderId) ? outcome.value : undefined;
-        }),
+        deliver(peerId, (target) => target.handleRequestVoteDurable(request)),
     };
   }
 }

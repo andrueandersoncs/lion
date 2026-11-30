@@ -1,0 +1,242 @@
+{
+  "target": "packages/core/src/logic/query-options-kernel.ts",
+  "description": "Verified option-count, assertion-mode, and relation-key validation kernel.",
+  "dynamicTypes": true,
+  "interfaces": {
+    "KeyValidationResult": "{\n  readonly column?: string;\n  readonly kind: \"empty\" | \"ok\" | \"repeated\" | \"unknown\";\n}"
+  },
+  "functions": [
+    {
+      "name": "isNonNegativeInt",
+      "doc": "Whether a value is a whole number of at least 0.",
+      "params": [["value", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["value/number?", "value"],
+        ["value/integer?", "value"],
+        ["number/greaterThanOrEqualTo", "value", 0]
+      ]
+    },
+    {
+      "name": "isValidAssert",
+      "doc": "Whether a form `assert` option is absent, `\"some\"`, or `\"none\"`.",
+      "nullAsUndefined": true,
+      "params": [["value", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "value", null],
+        ["value/equals?", "value", "some"],
+        ["value/equals?", "value", "none"]
+      ]
+    },
+    {
+      "name": "repeatedInLoop",
+      "doc": "Tail-recursively finds the first repeated name in `names`.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["names", "readonly string[]"], ["idx", "number"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "names"]],
+          null
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "name", ["array/at", "names", "idx", ""]],
+            [
+              "cond",
+              [
+                ["not", ["=", ["array/indexOf", "names", "name"], "idx"]],
+                "name"
+              ],
+              ["else", ["repeatedInLoop", "names", ["number/add", "idx", 1]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "repeatedIn",
+      "doc": "The first name a list repeats, or undefined if all names are distinct.",
+      "nullAsUndefined": true,
+      "params": [["names", "readonly string[]"]],
+      "returns": "string | undefined",
+      "body": ["repeatedInLoop", "names", 0]
+    },
+    {
+      "name": "validateKeyColumns",
+      "doc": "Validates that a relation key is non-empty, references declared columns, and repeats none.",
+      "nullAsUndefined": true,
+      "params": [
+        ["columns", "readonly string[]"],
+        ["key", "readonly string[]"]
+      ],
+      "returns": "KeyValidationResult",
+      "body": [
+        "begin",
+        [
+          "cond",
+          [["=", ["array/length", "key"], 0], { "kind": "empty" }],
+          [
+            "else",
+            [
+              "begin",
+              [
+                "define",
+                "unknownCol",
+                [
+                  "array/find",
+                  "key",
+                  [
+                    "lambda",
+                    ["col"],
+                    ["not", ["array/includes?", "columns", "col"]]
+                  ],
+                  null
+                ]
+              ],
+              [
+                "cond",
+                [
+                  ["not", ["value/equals?", "unknownCol", null]],
+                  { "column": "unknownCol", "kind": "unknown" }
+                ],
+                [
+                  "else",
+                  [
+                    "begin",
+                    ["define", "dup", ["repeatedIn", "key"]],
+                    [
+                      "cond",
+                      [
+                        ["not", ["value/equals?", "dup", null]],
+                        { "column": "dup", "kind": "repeated" }
+                      ],
+                      ["else", { "kind": "ok" }]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isNonNegativeInt accepts all integers n >= 0 and rejects all integers n < 0",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?n"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?n", 0],
+              ["not", ["isNonNegativeInt", "?n"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?n"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["number/lessThan", "?n", 0],
+              ["isNonNegativeInt", "?n"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidAssert accepts null, some, none and rejects other values",
+      "kind": "prove",
+      "goal": [
+        "and",
+        ["=", ["isValidAssert", null], true],
+        ["=", ["isValidAssert", "some"], true],
+        ["=", ["isValidAssert", "none"], true],
+        ["=", ["isValidAssert", "all"], false],
+        ["=", ["isValidAssert", 0], false]
+      ]
+    },
+    {
+      "name": "validateKeyColumns rejects empty, unknown, and duplicate keys and accepts valid unique subsets",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "object/get",
+            [
+              "validateKeyColumns",
+              ["array/make", "id", "name"],
+              ["array/make"]
+            ],
+            "kind",
+            ""
+          ],
+          "empty"
+        ],
+        [
+          "=",
+          [
+            "object/get",
+            [
+              "validateKeyColumns",
+              ["array/make", "id", "name"],
+              ["array/make", "missing"]
+            ],
+            "kind",
+            ""
+          ],
+          "unknown"
+        ],
+        [
+          "=",
+          [
+            "object/get",
+            [
+              "validateKeyColumns",
+              ["array/make", "id", "name"],
+              ["array/make", "id", "id"]
+            ],
+            "kind",
+            ""
+          ],
+          "repeated"
+        ],
+        [
+          "=",
+          [
+            "object/get",
+            [
+              "validateKeyColumns",
+              ["array/make", "id", "name"],
+              ["array/make", "id"]
+            ],
+            "kind",
+            ""
+          ],
+          "ok"
+        ]
+      ]
+    }
+  ]
+}

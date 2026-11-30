@@ -30,7 +30,8 @@ import {
 } from "@/logic/compile";
 import { why } from "@/logic/explain";
 import { checkOf, misfit } from "@/logic/fit";
-import { factsName, originalName, rewriteQueries } from "@/logic/magic";
+import { rewriteQueries } from "@/logic/magic";
+import { factsName, originalName } from "@/logic/magic-kernel";
 import { maintain, type Pass, type Rows } from "@/logic/maintain";
 import {
   aggregateKind,
@@ -382,8 +383,8 @@ const buildRelationInfo = (
   merge?: readonly (readonly [string, string | CustomMerge])[],
   metadata?: RelationMetadata
 ): RelationInfo => ({
-  name,
   columns: [...columns],
+  name,
   ...(key === undefined
     ? {}
     : { key: key.map((column) => columns.indexOf(column)) }),

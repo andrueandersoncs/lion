@@ -205,7 +205,7 @@ export const requireFunctionField = (
   return Effect.succeed(value);
 };
 
-const optionalFunctionField = (
+export const optionalFunctionField = (
   spec: Record<string, unknown>,
   field: string,
   caller: string
@@ -486,24 +486,43 @@ interface ConsecutionOutcome {
   readonly proved: boolean;
 }
 
+interface InvariantFns {
+  readonly actionPropFn: unknown | undefined;
+  readonly enabledFn: unknown | undefined;
+  readonly initFn: unknown;
+  readonly inv: InvariantSpec;
+  readonly propFn: unknown | undefined;
+  readonly trans: TransitionSpec;
+}
+
+interface InvariantEnv {
+  readonly fns: InvariantFns;
+  readonly model: Model;
+  readonly varsSpec: unknown;
+}
+
 const findFailingNamedInvariant = (
-  model: Model,
+  env: InvariantEnv,
   varNames: readonly string[],
   premises: readonly unknown[],
-  inv: InvariantSpec,
   targetState: unknown
 ): Effect.Effect<string | undefined, EvaluationError, LionEnvironmentService> =>
   Effect.gen(function* () {
-    if (inv.named === undefined) {
+    if (env.fns.inv.named === undefined) {
       return undefined;
     }
-    for (const [name, fn] of Object.entries(inv.named)) {
+    for (const [name, fn] of Object.entries(env.fns.inv.named)) {
       const part = yield* evalSymbolicFormula(
         fn,
         [targetState],
         "proof/invariant invariant"
       );
-      const res = yield* dischargeObligation(model, varNames, premises, part);
+      const res = yield* dischargeObligation(
+        env.model,
+        varNames,
+        premises,
+        part
+      );
       if (!res.proved) {
         return name;
       }
@@ -512,21 +531,19 @@ const findFailingNamedInvariant = (
   });
 
 const checkNamedActionsConsecution = (
-  model: Model,
-  varsSpec: unknown,
-  actions: NamedFnMap,
-  inv: InvariantSpec
+  env: InvariantEnv,
+  actions: NamedFnMap
 ): Effect.Effect<ConsecutionOutcome, EvaluationError, LionEnvironmentService> =>
   Effect.gen(function* () {
-    const s0 = buildSymbolicState("s", varsSpec);
-    const s1 = buildSymbolicState("s_next", varsSpec);
+    const s0 = buildSymbolicState("s", env.varsSpec);
+    const s1 = buildSymbolicState("s_next", env.varsSpec);
     const inv0 = yield* evalInvariantFormula(
-      inv,
+      env.fns.inv,
       s0.state,
       "proof/invariant invariant"
     );
     const inv1 = yield* evalInvariantFormula(
-      inv,
+      env.fns.inv,
       s1.state,
       "proof/invariant invariant"
     );
@@ -540,19 +557,23 @@ const checkNamedActionsConsecution = (
         "proof/invariant next"
       );
       const premises = [...s0.guards, ...s1.guards, inv0, stepFormula];
-      const res = yield* dischargeObligation(model, allVars, premises, inv1);
+      const res = yield* dischargeObligation(
+        env.model,
+        allVars,
+        premises,
+        inv1
+      );
       if (!res.proved) {
         const failedInvariant = yield* findFailingNamedInvariant(
-          model,
+          env,
           allVars,
           premises,
-          inv,
           s1.state
         );
         return {
           counterexample: {
-            from: decodeWitnessState(res.counterexample, "s", varsSpec),
-            to: decodeWitnessState(res.counterexample, "s_next", varsSpec),
+            from: decodeWitnessState(res.counterexample, "s", env.varsSpec),
+            to: decodeWitnessState(res.counterexample, "s_next", env.varsSpec),
           },
           failedAction: actionName,
           ...(failedInvariant === undefined ? {} : { failedInvariant }),
@@ -570,26 +591,18 @@ const checkNamedActionsConsecution = (
   });
 
 const checkKConsecution = (
-  model: Model,
-  varsSpec: unknown,
-  trans: TransitionSpec,
-  inv: InvariantSpec,
+  env: InvariantEnv,
   k: number
 ): Effect.Effect<ConsecutionOutcome, EvaluationError, LionEnvironmentService> =>
   Effect.gen(function* () {
-    if (k === 1 && trans.actions !== undefined) {
-      return yield* checkNamedActionsConsecution(
-        model,
-        varsSpec,
-        trans.actions,
-        inv
-      );
+    if (k === 1 && env.fns.trans.actions !== undefined) {
+      return yield* checkNamedActionsConsecution(env, env.fns.trans.actions);
     }
     const states: SymbolicState[] = [];
     const varNames: string[] = [];
     const premises: unknown[] = [];
     for (let i = 0; i <= k; i += 1) {
-      const si = buildSymbolicState(consecutionPrefix(k, i), varsSpec);
+      const si = buildSymbolicState(consecutionPrefix(k, i), env.varsSpec);
       states.push(si);
       varNames.push(...si.varNames);
       premises.push(...si.guards);
@@ -599,12 +612,12 @@ const checkKConsecution = (
       const nxt = states[i + 1] as SymbolicState;
       premises.push(
         yield* evalInvariantFormula(
-          inv,
+          env.fns.inv,
           cur.state,
           "proof/invariant invariant"
         ),
         yield* evalTransitionFormula(
-          trans,
+          env.fns.trans,
           cur.state,
           nxt.state,
           "proof/invariant next"
@@ -613,30 +626,34 @@ const checkKConsecution = (
     }
     const last = states[k] as SymbolicState;
     const invLast = yield* evalInvariantFormula(
-      inv,
+      env.fns.inv,
       last.state,
       "proof/invariant invariant"
     );
-    const res = yield* dischargeObligation(model, varNames, premises, invLast);
+    const res = yield* dischargeObligation(
+      env.model,
+      varNames,
+      premises,
+      invLast
+    );
     if (res.proved) {
       return { proof: res.proof, proved: true };
     }
     const failedInvariant = yield* findFailingNamedInvariant(
-      model,
+      env,
       varNames,
       premises,
-      inv,
       last.state
     );
     const ce =
       k === 1
         ? {
-            from: decodeWitnessState(res.counterexample, "s", varsSpec),
-            to: decodeWitnessState(res.counterexample, "s_next", varsSpec),
+            from: decodeWitnessState(res.counterexample, "s", env.varsSpec),
+            to: decodeWitnessState(res.counterexample, "s_next", env.varsSpec),
           }
         : {
             states: states.map((_, idx) =>
-              decodeWitnessState(res.counterexample, `k${idx}`, varsSpec)
+              decodeWitnessState(res.counterexample, `k${idx}`, env.varsSpec)
             ),
           };
     return {
@@ -653,9 +670,7 @@ interface ExtraInvariantProofs {
 }
 
 const checkExtraInvariantObligations = (
-  model: Model,
-  varsSpec: unknown,
-  fns: InvariantFns,
+  env: InvariantEnv,
   invFormulaOverride?: { readonly s0: SymbolicState; readonly inv0: unknown }
 ): Effect.Effect<
   | { readonly extras: ExtraInvariantProofs; readonly ok: true }
@@ -668,6 +683,7 @@ const checkExtraInvariantObligations = (
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
+    const { fns, model, varsSpec } = env;
     const s0 = invFormulaOverride?.s0 ?? buildSymbolicState("s", varsSpec);
     const inv0 =
       invFormulaOverride?.inv0 ??
@@ -775,9 +791,7 @@ interface BaseAccumulator {
 const extendBaseCase = (
   acc: BaseAccumulator,
   idx: number,
-  model: Model,
-  varsSpec: unknown,
-  fns: InvariantFns
+  env: InvariantEnv
 ): Effect.Effect<
   {
     readonly counterexample?: unknown;
@@ -788,8 +802,8 @@ const extendBaseCase = (
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
-    const prefix = idx === 0 ? "s" : `s${idx}`;
-    const si = buildSymbolicState(prefix, varsSpec);
+    const { fns, model, varsSpec } = env;
+    const si = buildSymbolicState(idx === 0 ? "s" : `s${idx}`, varsSpec);
     acc.baseStates.push(si);
     acc.baseVarNames.push(...si.varNames);
     acc.basePremises.push(...si.guards);
@@ -820,10 +834,9 @@ const extendBaseCase = (
     );
     if (!baseRes.proved) {
       const failedInvariant = yield* findFailingNamedInvariant(
-        model,
+        env,
         acc.baseVarNames,
         acc.basePremises,
-        fns.inv,
         si.state
       );
       const ce =
@@ -847,21 +860,20 @@ const extendBaseCase = (
   });
 
 const makeClaimSummary = (
-  varsSpec: unknown,
-  fns: InvariantFns,
+  env: InvariantEnv,
   k: number
 ): InvariantClaimSummary => ({
-  ...(fns.trans.actions === undefined
+  ...(env.fns.trans.actions === undefined
     ? {}
-    : { actions: Object.keys(fns.trans.actions) }),
-  hasActionProperty: fns.actionPropFn !== undefined,
-  hasDeadlock: fns.enabledFn !== undefined,
-  hasProperty: fns.propFn !== undefined,
-  ...(fns.inv.named === undefined
+    : { actions: Object.keys(env.fns.trans.actions) }),
+  hasActionProperty: env.fns.actionPropFn !== undefined,
+  hasDeadlock: env.fns.enabledFn !== undefined,
+  hasProperty: env.fns.propFn !== undefined,
+  ...(env.fns.inv.named === undefined
     ? {}
-    : { invariants: Object.keys(fns.inv.named) }),
+    : { invariants: Object.keys(env.fns.inv.named) }),
   k,
-  vars: varsFieldList(varsSpec),
+  vars: varsFieldList(env.varsSpec),
 });
 
 const buildInvariantProofResult = (
@@ -907,51 +919,14 @@ const buildInvariantProofResult = (
   };
 };
 
-interface InvariantFns {
-  readonly actionPropFn: unknown | undefined;
-  readonly enabledFn: unknown | undefined;
-  readonly initFn: unknown;
-  readonly inv: InvariantSpec;
-  readonly propFn: unknown | undefined;
-  readonly trans: TransitionSpec;
-}
-
-const makeInitiationFailure = (
-  idx: number,
-  base: {
-    readonly counterexample?: unknown;
-    readonly failedInvariant?: string;
-  }
-): InductiveInvariantResult => ({
-  counterexample: base.counterexample,
-  ...(idx > 0 ? { depth: idx } : {}),
-  ...(base.failedInvariant === undefined
-    ? {}
-    : { failedInvariant: base.failedInvariant }),
-  phase: "initiation",
-  proved: false,
-});
-
-const makeConsecutionFailure = (
-  lastCons: ConsecutionOutcome,
-  maxK: number
-): InductiveInvariantResult => ({
-  counterexample: lastCons.counterexample,
-  ...(lastCons.failedAction === undefined
-    ? {}
-    : { failedAction: lastCons.failedAction }),
-  ...(lastCons.failedInvariant === undefined
-    ? {}
-    : { failedInvariant: lastCons.failedInvariant }),
-  ...(maxK > 1 ? { k: maxK } : {}),
-  phase: "consecution",
-  proved: false,
-});
+const optionalField = <K extends string, V>(
+  key: K,
+  value: V | undefined
+): Partial<Record<K, V>> =>
+  value === undefined ? {} : ({ [key]: value } as Record<K, V>);
 
 const runKInductionLoop = (
-  model: Model,
-  varsSpec: unknown,
-  fns: InvariantFns,
+  env: InvariantEnv,
   maxK: number
 ): Effect.Effect<
   InductiveInvariantResult,
@@ -969,26 +944,22 @@ const runKInductionLoop = (
 
     for (let step = 1; step <= maxK; step += 1) {
       const idx = step - 1;
-      const base = yield* extendBaseCase(acc, idx, model, varsSpec, fns);
+      const base = yield* extendBaseCase(acc, idx, env);
       if (!base.proved) {
-        return makeInitiationFailure(idx, base);
+        return {
+          counterexample: base.counterexample,
+          ...optionalField("depth", idx > 0 ? idx : undefined),
+          ...optionalField("failedInvariant", base.failedInvariant),
+          phase: "initiation",
+          proved: false,
+        };
       }
-      const cons = yield* checkKConsecution(
-        model,
-        varsSpec,
-        fns.trans,
-        fns.inv,
-        step
-      );
+      const cons = yield* checkKConsecution(env, step);
       if (!cons.proved) {
         lastCons = cons;
         continue;
       }
-      const extraCheck = yield* checkExtraInvariantObligations(
-        model,
-        varsSpec,
-        fns
-      );
+      const extraCheck = yield* checkExtraInvariantObligations(env);
       if (!extraCheck.ok) {
         return {
           counterexample: extraCheck.counterexample,
@@ -1001,17 +972,22 @@ const runKInductionLoop = (
         acc.baseProofs,
         cons,
         extraCheck.extras,
-        makeClaimSummary(varsSpec, fns, step)
+        makeClaimSummary(env, step)
       );
     }
 
-    return makeConsecutionFailure(lastCons, maxK);
+    return {
+      counterexample: lastCons.counterexample,
+      ...optionalField("failedAction", lastCons.failedAction),
+      ...optionalField("failedInvariant", lastCons.failedInvariant),
+      ...optionalField("k", maxK > 1 ? maxK : undefined),
+      phase: "consecution",
+      proved: false,
+    };
   });
 
 const finalizeStrengthenedProof = (
-  model: Model,
-  varsSpec: Record<string, unknown>,
-  fns: InvariantFns,
+  env: InvariantEnv,
   s0: SymbolicState,
   initFormula: unknown,
   inv0: unknown,
@@ -1025,7 +1001,7 @@ const finalizeStrengthenedProof = (
 > =>
   Effect.gen(function* () {
     const initRes = yield* dischargeObligation(
-      model,
+      env.model,
       s0.varNames,
       [...s0.guards, initFormula],
       nextInv0
@@ -1033,19 +1009,17 @@ const finalizeStrengthenedProof = (
     if (!initRes.proved) {
       return undefined;
     }
-    const extraCheck = yield* checkExtraInvariantObligations(
-      model,
-      varsSpec,
-      fns,
-      { inv0: nextInv0, s0 }
-    );
+    const extraCheck = yield* checkExtraInvariantObligations(env, {
+      inv0: nextInv0,
+      s0,
+    });
     if (!extraCheck.ok) {
       return undefined;
     }
     let safetyProof = extraCheck.extras.safety;
     if (safetyProof === undefined) {
       const selfSafety = yield* dischargeObligation(
-        model,
+        env.model,
         s0.varNames,
         [...s0.guards, nextInv0],
         inv0
@@ -1060,7 +1034,7 @@ const finalizeStrengthenedProof = (
         ...(extraCheck.extras.actionProperty === undefined
           ? {}
           : { actionProperty: extraCheck.extras.actionProperty }),
-        claim: makeClaimSummary(varsSpec, fns, 1),
+        claim: makeClaimSummary(env, 1),
         consecution: consecutionProof,
         ...(extraCheck.extras.deadlock === undefined
           ? {}
@@ -1075,9 +1049,7 @@ const finalizeStrengthenedProof = (
   });
 
 const tryStrengthenInvariant = (
-  model: Model,
-  varsSpec: Record<string, unknown>,
-  fns: InvariantFns,
+  env: InvariantEnv & { readonly varsSpec: Record<string, unknown> },
   initialCe: unknown
 ): Effect.Effect<
   InductiveInvariantResult | undefined,
@@ -1085,6 +1057,7 @@ const tryStrengthenInvariant = (
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
+    const { fns, model, varsSpec } = env;
     const s0 = buildSymbolicState("s", varsSpec);
     const s1 = buildSymbolicState("s_next", varsSpec);
     const initFormula = yield* evalSymbolicFormula(
@@ -1108,13 +1081,12 @@ const tryStrengthenInvariant = (
       s1.state,
       "proof/invariant invariant"
     );
-    const initialCti = isPlainObject(initialCe) ? initialCe.from : initialCe;
     const pdr = yield* runPdrStrengthening({
       decodeState: (w, prefix) => decodeWitnessState(w, prefix, varsSpec),
       discharge: dischargeObligation,
       fields: Object.keys(varsSpec),
       initFormula,
-      initialCti,
+      initialCti: isPlainObject(initialCe) ? initialCe.from : initialCe,
       inv0,
       inv1,
       model,
@@ -1131,9 +1103,7 @@ const tryStrengthenInvariant = (
       pdr.lemmas
     );
     return yield* finalizeStrengthenedProof(
-      model,
-      varsSpec,
-      fns,
+      env,
       s0,
       initFormula,
       inv0,
@@ -1187,16 +1157,12 @@ export const proveInductiveInvariant = (
       MAX_INDUCTION_K,
       1
     );
-    const model = new Model(database.facts, database.rules);
-    const fns: InvariantFns = {
-      actionPropFn,
-      enabledFn,
-      initFn,
-      inv,
-      propFn,
-      trans,
+    const env: InvariantEnv = {
+      fns: { actionPropFn, enabledFn, initFn, inv, propFn, trans },
+      model: new Model(database.facts, database.rules),
+      varsSpec,
     };
-    const result = yield* runKInductionLoop(model, varsSpec, fns, maxK);
+    const result = yield* runKInductionLoop(env, maxK);
     if (
       !result.proved &&
       result.phase === "consecution" &&
@@ -1204,9 +1170,7 @@ export const proveInductiveInvariant = (
       isPlainObject(varsSpec)
     ) {
       const strengthened = yield* tryStrengthenInvariant(
-        model,
-        varsSpec,
-        fns,
+        { ...env, varsSpec },
         result.counterexample
       );
       if (strengthened !== undefined) {
@@ -1216,16 +1180,20 @@ export const proveInductiveInvariant = (
     return result;
   });
 
+interface BmcStepEnv {
+  readonly actionPropFn: unknown | undefined;
+  readonly enabledFn: unknown | undefined;
+  readonly model: Model;
+  readonly premises: readonly unknown[];
+  readonly states: readonly SymbolicState[];
+  readonly traceInvFn: unknown | undefined;
+  readonly varNames: readonly string[];
+  readonly varsSpec: unknown;
+}
+
 const checkBmcExtraStep = (
-  model: Model,
-  varsSpec: unknown,
-  states: readonly SymbolicState[],
-  varNames: readonly string[],
-  premises: readonly unknown[],
-  k: number,
-  actionPropFn: unknown | undefined,
-  traceInvFn: unknown | undefined,
-  enabledFn: unknown | undefined
+  env: BmcStepEnv,
+  k: number
 ): Effect.Effect<
   | {
       readonly actionProperty?: unknown;
@@ -1247,15 +1215,17 @@ const checkBmcExtraStep = (
       deadlock?: unknown;
       traceInvariant?: unknown;
     } = {};
+    const { model, premises, states, varNames, varsSpec } = env;
     const decodeTrace = (ce: unknown) =>
       states.map((_, idx) => decodeWitnessState(ce, `s${idx}`, varsSpec));
 
-    if (k > 0 && actionPropFn !== undefined) {
-      const prev = states[k - 1] as SymbolicState;
-      const cur = states[k] as SymbolicState;
+    if (k > 0 && env.actionPropFn !== undefined) {
       const ap = yield* evalSymbolicFormula(
-        actionPropFn,
-        [prev.state, cur.state],
+        env.actionPropFn,
+        [
+          (states[k - 1] as SymbolicState).state,
+          (states[k] as SymbolicState).state,
+        ],
         "proof/bmc actionProperty"
       );
       const checked = yield* dischargeObligation(model, varNames, premises, ap);
@@ -1269,9 +1239,9 @@ const checkBmcExtraStep = (
       out.actionProperty = checked.proof;
     }
 
-    if (traceInvFn !== undefined) {
+    if (env.traceInvFn !== undefined) {
       const ti = yield* evalSymbolicFormula(
-        traceInvFn,
+        env.traceInvFn,
         [states.map((s) => s.state)],
         "proof/bmc traceInvariant"
       );
@@ -1286,11 +1256,10 @@ const checkBmcExtraStep = (
       out.traceInvariant = checked.proof;
     }
 
-    if (enabledFn !== undefined) {
-      const cur = states[k] as SymbolicState;
+    if (env.enabledFn !== undefined) {
       const en = yield* evalSymbolicFormula(
-        enabledFn,
-        [cur.state],
+        env.enabledFn,
+        [(states[k] as SymbolicState).state],
         "proof/bmc enabled"
       );
       const checked = yield* dischargeObligation(model, varNames, premises, en);
@@ -1397,15 +1366,17 @@ export const proveBoundedModelCheck = (
         return { depth: k, phase: "property", proved: false, trace };
       }
       const extra = yield* checkBmcExtraStep(
-        model,
-        varsSpec,
-        states,
-        varNames,
-        premises,
-        k,
-        actionPropFn,
-        traceInvFn,
-        enabledFn
+        {
+          actionPropFn,
+          enabledFn,
+          model,
+          premises,
+          states,
+          traceInvFn,
+          varNames,
+          varsSpec,
+        },
+        k
       );
       if (!extra.ok) {
         return {

@@ -12,6 +12,7 @@ import { Effect } from "effect";
 import { lookup } from "@/evaluation/environment";
 import type { Certificate } from "@/logic/certificate";
 import type { Model } from "@/logic/model";
+import { farkasWeightStep, isBSideSum, isFarkasCert } from "@/logic/pdr-kernel";
 import {
   DeferredCall,
   isPlainObject,
@@ -96,12 +97,6 @@ const sumLinearTerms = (
     );
 };
 
-const isFarkasCert = (value: unknown): value is Certificate =>
-  isPlainObject(value) &&
-  Array.isArray(value.constraints) &&
-  Array.isArray(value.steps) &&
-  value.steps.length > 0;
-
 const toWholeBigInt = (raw: unknown): bigint | undefined => {
   if (!isNumber(raw)) {
     return undefined;
@@ -128,31 +123,17 @@ const backpropFarkasWeights = (cert: Certificate): bigint[] | undefined => {
       if (m === undefined) {
         return undefined;
       }
-      weights[idx] = (weights[idx] ?? 0n) + w * m;
+      weights[idx] = farkasWeightStep(weights[idx] ?? 0n, w, m);
     }
   }
   return weights;
-};
-
-const isBSideSum = (
-  sum: Readonly<Record<string, unknown>>,
-  bPrefix: string,
-  fieldSet: ReadonlySet<string>
-): boolean => {
-  const keys = Object.keys(sum);
-  return (
-    keys.length > 0 &&
-    keys.every(
-      (k) => k.startsWith(bPrefix) && fieldSet.has(k.slice(bPrefix.length))
-    )
-  );
 };
 
 const accumulateASide = (
   cert: Certificate,
   weights: readonly bigint[],
   bPrefix: string,
-  fieldSet: ReadonlySet<string>
+  fields: readonly string[]
 ):
   | { readonly coeffs: Map<string, bigint>; readonly constant: bigint }
   | undefined => {
@@ -165,7 +146,7 @@ const accumulateASide = (
     if (
       w === 0n ||
       line === undefined ||
-      isBSideSum(line.sum, bPrefix, fieldSet)
+      isBSideSum(line.sum, bPrefix, fields)
     ) {
       continue;
     }
@@ -174,13 +155,13 @@ const accumulateASide = (
       return undefined;
     }
     usedAny = true;
-    constant += w * cn;
+    constant = farkasWeightStep(constant, w, cn);
     for (const [vName, rawC] of Object.entries(line.sum)) {
       const vn = toWholeBigInt(rawC);
       if (vn === undefined) {
         return undefined;
       }
-      coeffs.set(vName, (coeffs.get(vName) ?? 0n) + w * vn);
+      coeffs.set(vName, farkasWeightStep(coeffs.get(vName) ?? 0n, w, vn));
     }
   }
   return usedAny ? { coeffs, constant } : undefined;
@@ -229,7 +210,7 @@ export const extractFarkasInterpolant = (
   if (weights === undefined) {
     return undefined;
   }
-  const aSide = accumulateASide(cert, weights, bPrefix, fieldSet);
+  const aSide = accumulateASide(cert, weights, bPrefix, fields);
   if (aSide === undefined) {
     return undefined;
   }
@@ -255,114 +236,12 @@ export const extractFarkasInterpolant = (
   };
 };
 
-const addBoundCandidates = (
-  numFields: readonly (readonly [string, number])[],
-  seen: ReadonlySet<string>,
-  ops: PdrOps,
-  out: PdrLemma[]
-): void => {
-  const push = (
-    label: string,
-    build: (st: Record<string, LogicVariable>) => unknown
-  ) => {
-    if (!seen.has(label)) {
-      out.push({ build, label });
-    }
-  };
-  for (const [field, val] of numFields) {
-    if (val < 0) {
-      push(
-        `${field} >= 0`,
-        (st) =>
-          new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [
-            st[field] as LogicVariable,
-            0,
-          ])
-      );
-      push(
-        `${field} >= ${val + 1}`,
-        (st) =>
-          new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [
-            st[field] as LogicVariable,
-            val + 1,
-          ])
-      );
-    } else if (val > 0) {
-      push(
-        `${field} <= 0`,
-        (st) =>
-          new DeferredCall(ops.lte, "number/lessThanOrEqualTo", [
-            st[field] as LogicVariable,
-            0,
-          ])
-      );
-      push(
-        `${field} <= ${val - 1}`,
-        (st) =>
-          new DeferredCall(ops.lte, "number/lessThanOrEqualTo", [
-            st[field] as LogicVariable,
-            val - 1,
-          ])
-      );
-    }
-  }
-};
-
-const addOctagonalCandidates = (
-  numFields: readonly (readonly [string, number])[],
-  seen: ReadonlySet<string>,
-  ops: PdrOps,
-  out: PdrLemma[]
-): void => {
-  const push = (
-    label: string,
-    build: (st: Record<string, LogicVariable>) => unknown
-  ) => {
-    if (!seen.has(label)) {
-      out.push({ build, label });
-    }
-  };
-  for (let i = 0; i < numFields.length; i += 1) {
-    for (let j = i + 1; j < numFields.length; j += 1) {
-      const [f1, v1] = numFields[i] as [string, number];
-      const [f2, v2] = numFields[j] as [string, number];
-      if (v1 < v2) {
-        push(
-          `${f1} >= ${f2}`,
-          (st) =>
-            new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [
-              st[f1] as LogicVariable,
-              st[f2] as LogicVariable,
-            ])
-        );
-      } else if (v1 > v2) {
-        push(
-          `${f1} <= ${f2}`,
-          (st) =>
-            new DeferredCall(ops.lte, "number/lessThanOrEqualTo", [
-              st[f1] as LogicVariable,
-              st[f2] as LogicVariable,
-            ])
-        );
-      }
-      const sum = v1 + v2;
-      if (sum < 0) {
-        const sumLabel = [f1, "+", f2, ">=", "0"].join(" ");
-        push(
-          sumLabel,
-          (st) =>
-            new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [
-              new DeferredCall(ops.add, "number/add", [
-                st[f1] as LogicVariable,
-                st[f2] as LogicVariable,
-              ]),
-              0,
-            ])
-        );
-      }
-    }
-  }
-};
+const cmpCall = (ops: PdrOps, op: "gte" | "lte", lhs: unknown, rhs: unknown) =>
+  new DeferredCall(
+    ops[op],
+    op === "gte" ? "number/greaterThanOrEqualTo" : "number/lessThanOrEqualTo",
+    [lhs, rhs]
+  );
 
 const candidateLemmasFromCti = (
   cti: Record<string, unknown>,
@@ -374,8 +253,48 @@ const candidateLemmasFromCti = (
       typeof entry[1] === "number" && Number.isFinite(entry[1])
   );
   const out: PdrLemma[] = [];
-  addBoundCandidates(numFields, seen, ops, out);
-  addOctagonalCandidates(numFields, seen, ops, out);
+  const push = (
+    label: string,
+    build: (st: Record<string, LogicVariable>) => unknown
+  ) => {
+    if (!seen.has(label)) {
+      out.push({ build, label });
+    }
+  };
+  for (const [field, val] of numFields) {
+    if (val < 0) {
+      push(`${field} >= 0`, (st) => cmpCall(ops, "gte", st[field], 0));
+      push(`${field} >= ${val + 1}`, (st) =>
+        cmpCall(ops, "gte", st[field], val + 1)
+      );
+    } else if (val > 0) {
+      push(`${field} <= 0`, (st) => cmpCall(ops, "lte", st[field], 0));
+      push(`${field} <= ${val - 1}`, (st) =>
+        cmpCall(ops, "lte", st[field], val - 1)
+      );
+    }
+  }
+  for (let i = 0; i < numFields.length; i += 1) {
+    for (let j = i + 1; j < numFields.length; j += 1) {
+      const [f1, v1] = numFields[i] as [string, number];
+      const [f2, v2] = numFields[j] as [string, number];
+      if (v1 < v2) {
+        push(`${f1} >= ${f2}`, (st) => cmpCall(ops, "gte", st[f1], st[f2]));
+      } else if (v1 > v2) {
+        push(`${f1} <= ${f2}`, (st) => cmpCall(ops, "lte", st[f1], st[f2]));
+      }
+      if (v1 + v2 < 0) {
+        push([f1, "+", f2, ">=", "0"].join(" "), (st) =>
+          cmpCall(
+            ops,
+            "gte",
+            new DeferredCall(ops.add, "number/add", [st[f1], st[f2]]),
+            0
+          )
+        );
+      }
+    }
+  }
   return out;
 };
 
@@ -391,23 +310,23 @@ export const conjoinPdrLemmas = (
         ...lemmas.map((lemma) => lemma.build(state)),
       ]);
 
+interface PdrEnv {
+  readonly input: PdrStrengthenInput;
+  readonly ops: PdrOps;
+  readonly seen: ReadonlySet<string>;
+}
+
 const tryFarkasBlockCti = (
-  model: Model,
-  s0: PdrSymbolicState,
-  s1: PdrSymbolicState,
+  env: PdrEnv,
   frameFormula: unknown,
-  nextFormula: unknown,
-  cti: Record<string, unknown>,
-  fields: readonly string[],
-  ops: PdrOps,
-  seen: ReadonlySet<string>,
-  discharge: DischargeFn
+  cti: Record<string, unknown>
 ): Effect.Effect<
   PdrLemma | undefined,
   EvaluationError,
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
+    const { discharge, fields, model, nextFormula, s0, s1 } = env.input;
     const st1 = s1.state as Record<string, LogicVariable>;
     const cubeEqs: LogicForm[] = [];
     for (const field of fields) {
@@ -427,26 +346,19 @@ const tryFarkasBlockCti = (
       [...s0.guards, ...s1.guards, frameFormula, nextFormula],
       cubeNeg
     );
-    if (!res.proved || res.proof === undefined) {
-      return undefined;
-    }
-    return extractFarkasInterpolant(res.proof, fields, ops, seen);
+    return res.proved && res.proof !== undefined
+      ? extractFarkasInterpolant(res.proof, fields, env.ops, env.seen)
+      : undefined;
   });
 
 const checkRelativeInductive = (
-  model: Model,
-  s0: PdrSymbolicState,
-  s1: PdrSymbolicState,
-  initFormula: unknown,
-  nextFormula: unknown,
+  input: PdrStrengthenInput,
   frame0: unknown,
-  cand: PdrLemma,
-  discharge: DischargeFn
+  cand: PdrLemma
 ): Effect.Effect<boolean, EvaluationError, LionEnvironmentService> =>
   Effect.gen(function* () {
-    const st0 = s0.state as Record<string, LogicVariable>;
-    const st1 = s1.state as Record<string, LogicVariable>;
-    const l0 = cand.build(st0);
+    const { discharge, initFormula, model, nextFormula, s0, s1 } = input;
+    const l0 = cand.build(s0.state as Record<string, LogicVariable>);
     const initOk = yield* discharge(
       model,
       s0.varNames,
@@ -456,7 +368,7 @@ const checkRelativeInductive = (
     if (!initOk.proved) {
       return false;
     }
-    const l1 = cand.build(st1);
+    const l1 = cand.build(s1.state as Record<string, LogicVariable>);
     const consOk = yield* discharge(
       model,
       [...s0.varNames, ...s1.varNames],
@@ -467,67 +379,24 @@ const checkRelativeInductive = (
   });
 
 const pickBlockingLemma = (
-  model: Model,
-  s0: PdrSymbolicState,
-  s1: PdrSymbolicState,
-  initFormula: unknown,
-  nextFormula: unknown,
+  env: PdrEnv,
   frame0: unknown,
-  cti: Record<string, unknown>,
-  fields: readonly string[],
-  ops: PdrOps,
-  seen: ReadonlySet<string>,
-  discharge: DischargeFn
+  cti: Record<string, unknown>
 ): Effect.Effect<
   PdrLemma | undefined,
   EvaluationError,
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
-    // 1. Try Farkas Craig interpolant directly from the transition proof
-    const interp = yield* tryFarkasBlockCti(
-      model,
-      s0,
-      s1,
-      frame0,
-      nextFormula,
-      cti,
-      fields,
-      ops,
-      seen,
-      discharge
-    );
+    const interp = yield* tryFarkasBlockCti(env, frame0, cti);
     if (
       interp !== undefined &&
-      (yield* checkRelativeInductive(
-        model,
-        s0,
-        s1,
-        initFormula,
-        nextFormula,
-        frame0,
-        interp,
-        discharge
-      ))
+      (yield* checkRelativeInductive(env.input, frame0, interp))
     ) {
       return interp;
     }
-
-    // 2. Try octagonal / bound CTI generalization candidates
-    const candidates = candidateLemmasFromCti(cti, seen, ops);
-    for (const cand of candidates) {
-      if (
-        yield* checkRelativeInductive(
-          model,
-          s0,
-          s1,
-          initFormula,
-          nextFormula,
-          frame0,
-          cand,
-          discharge
-        )
-      ) {
+    for (const cand of candidateLemmasFromCti(cti, env.seen, env.ops)) {
+      if (yield* checkRelativeInductive(env.input, frame0, cand)) {
         return cand;
       }
     }
@@ -574,6 +443,7 @@ export const runPdrStrengthening = (
       () => []
     );
     const seen = new Set<string>();
+    const env: PdrEnv = { input, ops, seen };
     let activeFrame = 0;
     let cti: unknown = input.initialCti;
 
@@ -583,19 +453,7 @@ export const runPdrStrengthening = (
       }
       const curLemmas = frames[activeFrame] ?? [];
       const frame0 = conjoinPdrLemmas(input.inv0, st0, curLemmas);
-      const picked = yield* pickBlockingLemma(
-        input.model,
-        input.s0,
-        input.s1,
-        input.initFormula,
-        input.nextFormula,
-        frame0,
-        cti,
-        input.fields,
-        ops,
-        seen,
-        input.discharge
-      );
+      const picked = yield* pickBlockingLemma(env, frame0, cti);
       if (picked === undefined) {
         return undefined;
       }

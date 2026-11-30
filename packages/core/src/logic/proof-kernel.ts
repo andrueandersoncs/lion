@@ -72,11 +72,11 @@ export const verifyInductionCase = (
   entry: unknown,
   verifySub: (sub: unknown) => boolean
 ): boolean => {
-  if (!isPlainObject(entry)) {
-    return false;
-  }
   if (
-    !(typeof (Object.hasOwn(entry, "case") ? entry.case : null) === "string")
+    !(
+      isPlainObject(entry) &&
+      typeof (Object.hasOwn(entry, "case") ? entry.case : null) === "string"
+    )
   ) {
     return false;
   }
@@ -101,10 +101,10 @@ export const verifyInductionProof = (
   rec: Record<string, unknown>,
   verifySub: (sub: unknown) => boolean
 ): boolean => {
-  if ((Object.hasOwn(rec, "proved") ? rec.proved : null) === false) {
-    return false;
-  }
-  if (!isValidInductionBasis(Object.hasOwn(rec, "basis") ? rec.basis : null)) {
+  if (
+    (Object.hasOwn(rec, "proved") ? rec.proved : null) === false ||
+    !isValidInductionBasis(Object.hasOwn(rec, "basis") ? rec.basis : null)
+  ) {
     return false;
   }
   const tgt = Object.hasOwn(rec, "target") ? rec.target : null;

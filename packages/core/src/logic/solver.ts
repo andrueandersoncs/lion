@@ -1124,10 +1124,29 @@ const freshName = (sorts: ReadonlyMap<string, Sort>, base: string): string => {
   return name;
 };
 
+interface LinearBoundCtx {
+  readonly branch: readonly Constraint[];
+  readonly sorts: ReadonlyMap<string, Sort>;
+  readonly targetName: string;
+}
+
+const witnessAt = (ctx: LinearBoundCtx, value: Rational): Values | undefined =>
+  stripVar(
+    solve(
+      [
+        ...ctx.branch,
+        {
+          linear: minus(variable(ctx.targetName), constant(value)),
+          relation: "=",
+        },
+      ],
+      ctx.sorts
+    ),
+    ctx.targetName
+  );
+
 const exactIntegerBound = (
-  branch: readonly Constraint[],
-  sorts: ReadonlyMap<string, Sort>,
-  targetName: string,
+  ctx: LinearBoundCtx,
   relEnd: { value: Rational; strict: boolean },
   start: bigint,
   findMin: boolean
@@ -1138,15 +1157,15 @@ const exactIntegerBound = (
     const mid = findMin ? lo + (hi - lo) / 2n : hi - (hi - lo) / 2n;
     const probe: Constraint = findMin
       ? {
-          linear: minus(constant(ratio(mid)), variable(targetName)),
+          linear: minus(constant(ratio(mid)), variable(ctx.targetName)),
           relation: ">=",
         }
       : {
-          linear: minus(variable(targetName), constant(ratio(mid))),
+          linear: minus(variable(ctx.targetName), constant(ratio(mid))),
           relation: ">=",
         };
     made = 0;
-    if (decide([...branch, probe], sorts)) {
+    if (decide([...ctx.branch, probe], ctx.sorts)) {
       if (findMin) {
         hi = mid;
       } else {
@@ -1159,47 +1178,16 @@ const exactIntegerBound = (
     }
   }
   const best = ratio(findMin ? lo : hi);
-  const witness = stripVar(
-    solve(
-      [
-        ...branch,
-        { linear: minus(variable(targetName), constant(best)), relation: "=" },
-      ],
-      sorts
-    ),
-    targetName
-  );
-  return witness === undefined
-    ? { strict: false, value: best }
-    : { strict: false, value: best, witness };
+  return makeBoundEnd(best, false, witnessAt(ctx, best));
 };
 
 const realEndWithWitness = (
-  branch: readonly Constraint[],
-  sorts: ReadonlyMap<string, Sort>,
-  targetName: string,
+  ctx: LinearBoundCtx,
   end: { value: Rational; strict: boolean }
-): BoundEnd => {
-  if (end.strict) {
-    return { strict: true, value: end.value };
-  }
-  const witness = stripVar(
-    solve(
-      [
-        ...branch,
-        {
-          linear: minus(variable(targetName), constant(end.value)),
-          relation: "=",
-        },
-      ],
-      sorts
-    ),
-    targetName
-  );
-  return witness === undefined
-    ? { strict: false, value: end.value }
-    : { strict: false, value: end.value, witness };
-};
+): BoundEnd =>
+  end.strict
+    ? { strict: true, value: end.value }
+    : makeBoundEnd(end.value, false, witnessAt(ctx, end.value));
 
 const mergeEnd = <W>(
   current: BoundEnd<W> | undefined,
@@ -1296,7 +1284,7 @@ const lpOptimum = (
   if (end === undefined) {
     return undefined;
   }
-  return realEndWithWitness(branch, realSorts, targetName, end);
+  return realEndWithWitness({ branch, sorts: realSorts, targetName }, end);
 };
 
 const betterBound = (
@@ -1421,9 +1409,7 @@ const mixedBranchAndBound = (
 };
 
 const mixedEndpoint = (
-  branch: readonly Constraint[],
-  extSorts: ReadonlyMap<string, Sort>,
-  targetName: string,
+  ctx: LinearBoundCtx,
   end: { readonly strict: boolean; readonly value: Rational } | undefined,
   targetSort: Sort,
   initTarget: bigint,
@@ -1433,72 +1419,46 @@ const mixedEndpoint = (
     return undefined;
   }
   if (targetSort === "integer") {
-    return exactIntegerBound(
-      branch,
-      extSorts,
-      targetName,
-      end,
-      initTarget,
-      isLow
-    );
+    return exactIntegerBound(ctx, end, initTarget, isLow);
   }
-  const direct = realEndWithWitness(branch, extSorts, targetName, end);
-  if (direct.witness !== undefined || direct.strict) {
-    return direct;
-  }
-  return mixedBranchAndBound(branch, extSorts, targetName, isLow);
+  const direct = realEndWithWitness(ctx, end);
+  return direct.witness !== undefined || direct.strict
+    ? direct
+    : mixedBranchAndBound(ctx.branch, ctx.sorts, ctx.targetName, isLow);
 };
 
 const branchLinearBounds = (
-  branch: readonly Constraint[],
-  extSorts: ReadonlyMap<string, Sort>,
-  targetName: string,
+  ctx: LinearBoundCtx,
   targetSort: Sort,
   allReal: boolean
 ):
   | { readonly high: BoundEnd | undefined; readonly low: BoundEnd | undefined }
   | undefined => {
   made = 0;
-  if (!decide(branch, extSorts)) {
+  if (!decide(ctx.branch, ctx.sorts)) {
     return undefined;
   }
-  const range = rangeOf(targetName, branch, extSorts);
+  const range = rangeOf(ctx.targetName, ctx.branch, ctx.sorts);
   if (allReal) {
     return {
       high:
         range.high === undefined
           ? undefined
-          : realEndWithWitness(branch, extSorts, targetName, range.high),
+          : realEndWithWitness(ctx, range.high),
       low:
         range.low === undefined
           ? undefined
-          : realEndWithWitness(branch, extSorts, targetName, range.low),
+          : realEndWithWitness(ctx, range.low),
     };
   }
-  const init = solve(branch, extSorts);
+  const init = solve(ctx.branch, ctx.sorts);
   if (init === undefined) {
     return undefined;
   }
-  const t0 = (init.get(targetName) as Rational).n;
+  const t0 = (init.get(ctx.targetName) as Rational).n;
   return {
-    high: mixedEndpoint(
-      branch,
-      extSorts,
-      targetName,
-      range.high,
-      targetSort,
-      t0,
-      false
-    ),
-    low: mixedEndpoint(
-      branch,
-      extSorts,
-      targetName,
-      range.low,
-      targetSort,
-      t0,
-      true
-    ),
+    high: mixedEndpoint(ctx, range.high, targetSort, t0, false),
+    low: mixedEndpoint(ctx, range.low, targetSort, t0, true),
   };
 };
 
@@ -1547,9 +1507,7 @@ export const linearBoundsOf = (
     const acc = makeBoundsAcc();
     for (const branch of cases([...constraints, eqTarget])) {
       const b = branchLinearBounds(
-        branch,
-        extSorts,
-        targetName,
+        { branch, sorts: extSorts, targetName },
         targetSort,
         allReal
       );

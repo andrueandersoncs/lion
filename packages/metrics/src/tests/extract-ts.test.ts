@@ -268,7 +268,7 @@ describe("verified Lion -> TypeScript extractor", () => {
         expect(report.selfFixedPoint).toBe(true);
         expect(report.allSpecsMatchStage0).toBe(true);
         expect(report.stage1Bytes).toBe(report.stage2Bytes);
-        expect(report.specCount).toBeGreaterThanOrEqual(26);
+        expect(report.specCount).toBeGreaterThanOrEqual(29);
 
         // Differential check: Lion-generated metaEval vs @lionlang/core evaluator on closures + cond + begin
         const { metaEval } = yield* Effect.promise(

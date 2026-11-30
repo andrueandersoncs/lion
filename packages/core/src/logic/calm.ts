@@ -20,7 +20,7 @@ import {
 } from "@/logic/calm-kernel";
 import { type CompiledRule, headsOf } from "@/logic/compile";
 import { type LogicDatabase, writtenRules } from "@/logic/database";
-import { factsName, originalName } from "@/logic/magic";
+import { factsName, originalName } from "@/logic/magic-kernel";
 import { isOpaque, mentioned } from "@/logic/strata";
 import {
   Atom,

@@ -26,7 +26,9 @@ import {
   type BfsNode,
   bfsParents,
   checkGeneralLtl,
+  findFairnessViolation,
   isLtlSpec,
+  isNonTrivialScc,
   type LtlCheckResult,
   parseNegatedLtl,
   reconstructPath,
@@ -222,52 +224,12 @@ const actionsTakenInside = (
   return taken;
 };
 
-/** True when `members` has at least one cycle (size > 1 or an internal self-loop). */
-const isNonTrivialScc = (
-  members: ReadonlySet<number>,
-  adj: ReadonlyMap<number, readonly IndexedEdge[]>
-): boolean => {
-  if (members.size > 1) {
-    return true;
-  }
-  for (const u of members) {
-    for (const edge of adj.get(u) ?? []) {
-      if (edge.to === u) {
-        return true;
-      }
-    }
-  }
-  return false;
-};
-
-/** Checks whether SCC `members` violates any `WF(a)` or `SF(a)` constraint. */
-const findFairnessViolation = (
-  members: ReadonlySet<number>,
-  taken: ReadonlySet<string>,
-  enabled: ReadonlyMap<string, ReadonlySet<number>>,
-  wf: readonly string[],
-  sf: readonly string[]
-): { readonly action: string; readonly rule: "sf" | "wf" } | undefined => {
-  for (const action of wf) {
-    if (taken.has(action)) {
-      continue;
-    }
-    const en = enabled.get(action);
-    if (en !== undefined && [...members].every((u) => en.has(u))) {
-      return { action, rule: "wf" };
-    }
-  }
-  for (const action of sf) {
-    if (taken.has(action)) {
-      continue;
-    }
-    const en = enabled.get(action);
-    if (en !== undefined && [...members].some((u) => en.has(u))) {
-      return { action, rule: "sf" };
-    }
-  }
-  return undefined;
-};
+interface FairGraphEnv {
+  readonly adj: ReadonlyMap<number, readonly IndexedEdge[]>;
+  readonly enabled: ReadonlyMap<string, ReadonlySet<number>>;
+  readonly sf: readonly string[];
+  readonly wf: readonly string[];
+}
 
 interface FairSccMatch {
   readonly entry: number;
@@ -281,37 +243,33 @@ interface FairSccMatch {
  */
 const findFairScc = (
   subset: ReadonlySet<number>,
-  adj: ReadonlyMap<number, readonly IndexedEdge[]>,
-  enabled: ReadonlyMap<string, ReadonlySet<number>>,
-  wf: readonly string[],
-  sf: readonly string[],
+  env: FairGraphEnv,
   eliminated: FairElimination[]
 ): FairSccMatch | undefined => {
   if (subset.size === 0) {
     return undefined;
   }
-  const nodeIds = [...subset].map((n) => String(n));
-  const sccs = stronglyConnected(nodeIds, (id) => {
-    const u = Number(id);
-    const out: string[] = [];
-    for (const edge of adj.get(u) ?? []) {
-      if (subset.has(edge.to)) {
-        out.push(String(edge.to));
-      }
-    }
-    return out;
-  });
+  const sccs = stronglyConnected([...subset].map(String), (id) =>
+    (env.adj.get(Number(id)) ?? [])
+      .filter((edge) => subset.has(edge.to))
+      .map((edge) => String(edge.to))
+  );
 
   for (const rawScc of sccs) {
     const members = new Set(rawScc.map(Number));
-    if (!isNonTrivialScc(members, adj)) {
+    if (!isNonTrivialScc(members, env.adj)) {
       continue;
     }
-    const taken = actionsTakenInside(members, adj);
-    const violation = findFairnessViolation(members, taken, enabled, wf, sf);
+    const taken = actionsTakenInside(members, env.adj);
+    const violation = findFairnessViolation(
+      members,
+      taken,
+      env.enabled,
+      env.wf,
+      env.sf
+    );
     if (violation === undefined) {
-      const entry = members.values().next().value as number;
-      return { entry, members };
+      return { entry: members.values().next().value as number, members };
     }
     eliminated.push({
       action: violation.action,
@@ -319,14 +277,9 @@ const findFairScc = (
       size: members.size,
     });
     if (violation.rule === "sf") {
-      const en = enabled.get(violation.action);
-      const remaining = new Set<number>();
-      for (const u of members) {
-        if (!en?.has(u)) {
-          remaining.add(u);
-        }
-      }
-      const nested = findFairScc(remaining, adj, enabled, wf, sf, eliminated);
+      const en = env.enabled.get(violation.action);
+      const remaining = new Set([...members].filter((u) => !en?.has(u)));
+      const nested = findFairScc(remaining, env, eliminated);
       if (nested !== undefined) {
         return nested;
       }
@@ -355,16 +308,13 @@ const findSccWitnessEdge = (
 const buildFairCycleWalk = (
   entry: number,
   members: ReadonlySet<number>,
-  adj: ReadonlyMap<number, readonly IndexedEdge[]>,
-  enabled: ReadonlyMap<string, ReadonlySet<number>>,
-  wf: readonly string[],
-  sf: readonly string[]
+  env: FairGraphEnv
 ): {
   readonly actions: readonly string[];
   readonly nodes: readonly number[];
 } => {
   if (members.size === 1) {
-    const selfEdge = (adj.get(entry) ?? []).find((e) => e.to === entry);
+    const selfEdge = (env.adj.get(entry) ?? []).find((e) => e.to === entry);
     return {
       actions: [selfEdge?.action ?? STUTTER_ACTION],
       nodes: [entry],
@@ -379,7 +329,7 @@ const buildFairCycleWalk = (
     if (cursor === target) {
       return;
     }
-    const seg = shortestInternalPath(cursor, target, adj, members);
+    const seg = shortestInternalPath(cursor, target, env.adj, members);
     for (let i = 1; i < seg.nodes.length; i += 1) {
       walkNodes.push(seg.nodes[i] as number);
       walkActions.push(seg.actions[i - 1] as string);
@@ -389,9 +339,8 @@ const buildFairCycleWalk = (
 
   // Witness each WF/SF constraint: either take a non-stuttering edge inside SCC
   // or (for WF) visit a state in SCC where the action is disabled.
-  const requiredActions = new Set([...wf, ...sf]);
-  for (const action of requiredActions) {
-    const witnessEdge = findSccWitnessEdge(action, members, adj);
+  for (const action of new Set([...env.wf, ...env.sf])) {
+    const witnessEdge = findSccWitnessEdge(action, members, env.adj);
     if (witnessEdge !== undefined) {
       moveTo(witnessEdge.from);
       walkNodes.push(witnessEdge.to);
@@ -399,7 +348,7 @@ const buildFairCycleWalk = (
       cursor = witnessEdge.to;
       continue;
     }
-    const en = enabled.get(action);
+    const en = env.enabled.get(action);
     const disabled = [...members].find((u) => !en?.has(u));
     if (disabled !== undefined) {
       moveTo(disabled);
@@ -408,7 +357,7 @@ const buildFairCycleWalk = (
 
   // Ensure the cycle traverses at least one edge even when wf/sf are empty.
   if (walkActions.length === 0) {
-    const first = (adj.get(cursor) ?? []).find((e) => members.has(e.to));
+    const first = (env.adj.get(cursor) ?? []).find((e) => members.has(e.to));
     if (first !== undefined) {
       walkNodes.push(first.to);
       walkActions.push(first.action);
@@ -458,9 +407,14 @@ export const checkIndexedLeadsTo = (
     subAdj.set(u, out);
   }
 
-  const enabled = computeEnabledSets(system.edges);
+  const fairEnv: FairGraphEnv = {
+    adj: subAdj,
+    enabled: computeEnabledSets(system.edges),
+    sf,
+    wf,
+  };
   const eliminated: FairElimination[] = [];
-  const fairScc = findFairScc(uSet, subAdj, enabled, wf, sf, eliminated);
+  const fairScc = findFairScc(uSet, fairEnv, eliminated);
 
   if (fairScc !== undefined) {
     // Prefix: initial ->* p ->* fairScc.entry (joining at the P \ Q root of entry).
@@ -470,14 +424,7 @@ export const checkIndexedLeadsTo = (
     const prefixIndices = [...initToP.nodes, ...pToEntry.nodes.slice(1)];
     const prefixActions = [...initToP.actions, ...pToEntry.actions];
 
-    const walk = buildFairCycleWalk(
-      fairScc.entry,
-      fairScc.members,
-      subAdj,
-      enabled,
-      wf,
-      sf
-    );
+    const walk = buildFairCycleWalk(fairScc.entry, fairScc.members, fairEnv);
     return {
       checkedStates: reachable.size,
       checkedTransitions: system.edges.length,
@@ -1037,6 +984,30 @@ const parseMaxStates = (spec: Record<string, unknown>): number =>
     ? Math.floor(spec.maxStates)
     : DEFAULT_MAX_STATES;
 
+const prefixFailure = (
+  explored: ExploredGraph,
+  index: number,
+  kind: "deadlock" | "invariant",
+  symmetryReduced: boolean
+): LivenessResult => {
+  const path = reconstructPath(explored.parents, index);
+  return {
+    checkedStates: explored.states.length,
+    checkedTransitions: explored.edges.length,
+    counterexample: {
+      cycle: [],
+      cycleActions: [],
+      kind,
+      prefix: path.nodes.map((idx) => explored.states[idx]),
+      prefixActions: path.actions,
+    },
+    holds: false,
+    kind: "liveness",
+    proved: false,
+    ...(symmetryReduced ? { symmetryReduced: true } : {}),
+  };
+};
+
 /** Checks an optional safety invariant over all explored states, returning a failure result if violated. */
 const checkSafetyInvariant = (
   database: LogicDatabase,
@@ -1058,25 +1029,9 @@ const checkSafetyInvariant = (
       "proof/liveness invariant"
     );
     for (let i = 0; i < explored.states.length; i += 1) {
-      if (yield* checkInv(explored.states[i])) {
-        continue;
+      if (!(yield* checkInv(explored.states[i]))) {
+        return prefixFailure(explored, i, "invariant", symmetryReduced);
       }
-      const path = reconstructPath(explored.parents, i);
-      return {
-        checkedStates: explored.states.length,
-        checkedTransitions: explored.edges.length,
-        counterexample: {
-          cycle: [],
-          cycleActions: [],
-          kind: "invariant",
-          prefix: path.nodes.map((idx) => explored.states[idx]),
-          prefixActions: path.actions,
-        },
-        holds: false,
-        kind: "liveness",
-        proved: false,
-        ...(symmetryReduced ? { symmetryReduced: true } : {}),
-      };
     }
     return undefined;
   });
@@ -1107,82 +1062,37 @@ const checkDeadlockFree = (
   explored: ExploredGraph,
   symmetryReduced: boolean
 ): LivenessResult | undefined => {
-  const hasOut = new Set<number>();
-  for (const edge of explored.edges) {
-    if (edge.from !== edge.to) {
-      hasOut.add(edge.from);
-    }
-  }
+  const hasOut = new Set(
+    explored.edges.filter((e) => e.from !== e.to).map((e) => e.from)
+  );
   for (let i = 0; i < explored.states.length; i += 1) {
     if (!hasOut.has(i)) {
-      const path = reconstructPath(explored.parents, i);
-      return {
-        checkedStates: explored.states.length,
-        checkedTransitions: explored.edges.length,
-        counterexample: {
-          cycle: [],
-          cycleActions: [],
-          kind: "deadlock",
-          prefix: path.nodes.map((idx) => explored.states[idx]),
-          prefixActions: path.actions,
-        },
-        holds: false,
-        kind: "liveness",
-        proved: false,
-        ...(symmetryReduced ? { symmetryReduced: true } : {}),
-      };
+      return prefixFailure(explored, i, "deadlock", symmetryReduced);
     }
   }
   return undefined;
 };
 
-const evaluateLtlProperty = (
-  database: LogicDatabase,
-  explored: ExploredGraph,
-  formula: unknown,
-  wf: readonly string[],
-  sf: readonly string[],
-  stuttering: boolean
-): Effect.Effect<LtlCheckResult, EvaluationError, LionEnvironmentService> =>
-  Effect.gen(function* () {
-    const parsed = yield* parseNegatedLtl(formula);
-    const atomMatches: ReadonlySet<number>[] = [];
-    for (const atom of parsed.atoms) {
-      const matched = yield* collectMatchingIndices(
-        database,
-        explored.states,
-        atom,
-        "proof/liveness formula",
-        false
-      );
-      atomMatches.push(new Set(matched));
-    }
-    return checkGeneralLtl({
-      atomMatches,
-      edges: explored.edges,
-      initial: explored.initial,
-      nnfNegated: parsed.nnfNegated,
-      sf,
-      states: explored.states,
-      stuttering,
-      wf,
-    });
-  });
+interface FiniteLivenessCtx {
+  readonly database: LogicDatabase;
+  readonly explored: ExploredGraph;
+  readonly sf: readonly string[];
+  readonly spec: Record<string, unknown>;
+  readonly stuttering: boolean;
+  readonly symmetryReduced: boolean;
+  readonly wf: readonly string[];
+}
 
 const runFiniteLivenessCheck = (
-  database: LogicDatabase,
-  spec: Record<string, unknown>,
-  explored: ExploredGraph,
-  wf: readonly string[],
-  sf: readonly string[],
-  stuttering: boolean,
-  symmetryReduced: boolean
+  ctx: FiniteLivenessCtx
 ): Effect.Effect<
   LivenessResult | LtlCheckResult,
   EvaluationError,
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
+    const { database, explored, sf, spec, stuttering, symmetryReduced, wf } =
+      ctx;
     const invFailure = yield* checkSafetyInvariant(
       database,
       spec.invariant,
@@ -1199,14 +1109,31 @@ const runFiniteLivenessCheck = (
       }
     }
     if (isLtlSpec(spec)) {
-      return yield* evaluateLtlProperty(
-        database,
-        explored,
-        spec.formula,
-        wf,
+      const parsed = yield* parseNegatedLtl(spec.formula);
+      const atomMatches: ReadonlySet<number>[] = [];
+      for (const atom of parsed.atoms) {
+        atomMatches.push(
+          new Set(
+            yield* collectMatchingIndices(
+              database,
+              explored.states,
+              atom,
+              "proof/liveness formula",
+              false
+            )
+          )
+        );
+      }
+      return checkGeneralLtl({
+        atomMatches,
+        edges: explored.edges,
+        initial: explored.initial,
+        nnfNegated: parsed.nnfNegated,
         sf,
-        stuttering
-      );
+        states: explored.states,
+        stuttering,
+        wf,
+      });
     }
     const pIndices = yield* collectMatchingIndices(
       database,
@@ -1296,15 +1223,15 @@ export const proveLiveness = (
       parseMaxStates(spec),
       "proof/liveness"
     );
-    return yield* runFiniteLivenessCheck(
+    return yield* runFiniteLivenessCheck({
       database,
-      spec,
       explored,
-      wf,
       sf,
+      spec,
       stuttering,
-      symmetryReduced
-    );
+      symmetryReduced,
+      wf,
+    });
   });
 
 /** Builds an abstract transition validator `(aFrom, aTo) -> boolean`. */

@@ -1242,13 +1242,22 @@ export const isRecursiveNamedSchema = (
   return false;
 };
 
+interface ShapeCtx {
+  readonly broad: boolean;
+  readonly depth: number;
+  readonly seen: ReadonlyMap<SchemaInfo, number>;
+  readonly sorts: Map<string, Sort>;
+}
+
+const unknownShape = (sym: Sym): Shaped => ({
+  cases: [{ sym, when: TRUE }],
+  unknown: true,
+});
+
 const shapeFunction = (
   schema: (...args: never[]) => unknown,
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad: boolean,
-  depth: number
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
   const allowed = allowedBy(schema);
   if (allowed !== undefined) {
@@ -1259,33 +1268,19 @@ const shapeFunction = (
   }
   const name = nameOf(schema);
   if (name === "value/integer?" || name === "value/number?") {
-    const sort: Sort = name === "value/integer?" ? "integer" : "real";
-    sorts.set(path, sort);
-    return {
-      cases: [{ sym: numberSym(variable(path)), when: TRUE }],
-      unknown: true,
-    };
+    ctx.sorts.set(path, name === "value/integer?" ? "integer" : "real");
+    return unknownShape(numberSym(variable(path)));
   }
-  if (broad && name !== undefined) {
-    const broadShape = broadPredicateShape(name, path, sorts);
+  if (ctx.broad && name !== undefined) {
+    const broadShape = broadPredicateShape(name, path, ctx.sorts);
     if (broadShape !== undefined) {
       return broadShape;
     }
   }
   const built = buildOf(schema);
-  if (built !== undefined) {
-    return shapeBuilt(
-      nameOf(built.by),
-      schema,
-      built.args,
-      path,
-      sorts,
-      seen,
-      broad,
-      depth
-    );
-  }
-  return new Shapeless(isPredicate(schema));
+  return built === undefined
+    ? new Shapeless(isPredicate(schema))
+    : shapeBuilt(nameOf(built.by), schema, built.args, path, ctx);
 };
 
 const toSeenMap = (
@@ -1297,6 +1292,54 @@ const toSeenMap = (
         [...(seen as ReadonlySet<SchemaInfo>)].map((info) => [info, 0] as const)
       );
 
+const shapeInner = (
+  schema: unknown,
+  path: string,
+  ctx: ShapeCtx
+): Shaped | Shapeless => {
+  if (schema === ANY_REST_SCHEMA) {
+    return anyShape(path, ctx.sorts);
+  }
+  const named = schemaOf(schema);
+  if (named !== undefined) {
+    if (named.definition === undefined) {
+      return new Shapeless(`"${named.name}" is still being declared`);
+    }
+    if (ctx.broad && isStructurallyUninhabited(schema)) {
+      return { cases: [], unknown: false };
+    }
+    const openedAt = ctx.seen.get(named);
+    if (openedAt !== undefined) {
+      if (!ctx.broad) {
+        return new Shapeless(namesItself(named.name));
+      }
+      if (ctx.depth <= openedAt) {
+        // Unguarded self-cycle has no finite derivation under least fixed point.
+        return { cases: [], unknown: false };
+      }
+      return unknownShape({
+        depth: ctx.depth,
+        kind: "inductive",
+        name: path,
+        schema,
+      });
+    }
+    const next = new Map(ctx.seen);
+    next.set(named, ctx.depth);
+    return shapeInner(named.shape, path, { ...ctx, seen: next });
+  }
+  if (typeof schema === "function") {
+    return shapeFunction(schema as (...args: never[]) => unknown, path, ctx);
+  }
+  if (isPlainObject(schema)) {
+    return shapeRecord(Object.entries(schema), undefined, path, ctx);
+  }
+  if (Array.isArray(schema)) {
+    return shapeListInner(schema, path, ctx);
+  }
+  return { cases: [{ sym: fromValue(schema), when: TRUE }], unknown: false };
+};
+
 export const shapeOf = (
   schema: unknown,
   path: string,
@@ -1304,68 +1347,8 @@ export const shapeOf = (
   seen: ReadonlySet<SchemaInfo> | ReadonlyMap<SchemaInfo, number>,
   broad = false,
   depth = 0
-): Shaped | Shapeless => {
-  const seenMap = toSeenMap(seen);
-  if (schema === ANY_REST_SCHEMA) {
-    return anyShape(path, sorts);
-  }
-  const named = schemaOf(schema);
-  if (named !== undefined) {
-    if (named.definition === undefined) {
-      return new Shapeless(`"${named.name}" is still being declared`);
-    }
-    if (broad && isStructurallyUninhabited(schema)) {
-      return { cases: [], unknown: false };
-    }
-    const openedAt = seenMap.get(named);
-    if (openedAt !== undefined) {
-      if (!broad) {
-        return new Shapeless(namesItself(named.name));
-      }
-      if (depth <= openedAt) {
-        // Unguarded self-cycle has no finite derivation under least fixed point.
-        return { cases: [], unknown: false };
-      }
-      return {
-        cases: [
-          {
-            sym: { depth, kind: "inductive", name: path, schema },
-            when: TRUE,
-          },
-        ],
-        unknown: true,
-      };
-    }
-    const next = new Map(seenMap);
-    next.set(named, depth);
-    return shapeOf(named.shape, path, sorts, next, broad, depth);
-  }
-  if (typeof schema === "function") {
-    return shapeFunction(
-      schema as (...args: never[]) => unknown,
-      path,
-      sorts,
-      seenMap,
-      broad,
-      depth
-    );
-  }
-  if (isPlainObject(schema)) {
-    return shapeRecord(
-      Object.entries(schema),
-      undefined,
-      path,
-      sorts,
-      seenMap,
-      broad,
-      depth
-    );
-  }
-  if (Array.isArray(schema)) {
-    return shapeList(schema, path, sorts, seenMap, broad, depth);
-  }
-  return { cases: [{ sym: fromValue(schema), when: TRUE }], unknown: false };
-};
+): Shaped | Shapeless =>
+  shapeInner(schema, path, { broad, depth, seen: toSeenMap(seen), sorts });
 
 export const combine = (
   parts: readonly Shaped[],
@@ -1393,27 +1376,17 @@ const shapeRecord = (
   fields: readonly (readonly [string, unknown])[],
   rest: Shaped | undefined,
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
   const parts: Shaped[] = [];
-  const optional: boolean[] = [];
+  const childCtx = { ...ctx, depth: ctx.depth + 1 };
   for (const [key, part] of fields) {
     const built = buildOf(throughNames(part));
     const inner =
       built !== undefined && nameOf(built.by) === "schema/optional"
         ? built.args[0]
         : undefined;
-    const shaped = shapeOf(
-      inner ?? part,
-      `${path}.${key}`,
-      sorts,
-      seen,
-      broad,
-      depth + 1
-    );
+    const shaped = shapeInner(inner ?? part, `${path}.${key}`, childCtx);
     if (shaped instanceof Shapeless) {
       return shaped;
     }
@@ -1429,7 +1402,6 @@ const shapeRecord = (
             unknown: shaped.unknown,
           }
     );
-    optional.push(inner !== undefined);
   }
   const keys = fields.map(([key]) => key);
   const record = combine(parts, (syms) => ({
@@ -1460,25 +1432,15 @@ const shapeRecord = (
 
 const MISSING = Symbol("missing");
 
-export const shapeList = (
+const shapeListInner = (
   items: readonly unknown[],
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlySet<SchemaInfo> | ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
-  const seenMap = toSeenMap(seen);
   const parts: Shaped[] = [];
+  const childCtx = { ...ctx, depth: ctx.depth + 1 };
   for (const [at, item] of items.entries()) {
-    const shaped = shapeOf(
-      item,
-      `${path}.${at}`,
-      sorts,
-      seenMap,
-      broad,
-      depth + 1
-    );
+    const shaped = shapeInner(item, `${path}.${at}`, childCtx);
     if (shaped instanceof Shapeless) {
       return shaped;
     }
@@ -1486,6 +1448,16 @@ export const shapeList = (
   }
   return combine(parts, (syms) => ({ items: syms, kind: "list" }));
 };
+
+export const shapeList = (
+  items: readonly unknown[],
+  path: string,
+  sorts: Map<string, Sort>,
+  seen: ReadonlySet<SchemaInfo> | ReadonlyMap<SchemaInfo, number>,
+  broad = false,
+  depth = 0
+): Shaped | Shapeless =>
+  shapeListInner(items, path, { broad, depth, seen: toSeenMap(seen), sorts });
 
 /**
  * The cases of every shape, as one shape; the first that cannot stand, when
@@ -1510,13 +1482,10 @@ const union = (shapes: Iterable<Shaped | Shapeless>): Shaped | Shapeless => {
 function* shapesOf(
   parts: readonly unknown[],
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Generator<Shaped | Shapeless> {
   for (const [at, part] of parts.entries()) {
-    yield shapeOf(part, `${path}/${at}`, sorts, seen, broad, depth);
+    yield shapeInner(part, `${path}/${at}`, ctx);
   }
 }
 
@@ -1524,14 +1493,14 @@ function* listsUpTo(
   item: unknown,
   most: number,
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Generator<Shaped | Shapeless> {
   for (let length = 0; length <= most; length += 1) {
-    const items = Array.from({ length }, () => item);
-    yield shapeList(items, `${path}#${length}`, sorts, seen, broad, depth);
+    yield shapeListInner(
+      Array.from({ length }, () => item),
+      `${path}#${length}`,
+      ctx
+    );
   }
 }
 
@@ -1543,20 +1512,11 @@ function* listsUpTo(
 const shapeAll = (
   parts: readonly unknown[],
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
-  for (const part of parts) {
-    const shaped = shapeOf(part, path, sorts, seen, false, depth);
-    if (!(shaped instanceof Shapeless)) {
-      return shaped;
-    }
-  }
-  if (broad) {
+  for (const broad of ctx.broad ? [false, true] : [false]) {
     for (const part of parts) {
-      const shaped = shapeOf(part, path, sorts, seen, true, depth);
+      const shaped = shapeInner(part, path, { ...ctx, broad });
       if (!(shaped instanceof Shapeless)) {
         return shaped;
       }
@@ -1569,12 +1529,9 @@ const shapeOpen = (
   schema: unknown,
   [shape, ...rest]: readonly unknown[],
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
-  if (rest.length === 0 && !broad) {
+  if (rest.length === 0 && !ctx.broad) {
     return new Shapeless(openWithoutRest(schema));
   }
   const items = throughNames(shape);
@@ -1584,48 +1541,35 @@ const shapeOpen = (
       const built = buildOf(throughNames(part));
       return !(built !== undefined && nameOf(built.by) === "schema/optional");
     });
-    const restDepth = depth + (hasRequired ? 1 : 0);
-    const restShape: Shaped | Shapeless =
+    const restShape =
       rest.length === 0
-        ? {
-            cases: [
-              {
-                sym: {
-                  fields: new Map(),
-                  kind: "record",
-                  rest: ANY_REST_SCHEMA,
-                },
-                when: TRUE,
-              },
-            ],
-            unknown: true,
-          }
-        : shapeOf(rest[0], `${path}.~`, sorts, seen, broad, restDepth);
-    if (restShape instanceof Shapeless) {
-      return restShape;
-    }
-    return shapeRecord(entries, restShape, path, sorts, seen, broad, depth);
+        ? unknownShape({
+            fields: new Map(),
+            kind: "record",
+            rest: ANY_REST_SCHEMA,
+          })
+        : shapeInner(rest[0], `${path}.~`, {
+            ...ctx,
+            depth: ctx.depth + (hasRequired ? 1 : 0),
+          });
+    return restShape instanceof Shapeless
+      ? restShape
+      : shapeRecord(entries, restShape, path, ctx);
   }
   if (!Array.isArray(items)) {
     return new Shapeless(notAShape(shape));
   }
-  const restDepth = depth + (items.length > 0 ? 1 : 0);
-  const restShape: Shaped | Shapeless =
+  const restShape =
     rest.length === 0
-      ? {
-          cases: [
-            {
-              sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA },
-              when: TRUE,
-            },
-          ],
-          unknown: true,
-        }
-      : shapeOf(rest[0], `${path}.~`, sorts, seen, broad, restDepth);
+      ? unknownShape({ items: [], kind: "list", rest: ANY_REST_SCHEMA })
+      : shapeInner(rest[0], `${path}.~`, {
+          ...ctx,
+          depth: ctx.depth + (items.length > 0 ? 1 : 0),
+        });
   if (restShape instanceof Shapeless) {
     return restShape;
   }
-  const named = shapeList(items, path, sorts, seen, broad, depth);
+  const named = shapeListInner(items, path, ctx);
   if (named instanceof Shapeless) {
     return named;
   }
@@ -1644,48 +1588,30 @@ const shapeBuilt = (
   schema: unknown,
   args: readonly unknown[],
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
   switch (name) {
     case "schema/anyOf":
-      return union(shapesOf(args, path, sorts, seen, broad, depth));
+      return union(shapesOf(args, path, ctx));
     case "schema/allOf":
-      return shapeAll(args, path, sorts, seen, broad, depth);
+      return shapeAll(args, path, ctx);
     case "schema/optional":
-      return shapeOf(args[0], path, sorts, seen, broad, depth);
+      return shapeInner(args[0], path, ctx);
     case "schema/arrayOf": {
       const [item, most] = args;
       if (most === undefined) {
-        return broad
-          ? {
-              cases: [
-                { sym: { items: [], kind: "list", rest: item }, when: TRUE },
-              ],
-              unknown: true,
-            }
+        return ctx.broad
+          ? unknownShape({ items: [], kind: "list", rest: item })
           : new Shapeless(listWithoutMost(schema, item));
       }
-      return union(
-        listsUpTo(item, most as number, path, sorts, seen, broad, depth)
-      );
+      return union(listsUpTo(item, most as number, path, ctx));
     }
     case "schema/recordOf":
-      return broad
-        ? {
-            cases: [
-              {
-                sym: { fields: new Map(), kind: "record", rest: args[0] },
-                when: TRUE,
-              },
-            ],
-            unknown: true,
-          }
+      return ctx.broad
+        ? unknownShape({ fields: new Map(), kind: "record", rest: args[0] })
         : new Shapeless(`${name} does not say what kind its values are`);
     case "schema/open":
-      return shapeOpen(schema, args, path, sorts, seen, broad, depth);
+      return shapeOpen(schema, args, path, ctx);
     default:
       return new Shapeless(
         `${name ?? "this schema"} does not say what kind its values are`

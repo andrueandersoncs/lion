@@ -57,21 +57,15 @@ export const isValidRupShape = (
   readonly hints?: unknown;
   readonly proof: readonly (readonly number[])[];
 } => {
-  if (!isPlainObject(rec)) {
-    return false;
-  }
-  if ((Object.hasOwn(rec, "kind") ? rec.kind : null) !== "rup") {
+  if (
+    !isPlainObject(rec) ||
+    (Object.hasOwn(rec, "kind") ? rec.kind : null) !== "rup"
+  ) {
     return false;
   }
   const clauseList = Object.hasOwn(rec, "clauses") ? rec.clauses : null;
   const steps = Object.hasOwn(rec, "proof") ? rec.proof : null;
-  if (!isCnfMatrix(clauseList)) {
-    return false;
-  }
-  if (!isCnfMatrix(steps)) {
-    return false;
-  }
-  if (steps.length === 0) {
+  if (!(isCnfMatrix(clauseList) && isCnfMatrix(steps)) || steps.length === 0) {
     return false;
   }
   return (steps.at(-1) ?? [1]).length === 0;

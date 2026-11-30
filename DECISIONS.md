@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 262 questions have been decided, 133 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 431 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 263 questions have been decided, 134 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 432 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -268,6 +268,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-30 | [`lean-lion-ts-codegen-and-full-kinded-verifier-extraction`](#lean-lion-ts-codegen-and-full-kinded-verifier-extraction) | `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels` | [Lean Lion-to-TypeScript codegen, single-conjunct proof unwrapping, and four verified verifier/wire kernels](#lean-codegen-and-full-verifier-extraction) |
 | 2026-11-30 | [`hundred-verified-theorems-typed-params-and-core-deduplication`](#hundred-verified-theorems-typed-params-and-core-deduplication) | `extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates` | [100 verified Lion theorems across 25 specs, typed compiler params, and core deduplication](#hundred-theorems-and-core-deduplication) |
 | 2026-11-30 | [`prolly-kernel-type-aware-codegen-and-core-consolidation`](#prolly-kernel-type-aware-codegen-and-core-consolidation) | `upgrade-compiler-type-inference-extract-prolly-kernel-and-consolidate-logic-duplicates` | [Verified prolly-kernel, type-aware Lion->TS codegen, and core logic consolidation](#prolly-kernel-type-aware-codegen-and-core-consolidation) |
+| 2026-11-30 | [`verified-kernels-below-main-baseline`](#verified-kernels-below-main-baseline) | `merge-guards-in-compiler-extract-three-kernels-and-compact-core-below-main` | [29 verified Lion kernels (112 theorems), guard-merging compiler, and core compacted below main baseline](#verified-kernels-below-main-baseline) |
 
 <a id="program-representation"></a>
 
@@ -6192,3 +6193,31 @@ Recorded 2026-11-30 in `history/notes/prolly-kernel-type-aware-codegen-and-core-
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `prolly-kernel-type-aware-codegen-and-core-consolidation`: `upgrade-compiler-type-inference-extract-prolly-kernel-and-consolidate-logic-duplicates`. "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with `number/min`/`number/max`, thousands-separator formatting (`groupThousands`), sound expression/local/sibling type inference (`inferExprType`, `fnReturns`, `emitBlockBody` local types), and single-variable tail-call `+=`/`-=` compaction (exact Stage-1 === Stage-2 bootstrap fixed point at 76,185 bytes matching Stage 0 across 26 specs / 103 kernel-checked theorems); extracted and wired `specs/prolly-kernel.lion.json` -> `packages/core/src/logic/prolly-kernel.ts` (3 unbounded/algebraic theorems); and consolidated structural duplicates across `prolly.ts`, `symbolic.ts`, `symbols.ts`, `induction.ts`, `proof.ts`, `inclusion.ts`, `errors/evaluation.ts` (`asLogicFailure`), `journal.ts`, and `object-store.ts`."
+
+<a id="verified-kernels-below-main-baseline"></a>
+
+## verified-kernels-below-main-baseline
+
+Now: `merge-guards-in-compiler-extract-three-kernels-and-compact-core-below-main`.
+
+- 2026-11-30 `verified-kernels-below-main-baseline`: `merge-guards-in-compiler-extract-three-kernels-and-compact-core-below-main` over `growing-core-lines-while-adding-verified-kernels`, `leaving-repeated-state-and-duplicate-helpers-across-logic-modules`: "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with consecutive guard merging and De Morgan normalization (`emitCondStatements`/`joinMergedCond`/`flushNegRun`), `bigint`-aware dynamic numeric casts (`numericDynType`), and `asSearchArray` receiver casts for `array/includes?`/`array/indexOf` (exact Stage-1 === Stage-2 bootstrap fixed point at 81,942 bytes matching Stage 0 across 29 specs / 112 kernel-checked theorems); extracted and wired `specs/magic-kernel.lion.json`, `specs/query-options-kernel.lion.json`, and `specs/pdr-kernel.lion.json` (+9 theorems) into `magic.ts`, `calm.ts`, `weights.ts`, `model.ts`, `database.ts`, `query-options.ts`, and `pdr.ts`; and compacted `@lionlang/core` across 21 `logic/` modules via local context bundles (`InductionProblem`, `DpllTState`, `BmcStepEnv`, `PdrEnv`, etc.) and cross-file deduplication (`isNonTrivialScc`, `findFairnessViolation`, `fitsUniformContainer`, `optionalFunctionField`, `isPlainObject`, `formDefName`)." (`verified-kernels-below-main-baseline.json`)
+
+<a id="verified-kernels-below-main-baseline"></a>
+
+### 29 verified Lion kernels (112 theorems), guard-merging compiler, and core compacted below main baseline
+
+Recorded 2026-11-30 in `history/notes/verified-kernels-below-main-baseline.json`.
+
+**Context.** Magic-set rewriting helpers (`logic/magic.ts`), query option validation (`logic/query-options.ts`), and Farkas weight combination in PDR (`logic/pdr.ts`) remained hand-written; the self-hosted Lion-to-TypeScript compiler emitted separate consecutive guard `if` statements without De Morgan merging, hardcoded `number` casts inside `bigint` specs, and lacked receiver casts for `array/includes?`/`array/indexOf` on `readonly string[]` under `dynamicTypes`; and `@lionlang/core` still sat 1,125 code lines above `main`'s 61,871-line baseline due to repeated parameter lists and cross-file helper duplication across `logic/`.
+
+**Decision.** Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with consecutive guard merging and De Morgan normalization (`emitCondStatements`/`joinMergedCond`/`flushNegRun`), `bigint`-aware dynamic numeric casts (`numericDynType`), and `asSearchArray` receiver casts for `array/includes?`/`array/indexOf` (exact Stage-1 === Stage-2 bootstrap fixed point at 81,942 bytes matching Stage 0 across 29 specs / 112 kernel-checked theorems); extracted and wired `specs/magic-kernel.lion.json`, `specs/query-options-kernel.lion.json`, and `specs/pdr-kernel.lion.json` (+9 theorems) into `magic.ts`, `calm.ts`, `weights.ts`, `model.ts`, `database.ts`, `query-options.ts`, and `pdr.ts`; and compacted `@lionlang/core` across 21 `logic/` modules via local context bundles (`InductionProblem`, `DpllTState`, `BmcStepEnv`, `PdrEnv`, etc.) and cross-file deduplication (`isNonTrivialScc`, `findFairnessViolation`, `fitsUniformContainer`, `optionalFunctionField`, `isPlainObject`, `formDefName`).
+
+**Consequences.** `packages/core/src` dropped by 1,135 code lines against `1b58a90` (62,996 -> 61,861, -1.8%) and crossed 10 code lines below `main`'s 61,871 baseline while every complexity metric moved down against `1b58a90` (-3 functions, -55 paths, -70 nesting-weighted decisions, -1 value-kind test), holding 29 verified specs / 112 kernel-checked theorems, zero semantic changes (28 forms, 184 library functions, 12 error kinds, 409 messages, 2,070 grid cells, 2 exceptions), and zero `policy` violations across 3,633 facts.
+
+**Alternatives considered.**
+
+- Continue adding verified kernels without compacting the compiler output or deduplicating `@lionlang/core`. Letting `@lionlang/core` grow monotonically violates Lion's complexity goal; teaching the self-hosted compiler guard merging and compacting duplicated logic keeps the growing verified-kernel corpus smaller than the pre-migration `main` baseline.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `verified-kernels-below-main-baseline`: `merge-guards-in-compiler-extract-three-kernels-and-compact-core-below-main`. "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with consecutive guard merging and De Morgan normalization (`emitCondStatements`/`joinMergedCond`/`flushNegRun`), `bigint`-aware dynamic numeric casts (`numericDynType`), and `asSearchArray` receiver casts for `array/includes?`/`array/indexOf` (exact Stage-1 === Stage-2 bootstrap fixed point at 81,942 bytes matching Stage 0 across 29 specs / 112 kernel-checked theorems); extracted and wired `specs/magic-kernel.lion.json`, `specs/query-options-kernel.lion.json`, and `specs/pdr-kernel.lion.json` (+9 theorems) into `magic.ts`, `calm.ts`, `weights.ts`, `model.ts`, `database.ts`, `query-options.ts`, and `pdr.ts`; and compacted `@lionlang/core` across 21 `logic/` modules via local context bundles (`InductionProblem`, `DpllTState`, `BmcStepEnv`, `PdrEnv`, etc.) and cross-file deduplication (`isNonTrivialScc`, `findFairnessViolation`, `fitsUniformContainer`, `optionalFunctionField`, `isPlainObject`, `formDefName`)."

@@ -26,6 +26,7 @@ import {
   decodeWitnessState,
   dischargeObligation,
   evalSymbolicFormula,
+  optionalFunctionField,
   requireFunctionField,
   validateVarsSpec,
 } from "@/logic/bmc";
@@ -165,22 +166,20 @@ const parseSymbolicLivenessSpec = (
     const varsSpec = yield* validateVarsSpec(spec, "proof/liveness");
     const nextFn = yield* requireFunctionField(spec, "next", "proof/liveness");
     const fairFn =
-      spec.fairAction === undefined
-        ? nextFn
-        : yield* requireFunctionField(spec, "fairAction", "proof/liveness");
+      (yield* optionalFunctionField(spec, "fairAction", "proof/liveness")) ??
+      nextFn;
     const qFn = yield* requireFunctionField(spec, "q", "proof/liveness");
-    const pFn =
-      spec.p === undefined
-        ? undefined
-        : yield* requireFunctionField(spec, "p", "proof/liveness");
-    const invFn =
-      spec.invariant === undefined
-        ? undefined
-        : yield* requireFunctionField(spec, "invariant", "proof/liveness");
-    const enabledFn =
-      spec.enabled === undefined
-        ? undefined
-        : yield* requireFunctionField(spec, "enabled", "proof/liveness");
+    const pFn = yield* optionalFunctionField(spec, "p", "proof/liveness");
+    const invFn = yield* optionalFunctionField(
+      spec,
+      "invariant",
+      "proof/liveness"
+    );
+    const enabledFn = yield* optionalFunctionField(
+      spec,
+      "enabled",
+      "proof/liveness"
+    );
     return { enabledFn, fairFn, invFn, nextFn, pFn, qFn, varsSpec };
   });
 
@@ -193,6 +192,16 @@ const livenessFail = (
   kind: "symbolic-liveness",
   phase,
   proved: false,
+});
+
+const decodePair = (
+  ce: unknown,
+  fromPrefix: string,
+  toPrefix: string,
+  varsSpec: unknown
+) => ({
+  from: decodeWitnessState(ce, fromPrefix, varsSpec),
+  to: decodeWitnessState(ce, toPrefix, varsSpec),
 });
 
 const evalOptionalStateFormula = (
@@ -267,18 +276,10 @@ export const proveSymbolicLiveness = (
       lexCompare(v1, v0, false, ops)
     );
     if (!nonIncRes.proved) {
-      return livenessFail("non-increase", {
-        from: decodeWitnessState(
-          nonIncRes.counterexample,
-          "s",
-          parsed.varsSpec
-        ),
-        to: decodeWitnessState(
-          nonIncRes.counterexample,
-          "s_next",
-          parsed.varsSpec
-        ),
-      });
+      return livenessFail(
+        "non-increase",
+        decodePair(nonIncRes.counterexample, "s", "s_next", parsed.varsSpec)
+      );
     }
 
     const fairFormula =
@@ -296,14 +297,10 @@ export const proveSymbolicLiveness = (
       lexCompare(v1, v0, true, ops)
     );
     if (!decRes.proved) {
-      return livenessFail("decrease", {
-        from: decodeWitnessState(decRes.counterexample, "s", parsed.varsSpec),
-        to: decodeWitnessState(
-          decRes.counterexample,
-          "s_next",
-          parsed.varsSpec
-        ),
-      });
+      return livenessFail(
+        "decrease",
+        decodePair(decRes.counterexample, "s", "s_next", parsed.varsSpec)
+      );
     }
 
     let enabledProof: unknown;
@@ -385,14 +382,11 @@ export const proveSymbolicRefinement = (
       "next",
       "proof/refines concrete"
     );
-    const cInvFn =
-      concrete.invariant === undefined
-        ? undefined
-        : yield* requireFunctionField(
-            concrete,
-            "invariant",
-            "proof/refines concrete"
-          );
+    const cInvFn = yield* optionalFunctionField(
+      concrete,
+      "invariant",
+      "proof/refines concrete"
+    );
     const aInitFn = yield* requireFunctionField(
       abstract,
       "init",
@@ -410,6 +404,17 @@ export const proveSymbolicRefinement = (
 
     const a0 = yield* writing(apply(mapFn, [s0.state]));
     const a1 = yield* writing(apply(mapFn, [s1.state]));
+    const failRefinement = (
+      phase: "consecution" | "initiation",
+      counterexample: unknown
+    ): SymbolicRefinementResult => ({
+      counterexample,
+      kind: "refinement",
+      mode: "symbolic",
+      phase,
+      proved: false,
+      refines: false,
+    });
 
     // 1. Initiation: Concrete.Init(c) => Abstract.Init(map(c))
     const cInit0 = yield* evalSymbolicFormula(
@@ -429,29 +434,18 @@ export const proveSymbolicRefinement = (
       aInit0
     );
     if (!initRes.proved) {
-      return {
-        counterexample: decodeWitnessState(
-          initRes.counterexample,
-          "c",
-          varsSpec
-        ),
-        kind: "refinement",
-        mode: "symbolic",
-        phase: "initiation",
-        proved: false,
-        refines: false,
-      };
+      return failRefinement(
+        "initiation",
+        decodeWitnessState(initRes.counterexample, "c", varsSpec)
+      );
     }
 
     // 2. Step Simulation: Inv(c) ∧ Concrete.Next(c, c') => map(c) = map(c') ∨ Abstract.Next(map(c), map(c'))
-    const cInv0 =
-      cInvFn === undefined
-        ? true
-        : yield* evalSymbolicFormula(
-            cInvFn,
-            [s0.state],
-            "proof/refines concrete.invariant"
-          );
+    const cInv0 = yield* evalOptionalStateFormula(
+      cInvFn,
+      s0.state,
+      "proof/refines concrete.invariant"
+    );
     const cNext = yield* evalSymbolicFormula(
       cNextFn,
       [s0.state, s1.state],
@@ -470,17 +464,10 @@ export const proveSymbolicRefinement = (
       stutterOrStep
     );
     if (!consRes.proved) {
-      return {
-        counterexample: {
-          from: decodeWitnessState(consRes.counterexample, "c", varsSpec),
-          to: decodeWitnessState(consRes.counterexample, "c_next", varsSpec),
-        },
-        kind: "refinement",
-        mode: "symbolic",
-        phase: "consecution",
-        proved: false,
-        refines: false,
-      };
+      return failRefinement(
+        "consecution",
+        decodePair(consRes.counterexample, "c", "c_next", varsSpec)
+      );
     }
 
     return {

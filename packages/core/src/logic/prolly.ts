@@ -716,12 +716,16 @@ export const applyProllyMutations = (
     );
   });
 
+interface DiffAcc {
+  readonly afterLeaves: ProllyEntry[];
+  readonly beforeLeaves: ProllyEntry[];
+  readonly store: BlockStore;
+}
+
 const collectDifferingInternal = (
   nodeA: ProllyInternalNode,
   nodeB: ProllyInternalNode,
-  store: BlockStore,
-  beforeLeaves: ProllyEntry[],
-  afterLeaves: ProllyEntry[]
+  acc: DiffAcc
 ): Effect.Effect<void, LogicError> =>
   Effect.gen(function* () {
     const aHashes = new Set(nodeA.children.map((ptr) => ptr.hash));
@@ -743,33 +747,27 @@ const collectDifferingInternal = (
       }
       const cmp = compareKeys(pA.maxKey, pB.maxKey);
       if (cmp === 0) {
-        yield* collectDiffering(
-          pA.hash,
-          pB.hash,
-          store,
-          beforeLeaves,
-          afterLeaves
-        );
+        yield* collectDiffering(pA.hash, pB.hash, acc);
         i += 1;
         j += 1;
       } else if (cmp < 0) {
-        yield* collectEntries(pA.hash, store, beforeLeaves);
+        yield* collectEntries(pA.hash, acc.store, acc.beforeLeaves);
         i += 1;
       } else {
-        yield* collectEntries(pB.hash, store, afterLeaves);
+        yield* collectEntries(pB.hash, acc.store, acc.afterLeaves);
         j += 1;
       }
     }
     for (; i < remA.length; i += 1) {
       const pA = remA[i];
       if (pA !== undefined) {
-        yield* collectEntries(pA.hash, store, beforeLeaves);
+        yield* collectEntries(pA.hash, acc.store, acc.beforeLeaves);
       }
     }
     for (; j < remB.length; j += 1) {
       const pB = remB[j];
       if (pB !== undefined) {
-        yield* collectEntries(pB.hash, store, afterLeaves);
+        yield* collectEntries(pB.hash, acc.store, acc.afterLeaves);
       }
     }
   });
@@ -777,28 +775,20 @@ const collectDifferingInternal = (
 const collectDiffering = (
   hashA: string,
   hashB: string,
-  store: BlockStore,
-  beforeLeaves: ProllyEntry[],
-  afterLeaves: ProllyEntry[]
+  acc: DiffAcc
 ): Effect.Effect<void, LogicError> =>
   Effect.gen(function* () {
     if (hashA === hashB) {
       return;
     }
-    const nodeA = yield* readNode(hashA, store);
-    const nodeB = yield* readNode(hashB, store);
+    const nodeA = yield* readNode(hashA, acc.store);
+    const nodeB = yield* readNode(hashB, acc.store);
     if (nodeA.kind === "internal" && nodeB.kind === "internal") {
-      yield* collectDifferingInternal(
-        nodeA,
-        nodeB,
-        store,
-        beforeLeaves,
-        afterLeaves
-      );
+      yield* collectDifferingInternal(nodeA, nodeB, acc);
       return;
     }
-    yield* collectEntries(hashA, store, beforeLeaves);
-    yield* collectEntries(hashB, store, afterLeaves);
+    yield* collectEntries(hashA, acc.store, acc.beforeLeaves);
+    yield* collectEntries(hashB, acc.store, acc.afterLeaves);
   });
 
 const diffCollectedEntries = (
@@ -843,16 +833,9 @@ export const diffProllyTrees = (
     if (before.hash === after.hash) {
       return { added: [], removed: [], updated: [] };
     }
-    const beforeLeaves: ProllyEntry[] = [];
-    const afterLeaves: ProllyEntry[] = [];
-    yield* collectDiffering(
-      before.hash,
-      after.hash,
-      store,
-      beforeLeaves,
-      afterLeaves
-    );
-    return diffCollectedEntries(beforeLeaves, afterLeaves);
+    const acc: DiffAcc = { afterLeaves: [], beforeLeaves: [], store };
+    yield* collectDiffering(before.hash, after.hash, acc);
+    return diffCollectedEntries(acc.beforeLeaves, acc.afterLeaves);
   });
 
 const encodeDatabaseMetadata = (

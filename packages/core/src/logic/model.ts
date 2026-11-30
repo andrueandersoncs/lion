@@ -39,13 +39,9 @@ import {
   Solved,
 } from "@/logic/compile";
 import { matching } from "@/logic/fit";
-import {
-  type InductionProof,
-  type InductionResult,
-  proveByInduction,
-} from "@/logic/induction";
+import { type InductionProof, proveByInduction } from "@/logic/induction";
 import { candidatesOf, unlisted } from "@/logic/listing";
-import { factsOf, originalName } from "@/logic/magic";
+import { factsOf, originalName } from "@/logic/magic-kernel";
 import { numberSym } from "@/logic/polynomial";
 import {
   type Constraint,
@@ -1872,7 +1868,7 @@ const answersAt = (
   model: Model,
   vars: Vars,
   choice: Choice,
-  constraints: readonly Constraint[],
+  all: readonly Constraint[],
   known: ReadonlyMap<string, Sort>,
   solution: ReadonlyMap<string, Rational>,
   chosen: ReadonlyMap<string, Sym>
@@ -1883,7 +1879,7 @@ const answersAt = (
       chosen.size === 0
         ? new Map()
         : ((yield* solving(() =>
-            solveConstraints(fixed(constraints, solution), others)
+            solveConstraints(fixed(all, solution), others)
           )) ?? new Map());
     const values = new Map([...rest, ...solution]);
     let answers: readonly Vars[] = [
@@ -1900,55 +1896,6 @@ const answersAt = (
     return answers;
   });
 
-/**
- * One case of each variable at a time, so each value a variable can take is
- * listed: the symbolic value chosen for each, and when they all hold.
- */
-const chosenCases = (choice: Choice, names: readonly string[]) =>
-  product(names.map((name) => choice.symbols.get(name) as Cases)).map(
-    ({ syms, when }) => ({
-      chosen: new Map(names.map((name, at) => [name, syms[at] as Sym])),
-      when,
-    })
-  );
-
-/**
- * What to list for each case of each variable and each way its cases hold:
- * the constraints, the solver's variables to list, those of them the
- * answers show, and the case chosen for each variable.
- */
-const listings = (
-  choice: Choice,
-  constraints: readonly Constraint[],
-  {
-    first,
-    names,
-    needs,
-  }: {
-    readonly first: boolean;
-    readonly names: readonly string[];
-    readonly needs: readonly string[];
-  },
-  given: readonly string[]
-) =>
-  chosenCases(choice, given).flatMap(({ chosen, when }) => {
-    const answered = first ? [] : leavesOfChosen(names, chosen);
-    const listedLeaves = [
-      ...new Set([...answered, ...leavesOfChosen(needs, chosen)]),
-    ];
-    const chosenLeaves = leavesOfChosen(given, chosen);
-    return when.map((extra) => ({
-      all: withDefinitions(
-        [...constraints, ...extra],
-        choice.definitions,
-        chosenLeaves
-      ),
-      answered,
-      chosen,
-      listedLeaves,
-    }));
-  });
-
 /** The solver's variables that the chosen values of some variables are made of. */
 const leavesOfChosen = (
   names: readonly string[],
@@ -1961,6 +1908,35 @@ const leavesOfChosen = (
     })
   ),
 ];
+
+const listings = (
+  choice: Choice,
+  constraints: readonly Constraint[],
+  first: boolean,
+  names: readonly string[],
+  needs: readonly string[],
+  given: readonly string[]
+) =>
+  product(given.map((name) => choice.symbols.get(name) as Cases)).flatMap(
+    ({ syms, when }) => {
+      const chosen = new Map(given.map((name, at) => [name, syms[at] as Sym]));
+      const answered = first ? [] : leavesOfChosen(names, chosen);
+      const listedLeaves = [
+        ...new Set([...answered, ...leavesOfChosen(needs, chosen)]),
+      ];
+      const chosenLeaves = leavesOfChosen(given, chosen);
+      return when.map((extra) => ({
+        all: withDefinitions(
+          [...constraints, ...extra],
+          choice.definitions,
+          chosenLeaves
+        ),
+        answered,
+        chosen,
+        listedLeaves,
+      }));
+    }
+  );
 
 /**
  * The answers one case of one choice of a solver step gives an answer,
@@ -1993,7 +1969,9 @@ const caseAnswers = (
     for (const { all, answered, chosen, listedLeaves } of listings(
       choice,
       constraints,
-      { first, names, needs: given.filter((name) => needs.includes(name)) },
+      first,
+      names,
+      given.filter((name) => needs.includes(name)),
       given
     )) {
       const known = sortsFor(all, listedLeaves, sorts);
@@ -2079,23 +2057,13 @@ const hasInductiveTyping = (model: Model, step: Solved, vars: Vars) =>
     return false;
   });
 
-const tryInduction = (
-  model: Model,
-  step: Solved,
-  vars: Vars
-): Effect.Effect<InductionResult, never> =>
+const tryInduction = (model: Model, step: Solved, vars: Vars) =>
   proveByInduction(
     step,
     (part) =>
       term(model, part, vars) as unknown as Effect.Effect<unknown, Error>
   );
 
-/**
- * The answers of a solver step for an answer. With nothing to keep, the
- * answer is kept once when there are values that meet its goals. Otherwise
- * each combination of values of the variables it keeps gives an answer,
- * and a variable with infinitely many fails.
- */
 const witnessFromInduction = (
   vars: Vars,
   witness: Readonly<Record<string, unknown>> | undefined
@@ -3574,57 +3542,45 @@ const explaining =
     fresh: Map<string, Map<string, Match>>,
     throughKeys: boolean
   ): Step =>
-  (rule, feed, into) =>
-    Effect.flatMap(rule.equates ? Effect.succeed([]) : gathered(feed), (all) =>
-      Effect.forEach(
-        all.sort((a, b) => compareAnswers(rule, a, b)),
-        (vars) =>
-          Effect.gen(function* () {
-            const same = yield* madeEqual(model, rule, vars, inventions);
-            if (same.length > 0 && !throughKeys) {
-              return;
-            }
-            const derivation =
-              same.length === 0 ? { rule, vars } : { rule, same, vars };
-            for (const { args, relation } of headsOf(rule)) {
-              const tuple = settled(
-                yield* tupleOf(model, args, vars),
-                inventions
-              ) as Tuple;
-              explainRow(
-                model,
-                into,
-                fresh,
-                final.get(relation.name),
-                relation.name,
-                tuple,
-                derivation
-              );
-            }
-          }),
-        { discard: true }
-      )
+  (rule, feed, into) => {
+    const record = (relation: string, tuple: Tuple, derivation: Match) => {
+      const key = valueKey(tuple);
+      if (
+        final.get(relation)?.hasKey(key) &&
+        model.relations.get(relation)?.addKeyed(key, tuple)
+      ) {
+        getOrCreate(into, relation, () => new TupleSet()).addKeyed(key, tuple);
+        fresh.get(relation)?.set(key, derivation);
+      }
+    };
+    return Effect.flatMap(
+      rule.equates ? Effect.succeed([]) : gathered(feed),
+      (all) =>
+        Effect.forEach(
+          all.sort((a, b) => compareAnswers(rule, a, b)),
+          (vars) =>
+            Effect.gen(function* () {
+              const same = yield* madeEqual(model, rule, vars, inventions);
+              if (same.length > 0 && !throughKeys) {
+                return;
+              }
+              const derivation =
+                same.length === 0 ? { rule, vars } : { rule, same, vars };
+              for (const { args, relation } of headsOf(rule)) {
+                record(
+                  relation.name,
+                  settled(
+                    yield* tupleOf(model, args, vars),
+                    inventions
+                  ) as Tuple,
+                  derivation
+                );
+              }
+            }),
+          { discard: true }
+        )
     );
-
-/** Explains a row of a group's final rows, unless something already does. */
-const explainRow = (
-  model: Model,
-  into: Map<string, TupleSet>,
-  fresh: Map<string, Map<string, Match>>,
-  final: TupleSet | undefined,
-  relation: string,
-  tuple: Tuple,
-  derivation: Match
-) => {
-  const key = valueKey(tuple);
-  if (
-    final?.hasKey(key) &&
-    model.relations.get(relation)?.addKeyed(key, tuple)
-  ) {
-    getOrCreate(into, relation, () => new TupleSet()).addKeyed(key, tuple);
-    fresh.get(relation)?.set(key, derivation);
-  }
-};
+  };
 
 /**
  * The unknowns a rule names for an answer that a key made equal to other

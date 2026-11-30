@@ -1055,6 +1055,25 @@
       ]
     },
     {
+      "name": "numericDynType",
+      "doc": "Returns the TypeScript numeric type name for the active numericMode.",
+      "export": false,
+      "params": [["env", "unknown"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "value/equals?",
+            ["object/get", "env", "numericMode", "number"],
+            "bigint"
+          ],
+          "bigint"
+        ],
+        ["else", "number"]
+      ]
+    },
+    {
       "name": "compileVariadicArith",
       "doc": "Compiles variadic `number/add` and `number/multiply`.",
       "export": false,
@@ -1066,36 +1085,95 @@
       ],
       "returns": "string",
       "body": [
-        "cond",
-        [["=", ["array/length", "args"], 0], "identity"],
+        "begin",
+        ["define", "numTy", ["numericDynType", "env"]],
         [
-          ["=", ["array/length", "args"], 1],
+          "cond",
+          [["=", ["array/length", "args"], 0], "identity"],
           [
-            "asDyn",
-            ["compileExpr", ["array/at", "args", 0], "env"],
-            "number",
-            "env"
+            ["=", ["array/length", "args"], 1],
+            [
+              "asDyn",
+              ["compileExpr", ["array/at", "args", 0], "env"],
+              "numTy",
+              "env"
+            ]
+          ],
+          [
+            "else",
+            [
+              "string/concat",
+              "(",
+              [
+                "string/join",
+                [
+                  "array/map",
+                  "args",
+                  [
+                    "lambda",
+                    ["a"],
+                    ["asDyn", ["compileExpr", "a", "env"], "numTy", "env"]
+                  ]
+                ],
+                ["string/concat", " ", "op", " "]
+              ],
+              ")"
+            ]
           ]
+        ]
+      ]
+    },
+    {
+      "name": "asSearchArray",
+      "doc": "Casts an array receiver to `readonly unknown[]` for `.includes`/`.indexOf` when the needle is not known to match its element type.",
+      "export": false,
+      "params": [
+        ["arrTs", "unknown"],
+        ["needleTs", "unknown"],
+        ["env", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "not",
+            [
+              "value/equals?",
+              ["object/get", "env", "dynamicTypes", false],
+              true
+            ]
+          ],
+          "arrTs"
         ],
         [
           "else",
           [
-            "string/concat",
-            "(",
+            "begin",
+            ["define", "pTypes", ["object/get", "env", "paramTypes", {}]],
+            ["define", "pTy", ["object/get", "pTypes", "arrTs", ""]],
             [
-              "string/join",
+              "cond",
               [
-                "array/map",
-                "args",
                 [
-                  "lambda",
-                  ["a"],
-                  ["asDyn", ["compileExpr", "a", "env"], "number", "env"]
+                  "and",
+                  [
+                    "or",
+                    ["value/equals?", "pTy", "readonly string[]"],
+                    ["value/equals?", "pTy", "string[]"]
+                  ],
+                  ["not", ["alreadyTypedAs", "needleTs", "string"]],
+                  ["not", ["paramMatchesType", "needleTs", "string", "env"]]
+                ],
+                [
+                  "string/concat",
+                  "(",
+                  "arrTs",
+                  " as unknown as readonly unknown[])"
                 ]
               ],
-              ["string/concat", " ", "op", " "]
-            ],
-            ")"
+              ["else", ["asDyn", "arrTs", "readonly unknown[]", "env"]]
+            ]
           ]
         ]
       ]
@@ -1628,20 +1706,41 @@
               "begin",
               [
                 "define",
+                "arrRaw",
+                ["compileExpr", ["array/at", "args", 0], "env"]
+              ],
+              [
+                "define",
+                "argRaw",
+                ["compileExpr", ["array/at", "args", 1], "env"]
+              ],
+              [
+                "define",
+                "recv",
+                [
+                  "cond",
+                  [
+                    [
+                      "or",
+                      ["value/equals?", "method", "includes"],
+                      ["value/equals?", "method", "indexOf"]
+                    ],
+                    ["asSearchArray", "arrRaw", "argRaw", "env"]
+                  ],
+                  ["else", ["asDyn", "arrRaw", "readonly unknown[]", "env"]]
+                ]
+              ],
+              [
+                "define",
                 "base",
                 [
                   "string/concat",
                   "(",
-                  [
-                    "asDyn",
-                    ["compileExpr", ["array/at", "args", 0], "env"],
-                    "readonly unknown[]",
-                    "env"
-                  ],
+                  "recv",
                   ").",
                   "method",
                   "(",
-                  ["compileExpr", ["array/at", "args", 1], "env"],
+                  "argRaw",
                   ")"
                 ]
               ],
@@ -2276,7 +2375,7 @@
         "cond",
         [
           ["string/startsWith", "head", "number/"],
-          ["asDyn", "raw", "number", "env"]
+          ["asDyn", "raw", ["numericDynType", "env"], "env"]
         ],
         [
           ["string/startsWith", "head", "string/"],
@@ -3305,6 +3404,325 @@
       ]
     },
     {
+      "name": "isMergeableCondRhs",
+      "doc": "Whether a `cond` clause result is a boolean or null literal safe to merge across consecutive guards.",
+      "export": false,
+      "params": [["rhs", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "rhs", false],
+        ["value/equals?", "rhs", true],
+        ["value/null?", "rhs"]
+      ]
+    },
+    {
+      "name": "collectMergedTests",
+      "doc": "Collects consecutive `cond` test expressions that share the same mergeable literal result.",
+      "export": false,
+      "params": [
+        ["clauses", "unknown"],
+        ["j", "number"],
+        ["rhs", "unknown"],
+        ["env", "unknown"],
+        ["acc", "unknown"]
+      ],
+      "returns": "Record<string, unknown>",
+      "body": [
+        "cond",
+        [
+          [
+            "not",
+            [
+              "and",
+              ["number/lessThan", "j", ["array/length", "clauses"]],
+              ["isMergeableCondRhs", "rhs"]
+            ]
+          ],
+          { "nextIdx": "j", "tests": "acc" }
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "next", ["array/at", "clauses", "j"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["value/array?", "next"],
+                  ["=", ["array/length", "next"], 2],
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      ["array/at", "next", 0],
+                      ["quote", "else"]
+                    ]
+                  ],
+                  ["value/equals?", ["array/at", "next", 1], "rhs"]
+                ],
+                [
+                  "collectMergedTests",
+                  "clauses",
+                  ["number/add", "j", 1],
+                  "rhs",
+                  "env",
+                  [
+                    "array/concat",
+                    "acc",
+                    [
+                      "array/make",
+                      ["compileExpr", ["array/at", "next", 0], "env"]
+                    ]
+                  ]
+                ]
+              ],
+              ["else", { "nextIdx": "j", "tests": "acc" }]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "flushNegRun",
+      "doc": "Appends a run of consecutive negated tests to `out`, folding 2+ into De Morgan `!(a && b)`.",
+      "export": false,
+      "params": [["neg", "unknown"], ["out", "unknown"]],
+      "returns": "readonly unknown[]",
+      "body": [
+        "cond",
+        [["=", ["array/length", "neg"], 0], "out"],
+        [["=", ["array/length", "neg"], 1], ["array/concat", "out", "neg"]],
+        [
+          "else",
+          [
+            "array/concat",
+            "out",
+            [
+              "array/make",
+              [
+                "string/concat",
+                "!(",
+                [
+                  "string/join",
+                  [
+                    "array/map",
+                    "neg",
+                    [
+                      "lambda",
+                      ["t"],
+                      [
+                        "stripOuterParens",
+                        ["stripOuterParens", ["string/slice", "t", 1]]
+                      ]
+                    ]
+                  ],
+                  " && "
+                ],
+                ")"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "joinMergedCond",
+      "doc": "Joins merged guard test expressions, applying De Morgan to adjacent negated runs.",
+      "export": false,
+      "params": [["tests", "unknown"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          ["=", ["array/length", "tests"], 1],
+          ["stripOuterParens", ["array/at", "tests", 0, ""]]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "folded",
+              [
+                "array/reduce",
+                "tests",
+                { "neg": ["array/make"], "out": ["array/make"] },
+                [
+                  "lambda",
+                  ["st", "t"],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "neg",
+                      ["object/get", "st", "neg", ["array/make"]]
+                    ],
+                    [
+                      "define",
+                      "out",
+                      ["object/get", "st", "out", ["array/make"]]
+                    ],
+                    [
+                      "cond",
+                      [
+                        ["string/startsWith", "t", "!"],
+                        {
+                          "neg": ["array/concat", "neg", ["array/make", "t"]],
+                          "out": "out"
+                        }
+                      ],
+                      [
+                        "else",
+                        {
+                          "neg": ["array/make"],
+                          "out": [
+                            "array/concat",
+                            ["flushNegRun", "neg", "out"],
+                            ["array/make", "t"]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "string/join",
+              [
+                "flushNegRun",
+                ["object/get", "folded", "neg", ["array/make"]],
+                ["object/get", "folded", "out", ["array/make"]]
+              ],
+              " || "
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitCondLoop",
+      "doc": "Emits merged `if (...) { return ...; }` statements from index `idx` onward.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["clauses", "unknown"],
+        ["idx", "unknown"],
+        ["env", "unknown"],
+        ["indent", "unknown"],
+        ["tailTarget", "unknown"],
+        ["acc", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "clauses"]],
+          ["string/join", "acc", "\n"]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "clause", ["array/at", "clauses", "idx"]],
+            ["define", "testExpr", ["array/at", "clause", 0]],
+            ["define", "rhsExpr", ["array/at", "clause", 1]],
+            [
+              "cond",
+              [
+                ["value/equals?", "testExpr", ["quote", "else"]],
+                [
+                  "emitCondLoop",
+                  "clauses",
+                  ["number/add", "idx", 1],
+                  "env",
+                  "indent",
+                  "tailTarget",
+                  [
+                    "array/concat",
+                    "acc",
+                    [
+                      "array/make",
+                      [
+                        "emitStatementReturn",
+                        "rhsExpr",
+                        "env",
+                        "indent",
+                        "tailTarget"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "begin",
+                  [
+                    "define",
+                    "merged",
+                    [
+                      "collectMergedTests",
+                      "clauses",
+                      ["number/add", "idx", 1],
+                      "rhsExpr",
+                      "env",
+                      ["array/make", ["compileExpr", "testExpr", "env"]]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "tests",
+                    ["object/get", "merged", "tests", ["array/make"]]
+                  ],
+                  ["define", "condTs", ["joinMergedCond", "tests"]],
+                  [
+                    "define",
+                    "stmt",
+                    [
+                      "string/concat",
+                      "indent",
+                      "if (",
+                      "condTs",
+                      ") {\n",
+                      [
+                        "emitStatementReturn",
+                        "rhsExpr",
+                        "env",
+                        ["string/concat", "indent", "  "],
+                        "tailTarget"
+                      ],
+                      "\n",
+                      "indent",
+                      "}"
+                    ]
+                  ],
+                  [
+                    "emitCondLoop",
+                    "clauses",
+                    [
+                      "object/get",
+                      "merged",
+                      "nextIdx",
+                      ["number/add", "idx", 1]
+                    ],
+                    "env",
+                    "indent",
+                    "tailTarget",
+                    ["array/concat", "acc", ["array/make", "stmt"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "emitCondStatements",
       "doc": "Emits a sequence of `if (...) { return ...; }` statements for a `cond` form.",
       "export": false,
@@ -3317,52 +3735,13 @@
       ],
       "returns": "string",
       "body": [
-        "string/join",
-        [
-          "array/map",
-          "clauses",
-          [
-            "lambda",
-            ["clause"],
-            [
-              "cond",
-              [
-                ["value/equals?", ["array/at", "clause", 0], ["quote", "else"]],
-                [
-                  "emitStatementReturn",
-                  ["array/at", "clause", 1],
-                  "env",
-                  "indent",
-                  "tailTarget"
-                ]
-              ],
-              [
-                "else",
-                [
-                  "string/concat",
-                  "indent",
-                  "if (",
-                  [
-                    "stripOuterParens",
-                    ["compileExpr", ["array/at", "clause", 0], "env"]
-                  ],
-                  ") {\n",
-                  [
-                    "emitStatementReturn",
-                    ["array/at", "clause", 1],
-                    "env",
-                    ["string/concat", "indent", "  "],
-                    "tailTarget"
-                  ],
-                  "\n",
-                  "indent",
-                  "}"
-                ]
-              ]
-            ]
-          ]
-        ],
-        "\n"
+        "emitCondLoop",
+        "clauses",
+        0,
+        "env",
+        "indent",
+        "tailTarget",
+        ["array/make"]
       ]
     },
     {

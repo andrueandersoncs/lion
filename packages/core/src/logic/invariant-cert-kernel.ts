@@ -96,13 +96,11 @@ const verifyBmcStepAt = (
   claimObj: unknown,
   verifySub: (sub: unknown) => boolean
 ): boolean => {
-  if (!isPlainObject(step)) {
-    return false;
-  }
-  if (__get(step, "depth", -1) !== idx) {
-    return false;
-  }
-  if (!verifySub(__get(step, "proof", undefined))) {
+  if (
+    !isPlainObject(step) ||
+    __get(step, "depth", -1) !== idx ||
+    !verifySub(__get(step, "proof", undefined))
+  ) {
     return false;
   }
   const reqAct =

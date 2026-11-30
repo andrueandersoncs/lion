@@ -30,11 +30,9 @@ const checkCalcSteps = (
       return sameValue(cur, end) && combined === targetOp;
     }
     const raw = steps.at(idx);
-    if (!isPlainObject(raw)) {
-      return false;
-    }
     if (
       !(
+        isPlainObject(raw) &&
         Object.hasOwn(raw, "from") &&
         Object.hasOwn(raw, "to") &&
         Object.hasOwn(raw, "proof")
@@ -43,17 +41,11 @@ const checkCalcSteps = (
       return false;
     }
     const stepOp = raw.op;
-    if (!isValidCalcOp(stepOp)) {
-      return false;
-    }
-    if (!sameValue(raw.from, cur)) {
+    if (!(isValidCalcOp(stepOp) && sameValue(raw.from, cur))) {
       return false;
     }
     const nextOp = composeCalcOp(combined, stepOp);
-    if (nextOp === undefined) {
-      return false;
-    }
-    if (!verifySubProof(raw.proof)) {
+    if (nextOp === undefined || !verifySubProof(raw.proof)) {
       return false;
     }
     const __next_idx = idx + 1;
@@ -70,21 +62,18 @@ export const checkCalcCertificate = (
   cert: unknown,
   verifySubProof: (sub: unknown) => boolean
 ): boolean => {
-  if (!isPlainObject(cert)) {
-    return false;
-  }
-  if (cert.kind !== "calc") {
-    return false;
-  }
-  if (!(Object.hasOwn(cert, "start") && Object.hasOwn(cert, "end"))) {
+  if (
+    !isPlainObject(cert) ||
+    cert.kind !== "calc" ||
+    !(Object.hasOwn(cert, "start") && Object.hasOwn(cert, "end"))
+  ) {
     return false;
   }
   const certOp = cert.op;
   const certSteps = cert.steps;
-  if (!isValidCalcOp(certOp)) {
-    return false;
-  }
-  if (!(Array.isArray(certSteps) && certSteps.length > 0)) {
+  if (
+    !(isValidCalcOp(certOp) && Array.isArray(certSteps) && certSteps.length > 0)
+  ) {
     return false;
   }
   return checkCalcSteps(

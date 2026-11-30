@@ -307,6 +307,14 @@ const EXPR_REF: JsonSchema = { $ref: "#/$defs/Expression" };
 const IDENT_REF: JsonSchema = { $ref: "#/$defs/Identifier" };
 const LOGIC_VAR_REF: JsonSchema = { $ref: "#/$defs/LogicVariable" };
 
+const fixedTuple = (prefixItems: readonly JsonSchema[]): JsonSchema => ({
+  items: false,
+  maxItems: prefixItems.length,
+  minItems: prefixItems.length,
+  prefixItems,
+  type: "array",
+});
+
 const tupleForm = (
   head: string,
   rest: readonly JsonSchema[],
@@ -314,19 +322,27 @@ const tupleForm = (
 ): JsonSchema => {
   const prefixItems: JsonSchema[] = [{ const: head }, ...rest];
   return variadic === undefined
-    ? {
-        items: false,
-        maxItems: prefixItems.length,
-        minItems: prefixItems.length,
-        prefixItems,
-        type: "array",
-      }
+    ? fixedTuple(prefixItems)
     : {
         items: variadic,
         minItems: prefixItems.length,
         prefixItems,
         type: "array",
       };
+};
+
+const STRING_OR_ARRAY: JsonSchema = {
+  anyOf: [{ type: "string" }, { items: { type: "string" }, type: "array" }],
+};
+
+const formDefName = (name: string): string => {
+  if (name === "=") {
+    return "FormUnify";
+  }
+  if (name === "set!") {
+    return "FormSet";
+  }
+  return `Form${name.slice(0, 1).toUpperCase()}${name.slice(1)}`;
 };
 
 const READ_ONLY_FORMS: readonly string[] = [
@@ -461,37 +477,6 @@ const buildSpecialFormDefs = (): Record<string, JsonSchema> => ({
   FormWhy: tupleForm("why", [EXPR_REF]),
 });
 
-const FORM_DEF_BY_NAME: Readonly<Record<string, string>> = {
-  "=": "FormUnify",
-  and: "FormAnd",
-  assuming: "FormAssuming",
-  begin: "FormBegin",
-  cond: "FormCond",
-  define: "FormDefine",
-  delay: "FormDelay",
-  eval: "FormEval",
-  exists: "FormExists",
-  fact: "FormFact",
-  find: "FormFind",
-  in: "FormIn",
-  invariant: "FormInvariant",
-  lambda: "FormLambda",
-  match: "FormMatch",
-  not: "FormNot",
-  or: "FormOr",
-  query: "FormQuery",
-  quote: "FormQuote",
-  relation: "FormRelation",
-  retract: "FormRetract",
-  rule: "FormRule",
-  schema: "FormSchema",
-  "set!": "FormSet",
-  snapshot: "FormSnapshot",
-  some: "FormSome",
-  was: "FormWas",
-  why: "FormWhy",
-};
-
 const buildDynamicCallDef = (
   reservedNames: readonly string[],
   constrainNamespaces: boolean
@@ -574,18 +559,7 @@ export const lionProgramJsonSchema = (
   const strictCalls = options.strictCalls ?? mode !== "full";
   const defs: Record<string, JsonSchema> = {
     Identifier: { minLength: 1, not: { const: "__proto__" }, type: "string" },
-    LambdaParam: {
-      anyOf: [
-        IDENT_REF,
-        {
-          items: false,
-          maxItems: 2,
-          minItems: 2,
-          prefixItems: [IDENT_REF, EXPR_REF],
-          type: "array",
-        },
-      ],
-    },
+    LambdaParam: { anyOf: [IDENT_REF, fixedTuple([IDENT_REF, EXPR_REF])] },
     LambdaParams: {
       anyOf: [
         IDENT_REF,
@@ -593,37 +567,21 @@ export const lionProgramJsonSchema = (
       ],
     },
     LogicVariable: { pattern: "^\\?[A-Za-z_][A-Za-z0-9_-]*$", type: "string" },
-    Pair: {
-      items: false,
-      maxItems: 2,
-      minItems: 2,
-      prefixItems: [EXPR_REF, EXPR_REF],
-      type: "array",
-    },
+    Pair: fixedTuple([EXPR_REF, EXPR_REF]),
     QueryOptions: {
       additionalProperties: false,
       properties: {
         assert: { enum: ["none", "some"] },
         limit: { minimum: 0, type: "integer" },
         offset: { minimum: 0, type: "integer" },
-        order: {
-          anyOf: [
-            { type: "string" },
-            { items: { type: "string" }, type: "array" },
-          ],
-        },
+        order: STRING_OR_ARRAY,
       },
       type: "object",
     },
     RelationOptions: {
       additionalProperties: false,
       properties: {
-        key: {
-          anyOf: [
-            { type: "string" },
-            { items: { type: "string" }, type: "array" },
-          ],
-        },
+        key: STRING_OR_ARRAY,
         merge: {
           additionalProperties: {
             anyOf: [
@@ -643,7 +601,7 @@ export const lionProgramJsonSchema = (
   const allowedFormNames = formsForMode(mode);
 
   const callBranches: JsonSchema[] = allowedFormNames.map((name) => ({
-    $ref: `#/$defs/${FORM_DEF_BY_NAME[name]}`,
+    $ref: `#/$defs/${formDefName(name)}`,
   }));
 
   const reservedNames: string[] = options.allowShadowing

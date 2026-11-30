@@ -530,6 +530,10 @@ const compileCondExpr = (clauses: unknown, env: unknown): string => {
   return `${"("}${stripOuterParens(compileExpr((first as unknown as readonly unknown[]).at(0), env))}${" ? "}${compileExpr((first as unknown as readonly unknown[]).at(1), env)}${" : "}${rest.length === 0 ? "undefined" : compileCondExpr(rest, env)}${")"}`;
 };
 
+/** Returns the TypeScript numeric type name for the active numericMode. */
+const numericDynType = (env: unknown): string =>
+  __get(env, "numericMode", "number") === "bigint" ? "bigint" : "number";
+
 /** Compiles variadic `number/add` and `number/multiply`. */
 const compileVariadicArith = (
   op: unknown,
@@ -537,17 +541,39 @@ const compileVariadicArith = (
   args: unknown,
   env: unknown
 ): string => {
+  const numTy = numericDynType(env);
   if ((args as unknown as readonly unknown[]).length === 0) {
     return identity as unknown as string;
   }
   if ((args as unknown as readonly unknown[]).length === 1) {
     return asDyn(
       compileExpr((args as unknown as readonly unknown[]).at(0), env),
-      "number",
+      numTy,
       env
     );
   }
-  return `${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => asDyn(compileExpr(a, env), "number", env)) as unknown as readonly unknown[]).join(`${" "}${op}${" "}`)}${")"}`;
+  return `${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => asDyn(compileExpr(a, env), numTy, env)) as unknown as readonly unknown[]).join(`${" "}${op}${" "}`)}${")"}`;
+};
+
+/** Casts an array receiver to `readonly unknown[]` for `.includes`/`.indexOf` when the needle is not known to match its element type. */
+const asSearchArray = (
+  arrTs: unknown,
+  needleTs: unknown,
+  env: unknown
+): string => {
+  if (__get(env, "dynamicTypes", false) !== true) {
+    return arrTs as unknown as string;
+  }
+  const pTypes = __get(env, "paramTypes", {});
+  const pTy = __get(pTypes, arrTs as unknown as string, "");
+  if (
+    (pTy === "readonly string[]" || pTy === "string[]") &&
+    !alreadyTypedAs(needleTs, "string") &&
+    !paramMatchesType(needleTs, "string", env)
+  ) {
+    return `${"("}${arrTs}${" as unknown as readonly unknown[])"}`;
+  }
+  return asDyn(arrTs, "readonly unknown[]", env);
 };
 
 /** Compiles 2-arg and 3-arg `object/get` with property-access optimization and `__get` helper in dynamicTypes mode. */
@@ -737,7 +763,19 @@ const compileArrayMethod = (
   if (method === "") {
     return undefined;
   }
-  const base = `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "readonly unknown[]", env)}${")."}${method}${"("}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}`;
+  const arrRaw = compileExpr(
+    (args as unknown as readonly unknown[]).at(0),
+    env
+  );
+  const argRaw = compileExpr(
+    (args as unknown as readonly unknown[]).at(1),
+    env
+  );
+  const recv =
+    method === "includes" || method === "indexOf"
+      ? asSearchArray(arrRaw, argRaw, env)
+      : asDyn(arrRaw, "readonly unknown[]", env);
+  const base = `${"("}${recv}${")."}${method}${"("}${argRaw}${")"}`;
   if (
     method === "find" &&
     (args as unknown as readonly unknown[]).length >= 3
@@ -939,7 +977,7 @@ const compileCall = (head: unknown, args: unknown, env: unknown): string => {
 /** Casts a binary operator operand for dynamicTypes based on operator namespace. */
 const castBinOperand = (head: unknown, raw: unknown, env: unknown): string => {
   if ((head as unknown as string).startsWith("number/")) {
-    return asDyn(raw, "number", env);
+    return asDyn(raw, numericDynType(env), env);
   }
   if ((head as unknown as string).startsWith("string/")) {
     return asDyn(raw, "string", env);
@@ -1432,25 +1470,170 @@ const emitStatementReturn = (
   return `${indent}${"return "}${coerceReturnExpr(expr, stripOuterParens(compileExpr(expr, env)), env)}${";"}`;
 };
 
+/** Whether a `cond` clause result is a boolean or null literal safe to merge across consecutive guards. */
+const isMergeableCondRhs = (rhs: unknown): boolean =>
+  rhs === false || rhs === true || rhs === null;
+
+/** Collects consecutive `cond` test expressions that share the same mergeable literal result. */
+const collectMergedTests = (
+  clauses: unknown,
+  __init_j: number,
+  rhs: unknown,
+  env: unknown,
+  __init_acc: unknown
+): Record<string, unknown> => {
+  let j = __init_j;
+  let acc = __init_acc;
+  while (true) {
+    if (
+      !(
+        j < (clauses as unknown as readonly unknown[]).length &&
+        isMergeableCondRhs(rhs)
+      )
+    ) {
+      return { nextIdx: j, tests: acc } as unknown as Record<string, unknown>;
+    }
+    const next = (clauses as unknown as readonly unknown[]).at(j);
+    if (
+      Array.isArray(next) &&
+      (next as unknown as readonly unknown[]).length === 2 &&
+      (next as unknown as readonly unknown[]).at(0) !== "else" &&
+      (next as unknown as readonly unknown[]).at(1) === rhs
+    ) {
+      const __next_j = j + 1;
+      const __next_acc = [
+        ...(acc as unknown as readonly unknown[]),
+        ...([
+          compileExpr((next as unknown as readonly unknown[]).at(0), env),
+        ] as unknown as readonly unknown[]),
+      ];
+      j = __next_j;
+      acc = __next_acc;
+      continue;
+    }
+    return { nextIdx: j, tests: acc } as unknown as Record<string, unknown>;
+  }
+};
+
+/** Appends a run of consecutive negated tests to `out`, folding 2+ into De Morgan `!(a && b)`. */
+const flushNegRun = (neg: unknown, out: unknown): readonly unknown[] => {
+  if ((neg as unknown as readonly unknown[]).length === 0) {
+    return out as unknown as readonly unknown[];
+  }
+  if ((neg as unknown as readonly unknown[]).length === 1) {
+    return [
+      ...(out as unknown as readonly unknown[]),
+      ...(neg as unknown as readonly unknown[]),
+    ];
+  }
+  return [
+    ...(out as unknown as readonly unknown[]),
+    ...([
+      `${"!("}${((neg as unknown as readonly unknown[]).map((t: unknown) => stripOuterParens(stripOuterParens((t as unknown as string).slice(1)))) as unknown as readonly unknown[]).join(" && ")}${")"}`,
+    ] as unknown as readonly unknown[]),
+  ];
+};
+
+/** Joins merged guard test expressions, applying De Morgan to adjacent negated runs. */
+const joinMergedCond = (tests: unknown): string => {
+  if ((tests as unknown as readonly unknown[]).length === 1) {
+    return stripOuterParens(
+      (tests as unknown as readonly unknown[]).at(0) ?? ""
+    );
+  }
+  const folded = (tests as unknown as readonly unknown[]).reduce<unknown>(
+    (st: unknown, t: unknown) => {
+      const neg = __get(st, "neg", []);
+      const out = __get(st, "out", []);
+      if ((t as unknown as string).startsWith("!")) {
+        return {
+          neg: [
+            ...(neg as unknown as readonly unknown[]),
+            ...([t] as unknown as readonly unknown[]),
+          ],
+          out,
+        } as unknown as string;
+      }
+      return {
+        neg: [],
+        out: [
+          ...(flushNegRun(neg, out) as unknown as readonly unknown[]),
+          ...([t] as unknown as readonly unknown[]),
+        ],
+      } as unknown as string;
+    },
+    { neg: [], out: [] }
+  );
+  return (
+    flushNegRun(
+      __get(folded, "neg", []),
+      __get(folded, "out", [])
+    ) as unknown as readonly unknown[]
+  ).join(" || ");
+};
+
+/** Emits merged `if (...) { return ...; }` statements from index `idx` onward. */
+const emitCondLoop = (
+  clauses: unknown,
+  __init_idx: unknown,
+  env: unknown,
+  indent: unknown,
+  tailTarget: unknown,
+  __init_acc: unknown
+): string => {
+  let idx = __init_idx;
+  let acc = __init_acc;
+  while (true) {
+    if (
+      (idx as unknown as number) >=
+      (clauses as unknown as readonly unknown[]).length
+    ) {
+      return (acc as unknown as readonly unknown[]).join("\n");
+    }
+    const clause = (clauses as unknown as readonly unknown[]).at(
+      idx as unknown as number
+    );
+    const testExpr = (clause as unknown as readonly unknown[]).at(0);
+    const rhsExpr = (clause as unknown as readonly unknown[]).at(1);
+    if (testExpr === "else") {
+      const __next_idx = (idx as unknown as number) + 1;
+      const __next_acc = [
+        ...(acc as unknown as readonly unknown[]),
+        ...([
+          emitStatementReturn(rhsExpr, env, indent, tailTarget),
+        ] as unknown as readonly unknown[]),
+      ];
+      idx = __next_idx;
+      acc = __next_acc;
+      continue;
+    }
+    const merged = collectMergedTests(
+      clauses,
+      (idx as unknown as number) + 1,
+      rhsExpr,
+      env,
+      [compileExpr(testExpr, env)]
+    );
+    const tests = __get(merged, "tests", []);
+    const condTs = joinMergedCond(tests);
+    const stmt = `${indent}${"if ("}${condTs}${") {\n"}${emitStatementReturn(rhsExpr, env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
+    const __next_idx = __get(merged, "nextIdx", (idx as unknown as number) + 1);
+    const __next_acc = [
+      ...(acc as unknown as readonly unknown[]),
+      ...([stmt] as unknown as readonly unknown[]),
+    ];
+    idx = __next_idx;
+    acc = __next_acc;
+  }
+};
+
 /** Emits a sequence of `if (...) { return ...; }` statements for a `cond` form. */
 const emitCondStatements = (
   clauses: unknown,
   env: unknown,
   indent: unknown,
   tailTarget: unknown
-): string =>
-  (
-    (clauses as unknown as readonly unknown[]).map((clause: unknown) =>
-      (clause as unknown as readonly unknown[]).at(0) === "else"
-        ? emitStatementReturn(
-            (clause as unknown as readonly unknown[]).at(1),
-            env,
-            indent,
-            tailTarget
-          )
-        : `${indent}${"if ("}${stripOuterParens(compileExpr((clause as unknown as readonly unknown[]).at(0), env))}${") {\n"}${emitStatementReturn((clause as unknown as readonly unknown[]).at(1), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`
-    ) as unknown as readonly unknown[]
-  ).join("\n");
+): string => emitCondLoop(clauses, 0, env, indent, tailTarget, []);
 
 /** Emits a `begin` sequence of local `const` definitions followed by a return statement. */
 const emitBlockBody = (
