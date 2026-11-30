@@ -394,15 +394,21 @@ const resolveMerges = (
  * {"merge": {"price": "aggregate/min"}} (or a 2-argument merge lambda) that
  * the values a key gets join.
  */
+const requirePermission = (
+  environment: Environment,
+  ...args: Parameters<NonNullable<Environment["meter"]>["requirePermission"]>
+) =>
+  environment.meter === undefined
+    ? Effect.void
+    : environment.meter.requirePermission(...args);
+
 export const evaluateRelation = (
   [_, name, columns, options]: typeof RelationFormSchema.Type,
   part: Part = evaluate
 ) =>
   Effect.gen(function* () {
     const environment = yield* LionEnvironmentService;
-    if (environment.meter !== undefined) {
-      yield* environment.meter.requirePermission("declare-relation", name);
-    }
+    yield* requirePermission(environment, "declare-relation", name);
     const store = yield* database;
     const { key, merge, metadata, schema } = yield* parseRelationOptions(
       name,
@@ -535,9 +541,7 @@ export const evaluateRule = (
 ) =>
   Effect.gen(function* () {
     const environment = yield* LionEnvironmentService;
-    if (environment.meter !== undefined) {
-      yield* environment.meter.requirePermission("mutate-rule");
-    }
+    yield* requirePermission(environment, "mutate-rule");
     const [headValue, ...bodyValues] = yield* writing(
       evaluateAll([head, ...body], part)
     );
@@ -912,9 +916,7 @@ export const evaluateInvariant = (
 ) =>
   Effect.gen(function* () {
     const environment = yield* LionEnvironmentService;
-    if (environment.meter !== undefined) {
-      yield* environment.meter.requirePermission("mutate-invariant");
-    }
+    yield* requirePermission(environment, "mutate-invariant");
     const { assert, goalValue, query } = yield* invariantOf(
       goal,
       options,
@@ -966,37 +968,31 @@ const goalOrBoolean = (
         )
   );
 
-/** Negates a goal, or a boolean outside of logic. */
-export const compileNot = (
-  [_, goal]: typeof NotFormSchema.Type,
-  scope: Scope | undefined
-): Compiled => {
-  const value = compile(goal, scope);
-  const negate = (made: unknown) => {
-    if (!isGoal(made)) {
-      return notGoal("not", made);
-    }
-    return typeof made === "boolean" ? !made : new LogicForm("not", [made]);
+const unaryGoal =
+  (form: "not" | "was") =>
+  (
+    [_, goal]: typeof NotFormSchema.Type | typeof WasFormSchema.Type,
+    scope: Scope | undefined
+  ): Compiled => {
+    const value = compile(goal, scope);
+    const wrap = (made: unknown) => {
+      if (!isGoal(made)) {
+        return notGoal(form, made);
+      }
+      if (typeof made === "boolean") {
+        return form === "not" ? !made : made;
+      }
+      return new LogicForm(form, [made]);
+    };
+    return (environment, depth) =>
+      andThen(value(environment, depth), depth, wrap);
   };
-  return (environment, depth) =>
-    andThen(value(environment, depth), depth, negate);
-};
+
+/** Negates a goal, or a boolean outside of logic. */
+export const compileNot = unaryGoal("not");
 
 /** Reads a goal in the state before a change (TLA+ two-state action invariant). */
-export const compileWas = (
-  [_, goal]: typeof WasFormSchema.Type,
-  scope: Scope | undefined
-): Compiled => {
-  const value = compile(goal, scope);
-  const prior = (made: unknown) => {
-    if (!isGoal(made)) {
-      return notGoal("was", made);
-    }
-    return typeof made === "boolean" ? made : new LogicForm("was", [made]);
-  };
-  return (environment, depth) =>
-    andThen(value(environment, depth), depth, prior);
-};
+export const compileWas = unaryGoal("was");
 
 /**
  * `and` and `or` read their arguments in order. On booleans they stop at the

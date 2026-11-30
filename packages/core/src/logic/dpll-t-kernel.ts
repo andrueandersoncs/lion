@@ -9,12 +9,7 @@
  * - [prove] checkArrayAtomBinding and checkAdtAtomBinding accept matching clause atoms and reject forged clauses (proved: true, proof/valid?: true)
  */
 
-import { isPlainObject, sameValue } from "@/logic/terms";
-
-const __get = (o: unknown, k: string, fb: unknown): unknown =>
-  Object.hasOwn(o as Record<string, unknown>, k)
-    ? (o as Record<string, unknown>)[k]
-    : fb;
+import { isPlainObject, ownGet, sameValue } from "@/logic/terms";
 
 /** Canonical permutation-invariant string key for an integer DIMACS clause. */
 export const clauseKey = (clause: readonly number[]): string =>
@@ -39,8 +34,8 @@ export const isValidDpllTLemmaShape = (
   readonly clause: readonly number[];
 } =>
   isPlainObject(lemma) &&
-  Array.isArray(__get(lemma, "clause", null)) &&
-  (__get(lemma, "clause", []) as unknown as readonly unknown[]).every(
+  Array.isArray(ownGet(lemma, "clause", null)) &&
+  (ownGet(lemma, "clause", []) as unknown as readonly unknown[]).every(
     (lit: unknown) =>
       typeof lit === "number" && Number.isFinite(lit) && Number.isInteger(lit)
   );
@@ -50,13 +45,13 @@ export const checkAxiomMembership = (
   cert: Record<string, unknown>,
   axioms: readonly unknown[]
 ): boolean => {
-  const cVars = __get(cert, "vars", null);
-  const cBody = __get(cert, "body", null);
+  const cVars = ownGet(cert, "vars", null);
+  const cBody = ownGet(cert, "body", null);
   return axioms.some(
     (ax: unknown) =>
       isPlainObject(ax) &&
-      sameValue(__get(ax, "vars", null), cVars) &&
-      sameValue(__get(ax, "body", null), cBody)
+      sameValue(ownGet(ax, "vars", null), cVars) &&
+      sameValue(ownGet(ax, "body", null), cBody)
   );
 };
 
@@ -65,9 +60,9 @@ export const isFalseConstantConstraint = (line: unknown): boolean => {
   if (!isPlainObject(line)) {
     return false;
   }
-  const sumObj = __get(line, "sum", null);
-  const cVal = __get(line, "constant", null);
-  const rel = __get(line, "relation", null);
+  const sumObj = ownGet(line, "sum", null);
+  const cVal = ownGet(line, "constant", null);
+  const rel = ownGet(line, "relation", null);
   if (
     !isPlainObject(sumObj) ||
     Object.keys(sumObj as unknown as Record<string, unknown>).length > 0 ||
@@ -93,9 +88,13 @@ export const checkArrayAtomBinding = (
   cert: Record<string, unknown>,
   atoms: Readonly<Record<string, unknown>>
 ): boolean => {
-  const rTerm = __get(cert, "readTerm", null);
+  const rTerm = ownGet(cert, "readTerm", null);
   return clause.some((lit: unknown) => {
-    const atom = __get(atoms, String(Math.abs(lit as unknown as number)), null);
+    const atom = ownGet(
+      atoms,
+      String(Math.abs(lit as unknown as number)),
+      null
+    );
     return (Array.isArray(atom) &&
       sameValue(
         (atom as unknown as readonly unknown[]).at(1) ?? null,
@@ -110,10 +109,14 @@ export const checkAdtAtomBinding = (
   cert: Record<string, unknown>,
   atoms: Readonly<Record<string, unknown>>
 ): boolean => {
-  const cLhs = __get(cert, "lhs", null);
-  const cRhs = __get(cert, "rhs", null);
+  const cLhs = ownGet(cert, "lhs", null);
+  const cRhs = ownGet(cert, "rhs", null);
   return clause.some((lit: unknown) => {
-    const atom = __get(atoms, String(Math.abs(lit as unknown as number)), null);
+    const atom = ownGet(
+      atoms,
+      String(Math.abs(lit as unknown as number)),
+      null
+    );
     return (Array.isArray(atom) &&
       sameValue((atom as unknown as readonly unknown[]).at(1) ?? null, cLhs) &&
       sameValue(

@@ -50,16 +50,13 @@ const fraction = (text: string): LionNumber | undefined => {
 };
 
 /** The text as a number, when all of it is one; otherwise null. */
-export const readNumber = (
-  text: string,
-  separator: string
-): LionNumber | null => {
+export const readNumber = (text: string, separator = ""): LionNumber | null => {
   const found = new RegExp(`^(?:${numeral(separator)})$`, "u").exec(text);
   return (found ? valued(separator, found) : fraction(text)) ?? null;
 };
 
 /** Every number written in the text, in order. */
-export const numbersIn = (text: string, separator: string): LionNumber[] =>
+export const numbersIn = (text: string, separator = ""): LionNumber[] =>
   Array.from(text.matchAll(new RegExp(numeral(separator), "gu")), (found) =>
     valued(separator, found)
   ).filter((n) => n !== undefined);

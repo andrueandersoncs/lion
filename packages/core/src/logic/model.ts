@@ -17,6 +17,7 @@ import { Effect, Result } from "effect";
 import {
   ArithmeticError,
   computesWithUnknown,
+  errorMessage,
   expectsFor,
   LogicError,
   logicError,
@@ -903,32 +904,24 @@ const provedIn = (
   question: LogicForm,
   vars: Vars
 ): LogicEffect<unknown> => {
-  const home = model.base ?? model;
-  if (home.prove === undefined) {
+  const prove = (model.base ?? model).prove;
+  if (prove === undefined) {
     return needsDatabase(question, vars);
   }
-  if (question.parts.length > 1) {
-    return Effect.flatMap(
-      term(model, question.parts[1], vars),
-      (options) =>
-        home.prove?.(question.parts[0], vars, options) ??
-        Effect.succeed(undefined)
-    );
-  }
-  return home.prove(question.parts[0], vars);
+  return question.parts.length > 1
+    ? Effect.flatMap(term(model, question.parts[1], vars), (options) =>
+        prove(question.parts[0], vars, options)
+      )
+    : prove(question.parts[0], vars);
 };
 
 const boundedIn = (
   model: Model,
   question: LogicForm,
   vars: Vars
-): LogicEffect<unknown> => {
-  const home = model.base ?? model;
-  if (home.bounds === undefined) {
-    return needsDatabase(question, vars);
-  }
-  return home.bounds(question.parts[0], question.parts[1], vars);
-};
+): LogicEffect<unknown> =>
+  (model.base ?? model).bounds?.(question.parts[0], question.parts[1], vars) ??
+  needsDatabase(question, vars);
 
 const formatOptimizeResult = (
   direction: "min" | "max",
@@ -987,13 +980,9 @@ const sensitivityIn = (
   model: Model,
   question: LogicForm,
   vars: Vars
-): LogicEffect<unknown> => {
-  const home = model.base ?? model;
-  if (home.sensitivity === undefined) {
-    return needsDatabase(question, vars);
-  }
-  return home.sensitivity(question.parts[0], vars);
-};
+): LogicEffect<unknown> =>
+  (model.base ?? model).sensitivity?.(question.parts[0], vars) ??
+  needsDatabase(question, vars);
 
 /**
  * What an `assuming` gives for an answer: its changes with the values of
@@ -1465,6 +1454,24 @@ const holdsTruthTerm = (
       : logicError(notTruth(instantiate(goal, vars), value))
   );
 
+const holdsSolved = (
+  model: Model,
+  goal: LogicForm,
+  vars: Vars,
+  optimistic: boolean
+): LogicEffect<boolean> =>
+  Effect.map(solve(model, goal, vars, optimistic), (found) => found.length > 0);
+
+const holdsCompound = (
+  model: Model,
+  goal: LogicForm,
+  vars: Vars,
+  optimistic: boolean
+): LogicEffect<boolean> =>
+  isRelational(goal)
+    ? holdsSolved(model, goal, vars, optimistic)
+    : decide(model, goal, vars, optimistic);
+
 const HOLDS_FORMS: Readonly<
   Record<
     string,
@@ -1476,34 +1483,18 @@ const HOLDS_FORMS: Readonly<
     ) => LogicEffect<boolean>
   >
 > = {
-  "=": (model, goal, vars) => holdsBindingForm(model, goal, vars),
-  and: (model, goal, vars, optimistic) =>
-    isRelational(goal)
-      ? Effect.map(
-          solve(model, goal, vars, optimistic),
-          (found) => found.length > 0
-        )
-      : decide(model, goal, vars, optimistic),
-  assuming: (model, goal, vars) => holdsAssuming(model, goal, vars),
-  exists: (model, goal, vars, optimistic) =>
-    Effect.map(
-      solve(model, goal, vars, optimistic),
-      (found) => found.length > 0
-    ),
-  in: (model, goal, vars) => holdsBindingForm(model, goal, vars),
+  "=": holdsBindingForm,
+  and: holdsCompound,
+  assuming: holdsAssuming,
+  exists: holdsSolved,
+  in: holdsBindingForm,
   not: (model, goal, vars, optimistic) =>
     Effect.map(
       holds(model, goal.parts[0] as Goal, vars, !optimistic),
       (held) => !held
     ),
-  or: (model, goal, vars, optimistic) =>
-    isRelational(goal)
-      ? Effect.map(
-          solve(model, goal, vars, optimistic),
-          (found) => found.length > 0
-        )
-      : decide(model, goal, vars, optimistic),
-  "schema/fits?": (model, goal, vars) => holdsBindingForm(model, goal, vars),
+  or: holdsCompound,
+  "schema/fits?": holdsBindingForm,
   was: (model, goal, vars, optimistic) =>
     holds(
       model.before ?? model.base?.before ?? model,
@@ -1537,15 +1528,17 @@ export const holds = (
  * stands for each value it allows, and each one that fits gives the
  * variables of the value theirs.
  */
+const toLogicError = (error: unknown): LogicError =>
+  error instanceof LogicError
+    ? error
+    : new LogicError({ message: String(error) });
+
 const listed = (model: Model, value: unknown, schema: unknown, vars: Vars) =>
   Effect.gen(function* () {
     const known = yield* term(model, schema, vars);
     const values = yield* Effect.try({
       try: () => candidatesOf(known),
-      catch: (error) =>
-        error instanceof LogicError
-          ? error
-          : new LogicError({ message: String(error) }),
+      catch: toLogicError,
     });
     const out: Vars[] = [];
     for (const each of values) {
@@ -1587,12 +1580,8 @@ interface Choice {
 const attempt = <A>(work: Effect.Effect<A, unknown>) =>
   Effect.result(
     work.pipe(
-      Effect.mapError((error) =>
-        error instanceof Error ? error.message : String(error)
-      ),
-      Effect.catchDefect((defect) =>
-        Effect.fail(defect instanceof Error ? defect.message : String(defect))
-      )
+      Effect.mapError(errorMessage),
+      Effect.catchDefect((defect) => Effect.fail(errorMessage(defect)))
     )
   );
 
@@ -2107,7 +2096,7 @@ const fallbackInduction = <A>(
   if (!enabled) {
     return Effect.fail(failure) as LogicEffect<A>;
   }
-  const message = failure instanceof Error ? failure.message : String(failure);
+  const message = errorMessage(failure);
   if (message.includes("a function that calls itself")) {
     return runInduction(model, step, vars, onDisproved, onProved);
   }
@@ -2119,11 +2108,7 @@ const fallbackInduction = <A>(
 
 const wrapSolverErrors = <A>(effect: LogicEffect<A>): LogicEffect<A> =>
   effect.pipe(
-    Effect.mapError((error) =>
-      error instanceof LogicError
-        ? error
-        : new LogicError({ message: String(error) })
-    ),
+    Effect.mapError(toLogicError),
     Effect.catchDefect((defect) =>
       defect instanceof LogicError ? Effect.fail(defect) : Effect.die(defect)
     )
@@ -2405,13 +2390,7 @@ export const contradictionOf = (model: Model, asked: Solved, vars: Vars) =>
 
 /** Runs the solver, as an effect that fails with a LogicError when the question is too hard. */
 const solving = <A>(work: () => A) =>
-  Effect.try({
-    try: work,
-    catch: (error) =>
-      error instanceof LogicError
-        ? error
-        : new LogicError({ message: String(error) }),
-  });
+  Effect.try({ try: work, catch: toLogicError });
 
 /** Every way of choosing one shape for each variable a solver step types. */
 const shapeChoices = (typed: readonly [string, Cases][]) => {

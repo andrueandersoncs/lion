@@ -11,7 +11,7 @@
  * - Tiered compaction summing Z-set weights and dropping cancelled tombstones.
  */
 import { Effect } from "effect";
-import { LogicError } from "@/errors/evaluation";
+import { errorMessage, LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import type { LogicDatabase } from "@/logic/database";
 import { type Tuple, TupleSet } from "@/logic/model";
@@ -34,6 +34,16 @@ import {
   readProllyEntries,
   scanProllyRange,
 } from "@/logic/prolly";
+import {
+  clampCompactionThreshold,
+  clampLiveWeight,
+  clampMaxCachedBlocks,
+  clampMemtableLimit,
+  retractWeightDelta,
+  shouldCompactRuns,
+  shouldFlushMemtable,
+  zsetWeightStep,
+} from "@/logic/spine-kernel";
 import { valueKey } from "@/logic/terms";
 
 export interface SpineEntry {
@@ -96,8 +106,7 @@ const decodeRow = (
 > =>
   Effect.gen(function* () {
     const parsed = yield* Effect.try({
-      catch: (error) =>
-        corruptSpineRow(error instanceof Error ? error.message : String(error)),
+      catch: (error) => corruptSpineRow(errorMessage(error)),
       try: () => JSON.parse(raw) as EncodedSpineRow,
     });
     const decoded = yield* decodeWire(parsed.t).pipe(
@@ -123,7 +132,7 @@ const mergeWeight = (
   if (existing === undefined) {
     acc.set(key, { tuple, weight: delta });
   } else {
-    existing.weight += delta;
+    existing.weight = zsetWeightStep(existing.weight, delta);
   }
 };
 
@@ -162,14 +171,12 @@ export class LsmSpine {
   ) {
     this.cache = new CachedBlockStore(
       backing,
-      options.maxCachedBlocks ?? DEFAULT_MAX_CACHED_BLOCKS
+      clampMaxCachedBlocks(options.maxCachedBlocks ?? DEFAULT_MAX_CACHED_BLOCKS)
     );
-    this.memtableLimit = Math.max(
-      1,
+    this.memtableLimit = clampMemtableLimit(
       options.memtableLimit ?? DEFAULT_MEMTABLE_LIMIT
     );
-    this.compactionThreshold = Math.max(
-      2,
+    this.compactionThreshold = clampCompactionThreshold(
       options.compactionThreshold ?? DEFAULT_COMPACTION_THRESHOLD
     );
     this.prollyOptions = options.prollyOptions ?? {};
@@ -220,7 +227,7 @@ export class LsmSpine {
     if (weight === 0) {
       return Effect.void;
     }
-    return this.applyBatch([{ tuple, weight: -Math.abs(weight) }]);
+    return this.applyBatch([{ tuple, weight: retractWeightDelta(weight) }]);
   }
 
   /** Applies a batch of Z-set weighted tuple mutations to the spine. */
@@ -233,7 +240,7 @@ export class LsmSpine {
         }
         const key = valueKey(tuple);
         mergeWeight(self.memtable, key, tuple, weight);
-        if (self.memtable.size >= self.memtableLimit) {
+        if (shouldFlushMemtable(self.memtable.size, self.memtableLimit)) {
           yield* self.flush();
         }
       }
@@ -263,7 +270,7 @@ export class LsmSpine {
         self.prollyOptions
       );
       self.runs = [root, ...self.runs];
-      if (self.runs.length >= self.compactionThreshold) {
+      if (shouldCompactRuns(self.runs.length, self.compactionThreshold)) {
         yield* self.compact();
       }
       return root;
@@ -319,10 +326,10 @@ export class LsmSpine {
         const raw = yield* getProllyEntry(run, key, self.cache);
         if (raw !== undefined) {
           const decoded = yield* decodeRow(raw);
-          total += decoded.weight;
+          total = zsetWeightStep(total, decoded.weight);
         }
       }
-      return Math.max(0, total);
+      return clampLiveWeight(total);
     });
   }
 

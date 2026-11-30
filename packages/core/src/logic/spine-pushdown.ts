@@ -15,9 +15,11 @@ import type { LogicError } from "@/errors/evaluation";
 import { headsOf, type Literal } from "@/logic/compile";
 import type { LogicDatabase, RelationSpine } from "@/logic/database";
 import { Model, type Tuple, TupleSet } from "@/logic/model";
+import { probeBudgetFits } from "@/logic/spine-kernel";
 import { mentioned } from "@/logic/strata";
 import {
   Atom,
+  getMapMap,
   isForm,
   isGroundValue,
   LogicVariable,
@@ -31,21 +33,14 @@ const addValueBinding = (
   name: string,
   value: unknown
 ): void => {
-  let bucket = bindings.get(name);
-  if (bucket === undefined) {
-    bucket = new Map();
-    bindings.set(name, bucket);
-  }
-  bucket.set(valueKey(value), value);
+  getMapMap(bindings, name).set(valueKey(value), value);
 };
 
 const ensureBindingKey = (
   bindings: Map<string, Map<string, unknown>>,
   name: string
 ): void => {
-  if (!bindings.has(name)) {
-    bindings.set(name, new Map());
-  }
+  getMapMap(bindings, name);
 };
 
 const tupleMatchesGroundArgs = (atom: Atom, tuple: Tuple): boolean => {
@@ -56,6 +51,30 @@ const tupleMatchesGroundArgs = (atom: Atom, tuple: Tuple): boolean => {
     }
   }
   return true;
+};
+
+const harvestBindingsFromTuples = (
+  atom: Atom,
+  tuples: Iterable<Tuple>,
+  bindings: Map<string, Map<string, unknown>>,
+  checkGround = false
+): void => {
+  for (const arg of atom.args) {
+    if (arg instanceof LogicVariable && !arg.name.startsWith("_")) {
+      ensureBindingKey(bindings, arg.name);
+    }
+  }
+  for (const tuple of tuples) {
+    if (checkGround && !tupleMatchesGroundArgs(atom, tuple)) {
+      continue;
+    }
+    for (let i = 0; i < atom.args.length; i += 1) {
+      const arg = atom.args[i];
+      if (arg instanceof LogicVariable && !arg.name.startsWith("_")) {
+        addValueBinding(bindings, arg.name, tuple[i]);
+      }
+    }
+  }
 };
 
 const seedBindingsFromAtom = (
@@ -72,24 +91,8 @@ const seedBindingsFromAtom = (
     return;
   }
   const rows = database.facts.get(name);
-  if (rows === undefined) {
-    return;
-  }
-  for (const arg of atom.args) {
-    if (arg instanceof LogicVariable && !arg.name.startsWith("_")) {
-      ensureBindingKey(bindings, arg.name);
-    }
-  }
-  for (const tuple of rows.values()) {
-    if (!tupleMatchesGroundArgs(atom, tuple)) {
-      continue;
-    }
-    for (let i = 0; i < atom.args.length; i += 1) {
-      const arg = atom.args[i];
-      if (arg instanceof LogicVariable && !arg.name.startsWith("_")) {
-        addValueBinding(bindings, arg.name, tuple[i]);
-      }
-    }
+  if (rows !== undefined) {
+    harvestBindingsFromTuples(atom, rows.values(), bindings, true);
   }
 };
 
@@ -156,7 +159,9 @@ const buildProbePlan = (
       if (candidates.length === 0) {
         return { positions: [i], probes: [] };
       }
-      if (totalProbes * candidates.length <= MAX_PUSHDOWN_PROBES) {
+      if (
+        probeBudgetFits(totalProbes, candidates.length, MAX_PUSHDOWN_PROBES)
+      ) {
         positions.push(i);
         columnChoices.push(candidates);
         totalProbes *= candidates.length;
@@ -170,13 +175,9 @@ const buildProbePlan = (
 
   let probes: unknown[][] = [[]];
   for (const choices of columnChoices) {
-    const next: unknown[][] = [];
-    for (const prefix of probes) {
-      for (const choice of choices) {
-        next.push([...prefix, choice]);
-      }
-    }
-    probes = next;
+    probes = probes.flatMap((prefix) =>
+      choices.map((choice) => [...prefix, choice])
+    );
   }
   return { positions, probes };
 };
@@ -194,26 +195,6 @@ const recordTuplesIntoFacts = (
   }
   for (const tuple of matched) {
     set.add(tuple);
-  }
-};
-
-const harvestBindingsFromTuples = (
-  atom: Atom,
-  tuples: readonly Tuple[],
-  bindings: Map<string, Map<string, unknown>>
-): void => {
-  for (const arg of atom.args) {
-    if (arg instanceof LogicVariable && !arg.name.startsWith("_")) {
-      ensureBindingKey(bindings, arg.name);
-    }
-  }
-  for (const tuple of tuples) {
-    for (let i = 0; i < atom.args.length; i += 1) {
-      const arg = atom.args[i];
-      if (arg instanceof LogicVariable && !arg.name.startsWith("_")) {
-        addValueBinding(bindings, arg.name, tuple[i]);
-      }
-    }
   }
 };
 

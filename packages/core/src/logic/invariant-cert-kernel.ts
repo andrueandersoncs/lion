@@ -8,12 +8,7 @@
  * - [prove] verifyKInductionCertificate rejects k < 1 for all integers k and verifies base + consecution + claim.k (proved: true, proof/valid?: true)
  */
 
-import { isPlainObject } from "@/logic/terms";
-
-const __get = (o: unknown, k: string, fb: unknown): unknown =>
-  Object.hasOwn(o as Record<string, unknown>, k)
-    ? (o as Record<string, unknown>)[k]
-    : fb;
+import { isPlainObject, ownGet } from "@/logic/terms";
 
 /** Verifies an optional proof sub-field: if absent, succeeds iff not required; if present, verifies it. */
 const verifyOptionalField = (
@@ -22,7 +17,7 @@ const verifyOptionalField = (
   required: boolean,
   verifySub: (sub: unknown) => boolean
 ): boolean => {
-  const val = __get(rec, key, undefined);
+  const val = ownGet(rec, key, undefined);
   if (val === undefined) {
     return !required;
   }
@@ -49,11 +44,11 @@ const verifyActionProofsMap = (
   }
   if (
     claim === undefined ||
-    !Array.isArray(__get(claim, "actions", undefined))
+    !Array.isArray(ownGet(claim, "actions", undefined))
   ) {
     return true;
   }
-  return (__get(claim, "actions", []) as unknown as readonly unknown[]).every(
+  return (ownGet(claim, "actions", []) as unknown as readonly unknown[]).every(
     (a: unknown) =>
       typeof a === "string" &&
       Object.hasOwn(
@@ -68,21 +63,21 @@ const verifyInvariantExtras = (
   cert: Record<string, unknown>,
   verifySub: (sub: unknown) => boolean
 ): boolean => {
-  const rawClaim = __get(cert, "claim", undefined);
+  const rawClaim = ownGet(cert, "claim", undefined);
   const claimObj = isPlainObject(rawClaim) ? rawClaim : undefined;
   const hasProp =
-    claimObj !== undefined && __get(claimObj, "hasProperty", false) === true;
+    claimObj !== undefined && ownGet(claimObj, "hasProperty", false) === true;
   const hasAct =
     claimObj !== undefined &&
-    __get(claimObj, "hasActionProperty", false) === true;
+    ownGet(claimObj, "hasActionProperty", false) === true;
   const hasDead =
-    claimObj !== undefined && __get(claimObj, "hasDeadlock", false) === true;
+    claimObj !== undefined && ownGet(claimObj, "hasDeadlock", false) === true;
   return (
     verifyOptionalField(cert, "safety", hasProp, verifySub) &&
     verifyOptionalField(cert, "actionProperty", hasAct, verifySub) &&
     verifyOptionalField(cert, "deadlock", hasDead, verifySub) &&
     verifyActionProofsMap(
-      __get(cert, "actionProofs", undefined),
+      ownGet(cert, "actionProofs", undefined),
       claimObj,
       verifySub
     )
@@ -98,24 +93,39 @@ const verifyBmcStepAt = (
 ): boolean => {
   if (
     !isPlainObject(step) ||
-    __get(step, "depth", -1) !== idx ||
-    !verifySub(__get(step, "proof", undefined))
+    ownGet(step, "depth", -1) !== idx ||
+    !verifySub(ownGet(step, "proof", undefined))
   ) {
     return false;
   }
   const reqAct =
     claimObj !== undefined &&
-    __get(claimObj, "hasActionProperty", false) === true &&
+    ownGet(claimObj, "hasActionProperty", false) === true &&
     idx > 0;
   const reqTrace =
     claimObj !== undefined &&
-    __get(claimObj, "hasTraceInvariant", false) === true;
+    ownGet(claimObj, "hasTraceInvariant", false) === true;
   const reqDead =
-    claimObj !== undefined && __get(claimObj, "hasDeadlock", false) === true;
+    claimObj !== undefined && ownGet(claimObj, "hasDeadlock", false) === true;
   return (
-    verifyOptionalField(step, "actionProperty", reqAct, verifySub) &&
-    verifyOptionalField(step, "traceInvariant", reqTrace, verifySub) &&
-    verifyOptionalField(step, "deadlock", reqDead, verifySub)
+    verifyOptionalField(
+      step as unknown as Record<string, unknown>,
+      "actionProperty",
+      reqAct,
+      verifySub
+    ) &&
+    verifyOptionalField(
+      step as unknown as Record<string, unknown>,
+      "traceInvariant",
+      reqTrace,
+      verifySub
+    ) &&
+    verifyOptionalField(
+      step as unknown as Record<string, unknown>,
+      "deadlock",
+      reqDead,
+      verifySub
+    )
   );
 };
 
@@ -150,8 +160,8 @@ export const verifyBmcCertificate = (
   cert: Record<string, unknown>,
   verifySub: (sub: unknown) => boolean
 ): boolean => {
-  const dVal = __get(cert, "depth", -1);
-  const stepList = __get(cert, "steps", undefined);
+  const dVal = ownGet(cert, "depth", -1);
+  const stepList = ownGet(cert, "steps", undefined);
   if (
     !(
       typeof dVal === "number" &&
@@ -165,9 +175,9 @@ export const verifyBmcCertificate = (
   ) {
     return false;
   }
-  const rawClaim = __get(cert, "claim", undefined);
+  const rawClaim = ownGet(cert, "claim", undefined);
   const claimObj = isPlainObject(rawClaim) ? rawClaim : undefined;
-  if (claimObj !== undefined && __get(claimObj, "depth", -1) !== dVal) {
+  if (claimObj !== undefined && ownGet(claimObj, "depth", -1) !== dVal) {
     return false;
   }
   return verifyBmcStepsLoop(stepList, 0, claimObj, verifySub);
@@ -178,8 +188,8 @@ export const verifyInductiveInvariantCertificate = (
   cert: Record<string, unknown>,
   verifySub: (sub: unknown) => boolean
 ): boolean =>
-  verifySub(__get(cert, "initiation", undefined)) &&
-  verifySub(__get(cert, "consecution", undefined)) &&
+  verifySub(ownGet(cert, "initiation", undefined)) &&
+  verifySub(ownGet(cert, "consecution", undefined)) &&
   verifyInvariantExtras(cert, verifySub);
 
 /** Tail-recursively verifies all k-induction base steps 0..k-1. */
@@ -197,8 +207,8 @@ const verifyKBaseLoop = (
       (baseSteps as unknown as readonly unknown[]).at(idx) ?? undefined;
     if (
       !isPlainObject(step) ||
-      __get(step, "depth", -1) !== idx ||
-      !verifySub(__get(step, "proof", undefined))
+      ownGet(step, "depth", -1) !== idx ||
+      !verifySub(ownGet(step, "proof", undefined))
     ) {
       return false;
     }
@@ -211,8 +221,8 @@ export const verifyKInductionCertificate = (
   cert: Record<string, unknown>,
   verifySub: (sub: unknown) => boolean
 ): boolean => {
-  const kVal = __get(cert, "k", 0);
-  const baseSteps = __get(cert, "base", undefined);
+  const kVal = ownGet(cert, "k", 0);
+  const baseSteps = ownGet(cert, "base", undefined);
   if (
     !(
       typeof kVal === "number" &&
@@ -225,14 +235,14 @@ export const verifyKInductionCertificate = (
   ) {
     return false;
   }
-  const rawClaim = __get(cert, "claim", undefined);
+  const rawClaim = ownGet(cert, "claim", undefined);
   const claimObj = isPlainObject(rawClaim) ? rawClaim : undefined;
-  if (claimObj !== undefined && __get(claimObj, "k", 0) !== kVal) {
+  if (claimObj !== undefined && ownGet(claimObj, "k", 0) !== kVal) {
     return false;
   }
   return (
     verifyKBaseLoop(baseSteps, 0, verifySub) &&
-    verifySub(__get(cert, "consecution", undefined)) &&
+    verifySub(ownGet(cert, "consecution", undefined)) &&
     verifyInvariantExtras(cert, verifySub)
   );
 };

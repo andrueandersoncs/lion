@@ -2,6 +2,13 @@ import { Effect, Schema } from "effect";
 import { ArithmeticError, atLeast } from "@/errors/evaluation";
 import { combining, overEffect } from "@/modules/lib/shared";
 import { module as number } from "@/modules/number";
+import {
+  multiplyUnits,
+  normalizeUnit,
+  powerUnit,
+  sameUnit,
+  type Unit,
+} from "@/modules/quantity-kernel";
 import { isNumber, type LionNumber, numberText } from "@/numbers/exact";
 import { NumberSchema } from "@/schemas/number";
 
@@ -14,9 +21,6 @@ import { NumberSchema } from "@/schemas/number";
  * plain number. Units are equal when their records are; converting is
  * multiplying by a quantity such as `{"value": 1000, "unit": {"m": 1, "km": -1}}`.
  */
-
-/** A unit: each base unit's name and its whole exponent, none of them 0. */
-type Unit = Readonly<Record<string, number>>;
 
 interface Quantity {
   readonly unit: Unit;
@@ -37,27 +41,7 @@ const UnitSchema = Schema.Record(Schema.String, Schema.Int);
 const quantityOf = (given: LionNumber | Quantity): Quantity =>
   isNumber(given)
     ? { value: given, unit: {} }
-    : { value: given.value, unit: normal(given.unit) };
-
-/** A unit without the base units whose exponent is 0, in the order of names. */
-const normal = (unit: Unit): Unit =>
-  Object.fromEntries(
-    Object.entries(unit)
-      .filter(([, exponent]) => exponent !== 0)
-      .sort(([a], [b]) => (a < b ? -1 : 1))
-  );
-
-/** The unit of a product: the exponents of each base unit added. */
-const times = (a: Unit, b: Unit, by = 1): Unit => {
-  const out: Record<string, number> = { ...a };
-  for (const [name, exponent] of Object.entries(b)) {
-    out[name] = (out[name] ?? 0) + by * exponent;
-  }
-  return normal(out);
-};
-
-const sameUnit = (a: Unit, b: Unit) =>
-  JSON.stringify(normal(a)) === JSON.stringify(normal(b));
+    : { value: given.value, unit: normalizeUnit(given.unit) };
 
 /** A quantity as the value it gives: a plain number when no unit is left. */
 const given = (value: LionNumber, unit: Unit): LionNumber | Quantity =>
@@ -124,7 +108,7 @@ export const module = {
     (items) => {
       const quantities = items.map(quantityOf);
       const unit = quantities.reduce(
-        (all: Unit, each) => times(all, each.unit),
+        (all: Unit, each) => multiplyUnits(all, each.unit, 1),
         {}
       );
       return Effect.map(
@@ -145,18 +129,15 @@ export const module = {
     const [top, bottom] = [quantityOf(a), quantityOf(b)];
     return Effect.map(
       numbers(number.divide, [top.value, bottom.value]),
-      (value) => given(value, times(top.unit, bottom.unit, -1))
+      (value) => given(value, multiplyUnits(top.unit, bottom.unit, -1))
     );
   }),
 
   /** A quantity to a whole power: each exponent multiplied by it. */
   power: overEffect([QuantitySchema, Schema.Int], (a, exponent) => {
     const base = quantityOf(a);
-    const unit = Object.fromEntries(
-      Object.entries(base.unit).map(([name, each]) => [name, each * exponent])
-    );
     return Effect.map(numbers(number.power, [base.value, exponent]), (value) =>
-      given(value, normal(unit))
+      given(value, powerUnit(base.unit, exponent))
     );
   }),
 
@@ -169,7 +150,7 @@ export const module = {
     return sameUnit(quantity.unit, unit)
       ? Effect.succeed(quantity.value)
       : Effect.fail(
-          wrongUnitError(said(quantity), JSON.stringify(normal(unit)))
+          wrongUnitError(said(quantity), JSON.stringify(normalizeUnit(unit)))
         );
   }),
 };

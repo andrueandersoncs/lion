@@ -9,7 +9,7 @@
     },
     {
       "from": "@/logic/terms",
-      "names": ["isPlainObject"],
+      "names": ["isPlainObject", "ownGet"],
       "lionAliases": {
         "isPlainObject": "value/object?"
       }

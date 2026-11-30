@@ -10,7 +10,7 @@
         "isPlainObject": "value/object?",
         "sameValue": "value/equals?"
       },
-      "names": ["isPlainObject", "sameValue"]
+      "names": ["isPlainObject", "ownGet", "sameValue"]
     }
   ],
   "types": {

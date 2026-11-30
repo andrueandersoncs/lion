@@ -25,7 +25,7 @@ import {
   isValidProductEdgeIndices,
 } from "@/logic/ltl-kernel";
 import { stronglyConnected } from "@/logic/strata";
-import { isPlainObject, show } from "@/logic/terms";
+import { addMapSet, isPlainObject, pushMap, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 export type NnfFormula =
@@ -835,12 +835,9 @@ const computeEnabledProductSets = (
 ): Map<string, Set<number>> => {
   const sysEnabled = new Map<string, Set<number>>();
   for (const e of inputEdges) {
-    if (e.from === e.to) {
-      continue;
+    if (e.from !== e.to) {
+      addMapSet(sysEnabled, e.action, e.from);
     }
-    const set = sysEnabled.get(e.action) ?? new Set<number>();
-    set.add(e.from);
-    sysEnabled.set(e.action, set);
   }
   const map = new Map<string, Set<number>>();
   for (const [action, sysSet] of sysEnabled) {
@@ -992,13 +989,9 @@ export const checkLtlCertificate = (cert: Record<string, unknown>): boolean => {
     if (parsed === undefined) {
       return false;
     }
-    const list = adj.get(parsed.from) ?? [];
-    list.push({ action: parsed.action, to: parsed.to });
-    adj.set(parsed.from, list);
+    pushMap(adj, parsed.from, { action: parsed.action, to: parsed.to });
     if (origState[parsed.from] !== origState[parsed.to]) {
-      const set = fallbackEnabled.get(parsed.action) ?? new Set<number>();
-      set.add(parsed.from);
-      fallbackEnabled.set(parsed.action, set);
+      addMapSet(fallbackEnabled, parsed.action, parsed.from);
     }
   }
   const acceptSets: Set<number>[] = [];

@@ -3,6 +3,12 @@
   "target": "packages/core/src/evaluation/sandbox-kernel.ts",
   "dynamicTypes": true,
   "description": "Verified execution-sandbox permission and resource-limit decision kernel.",
+  "imports": [
+    {
+      "from": "@/logic/terms",
+      "names": ["ownGet"]
+    }
+  ],
   "functions": [
     {
       "name": "actionOverrideField",

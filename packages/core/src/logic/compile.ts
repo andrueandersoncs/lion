@@ -570,28 +570,41 @@ export const bindVariables = (
       ? bound.has(term.name)
       : !(term instanceof LogicValue));
   const bind = (term: unknown, when: boolean, asSchema = false) => {
-    for (const name of when ? holes(term, asSchema) : []) {
+    if (!when) {
+      return;
+    }
+    for (const name of holes(term, asSchema)) {
       bound.add(name);
     }
   };
   const [first, second] = literal.parts;
   if (isForm(literal, "was")) {
     bindVariables(first as Literal, bound, fromData);
-  } else if (literal instanceof Solved) {
+    return;
+  }
+  if (literal instanceof Solved) {
     for (const name of literal.keeps) {
       bound.add(name);
     }
-  } else if (literal instanceof Atom) {
+    return;
+  }
+  if (literal instanceof Atom) {
     for (const arg of literal.args) {
       bind(arg, true, true);
     }
-  } else if (isForm(literal, "=")) {
+    return;
+  }
+  if (isForm(literal, "=")) {
     const [left, right] = [known(first), known(second)];
     bind(first, right);
     bind(second, left);
-  } else if (isForm(literal, "in")) {
+    return;
+  }
+  if (isForm(literal, "in")) {
     bind(first, known(second));
-  } else if (isForm(literal, "schema/fits?")) {
+    return;
+  }
+  if (isForm(literal, "schema/fits?")) {
     bind(second, known(first), true);
     bind(first, known(second));
   }
@@ -624,11 +637,12 @@ export const columnOf = (relation: string, position: number) =>
 export const valueOrigins = (body: readonly Literal[]) => {
   const origins = columnOrigins(body);
   for (const literal of body) {
-    if (literal instanceof Solved) {
-      // What the solver finds is made, not read.
-      for (const name of literal.keeps) {
-        origins.set(name, { columns: new Map(), made: true });
-      }
+    if (!(literal instanceof Solved)) {
+      continue;
+    }
+    // What the solver finds is made, not read.
+    for (const name of literal.keeps) {
+      origins.set(name, { columns: new Map(), made: true });
     }
   }
   const of = (term: unknown) => originOf(term, origins);
@@ -644,10 +658,14 @@ export const valueOrigins = (body: readonly Literal[]) => {
     if (isForm(literal, "=")) {
       take(first, of(second));
       take(second, of(first));
-    } else if (isForm(literal, "in")) {
+      continue;
+    }
+    if (isForm(literal, "in")) {
       const items = patternParts(second, false);
       take(first, items === undefined ? of(second) : joined(items.map(of)));
-    } else if (isForm(literal, "schema/fits?")) {
+      continue;
+    }
+    if (isForm(literal, "schema/fits?")) {
       take(second, of(first), true);
       take(first, of(second));
     }
@@ -913,14 +931,8 @@ const collectCallRoles = (
     }
     return;
   }
-  if (term instanceof LogicValue) {
-    for (const part of term.parts) {
-      collectCallRoles(part, callHeads, nonCallUses);
-    }
-    return;
-  }
-  if (Array.isArray(term)) {
-    for (const part of term) {
+  if (term instanceof LogicValue || Array.isArray(term)) {
+    for (const part of term instanceof LogicValue ? term.parts : term) {
       collectCallRoles(part, callHeads, nonCallUses);
     }
   }

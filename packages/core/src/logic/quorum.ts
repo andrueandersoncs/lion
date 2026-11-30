@@ -381,6 +381,32 @@ export class QuorumNode {
     return this.entryAt(index)?.term;
   }
 
+  private snapshotFields() {
+    return {
+      snapshotIndex: this._snapshotIndex,
+      ...(this._snapshotRoot === undefined
+        ? {}
+        : { snapshotRoot: this._snapshotRoot }),
+      snapshotTerm: this._snapshotTerm,
+    };
+  }
+
+  private replicationReply(success: boolean) {
+    return { matchIndex: this.lastLogIndex(), success, term: this._term };
+  }
+
+  private acceptLeaderTerm(term: number, leaderId: string): boolean {
+    if (term < this._term) {
+      return false;
+    }
+    if (term > this._term || this._role !== "follower") {
+      this.stepDown(term, leaderId);
+    } else {
+      this._leaderId = leaderId;
+    }
+    return true;
+  }
+
   status(): QuorumStatus {
     return {
       commitIndex: this._commitIndex,
@@ -393,11 +419,7 @@ export class QuorumNode {
       quorumSize: this.quorumSize,
       revision: this.journal.revision,
       role: this._role,
-      snapshotIndex: this._snapshotIndex,
-      ...(this._snapshotRoot === undefined
-        ? {}
-        : { snapshotRoot: this._snapshotRoot }),
-      snapshotTerm: this._snapshotTerm,
+      ...this.snapshotFields(),
       term: this._term,
       votedFor: this._votedFor,
     };
@@ -410,11 +432,7 @@ export class QuorumNode {
       ...(this._snapshotBlocks === undefined
         ? {}
         : { snapshotBlocks: this._snapshotBlocks }),
-      snapshotIndex: this._snapshotIndex,
-      ...(this._snapshotRoot === undefined
-        ? {}
-        : { snapshotRoot: this._snapshotRoot }),
-      snapshotTerm: this._snapshotTerm,
+      ...this.snapshotFields(),
       term: this._term,
       votedFor: this._votedFor,
     };
@@ -571,25 +589,12 @@ export class QuorumNode {
   ): Effect.Effect<InstallSnapshotResponse, EvaluationError> {
     const self = this;
     return Effect.gen(function* () {
-      if (request.term < self._term) {
-        return {
-          matchIndex: self.lastLogIndex(),
-          success: false,
-          term: self._term,
-        };
-      }
-      if (request.term > self._term || self._role !== "follower") {
-        self.stepDown(request.term, request.leaderId);
-      } else {
-        self._leaderId = request.leaderId;
+      if (!self.acceptLeaderTerm(request.term, request.leaderId)) {
+        return self.replicationReply(false);
       }
       if (request.lastIncludedIndex <= self._snapshotIndex) {
         yield* self.persistState();
-        return {
-          matchIndex: self.lastLogIndex(),
-          success: true,
-          term: self._term,
-        };
+        return self.replicationReply(true);
       }
 
       yield* self.journal.installProllySnapshot(
@@ -621,11 +626,7 @@ export class QuorumNode {
         request.lastIncludedIndex
       );
       yield* self.persistState();
-      return {
-        matchIndex: self.lastLogIndex(),
-        success: true,
-        term: self._term,
-      };
+      return self.replicationReply(true);
     });
   }
 
@@ -635,17 +636,8 @@ export class QuorumNode {
   ): Effect.Effect<AppendEntriesResponse, EvaluationError> {
     const self = this;
     return Effect.gen(function* () {
-      if (request.term < self._term) {
-        return {
-          matchIndex: self.lastLogIndex(),
-          success: false,
-          term: self._term,
-        };
-      }
-      if (request.term > self._term || self._role !== "follower") {
-        self.stepDown(request.term, request.leaderId);
-      } else {
-        self._leaderId = request.leaderId;
+      if (!self.acceptLeaderTerm(request.term, request.leaderId)) {
+        return self.replicationReply(false);
       }
 
       if (request.prevLogIndex > 0) {

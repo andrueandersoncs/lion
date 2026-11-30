@@ -13,7 +13,12 @@
  *   an inductive constructor and returning a kernel-checkable proof object.
  */
 import { Effect, Result } from "effect";
-import { asLogicFailure, LogicError, logicError } from "@/errors/evaluation";
+import {
+  asLogicFailure,
+  errorMessage,
+  LogicError,
+  logicError,
+} from "@/errors/evaluation";
 import { checkCalcCertificate } from "@/logic/calc-kernel";
 import {
   checksProof,
@@ -182,7 +187,7 @@ export type RuleInductionResult =
       readonly rule?: unknown;
     };
 
-const isRecord = (v: unknown): v is Record<string, unknown> => isPlainObject(v);
+const isRecord = isPlainObject;
 
 const verifyAbsentWay = (way: unknown): boolean => {
   if (!isRecord(way)) {
@@ -426,7 +431,7 @@ const KINDED_PROOF_VERIFIERS: Readonly<
 
 const verifyProofValue = (proof: unknown): boolean => {
   if (Array.isArray(proof)) {
-    return proof.length > 0 && proof.every((item) => verifyProofValue(item));
+    return proof.length > 0 && proof.every(verifyProofValue);
   }
   if (!isRecord(proof)) {
     return false;
@@ -1473,7 +1478,7 @@ const checkRuleByInduction = (
     }
 
     const sorts = new Map<string, Sort>();
-    const context = noEvalContext(sorts, (a, b) => includes(a, b));
+    const context = noEvalContext(sorts, includes);
 
     const atoms = rule.body.filter((lit): lit is Atom => lit instanceof Atom);
     const filters = rule.body.filter(
@@ -1526,7 +1531,7 @@ const checkRuleByInduction = (
       e instanceof LogicError
         ? e
         : new LogicError({
-            message: `proof/rules could not prove rule ${show(rule.source)}: ${e instanceof Error ? e.message : String(e)}`,
+            message: `proof/rules could not prove rule ${show(rule.source)}: ${errorMessage(e)}`,
           })
     )
   );

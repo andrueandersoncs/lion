@@ -71,14 +71,7 @@ const mergeSort = (
             i += 1;
           }
         }
-        while (i < left.length) {
-          out.push(left[i]);
-          i += 1;
-        }
-        while (j < right.length) {
-          out.push(right[j]);
-          j += 1;
-        }
+        out.push(...left.slice(i), ...right.slice(j));
         return out;
       });
 

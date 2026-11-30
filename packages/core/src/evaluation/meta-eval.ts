@@ -11,14 +11,9 @@
  * - [prove] quote suppresses evaluation and cond selects the first true branch (proved: true, proof/valid?: true)
  */
 
-import { isPlainObject, sameValue } from "@/logic/terms";
+import { isPlainObject, ownGet, sameValue } from "@/logic/terms";
 
 export type MetaEnv = Readonly<Record<string, unknown>>;
-
-const __get = (o: unknown, k: string, fb: unknown): unknown =>
-  Object.hasOwn(o as Record<string, unknown>, k)
-    ? (o as Record<string, unknown>)[k]
-    : fb;
 
 /** Evaluates core numeric binary/unary primitives. */
 const evalArithOp = (head: string, args: readonly unknown[]): unknown => {
@@ -107,7 +102,7 @@ const evalDataOp = (head: string, args: readonly unknown[]): unknown => {
     return (a as unknown as string).length;
   }
   if (head === "object/get") {
-    return __get(a, b as unknown as string, c);
+    return ownGet(a, b as unknown as string, c);
   }
   if (head === "object/has?") {
     return Object.hasOwn(
@@ -274,7 +269,7 @@ const evalRecord = (rec: Record<string, unknown>, env: MetaEnv): unknown =>
     (acc: unknown, k: unknown) => ({
       ...(acc as unknown as Record<string, unknown>),
       [k as unknown as string]: metaEval(
-        __get(rec, k as unknown as string, null),
+        ownGet(rec, k as unknown as string, null),
         env
       ),
     }),
@@ -283,14 +278,14 @@ const evalRecord = (rec: Record<string, unknown>, env: MetaEnv): unknown =>
 
 /** Applies either a lexical closure value or a builtin operator to evaluated arguments. */
 const applyMeta = (fnVal: unknown, args: readonly unknown[]): unknown => {
-  if (isPlainObject(fnVal) && __get(fnVal, "__closure", false) === true) {
+  if (isPlainObject(fnVal) && ownGet(fnVal, "__closure", false) === true) {
     return metaEval(
-      __get(fnVal, "body", null),
-      bindParams(__get(fnVal, "env", {}), __get(fnVal, "params", []), args, 0)
+      ownGet(fnVal, "body", null),
+      bindParams(ownGet(fnVal, "env", {}), ownGet(fnVal, "params", []), args, 0)
     );
   }
   if (typeof fnVal === "string") {
-    return evalBuiltin(fnVal, args);
+    return evalBuiltin(fnVal as unknown as string, args);
   }
   return null;
 };
@@ -337,7 +332,7 @@ export const metaEval = (expr: unknown, env: MetaEnv): unknown => {
         expr as unknown as string
       )
     ) {
-      return __get(env, expr as unknown as string, null);
+      return ownGet(env, expr as unknown as string, null);
     }
     return expr;
   }
@@ -345,10 +340,10 @@ export const metaEval = (expr: unknown, env: MetaEnv): unknown => {
     Array.isArray(expr) &&
     (expr as unknown as readonly unknown[]).length > 0
   ) {
-    return evalForm(expr, env);
+    return evalForm(expr as unknown as readonly unknown[], env);
   }
   if (isPlainObject(expr)) {
-    return evalRecord(expr, env);
+    return evalRecord(expr as unknown as Record<string, unknown>, env);
   }
   return expr;
 };

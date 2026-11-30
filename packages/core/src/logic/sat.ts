@@ -17,7 +17,7 @@ import {
   isValidHints,
   isValidRupShape,
 } from "@/logic/sat-kernel";
-import { isPlainObject, show } from "@/logic/terms";
+import { isPlainObject, pushMap, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface RupCertificate {
@@ -203,18 +203,7 @@ const litValue = (assignment: Int8Array, lit: number): number => {
   return lit > 0 ? v : -v;
 };
 
-const addWatch = (
-  watches: Map<number, number[]>,
-  lit: number,
-  ci: number
-): void => {
-  let list = watches.get(lit);
-  if (list === undefined) {
-    list = [];
-    watches.set(lit, list);
-  }
-  list.push(ci);
-};
+const addWatch = pushMap<number, number>;
 
 const enqueueLit = (
   state: CdclState,
@@ -811,6 +800,18 @@ const seedNegatedClause = (
   return assignment;
 };
 
+const applyRupClause = (
+  clause: readonly number[],
+  assignment: Int8Array
+): "conflict" | "none" | "unit" => {
+  const status = inspectClause(clause, assignment);
+  if (status.kind === "unit") {
+    assignment[Math.abs(status.unit)] = status.unit > 0 ? 1 : -1;
+    return "unit";
+  }
+  return status.kind === "conflict" ? "conflict" : "none";
+};
+
 const checkHintedRupStep = (
   db: readonly (readonly number[])[],
   derived: readonly number[],
@@ -825,12 +826,10 @@ const checkHintedRupStep = (
     if (!Number.isInteger(id) || id < 1 || id > db.length) {
       return false;
     }
-    const status = inspectClause(db[id - 1] as readonly number[], assignment);
-    if (status.kind === "conflict") {
+    if (
+      applyRupClause(db[id - 1] as readonly number[], assignment) === "conflict"
+    ) {
       return true;
-    }
-    if (status.kind === "unit") {
-      assignment[Math.abs(status.unit)] = status.unit > 0 ? 1 : -1;
     }
   }
   return false;
@@ -849,12 +848,11 @@ const checkSingleRupStep = (
   while (changed) {
     changed = false;
     for (const clause of db) {
-      const status = inspectClause(clause, assignment);
-      if (status.kind === "conflict") {
+      const outcome = applyRupClause(clause, assignment);
+      if (outcome === "conflict") {
         return true;
       }
-      if (status.kind === "unit") {
-        assignment[Math.abs(status.unit)] = status.unit > 0 ? 1 : -1;
+      if (outcome === "unit") {
         changed = true;
       }
     }

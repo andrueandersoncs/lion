@@ -10,7 +10,7 @@
       "name": "isNonNegativeInt",
       "doc": "Whether a value is a whole number of at least 0.",
       "params": [["value", "unknown"]],
-      "returns": "boolean",
+      "returns": "value is number",
       "body": [
         "and",
         ["value/number?", "value"],

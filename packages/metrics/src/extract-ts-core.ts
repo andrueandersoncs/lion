@@ -71,6 +71,7 @@ export interface TheoremVerificationSummary {
 
 export interface CompileEnv {
   readonly dynamicTypes?: boolean;
+  readonly fnParamTypes?: Readonly<Record<string, readonly string[]>>;
   readonly fnReturns?: Readonly<Record<string, string>>;
   readonly imported: ReadonlySet<string>;
   readonly locals: ReadonlySet<string>;
@@ -270,9 +271,23 @@ const compileCondExpr = (
   if (first[0] === "else") {
     return compileExpr(first[1], env);
   }
-  const testTs = stripOuterParens(compileExpr(first[0], env));
-  const thenTs = compileExpr(first[1], env);
+  const rawTest = compileExpr(first[0], env);
   const elseTs = rest.length === 0 ? "undefined" : compileCondExpr(rest, env);
+  if (
+    rest.length > 0 &&
+    (first[1] === true || first[1] === false) &&
+    inferExprType(first[0], env) === "boolean"
+  ) {
+    if (first[1] === true) {
+      return `(${rawTest} || ${elseTs})`;
+    }
+    const negTest = rawTest.startsWith("!")
+      ? rawTest.slice(1)
+      : `!(${stripOuterParens(rawTest)})`;
+    return `(${negTest} && ${elseTs})`;
+  }
+  const testTs = stripOuterParens(rawTest);
+  const thenTs = compileExpr(first[1], env);
   return `(${testTs} ? ${thenTs} : ${elseTs})`;
 };
 
@@ -471,7 +486,8 @@ const compileObjectGet = (
     const obj = compileExpr(args[0], env);
     const keyTs = asDyn(compileExpr(args[1], env), "string", env);
     const fb = compileExpr(args[2], env);
-    return `__get(${obj}, ${keyTs}, ${fb})`;
+    const getFn = env.imported.has("ownGet") ? "ownGet" : "__get";
+    return `${getFn}(${obj}, ${keyTs}, ${fb})`;
   }
   const obj = asDyn(compileExpr(args[0], env), "Record<string, unknown>", env);
   const key = args[1];
@@ -728,7 +744,26 @@ const compileCall = (
     return `(${lhs} ${binOp} ${rhs})`;
   }
   if (isKnownIdent(head, env)) {
-    return `${head}(${args.map((a) => compileExpr(a, env)).join(", ")})`;
+    const expectedTys = env.fnParamTypes?.[head];
+    return `${head}(${args
+      .map((a, idx) => {
+        const compiled = compileExpr(a, env);
+        const expected = expectedTys?.[idx];
+        if (
+          env.dynamicTypes !== true ||
+          expected === undefined ||
+          expected === "unknown" ||
+          expected.includes("=>")
+        ) {
+          return compiled;
+        }
+        const inferred = inferExprType(a, env);
+        if (inferred !== undefined && returnTypeMatches(inferred, expected)) {
+          return compiled;
+        }
+        return asDyn(compiled, expected, env);
+      })
+      .join(", ")})`;
   }
   throw new Error(
     `Unsupported Pure Lion Core call head: ${JSON.stringify(head)}`
@@ -1330,7 +1365,8 @@ const emitFunction = (
   imported: ReadonlySet<string>,
   moduleNumericMode: "bigint" | "number",
   dynamicTypes: boolean,
-  fnReturns: Readonly<Record<string, string>>
+  fnReturns: Readonly<Record<string, string>>,
+  fnParamTypes: Readonly<Record<string, readonly string[]>>
 ): string => {
   const numericMode = fn.numericMode ?? moduleNumericMode;
   const paramTypes: Record<string, string> = {};
@@ -1339,6 +1375,7 @@ const emitFunction = (
   }
   const env: CompileEnv = {
     dynamicTypes,
+    fnParamTypes,
     fnReturns,
     imported,
     locals: new Set(fn.params.map(([name]) => name)),
@@ -1459,8 +1496,10 @@ export const emitModuleRaw = (
   );
   const dynamicTypes = spec.dynamicTypes === true;
   const fnReturns: Record<string, string> = {};
+  const fnParamTypes: Record<string, readonly string[]> = {};
   for (const fn of spec.functions) {
     fnReturns[fn.name] = fn.returns.includes(" is ") ? "boolean" : fn.returns;
+    fnParamTypes[fn.name] = fn.params.map(([, type]) => type);
   }
   const fnBlocks = spec.functions.map((fn) =>
     emitFunction(
@@ -1469,7 +1508,8 @@ export const emitModuleRaw = (
       imported,
       moduleNumericMode,
       dynamicTypes,
-      fnReturns
+      fnReturns,
+      fnParamTypes
     )
   );
   const helperBlocks =

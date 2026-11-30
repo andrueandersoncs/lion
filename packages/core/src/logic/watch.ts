@@ -9,7 +9,7 @@
  */
 import { Effect } from "effect";
 import type { LogicDatabase } from "@/logic/database";
-import { valueKey } from "@/logic/terms";
+import { addMapSet, valueKey } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 /** What a watcher is told: the answers now, and those that came and went. */
@@ -56,13 +56,11 @@ export const watchQuery = (
 ) =>
   Effect.map(ask(), (answers) => {
     const watcher: Watcher = { ask, last: keyed(answers), onChange };
-    const watchers = WATCHERS.get(database) ?? new Set<Watcher>();
-    WATCHERS.set(database, watchers);
-    watchers.add(watcher);
+    addMapSet(WATCHERS, database, watcher);
     return {
       answers,
       stop: () => {
-        watchers.delete(watcher);
+        WATCHERS.get(database)?.delete(watcher);
       },
     };
   });

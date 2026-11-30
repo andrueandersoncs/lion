@@ -7,10 +7,7 @@
  * - [prove] isLimitExceeded is strictly monotonic: actual > limit iff exceeded for all integers (proved: true, proof/valid?: true)
  */
 
-const __get = (o: unknown, k: string, fb: unknown): unknown =>
-  Object.hasOwn(o as Record<string, unknown>, k)
-    ? (o as Record<string, unknown>)[k]
-    : fb;
+import { ownGet } from "@/logic/terms";
 
 const ACTION_OVERRIDE_FIELD_TABLE: Readonly<
   Record<string, string | undefined>
@@ -33,7 +30,7 @@ export const isPermissionAllowed = (
   hasWritableFilter: boolean,
   targetInWritable: boolean
 ): boolean => {
-  const defaultAllowed = __get(permissions, "readOnly", false) !== true;
+  const defaultAllowed = ownGet(permissions, "readOnly", false) !== true;
   if (action === "write-fact") {
     if (hasWritableFilter) {
       return targetInWritable;
@@ -44,7 +41,11 @@ export const isPermissionAllowed = (
   if (field === undefined) {
     return false;
   }
-  const overrideVal = __get(permissions, field as unknown as string, undefined);
+  const overrideVal = ownGet(
+    permissions,
+    field as unknown as string,
+    undefined
+  );
   if (overrideVal === undefined) {
     return defaultAllowed;
   }

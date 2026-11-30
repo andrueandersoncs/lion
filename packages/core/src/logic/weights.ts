@@ -101,8 +101,10 @@ import {
 import type { Stratum } from "@/logic/strata";
 import {
   Atom,
+  addMapSet,
   callsOf,
   compareValues,
+  getMapMap,
   isForm,
   isGroundValue,
   isPlainObject,
@@ -110,6 +112,7 @@ import {
   LogicVariable,
   type MergeKind,
   patternParts,
+  pushMap,
   type RelationInfo,
   sameValue,
   show,
@@ -640,22 +643,11 @@ const mark = (run: Run, entry: Entry) => {
     return;
   }
   entry.queued = level;
-  const waiting = run.dirty.get(level);
-  if (waiting === undefined) {
-    run.dirty.set(level, [entry]);
-  } else {
-    waiting.push(entry);
-  }
+  pushMap(run.dirty, level, entry);
 };
 
-const waitingOf = ({ waiting }: Support, relation: string) => {
-  let found = waiting.get(relation);
-  if (found === undefined) {
-    found = new Map();
-    waiting.set(relation, found);
-  }
-  return found;
-};
+const waitingOf = ({ waiting }: Support, relation: string) =>
+  getMapMap(waiting, relation);
 
 /** The entry a group has for a row, wherever the row is. */
 const entryAt = ({ model, support }: Run, relation: string, key: string) => {
@@ -1518,7 +1510,9 @@ const met = (
   by: number
 ) => {
   if (chase === undefined || by > 0) {
-    chase?.paired.set(entry, (chase.paired.get(entry) ?? new Set()).add(other));
+    if (chase !== undefined) {
+      addMapSet(chase.paired, entry, other);
+    }
     return chase !== undefined;
   }
   return (
@@ -1599,17 +1593,17 @@ const beside = (run: Run, entry: Entry) => {
 /** Asks the answers that invent again whose head a row could give. */
 const watched = (run: Run, entry: Entry, level: number) => {
   const chase = run.support.chase;
+  if (chase === undefined) {
+    return;
+  }
   for (const inventor of run.inventors.get(entry.relation) ?? []) {
     const key = watchKey(inventor, entry.tuple);
-    for (const asking of chase === undefined
-      ? []
-      : allOf(chase.watching, key)) {
+    for (const asking of allOf(chase.watching, key)) {
       if (asking.n === 0 && !asking.placed) {
         // An answer nothing gives any more watches no longer.
-        takeFrom(chase?.watching as Map<string, Some>, key, asking);
+        takeFrom(chase.watching, key, asking);
       } else if (asking.placed && stageOf(asking.from) >= stageOf(level)) {
-        const stage = stageOf(asking.from);
-        run.steps.set(stage, (run.steps.get(stage) ?? new Set()).add(asking));
+        addMapSet(run.steps, stageOf(asking.from), asking);
       }
     }
   }
@@ -1622,66 +1616,52 @@ const endsOf = (entry: Entry) =>
 /** The first level of the stage after the one an answer is held in. */
 const afterStage = (asking: Entry) => (stageOf(asking.from) + 1) * STAGE;
 
-/** Takes a row from the rows goals read. */
-const unplace = (run: Run, entry: Entry, level: number) => {
-  const { chase } = run.support;
-  if (entry.relation === EDGE) {
-    for (const [key] of endsOf(entry)) {
+const setEdgePlaced = (run: Run, entry: Entry, placed: boolean) => {
+  const chase = run.support.chase;
+  for (const [key, value] of endsOf(entry)) {
+    if (placed) {
+      addTo(chase?.adjacent as Map<string, Some>, key, entry);
+      chase?.values.set(key, value);
+    } else {
       takeFrom(chase?.adjacent as Map<string, Some>, key, entry);
-      run.links.add(key);
     }
-  } else if (entry.relation.startsWith(MATCH)) {
-    const answer = run.support.answers.get(entry);
-    if (answer !== undefined) {
-      tally(run, answer, entry.from, -1);
-    }
-  } else if (isHidden(entry.relation)) {
-    if (chase?.inventing.delete(entry)) {
-      run.retracting.push([entry, afterStage(entry)]);
-    }
-  } else {
-    pairUp(run, entry, -1);
-    homeOf(run, entry).deleteKeyed(entry.key);
-    waitingOf(run.support, entry.relation).set(entry.key, entry);
-    if (entry.until === NEVER) {
-      moved(run, entry.relation, entry.key, entry.tuple, -1);
-    }
-    watched(run, entry, level);
-  }
-  entry.placed = false;
-  if (!isHidden(entry.relation)) {
-    beside(run, entry);
+    run.links.add(key);
   }
 };
 
-/** Puts a row among the rows goals read. */
-const place = (run: Run, entry: Entry, level: number) => {
-  const { chase } = run.support;
+/** Puts a row among (or takes it from) the rows goals read. */
+const setPlaced = (run: Run, entry: Entry, level: number, placed: boolean) => {
+  const delta = placed ? 1 : -1;
+  const hidden = isHidden(entry.relation);
   if (entry.relation === EDGE) {
-    for (const [key, value] of endsOf(entry)) {
-      addTo(chase?.adjacent as Map<string, Some>, key, entry);
-      chase?.values.set(key, value);
-      run.links.add(key);
-    }
+    setEdgePlaced(run, entry, placed);
   } else if (entry.relation.startsWith(MATCH)) {
     const answer = run.support.answers.get(entry);
     if (answer !== undefined) {
-      tally(run, answer, entry.from, 1);
+      tally(run, answer, entry.from, delta);
     }
-  } else if (isHidden(entry.relation)) {
-    const stage = stageOf(entry.from);
-    run.steps.set(stage, (run.steps.get(stage) ?? new Set()).add(entry));
+  } else if (hidden) {
+    if (placed) {
+      addMapSet(run.steps, stageOf(entry.from), entry);
+    } else if (run.support.chase?.inventing.delete(entry)) {
+      run.retracting.push([entry, afterStage(entry)]);
+    }
   } else {
-    pairUp(run, entry, 1);
-    run.support.waiting.get(entry.relation)?.delete(entry.key);
-    homeOf(run, entry).addKeyed(entry.key, entry.tuple);
+    pairUp(run, entry, delta);
+    if (placed) {
+      run.support.waiting.get(entry.relation)?.delete(entry.key);
+      homeOf(run, entry).addKeyed(entry.key, entry.tuple);
+    } else {
+      homeOf(run, entry).deleteKeyed(entry.key);
+      waitingOf(run.support, entry.relation).set(entry.key, entry);
+    }
     if (entry.until === NEVER) {
-      moved(run, entry.relation, entry.key, entry.tuple, 1);
+      moved(run, entry.relation, entry.key, entry.tuple, delta);
     }
     watched(run, entry, level);
   }
-  entry.placed = true;
-  if (!isHidden(entry.relation)) {
+  entry.placed = placed;
+  if (!hidden) {
     beside(run, entry);
   }
 };
@@ -1911,7 +1891,7 @@ const join = (
     entry.seen = seen;
     image(run, entry);
     if (from < until) {
-      place(run, entry, level);
+      setPlaced(run, entry, level, true);
       joining.push(entry);
     }
   }
@@ -1940,7 +1920,7 @@ const settleLevel = (run: Run, level: number, entries: readonly Entry[]) =>
     const leaving = moving.flatMap(([entry]) => (entry.placed ? [entry] : []));
     yield* count(run, leaving, -1);
     for (const entry of leaving) {
-      unplace(run, entry, level);
+      setPlaced(run, entry, level, false);
     }
     yield* retract(run);
     const joining = join(run, level, moving);

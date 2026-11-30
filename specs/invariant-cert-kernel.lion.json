@@ -9,7 +9,7 @@
       "lionAliases": {
         "isPlainObject": "value/object?"
       },
-      "names": ["isPlainObject"]
+      "names": ["isPlainObject", "ownGet"]
     }
   ],
   "functions": [

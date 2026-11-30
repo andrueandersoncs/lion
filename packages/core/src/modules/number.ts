@@ -118,11 +118,7 @@ export const module = {
    * The nearest whole number, or with `places`, the nearest number with that
    * many digits after the point; a half rounds up.
    */
-  round: over(
-    [NumberSchema, Schema.Int],
-    (n, places = 0) => roundTo(n, places),
-    1
-  ),
+  round: over([NumberSchema, Schema.Int], roundTo, 1),
 
   /**
    * The number as text, the way JSON writes it, and a fraction no decimal
@@ -145,9 +141,5 @@ export const module = {
    * with it between them, so the text `toString` writes with a separator
    * reads back as the number.
    */
-  fromString: over(
-    [Schema.String, Schema.String],
-    (text, between = "") => readNumber(text, between),
-    1
-  ),
+  fromString: over([Schema.String, Schema.String], readNumber, 1),
 };

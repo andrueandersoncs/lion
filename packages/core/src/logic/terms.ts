@@ -846,6 +846,49 @@ export const isPlainObject = (
   return prototype === Object.prototype || prototype === null;
 };
 
+/** Safe own-property lookup with fallback, shared by verified extracted kernels. */
+export const ownGet = (o: unknown, k: string, fb: unknown): unknown =>
+  Object.hasOwn(o as Record<string, unknown>, k)
+    ? (o as Record<string, unknown>)[k]
+    : fb;
+
+/** Appends `value` to the array stored under `key`, creating it when absent. */
+export const pushMap = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
+  const list = map.get(key);
+  if (list === undefined) {
+    map.set(key, [value]);
+  } else {
+    list.push(value);
+  }
+};
+
+/** Inserts `value` into the set stored under `key`, creating it when absent. */
+export const addMapSet = <K, V>(
+  map: { get(key: K): Set<V> | undefined; set(key: K, value: Set<V>): unknown },
+  key: K,
+  value: V
+): void => {
+  const set = map.get(key);
+  if (set === undefined) {
+    map.set(key, new Set([value]));
+  } else {
+    set.add(value);
+  }
+};
+
+/** Returns the inner `Map` stored under `key`, creating and storing it when absent. */
+export const getMapMap = <K, V1, V2>(
+  map: Map<K, Map<V1, V2>>,
+  key: K
+): Map<V1, V2> => {
+  let inner = map.get(key);
+  if (inner === undefined) {
+    inner = new Map();
+    map.set(key, inner);
+  }
+  return inner;
+};
+
 const variableName = (variable: LogicVariable) =>
   `?${variable.anonymous ? "_" : variable.name}`;
 

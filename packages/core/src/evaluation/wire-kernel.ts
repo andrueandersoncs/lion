@@ -48,7 +48,7 @@ export const isWireTaggedKeys = (keys: readonly string[]): boolean =>
 export const wrapWireRecord = (
   rec: Record<string, unknown>
 ): Record<string, unknown> =>
-  isWireTaggedKeys(Object.keys(rec))
+  isWireTaggedKeys(Object.keys(rec) as unknown as readonly string[])
     ? {
         ...({} as unknown as Record<string, unknown>),
         [ESCAPED_TAG as unknown as string]: rec,

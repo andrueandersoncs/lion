@@ -149,15 +149,7 @@ const parseOrder = (order: unknown, outputs: readonly string[] | undefined) =>
 export const parseQueryOptionsShape = (
   options: unknown
 ): Effect.Effect<QueryOptions, LogicError> =>
-  options === undefined
-    ? Effect.succeed({ order: [] })
-    : Effect.gen(function* () {
-        const { order, ...rest } = yield* readOptions("query", options);
-        return {
-          ...(rest as Omit<QueryOptions, "order">),
-          order: order === undefined ? [] : yield* parseOrder(order, undefined),
-        };
-      });
+  parseQueryOptions(options, undefined);
 
 const repeats = (name: string, column: string, where: string) =>
   `Relation "${name}" repeats the column "${column}"${where}.`;
@@ -477,7 +469,7 @@ export const parseInvariantOptions = (options: unknown) =>
 /** Reads and checks a query's options record. */
 export const parseQueryOptions = (
   options: unknown,
-  outputs: readonly string[]
+  outputs: readonly string[] | undefined
 ): Effect.Effect<QueryOptions, LogicError> =>
   options === undefined
     ? Effect.succeed({ order: [] })

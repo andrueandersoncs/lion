@@ -14,6 +14,7 @@
  *   verifies the lambda's return sort inductively.
  */
 import { Effect, Result } from "effect";
+import { errorMessage } from "@/errors/evaluation";
 import { lookup, UNBOUND } from "@/evaluation/environment";
 import {
   contradictionCertificate,
@@ -98,8 +99,7 @@ import {
 
 const SUFFIX_RE = /#\d+$/;
 const cleanVar = (name: string) => `?${name.replace(SUFFIX_RE, "")}`;
-const errorText = (e: unknown): string =>
-  e instanceof Error ? e.message : String(e);
+const errorText = errorMessage;
 
 const sortMatches = (
   got: ReturnSort | undefined,
@@ -1341,7 +1341,7 @@ const findBoundedCounterexample = (
   });
 
 const unfoldFailure = (what: string, error: unknown): InductionResult => ({
-  reason: `cannot unfold ${what}: ${error instanceof Error ? error.message : String(error)}`,
+  reason: `cannot unfold ${what}: ${errorMessage(error)}`,
   status: "refused",
 });
 

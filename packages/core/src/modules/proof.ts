@@ -3,6 +3,7 @@ import { logicError, takes } from "@/errors/evaluation";
 import { answer, isWriting } from "@/evaluation/asking";
 import { proveBoundedModelCheck, proveInductiveInvariant } from "@/logic/bmc";
 import { runCalcProof } from "@/logic/calc";
+import type { LogicDatabase } from "@/logic/database";
 import {
   extractExplanationAssumptions,
   extractExplanationFacts,
@@ -19,6 +20,17 @@ import { over } from "@/modules/lib/shared";
 import { LionDatabaseService } from "@/services/database";
 
 const ExplanationRecord = Schema.Record(Schema.String, Schema.Unknown);
+
+const withDb = <A, E, R>(
+  fn: (database: LogicDatabase, spec: unknown) => Effect.Effect<A, E, R>,
+  expected: string
+) =>
+  takes(
+    1,
+    (spec: unknown) =>
+      Effect.flatMap(LionDatabaseService, (db) => fn(db, spec)),
+    expected
+  );
 
 /**
  * Proofs: checking proof values with a small trusted kernel (`proof/valid?`),
@@ -172,15 +184,7 @@ export const module = {
    * safety `invariant` and TLC-style `symmetry` canonicalization. Returns a
    * kernel-verifiable `liveness` certificate or an exact lasso counterexample.
    */
-  liveness: takes(
-    1,
-    (spec: unknown) =>
-      Effect.gen(function* () {
-        const database = yield* LionDatabaseService;
-        return yield* proveLiveness(database, spec);
-      }),
-    "a liveness specification object"
-  ),
+  liveness: withDb(proveLiveness, "a liveness specification object"),
 
   /**
    * Checks TLA+-style stuttering-invariant refinement (`concrete => abstract`)
@@ -188,15 +192,7 @@ export const module = {
    * initial state maps into `abstract.init` and every concrete transition maps
    * to either a stuttering step (`map(c) = map(c')`) or a valid abstract step.
    */
-  refines: takes(
-    1,
-    (spec: unknown) =>
-      Effect.gen(function* () {
-        const database = yield* LionDatabaseService;
-        return yield* proveRefinement(database, spec);
-      }),
-    "a refinement specification object"
-  ),
+  refines: withDb(proveRefinement, "a refinement specification object"),
 
   /**
    * Proves a TLAPS-style symbolic inductive invariant (`init => inv`,
@@ -204,13 +200,8 @@ export const module = {
    * state spaces via Lion's exact SMT solver, returning a kernel-verifiable
    * `inductive-invariant` certificate or phase-specific counterexample.
    */
-  invariant: takes(
-    1,
-    (spec: unknown) =>
-      Effect.gen(function* () {
-        const database = yield* LionDatabaseService;
-        return yield* proveInductiveInvariant(database, spec);
-      }),
+  invariant: withDb(
+    proveInductiveInvariant,
     "an inductive invariant specification object"
   ),
 
@@ -219,13 +210,8 @@ export const module = {
    * unrolling `init` and `next` into Lion's SMT solver and returning either a
    * concrete counterexample trace or a kernel-verifiable `bmc` certificate.
    */
-  bmc: takes(
-    1,
-    (spec: unknown) =>
-      Effect.gen(function* () {
-        const database = yield* LionDatabaseService;
-        return yield* proveBoundedModelCheck(database, spec);
-      }),
+  bmc: withDb(
+    proveBoundedModelCheck,
     "a bounded model checking specification object"
   ),
 
@@ -234,55 +220,35 @@ export const module = {
    * directed rewrite rules, returning a kernel-verifiable `rewrite` /
    * `rewrite-eq` certificate.
    */
-  simp: takes(
-    1,
-    (spec: unknown) => runSimplifier(spec),
-    "a rewrite specification object"
-  ),
+  simp: takes(1, runSimplifier, "a rewrite specification object"),
 
   /**
    * Decides satisfiability of a DIMACS CNF matrix or propositional formula via
    * CDCL with 1-UIP clause learning, returning a satisfying model or a
    * kernel-verifiable RUP UNSAT proof certificate.
    */
-  sat: takes(
-    1,
-    (spec: unknown) => solveSat(spec),
-    "a CNF clause list or propositional formula"
-  ),
+  sat: takes(1, solveSat, "a CNF clause list or propositional formula"),
 
   /**
    * Native DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic,
    * polynomial cancellation & sum-of-squares, EUF congruence closure, arrays
    * with extensionality, bit-vectors, ADTs, and iterative `forall` E-matching.
    */
-  smt: takes(
-    1,
-    (spec: unknown) => solveSmt(spec),
-    "an SMT formula or options object"
-  ),
+  smt: takes(1, solveSmt, "an SMT formula or options object"),
 
   /**
    * Lean-style structured equational and inequality reasoning chain
    * (`start op_1 t_1 op_2 ... op_n end`), verifying every step via SMT or
    * `proof/simp` and emitting a kernel-verifiable `calc` certificate.
    */
-  calc: takes(
-    1,
-    (spec: unknown) => runCalcProof(spec),
-    "a calc proof specification object"
-  ),
+  calc: takes(1, runCalcProof, "a calc proof specification object"),
 
   /**
    * Validates a concrete execution or WAL trace against a TLA+-style transition
    * spec (`init`, `next` or named `actions`, optional `invariant`,
    * `actionProperty`, and abstraction `map`), reconstructing firing actions.
    */
-  trace: takes(
-    1,
-    (spec: unknown) => validateTrace(spec),
-    "a trace validation specification object"
-  ),
+  trace: takes(1, validateTrace, "a trace validation specification object"),
 
   /**
    * Every recorded (`given: true`) base fact a `why` explanation rests on,

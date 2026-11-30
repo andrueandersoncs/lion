@@ -10,7 +10,7 @@
  *    without re-running the solver.
  */
 import { Effect } from "effect";
-import { LogicError } from "@/errors/evaluation";
+import { errorMessage, LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import type { LogicDatabase } from "@/logic/database";
 import {
@@ -61,7 +61,7 @@ export const sha256Hex = (text: string): Effect.Effect<string, LogicError> =>
   Effect.tryPromise({
     catch: (error) =>
       new LogicError({
-        message: `SHA-256 hashing failed: ${error instanceof Error ? error.message : String(error)}`,
+        message: `SHA-256 hashing failed: ${errorMessage(error)}`,
       }),
     try: async () => {
       const digest = await globalThis.crypto.subtle.digest(
@@ -89,7 +89,7 @@ export const generateSigningKeyPair = (): Effect.Effect<
   Effect.tryPromise({
     catch: (error) =>
       new LogicError({
-        message: `Ed25519 key generation failed: ${error instanceof Error ? error.message : String(error)}`,
+        message: `Ed25519 key generation failed: ${errorMessage(error)}`,
       }),
     try: async () => {
       const pair = (await globalThis.crypto.subtle.generateKey(
@@ -183,7 +183,7 @@ export const createProofEnvelope = (
     const signature = yield* Effect.tryPromise({
       catch: (error) =>
         new LogicError({
-          message: `Envelope signing failed: ${error instanceof Error ? error.message : String(error)}`,
+          message: `Envelope signing failed: ${errorMessage(error)}`,
         }),
       try: async () => {
         const sig = await globalThis.crypto.subtle.sign(

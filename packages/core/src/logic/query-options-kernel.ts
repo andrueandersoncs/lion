@@ -14,7 +14,7 @@ export interface KeyValidationResult {
 }
 
 /** Whether a value is a whole number of at least 0. */
-export const isNonNegativeInt = (value: unknown): boolean =>
+export const isNonNegativeInt = (value: unknown): value is number =>
   typeof value === "number" &&
   Number.isFinite(value) &&
   Number.isInteger(value) &&

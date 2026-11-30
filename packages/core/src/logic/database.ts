@@ -80,6 +80,7 @@ import {
   type CustomMerge,
   compareValues,
   type DeferredCall,
+  getMapMap,
   isForm,
   isGroundValue,
   type LionFunction,
@@ -92,6 +93,7 @@ import {
   mergeKey,
   mergeLabel,
   nameOf,
+  pushMap,
   type RelationInfo,
   type RelationMetadata,
   relationOf,
@@ -838,22 +840,22 @@ const netOf = (
   const counts = new Map<string, Map<string, [Tuple, number]>>();
   for (const [set, tuple, , added] of log) {
     const name = names.get(set) ?? "";
-    const rows = counts.get(name) ?? new Map<string, [Tuple, number]>();
+    const rows = getMapMap(counts, name);
     const key = valueKey(tuple);
     const [, count] = rows.get(key) ?? [tuple, 0];
     rows.set(key, [tuple, count + (added ? 1 : -1)]);
-    counts.set(name, rows);
   }
   const gained: Rows = new Map();
   const lost: Rows = new Map();
   for (const [name, rows] of counts) {
     for (const [key, [tuple, count]] of rows) {
-      const into = count > 0 ? gained : lost;
-      if (count !== 0) {
-        const set = into.get(name) ?? new TupleSet();
-        set.addKeyed(key, tuple);
-        into.set(name, set);
+      if (count === 0) {
+        continue;
       }
+      const into = count > 0 ? gained : lost;
+      const set = into.get(name) ?? new TupleSet();
+      set.addKeyed(key, tuple);
+      into.set(name, set);
     }
   }
   return { gained, lost };
@@ -1475,12 +1477,7 @@ const computedCycleProblem = (
 const componentsOf = (flows: readonly Flow[]) => {
   const targets = new Map<string, string[]>();
   for (const { from, to } of flows) {
-    const list = targets.get(from);
-    if (list === undefined) {
-      targets.set(from, [to]);
-    } else {
-      list.push(to);
-    }
+    pushMap(targets, from, to);
   }
   const component = new Map<string, number>();
   for (const [at, members] of stronglyConnected(
@@ -1604,16 +1601,17 @@ const checkProgram = (rules: readonly CompiledRule[]) => {
   const nonPlainRelations = new Set<string>();
   for (const rule of rules) {
     if (
-      rule.aggregates.length > 0 ||
-      rule.invents !== undefined ||
-      rule.equates === true
+      rule.aggregates.length === 0 &&
+      rule.invents === undefined &&
+      rule.equates !== true
     ) {
-      const owner = rule.equates
-        ? equalityHome(rule, rules)
-        : rule.head.relation.name;
-      if (owner !== undefined) {
-        nonPlainRelations.add(owner);
-      }
+      continue;
+    }
+    const owner = rule.equates
+      ? equalityHome(rule, rules)
+      : rule.head.relation.name;
+    if (owner !== undefined) {
+      nonPlainRelations.add(owner);
     }
   }
   const recursive: [CompiledRule, ReadonlySet<string>][] = [];

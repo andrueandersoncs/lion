@@ -7,7 +7,7 @@
  * as 1/3, has no JSON text.
  */
 import { Effect } from "effect";
-import { ArithmeticError, LogicError } from "@/errors/evaluation";
+import { ArithmeticError, errorMessage, LogicError } from "@/errors/evaluation";
 import { DIGITS, NotJson, readNumberText } from "@/numbers/exact";
 
 /** A JSON string, which is skipped, or a JSON number, with its parts. */
@@ -97,7 +97,7 @@ export const readJson = (text: string): Effect.Effect<unknown, LogicError> =>
       }
       return Effect.fail(
         new LogicError({
-          message: `The text is not JSON: ${error instanceof Error ? error.message : String(error)}`,
+          message: `The text is not JSON: ${errorMessage(error)}`,
         })
       );
     }

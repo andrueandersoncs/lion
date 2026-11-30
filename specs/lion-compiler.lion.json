@@ -1032,21 +1032,86 @@
               [
                 "else",
                 [
-                  "string/concat",
-                  "(",
+                  "begin",
                   [
-                    "stripOuterParens",
+                    "define",
+                    "rawTest",
                     ["compileExpr", ["array/at", "first", 0], "env"]
                   ],
-                  " ? ",
-                  ["compileExpr", ["array/at", "first", 1], "env"],
-                  " : ",
+                  ["define", "thenExpr", ["array/at", "first", 1]],
+                  [
+                    "define",
+                    "elseTs",
+                    [
+                      "cond",
+                      [["=", ["array/length", "rest"], 0], "undefined"],
+                      ["else", ["compileCondExpr", "rest", "env"]]
+                    ]
+                  ],
                   [
                     "cond",
-                    [["=", ["array/length", "rest"], 0], "undefined"],
-                    ["else", ["compileCondExpr", "rest", "env"]]
-                  ],
-                  ")"
+                    [
+                      [
+                        "and",
+                        ["number/greaterThan", ["array/length", "rest"], 0],
+                        ["value/equals?", "thenExpr", true],
+                        [
+                          "value/equals?",
+                          ["inferExprType", ["array/at", "first", 0], "env"],
+                          "boolean"
+                        ]
+                      ],
+                      ["string/concat", "(", "rawTest", " || ", "elseTs", ")"]
+                    ],
+                    [
+                      [
+                        "and",
+                        ["number/greaterThan", ["array/length", "rest"], 0],
+                        ["value/equals?", "thenExpr", false],
+                        [
+                          "value/equals?",
+                          ["inferExprType", ["array/at", "first", 0], "env"],
+                          "boolean"
+                        ]
+                      ],
+                      [
+                        "string/concat",
+                        "(",
+                        [
+                          "cond",
+                          [
+                            ["string/startsWith", "rawTest", "!"],
+                            ["string/slice", "rawTest", 1]
+                          ],
+                          [
+                            "else",
+                            [
+                              "string/concat",
+                              "!(",
+                              ["stripOuterParens", "rawTest"],
+                              ")"
+                            ]
+                          ]
+                        ],
+                        " && ",
+                        "elseTs",
+                        ")"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "string/concat",
+                        "(",
+                        ["stripOuterParens", "rawTest"],
+                        " ? ",
+                        ["compileExpr", "thenExpr", "env"],
+                        " : ",
+                        "elseTs",
+                        ")"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -1198,7 +1263,18 @@
           ],
           [
             "string/concat",
-            "__get(",
+            [
+              "cond",
+              [
+                [
+                  "object/has?",
+                  ["object/get", "env", "imported", {}],
+                  "ownGet"
+                ],
+                "ownGet("
+              ],
+              ["else", "__get("]
+            ],
             ["compileExpr", ["array/at", "args", 0], "env"],
             ", ",
             [
@@ -2385,21 +2461,145 @@
       ]
     },
     {
+      "name": "coerceDirectArg",
+      "doc": "Coerces one argument of a direct sibling call to its declared parameter type in dynamicTypes mode.",
+      "export": false,
+      "params": [
+        ["arg", "unknown"],
+        ["expected", "unknown"],
+        ["env", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "compiled", ["compileExpr", "arg", "env"]],
+        [
+          "cond",
+          [
+            [
+              "or",
+              [
+                "not",
+                [
+                  "value/equals?",
+                  ["object/get", "env", "dynamicTypes", false],
+                  true
+                ]
+              ],
+              ["not", ["value/string?", "expected"]],
+              ["value/equals?", "expected", "unknown"],
+              ["string/includes", "expected", "=>"]
+            ],
+            "compiled"
+          ],
+          [
+            "else",
+            [
+              "begin",
+              ["define", "inferred", ["inferExprType", "arg", "env"]],
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["value/string?", "inferred"],
+                    ["returnTypeMatches", "inferred", "expected"]
+                  ],
+                  "compiled"
+                ],
+                ["else", ["asDyn", "compiled", "expected", "env"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitDirectArgsLoop",
+      "doc": "Compiles arguments of a direct function call with parameter-type coercion.",
+      "export": false,
+      "params": [
+        ["args", "unknown"],
+        ["expectedTys", "unknown"],
+        ["idx", "number"],
+        ["acc", "unknown"],
+        ["env", "unknown"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "args"]],
+          "acc"
+        ],
+        [
+          "else",
+          [
+            "emitDirectArgsLoop",
+            "args",
+            "expectedTys",
+            ["number/add", "idx", 1],
+            [
+              "array/concat",
+              "acc",
+              [
+                "array/make",
+                [
+                  "coerceDirectArg",
+                  ["array/at", "args", "idx"],
+                  [
+                    "cond",
+                    [
+                      ["value/array?", "expectedTys"],
+                      ["array/at", "expectedTys", "idx", null]
+                    ],
+                    ["else", null]
+                  ],
+                  "env"
+                ]
+              ]
+            ],
+            "env"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "emitDirectCall",
       "doc": "Emits a direct function call head(arg0, arg1, ...).",
       "export": false,
       "params": [["head", "unknown"], ["args", "unknown"], ["env", "unknown"]],
       "returns": "string",
       "body": [
-        "string/concat",
-        "head",
-        "(",
+        "begin",
         [
-          "string/join",
-          ["array/map", "args", ["lambda", ["a"], ["compileExpr", "a", "env"]]],
-          ", "
+          "define",
+          "expectedTys",
+          [
+            "object/get",
+            ["object/get", "env", "fnParamTypes", {}],
+            "head",
+            null
+          ]
         ],
-        ")"
+        [
+          "string/concat",
+          "head",
+          "(",
+          [
+            "string/join",
+            [
+              "emitDirectArgsLoop",
+              "args",
+              "expectedTys",
+              0,
+              ["array/make"],
+              "env"
+            ],
+            ", "
+          ],
+          ")"
+        ]
       ]
     },
     {
@@ -2424,7 +2624,7 @@
             [
               "cond",
               [["not", ["value/equals?", "uRes", null]], "uRes"],
-              ["else", ["string/concat", "head", "(", "argTs", ")"]]
+              ["else", ["emitDirectCall", "head", "args", "env"]]
             ]
           ]
         ],
@@ -4836,7 +5036,8 @@
         ["imported", "unknown"],
         ["modNumMode", "unknown"],
         ["dynTypes", "unknown"],
-        ["fnReturns", "unknown"]
+        ["fnReturns", "unknown"],
+        ["fnParamTypes", "unknown"]
       ],
       "returns": "string",
       "body": [
@@ -4885,6 +5086,7 @@
           "env",
           {
             "dynamicTypes": "dynTypes",
+            "fnParamTypes": "fnParamTypes",
             "fnReturns": "fnReturns",
             "imported": "imported",
             "locals": "locals",
@@ -5413,6 +5615,29 @@
         ],
         [
           "define",
+          "fnParamTypes",
+          [
+            "array/reduce",
+            "fns",
+            {},
+            [
+              "lambda",
+              ["acc", "f"],
+              [
+                "object/set",
+                "acc",
+                ["object/get", "f", "name", ""],
+                [
+                  "array/map",
+                  ["object/get", "f", "params", ["array/make"]],
+                  ["lambda", ["p"], ["array/at", "p", 1, "unknown"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "fnBlocks",
           [
             "array/map",
@@ -5427,7 +5652,8 @@
                 "imported",
                 "modNumMode",
                 "dynTypes",
-                "fnReturns"
+                "fnReturns",
+                "fnParamTypes"
               ]
             ]
           ]

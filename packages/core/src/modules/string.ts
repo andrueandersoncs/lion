@@ -1,5 +1,5 @@
 import { Effect, Schema, String as Str } from "effect";
-import { atLeast, logicError } from "@/errors/evaluation";
+import { atLeast, errorMessage, logicError } from "@/errors/evaluation";
 import {
   base64DecodeUtf8,
   base64EncodeUtf8,
@@ -43,10 +43,24 @@ const compilePattern = (
     return Effect.succeed(new RegExp(pattern, effective));
   } catch (error) {
     return logicError(
-      `${name}: invalid pattern ${JSON.stringify(pattern)}: ${error instanceof Error ? error.message : String(error)}.`
+      `${name}: invalid pattern ${JSON.stringify(pattern)}: ${errorMessage(error)}.`
     );
   }
 };
+
+const onPattern = <A>(
+  name: string,
+  global: boolean,
+  run: (text: string, re: RegExp) => A
+) =>
+  overEffect(
+    [Schema.String, Schema.String, Schema.String],
+    (text, pattern, flags = "") =>
+      Effect.map(compilePattern(name, pattern, flags, global), (re) =>
+        run(text, re)
+      ),
+    2
+  );
 
 /** Converts a RegExp match into pure JSON data (null for unmatched optional groups). */
 const matchRecord = (found: RegExpMatchArray) => ({
@@ -132,40 +146,18 @@ export const module = {
    * Whether the text matches a Unicode regular expression, with optional flags
    * from `"i"`, `"m"`, `"s"`.
    */
-  "matches?": overEffect(
-    [Schema.String, Schema.String, Schema.String],
-    (text, pattern, flags = "") =>
-      Effect.map(
-        compilePattern("string/matches?", pattern, flags, false),
-        (re) => re.test(text)
-      ),
-    2
-  ),
+  "matches?": onPattern("string/matches?", false, (text, re) => re.test(text)),
   /**
    * The first match of a Unicode regular expression as
    * `{"match", "index", "groups", "named"}`, or null when nothing matches.
    */
-  match: overEffect(
-    [Schema.String, Schema.String, Schema.String],
-    (text, pattern, flags = "") =>
-      Effect.map(
-        compilePattern("string/match", pattern, flags, false),
-        (re) => {
-          const found = re.exec(text);
-          return found === null ? null : matchRecord(found);
-        }
-      ),
-    2
-  ),
+  match: onPattern("string/match", false, (text, re) => {
+    const found = re.exec(text);
+    return found === null ? null : matchRecord(found);
+  }),
   /** Every non-overlapping match of a Unicode regular expression in order. */
-  matchAll: overEffect(
-    [Schema.String, Schema.String, Schema.String],
-    (text, pattern, flags = "") =>
-      Effect.map(
-        compilePattern("string/matchAll", pattern, flags, true),
-        (re) => Array.from(text.matchAll(re), matchRecord)
-      ),
-    2
+  matchAll: onPattern("string/matchAll", true, (text, re) =>
+    Array.from(text.matchAll(re), matchRecord)
   ),
   /**
    * Canonical text for quote verification and entity matching: NFKC,
@@ -178,11 +170,7 @@ export const module = {
    * `number/fromString` reads it: "$1,250.5M, down -3%" holds 1250.5 and -3
    * with the separator ",".
    */
-  numbers: over(
-    [Schema.String, Schema.String],
-    (text, between = "") => numbersIn(text, between),
-    1
-  ),
+  numbers: over([Schema.String, Schema.String], numbersIn, 1),
   /** Deterministic lowercase hex SHA-256 digest of a UTF-8 string. */
   sha256: over([Schema.String], sha256Sync),
   /** Standard Base64 encoding of a UTF-8 string. */

@@ -1704,7 +1704,7 @@ const checkTheoryLemmaCertificate = (cert: unknown): boolean => {
     return checker(cert);
   }
   if (cert.kind === "cases" && Array.isArray(cert.cases)) {
-    return cert.cases.length > 0 && cert.cases.every((c) => checksProof(c));
+    return cert.cases.length > 0 && cert.cases.every(checksProof);
   }
   return checksProof(cert);
 };

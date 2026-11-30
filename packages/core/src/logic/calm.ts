@@ -24,6 +24,7 @@ import { factsName, originalName } from "@/logic/magic-kernel";
 import { isOpaque, mentioned } from "@/logic/strata";
 import {
   Atom,
+  addMapSet,
   DeferredCall,
   LogicForm,
   type RelationInfo,
@@ -200,16 +201,11 @@ const analyzeRule = (
     if (points.length > beforeLen) {
       coordinated.add(headName);
     }
-    let set = deps.get(headName);
-    if (set === undefined) {
-      set = new Set<string>();
-      deps.set(headName, set);
-    }
     for (const literal of rule.body) {
       for (const rel of mentioned(literal)) {
         const depName = originalName(rel.name);
         if (depName !== headName) {
-          set.add(depName);
+          addMapSet(deps, headName, depName);
         }
       }
     }

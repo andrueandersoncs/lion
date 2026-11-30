@@ -9,19 +9,14 @@
  */
 
 import type { Certificate } from "@/logic/certificate";
-import { isPlainObject } from "@/logic/terms";
-
-const __get = (o: unknown, k: string, fb: unknown): unknown =>
-  Object.hasOwn(o as Record<string, unknown>, k)
-    ? (o as Record<string, unknown>)[k]
-    : fb;
+import { isPlainObject, ownGet } from "@/logic/terms";
 
 /** Type guard verifying that an unknown value has the structure of a non-empty Farkas `Certificate`. */
 export const isFarkasCert = (value: unknown): value is Certificate =>
   isPlainObject(value) &&
-  Array.isArray(__get(value, "constraints", null)) &&
-  Array.isArray(__get(value, "steps", null)) &&
-  (__get(value, "steps", []) as unknown as readonly unknown[]).length > 0;
+  Array.isArray(ownGet(value, "constraints", null)) &&
+  Array.isArray(ownGet(value, "steps", null)) &&
+  (ownGet(value, "steps", []) as unknown as readonly unknown[]).length > 0;
 
 /** Whether a non-empty linear constraint sum mentions only next-state (`bPrefix`) variables in `fields`. */
 export const isBSideSum = (

@@ -10,7 +10,7 @@
  * - O(log N) point lookup and incremental copy-on-write mutations.
  */
 import { Effect } from "effect";
-import { LogicError } from "@/errors/evaluation";
+import { errorMessage, LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { type LogicDatabase, writtenRules } from "@/logic/database";
 import { canonicalJson, sha256Hex } from "@/logic/envelope";
@@ -938,7 +938,7 @@ export const snapshotDatabaseToProlly = (
     yield* Effect.try({
       catch: (error) =>
         new LogicError({
-          message: `Cannot build Prolly snapshot: ${error instanceof Error ? error.message : String(error)}.`,
+          message: `Cannot build Prolly snapshot: ${errorMessage(error)}.`,
         }),
       try: () => {
         encodeDatabaseMetadata(database, goal, out);
@@ -967,7 +967,7 @@ export const loadDatabaseFromProlly = (
       const parsed = yield* Effect.try({
         catch: (error) =>
           new LogicError({
-            message: `Cannot build Prolly snapshot: ${error instanceof Error ? error.message : String(error)}.`,
+            message: `Cannot build Prolly snapshot: ${errorMessage(error)}.`,
           }),
         try: () => JSON.parse(entry.value) as unknown,
       });
@@ -1141,7 +1141,7 @@ export const extractProllyDeltaFacts = (
   Effect.try({
     catch: (error) =>
       new LogicError({
-        message: `Cannot extract Prolly delta facts: ${error instanceof Error ? error.message : String(error)}.`,
+        message: `Cannot extract Prolly delta facts: ${errorMessage(error)}.`,
       }),
     try: () => {
       const facts: (readonly unknown[])[] = [];

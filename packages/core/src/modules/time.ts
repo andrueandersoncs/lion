@@ -4,8 +4,8 @@ import { over, overEffect } from "@/modules/lib/shared";
 import {
   civilFromDays,
   daysFromCivilBig,
-  daysInMonth,
   floorMod,
+  validCivilDate,
 } from "@/numbers/calendar-kernel";
 import {
   difference,
@@ -62,10 +62,7 @@ const validParts = (
   ms: number,
   offsetMinutes: number
 ) =>
-  month >= 1 &&
-  month <= 12 &&
-  day >= 1 &&
-  day <= daysInMonth(year, month) &&
+  validCivilDate(year, month, day) &&
   hour >= 0 &&
   hour <= 23 &&
   minute >= 0 &&

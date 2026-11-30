@@ -527,7 +527,29 @@ const compileCondExpr = (clauses: unknown, env: unknown): string => {
   if ((first as unknown as readonly unknown[]).at(0) === "else") {
     return compileExpr((first as unknown as readonly unknown[]).at(1), env);
   }
-  return `${"("}${stripOuterParens(compileExpr((first as unknown as readonly unknown[]).at(0), env))}${" ? "}${compileExpr((first as unknown as readonly unknown[]).at(1), env)}${" : "}${rest.length === 0 ? "undefined" : compileCondExpr(rest, env)}${")"}`;
+  const rawTest = compileExpr(
+    (first as unknown as readonly unknown[]).at(0),
+    env
+  );
+  const thenExpr = (first as unknown as readonly unknown[]).at(1);
+  const elseTs = rest.length === 0 ? "undefined" : compileCondExpr(rest, env);
+  if (
+    rest.length > 0 &&
+    thenExpr === true &&
+    inferExprType((first as unknown as readonly unknown[]).at(0), env) ===
+      "boolean"
+  ) {
+    return `${"("}${rawTest}${" || "}${elseTs}${")"}`;
+  }
+  if (
+    rest.length > 0 &&
+    thenExpr === false &&
+    inferExprType((first as unknown as readonly unknown[]).at(0), env) ===
+      "boolean"
+  ) {
+    return `${"("}${rawTest.startsWith("!") ? rawTest.slice(1) : `${"!("}${stripOuterParens(rawTest)}${")"}`}${" && "}${elseTs}${")"}`;
+  }
+  return `${"("}${stripOuterParens(rawTest)}${" ? "}${compileExpr(thenExpr, env)}${" : "}${elseTs}${")"}`;
 };
 
 /** Returns the TypeScript numeric type name for the active numericMode. */
@@ -582,7 +604,7 @@ const compileObjectGet = (args: unknown, env: unknown): string => {
     __get(env, "dynamicTypes", false) === true &&
     (args as unknown as readonly unknown[]).length >= 3
   ) {
-    return `${"__get("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${", "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}`;
+    return `${Object.hasOwn(__get(env, "imported", {}) as unknown as Record<string, unknown>, "ownGet") ? "ownGet(" : "__get("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${", "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}`;
   }
   const obj = asDyn(
     compileExpr((args as unknown as readonly unknown[]).at(0), env),
@@ -985,9 +1007,69 @@ const castBinOperand = (head: unknown, raw: unknown, env: unknown): string => {
   return raw as unknown as string;
 };
 
+/** Coerces one argument of a direct sibling call to its declared parameter type in dynamicTypes mode. */
+const coerceDirectArg = (
+  arg: unknown,
+  expected: unknown,
+  env: unknown
+): string => {
+  const compiled = compileExpr(arg, env);
+  if (
+    __get(env, "dynamicTypes", false) !== true ||
+    !(typeof expected === "string") ||
+    expected === "unknown" ||
+    (expected as unknown as string).includes("=>")
+  ) {
+    return compiled;
+  }
+  const inferred = inferExprType(arg, env);
+  if (typeof inferred === "string" && returnTypeMatches(inferred, expected)) {
+    return compiled;
+  }
+  return asDyn(compiled, expected, env);
+};
+
+/** Compiles arguments of a direct function call with parameter-type coercion. */
+const emitDirectArgsLoop = (
+  args: unknown,
+  expectedTys: unknown,
+  __init_idx: number,
+  __init_acc: unknown,
+  env: unknown
+): readonly string[] => {
+  let idx = __init_idx;
+  let acc = __init_acc;
+  while (true) {
+    if (idx >= (args as unknown as readonly unknown[]).length) {
+      return acc as unknown as readonly string[];
+    }
+    const __next_idx = idx + 1;
+    const __next_acc = [
+      ...(acc as unknown as readonly unknown[]),
+      ...([
+        coerceDirectArg(
+          (args as unknown as readonly unknown[]).at(idx),
+          Array.isArray(expectedTys)
+            ? ((expectedTys as unknown as readonly unknown[]).at(idx) ?? null)
+            : null,
+          env
+        ),
+      ] as unknown as readonly unknown[]),
+    ];
+    idx = __next_idx;
+    acc = __next_acc;
+  }
+};
+
 /** Emits a direct function call head(arg0, arg1, ...). */
-const emitDirectCall = (head: unknown, args: unknown, env: unknown): string =>
-  `${head}${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}`;
+const emitDirectCall = (head: unknown, args: unknown, env: unknown): string => {
+  const expectedTys = __get(
+    __get(env, "fnParamTypes", {}),
+    head as unknown as string,
+    null
+  );
+  return `${head}${"("}${(emitDirectArgsLoop(args, expectedTys, 0, [], env) as unknown as readonly unknown[]).join(", ")}${")"}`;
+};
 
 /** Compiles unary, binary, or direct sibling/local/imported function calls. */
 const compileFallbackCall = (
@@ -1004,7 +1086,7 @@ const compileFallbackCall = (
     if (uRes !== undefined) {
       return uRes as unknown as string;
     }
-    return `${head}${"("}${argTs}${")"}`;
+    return emitDirectCall(head, args, env);
   }
   if ((args as unknown as readonly unknown[]).length === 2) {
     const binOp = binaryOpOf(head);
@@ -2110,7 +2192,8 @@ const emitFunction = (
   imported: unknown,
   modNumMode: unknown,
   dynTypes: unknown,
-  fnReturns: unknown
+  fnReturns: unknown,
+  fnParamTypes: unknown
 ): string => {
   const numMode = __get(fn, "numericMode", modNumMode);
   const fnParams = __get(fn, "params", []);
@@ -2134,6 +2217,7 @@ const emitFunction = (
   );
   const env = {
     dynamicTypes: dynTypes,
+    fnParamTypes,
     fnReturns,
     imported,
     locals,
@@ -2341,8 +2425,27 @@ export const emitModuleRaw = (
     },
     {}
   );
+  const fnParamTypes = (fns as unknown as readonly unknown[]).reduce<unknown>(
+    (acc: unknown, f: unknown) => ({
+      ...(acc as unknown as Record<string, unknown>),
+      [__get(f, "name", "") as unknown as string]: (
+        __get(f, "params", []) as unknown as readonly unknown[]
+      ).map(
+        (p: unknown) => (p as unknown as readonly unknown[]).at(1) ?? "unknown"
+      ),
+    }),
+    {}
+  );
   const fnBlocks = (fns as unknown as readonly unknown[]).map((f: unknown) =>
-    emitFunction(f, siblings, imported, modNumMode, dynTypes, fnReturns)
+    emitFunction(
+      f,
+      siblings,
+      imported,
+      modNumMode,
+      dynTypes,
+      fnReturns,
+      fnParamTypes
+    )
   );
   const helperBlocks =
     dynTypes &&

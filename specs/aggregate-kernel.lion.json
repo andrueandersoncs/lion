@@ -1,0 +1,240 @@
+{
+  "module": "aggregate-kernel",
+  "target": "packages/core/src/logic/aggregate-kernel.ts",
+  "description": "Verified aggregate median index symmetry and deterministic tie-breaking selection orders for argMin, argMax, and shortest.",
+  "functions": [
+    {
+      "name": "medianLowerIndex",
+      "doc": "Lower middle index of a sorted non-empty array of length `len` (`floor((len - 1) / 2)`).",
+      "params": [["len", "number"]],
+      "returns": "number",
+      "body": [
+        "number/floor",
+        ["number/divide", ["number/subtract", "len", 1], 2]
+      ]
+    },
+    {
+      "name": "medianUpperIndex",
+      "doc": "Upper middle index of a sorted non-empty array of length `len` (`floor(len / 2)`).",
+      "params": [["len", "number"]],
+      "returns": "number",
+      "body": ["number/floor", ["number/divide", "len", 2]]
+    },
+    {
+      "name": "prefersByKey",
+      "doc": "Deterministic tie-breaking comparator for `argMin` (`descending = false`) and `argMax` (`descending = true`).",
+      "params": [
+        ["descending", "boolean"],
+        ["keyOrder", "number"],
+        ["valueOrder", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "cond",
+          ["descending", ["number/greaterThan", "keyOrder", 0]],
+          ["else", ["number/lessThan", "keyOrder", 0]]
+        ],
+        ["and", ["=", "keyOrder", 0], ["number/lessThan", "valueOrder", 0]]
+      ]
+    },
+    {
+      "name": "prefersShortest",
+      "doc": "Deterministic tie-breaking comparator for `aggregate/shortest`: shorter length wins, ties go to smaller value.",
+      "params": [
+        ["lenA", "number"],
+        ["lenB", "number"],
+        ["valueOrder", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/lessThan", "lenA", "lenB"],
+        ["and", ["=", "lenA", "lenB"], ["number/lessThan", "valueOrder", 0]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "Median lower/upper indices are in bounds, symmetric around (len - 1), and coincide on odd lengths for all k >= 0",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?k"],
+            [
+              "and",
+              ["schema/fits?", "?k", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?k", 0],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "medianLowerIndex",
+                    ["number/add", ["number/multiply", 2, "?k"], 1]
+                  ],
+                  "?k"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?k"],
+            [
+              "and",
+              ["schema/fits?", "?k", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?k", 0],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "medianUpperIndex",
+                    ["number/add", ["number/multiply", 2, "?k"], 1]
+                  ],
+                  "?k"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?k"],
+            [
+              "and",
+              ["schema/fits?", "?k", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?k", 0],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "medianLowerIndex",
+                    ["number/add", ["number/multiply", 2, "?k"], 2]
+                  ],
+                  "?k"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?k"],
+            [
+              "and",
+              ["schema/fits?", "?k", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?k", 0],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "medianUpperIndex",
+                    ["number/add", ["number/multiply", 2, "?k"], 2]
+                  ],
+                  ["number/add", "?k", 1]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "prefersByKey is irreflexive and strictly asymmetric for both ascending and descending modes for all integer orders",
+      "kind": "prove",
+      "goal": [
+        "and",
+        ["not", ["prefersByKey", false, 0, 0]],
+        ["not", ["prefersByKey", true, 0, 0]],
+        [
+          "not",
+          [
+            "exists",
+            ["?ko", "?vo"],
+            [
+              "and",
+              ["schema/fits?", "?ko", "value/integer?"],
+              ["schema/fits?", "?vo", "value/integer?"],
+              ["prefersByKey", false, "?ko", "?vo"],
+              [
+                "prefersByKey",
+                false,
+                ["number/subtract", 0, "?ko"],
+                ["number/subtract", 0, "?vo"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?ko", "?vo"],
+            [
+              "and",
+              ["schema/fits?", "?ko", "value/integer?"],
+              ["schema/fits?", "?vo", "value/integer?"],
+              ["prefersByKey", true, "?ko", "?vo"],
+              [
+                "prefersByKey",
+                true,
+                ["number/subtract", 0, "?ko"],
+                ["number/subtract", 0, "?vo"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "prefersShortest is irreflexive and strictly asymmetric for all integer lengths and value orders",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?la"],
+            [
+              "and",
+              ["schema/fits?", "?la", "value/integer?"],
+              ["prefersShortest", "?la", "?la", 0]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?la", "?lb", "?vo"],
+            [
+              "and",
+              ["schema/fits?", "?la", "value/integer?"],
+              ["schema/fits?", "?lb", "value/integer?"],
+              ["schema/fits?", "?vo", "value/integer?"],
+              ["prefersShortest", "?la", "?lb", "?vo"],
+              ["prefersShortest", "?lb", "?la", ["number/subtract", 0, "?vo"]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

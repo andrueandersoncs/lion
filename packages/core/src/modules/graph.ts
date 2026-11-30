@@ -6,8 +6,24 @@
  */
 
 import { defineAlgorithm } from "@/logic/algorithms";
+import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import { stronglyConnected as stronglyConnectedGroups } from "@/logic/strata";
-import { compareValues, valueKey } from "@/logic/terms";
+import {
+  addMapSet,
+  compareValues,
+  getMapMap,
+  pushMap,
+  valueKey,
+} from "@/logic/terms";
+import {
+  heapLeft,
+  heapParent,
+  heapRight,
+  isCyclicScc,
+  pageRankBaseMass,
+  prefersRoute,
+  roundMicro,
+} from "@/modules/graph-kernel";
 import {
   add as addRat,
   compareNumbers,
@@ -80,7 +96,7 @@ class Heap<T> {
     items.push(item);
     let at = items.length - 1;
     while (at > 0) {
-      const parent = Math.floor((at - 1) / 2);
+      const parent = heapParent(at);
       if (!this.before(items[at] as T, items[parent] as T)) {
         break;
       }
@@ -97,8 +113,8 @@ class Heap<T> {
       items[0] = last;
       let at = 0;
       for (;;) {
-        const left = at * 2 + 1;
-        const right = left + 1;
+        const left = heapLeft(at);
+        const right = heapRight(at);
         let next = at;
         if (
           left < items.length &&
@@ -126,30 +142,19 @@ class Heap<T> {
 const adjacency = (edges: readonly Edge[]) => {
   const out = new Map<string, Edge[]>();
   for (const edge of edges) {
-    const key = valueKey(edge.from);
-    const list = out.get(key);
-    if (list === undefined) {
-      out.set(key, [edge]);
-    } else {
-      list.push(edge);
-    }
+    pushMap(out, valueKey(edge.from), edge);
   }
   return out;
 };
 
 const targetSets = (edges: readonly Edge[], bothWays = false) => {
   const out = new Map<string, Set<string>>();
-  const add = (a: string, b: string) => {
-    const set = out.get(a) ?? new Set<string>();
-    set.add(b);
-    out.set(a, set);
-  };
   for (const { from, to } of edges) {
     const u = valueKey(from);
     const v = valueKey(to);
-    add(u, v);
+    addMapSet(out, u, v);
     if (bothWays) {
-      add(v, u);
+      addMapSet(out, v, u);
     }
   }
   return out;
@@ -163,7 +168,7 @@ interface Route {
 
 const shorter = (a: Route, b: Route) => {
   const order = compareNumbers(a.cost, b.cost);
-  return order < 0 || (order === 0 && compareValues(a.path, b.path) < 0);
+  return prefersRoute(order, order === 0 ? compareValues(a.path, b.path) : 0);
 };
 
 /** Dijkstra's algorithm from one start node, in order of cost. */
@@ -207,8 +212,6 @@ const DAMPING = 0.85;
 const MAX_ITERATIONS = 100;
 const TOLERANCE = 1e-12;
 
-const round = (value: number) => Math.round(value * 1e6) / 1e6;
-
 /** PageRank with damping 0.85; dangling nodes share their rank evenly. */
 const pageRank = (edges: readonly Edge[]) => {
   const nodes = nodesOf(edges);
@@ -224,7 +227,8 @@ const pageRank = (edges: readonly Edge[]) => {
       (total, value, at) => (links[at]?.size === 0 ? total + value : total),
       0
     );
-    const next = nodes.map(() => (1 - DAMPING + DAMPING * dangling) / count);
+    const base = pageRankBaseMass(DAMPING, dangling, count);
+    const next = nodes.map(() => base);
     for (const [at, targets] of links.entries()) {
       for (const target of targets) {
         next[target] =
@@ -240,7 +244,7 @@ const pageRank = (edges: readonly Edge[]) => {
       break;
     }
   }
-  return nodes.map((node, at) => [node, round(rank[at] ?? 0)]);
+  return nodes.map((node, at) => [node, roundMicro(rank[at] ?? 0)]);
 };
 
 /**
@@ -362,12 +366,13 @@ const cycles = (edges: readonly Edge[]) => {
   ]);
   const rows: Row[] = [];
   for (const memberKeys of sccs) {
-    const hasCycle =
-      memberKeys.length > 1 ||
-      (memberKeys.length === 1 &&
+    const hasCycle = isCyclicScc(
+      memberKeys.length,
+      memberKeys.length === 1 &&
         Boolean(
           targets.get(memberKeys[0] as string)?.has(memberKeys[0] as string)
-        ));
+        )
+    );
     if (!hasCycle) {
       continue;
     }
@@ -434,7 +439,7 @@ const transitiveReduction = (edges: readonly Edge[]) => {
       }
     }
   }
-  return rows.sort((a, b) => compareValues(a, b));
+  return rows.sort(compareValues);
 };
 
 type WeightedAdj = readonly (readonly [number, LionNumber])[];
@@ -452,12 +457,11 @@ const weightedAdjacency = (
     if (u === v) {
       continue;
     }
-    const row = minEdge.get(u) ?? new Map<number, LionNumber>();
+    const row = getMapMap(minEdge, u);
     const known = row.get(v);
     if (known === undefined || compareNumbers(weight, known) < 0) {
       row.set(v, weight);
     }
-    minEdge.set(u, row);
   }
   return Array.from({ length: nodes.length }, (_, u) =>
     [...(minEdge.get(u)?.entries() ?? [])].sort(([a], [b]) => a - b)
@@ -479,10 +483,7 @@ const brandesSearch = (
   dist[s] = 0;
 
   const queue = new Heap<{ readonly node: number; readonly cost: LionNumber }>(
-    (a, b) => {
-      const order = compareNumbers(a.cost, b.cost);
-      return order < 0 || (order === 0 && a.node < b.node);
-    }
+    (a, b) => prefersRoute(compareNumbers(a.cost, b.cost), a.node - b.node)
   );
   queue.push({ node: s, cost: 0 });
   for (let item = queue.pop(); item !== undefined; item = queue.pop()) {
@@ -539,7 +540,7 @@ const betweenness = (edges: readonly Edge[]) => {
     }
   }
 
-  return nodes.map((node, at) => [node, round(centrality[at] ?? 0)]);
+  return nodes.map((node, at) => [node, roundMicro(centrality[at] ?? 0)]);
 };
 
 /** Shortest hop distances from `start` following directed edges. */
@@ -614,12 +615,11 @@ const minOutgoing = (edges: readonly Edge[]) => {
   for (const { from, to, weight } of edges) {
     const fromKey = valueKey(from);
     const toKey = valueKey(to);
-    const row = map.get(fromKey) ?? new Map();
+    const row = getMapMap(map, fromKey);
     const known = row.get(toKey);
     if (known === undefined || compareNumbers(weight, known.weight) < 0) {
       row.set(toKey, { to, weight });
     }
-    map.set(fromKey, row);
   }
   const out = new Map<
     string,
@@ -650,11 +650,7 @@ const simplePaths = (
   end: unknown,
   maxHops: unknown
 ) => {
-  if (
-    typeof maxHops !== "number" ||
-    !Number.isInteger(maxHops) ||
-    maxHops < 0
-  ) {
+  if (!isNonNegativeInt(maxHops)) {
     return `graph/simplePaths needs a whole number of at least 0 for maxHops, but found ${show(maxHops)}.`;
   }
   const startKey = valueKey(start);
@@ -731,9 +727,7 @@ const reachableRpo = (
     const next = neighbors[top.at] as (typeof neighbors)[number];
     top.at += 1;
     byKey.set(next.key, next.to);
-    const set = preds.get(next.key) ?? new Set<string>();
-    set.add(top.key);
-    preds.set(next.key, set);
+    addMapSet(preds, next.key, top.key);
     if (!seen.has(next.key)) {
       seen.add(next.key);
       stack.push({ key: next.key, at: 0 });

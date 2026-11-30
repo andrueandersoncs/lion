@@ -26,6 +26,7 @@ import {
 import { type Environment, lookup, UNBOUND } from "@/evaluation/environment";
 import { call } from "@/evaluation/special-forms/function";
 import { lambdaOf } from "@/evaluation/special-forms/lambda";
+import { medianLowerIndex, medianUpperIndex } from "@/logic/aggregate-kernel";
 import { fits } from "@/logic/fit";
 import {
   type NumberSym,
@@ -110,6 +111,13 @@ import {
   valueKey,
 } from "@/logic/terms";
 import { differentUnitsError, wrongUnitError } from "@/modules/quantity";
+import {
+  multiplyUnits as multiplyVerifiedUnits,
+  normalizeUnit as normalizeVerifiedUnit,
+  powerUnit as powerVerifiedUnit,
+  type Unit as SymUnit,
+  sameUnit as sameVerifiedUnit,
+} from "@/modules/quantity-kernel";
 import { daysFromCivilBig, validCivilDate } from "@/numbers/calendar-kernel";
 import {
   DIGITS,
@@ -716,12 +724,103 @@ const concreteInt = (sym: Sym | undefined): number | undefined => {
     : undefined;
 };
 
-const LIBRARY: Readonly<Record<string, LibraryFn>> = {
-  "number/add": (args, name, context) =>
+const numCmp =
+  (op: "<" | "<=" | ">" | ">="): LibraryFn =>
+  (args, name, context) =>
+    Effect.map(
+      comparePoly(args[0] as Sym, args[1] as Sym, op, name, context),
+      (f) => one(truthSym(f))
+    );
+
+const boolBin =
+  (combine: (a: Formula, b: Formula) => Formula): LibraryFn =>
+  ([a, b]) =>
+    Effect.map(
+      Effect.all([truthOf(a as Sym, a), truthOf(b as Sym, b)]),
+      ([x, y]) => one(truthSym(combine(x, y)))
+    );
+
+const recordProj =
+  (proj: (fields: ReadonlyMap<string, Sym>) => readonly Sym[]): LibraryFn =>
+  ([record], name) => {
+    const fields = fieldsOf(record as Sym);
+    return fields === undefined
+      ? refused(name)
+      : Effect.succeed(one(listSym(proj(fields))));
+  };
+
+const listExtremum =
+  (highest: boolean): LibraryFn =>
+  ([list], name, context) =>
+    Effect.flatMap(listOf(list, name), (items) =>
+      items.length === 0
+        ? Effect.succeed(one(fromValue(null)))
+        : extremum(items, name, highest, context)
+    );
+
+const listUnique =
+  (countOnly: boolean): LibraryFn =>
+  ([list], name, context, depth) =>
+    Effect.flatMap(listOf(list, name), (items) =>
+      uniqueSymbolic(items, name, context, depth, countOnly)
+    );
+
+const valuePred =
+  (key: string): LibraryFn =>
+  (args, name, context, depth) =>
+    fitPredicateFn(VALUE_PREDICATES[key] as (s: Sym, c: Context) => Fit)(
+      args,
+      name,
+      context,
+      depth
+    );
+
+const polyFoldFn =
+  (
+    identity: Rational,
+    step: (a: NumberSym, b: NumberSym) => NumberSym | undefined
+  ): LibraryFn =>
+  (args, name, context) =>
     Effect.flatMap(
       Effect.forEach(args, (arg) => polyOf(arg, name, context)),
-      (polys) => foldPolys(polys, numberSym(constant(ZERO)), polyTryAdd, name)
-    ),
+      (polys) => foldPolys(polys, numberSym(constant(identity)), step, name)
+    );
+
+const boolMany =
+  (all: boolean): LibraryFn =>
+  (args) =>
+    Effect.map(
+      Effect.forEach(args, (arg) => truthOf(arg, arg)),
+      (formulas) =>
+        one(
+          truthSym(
+            all ? formulas.reduce(and, TRUE) : formulas.reduce(or, FALSE)
+          )
+        )
+    );
+
+const extremumFn =
+  (greatest: boolean): LibraryFn =>
+  (args, name, context) =>
+    extremum(args, name, greatest, context);
+
+const argExtremumFn =
+  (greatest: boolean): LibraryFn =>
+  ([list], name, context) =>
+    argExtremum(list as Sym, name, greatest, context);
+
+const quantitySameUnitFn =
+  (numOp: string, empty?: number): LibraryFn =>
+  (args, name, context, depth) =>
+    quantitySameUnit(args, numOp, name, context, depth, empty);
+
+const quantifiedFn =
+  (some: boolean): LibraryFn =>
+  (args, name, context, depth) =>
+    quantified(args, name, context, depth, some);
+
+const LIBRARY: Readonly<Record<string, LibraryFn>> = {
+  "number/add": polyFoldFn(ZERO, polyTryAdd),
   "number/subtract": (args, name, context) =>
     Effect.flatMap(
       Effect.forEach(args, (arg) => polyOf(arg, name, context)),
@@ -730,11 +829,7 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
           ? Effect.succeed(one(polyScale(first as NumberSym, negate(ONE))))
           : foldPolys(rest, first as NumberSym, polyTrySub, name)
     ),
-  "number/multiply": (args, name, context) =>
-    Effect.flatMap(
-      Effect.forEach(args, (arg) => polyOf(arg, name, context)),
-      (polys) => foldPolys(polys, numberSym(constant(ONE)), polyTryMul, name)
-    ),
+  "number/multiply": polyFoldFn(ONE, polyTryMul),
   "number/power": (args, name, context) =>
     Effect.flatMap(
       Effect.all([
@@ -892,76 +987,24 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
       }
       return Effect.succeed<Cases>(cases);
     }),
-  "number/min": (args, name, context) => extremum(args, name, false, context),
-  "number/max": (args, name, context) => extremum(args, name, true, context),
-  "number/lessThan": (args, name, context) =>
-    Effect.map(
-      comparePoly(args[0] as Sym, args[1] as Sym, "<", name, context),
-      (f) => one(truthSym(f))
-    ),
-  "number/lessThanOrEqualTo": (args, name, context) =>
-    Effect.map(
-      comparePoly(args[0] as Sym, args[1] as Sym, "<=", name, context),
-      (f) => one(truthSym(f))
-    ),
-  "number/greaterThan": (args, name, context) =>
-    Effect.map(
-      comparePoly(args[0] as Sym, args[1] as Sym, ">", name, context),
-      (f) => one(truthSym(f))
-    ),
-  "number/greaterThanOrEqualTo": (args, name, context) =>
-    Effect.map(
-      comparePoly(args[0] as Sym, args[1] as Sym, ">=", name, context),
-      (f) => one(truthSym(f))
-    ),
+  "number/min": extremumFn(false),
+  "number/max": extremumFn(true),
+  "number/lessThan": numCmp("<"),
+  "number/lessThanOrEqualTo": numCmp("<="),
+  "number/greaterThan": numCmp(">"),
+  "number/greaterThanOrEqualTo": numCmp(">="),
   "number/equals?": (args, _name, context) =>
     Effect.map(equalSym(args[0] as Sym, args[1] as Sym, context), (f) =>
       one(truthSym(f))
     ),
-  "boolean/and": (args) =>
-    Effect.map(
-      Effect.forEach(args, (arg) => truthOf(arg, arg)),
-      (formulas) => one(truthSym(formulas.reduce(and, TRUE)))
-    ),
-  "boolean/or": (args) =>
-    Effect.map(
-      Effect.forEach(args, (arg) => truthOf(arg, arg)),
-      (formulas) => one(truthSym(formulas.reduce(or, FALSE)))
-    ),
+  "boolean/and": boolMany(true),
+  "boolean/or": boolMany(false),
   "boolean/not": (args) =>
     Effect.map(truthOf(args[0] as Sym, args[0]), (f) => one(truthSym(not(f)))),
-  "boolean/xor": (args) =>
-    Effect.map(
-      Effect.all([
-        truthOf(args[0] as Sym, args[0]),
-        truthOf(args[1] as Sym, args[1]),
-      ]),
-      ([a, b]) => one(truthSym(or(and(a, not(b)), and(not(a), b))))
-    ),
-  "boolean/nand": (args) =>
-    Effect.map(
-      Effect.all([
-        truthOf(args[0] as Sym, args[0]),
-        truthOf(args[1] as Sym, args[1]),
-      ]),
-      ([a, b]) => one(truthSym(not(and(a, b))))
-    ),
-  "boolean/nor": (args) =>
-    Effect.map(
-      Effect.all([
-        truthOf(args[0] as Sym, args[0]),
-        truthOf(args[1] as Sym, args[1]),
-      ]),
-      ([a, b]) => one(truthSym(not(or(a, b))))
-    ),
-  "boolean/equals?": (args) =>
-    Effect.map(
-      Effect.all([
-        truthOf(args[0] as Sym, args[0]),
-        truthOf(args[1] as Sym, args[1]),
-      ]),
-      ([a, b]) => one(truthSym(or(and(a, b), and(not(a), not(b)))))
-    ),
+  "boolean/xor": boolBin((a, b) => or(and(a, not(b)), and(not(a), b))),
+  "boolean/nand": boolBin((a, b) => not(and(a, b))),
+  "boolean/nor": boolBin((a, b) => not(or(a, b))),
+  "boolean/equals?": boolBin((a, b) => or(and(a, b), and(not(a), not(b)))),
   "func/partial": ([target, ...fixed], name, context) =>
     Effect.map(functionOf(target, name), (fn) =>
       one({
@@ -1030,30 +1073,11 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
     }
     return Effect.succeed(one({ fields: out, kind: "record" }));
   },
-  "object/keys": ([record]) => {
-    const fields = fieldsOf(record as Sym);
-    return fields === undefined
-      ? refused("object/keys")
-      : Effect.succeed(one(listSym([...fields.keys()].map(fromValue))));
-  },
-  "object/values": ([record]) => {
-    const fields = fieldsOf(record as Sym);
-    return fields === undefined
-      ? refused("object/values")
-      : Effect.succeed(one(listSym([...fields.values()])));
-  },
-  "object/entries": ([record]) => {
-    const fields = fieldsOf(record as Sym);
-    return fields === undefined
-      ? refused("object/entries")
-      : Effect.succeed(
-          one(
-            listSym(
-              [...fields.entries()].map(([k, v]) => listSym([fromValue(k), v]))
-            )
-          )
-        );
-  },
+  "object/keys": recordProj((fields) => [...fields.keys()].map(fromValue)),
+  "object/values": recordProj((fields) => [...fields.values()]),
+  "object/entries": recordProj((fields) =>
+    [...fields.entries()].map(([k, v]) => listSym([fromValue(k), v]))
+  ),
   "object/fromEntries": ([pairs]) => {
     const items = itemsOf(pairs as Sym);
     if (items === undefined) {
@@ -1169,18 +1193,9 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
     Effect.succeed(
       one(truthSym(arg?.kind === "value" && arg.value === null ? TRUE : FALSE))
     ),
-  "value/array?": (args, name, context, depth) =>
-    fitPredicateFn(
-      VALUE_PREDICATES["value/array?"] as (s: Sym, c: Context) => Fit
-    )(args, name, context, depth),
-  "value/object?": (args, name, context, depth) =>
-    fitPredicateFn(
-      VALUE_PREDICATES["value/object?"] as (s: Sym, c: Context) => Fit
-    )(args, name, context, depth),
-  "value/undefined?": (args, name, context, depth) =>
-    fitPredicateFn(
-      VALUE_PREDICATES["value/undefined?"] as (s: Sym, c: Context) => Fit
-    )(args, name, context, depth),
+  "value/array?": valuePred("value/array?"),
+  "value/object?": valuePred("value/object?"),
+  "value/undefined?": valuePred("value/undefined?"),
   "value/string?": opaquePredicateFn("string"),
   "value/function?": opaquePredicateFn("function"),
   "value/promise?": opaquePredicateFn("promise"),
@@ -1203,14 +1218,11 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
         : Effect.flatMap(
             (LIBRARY["number/add"] as LibraryFn)(items, name, context, depth),
             (sums) =>
-              Effect.map(
-                Effect.forEach(sums, ({ sym, when }) =>
-                  Effect.map(polyOf(sym, name, context), (p) => ({
-                    sym: polyScale(p, divide(ONE, ratio(BigInt(items.length)))),
-                    when,
-                  }))
-                ),
-                (out) => out
+              Effect.forEach(sums, ({ sym, when }) =>
+                Effect.map(polyOf(sym, name, context), (p) => ({
+                  sym: polyScale(p, divide(ONE, ratio(BigInt(items.length)))),
+                  when,
+                }))
               )
           )
     ),
@@ -1227,16 +1239,17 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
             (ways) =>
               Effect.forEach(ways, ({ sym, when }) =>
                 Effect.flatMap(listOf(sym, name), (ordered) => {
-                  const mid = Math.floor(ordered.length / 2);
-                  if (ordered.length % 2 === 1) {
+                  const lo = medianLowerIndex(ordered.length);
+                  const hi = medianUpperIndex(ordered.length);
+                  if (lo === hi) {
                     return Effect.succeed({
-                      sym: ordered[mid] as Sym,
+                      sym: ordered[lo] as Sym,
                       when,
                     });
                   }
                   return Effect.all([
-                    polyOf(ordered[mid - 1] as Sym, name, context),
-                    polyOf(ordered[mid] as Sym, name, context),
+                    polyOf(ordered[lo] as Sym, name, context),
+                    polyOf(ordered[hi] as Sym, name, context),
                   ]).pipe(
                     Effect.map(([a, b]) => ({
                       sym: polyScale(polyAdd(a, b), divide(ONE, ratio(2n))),
@@ -1248,34 +1261,16 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
           )
       );
     }),
-  "aggregate/argMin": ([list], name, context) =>
-    argExtremum(list as Sym, name, false, context),
-  "aggregate/argMax": ([list], name, context) =>
-    argExtremum(list as Sym, name, true, context),
-  "aggregate/min": ([list], name, context) =>
-    Effect.flatMap(listOf(list, name), (items) =>
-      items.length === 0
-        ? Effect.succeed(one(fromValue(null)))
-        : extremum(items, name, false, context)
-    ),
-  "aggregate/max": ([list], name, context) =>
-    Effect.flatMap(listOf(list, name), (items) =>
-      items.length === 0
-        ? Effect.succeed(one(fromValue(null)))
-        : extremum(items, name, true, context)
-    ),
+  "aggregate/argMin": argExtremumFn(false),
+  "aggregate/argMax": argExtremumFn(true),
+  "aggregate/min": listExtremum(false),
+  "aggregate/max": listExtremum(true),
   "aggregate/collect": ([list], name, context, depth) =>
     Effect.flatMap(listOf(list, name), (items) =>
       sortSymbolic(items, undefined, name, context, depth)
     ),
-  "aggregate/unique": ([list], name, context, depth) =>
-    Effect.flatMap(listOf(list, name), (items) =>
-      uniqueSymbolic(items, name, context, depth, false)
-    ),
-  "aggregate/countUnique": ([list], name, context, depth) =>
-    Effect.flatMap(listOf(list, name), (items) =>
-      uniqueSymbolic(items, name, context, depth, true)
-    ),
+  "aggregate/unique": listUnique(false),
+  "aggregate/countUnique": listUnique(true),
   "aggregate/union": ([list], name, context, depth) =>
     Effect.flatMap(listOf(list, name), (items) =>
       Effect.flatMap(
@@ -1283,18 +1278,16 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
         (nested) => uniqueSymbolic(nested.flat(), name, context, depth, false)
       )
     ),
-  "quantity/add": (args, name, context, depth) =>
-    quantitySameUnit(args, "number/add", name, context, depth, 0),
-  "quantity/subtract": (args, name, context, depth) =>
-    quantitySameUnit(args, "number/subtract", name, context, depth),
+  "quantity/add": quantitySameUnitFn("number/add", 0),
+  "quantity/subtract": quantitySameUnitFn("number/subtract"),
   "quantity/multiply": (args, name, context, depth) =>
     quantityMultiply(args, name, context, depth),
-  "quantity/divide": ([a, b], name, context, depth) =>
-    quantityDivide(a as Sym, b as Sym, name, context, depth),
-  "quantity/power": ([a, exp], name, context, depth) =>
-    quantityPower(a as Sym, exp as Sym, name, context, depth),
-  "quantity/in": ([a, unitSym], name) =>
-    quantityIn(a as Sym, unitSym as Sym, name),
+  "quantity/divide": (args, name, context, depth) =>
+    quantityDivide(args, name, context, depth),
+  "quantity/power": (args, name, context, depth) =>
+    quantityPower(args, name, context, depth),
+  "quantity/in": (args, name, context, depth) =>
+    quantityIn(args, name, context, depth),
   "time/add": ([instantSym, amountSym, unitSym], name, context) =>
     Effect.gen(function* () {
       const unitMs = timeUnitMs(unitSym);
@@ -1516,24 +1509,18 @@ const uniqueSymbolic = (
     return out;
   });
 
-type SymUnit = Readonly<Record<string, number>>;
-
 interface SymQuantity {
   readonly unit: SymUnit;
   readonly value: Sym;
 }
 
 const normalUnit = (raw: Record<string, unknown>): SymUnit | undefined => {
-  const entries: [string, number][] = [];
-  for (const [k, v] of Object.entries(raw)) {
+  for (const v of Object.values(raw)) {
     if (typeof v !== "number" || !Number.isInteger(v)) {
       return undefined;
     }
-    if (v !== 0) {
-      entries.push([k, v]);
-    }
   }
-  return Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1)));
+  return normalizeVerifiedUnit(raw as SymUnit);
 };
 
 const quantityOfSym = (
@@ -1560,17 +1547,6 @@ const quantityOfSym = (
   const raw = plainOf(unitSym);
   const unit = isPlainObject(raw) ? normalUnit(raw) : undefined;
   return unit === undefined ? refused(name) : Effect.succeed({ unit, value });
-};
-
-const sameSymUnit = (a: SymUnit, b: SymUnit) =>
-  JSON.stringify(a) === JSON.stringify(b);
-
-const multiplyUnits = (a: SymUnit, b: SymUnit, scale = 1): SymUnit => {
-  const out: Record<string, number> = { ...a };
-  for (const [k, v] of Object.entries(b)) {
-    out[k] = (out[k] ?? 0) + scale * v;
-  }
-  return normalUnit(out) as SymUnit;
 };
 
 const wrapQuantity = (value: Sym, unit: SymUnit): Sym =>
@@ -1612,7 +1588,7 @@ const quantitySameUnit = (
     }
     const qs = yield* Effect.forEach(args, (arg) => quantityOfSym(arg, name));
     const [first] = qs as [SymQuantity, ...SymQuantity[]];
-    const other = qs.find((q) => !sameSymUnit(q.unit, first.unit));
+    const other = qs.find((q) => !sameVerifiedUnit(q.unit, first.unit));
     if (other !== undefined) {
       return yield* Effect.fail(
         differentUnitsError(
@@ -1638,7 +1614,10 @@ const quantityMultiply: LibraryFn = (args, name, context, depth) =>
       return one(fromValue(1));
     }
     const qs = yield* Effect.forEach(args, (arg) => quantityOfSym(arg, name));
-    const unit = qs.reduce<SymUnit>((acc, q) => multiplyUnits(acc, q.unit), {});
+    const unit = qs.reduce<SymUnit>(
+      (acc, q) => multiplyVerifiedUnits(acc, q.unit, 1),
+      {}
+    );
     return yield* applyQuantityOp(
       "number/multiply",
       qs.map((q) => q.value),
@@ -1649,66 +1628,49 @@ const quantityMultiply: LibraryFn = (args, name, context, depth) =>
     );
   });
 
-const quantityDivide = (
-  a: Sym,
-  b: Sym,
-  name: string,
-  context: Context,
-  depth: number
-): Result =>
+const quantityDivide: LibraryFn = ([a, b], name, context, depth) =>
   Effect.flatMap(
-    Effect.all([quantityOfSym(a, name), quantityOfSym(b, name)]),
+    Effect.all([quantityOfSym(a as Sym, name), quantityOfSym(b as Sym, name)]),
     ([top, bottom]) =>
       applyQuantityOp(
         "number/divide",
         [top.value, bottom.value],
-        multiplyUnits(top.unit, bottom.unit, -1),
+        multiplyVerifiedUnits(top.unit, bottom.unit, -1),
         name,
         context,
         depth
       )
   );
 
-const quantityPower = (
-  a: Sym,
-  expSym: Sym,
-  name: string,
-  context: Context,
-  depth: number
-): Result =>
+const quantityPower: LibraryFn = ([a, expSym], name, context, depth) =>
   Effect.gen(function* () {
-    const exp = concreteInt(expSym);
+    const exp = concreteInt(expSym as Sym);
     if (exp === undefined) {
       return yield* refused(name);
     }
-    const base = yield* quantityOfSym(a, name);
-    const unit = normalUnit(
-      Object.fromEntries(
-        Object.entries(base.unit).map(([k, v]) => [k, v * exp])
-      )
-    ) as SymUnit;
+    const base = yield* quantityOfSym(a as Sym, name);
     return yield* applyQuantityOp(
       "number/power",
-      [base.value, expSym],
-      unit,
+      [base.value, expSym as Sym],
+      powerVerifiedUnit(base.unit, exp),
       name,
       context,
       depth
     );
   });
 
-const quantityIn = (a: Sym, unitSym: Sym, name: string): Result =>
+const quantityIn: LibraryFn = ([a, unitSym], name) =>
   Effect.gen(function* () {
-    if (!isConcrete(unitSym)) {
+    if (!isConcrete(unitSym as Sym)) {
       return yield* refused(name);
     }
-    const raw = plainOf(unitSym);
+    const raw = plainOf(unitSym as Sym);
     const target = isPlainObject(raw) ? normalUnit(raw) : undefined;
     if (target === undefined) {
       return yield* refused(name);
     }
-    const q = yield* quantityOfSym(a, name);
-    if (!sameSymUnit(q.unit, target)) {
+    const q = yield* quantityOfSym(a as Sym, name);
+    if (!sameVerifiedUnit(q.unit, target)) {
       return yield* Effect.fail(
         wrongUnitError(JSON.stringify(q.unit), JSON.stringify(target))
       );
@@ -2029,6 +1991,21 @@ const sortSymbolic = (
   );
 };
 
+const foldSymbolic = (
+  [list, initial, fn]: readonly Sym[],
+  name: string,
+  context: Context,
+  depth: number,
+  wrap: (states: readonly Sym[]) => Sym
+): Result =>
+  Effect.flatMap(
+    Effect.all([listOf(list, name), functionOf(fn, name)]),
+    ([items, f]) =>
+      Effect.map(fold(items, initial as Sym, f, context, depth), (ways) =>
+        ways.map(({ states, when }) => ({ sym: wrap(states), when }))
+      )
+  );
+
 /** How the array functions work on lists of known length whose items the solver works out. */
 const ARRAYS: Readonly<
   Record<
@@ -2311,18 +2288,10 @@ const ARRAYS: Readonly<
           )
         )
     ),
-  "array/reduce": ([list, initial, fn], name, context, depth) => {
+  "array/reduce": (args, name, context, depth) => {
+    const [list, initial, fn] = args;
     const runConcrete = () =>
-      Effect.flatMap(
-        Effect.all([listOf(list, name), functionOf(fn, name)]),
-        ([items, f]) =>
-          Effect.map(fold(items, initial as Sym, f, context, depth), (ways) =>
-            ways.map(({ states, when }) => ({
-              sym: states.at(-1) as Sym,
-              when,
-            }))
-          )
-      );
+      foldSymbolic(args, name, context, depth, (s) => s.at(-1) as Sym);
     if (
       context.inductive?.reduce !== undefined &&
       list !== undefined &&
@@ -2337,10 +2306,8 @@ const ARRAYS: Readonly<
     }
     return runConcrete();
   },
-  "array/some?": (args, name, context, depth) =>
-    quantified(args, name, context, depth, true),
-  "array/every?": (args, name, context, depth) =>
-    quantified(args, name, context, depth, false),
+  "array/some?": quantifiedFn(true),
+  "array/every?": quantifiedFn(false),
   "array/filter": ([list, fn], name, context, depth) =>
     Effect.flatMap(
       Effect.all([listOf(list, name), functionOf(fn, name)]),
@@ -2354,14 +2321,8 @@ const ARRAYS: Readonly<
     Effect.flatMap(listOf(list, name), (items) =>
       sortSymbolic(items, before, name, context, depth)
     ),
-  "array/reductions": ([list, initial, fn], name, context, depth) =>
-    Effect.flatMap(
-      Effect.all([listOf(list, name), functionOf(fn, name)]),
-      ([items, f]) =>
-        Effect.map(fold(items, initial as Sym, f, context, depth), (ways) =>
-          ways.map(({ states, when }) => ({ sym: listSym(states), when }))
-        )
-    ),
+  "array/reductions": (args, name, context, depth) =>
+    foldSymbolic(args, name, context, depth, listSym),
 };
 
 /**
@@ -2424,25 +2385,33 @@ const extremumGuard = (
     return when;
   });
 
+const pickExtremumCases = (
+  keys: readonly NumberSym[],
+  values: readonly Sym[],
+  greatest: boolean,
+  context: Context
+): Result =>
+  Effect.gen(function* () {
+    const cases: { sym: Sym; when: Formula }[] = [];
+    for (let at = 0; at < keys.length; at += 1) {
+      const when = yield* extremumGuard(keys, at, greatest, context);
+      if (when.length > 0) {
+        cases.push({ sym: values[at] as Sym, when });
+      }
+    }
+    return cases;
+  });
+
 const extremum = (
   args: readonly Sym[],
   name: string,
   greatest: boolean,
   context: Context
 ): Result =>
-  Effect.gen(function* () {
-    const polys = yield* Effect.forEach(args, (arg) =>
-      polyOf(arg, name, context)
-    );
-    const cases: { sym: Sym; when: Formula }[] = [];
-    for (let at = 0; at < polys.length; at += 1) {
-      const when = yield* extremumGuard(polys, at, greatest, context);
-      if (when.length > 0) {
-        cases.push({ sym: polys[at] as NumberSym, when });
-      }
-    }
-    return cases;
-  });
+  Effect.flatMap(
+    Effect.forEach(args, (arg) => polyOf(arg, name, context)),
+    (polys) => pickExtremumCases(polys, polys, greatest, context)
+  );
 
 const argExtremum = (
   list: Sym,
@@ -2471,15 +2440,12 @@ const argExtremum = (
     const ordered = pairs
       .map(([, val], at) => ({ key: keys[at] as NumberSym, val }))
       .sort((a, b) => compareValues(plainOf(a.val), plainOf(b.val)));
-    const orderedKeys = ordered.map((each) => each.key);
-    const cases: { sym: Sym; when: Formula }[] = [];
-    for (let at = 0; at < ordered.length; at += 1) {
-      const when = yield* extremumGuard(orderedKeys, at, greatest, context);
-      if (when.length > 0) {
-        cases.push({ sym: (ordered[at] as { readonly val: Sym }).val, when });
-      }
-    }
-    return cases;
+    return yield* pickExtremumCases(
+      ordered.map((each) => each.key),
+      ordered.map((each) => each.val),
+      greatest,
+      context
+    );
   });
 
 const applyLambda = (
@@ -3298,16 +3264,15 @@ const internEufApp = (
   return numberSym(variable(varName));
 };
 
+const isSymbolicName = (name: string, context: Context): boolean =>
+  context.symbols.has(name) || (context.ufns?.has(name) ?? false);
+
 /** Whether a term needs the value of a variable the solver reasons about. */
 const mentions = (value: unknown, context: Context) =>
   value instanceof LogicVariable
-    ? context.symbols.has(value.name) ||
-      (context.ufns?.has(value.name) ?? false)
+    ? isSymbolicName(value.name, context)
     : value instanceof LogicValue &&
-      value.variables.some(
-        (name) =>
-          context.symbols.has(name) || (context.ufns?.has(name) ?? false)
-      );
+      value.variables.some((name) => isSymbolicName(name, context));
 
 /** The cases of a term of the engine: a goal, a call that waits, or a value. */
 export const term = (value: unknown, context: Context, depth = 0): Result => {
@@ -3320,11 +3285,7 @@ export const term = (value: unknown, context: Context, depth = 0): Result => {
       ? Effect.map(context.evaluate(value), (v) => one(fromValue(v)))
       : Effect.succeed(held);
   }
-  if (
-    !value.variables.some(
-      (name) => context.symbols.has(name) || (context.ufns?.has(name) ?? false)
-    )
-  ) {
+  if (!value.variables.some((name) => isSymbolicName(name, context))) {
     return Effect.map(context.evaluate(value), (v) => one(fromValue(v)));
   }
   if (value instanceof Atom) {
@@ -3759,6 +3720,31 @@ const remainingRecord = (
   return { count: others.length, left };
 };
 
+const matchNamedFields = (
+  fields: ReadonlyMap<string, Sym>,
+  named: readonly (readonly [string, unknown])[]
+):
+  | {
+      readonly missingOptional: readonly unknown[];
+      readonly pairs: (readonly [Sym, unknown])[];
+    }
+  | undefined => {
+  const pairs: (readonly [Sym, unknown])[] = [];
+  const missingOptional: unknown[] = [];
+  for (const [key, part] of named) {
+    const inner = optionalOf(part);
+    const field = fields.get(key);
+    if (field !== undefined) {
+      pairs.push([field, inner ?? part]);
+    } else if (inner === undefined) {
+      return undefined;
+    } else {
+      missingOptional.push(inner);
+    }
+  }
+  return { missingOptional, pairs };
+};
+
 const fitsRecordWithRest = (
   fields: ReadonlyMap<string, Sym>,
   symRest: unknown,
@@ -3775,22 +3761,22 @@ const fitsRecordWithRest = (
     if (outerRest === undefined) {
       return FALSE;
     }
-    const pairs: (readonly [Sym, unknown])[] = [];
-    for (const [key, part] of named) {
-      const inner = optionalOf(part);
-      const field = fields.get(key);
-      if (field !== undefined) {
-        pairs.push([field, inner ?? part]);
-      } else if (inner === undefined) {
-        return FALSE;
-      } else if (!(yield* subschema(symRest, inner, context, 1))) {
+    const matched = matchNamedFields(fields, named);
+    if (matched === undefined) {
+      return FALSE;
+    }
+    for (const inner of matched.missingOptional) {
+      if (!(yield* subschema(symRest, inner, context, 1))) {
         return FALSE;
       }
     }
     if (outerRest !== ANY_REST) {
-      pairs.push([remainingRecord(fields, named, symRest).left, outerRest]);
+      matched.pairs.push([
+        remainingRecord(fields, named, symRest).left,
+        outerRest,
+      ]);
     }
-    return yield* allFit(pairs, context, depth);
+    return yield* allFit(matched.pairs, context, depth);
   });
 
 const fitsRecord = (
@@ -3800,24 +3786,18 @@ const fitsRecord = (
   context: Context,
   depth: number
 ): Fit => {
-  const pairs: (readonly [Sym, unknown])[] = [];
-  for (const [key, part] of named) {
-    const inner = optionalOf(part);
-    const field = fields.get(key);
-    if (field !== undefined) {
-      pairs.push([field, inner ?? part]);
-    } else if (inner === undefined) {
-      return Effect.succeed(FALSE);
-    }
+  const matched = matchNamedFields(fields, named);
+  if (matched === undefined) {
+    return Effect.succeed(FALSE);
   }
   const { count, left } = remainingRecord(fields, named);
   if (rest === undefined && count > 0) {
     return Effect.succeed(FALSE);
   }
   if (rest !== undefined && rest !== ANY_REST) {
-    pairs.push([left, rest]);
+    matched.pairs.push([left, rest]);
   }
-  return allFit(pairs, context, depth);
+  return allFit(matched.pairs, context, depth);
 };
 
 const ANY_REST = Symbol("any rest");

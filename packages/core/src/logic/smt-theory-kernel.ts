@@ -9,28 +9,22 @@
  * - [prove] Forall instantiation verifies exact substitution and rejects tampered instances for all integers v (proved: true, proof/valid?: true)
  */
 
-import { isPlainObject, sameValue } from "@/logic/terms";
-
-const __get = (o: unknown, k: string, fb: unknown): unknown =>
-  Object.hasOwn(o as Record<string, unknown>, k)
-    ? (o as Record<string, unknown>)[k]
-    : fb;
+import { isPlainObject, ownGet, sameValue } from "@/logic/terms";
 
 /** Checks whether variable `needle` occurs strictly inside an ADT constructor term `haystack` (occurs-check). */
 export const occursStrictlyInside = (
   needle: string,
   haystack: unknown
 ): boolean =>
-  !Array.isArray(haystack) ||
-  (haystack as unknown as readonly unknown[]).length < 2
-    ? false
-    : (
-        (haystack as unknown as readonly unknown[]).slice(
-          1
-        ) as unknown as readonly unknown[]
-      ).some(
-        (arg: unknown) => arg === needle || occursStrictlyInside(needle, arg)
-      );
+  !(
+    !Array.isArray(haystack) ||
+    (haystack as unknown as readonly unknown[]).length < 2
+  ) &&
+  (
+    (haystack as unknown as readonly unknown[]).slice(
+      1
+    ) as unknown as readonly unknown[]
+  ).some((arg: unknown) => arg === needle || occursStrictlyInside(needle, arg));
 
 /** Whether a value is a constructor application array `[ctorName, ...args]`. */
 const isCtorArray = (v: unknown): boolean =>
@@ -58,17 +52,19 @@ const checkAdtInjective = (lhsTerm: unknown, rhsTerm: unknown): boolean =>
 
 /** Checks ADT acyclicity (strict occurs-check in either direction). */
 const checkAdtAcyclic = (lhsTerm: unknown, rhsTerm: unknown): boolean =>
-  (typeof lhsTerm === "string" && occursStrictlyInside(lhsTerm, rhsTerm)) ||
-  (typeof rhsTerm === "string" && occursStrictlyInside(rhsTerm, lhsTerm));
+  (typeof lhsTerm === "string" &&
+    occursStrictlyInside(lhsTerm as unknown as string, rhsTerm)) ||
+  (typeof rhsTerm === "string" &&
+    occursStrictlyInside(rhsTerm as unknown as string, lhsTerm));
 
 /** Trusted kernel checker for `adt-axiom` (disjointness, injectivity, acyclicity) certificates. */
 export const checkAdtAxiomCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert) || __get(cert, "kind", null) !== "adt-axiom") {
+  if (!isPlainObject(cert) || ownGet(cert, "kind", null) !== "adt-axiom") {
     return false;
   }
-  const r = __get(cert, "rule", null);
-  const lhsTerm = __get(cert, "lhs", null);
-  const rhsTerm = __get(cert, "rhs", null);
+  const r = ownGet(cert, "rule", null);
+  const lhsTerm = ownGet(cert, "lhs", null);
+  const rhsTerm = ownGet(cert, "rhs", null);
   if (r === "disjointness") {
     return checkAdtDisjoint(lhsTerm, rhsTerm);
   }
@@ -102,34 +98,34 @@ const checkArrayAxiomPayload = (
   rOp: unknown,
   wOp: unknown
 ): boolean => {
-  const arr = __get(cert, "array", null);
-  const idx = __get(cert, "index", null);
-  const val = __get(cert, "value", null);
-  const rIdx = __get(cert, "readIndex", null);
+  const arr = ownGet(cert, "array", null);
+  const idx = ownGet(cert, "index", null);
+  const val = ownGet(cert, "value", null);
+  const rIdx = ownGet(cert, "readIndex", null);
   const expectedRead = [rOp, [wOp, arr, idx, val], rIdx];
   const expectedVal = r === "row-same" ? val : [rOp, arr, rIdx];
-  return (sameValue(__get(cert, "readTerm", null), expectedRead) &&
+  return (sameValue(ownGet(cert, "readTerm", null), expectedRead) &&
     sameValue(
-      __get(cert, "expected", null),
+      ownGet(cert, "expected", null),
       expectedVal
     )) as unknown as boolean;
 };
 
 /** Independent kernel checker for McCarthy `array-axiom` (Read-over-Write) certificates. */
 export const checkArrayAxiomCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert) || __get(cert, "kind", null) !== "array-axiom") {
+  if (!isPlainObject(cert) || ownGet(cert, "kind", null) !== "array-axiom") {
     return false;
   }
-  const r = __get(cert, "rule", null);
-  const rOp = __get(cert, "readOp", null);
-  const wOp = __get(cert, "writeOp", null);
+  const r = ownGet(cert, "rule", null);
+  const rOp = ownGet(cert, "readOp", null);
+  const wOp = ownGet(cert, "writeOp", null);
   if (
     !(
       r === "row-same" ||
       (r === "row-other" &&
         hasValidArrayOps(rOp, wOp) &&
         hasArrayAxiomFields(cert) &&
-        Array.isArray(__get(cert, "readTerm", null)))
+        Array.isArray(ownGet(cert, "readTerm", null)))
     )
   ) {
     return false;
@@ -139,11 +135,11 @@ export const checkArrayAxiomCertificate = (cert: unknown): boolean => {
 
 /** Independent kernel checker for `array-ext` (extensionality witness) certificates. */
 export const checkArrayExtCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert) || __get(cert, "kind", null) !== "array-ext") {
+  if (!isPlainObject(cert) || ownGet(cert, "kind", null) !== "array-ext") {
     return false;
   }
-  const rOp = __get(cert, "readOp", null);
-  const wit = __get(cert, "witness", null);
+  const rOp = ownGet(cert, "readOp", null);
+  const wit = ownGet(cert, "witness", null);
   return (
     (rOp === "select" || rOp === "object/get") &&
     Object.hasOwn(cert as unknown as Record<string, unknown>, "lhs") &&
@@ -167,7 +163,7 @@ const substituteBoundVarsDyn = (
       expr as unknown as string
     )
   ) {
-    return __get(subst, expr as unknown as string, null);
+    return ownGet(subst, expr as unknown as string, null);
   }
   if (
     !Array.isArray(expr) ||
@@ -204,11 +200,11 @@ const isValidForallSubst = (varList: unknown, substMap: unknown): boolean =>
 
 /** Independent kernel checker for bounded `forall-inst` E-matching certificates. */
 export const checkForallInstCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert) || __get(cert, "kind", null) !== "forall-inst") {
+  if (!isPlainObject(cert) || ownGet(cert, "kind", null) !== "forall-inst") {
     return false;
   }
-  const varList = __get(cert, "vars", null);
-  const substMap = __get(cert, "subst", null);
+  const varList = ownGet(cert, "vars", null);
+  const substMap = ownGet(cert, "subst", null);
   if (
     !(
       isValidForallSubst(varList, substMap) &&
@@ -219,7 +215,7 @@ export const checkForallInstCertificate = (cert: unknown): boolean => {
     return false;
   }
   return sameValue(
-    __get(cert, "instance", null),
-    substituteBoundVarsDyn(__get(cert, "body", null), varList, substMap)
+    ownGet(cert, "instance", null),
+    substituteBoundVarsDyn(ownGet(cert, "body", null), varList, substMap)
   ) as unknown as boolean;
 };

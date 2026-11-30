@@ -1682,15 +1682,10 @@ const coupledVariables = (
   for (const c of constraints) {
     const vars = [...c.linear.coefficients.keys()];
     for (const u of vars) {
-      let set = adj.get(u);
-      if (set === undefined) {
-        set = new Set();
-        adj.set(u, set);
-      }
+      const set = adj.get(u) ?? new Set<string>();
+      adj.set(u, set);
       for (const v of vars) {
-        if (v !== u) {
-          set.add(v);
-        }
+        set.add(v);
       }
     }
   }

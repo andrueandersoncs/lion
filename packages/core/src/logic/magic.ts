@@ -37,6 +37,7 @@ import {
   LogicValue,
   LogicVariable,
   patternParts,
+  pushMap,
   type RelationInfo,
   termVariables,
 } from "@/logic/terms";
@@ -296,12 +297,7 @@ const threeValuedRelations = (rules: readonly CompiledRule[]): Set<string> => {
   const reverse = new Map<string, string[]>();
   for (const [from, targets] of dependencyEdges(rules)) {
     for (const to of targets) {
-      const list = reverse.get(to);
-      if (list === undefined) {
-        reverse.set(to, [from]);
-      } else {
-        list.push(from);
-      }
+      pushMap(reverse, to, from);
     }
   }
   for (const name of seeds) {

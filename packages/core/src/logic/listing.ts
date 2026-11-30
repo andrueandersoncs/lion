@@ -168,11 +168,10 @@ const recordListing = (
     }
     // What the rest lists is the record of the other keys. One that holds a
     // key the record names gives a value the check then turns away.
-    return extend(
-      records,
-      rest().filter((value) => isPlainObject(value)),
-      (record, other) => ({ ...record, ...(other as Record<string, unknown>) })
-    );
+    return extend(records, rest().filter(isPlainObject), (record, other) => ({
+      ...record,
+      ...(other as Record<string, unknown>),
+    }));
   };
 };
 

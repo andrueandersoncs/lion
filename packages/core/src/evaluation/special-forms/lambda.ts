@@ -30,6 +30,7 @@ import { bodyNames } from "@/evaluation/hoisting";
 import type { ExecutionMeter } from "@/evaluation/sandbox";
 import { applyIn } from "@/evaluation/special-forms/function";
 import {
+  addMapSet,
   buildOf,
   DeferredCall,
   isLogicVariableName,
@@ -647,9 +648,7 @@ const buildLambdaGraph = (root: unknown) => {
     }
     edges.set(node, next);
     for (const target of next) {
-      const back = rev.get(target) ?? new Set<unknown>();
-      back.add(node);
-      rev.set(target, back);
+      addMapSet(rev, target, node);
       if (!edges.has(target)) {
         queue.push(target);
       }

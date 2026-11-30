@@ -9,12 +9,7 @@
  * - [prove] replaceAtPath at empty path returns replacement directly for all integers (proved: true, proof/valid?: true)
  */
 
-import { isPlainObject } from "@/logic/terms";
-
-const __get = (o: unknown, k: string, fb: unknown): unknown =>
-  Object.hasOwn(o as Record<string, unknown>, k)
-    ? (o as Record<string, unknown>)[k]
-    : fb;
+import { isPlainObject, ownGet } from "@/logic/terms";
 
 /** Whether a term is a rewrite pattern variable (`?x` with length > 1). */
 export const isPatternVar = (value: unknown): value is string =>
@@ -29,7 +24,7 @@ export const instantiatePattern = (
 ): unknown => {
   if (isPatternVar(template)) {
     if (Object.hasOwn(bindings, template as unknown as string)) {
-      return __get(bindings, template as unknown as string, null);
+      return ownGet(bindings, template as unknown as string, null);
     }
     return template;
   }
@@ -45,7 +40,7 @@ export const instantiatePattern = (
       (acc: unknown, k: unknown) => ({
         ...(acc as unknown as Record<string, unknown>),
         [k as unknown as string]: instantiatePattern(
-          __get(template, k as unknown as string, null),
+          ownGet(template, k as unknown as string, null),
           bindings
         ),
       }),
@@ -99,7 +94,7 @@ const getAtPathLoop = (
         seg as unknown as string
       )
     ) {
-      const __next_cur = __get(cur, seg as unknown as string, null);
+      const __next_cur = ownGet(cur, seg as unknown as string, null);
       const __next_idx = (idx as unknown as number) + 1;
       cur = __next_cur;
       idx = __next_idx;
@@ -160,7 +155,7 @@ const replaceAtPathLoop = (
     return {
       ...(term as unknown as Record<string, unknown>),
       [seg as unknown as string]: replaceAtPathLoop(
-        __get(term, seg as unknown as string, null),
+        ownGet(term, seg as unknown as string, null),
         rest,
         replacement
       ),

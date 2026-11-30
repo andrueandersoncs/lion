@@ -9,16 +9,11 @@
  * - [prove] checkSosCertificate accepts valid positive SOS certificates and rejects zero-constant <=, negative coeffs, odd degrees, or zero denominators (proved: true, proof/valid?: true)
  */
 
-import { isPlainObject } from "@/logic/terms";
+import { isPlainObject, ownGet } from "@/logic/terms";
 
 const SOS_DIGITS: string = "0123456789";
 
 const SOS_NONZERO_DIGITS: string = "123456789";
-
-const __get = (o: unknown, k: string, fb: unknown): unknown =>
-  Object.hasOwn(o as Record<string, unknown>, k)
-    ? (o as Record<string, unknown>)[k]
-    : fb;
 
 /** Whether a value is a valid signed ASCII decimal integer string. */
 const isDecimalIntStr = (val: unknown): boolean => {
@@ -79,7 +74,7 @@ export const isEvenSquareMonomial = (key: string): boolean => {
     (acc: unknown, f: unknown) => ({
       ...(acc as unknown as Record<string, unknown>),
       [f as unknown as string]:
-        (__get(acc, f as unknown as string, 0) as unknown as number) + 1,
+        (ownGet(acc, f as unknown as string, 0) as unknown as number) + 1,
     }),
     {}
   );
@@ -121,20 +116,22 @@ const isPositiveSquareMonomial = (entry: unknown): boolean => {
   if (!isPlainObject(entry)) {
     return false;
   }
-  const mKey = __get(entry, "key", null);
-  const coeffSign = parseRatTupleSign(__get(entry, "coeff", null));
+  const mKey = ownGet(entry, "key", null);
+  const coeffSign = parseRatTupleSign(ownGet(entry, "coeff", null));
   return (
-    typeof mKey === "string" && isEvenSquareMonomial(mKey) && coeffSign === 1
+    typeof mKey === "string" &&
+    isEvenSquareMonomial(mKey as unknown as string) &&
+    coeffSign === 1
   );
 };
 
 /** Trusted kernel checker for `SosCertificate` (even-power positive sum of squares). */
 export const checkSosCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert) || __get(cert, "kind", null) !== "sos") {
+  if (!isPlainObject(cert) || ownGet(cert, "kind", null) !== "sos") {
     return false;
   }
-  const mons = __get(cert, "monomials", null);
-  const cSign = parseRatTupleSign(__get(cert, "constant", null));
+  const mons = ownGet(cert, "monomials", null);
+  const cSign = parseRatTupleSign(ownGet(cert, "constant", null));
   if (
     !Array.isArray(mons) ||
     (mons as unknown as readonly unknown[]).length === 0 ||
@@ -145,5 +142,8 @@ export const checkSosCertificate = (cert: unknown): boolean => {
   ) {
     return false;
   }
-  return sosConstantProvesUnsat(__get(cert, "op", null), cSign);
+  return sosConstantProvesUnsat(
+    ownGet(cert, "op", null),
+    cSign as unknown as number
+  );
 };

@@ -146,6 +146,9 @@ const validateKeyExists = (current: unknown, key: string) =>
     }
   });
 
+const isObject = (value: unknown): value is object =>
+  typeof value === "object" && value !== null;
+
 /**
  * Follows every key of a path but the last, through objects. The last key
  * names a method, which can belong to any value but null.
@@ -158,11 +161,7 @@ const traversePath = (
   Effect.gen(function* () {
     let current: unknown = obj;
     for (const key of keys.slice(0, -1)) {
-      if (
-        typeof current !== "object" ||
-        current === null ||
-        !(key in current)
-      ) {
+      if (!(isObject(current) && key in current)) {
         return yield* new PathTraversalError({ path, key, current });
       }
       current = getValueAtKey(current, key);
@@ -240,7 +239,7 @@ export const module = {
    */
   get: takes([2, 3], (obj: unknown, key: string, ...missing: unknown[]) =>
     Effect.gen(function* () {
-      if (typeof obj !== "object" || obj === null) {
+      if (!isObject(obj)) {
         return yield* new NotAnObjectError({ actual: obj });
       }
       if (Object.hasOwn(obj, key)) {
@@ -254,13 +253,11 @@ export const module = {
   ),
 
   /** Whether a record has a key of its own, as Racket's `hash-has-key?`. */
-  "has?": over([Entries, Schema.String], (record, key) =>
-    Object.hasOwn(record, key)
-  ),
+  "has?": over([Entries, Schema.String], Object.hasOwn),
 
   "get-path": takes(2, (obj: unknown, path: string) =>
     Effect.gen(function* () {
-      if (typeof obj !== "object" || obj === null) {
+      if (!isObject(obj)) {
         return yield* new NotAnObjectError({ actual: obj });
       }
       if (typeof path !== "string") {
@@ -269,7 +266,7 @@ export const module = {
       const keys = path.split(".");
       let current: unknown = obj;
       for (const key of keys) {
-        if (typeof current !== "object" || current === null) {
+        if (!isObject(current)) {
           return yield* new PathTraversalError({
             path,
             key: String(key),
@@ -322,9 +319,7 @@ export const module = {
   values: over([Entries], Record.values),
 
   /** The record's own [key, value] pairs, in key order. */
-  entries: over([Entries], (record): [string, unknown][] =>
-    Object.entries(record)
-  ),
+  entries: over([Entries], Object.entries),
 
   /** Builds a record from a list of [key, value] pairs, refusing "__proto__". */
   fromEntries: over(

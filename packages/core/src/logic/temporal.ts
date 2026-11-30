@@ -43,8 +43,10 @@ import {
 import { refinementCountsValid } from "@/logic/temporal-kernel";
 import {
   Atom,
+  addMapSet,
   isPlainObject,
   LogicVariable,
+  pushMap,
   type RelationInfo,
   relationOf,
   sameValue,
@@ -179,12 +181,7 @@ const buildAdjacency = (
 ): Map<number, IndexedEdge[]> => {
   const adj = new Map<number, IndexedEdge[]>();
   for (const edge of edges) {
-    let list = adj.get(edge.from);
-    if (list === undefined) {
-      list = [];
-      adj.set(edge.from, list);
-    }
-    list.push(edge);
+    pushMap(adj, edge.from, edge);
   }
   return adj;
 };
@@ -195,15 +192,9 @@ const computeEnabledSets = (
 ): Map<string, Set<number>> => {
   const enabled = new Map<string, Set<number>>();
   for (const edge of edges) {
-    if (edge.from === edge.to) {
-      continue;
+    if (edge.from !== edge.to) {
+      addMapSet(enabled, edge.action, edge.from);
     }
-    let set = enabled.get(edge.action);
-    if (set === undefined) {
-      set = new Set<number>();
-      enabled.set(edge.action, set);
-    }
-    set.add(edge.from);
   }
   return enabled;
 };
@@ -812,12 +803,7 @@ const makeRelationSuccessorFn = (
       const fromKey = valueKey(row[0]);
       const action = rel.columns.length === 3 ? String(row[1]) : "step";
       const to = rel.columns.length === 3 ? row[2] : row[1];
-      let bucket = byFrom.get(fromKey);
-      if (bucket === undefined) {
-        bucket = [];
-        byFrom.set(fromKey, bucket);
-      }
-      bucket.push({ action, to });
+      pushMap(byFrom, fromKey, { action, to });
     }
     return (state: unknown) =>
       Effect.succeed(byFrom.get(valueKey(state)) ?? []);

@@ -7,12 +7,7 @@
  * - [prove] envelopeIsValid and envelopeFailureReason agree across all fail-closed hash/signature/proof combinations (proved: true, proof/valid?: true)
  */
 
-import { isPlainObject } from "@/logic/terms";
-
-const __get = (o: unknown, k: string, fb: unknown): unknown =>
-  Object.hasOwn(o as Record<string, unknown>, k)
-    ? (o as Record<string, unknown>)[k]
-    : fb;
+import { isPlainObject, ownGet } from "@/logic/terms";
 
 /** Recursively sorts all plain-object keys in ascending lexicographic order for deterministic hashing. */
 export const sortCanonicalValue = (item: unknown): unknown => {
@@ -30,7 +25,7 @@ export const sortCanonicalValue = (item: unknown): unknown => {
       (acc: unknown, k: unknown) => ({
         ...(acc as unknown as Record<string, unknown>),
         [k as unknown as string]: sortCanonicalValue(
-          __get(item, k as unknown as string, null)
+          ownGet(item, k as unknown as string, null)
         ),
       }),
       {}

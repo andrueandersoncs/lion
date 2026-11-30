@@ -4,7 +4,13 @@
  * so `["aggregate/sum", list]` also works on a plain list.
  */
 import { Effect, Exit, Option } from "effect";
-import { LogicError } from "@/errors/evaluation";
+import { asLogicFailure } from "@/errors/evaluation";
+import {
+  medianLowerIndex,
+  medianUpperIndex,
+  prefersByKey,
+  prefersShortest,
+} from "@/logic/aggregate-kernel";
 import { isBuiltinLatticeAggregate } from "@/logic/calm-kernel";
 import {
   type CustomMerge,
@@ -101,13 +107,11 @@ const median = (values: readonly unknown[]) => {
     return null;
   }
   const ordered = [...(values as readonly LionNumber[])].sort(compareNumbers);
-  const mid = Math.floor(ordered.length / 2);
-  return ordered.length % 2 === 1
-    ? ordered[mid]
-    : quotient(
-        add(ordered[mid - 1] as LionNumber, ordered[mid] as LionNumber),
-        2
-      );
+  const lo = medianLowerIndex(ordered.length);
+  const hi = medianUpperIndex(ordered.length);
+  return lo === hi
+    ? ordered[lo]
+    : quotient(add(ordered[lo] as LionNumber, ordered[hi] as LionNumber), 2);
 };
 
 /**
@@ -123,8 +127,13 @@ const byKey = (descending: boolean) => (values: readonly unknown[]) => {
   for (let at = 1; at < pairs.length; at += 1) {
     const pair = pairs[at] as [unknown, unknown];
     const order = compareValues(pair[0], best[0]);
-    const better = descending ? order > 0 : order < 0;
-    if (better || (order === 0 && compareValues(pair[1], best[1]) < 0)) {
+    if (
+      prefersByKey(
+        descending,
+        order,
+        order === 0 ? compareValues(pair[1], best[1]) : 0
+      )
+    ) {
       best = pair;
     }
   }
@@ -194,12 +203,15 @@ export const AGGREGATORS: Readonly<Record<string, Aggregator>> = {
     (value, current) => compareValues(value, current) > 0
   ),
   // Ties go to the smaller value, so the result never depends on match order.
-  shortest: selecting(
-    onlyLists,
-    (value, current) =>
-      length(value) < length(current) ||
-      (length(value) === length(current) && compareValues(value, current) < 0)
-  ),
+  shortest: selecting(onlyLists, (value, current) => {
+    const la = length(value);
+    const lb = length(current);
+    return prefersShortest(
+      la,
+      lb,
+      la === lb ? compareValues(value, current) : 0
+    );
+  }),
   union: {
     check: onlyArrays,
     fold: union,
@@ -255,12 +267,7 @@ const runCustomJoin = (
     return exit.value;
   }
   const error = Option.getOrUndefined(Exit.findErrorOption(exit));
-  if (error instanceof LogicError) {
-    throw error;
-  }
-  const message =
-    error instanceof Error ? error.message : String(error ?? "merge failed");
-  throw new LogicError({ message });
+  throw asLogicFailure(error ?? "merge failed");
 };
 
 const customAggregator = (custom: CustomMerge): Aggregator => {

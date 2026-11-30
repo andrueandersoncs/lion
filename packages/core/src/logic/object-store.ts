@@ -10,7 +10,7 @@
  * - Zero-copy prefix cloning (`cloneToPrefix`) referencing shared checkpoints.
  */
 import { Effect, Result } from "effect";
-import { ConflictError, LogicError } from "@/errors/evaluation";
+import { ConflictError, errorMessage, LogicError } from "@/errors/evaluation";
 import {
   type JournalCheckpoint,
   type JournalEntry,
@@ -151,7 +151,7 @@ export const decodeJson = <T>(
 ): Effect.Effect<T, LogicError> =>
   Effect.try({
     catch: (error) => {
-      const detail = error instanceof Error ? error.message : String(error);
+      const detail = errorMessage(error);
       return formatError === undefined
         ? new LogicError({ message: `Corrupt ${label}: ${detail}.` })
         : formatError(detail);
@@ -847,6 +847,15 @@ export interface DurableObjectStorageLike {
  * `ObjectStore` backed by a Cloudflare Durable Object's transactional KV
  * storage (`ctx.storage`), enforcing `putIfNotExists` CAS inside `transaction`.
  */
+const tryStore = <A>(fn: () => Promise<A>): Effect.Effect<A, LogicError> =>
+  Effect.tryPromise({
+    catch: (error) =>
+      new LogicError({
+        message: `Object store error: ${errorMessage(error)}.`,
+      }),
+    try: fn,
+  });
+
 export class DurableObjectObjectStore implements ObjectStore {
   private readonly storage: DurableObjectStorageLike;
   private readonly prefix: string;
@@ -861,27 +870,15 @@ export class DurableObjectObjectStore implements ObjectStore {
   }
 
   get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return Effect.tryPromise({
-      catch: (error) =>
-        new LogicError({
-          message: `Object store error: ${error instanceof Error ? error.message : String(error)}.`,
-        }),
-      try: async () => {
-        const value = await this.storage.get<Uint8Array>(this.fullKey(path));
-        return value === undefined ? undefined : new Uint8Array(value);
-      },
+    return tryStore(async () => {
+      const value = await this.storage.get<Uint8Array>(this.fullKey(path));
+      return value === undefined ? undefined : new Uint8Array(value);
     });
   }
 
   put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
-    return Effect.tryPromise({
-      catch: (error) =>
-        new LogicError({
-          message: `Object store error: ${error instanceof Error ? error.message : String(error)}.`,
-        }),
-      try: async () => {
-        await this.storage.put(this.fullKey(path), new Uint8Array(data));
-      },
+    return tryStore(async () => {
+      await this.storage.put(this.fullKey(path), new Uint8Array(data));
     });
   }
 
@@ -892,21 +889,16 @@ export class DurableObjectObjectStore implements ObjectStore {
     const key = this.fullKey(path);
     const self = this;
     return Effect.gen(function* () {
-      const inserted = yield* Effect.tryPromise({
-        catch: (error) =>
-          new LogicError({
-            message: `Object store error: ${error instanceof Error ? error.message : String(error)}.`,
-          }),
-        try: () =>
-          self.storage.transaction(async (txn) => {
-            const existing = await txn.get<Uint8Array>(key);
-            if (existing !== undefined) {
-              return false;
-            }
-            await txn.put(key, new Uint8Array(data));
-            return true;
-          }),
-      });
+      const inserted = yield* tryStore(() =>
+        self.storage.transaction(async (txn) => {
+          const existing = await txn.get<Uint8Array>(key);
+          if (existing !== undefined) {
+            return false;
+          }
+          await txn.put(key, new Uint8Array(data));
+          return true;
+        })
+      );
       if (!inserted) {
         return yield* Effect.fail(
           new ConflictError({
@@ -921,31 +913,17 @@ export class DurableObjectObjectStore implements ObjectStore {
 
   list(prefix: string): Effect.Effect<readonly string[], LogicError> {
     const fullPrefix = this.fullKey(prefix);
-    return Effect.tryPromise({
-      catch: (error) =>
-        new LogicError({
-          message: `Object store error: ${error instanceof Error ? error.message : String(error)}.`,
-        }),
-      try: async () => {
-        const entries = await this.storage.list<Uint8Array>({
-          prefix: fullPrefix,
-        });
-        return [...entries.keys()]
-          .map((k) => k.slice(this.prefix.length))
-          .sort();
-      },
+    return tryStore(async () => {
+      const entries = await this.storage.list<Uint8Array>({
+        prefix: fullPrefix,
+      });
+      return [...entries.keys()].map((k) => k.slice(this.prefix.length)).sort();
     });
   }
 
   delete(path: string): Effect.Effect<void, LogicError> {
-    return Effect.tryPromise({
-      catch: (error) =>
-        new LogicError({
-          message: `Object store error: ${error instanceof Error ? error.message : String(error)}.`,
-        }),
-      try: async () => {
-        await this.storage.delete(this.fullKey(path));
-      },
+    return tryStore(async () => {
+      await this.storage.delete(this.fullKey(path));
     });
   }
 }
