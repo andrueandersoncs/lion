@@ -392,6 +392,9 @@
     ["pure_kernel_file", "packages/core/src/logic/invariant-cert-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/sos-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/evaluation/wire-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/evaluation/sandbox-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/envelope-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/numbers/calendar-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
     ["complexity_ceiling", 14]
   ],

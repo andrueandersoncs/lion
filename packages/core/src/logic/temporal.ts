@@ -19,13 +19,17 @@
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
+import { optionsObjectError } from "@/logic/bmc";
 import { compileQuery } from "@/logic/compile";
 import { type LogicDatabase, queryDatabase } from "@/logic/database";
 import {
+  type BfsNode,
+  bfsParents,
   checkGeneralLtl,
   isLtlSpec,
   type LtlCheckResult,
   parseNegatedLtl,
+  reconstructPath,
 } from "@/logic/ltl";
 import { stronglyConnected } from "@/logic/strata";
 import {
@@ -152,63 +156,6 @@ export interface IndexedLivenessOptions {
   readonly stuttering?: boolean;
   readonly wf?: readonly string[];
 }
-
-interface BfsNode {
-  readonly action?: string;
-  readonly parent?: number;
-}
-
-/** Computes reachable state indices and shortest BFS parent pointers from `seeds`. */
-const bfsParents = (
-  seeds: readonly number[],
-  adj: ReadonlyMap<number, readonly IndexedEdge[]>,
-  allowed?: ReadonlySet<number>
-): Map<number, BfsNode> => {
-  const seen = new Map<number, BfsNode>();
-  const queue: number[] = [];
-  for (const s of seeds) {
-    if ((allowed === undefined || allowed.has(s)) && !seen.has(s)) {
-      seen.set(s, {});
-      queue.push(s);
-    }
-  }
-  for (const u of queue) {
-    for (const edge of adj.get(u) ?? []) {
-      if (
-        (allowed === undefined || allowed.has(edge.to)) &&
-        !seen.has(edge.to)
-      ) {
-        seen.set(edge.to, { action: edge.action, parent: u });
-        queue.push(edge.to);
-      }
-    }
-  }
-  return seen;
-};
-
-/** Reconstructs the state path and action labels from BFS parent pointers. */
-const reconstructPath = (
-  parents: ReadonlyMap<number, BfsNode>,
-  target: number
-): {
-  readonly actions: readonly string[];
-  readonly nodes: readonly number[];
-} => {
-  const nodes: number[] = [];
-  const actions: string[] = [];
-  let cur: number | undefined = target;
-  while (cur !== undefined) {
-    nodes.push(cur);
-    const info = parents.get(cur);
-    if (info?.action !== undefined) {
-      actions.push(info.action);
-    }
-    cur = info?.parent;
-  }
-  nodes.reverse();
-  actions.reverse();
-  return { actions, nodes };
-};
 
 /** Builds a shortest path between `start` and `goal` inside `allowed` using `adj`. */
 const shortestInternalPath = (
@@ -824,9 +771,6 @@ const readRelationRows = (database: LogicDatabase, relation: RelationInfo) =>
     const records = yield* queryDatabase(database, compiled);
     return records.map((rec) => vars.map((v) => rec[v.name]));
   });
-
-const optionsObjectError = (caller: string, value: unknown) =>
-  logicError(`${caller} expects an options object, but found ${show(value)}.`);
 
 const maxStatesError = (caller: string, maxStates: number) =>
   logicError(

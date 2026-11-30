@@ -38,7 +38,7 @@ import {
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
 
-const optionsObjectError = (caller: string, value: unknown) =>
+export const optionsObjectError = (caller: string, value: unknown) =>
   logicError(`${caller} expects an options object, but found ${show(value)}.`);
 const DEFAULT_BMC_DEPTH = 5;
 const MAX_BMC_DEPTH = 32;

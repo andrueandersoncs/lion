@@ -13,6 +13,7 @@
  */
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
+import { optionsObjectError } from "@/logic/bmc";
 import {
   getAtPath,
   instantiatePattern,
@@ -310,9 +311,6 @@ const parseMaxSteps = (
   }
   return Effect.succeed(raw);
 };
-
-const optionsObjectError = (caller: string, value: unknown) =>
-  logicError(`${caller} expects an options object, but found ${show(value)}.`);
 
 /**
  * Simplifies `term` (and optionally checks equality against `target`) under

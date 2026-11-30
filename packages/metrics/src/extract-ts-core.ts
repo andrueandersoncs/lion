@@ -75,6 +75,7 @@ export interface CompileEnv {
   readonly locals: ReadonlySet<string>;
   readonly nullAsUndefined: boolean;
   readonly numericMode: "bigint" | "number";
+  readonly paramTypes?: Readonly<Record<string, string>>;
   readonly returnAsNumber?: boolean;
   readonly returnType?: string;
   readonly siblings: ReadonlySet<string>;
@@ -331,8 +332,23 @@ const alreadyTypedAs = (ts: string, ty: string): boolean => {
   return false;
 };
 
+const paramMatchesType = (ts: string, ty: string, env: CompileEnv): boolean => {
+  const pTy = env.paramTypes?.[ts];
+  if (pTy === undefined) {
+    return false;
+  }
+  return (
+    pTy === ty ||
+    (ty === "readonly unknown[]" && pTy.endsWith("[]")) ||
+    (ty === "Record<string, unknown>" &&
+      pTy === "Readonly<Record<string, unknown>>")
+  );
+};
+
 const asDyn = (ts: string, type: string, env: CompileEnv): string =>
-  env.dynamicTypes === true && !alreadyTypedAs(ts, type)
+  env.dynamicTypes === true &&
+  !alreadyTypedAs(ts, type) &&
+  !paramMatchesType(ts, type, env)
     ? `(${ts} as unknown as ${type})`
     : ts;
 
@@ -361,10 +377,18 @@ const compileLambda = (args: readonly unknown[], env: CompileEnv): string => {
       ? params.map((p) => `${p}: unknown`).join(", ")
       : params.join(", ");
   const nextLocals = new Set(env.locals);
+  const nextParamTypes: Record<string, string> = {
+    ...(env.paramTypes ?? {}),
+  };
   for (const p of params) {
     nextLocals.add(p);
+    nextParamTypes[p] = "unknown";
   }
-  const nextEnv: CompileEnv = { ...env, locals: nextLocals };
+  const nextEnv: CompileEnv = {
+    ...env,
+    locals: nextLocals,
+    paramTypes: nextParamTypes,
+  };
   const body = args[1];
   if (Array.isArray(body) && body[0] === "begin" && body.length >= 2) {
     return `((${paramList}) => {\n${emitBlockBody(body.slice(1), nextEnv, "  ")}\n})`;
@@ -726,7 +750,8 @@ const coerceReturnExpr = (exprTs: string, env: CompileEnv): string => {
     env.returnType !== undefined &&
     env.returnType !== "unknown" &&
     !env.returnType.includes(" is ") &&
-    !isAtomicReturnOfType(exprTs, env.returnType)
+    !isAtomicReturnOfType(exprTs, env.returnType) &&
+    !paramMatchesType(exprTs, env.returnType, env)
   ) {
     return `((${exprTs}) as unknown as ${env.returnType})`;
   }
@@ -1009,12 +1034,17 @@ const emitFunction = (
   dynamicTypes: boolean
 ): string => {
   const numericMode = fn.numericMode ?? moduleNumericMode;
+  const paramTypes: Record<string, string> = {};
+  for (const [name, type] of fn.params) {
+    paramTypes[name] = type;
+  }
   const env: CompileEnv = {
     dynamicTypes,
     imported,
     locals: new Set(fn.params.map(([name]) => name)),
     nullAsUndefined: fn.nullAsUndefined === true,
     numericMode,
+    paramTypes,
     returnAsNumber: numericMode === "bigint" && fn.returns === "number",
     returnType: fn.returns,
     siblings,

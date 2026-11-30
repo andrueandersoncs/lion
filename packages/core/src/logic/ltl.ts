@@ -727,18 +727,21 @@ const findProductFairAcceptingScc = (
   return undefined;
 };
 
-const bfsProduct = (
+export interface BfsNode {
+  readonly action?: string;
+  readonly parent?: number;
+}
+
+/** Computes reachable node indices and shortest BFS parent pointers from `seeds`. */
+export const bfsParents = (
   seeds: readonly number[],
   adj: ReadonlyMap<
     number,
     readonly { readonly action: string; readonly to: number }[]
   >,
   allowed?: ReadonlySet<number>
-): Map<number, { readonly action?: string; readonly parent?: number }> => {
-  const seen = new Map<
-    number,
-    { readonly action?: string; readonly parent?: number }
-  >();
+): Map<number, BfsNode> => {
+  const seen = new Map<number, BfsNode>();
   const queue: number[] = [];
   for (const s of seeds) {
     if ((allowed === undefined || allowed.has(s)) && !seen.has(s)) {
@@ -757,11 +760,9 @@ const bfsProduct = (
   return seen;
 };
 
-const traceProductPath = (
-  parents: ReadonlyMap<
-    number,
-    { readonly action?: string; readonly parent?: number }
-  >,
+/** Reconstructs the state path and action labels from BFS parent pointers. */
+export const reconstructPath = (
+  parents: ReadonlyMap<number, BfsNode>,
   target: number
 ): { readonly actions: string[]; readonly nodes: number[] } => {
   const nodes: number[] = [];
@@ -786,8 +787,8 @@ const buildProductLasso = (
   states: readonly unknown[]
 ): LtlLasso => {
   const entry = scc.values().next().value as number;
-  const fromInit = bfsProduct(product.initial, product.adj);
-  const pre = traceProductPath(fromInit, entry);
+  const fromInit = bfsParents(product.initial, product.adj);
+  const pre = reconstructPath(fromInit, entry);
 
   // Build cycle starting at entry that visits a representative of each accept set
   const cycleNodes: number[] = [entry];
@@ -796,7 +797,7 @@ const buildProductLasso = (
   for (const acc of product.acceptSets) {
     const target = [...scc].find((u) => acc.has(u));
     if (target !== undefined && target !== cur) {
-      const seg = traceProductPath(bfsProduct([cur], product.adj, scc), target);
+      const seg = reconstructPath(bfsParents([cur], product.adj, scc), target);
       cycleNodes.push(...seg.nodes.slice(1));
       cycleActions.push(...seg.actions);
       cur = target;
@@ -808,8 +809,8 @@ const buildProductLasso = (
   if (backEdge === undefined) {
     const firstHop = (product.adj.get(cur) ?? []).find((e) => scc.has(e.to));
     if (firstHop !== undefined) {
-      const seg = traceProductPath(
-        bfsProduct([firstHop.to], product.adj, scc),
+      const seg = reconstructPath(
+        bfsParents([firstHop.to], product.adj, scc),
         entry
       );
       cycleNodes.push(firstHop.to, ...seg.nodes.slice(1));

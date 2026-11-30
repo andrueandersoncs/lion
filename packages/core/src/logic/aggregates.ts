@@ -13,7 +13,7 @@ import {
   invoke,
   type LionFunction,
   type MergeKind,
-  render,
+  show,
   valueKey,
 } from "@/logic/terms";
 import {
@@ -41,8 +41,6 @@ export interface Aggregator {
    */
   readonly selects: boolean;
 }
-
-const show = (value: unknown) => JSON.stringify(render(value));
 
 const anyValues = () => undefined;
 

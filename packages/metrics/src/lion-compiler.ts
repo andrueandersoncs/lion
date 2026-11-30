@@ -285,9 +285,25 @@ const alreadyTypedAs = (ts: unknown, ty: unknown): boolean => {
   return false;
 };
 
+/** Whether a variable expression refers to a typed function parameter already assignable to ty. */
+const paramMatchesType = (ts: unknown, ty: unknown, env: unknown): boolean => {
+  const ptMap = __get(env, "paramTypes", {});
+  const pTy = __get(ptMap, ts as unknown as string, null);
+  if (pTy === null) {
+    return false;
+  }
+  return (pTy === ty ||
+    (ty === "readonly unknown[]" &&
+      (pTy as unknown as string).endsWith("[]")) ||
+    (ty === "Record<string, unknown>" &&
+      pTy === "Readonly<Record<string, unknown>>")) as unknown as boolean;
+};
+
 /** Wraps a TS expression in a type cast when dynamicTypes mode is enabled and not statically typed. */
 const asDyn = (ts: unknown, ty: unknown, env: unknown): string =>
-  (__get(env, "dynamicTypes", false) === true && !alreadyTypedAs(ts, ty)
+  (__get(env, "dynamicTypes", false) === true &&
+  !alreadyTypedAs(ts, ty) &&
+  !paramMatchesType(ts, ty, env)
     ? `${"("}${ts}${" as unknown as "}${ty}${")"}`
     : ts) as unknown as string;
 
@@ -613,9 +629,21 @@ const compileLambda = (args: unknown, env: unknown): string => {
     }),
     __get(env, "locals", {})
   );
+  const nextParamTypes = (
+    params as unknown as readonly unknown[]
+  ).reduce<unknown>(
+    (acc: unknown, p: unknown) => ({
+      ...(acc as unknown as Record<string, unknown>),
+      [p as unknown as string]: "unknown",
+    }),
+    __get(env, "paramTypes", {})
+  );
   const nextEnv = {
-    ...(env as unknown as Record<string, unknown>),
-    locals: nextLocals,
+    ...({
+      ...(env as unknown as Record<string, unknown>),
+      locals: nextLocals,
+    } as unknown as Record<string, unknown>),
+    paramTypes: nextParamTypes,
   };
   const body = (args as unknown as readonly unknown[]).at(1);
   const paramList =
@@ -1104,7 +1132,8 @@ const coerceReturnExpr = (exprTs: unknown, env: unknown): string => {
     !(__get(env, "returnType", "unknown") as unknown as string).includes(
       " is "
     ) &&
-    !isAtomicReturnOfType(exprTs, __get(env, "returnType", "unknown"))
+    !isAtomicReturnOfType(exprTs, __get(env, "returnType", "unknown")) &&
+    !paramMatchesType(exprTs, __get(env, "returnType", "unknown"), env)
   ) {
     return `${"(("}${exprTs}${") as unknown as "}${__get(env, "returnType", "unknown")}${")"}` as unknown as string;
   }
@@ -1712,12 +1741,23 @@ const emitFunction = (
     }),
     {}
   );
+  const paramTypes = (
+    fnParams as unknown as readonly unknown[]
+  ).reduce<unknown>(
+    (acc: unknown, p: unknown) => ({
+      ...(acc as unknown as Record<string, unknown>),
+      [((p as unknown as readonly unknown[]).at(0) ?? "") as unknown as string]:
+        (p as unknown as readonly unknown[]).at(1) ?? "unknown",
+    }),
+    {}
+  );
   const env = {
     dynamicTypes: dynTypes,
     imported,
     locals,
     nullAsUndefined: __get(fn, "nullAsUndefined", false) === true,
     numericMode: numMode,
+    paramTypes,
     returnAsNumber:
       numMode === "bigint" && __get(fn, "returns", "") === "number",
     returnType: __get(fn, "returns", "unknown"),
@@ -1864,7 +1904,7 @@ export const emitModuleRaw = (
       ),
     {}
   );
-  const thmLines = (theorems as unknown as readonly unknown[]).map(
+  const thmLines = theorems.map(
     (t: unknown) =>
       `${" * - ["}${__get(t, "kind", "prove")}${"] "}${__get(t, "name", "")}${" (proved: "}${__get(t, "proved", false)}${", proof/valid?: "}${__get(t, "proofValid", false)}${")"}`
   );

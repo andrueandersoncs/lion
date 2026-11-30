@@ -2,6 +2,12 @@ import { Effect, Schema } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { over, overEffect } from "@/modules/lib/shared";
 import {
+  civilFromDays,
+  daysFromCivilBig,
+  daysInMonth,
+  floorMod,
+} from "@/numbers/calendar-kernel";
+import {
   difference,
   fromRational,
   isInteger,
@@ -12,6 +18,7 @@ import {
   sum,
   toRational,
 } from "@/numbers/exact";
+import { floorDiv } from "@/numbers/exact-math";
 import { NumberSchema } from "@/schemas/number";
 
 /**
@@ -36,48 +43,8 @@ const UNIT_MS: Readonly<Record<string, number>> = {
 const PRECISIONS = ["date", "minute", "second", "ms"] as const;
 type Precision = (typeof PRECISIONS)[number];
 
-const DAYS_IN_MONTH = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-
-const isLeapYear = (year: bigint) =>
-  (year % 4n === 0n && year % 100n !== 0n) || year % 400n === 0n;
-
-const daysInMonth = (year: bigint, month: number) =>
-  month === 2 && isLeapYear(year) ? 29 : (DAYS_IN_MONTH[month] ?? 0);
-
-const floorDiv = (a: bigint, b: bigint) => {
-  const q = a / b;
-  return a % b !== 0n && a < 0n !== b < 0n ? q - 1n : q;
-};
-
-const floorMod = (a: bigint, b: bigint) => a - floorDiv(a, b) * b;
-
-/** Days since 1970-01-01 (Howard Hinnant's proleptic Gregorian formula). */
-const daysFromCivil = (year: bigint, month: number, day: number): bigint => {
-  const y = month <= 2 ? year - 1n : year;
-  const era = floorDiv(y, 400n);
-  const yoe = y - era * 400n;
-  const m = BigInt(month);
-  const doy = (153n * (m + (m > 2n ? -3n : 9n)) + 2n) / 5n + BigInt(day) - 1n;
-  const doe = yoe * 365n + yoe / 4n - yoe / 100n + doy;
-  return era * 146_097n + doe - 719_468n;
-};
-
-/** Civil UTC date from days since 1970-01-01. */
-const civilFromDays = (days: bigint) => {
-  const z = days + 719_468n;
-  const era = floorDiv(z, 146_097n);
-  const doe = z - era * 146_097n;
-  const yoe = (doe - doe / 1460n + doe / 36_524n - doe / 146_096n) / 365n;
-  const y = yoe + era * 400n;
-  const doy = doe - (365n * yoe + yoe / 4n - yoe / 100n);
-  const mp = (5n * doy + 2n) / 153n;
-  const day = Number(doy - (153n * mp + 2n) / 5n + 1n);
-  const month = Number(mp + (mp < 10n ? 3n : -9n));
-  const year = y + (month <= 2 ? 1n : 0n);
-  // 1970-01-01 was Thursday (4); Sunday = 0 .. Saturday = 6.
-  const dayOfWeek = Number(floorMod(days + 4n, 7n));
-  return { year, month, day, dayOfWeek };
-};
+const daysFromCivil = (year: bigint, month: number, day: number): bigint =>
+  daysFromCivilBig(year, BigInt(month), BigInt(day));
 
 const pad = (value: number | bigint, width: number) => {
   const negative = typeof value === "bigint" ? value < 0n : value < 0;

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 260 questions have been decided, 131 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 429 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 261 questions have been decided, 132 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 430 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -266,6 +266,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-30 | [`verified-lion-to-typescript-self-hosting`](#verified-lion-to-typescript-self-hosting) | `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler` | [Proof-kernel soundness hardening, verified Lion-to-TypeScript extraction, and self-hosted compiler bootstrap](#self-hosting-verified-kernel) |
 | 2026-11-30 | [`conjunction-cases-proofs-and-full-verified-proof-kernel`](#conjunction-cases-proofs-and-full-verified-proof-kernel) | `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels` | [Conjunction proof certificates and five additional verified Lion-to-TypeScript proof-kernel modules](#complete-verified-proof-kernel) |
 | 2026-11-30 | [`lean-lion-ts-codegen-and-full-kinded-verifier-extraction`](#lean-lion-ts-codegen-and-full-kinded-verifier-extraction) | `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels` | [Lean Lion-to-TypeScript codegen, single-conjunct proof unwrapping, and four verified verifier/wire kernels](#lean-codegen-and-full-verifier-extraction) |
+| 2026-11-30 | [`hundred-verified-theorems-typed-params-and-core-deduplication`](#hundred-verified-theorems-typed-params-and-core-deduplication) | `extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates` | [100 verified Lion theorems across 25 specs, typed compiler params, and core deduplication](#hundred-theorems-and-core-deduplication) |
 
 <a id="program-representation"></a>
 
@@ -6134,3 +6135,31 @@ Recorded 2026-11-30 in `history/notes/lean-codegen-and-full-verifier-extraction.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `lean-lion-ts-codegen-and-full-kinded-verifier-extraction`: `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels`. "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with static type-skipping (`alreadyTypedAs`, `isAtomicReturnOfType`), a shared `__get` helper for `dynamicTypes` 3-arg `object/get`, and literal property keys on `object/set`; extended `proveConjunction` in `packages/core/src/logic/proof.ts` to handle 1-element simplified `and` forms; and specified, formally verified, extracted, and wired four new zero-I/O kernels (`sos-kernel`, `dpll-t-kernel`, `invariant-cert-kernel`, and `wire-kernel`), bringing the verified suite to 22 specs and 92 kernel-checked theorems with an exact Stage-1 === Stage-2 bootstrap fixed point at 70,495 bytes (down 18.9% from 86,925 bytes)."
+
+<a id="hundred-verified-theorems-typed-params-and-core-deduplication"></a>
+
+## hundred-verified-theorems-typed-params-and-core-deduplication
+
+Now: `extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates`.
+
+- 2026-11-30 `hundred-verified-theorems-typed-params-and-core-deduplication`: `extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates` over `keeping-duplicate-calendar-and-bfs-implementations`, `emitting-casts-on-typed-parameters`: "Added parameter-type tracking (`paramTypes` / `paramMatchesType`) to both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json`; specified, formally proved, extracted, and wired `sandbox-kernel`, `envelope-kernel`, and `calendar-kernel` (including an unbounded 400-year Gregorian era theorem of 146,097 days and 7-periodicity of `floorMod`, reaching 25 verified specs and 100 kernel-checked theorems with exact Stage-1 === Stage-2 bootstrap fixed point at 71,861 bytes); and consolidated duplicate BFS path reconstruction, calendar math, opaque/value predicate wrappers, `optionsObjectError`, and `show` helpers across `@lionlang/core`." (`hundred-theorems-and-core-deduplication.json`)
+
+<a id="hundred-theorems-and-core-deduplication"></a>
+
+### 100 verified Lion theorems across 25 specs, typed compiler params, and core deduplication
+
+Recorded 2026-11-30 in `history/notes/hundred-theorems-and-core-deduplication.json`.
+
+**Context.** Three pure policy, audit, and arithmetic components (`evaluation/sandbox.ts`, `logic/envelope.ts`, and proleptic Gregorian calendar arithmetic duplicated across `modules/time.ts` and `logic/symbolic.ts`) remained hand-written, with `isAllowed` in `sandbox.ts` sitting at the cyclomatic complexity ceiling (14). Meanwhile, cross-file duplicate code existed in BFS path reconstruction (`ltl.ts`/`temporal.ts`), predicate maps (`symbols.ts`/`symbolic.ts`), `optionsObjectError` (`bmc.ts`/`simp.ts`/`temporal.ts`), and `show` (`query-options.ts`/`aggregates.ts`), and the Lion-to-TypeScript compiler still emitted casts on already-typed function parameters.
+
+**Decision.** Added parameter-type tracking (`paramTypes` / `paramMatchesType`) to both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json`; specified, formally proved, extracted, and wired `sandbox-kernel`, `envelope-kernel`, and `calendar-kernel` (including an unbounded 400-year Gregorian era theorem of 146,097 days and 7-periodicity of `floorMod`, reaching 25 verified specs and 100 kernel-checked theorems with exact Stage-1 === Stage-2 bootstrap fixed point at 71,861 bytes); and consolidated duplicate BFS path reconstruction, calendar math, opaque/value predicate wrappers, `optionsObjectError`, and `show` helpers across `@lionlang/core`.
+
+**Consequences.** Every complexity metric in `packages/core/src` moved downward against `ad8ffd4` (-11 code lines, -5 functions, -25 paths, -25 nesting-weighted decisions) while adding three formally verified modules and removing `isAllowed (14)` from the hardest-functions list. All 25 specs (100 theorems) verify with `proof/valid? = true`, zero drift, and zero `policy` violations across 3,608 facts.
+
+**Alternatives considered.**
+
+- Keep duplicate Gregorian calendar math in `modules/time.ts` and `logic/symbolic.ts` and duplicate BFS helpers in `ltl.ts` and `temporal.ts`. Extracting a single verified `calendar-kernel` under `numbers/` (reusing `exact-math.floorDiv`) and sharing `bfsParents`/`reconstructPath` from `ltl.ts` removes maintenance drift while shrinking core size and decision complexity.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `hundred-verified-theorems-typed-params-and-core-deduplication`: `extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates`. "Added parameter-type tracking (`paramTypes` / `paramMatchesType`) to both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json`; specified, formally proved, extracted, and wired `sandbox-kernel`, `envelope-kernel`, and `calendar-kernel` (including an unbounded 400-year Gregorian era theorem of 146,097 days and 7-periodicity of `floorMod`, reaching 25 verified specs and 100 kernel-checked theorems with exact Stage-1 === Stage-2 bootstrap fixed point at 71,861 bytes); and consolidated duplicate BFS path reconstruction, calendar math, opaque/value predicate wrappers, `optionsObjectError`, and `show` helpers across `@lionlang/core`."

@@ -20,7 +20,7 @@ const __get = (o: unknown, k: string, fb: unknown): unknown =>
 export const clauseKey = (clause: readonly number[]): string =>
   (
     (
-      [...(clause as unknown as readonly unknown[])].sort((__a, __b) => {
+      [...clause].sort((__a, __b) => {
         const __before = (a: unknown, b: unknown) =>
           (a as unknown as number) < (b as unknown as number);
         if (__before(__a, __b)) {
@@ -52,7 +52,7 @@ export const checkAxiomMembership = (
 ): boolean => {
   const cVars = __get(cert, "vars", null);
   const cBody = __get(cert, "body", null);
-  return (axioms as unknown as readonly unknown[]).some(
+  return axioms.some(
     (ax: unknown) =>
       isPlainObject(ax) &&
       sameValue(__get(ax, "vars", null), cVars) &&
@@ -94,7 +94,7 @@ export const checkArrayAtomBinding = (
   atoms: Readonly<Record<string, unknown>>
 ): boolean => {
   const rTerm = __get(cert, "readTerm", null);
-  return (clause as unknown as readonly unknown[]).some((lit: unknown) => {
+  return clause.some((lit: unknown) => {
     const atom = __get(atoms, String(Math.abs(lit as unknown as number)), null);
     return (Array.isArray(atom) &&
       sameValue(
@@ -112,7 +112,7 @@ export const checkAdtAtomBinding = (
 ): boolean => {
   const cLhs = __get(cert, "lhs", null);
   const cRhs = __get(cert, "rhs", null);
-  return (clause as unknown as readonly unknown[]).some((lit: unknown) => {
+  return clause.some((lit: unknown) => {
     const atom = __get(atoms, String(Math.abs(lit as unknown as number)), null);
     return (Array.isArray(atom) &&
       sameValue((atom as unknown as readonly unknown[]).at(1) ?? null, cLhs) &&

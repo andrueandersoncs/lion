@@ -22,7 +22,7 @@ const verifyOptionalField = (
   required: boolean,
   verifySub: (sub: unknown) => boolean
 ): boolean => {
-  const val = __get(rec, key as unknown as string, undefined);
+  const val = __get(rec, key, undefined);
   if (val === undefined) {
     return !required as unknown as boolean;
   }
@@ -109,7 +109,7 @@ const verifyBmcStepAt = (
   const reqAct =
     claimObj !== undefined &&
     __get(claimObj, "hasActionProperty", false) === true &&
-    (idx as unknown as number) > 0;
+    idx > 0;
   const reqTrace =
     claimObj !== undefined &&
     __get(claimObj, "hasTraceInvariant", false) === true;
@@ -134,16 +134,12 @@ const verifyBmcStepsLoop = (
 ): boolean => {
   let idx = __init_idx;
   while (true) {
-    if (
-      (idx as unknown as number) >=
-      (steps as unknown as readonly unknown[]).length
-    ) {
+    if (idx >= (steps as unknown as readonly unknown[]).length) {
       return true;
     }
     if (
       !verifyBmcStepAt(
-        (steps as unknown as readonly unknown[]).at(idx as unknown as number) ??
-          undefined,
+        (steps as unknown as readonly unknown[]).at(idx) ?? undefined,
         idx,
         claimObj,
         verifySub
@@ -151,7 +147,7 @@ const verifyBmcStepsLoop = (
     ) {
       return false;
     }
-    const __next_idx = (idx as unknown as number) + 1;
+    const __next_idx = idx + 1;
     idx = __next_idx;
   }
 };
@@ -206,16 +202,11 @@ const verifyKBaseLoop = (
 ): boolean => {
   let idx = __init_idx;
   while (true) {
-    if (
-      (idx as unknown as number) >=
-      (baseSteps as unknown as readonly unknown[]).length
-    ) {
+    if (idx >= (baseSteps as unknown as readonly unknown[]).length) {
       return true;
     }
     const step =
-      (baseSteps as unknown as readonly unknown[]).at(
-        idx as unknown as number
-      ) ?? undefined;
+      (baseSteps as unknown as readonly unknown[]).at(idx) ?? undefined;
     if (
       !isPlainObject(step) ||
       __get(step, "depth", -1) !== idx ||
@@ -223,7 +214,7 @@ const verifyKBaseLoop = (
     ) {
       return false;
     }
-    const __next_idx = (idx as unknown as number) + 1;
+    const __next_idx = idx + 1;
     idx = __next_idx;
   }
 };

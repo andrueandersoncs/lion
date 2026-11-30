@@ -1,0 +1,27 @@
+{
+  "title": "100 verified Lion theorems across 25 specs, typed compiler params, and core deduplication",
+  "context": "Three pure policy, audit, and arithmetic components (`evaluation/sandbox.ts`, `logic/envelope.ts`, and proleptic Gregorian calendar arithmetic duplicated across `modules/time.ts` and `logic/symbolic.ts`) remained hand-written, with `isAllowed` in `sandbox.ts` sitting at the cyclomatic complexity ceiling (14). Meanwhile, cross-file duplicate code existed in BFS path reconstruction (`ltl.ts`/`temporal.ts`), predicate maps (`symbols.ts`/`symbolic.ts`), `optionsObjectError` (`bmc.ts`/`simp.ts`/`temporal.ts`), and `show` (`query-options.ts`/`aggregates.ts`), and the Lion-to-TypeScript compiler still emitted casts on already-typed function parameters.",
+  "decision": "Added parameter-type tracking (`paramTypes` / `paramMatchesType`) to both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json`; specified, formally proved, extracted, and wired `sandbox-kernel`, `envelope-kernel`, and `calendar-kernel` (including an unbounded 400-year Gregorian era theorem of 146,097 days and 7-periodicity of `floorMod`, reaching 25 verified specs and 100 kernel-checked theorems with exact Stage-1 === Stage-2 bootstrap fixed point at 71,861 bytes); and consolidated duplicate BFS path reconstruction, calendar math, opaque/value predicate wrappers, `optionsObjectError`, and `show` helpers across `@lionlang/core`.",
+  "consequences": "Every complexity metric in `packages/core/src` moved downward against `ad8ffd4` (-11 code lines, -5 functions, -25 paths, -25 nesting-weighted decisions) while adding three formally verified modules and removing `isAllowed (14)` from the hardest-functions list. All 25 specs (100 theorems) verify with `proof/valid? = true`, zero drift, and zero `policy` violations across 3,608 facts.",
+  "alternatives": [
+    {
+      "option": "Keep duplicate Gregorian calendar math in `modules/time.ts` and `logic/symbolic.ts` and duplicate BFS helpers in `ltl.ts` and `temporal.ts`",
+      "rejected": "Extracting a single verified `calendar-kernel` under `numbers/` (reusing `exact-math.floorDiv`) and sharing `bfsParents`/`reconstructPath` from `ltl.ts` removes maintenance drift while shrinking core size and decision complexity."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Added parameter-type tracking (`paramTypes` / `paramMatchesType`) to both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json`; specified, formally proved, extracted, and wired `sandbox-kernel`, `envelope-kernel`, and `calendar-kernel` (including an unbounded 400-year Gregorian era theorem of 146,097 days and 7-periodicity of `floorMod`, reaching 25 verified specs and 100 kernel-checked theorems with exact Stage-1 === Stage-2 bootstrap fixed point at 71,861 bytes); and consolidated duplicate BFS path reconstruction, calendar math, opaque/value predicate wrappers, `optionsObjectError`, and `show` helpers across `@lionlang/core`.",
+      "says": {
+        "decision": "hundred-verified-theorems-typed-params-and-core-deduplication",
+        "chose": "extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates",
+        "over": [
+          "keeping-duplicate-calendar-and-bfs-implementations",
+          "emitting-casts-on-typed-parameters"
+        ],
+        "because": "combining parameter-type-aware codegen with shared verified kernels and cross-file deduplication lowers total core lines and decision complexity while extending formal proof/valid? coverage to 100 theorems",
+        "area": "logic"
+      }
+    }
+  ]
+}

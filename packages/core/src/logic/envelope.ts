@@ -13,27 +13,19 @@ import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import type { LogicDatabase } from "@/logic/database";
+import {
+  envelopeFailureReason,
+  envelopeIsValid,
+  sortCanonicalValue,
+} from "@/logic/envelope-kernel";
 import { verifyProof } from "@/logic/proof";
 import { saveDatabase } from "@/logic/snapshot";
 
 /** Canonical JSON serialization with recursively sorted object keys. */
-export const canonicalJson = (value: unknown): string => {
-  const encoded = encodeWire(value === undefined ? null : value);
-  const sortValue = (item: unknown): unknown => {
-    if (Array.isArray(item)) {
-      return item.map(sortValue);
-    }
-    if (typeof item === "object" && item !== null) {
-      const sorted: Record<string, unknown> = {};
-      for (const key of Object.keys(item).sort()) {
-        sorted[key] = sortValue((item as Record<string, unknown>)[key]);
-      }
-      return sorted;
-    }
-    return item;
-  };
-  return JSON.stringify(sortValue(encoded));
-};
+export const canonicalJson = (value: unknown): string =>
+  JSON.stringify(
+    sortCanonicalValue(encodeWire(value === undefined ? null : value))
+  );
 
 const bytesToHex = (bytes: Uint8Array): string =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -257,23 +249,6 @@ const verifyEd25519Signature = (
   });
 };
 
-const verificationReason = (
-  hashValid: boolean,
-  signatureValid: boolean | null,
-  proofValid: boolean | null
-): string | undefined => {
-  if (!hashValid) {
-    return "Payload hash mismatch (envelope was modified).";
-  }
-  if (signatureValid === false) {
-    return "Invalid or untrusted Ed25519 signature.";
-  }
-  if (proofValid === false) {
-    return "Attached proof failed trusted kernel verification.";
-  }
-  return undefined;
-};
-
 /**
  * Independently verifies a `ProofEnvelope` offline:
  * 1. Recomputes and checks `payloadHash` against canonicalized payload.
@@ -310,11 +285,8 @@ export const verifyProofEnvelope = (
       proofValid = verifyProof(decodedProof, decodedClaim);
     }
 
-    const valid =
-      hashValid &&
-      (signatureValid === null || signatureValid) &&
-      (proofValid === null || proofValid);
-    const reason = verificationReason(hashValid, signatureValid, proofValid);
+    const valid = envelopeIsValid(hashValid, signatureValid, proofValid);
+    const reason = envelopeFailureReason(hashValid, signatureValid, proofValid);
 
     return {
       hashValid,

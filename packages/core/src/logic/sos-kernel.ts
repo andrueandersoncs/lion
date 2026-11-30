@@ -69,7 +69,7 @@ export const parseRatTupleSign = (tuple: unknown): number | null => {
 
 /** Whether a `*`-separated monomial key has degree >= 2 and every variable appears an even number of times. */
 export const isEvenSquareMonomial = (key: string): boolean => {
-  const factors = (key as unknown as string).split("*");
+  const factors = key.split("*");
   if ((factors as unknown as readonly unknown[]).length < 2) {
     return false;
   }
@@ -98,7 +98,7 @@ const SOS_NORM_OP_TABLE: Readonly<
 
 /** Normalizes a polynomial comparison operator for sum-of-squares contradiction checking. */
 export const sosNormOp = (op: string): "<" | "<=" | "=" | undefined =>
-  SOS_NORM_OP_TABLE[op as unknown as string];
+  SOS_NORM_OP_TABLE[op];
 
 /** Whether a normalized SOS operator and exact constant sign (-1, 0, +1) certify algebraic impossibility. */
 export const sosConstantProvesUnsat = (
@@ -106,10 +106,10 @@ export const sosConstantProvesUnsat = (
   constSign: number
 ): boolean => {
   if (normOp === "<") {
-    return ((constSign as unknown as number) >= 0) as unknown as boolean;
+    return (constSign >= 0) as unknown as boolean;
   }
   if (normOp === "<=" || normOp === "=") {
-    return ((constSign as unknown as number) > 0) as unknown as boolean;
+    return (constSign > 0) as unknown as boolean;
   }
   return false;
 };

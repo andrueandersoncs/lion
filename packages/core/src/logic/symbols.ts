@@ -952,7 +952,7 @@ interface Shaped {
 
 const MOST_SHAPES = 4096;
 
-const OPAQUE_PREDICATES: Readonly<Record<string, OpaqueKind>> = {
+export const OPAQUE_PREDICATES: Readonly<Record<string, OpaqueKind>> = {
   "value/function?": "function",
   "value/promise?": "promise",
   "value/string?": "string",

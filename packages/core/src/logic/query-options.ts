@@ -9,7 +9,7 @@
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { AGGREGATORS } from "@/logic/aggregates";
-import { type CustomMerge, compareValues, render } from "@/logic/terms";
+import { type CustomMerge, compareValues, show } from "@/logic/terms";
 import { fitsForm } from "@/schemas/evaluation";
 
 interface SortKey {
@@ -62,8 +62,6 @@ export const FORM_OPTION_NAMES: readonly string[] = [
 ];
 
 const fail = (message: string) => Effect.fail(new LogicError({ message }));
-
-const show = (value: unknown) => JSON.stringify(render(value));
 
 const isCount = (value: unknown) =>
   typeof value === "number" && Number.isInteger(value) && value >= 0;

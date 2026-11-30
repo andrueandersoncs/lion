@@ -486,6 +486,39 @@
       ]
     },
     {
+      "name": "paramMatchesType",
+      "doc": "Whether a variable expression refers to a typed function parameter already assignable to ty.",
+      "export": false,
+      "params": [["ts", "unknown"], ["ty", "unknown"], ["env", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "ptMap", ["object/get", "env", "paramTypes", {}]],
+        ["define", "pTy", ["object/get", "ptMap", "ts", null]],
+        [
+          "cond",
+          [["value/null?", "pTy"], false],
+          [
+            "else",
+            [
+              "or",
+              ["value/equals?", "pTy", "ty"],
+              [
+                "and",
+                ["value/equals?", "ty", "readonly unknown[]"],
+                ["string/endsWith", "pTy", "[]"]
+              ],
+              [
+                "and",
+                ["value/equals?", "ty", "Record<string, unknown>"],
+                ["value/equals?", "pTy", "Readonly<Record<string, unknown>>"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "asDyn",
       "doc": "Wraps a TS expression in a type cast when dynamicTypes mode is enabled and not statically typed.",
       "export": false,
@@ -501,7 +534,8 @@
               ["object/get", "env", "dynamicTypes", false],
               true
             ],
-            ["not", ["alreadyTypedAs", "ts", "ty"]]
+            ["not", ["alreadyTypedAs", "ts", "ty"]],
+            ["not", ["paramMatchesType", "ts", "ty", "env"]]
           ],
           ["string/concat", "(", "ts", " as unknown as ", "ty", ")"]
         ],
@@ -1168,7 +1202,26 @@
             ["lambda", ["acc", "p"], ["object/set", "acc", "p", true]]
           ]
         ],
-        ["define", "nextEnv", ["object/set", "env", "locals", "nextLocals"]],
+        [
+          "define",
+          "nextParamTypes",
+          [
+            "array/reduce",
+            "params",
+            ["object/get", "env", "paramTypes", {}],
+            ["lambda", ["acc", "p"], ["object/set", "acc", "p", "unknown"]]
+          ]
+        ],
+        [
+          "define",
+          "nextEnv",
+          [
+            "object/set",
+            ["object/set", "env", "locals", "nextLocals"],
+            "paramTypes",
+            "nextParamTypes"
+          ]
+        ],
         ["define", "body", ["array/at", "args", 1]],
         [
           "define",
@@ -2385,6 +2438,15 @@
                 "isAtomicReturnOfType",
                 "exprTs",
                 ["object/get", "env", "returnType", "unknown"]
+              ]
+            ],
+            [
+              "not",
+              [
+                "paramMatchesType",
+                "exprTs",
+                ["object/get", "env", "returnType", "unknown"],
+                "env"
               ]
             ]
           ],
@@ -3753,6 +3815,25 @@
         ],
         [
           "define",
+          "paramTypes",
+          [
+            "array/reduce",
+            "fnParams",
+            {},
+            [
+              "lambda",
+              ["acc", "p"],
+              [
+                "object/set",
+                "acc",
+                ["array/at", "p", 0, ""],
+                ["array/at", "p", 1, "unknown"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "env",
           {
             "dynamicTypes": "dynTypes",
@@ -3764,6 +3845,7 @@
               true
             ],
             "numericMode": "numMode",
+            "paramTypes": "paramTypes",
             "returnAsNumber": [
               "and",
               ["value/equals?", "numMode", "bigint"],

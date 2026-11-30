@@ -28,13 +28,13 @@ const WIRE_NONZERO: string = "123456789";
 
 /** Classifies a JSON object's own keys as a wire rational tag, escaped user record, or plain record. */
 export const classifyWireKeys = (keys: readonly string[]): WireRecordKind => {
-  if ((keys as unknown as readonly unknown[]).length !== 1) {
+  if (keys.length !== 1) {
     return "plain" as unknown as WireRecordKind;
   }
-  if (((keys as unknown as readonly unknown[]).at(0) ?? "") === RATIONAL_TAG) {
+  if ((keys.at(0) ?? "") === RATIONAL_TAG) {
     return "rational" as unknown as WireRecordKind;
   }
-  if (((keys as unknown as readonly unknown[]).at(0) ?? "") === ESCAPED_TAG) {
+  if ((keys.at(0) ?? "") === ESCAPED_TAG) {
     return "escaped" as unknown as WireRecordKind;
   }
   return "plain" as unknown as WireRecordKind;
@@ -48,7 +48,7 @@ export const isWireTaggedKeys = (keys: readonly string[]): boolean =>
 export const wrapWireRecord = (
   rec: Record<string, unknown>
 ): Record<string, unknown> =>
-  (isWireTaggedKeys(Object.keys(rec as unknown as Record<string, unknown>))
+  (isWireTaggedKeys(Object.keys(rec))
     ? {
         ...({} as unknown as Record<string, unknown>),
         [ESCAPED_TAG as unknown as string]: rec,
@@ -95,9 +95,8 @@ export const validateRationalPair = (
   }
   if (
     (nText as unknown as string).length >
-      (((maxDigits as unknown as number) + 1) as unknown as number) ||
-    (dText as unknown as string).length >
-      (((maxDigits as unknown as number) + 1) as unknown as number)
+      ((maxDigits + 1) as unknown as number) ||
+    (dText as unknown as string).length > ((maxDigits + 1) as unknown as number)
   ) {
     return "too-many-digits" as unknown as RationalPairStatus;
   }

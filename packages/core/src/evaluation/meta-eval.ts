@@ -22,17 +22,17 @@ const __get = (o: unknown, k: string, fb: unknown): unknown =>
 
 /** Evaluates core numeric binary/unary primitives. */
 const evalArithOp = (head: string, args: readonly unknown[]): unknown => {
-  const a = (args as unknown as readonly unknown[]).at(0) ?? 0;
-  const b = (args as unknown as readonly unknown[]).at(1) ?? 0;
+  const a = args.at(0) ?? 0;
+  const b = args.at(1) ?? 0;
   if (head === "number/add") {
-    return (args as unknown as readonly unknown[]).reduce<unknown>(
+    return args.reduce<unknown>(
       (acc: unknown, v: unknown) =>
         (acc as unknown as number) + (v as unknown as number),
       0
     );
   }
   if (head === "number/multiply") {
-    return (args as unknown as readonly unknown[]).reduce<unknown>(
+    return args.reduce<unknown>(
       (acc: unknown, v: unknown) =>
         (acc as unknown as number) * (v as unknown as number),
       1
@@ -58,8 +58,8 @@ const evalArithOp = (head: string, args: readonly unknown[]): unknown => {
 
 /** Evaluates numeric and value comparison primitives. */
 const evalCmpOp = (head: string, args: readonly unknown[]): unknown => {
-  const a = (args as unknown as readonly unknown[]).at(0) ?? null;
-  const b = (args as unknown as readonly unknown[]).at(1) ?? null;
+  const a = args.at(0) ?? null;
+  const b = args.at(1) ?? null;
   if (
     head === "=" ||
     head === "value/equals?" ||
@@ -88,9 +88,9 @@ const evalCmpOp = (head: string, args: readonly unknown[]): unknown => {
 
 /** Evaluates core array, string, and object primitives. */
 const evalDataOp = (head: string, args: readonly unknown[]): unknown => {
-  const a = (args as unknown as readonly unknown[]).at(0) ?? null;
-  const b = (args as unknown as readonly unknown[]).at(1) ?? null;
-  const c = (args as unknown as readonly unknown[]).at(2) ?? null;
+  const a = args.at(0) ?? null;
+  const b = args.at(1) ?? null;
+  const c = args.at(2) ?? null;
   if (head === "array/make") {
     return args;
   }
@@ -101,7 +101,7 @@ const evalDataOp = (head: string, args: readonly unknown[]): unknown => {
     return (a as unknown as readonly unknown[]).at(b as unknown as number) ?? c;
   }
   if (head === "string/concat") {
-    return (args as unknown as readonly unknown[]).join("");
+    return args.join("");
   }
   if (head === "string/length") {
     return (a as unknown as string).length;
@@ -141,7 +141,7 @@ const BUILTIN_GROUP_TABLE: Readonly<Record<string, string>> = {
 
 /** Maps a builtin operator name to its dispatch group in O(1). */
 const builtinGroup = (head: string): string =>
-  BUILTIN_GROUP_TABLE[head as unknown as string] ?? "cmp";
+  BUILTIN_GROUP_TABLE[head] ?? "cmp";
 
 /** Dispatches a Pure Lion Core builtin call. */
 const evalBuiltin = (head: string, args: readonly unknown[]): unknown => {
@@ -165,23 +165,17 @@ const bindParams = (
   let env = __init_env;
   let idx = __init_idx;
   while (true) {
-    if (
-      (idx as unknown as number) >=
-      (params as unknown as readonly unknown[]).length
-    ) {
+    if (idx >= (params as unknown as readonly unknown[]).length) {
       return {
         ...(env as unknown as Record<string, unknown>),
       } as unknown as MetaEnv;
     }
     const __next_env = {
       ...(env as unknown as Record<string, unknown>),
-      [((params as unknown as readonly unknown[]).at(
-        idx as unknown as number
-      ) ?? "") as unknown as string]:
-        (vals as unknown as readonly unknown[]).at(idx as unknown as number) ??
-        null,
+      [((params as unknown as readonly unknown[]).at(idx) ??
+        "") as unknown as string]: vals.at(idx) ?? null,
     };
-    const __next_idx = (idx as unknown as number) + 1;
+    const __next_idx = idx + 1;
     env = __next_env;
     idx = __next_idx;
   }
@@ -196,18 +190,11 @@ const evalBeginForms = (
   let idx = __init_idx;
   let env = __init_env;
   while (true) {
-    if (
-      (idx as unknown as number) >=
-      (forms as unknown as readonly unknown[]).length
-    ) {
+    if (idx >= forms.length) {
       return null;
     }
-    const form =
-      (forms as unknown as readonly unknown[]).at(idx as unknown as number) ??
-      null;
-    const isLast =
-      (idx as unknown as number) + 1 ===
-      (forms as unknown as readonly unknown[]).length;
+    const form = forms.at(idx) ?? null;
+    const isLast = idx + 1 === forms.length;
     if (
       Array.isArray(form) &&
       (form as unknown as readonly unknown[]).length === 3 &&
@@ -221,7 +208,7 @@ const evalBeginForms = (
       if (isLast) {
         return defVal;
       }
-      const __next_idx = (idx as unknown as number) + 1;
+      const __next_idx = idx + 1;
       const __next_env = {
         ...(env as unknown as Record<string, unknown>),
         [defName as unknown as string]: defVal,
@@ -233,7 +220,7 @@ const evalBeginForms = (
     if (isLast) {
       return metaEval(form, env);
     }
-    const __next_idx = (idx as unknown as number) + 1;
+    const __next_idx = idx + 1;
     idx = __next_idx;
   }
 };
@@ -246,15 +233,10 @@ const evalCondClauses = (
 ): unknown => {
   let idx = __init_idx;
   while (true) {
-    if (
-      (idx as unknown as number) >=
-      (clauses as unknown as readonly unknown[]).length
-    ) {
+    if (idx >= clauses.length) {
       return null;
     }
-    const clause =
-      (clauses as unknown as readonly unknown[]).at(idx as unknown as number) ??
-      null;
+    const clause = clauses.at(idx) ?? null;
     const testExpr = (clause as unknown as readonly unknown[]).at(0) ?? null;
     const bodyExpr = (clause as unknown as readonly unknown[]).at(1) ?? null;
     if (testExpr === "else") {
@@ -263,7 +245,7 @@ const evalCondClauses = (
     if (metaEval(testExpr, env) === true) {
       return metaEval(bodyExpr, env);
     }
-    const __next_idx = (idx as unknown as number) + 1;
+    const __next_idx = idx + 1;
     idx = __next_idx;
   }
 };
@@ -277,28 +259,21 @@ const evalShortCircuit = (
 ): boolean => {
   let idx = __init_idx;
   while (true) {
-    if (
-      (idx as unknown as number) >=
-      (args as unknown as readonly unknown[]).length
-    ) {
+    if (idx >= args.length) {
       return !stopOn as unknown as boolean;
     }
-    const v = metaEval(
-      (args as unknown as readonly unknown[]).at(idx as unknown as number) ??
-        null,
-      env
-    );
+    const v = metaEval(args.at(idx) ?? null, env);
     if (v === stopOn) {
-      return stopOn as unknown as boolean;
+      return stopOn;
     }
-    const __next_idx = (idx as unknown as number) + 1;
+    const __next_idx = idx + 1;
     idx = __next_idx;
   }
 };
 
 /** Evaluates every field value of a Lion JSON record expression. */
 const evalRecord = (rec: Record<string, unknown>, env: MetaEnv): unknown =>
-  Object.keys(rec as unknown as Record<string, unknown>).reduce<unknown>(
+  Object.keys(rec).reduce<unknown>(
     (acc: unknown, k: unknown) => ({
       ...(acc as unknown as Record<string, unknown>),
       [k as unknown as string]: metaEval(
@@ -325,8 +300,8 @@ const applyMeta = (fnVal: unknown, args: readonly unknown[]): unknown => {
 
 /** Evaluates a non-empty Lion array form (special form or function call). */
 const evalForm = (form: readonly unknown[], env: MetaEnv): unknown => {
-  const head = (form as unknown as readonly unknown[]).at(0) ?? null;
-  const rest = (form as unknown as readonly unknown[]).slice(1);
+  const head = form.at(0) ?? null;
+  const rest = form.slice(1);
   if (head === "quote") {
     return (rest as unknown as readonly unknown[]).at(0) ?? null;
   }

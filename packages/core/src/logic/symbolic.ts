@@ -68,6 +68,7 @@ import {
   itemsOf,
   MOST_WAYS,
   not,
+  OPAQUE_PREDICATES,
   one,
   opaqueKindOf,
   or,
@@ -107,6 +108,7 @@ import {
   valueKey,
 } from "@/logic/terms";
 import { differentUnitsError, wrongUnitError } from "@/modules/quantity";
+import { daysFromCivilBig, validCivilDate } from "@/numbers/calendar-kernel";
 import {
   DIGITS,
   divide,
@@ -553,6 +555,16 @@ type LibraryFn = (
   context: Context,
   depth: number
 ) => Effect.Effect<Cases, Error>;
+
+const fitPredicateFn =
+  (pred: (s: Sym, c: Context) => Fit): LibraryFn =>
+  ([arg], _name, context) =>
+    Effect.map(pred(arg as Sym, context), (f) => one(truthSym(f)));
+
+const opaquePredicateFn =
+  (want: string): LibraryFn =>
+  ([arg]) =>
+    Effect.map(fitsOpaque(arg as Sym, want), (f) => one(truthSym(f)));
 
 /** How a library function works on symbolic values, by its name. */
 const symbolicInductiveRemainder = (
@@ -1164,40 +1176,23 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
     Effect.succeed(
       one(truthSym(arg?.kind === "value" && arg.value === null ? TRUE : FALSE))
     ),
-  "value/array?": ([arg], _name, context) =>
-    Effect.map(
-      (VALUE_PREDICATES["value/array?"] as (s: Sym, c: Context) => Fit)(
-        arg as Sym,
-        context
-      ),
-      (f) => one(truthSym(f))
-    ),
-  "value/object?": ([arg], _name, context) =>
-    Effect.map(
-      (VALUE_PREDICATES["value/object?"] as (s: Sym, c: Context) => Fit)(
-        arg as Sym,
-        context
-      ),
-      (f) => one(truthSym(f))
-    ),
-  "value/undefined?": ([arg], _name, context) =>
-    Effect.map(
-      (VALUE_PREDICATES["value/undefined?"] as (s: Sym, c: Context) => Fit)(
-        arg as Sym,
-        context
-      ),
-      (f) => one(truthSym(f))
-    ),
-  "value/string?": ([arg]) =>
-    Effect.map(fitsOpaque(arg as Sym, "string"), (f) => one(truthSym(f))),
-  "value/function?": ([arg]) =>
-    Effect.map(fitsOpaque(arg as Sym, "function"), (f) => one(truthSym(f))),
-  "value/promise?": ([arg]) =>
-    Effect.map(fitsOpaque(arg as Sym, "promise"), (f) => one(truthSym(f))),
-  "value/symbol?": ([arg]) =>
-    Effect.map(fitsOpaque(arg as Sym, "symbol"), (f) => one(truthSym(f))),
-  "value/unknown?": ([arg]) =>
-    Effect.map(fitsOpaque(arg as Sym, "unknown"), (f) => one(truthSym(f))),
+  "value/array?": (args, name, context, depth) =>
+    fitPredicateFn(
+      VALUE_PREDICATES["value/array?"] as (s: Sym, c: Context) => Fit
+    )(args, name, context, depth),
+  "value/object?": (args, name, context, depth) =>
+    fitPredicateFn(
+      VALUE_PREDICATES["value/object?"] as (s: Sym, c: Context) => Fit
+    )(args, name, context, depth),
+  "value/undefined?": (args, name, context, depth) =>
+    fitPredicateFn(
+      VALUE_PREDICATES["value/undefined?"] as (s: Sym, c: Context) => Fit
+    )(args, name, context, depth),
+  "value/string?": opaquePredicateFn("string"),
+  "value/function?": opaquePredicateFn("function"),
+  "value/promise?": opaquePredicateFn("promise"),
+  "value/symbol?": opaquePredicateFn("symbol"),
+  "value/unknown?": opaquePredicateFn("unknown"),
   "value/number?": (args) =>
     Effect.succeed(one(truthSym(args[0]?.kind === "number" ? TRUE : FALSE))),
   "value/integer?": (args, _name, context) =>
@@ -1358,18 +1353,6 @@ const timeUnitMs = (unitSym: Sym | undefined): bigint | undefined =>
     ? TIME_UNIT_MS[unitSym.value]
     : undefined;
 
-const DAYS_IN_MONTH_SYM = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-
-const daysFromCivilSym = (year: bigint, month: number, day: number): bigint => {
-  const y = month <= 2 ? year - 1n : year;
-  const era = y >= 0n ? y / 400n : (y - 399n) / 400n;
-  const yoe = y - era * 400n;
-  const m = BigInt(month);
-  const doy = (153n * (m + (m > 2n ? -3n : 9n)) + 2n) / 5n + BigInt(day) - 1n;
-  const doe = yoe * 365n + yoe / 4n - yoe / 100n + doy;
-  return era * 146_097n + doe - 719_468n;
-};
-
 const exactIntOf = (sym: Sym | undefined): bigint | undefined =>
   sym?.kind === "number" &&
   sym.nonlinear === undefined &&
@@ -1378,12 +1361,6 @@ const exactIntOf = (sym: Sym | undefined): bigint | undefined =>
   sym.linear.constant.d === 1n
     ? sym.linear.constant.n
     : undefined;
-
-const validCivilDate = (year: bigint, month: number, day: number): boolean => {
-  const leap = (year % 4n === 0n && year % 100n !== 0n) || year % 400n === 0n;
-  const maxDay = month === 2 && leap ? 29 : (DAYS_IN_MONTH_SYM[month] ?? 0);
-  return month >= 1 && month <= 12 && day >= 1 && day <= maxDay;
-};
 
 const guaranteedIntPart = (
   part: NumberSym,
@@ -1439,7 +1416,7 @@ const timeFromPartsSymbolic = (
     if (!ranges.every(([p, lo, hi]) => guaranteedIntPart(p, lo, hi, context))) {
       return yield* refused(name);
     }
-    const baseMs = daysFromCivilSym(year, month, day) * 86_400_000n;
+    const baseMs = daysFromCivilBig(year, monthBig, dayBig) * 86_400_000n;
     let total = numberSym(constant(ratio(baseMs)));
     total = polyAdd(total, polyScale(hour, ratio(3_600_000n)));
     total = polyAdd(total, polyScale(minute, ratio(60_000n)));
@@ -3616,14 +3593,6 @@ const isInhabited = (
         subschema(schema, EMPTY_SCHEMA, context, step),
         (empty) => !empty
       );
-
-const OPAQUE_PREDICATES: Readonly<Record<string, string>> = {
-  "value/function?": "function",
-  "value/promise?": "promise",
-  "value/string?": "string",
-  "value/symbol?": "symbol",
-  "value/unknown?": "unknown",
-};
 
 const fitsOpaque = (sym: Sym, want: string): Fit =>
   Effect.succeed(

@@ -28,12 +28,7 @@ export const instantiatePattern = (
   bindings: Readonly<Record<string, unknown>>
 ): unknown => {
   if (isPatternVar(template)) {
-    if (
-      Object.hasOwn(
-        bindings as unknown as Record<string, unknown>,
-        template as unknown as string
-      )
-    ) {
+    if (Object.hasOwn(bindings, template as unknown as string)) {
       return __get(bindings, template as unknown as string, null);
     }
     return template;

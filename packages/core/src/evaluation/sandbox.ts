@@ -13,6 +13,10 @@ import {
   ResourceLimitError,
   steers,
 } from "@/errors/evaluation";
+import {
+  isLimitExceeded,
+  isPermissionAllowed,
+} from "@/evaluation/sandbox-kernel";
 import type { LogicDatabase } from "@/logic/database";
 
 /** Cooperative resource bounds for one `run` call. */
@@ -107,7 +111,7 @@ export class ExecutionMeter {
   tick(count = 1, checkClock = false): ResourceLimitError | undefined {
     this.steps += count;
     const maxSteps = this.limits?.maxSteps;
-    if (maxSteps !== undefined && this.steps > maxSteps) {
+    if (maxSteps !== undefined && isLimitExceeded(this.steps, maxSteps)) {
       return steers(
         new ResourceLimitError({
           actual: this.steps,
@@ -123,7 +127,7 @@ export class ExecutionMeter {
       (checkClock || this.steps % DURATION_CHECK_STRIDE === 0)
     ) {
       const elapsed = performance.now() - this.startedAt;
-      if (elapsed > maxDurationMs) {
+      if (isLimitExceeded(elapsed, maxDurationMs)) {
         return steers(
           new ResourceLimitError({
             actual: Math.ceil(elapsed),
@@ -144,7 +148,7 @@ export class ExecutionMeter {
       return undefined;
     }
     const total = countBaseFacts(database);
-    if (total > maxFacts) {
+    if (isLimitExceeded(total, maxFacts)) {
       return steers(
         new ResourceLimitError({
           actual: total,
@@ -166,8 +170,12 @@ export class ExecutionMeter {
     if (permissions === undefined) {
       return undefined;
     }
-    const defaultAllowed = permissions.readOnly !== true;
-    const allowed = this.isAllowed(action, permissions, defaultAllowed, target);
+    const allowed = isPermissionAllowed(
+      action,
+      permissions as Readonly<Record<string, unknown>>,
+      this.writable !== undefined,
+      target !== undefined && this.writable?.has(target) === true
+    );
     if (allowed) {
       return undefined;
     }
@@ -179,33 +187,6 @@ export class ExecutionMeter {
         ...(target === undefined ? {} : { target }),
       })
     );
-  }
-
-  private isAllowed(
-    action: PermissionAction,
-    permissions: DatabasePermissions,
-    defaultAllowed: boolean,
-    target?: string
-  ): boolean {
-    switch (action) {
-      case "declare-relation":
-        return permissions.declareRelations ?? defaultAllowed;
-      case "declare-schema":
-        return permissions.declareSchemas ?? defaultAllowed;
-      case "persist-define":
-        return permissions.persistDefinitions ?? defaultAllowed;
-      case "mutate-rule":
-        return permissions.mutateRules ?? defaultAllowed;
-      case "mutate-invariant":
-        return permissions.mutateInvariants ?? defaultAllowed;
-      case "write-fact":
-        if (this.writable !== undefined) {
-          return target !== undefined && this.writable.has(target);
-        }
-        return defaultAllowed;
-      default:
-        return false;
-    }
   }
 
   /** Effect helper that fails with an uncatchable `PermissionError` if denied. */
