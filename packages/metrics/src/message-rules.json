@@ -3199,6 +3199,11 @@
       ]
     ],
     ["reads", ["quote", "a numeric expression and a goal"], "describes-taken"],
+    [
+      "reads",
+      ["quote", "a direction, a numeric objective, and a goal"],
+      "describes-taken"
+    ],
     ["reads", ["quote", "a proof and optional claim"], "describes-taken"],
     [
       "reads",
@@ -3218,6 +3223,19 @@
     [
       "reads",
       ["quote", "proof/bounds expects a goal, but found …."],
+      "proof-bounds-input"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/optimize expects \"min\" or \"max\" as direction, but found …."
+      ],
+      "proof-bounds-input"
+    ],
+    [
+      "reads",
+      ["quote", "proof/optimize expects a goal, but found …."],
       "proof-bounds-input"
     ],
     [

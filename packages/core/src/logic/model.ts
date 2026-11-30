@@ -849,6 +849,9 @@ export const term = (
   if (isForm(value, "proof/bounds")) {
     return boundedIn(model, value, vars);
   }
+  if (isForm(value, "proof/optimize")) {
+    return optimizedIn(model, value, vars);
+  }
   if (isForm(value, "proof/sensitivity")) {
     return sensitivityIn(model, value, vars);
   }
@@ -929,6 +932,59 @@ const boundedIn = (
     return needsDatabase(question, vars);
   }
   return home.bounds(question.parts[0], question.parts[1], vars);
+};
+
+const formatOptimizeResult = (
+  direction: "min" | "max",
+  bounds: unknown
+): Record<string, unknown> => {
+  const rec = (bounds ?? {}) as Record<string, unknown>;
+  if (rec.satisfiable === false) {
+    return {
+      direction,
+      kind: "optimize",
+      status: "infeasible",
+      ...(rec.proof === undefined ? {} : { proof: rec.proof }),
+    };
+  }
+  const isMin = direction === "min";
+  const optimal = isMin ? rec.min : rec.max;
+  const inclusive = isMin ? rec.minInclusive : rec.maxInclusive;
+  const witness = isMin ? rec.witnessMin : rec.witnessMax;
+  const proof = isMin ? rec.minProof : rec.maxProof;
+  if (optimal === null || optimal === undefined) {
+    return {
+      direction,
+      kind: "optimize",
+      status: "unbounded",
+      ...(witness === undefined ? {} : { witness }),
+    };
+  }
+  return {
+    direction,
+    inclusive: inclusive === true,
+    kind: "optimize",
+    optimal,
+    status: "optimal",
+    ...(witness === undefined ? {} : { witness }),
+    ...(proof === undefined ? {} : { proof }),
+  };
+};
+
+const optimizedIn = (
+  model: Model,
+  question: LogicForm,
+  vars: Vars
+): LogicEffect<unknown> => {
+  const home = model.base ?? model;
+  if (home.bounds === undefined) {
+    return needsDatabase(question, vars);
+  }
+  const direction = question.parts[0] === "max" ? "max" : "min";
+  return Effect.map(
+    home.bounds(question.parts[1], question.parts[2], vars),
+    (bounds) => formatOptimizeResult(direction, bounds)
+  );
 };
 
 const sensitivityIn = (

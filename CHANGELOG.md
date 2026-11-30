@@ -2,7 +2,14 @@
 
 # Changelog
 
-## Unreleased
+## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
+
+Ships `@lionlang/core` 0.25.0, `@lionlang/cli` 0.24.0, and `@lionlang/ui` 0.2.0: adds universally quantified `forall` E-matching (`forall-inst` certificates) to `proof/smt`, CTI-guided PDR-lite invariant strengthening (`strengthen: true`) to `proof/invariant`, and kernel-verified linear & mixed-integer symbolic optimization (`proof/optimize`) with `__bound__` Farkas/Chvátal-Gomory/split tamper-binding verified by `proof/valid?`; lowers `@lionlang/core` complexity ceiling from 17 to 14 (182 stdlib functions, 0 unread message rules); expands `@lionlang/ui` to 36 pure JSON primitives with non-overlapping dynamic `ui/graph` layout, editorial instrument design system (Obsidian Dark & Editorial Paper), standalone single-file public HTML export (`buildPublicArtifactHtml`, `mountLionArtifact`, and `lion artifact`), and an upgraded `ui/proof` inspector rendering live SMT counterexample models, optimization witnesses, liveness lassos, and expandable DPLL(T)/PDR theory lemma cards; and publishes 14 live interactive public HTML artifacts (including 6 flagship Lion-only business-value proof apps) plus the gallery-first Studio on `lionlang.dev`.
+
+### Changed
+
+- Added kernel-verified linear and mixed-integer symbolic optimization (`proof/optimize`) to @lionlang/core with Farkas, Chvatal-Gomory, and Omega split bound binding (`__bound__`) so `proof/valid?` rejects any tampered `optimal`, `direction`, or `inclusive` field and verifies bound claims. (`proof-optimize` is `duality-certified-symbolic-and-milp-optimization-with-tamper-bound-verification`)
+- Upgraded `ui/proof` in @lionlang/ui to display live SMT/SAT counterexample models, `proof/optimize` optimal values and witness strips, `proof/liveness` and `proof/refines` state counts and lasso counterexamples, and collapsible DPLL(T)/PDR theory lemma cards (`forall-inst`, `array-axiom`, `congruence`, `linear`, `rup`, `sos`). (`ui-proof-inspector` is `live-models-optima-witnesses-lassos-and-expandable-dpll-t-lemmas`)
 
 ### Fixed
 
@@ -13,6 +20,7 @@
 - Expanded the public Lion UI showcase to all 8 Omnigraph/Graph-as-Code blueprints (adding Company Brain, Engineering Dev Graph, Hardware Program, Research Evidence Graph, and Beads-style Agent Work Queue alongside Agent Knowledge Graph, Verified Escrow, and Governed Ontology), added ui/section visual chapters, ego-network highlighting in ui/graph, clickable linked rows in ui/table, metric captions, progress bar styling, and a gallery-first Playground Studio with a collapsible Lion JSON code drawer. (`public-lion-ui-artifact-gallery` is `eight-linked-blueprints-with-visual-hierarchy`)
 - Redesigned @lionlang/ui, all 8 standalone public HTML artifacts, and the Artifact Gallery Studio with editorial Instrument Serif + Inter + JetBrains Mono typography, obsidian-dark and warm editorial-paper themes, open-air heroes, hairline-accented sculptural metrics, dot-grid SVG drafting canvases with status dots and animated warning arcs, pill-segmented tabs, and glassmorphic Lion [ ] Studio chrome. (`editorial-craft-ui-design-system` is `distinctive-editorial-obsidian-and-paper-themes`)
 - Added 4 flagship Lion-only business-value proof applications to packages/examples/, docs/artifacts/, and the top of docs/playground.html: Autonomous Promo & Margin Guardrail Prover (unbounded SMT over stackable pricing rules), Zero-Trust IAM & Single-Point-of-Failure Auditor (graph/dominators + transitive IAM why() + CDCL SAT RUP seal), Treasury & Double-Entry Conservation Verifier (exact rationals, unbounded proof/invariant, QF_AUFLIA array frame isolation, and live proof/bmc fault injection), and Multi-Jurisdiction Compliance & Policy Deadlock Prover (GDPR/HIPAA/AI Act Datalog + SAT Catch-22 deadlock prover). (`lion-only-business-value-proof-apps` is `four-flagship-formal-proof-and-datalog-artifacts`)
+- Added Consensus Liveness & WAL Refinement Verifier (`proof/liveness` + `proof/refines`), SLA-Verified Cloud Cost Optimizer (`proof/optimize` MILP), wired live `proof/optimize` optimal discount cap into Promo & Margin Guardrail, and showcased all 6 flagship Lion-only proof apps and the Studio on `docs/index.html`. (`six-flagship-lion-only-proof-apps-and-homepage-studio` is `six-interactive-formal-proof-apps-wired-into-index-and-playground`)
 
 ### Decided
 

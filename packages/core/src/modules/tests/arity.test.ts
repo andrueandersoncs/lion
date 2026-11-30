@@ -122,6 +122,7 @@ const TAKES: Record<string, readonly [least: number, most: number]> = {
   "proof/assumptions": [1, 1],
   "proof/bmc": [1, 1],
   "proof/bounds": [2, 2],
+  "proof/optimize": [3, 3],
   "proof/facts": [1, 1],
   "proof/invariant": [1, 1],
   "proof/liveness": [1, 1],

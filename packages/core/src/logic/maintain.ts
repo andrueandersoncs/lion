@@ -346,7 +346,7 @@ const BLIND = new WeakMap<Stratum, boolean>();
 /** True for a term that asks `assuming`, `why`, `proof/prove`, `proof/bounds`, or `proof/sensitivity`, however deep. */
 const assumes = (term: unknown): boolean =>
   isForm(term, "assuming", "why", "proof/prove") ||
-  isForm(term, "proof/bounds", "proof/sensitivity") ||
+  isForm(term, "proof/bounds", "proof/optimize", "proof/sensitivity") ||
   (term instanceof LogicValue && term.parts.some(assumes));
 
 /**

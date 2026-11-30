@@ -609,4 +609,93 @@ describe("proof/smt (native DPLL(T) SMT solver)", () => {
       }),
     { arbitrary: { runs: 10 } }
   );
+
+  it.effect.prop(
+    "proof/optimize computes exact certified min and max optima, checks claims, and rejects tampered proofs",
+    {
+      cap: smallPosArb,
+      floor: smallPosArb,
+    },
+    ({ cap, floor }) =>
+      Effect.gen(function* () {
+        const hi = floor + cap + 2;
+        const maxRes = (yield* run(
+          [
+            "proof/optimize",
+            "max",
+            ["number/add", ["number/multiply", 2, "?x"], "?y"],
+            [
+              "and",
+              ["schema/fits?", "?x", "value/integer?"],
+              ["schema/fits?", "?y", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?x", floor],
+              ["number/lessThanOrEqualTo", "?x", hi],
+              ["number/greaterThanOrEqualTo", "?y", 0],
+              ["number/lessThanOrEqualTo", ["number/add", "?x", "?y"], hi + 3],
+            ],
+          ],
+          stdlib
+        )) as {
+          readonly direction: string;
+          readonly kind: string;
+          readonly optimal: number;
+          readonly status: string;
+          readonly witness?: Record<string, number>;
+        };
+        const expectedMax = 2 * hi + 3;
+        expect(maxRes.kind).toBe("optimize");
+        expect(maxRes.direction).toBe("max");
+        expect(maxRes.status).toBe("optimal");
+        expect(maxRes.optimal).toBe(expectedMax);
+        expect(verifyProof(maxRes)).toBe(true);
+        expect(verifyProof(maxRes, { atMost: expectedMax })).toBe(true);
+        expect(verifyProof(maxRes, { atMost: expectedMax - 1 })).toBe(false);
+        expect(verifyProof({ ...maxRes, optimal: expectedMax - 1 })).toBe(
+          false
+        );
+
+        const minRes = (yield* run(
+          [
+            "proof/optimize",
+            "min",
+            ["number/add", ["number/multiply", 3, "?a"], "?b"],
+            [
+              "and",
+              ["schema/fits?", "?a", "value/integer?"],
+              ["schema/fits?", "?b", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?a", floor],
+              ["number/greaterThanOrEqualTo", "?b", cap],
+            ],
+          ],
+          stdlib
+        )) as {
+          readonly optimal: number;
+          readonly status: string;
+        };
+        const expectedMin = 3 * floor + cap;
+        expect(minRes.status).toBe("optimal");
+        expect(minRes.optimal).toBe(expectedMin);
+        expect(verifyProof(minRes)).toBe(true);
+        expect(verifyProof(minRes, { atLeast: expectedMin })).toBe(true);
+        expect(verifyProof(minRes, { atLeast: expectedMin + 1 })).toBe(false);
+
+        const infeas = (yield* run(
+          [
+            "proof/optimize",
+            "min",
+            "?x",
+            [
+              "and",
+              ["schema/fits?", "?x", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?x", hi],
+              ["number/lessThan", "?x", floor],
+            ],
+          ],
+          stdlib
+        )) as { readonly status: string };
+        expect(infeas.status).toBe("infeasible");
+        expect(verifyProof(infeas)).toBe(true);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
 });

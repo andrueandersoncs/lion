@@ -9,6 +9,7 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { buildPublicArtifactHtml } from "../artifact.ts";
+import { renderUi } from "../dom.ts";
 import { createUiSession, makeUiBindings } from "../index.ts";
 import { computeGraphLayout, sanitizeHref } from "../render-rich.ts";
 import { isUiNode, UI_KINDS, type UiNode } from "../types.ts";
@@ -301,5 +302,156 @@ describe("@lionlang/ui rich elements & public artifact builder", () => {
         }
       }
     }
+  );
+
+  it.effect.prop(
+    "ui/proof renders live SMT counterexample models, optimize witnesses, and expandable DPLL(T) lemmas",
+    {
+      cap: int(2, 12),
+      price: int(50, 200),
+    },
+    ({ cap, price }) =>
+      Effect.gen(function* () {
+        interface FakeEl {
+          append: (...nodes: (FakeEl | string)[]) => void;
+          childNodes: FakeEl[];
+          children: FakeEl[];
+          className: string;
+          dataset: Record<string, string>;
+          removeAttribute: (k: string) => void;
+          replaceChildren: (...nodes: (FakeEl | string)[]) => void;
+          setAttribute: (k: string, v: string) => void;
+          tagName: string;
+          textContent: string;
+        }
+        const makeFakeEl = (tag: string): FakeEl => {
+          const el: FakeEl = {
+            append(...nodes) {
+              for (const n of nodes) {
+                if (typeof n === "string") {
+                  el.textContent += n;
+                } else {
+                  el.children.push(n);
+                  el.childNodes.push(n);
+                }
+              }
+            },
+            childNodes: [],
+            children: [],
+            className: "",
+            dataset: {},
+            removeAttribute() {
+              // noop in minimal test DOM
+            },
+            replaceChildren(...nodes) {
+              el.children = [];
+              el.childNodes = [];
+              el.textContent = "";
+              el.append(...nodes);
+            },
+            setAttribute() {
+              // noop in minimal test DOM
+            },
+            tagName: tag.toUpperCase(),
+            textContent: "",
+          };
+          return el;
+        };
+        const collectText = (el: FakeEl): string =>
+          [el.textContent, ...el.children.map(collectText)]
+            .filter(Boolean)
+            .join(" ");
+        const findTag = (el: FakeEl, tag: string): FakeEl[] => [
+          ...(el.tagName === tag ? [el] : []),
+          ...el.children.flatMap((c) => findTag(c, tag)),
+        ];
+        const fakeDoc = {
+          createElement: (tag: string) => makeFakeEl(tag),
+          createElementNS: (_ns: string, tag: string) => makeFakeEl(tag),
+          createTextNode: (t: string) => makeFakeEl(t),
+        } as unknown as Document;
+
+        const tree = (yield* run(
+          [
+            "begin",
+            [
+              "define",
+              "opt",
+              [
+                "proof/optimize",
+                "max",
+                "?x",
+                [
+                  "and",
+                  ["schema/fits?", "?x", "value/integer?"],
+                  ["number/greaterThanOrEqualTo", "?x", 0],
+                  ["number/lessThanOrEqualTo", "?x", cap],
+                ],
+              ],
+            ],
+            [
+              "define",
+              "satRes",
+              [
+                "proof/smt",
+                [
+                  "quote",
+                  ["and", ["=", "p", price], ["<", "p", ["+", price, 10]]],
+                ],
+              ],
+            ],
+            [
+              "define",
+              "unsatRes",
+              [
+                "proof/smt",
+                [
+                  "quote",
+                  [
+                    "and",
+                    [
+                      "forall",
+                      ["x"],
+                      ["implies", [">=", "x", 0], [">=", ["f", "x"], 0]],
+                    ],
+                    [">=", "k", cap],
+                    ["<", ["f", "k"], 0],
+                  ],
+                ],
+              ],
+            ],
+            [
+              "ui/stack",
+              [
+                "ui/proof",
+                { title: "Opt", valid: ["proof/valid?", "opt"] },
+                "opt",
+              ],
+              ["ui/proof", { title: "Model" }, "satRes"],
+              [
+                "ui/proof",
+                { title: "Forall", valid: ["proof/valid?", "unsatRes"] },
+                "unsatRes",
+              ],
+            ],
+          ],
+          env
+        )) as UiNode;
+
+        const container = Object.assign(makeFakeEl("div"), {
+          firstElementChild: null,
+          ownerDocument: fakeDoc,
+        });
+        renderUi(tree, container as unknown as HTMLElement);
+        const text = collectText(container);
+        expect(text).toContain(`MAX = ${cap}`);
+        expect(text).toContain("Optimal Witness");
+        expect(text).toContain("Live Counterexample Model");
+        expect(text).toContain(String(price));
+        const details = findTag(container, "DETAILS");
+        expect(details.length).toBeGreaterThanOrEqual(1);
+        expect(collectText(details[0] as FakeEl)).toContain("forall-inst");
+      }),
+    { arbitrary: { runs: 10 } }
   );
 });

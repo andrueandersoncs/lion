@@ -246,6 +246,7 @@ export type FormName =
   | "why"
   | "proof/prove"
   | "proof/bounds"
+  | "proof/optimize"
   | "proof/sensitivity"
   | "fact"
   | "retract"
@@ -453,7 +454,13 @@ export const isRelational = (value: unknown): boolean =>
  */
 export const isQuestion = (value: unknown): boolean =>
   isForm(value, "find", "exists", "assuming", "why") ||
-  isForm(value, "proof/prove", "proof/bounds", "proof/sensitivity") ||
+  isForm(
+    value,
+    "proof/prove",
+    "proof/bounds",
+    "proof/optimize",
+    "proof/sensitivity"
+  ) ||
   value instanceof Atom ||
   (isForm(value, "not", "and", "or", "was") && value.parts.some(isQuestion));
 

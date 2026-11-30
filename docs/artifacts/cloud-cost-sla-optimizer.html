@@ -1,0 +1,3722 @@
+<!doctype html>
+<html lang="en" data-lion-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SLA-Verified Cloud Cost Optimizer (Lion proof/optimize)</title>
+  <meta name="description" content="Solves mixed-integer cloud cluster sizing with proof/optimize and emits a Farkas / Chvátal-Gomory duality proof certifying no cheaper SLA-compliant fleet exists.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>/*
+ * Default themeable stylesheet for `@lionlang/ui/dom`.
+ *
+ * Customize any visual token by overriding `--lion-ui-*` custom properties on
+ * `:root` or your mount container, switch to the built-in light preset with
+ * `data-lion-theme="light"`, or skip this stylesheet entirely and pass
+ * `classes` to `renderUi()`.
+ */
+:root {
+  --lion-ui-bg: #0b0c10;
+  --lion-ui-surface: rgba(255, 255, 255, 0.028);
+  --lion-ui-surface-inset: #0e1017;
+  --lion-ui-surface-elevated: #14161f;
+  --lion-ui-border: rgba(255, 255, 255, 0.085);
+  --lion-ui-border-strong: rgba(255, 255, 255, 0.16);
+  --lion-ui-dot: rgba(255, 255, 255, 0.075);
+  --lion-ui-fg: #f8f7f4;
+  --lion-ui-fg-subtle: #e4e2dc;
+  --lion-ui-muted: #9e9ca6;
+  --lion-ui-muted-strong: #73717d;
+  --lion-ui-accent: #f59e0b;
+  --lion-ui-accent-bright: #fbbf24;
+  --lion-ui-ok: #34d399;
+  --lion-ui-ok-border: #10b981;
+  --lion-ui-error: #fda4af;
+  --lion-ui-error-border: #f43f5e;
+  --lion-ui-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.055),
+    0 10px 28px -18px rgba(0, 0, 0, 0.8);
+  --lion-ui-radius: 12px;
+  --lion-ui-radius-sm: 7px;
+  --lion-ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --lion-ui-font-display:
+    "Instrument Serif", "Newsreader", Georgia, "Iowan Old Style", serif;
+  --lion-ui-font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --lion-ui-font-mono: "JetBrains Mono", "Fira Code", monospace;
+}
+
+[data-lion-theme="light"] {
+  --lion-ui-bg: #faf8f4;
+  --lion-ui-surface: #ffffff;
+  --lion-ui-surface-inset: #f3efe8;
+  --lion-ui-surface-elevated: #ffffff;
+  --lion-ui-border: rgba(28, 25, 23, 0.1);
+  --lion-ui-border-strong: rgba(28, 25, 23, 0.2);
+  --lion-ui-dot: rgba(28, 25, 23, 0.09);
+  --lion-ui-fg: #1c1917;
+  --lion-ui-fg-subtle: #292524;
+  --lion-ui-muted: #57534e;
+  --lion-ui-muted-strong: #78716c;
+  --lion-ui-accent: #c2650c;
+  --lion-ui-accent-bright: #9a4a06;
+  --lion-ui-ok: #047857;
+  --lion-ui-ok-border: #059669;
+  --lion-ui-error: #be123c;
+  --lion-ui-error-border: #e11d48;
+  --lion-ui-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 24px -16px rgba(28, 25, 23, 0.16);
+}
+
+.lion-ui-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.lion-ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.lion-ui-row.align-center {
+  align-items: center;
+}
+
+.lion-ui-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-cols, 2), minmax(0, 1fr));
+}
+
+.gap-sm {
+  gap: 0.55rem;
+}
+
+.gap-md {
+  gap: 0.9rem;
+}
+
+.gap-lg {
+  gap: 1.25rem;
+}
+
+.lion-ui-card {
+  padding: 1.15rem 1.25rem;
+  font-family: var(--lion-ui-font-sans);
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+}
+
+.lion-ui-card-head {
+  margin-bottom: 1rem;
+}
+
+.lion-ui-card-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-card-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-text.is-muted {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 100px;
+}
+
+.lion-ui-badge.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.lion-ui-badge.is-warn {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.lion-ui-badge.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.lion-ui-metric {
+  position: relative;
+  display: flex;
+  flex: 1 1 130px;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.95rem 1.1rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-top: 2px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+  transition:
+    transform 0.2s var(--lion-ui-ease),
+    border-color 0.2s var(--lion-ui-ease);
+}
+.lion-ui-metric:hover {
+  border-color: var(--lion-ui-border-strong);
+  transform: translateY(-1px);
+}
+.lion-ui-metric.is-ok {
+  border-top-color: var(--lion-ui-ok-border);
+}
+.lion-ui-metric.is-accent,
+.lion-ui-metric.is-warn {
+  border-top-color: var(--lion-ui-accent);
+}
+.lion-ui-metric.is-error {
+  border-top-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-metric-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-metric-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-metric.is-ok .lion-ui-metric-value {
+  color: var(--lion-ui-ok);
+}
+
+.lion-ui-metric.is-warn .lion-ui-metric-value {
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-metric.is-error .lion-ui-metric-value {
+  color: var(--lion-ui-error);
+}
+
+.lion-ui-metric-delta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  color: var(--lion-ui-muted-strong);
+}
+
+.lion-ui-alert {
+  padding: 0.8rem 1rem;
+  font-size: 0.86rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-left: 3px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+}
+
+.lion-ui-alert.is-ok {
+  background: rgba(34, 197, 94, 0.08);
+  border-left-color: var(--lion-ui-ok-border);
+}
+
+.lion-ui-alert.is-warn {
+  background: rgba(245, 158, 11, 0.09);
+  border-left-color: var(--lion-ui-accent);
+}
+
+.lion-ui-alert.is-error {
+  background: rgba(239, 68, 68, 0.09);
+  border-left-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-alert-title {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.86rem;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-alert-body {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.lion-ui-field-label {
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-field-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+/* Custom accessible dropdown (no native OS white popup) */
+.lion-ui-select-root {
+  position: relative;
+}
+
+.lion-ui-select-trigger {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  cursor: pointer;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.lion-ui-select-trigger:hover {
+  border-color: var(--lion-ui-muted);
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-trigger {
+  border-color: var(--lion-ui-accent);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-select-chevron {
+  flex-shrink: 0;
+  color: var(--lion-ui-muted);
+  transition: transform 0.15s;
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-chevron {
+  transform: rotate(180deg);
+}
+
+.lion-ui-select-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75);
+}
+
+.lion-ui-select-menu[hidden] {
+  display: none;
+}
+
+.lion-ui-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-fg-subtle);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.lion-ui-select-option:hover {
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-select-option.is-selected {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.lion-ui-select-check {
+  font-size: 0.78rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-slider {
+  width: 100%;
+  accent-color: var(--lion-ui-accent);
+  cursor: pointer;
+}
+
+.lion-ui-toggle {
+  display: inline-flex;
+  gap: 0.65rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.lion-ui-toggle-input {
+  position: absolute;
+  opacity: 0;
+}
+
+.lion-ui-toggle-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  background: var(--lion-ui-border-strong);
+  border-radius: 100px;
+  transition: background-color 0.15s;
+}
+
+.lion-ui-toggle-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  content: "";
+  background: var(--lion-ui-fg);
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track {
+  background: var(--lion-ui-accent);
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track::after {
+  transform: translateX(16px);
+}
+
+.lion-ui-toggle-label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-button {
+  align-self: flex-start;
+  padding: 0.5rem 0.9rem;
+  font-family: var(--lion-ui-font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition: background-color 0.15s;
+}
+
+.lion-ui-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.lion-ui-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-table {
+  width: 100%;
+  font-size: 0.82rem;
+  border-collapse: collapse;
+}
+
+.lion-ui-table th {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-table td {
+  padding: 0.5rem 0.75rem;
+  color: var(--lion-ui-fg-subtle);
+  border-top: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why {
+  padding: 0.75rem 0.9rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-why-title {
+  margin-bottom: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lion-ui-why-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.lion-ui-why-tag {
+  padding: 0.08rem 0.45rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.lion-ui-why-tag.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-why-tag.is-accent {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-why-tag.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-why-tag.is-muted {
+  color: var(--lion-ui-muted);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-why-atom {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  color: var(--lion-ui-fg-subtle);
+  word-break: break-word;
+}
+
+.lion-ui-why-children,
+.lion-ui-why-but {
+  padding-left: 0.9rem;
+  margin-top: 0.45rem;
+  border-left: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  color: var(--lion-ui-error);
+  text-transform: uppercase;
+}
+
+.lion-ui-proof {
+  padding: 1.15rem 1.25rem;
+  background: linear-gradient(
+    160deg,
+    var(--lion-ui-surface-elevated),
+    var(--lion-ui-surface-inset)
+  );
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+}
+
+.lion-ui-proof-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lion-ui-proof-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-proof-bounds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+}
+
+.lion-ui-proof-stat {
+  padding: 0.25rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-stat.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.lion-ui-proof-stat.is-muted {
+  color: var(--lion-ui-muted);
+  background: var(--lion-ui-surface);
+  border-color: var(--lion-ui-border);
+}
+
+.lion-ui-proof-model {
+  padding: 0.65rem 0.8rem;
+  margin-top: 0.7rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-left: 2px solid var(--lion-ui-ok-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-model.is-error {
+  border-left-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-proof-model-label {
+  margin-bottom: 0.45rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.lion-ui-proof-model.is-error .lion-ui-proof-model-label {
+  color: var(--lion-ui-error);
+}
+
+.lion-ui-proof-kvs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.lion-ui-proof-kv {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: baseline;
+  padding: 0.18rem 0.5rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 5px;
+}
+
+.lion-ui-proof-k {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-eq {
+  color: var(--lion-ui-muted-strong);
+}
+
+.lion-ui-proof-v {
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-proof-lemmas {
+  padding: 0.55rem 0.75rem;
+  margin-top: 0.7rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-lemmas-summary {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+  color: var(--lion-ui-fg-subtle);
+  cursor: pointer;
+  user-select: none;
+}
+
+.lion-ui-proof-lemma-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.5rem;
+  margin-top: 0.55rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-proof-lemma {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+}
+
+.lion-ui-proof-lemma-kind {
+  padding: 0.12rem 0.42rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  border-radius: 4px;
+}
+
+.lion-ui-proof-lemma-text {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-note {
+  margin-top: 0.55rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-note.is-error {
+  color: var(--lion-ui-error);
+}
+
+/* Deliverable components: chart, timeline, diff, source */
+.lion-ui-chart,
+.lion-ui-timeline,
+.lion-ui-diff,
+.lion-ui-source {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lion-ui-chart-title,
+.lion-ui-timeline-title,
+.lion-ui-diff-title,
+.lion-ui-source-header {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-chart-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-chart-row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) 3fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.lion-ui-chart-track {
+  height: 0.55rem;
+  overflow: hidden;
+  background: var(--lion-ui-track, rgba(148, 163, 184, 0.25));
+  border-radius: 999px;
+}
+
+.lion-ui-chart-fill {
+  height: 100%;
+  background: var(--lion-ui-accent, #2563eb);
+  border-radius: 999px;
+}
+
+.lion-ui-timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0 0 0 0.85rem;
+  margin: 0;
+  list-style: none;
+  border-left: 2px solid var(--lion-ui-border, rgba(148, 163, 184, 0.35));
+}
+
+.lion-ui-timeline-time {
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-timeline-heading {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.lion-ui-timeline-detail {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+}
+
+.lion-ui-diff-line {
+  padding: 0.2rem 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  border-radius: 0.25rem;
+}
+
+.lion-ui-diff-line.is-added {
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-diff-line.is-removed {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-source {
+  padding: 0.65rem 0.85rem;
+  margin: 0;
+  background: var(--lion-ui-surface-subtle, rgba(148, 163, 184, 0.08));
+  border-left: 3px solid var(--lion-ui-accent, #2563eb);
+  border-radius: 0.35rem;
+}
+
+.lion-ui-source-body {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.lion-ui-source-quote {
+  padding: 0 0.15rem;
+  color: inherit;
+  background: rgba(250, 204, 21, 0.35);
+  border-radius: 0.2rem;
+}
+
+/* --- Rich UI primitives (hero, split, tabs, accordion, kv, list, link, graph, textarea, checkbox) --- */
+@keyframes lion-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes lion-dash-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+.lion-ui-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.35rem 0 1.45rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--lion-ui-border);
+  border-radius: 0;
+}
+.lion-ui-hero-eyebrow {
+  display: inline-flex;
+  gap: 0.48rem;
+  align-items: center;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-accent-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.lion-ui-hero-eyebrow::before {
+  width: 6px;
+  height: 6px;
+  content: "";
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  box-shadow: 0 0 10px var(--lion-ui-accent);
+  animation: lion-pulse-dot 2.6s ease-in-out infinite;
+}
+.lion-ui-hero-title {
+  margin: 0;
+  font-family: var(--lion-ui-font-display);
+  font-size: clamp(2.15rem, 3.3vw, 2.85rem);
+  font-weight: 400;
+  line-height: 1.06;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.015em;
+}
+.lion-ui-hero-subtitle {
+  max-width: 64ch;
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-badges,
+.lion-ui-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.lion-ui-split {
+  display: grid;
+  grid-template-columns: var(--ui-split, 1fr 1fr);
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .lion-ui-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lion-ui-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.lion-ui-tabs-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-self: flex-start;
+  padding: 0.28rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 10px;
+}
+.lion-ui-tab {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  transition:
+    color 0.16s var(--lion-ui-ease),
+    background-color 0.16s var(--lion-ui-ease),
+    border-color 0.16s var(--lion-ui-ease);
+}
+.lion-ui-tab:hover {
+  color: var(--lion-ui-fg);
+}
+.lion-ui-tab.is-active {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+}
+.lion-ui-tab-badge {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.72rem;
+  color: var(--lion-ui-fg-subtle);
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+
+.lion-ui-accordion {
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-accordion-summary {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lion-ui-accordion-subtitle {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.lion-ui-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.lion-ui-kv-title,
+.lion-ui-list-title,
+.lion-ui-graph-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-kv-cols, 2), minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.lion-ui-kv-item {
+  padding: 0.6rem 0.75rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+.lion-ui-kv-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-kv-value {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-kv-value.is-mono {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+}
+
+.lion-ui-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lion-ui-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.lion-ui-list-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font: inherit;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+button.lion-ui-list-row {
+  cursor: pointer;
+}
+button.lion-ui-list-row:hover {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+}
+.lion-ui-list-row.is-selected {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-accent);
+}
+.lion-ui-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.lion-ui-list-heading {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.lion-ui-list-sub {
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-list-side {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.lion-ui-list-meta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-link {
+  font-size: 0.88rem;
+  color: var(--lion-ui-accent-bright);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lion-ui-graph {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.05rem 1.15rem 0.9rem;
+  background-color: var(--lion-ui-surface-inset);
+  background-image: radial-gradient(var(--lion-ui-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: inset 0 2px 16px -8px rgba(0, 0, 0, 0.55);
+}
+.lion-ui-graph-svg {
+  width: 100%;
+  height: auto;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge {
+  opacity: 0.85;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.lion-ui-graph-edge.is-arc {
+  stroke-dasharray: 5 4;
+  animation: lion-dash-flow 1.1s linear infinite;
+}
+.lion-ui-graph-edge.is-ok {
+  color: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-edge.is-accent {
+  color: var(--lion-ui-accent);
+}
+.lion-ui-graph-edge.is-warn {
+  color: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge.is-error {
+  color: var(--lion-ui-error-border);
+}
+.lion-ui-graph-arrow-fill {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-arrow-fill.is-ok {
+  fill: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-arrow-fill.is-accent {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-arrow-fill.is-warn {
+  fill: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-arrow-fill.is-error {
+  fill: var(--lion-ui-error-border);
+}
+.lion-ui-graph-edge-pill {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border);
+  stroke-width: 1;
+}
+.lion-ui-graph-edge-pill.is-warn {
+  stroke: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge-label {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10.5px;
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge-label.is-warn {
+  font-weight: 600;
+  fill: var(--lion-ui-warn-fg, #fbbf24);
+}
+.lion-ui-graph-node[role="button"] {
+  cursor: pointer;
+}
+.lion-ui-graph-rect {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border-strong);
+  stroke-width: 1.5;
+  transition:
+    stroke-width 0.12s ease,
+    filter 0.12s ease;
+}
+.lion-ui-graph-node.is-ok .lion-ui-graph-rect {
+  stroke: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-node.is-accent .lion-ui-graph-rect {
+  stroke: var(--lion-ui-accent);
+}
+.lion-ui-graph-node.is-selected .lion-ui-graph-rect {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.35));
+  stroke: var(--lion-ui-accent);
+  stroke-width: 2.8;
+}
+.lion-ui-graph-node.is-error .lion-ui-graph-rect {
+  stroke: var(--lion-ui-error-border);
+}
+.lion-ui-graph-node[role="button"]:hover .lion-ui-graph-rect {
+  filter: brightness(1.12);
+}
+.lion-ui-graph-label {
+  font-family: var(--lion-ui-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--lion-ui-fg);
+}
+.lion-ui-graph-sub {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10px;
+  fill: var(--lion-ui-muted);
+}
+.lion-ui-graph-dot {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-dot.is-ok {
+  fill: var(--lion-ui-ok);
+}
+.lion-ui-graph-dot.is-accent,
+.lion-ui-graph-dot.is-warn {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-dot.is-error {
+  fill: var(--lion-ui-error-border);
+}
+
+.lion-ui-textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  resize: vertical;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-checkbox {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+}
+.lion-ui-checkbox-input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--lion-ui-accent);
+}
+
+/* Visual hierarchy, relational highlighting, and cognitive readability */
+.lion-ui-metric-value,
+.lion-ui-table td {
+  font-variant-numeric: tabular-nums;
+}
+.lion-ui-metric-caption {
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-subtitle,
+.lion-ui-section-subtitle,
+.lion-ui-card-subtitle {
+  max-width: 66ch;
+  line-height: 1.5;
+}
+
+.lion-ui-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+.lion-ui-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lion-ui-section-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.lion-ui-section-title-group {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.lion-ui-section-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding: 0 0.4rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-radius: 999px;
+}
+.lion-ui-section-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.01em;
+}
+.lion-ui-section-subtitle {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lion-ui-graph-edge-group {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-edge-group.is-dimmed {
+  opacity: 0.22;
+}
+.lion-ui-graph-edge.is-related {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+.lion-ui-graph-node {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-node.is-dimmed {
+  opacity: 0.42;
+}
+.lion-ui-graph-node.is-neighbor .lion-ui-graph-rect {
+  stroke-width: 2;
+}
+.lion-ui-graph-hint {
+  padding-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+  border-top: 1px dashed var(--lion-ui-border);
+}
+
+.lion-ui-table-title {
+  padding: 0.65rem 0.85rem 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.lion-ui-table tbody tr.is-clickable:hover {
+  background: rgba(245, 158, 11, 0.07);
+}
+.lion-ui-table tbody tr.is-selected {
+  background: rgba(245, 158, 11, 0.14);
+}
+.lion-ui-table tbody tr.is-selected td:first-child {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--lion-ui-accent);
+}
+
+.lion-ui-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.lion-ui-progress-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+.lion-ui-progress-label {
+  font-weight: 500;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-progress-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-progress-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+.lion-ui-progress-fill {
+  height: 100%;
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.lion-ui-progress.is-ok .lion-ui-progress-fill {
+  background: var(--lion-ui-ok-border);
+}
+.lion-ui-progress.is-warn .lion-ui-progress-fill {
+  background: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-progress.is-error .lion-ui-progress-fill {
+  background: var(--lion-ui-error-border);
+}
+
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--lion-ui-bg, #0b0c10);
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(245, 158, 11, 0.13),
+    transparent 70%
+  );
+  color: var(--lion-ui-fg, #f8f7f4);
+  font-family: var(--lion-ui-font-sans, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+[data-lion-theme="light"] body {
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(194, 101, 12, 0.08),
+    transparent 70%
+  );
+}
+.lion-artifact-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.lion-artifact-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav a {
+  color: var(--lion-ui-muted, #a1a1aa);
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--lion-ui-border, #27272a);
+}
+.lion-artifact-nav a:hover {
+  color: var(--lion-ui-fg, #fafafa);
+  border-color: var(--lion-ui-border-strong, #3f3f46);
+}
+.lion-artifact-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--lion-ui-border, #27272a);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-source {
+  margin-top: 0.5rem;
+  border: 1px solid var(--lion-ui-border, #27272a);
+  border-radius: var(--lion-ui-radius, 10px);
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface, rgba(255,255,255,0.025));
+}
+.lion-artifact-source summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.lion-artifact-source pre {
+  margin: 0.75rem 0 0;
+  max-height: 360px;
+  overflow: auto;
+  font-family: var(--lion-ui-font-mono, monospace);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lion-artifact-copy {
+  cursor: pointer;
+  border: 1px solid var(--lion-ui-border-strong, #3f3f46);
+  background: transparent;
+  color: var(--lion-ui-fg, #fafafa);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+}
+</style>
+</head>
+<body>
+  <main class="lion-artifact-shell">
+    <nav class="lion-artifact-nav">
+      <a href="../playground.html">&larr; All Lion Artifacts</a>
+      <a href="../playground.html#preset=cloud-cost-sla-optimizer">Open in Live Studio &rarr;</a>
+    </nav>
+    <div id="lion-artifact-root" data-lion-theme="dark">Loading Lion artifact…</div>
+    <details class="lion-artifact-source">
+      <summary>Inspect Lion Program Source (JSON)</summary>
+      <pre>[
+  &quot;begin&quot;,
+  [
+    &quot;relation&quot;,
+    &quot;ctrl&quot;,
+    [
+      &quot;k&quot;,
+      &quot;v&quot;
+    ],
+    {
+      &quot;key&quot;: [
+        &quot;k&quot;
+      ]
+    }
+  ],
+  [
+    &quot;fact&quot;,
+    [
+      &quot;ctrl&quot;,
+      &quot;target_rps&quot;,
+      1200
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;target_gb&quot;,
+      64
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;ha_mode&quot;,
+      true
+    ]
+  ],
+  [
+    &quot;define&quot;,
+    &quot;view&quot;,
+    [
+      &quot;lambda&quot;,
+      [],
+      [
+        &quot;begin&quot;,
+        [
+          &quot;define&quot;,
+          &quot;target_rps&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;target_rps&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;target_gb&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;target_gb&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;ha_mode&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;ha_mode&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;min_nodes&quot;,
+          [
+            &quot;cond&quot;,
+            [
+              &quot;ha_mode&quot;,
+              3
+            ],
+            [
+              &quot;else&quot;,
+              1
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;opt_res&quot;,
+          [
+            &quot;proof/optimize&quot;,
+            &quot;min&quot;,
+            [
+              &quot;number/add&quot;,
+              [
+                &quot;number/multiply&quot;,
+                420,
+                &quot;?s&quot;
+              ],
+              [
+                &quot;number/add&quot;,
+                [
+                  &quot;number/multiply&quot;,
+                  980,
+                  &quot;?m&quot;
+                ],
+                [
+                  &quot;number/multiply&quot;,
+                  2100,
+                  &quot;?l&quot;
+                ]
+              ]
+            ],
+            [
+              &quot;and&quot;,
+              [
+                &quot;schema/fits?&quot;,
+                &quot;?s&quot;,
+                &quot;value/integer?&quot;
+              ],
+              [
+                &quot;schema/fits?&quot;,
+                &quot;?m&quot;,
+                &quot;value/integer?&quot;
+              ],
+              [
+                &quot;schema/fits?&quot;,
+                &quot;?l&quot;,
+                &quot;value/integer?&quot;
+              ],
+              [
+                &quot;number/greaterThanOrEqualTo&quot;,
+                &quot;?s&quot;,
+                0
+              ],
+              [
+                &quot;number/lessThanOrEqualTo&quot;,
+                &quot;?s&quot;,
+                12
+              ],
+              [
+                &quot;number/greaterThanOrEqualTo&quot;,
+                &quot;?m&quot;,
+                0
+              ],
+              [
+                &quot;number/lessThanOrEqualTo&quot;,
+                &quot;?m&quot;,
+                10
+              ],
+              [
+                &quot;number/greaterThanOrEqualTo&quot;,
+                &quot;?l&quot;,
+                0
+              ],
+              [
+                &quot;number/lessThanOrEqualTo&quot;,
+                &quot;?l&quot;,
+                8
+              ],
+              [
+                &quot;number/greaterThanOrEqualTo&quot;,
+                [
+                  &quot;number/add&quot;,
+                  &quot;?s&quot;,
+                  [
+                    &quot;number/add&quot;,
+                    &quot;?m&quot;,
+                    &quot;?l&quot;
+                  ]
+                ],
+                &quot;min_nodes&quot;
+              ],
+              [
+                &quot;number/greaterThanOrEqualTo&quot;,
+                [
+                  &quot;number/add&quot;,
+                  [
+                    &quot;number/multiply&quot;,
+                    120,
+                    &quot;?s&quot;
+                  ],
+                  [
+                    &quot;number/add&quot;,
+                    [
+                      &quot;number/multiply&quot;,
+                      320,
+                      &quot;?m&quot;
+                    ],
+                    [
+                      &quot;number/multiply&quot;,
+                      750,
+                      &quot;?l&quot;
+                    ]
+                  ]
+                ],
+                &quot;target_rps&quot;
+              ],
+              [
+                &quot;number/greaterThanOrEqualTo&quot;,
+                [
+                  &quot;number/add&quot;,
+                  [
+                    &quot;number/multiply&quot;,
+                    8,
+                    &quot;?s&quot;
+                  ],
+                  [
+                    &quot;number/add&quot;,
+                    [
+                      &quot;number/multiply&quot;,
+                      24,
+                      &quot;?m&quot;
+                    ],
+                    [
+                      &quot;number/multiply&quot;,
+                      64,
+                      &quot;?l&quot;
+                    ]
+                  ]
+                ],
+                &quot;target_gb&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;opt_valid&quot;,
+          [
+            &quot;proof/valid?&quot;,
+            &quot;opt_res&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;opt_cost&quot;,
+          [
+            &quot;object/get&quot;,
+            &quot;opt_res&quot;,
+            &quot;optimal&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;opt_witness&quot;,
+          [
+            &quot;object/get&quot;,
+            &quot;opt_res&quot;,
+            &quot;witness&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;n_small&quot;,
+          [
+            &quot;object/get&quot;,
+            &quot;opt_witness&quot;,
+            [
+              &quot;quote&quot;,
+              &quot;?s&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;n_med&quot;,
+          [
+            &quot;object/get&quot;,
+            &quot;opt_witness&quot;,
+            [
+              &quot;quote&quot;,
+              &quot;?m&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;n_large&quot;,
+          [
+            &quot;object/get&quot;,
+            &quot;opt_witness&quot;,
+            [
+              &quot;quote&quot;,
+              &quot;?l&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;total_nodes&quot;,
+          [
+            &quot;number/add&quot;,
+            &quot;n_small&quot;,
+            [
+              &quot;number/add&quot;,
+              &quot;n_med&quot;,
+              &quot;n_large&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;actual_rps&quot;,
+          [
+            &quot;number/add&quot;,
+            [
+              &quot;number/multiply&quot;,
+              120,
+              &quot;n_small&quot;
+            ],
+            [
+              &quot;number/add&quot;,
+              [
+                &quot;number/multiply&quot;,
+                320,
+                &quot;n_med&quot;
+              ],
+              [
+                &quot;number/multiply&quot;,
+                750,
+                &quot;n_large&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;actual_gb&quot;,
+          [
+            &quot;number/add&quot;,
+            [
+              &quot;number/multiply&quot;,
+              8,
+              &quot;n_small&quot;
+            ],
+            [
+              &quot;number/add&quot;,
+              [
+                &quot;number/multiply&quot;,
+                24,
+                &quot;n_med&quot;
+              ],
+              [
+                &quot;number/multiply&quot;,
+                64,
+                &quot;n_large&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;static_cost&quot;,
+          10500
+        ],
+        [
+          &quot;define&quot;,
+          &quot;annual_savings_k&quot;,
+          [
+            &quot;cond&quot;,
+            [
+              [
+                &quot;number/greaterThan&quot;,
+                &quot;static_cost&quot;,
+                &quot;opt_cost&quot;
+              ],
+              [
+                &quot;number/round&quot;,
+                [
+                  &quot;number/divide&quot;,
+                  [
+                    &quot;number/multiply&quot;,
+                    [
+                      &quot;number/subtract&quot;,
+                      &quot;static_cost&quot;,
+                      &quot;opt_cost&quot;
+                    ],
+                    12
+                  ],
+                  1000
+                ]
+              ]
+            ],
+            [
+              &quot;else&quot;,
+              0
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;fleet_rows&quot;,
+          [
+            &quot;array/make&quot;,
+            {
+              &quot;count&quot;: &quot;n_small&quot;,
+              &quot;gb&quot;: [
+                &quot;number/multiply&quot;,
+                8,
+                &quot;n_small&quot;
+              ],
+              &quot;id&quot;: &quot;small&quot;,
+              &quot;instance&quot;: &quot;c7g.2xlarge (Small)&quot;,
+              &quot;monthly_usd&quot;: [
+                &quot;number/multiply&quot;,
+                420,
+                &quot;n_small&quot;
+              ],
+              &quot;rps&quot;: [
+                &quot;number/multiply&quot;,
+                120,
+                &quot;n_small&quot;
+              ],
+              &quot;unit_usd&quot;: 420
+            },
+            {
+              &quot;count&quot;: &quot;n_med&quot;,
+              &quot;gb&quot;: [
+                &quot;number/multiply&quot;,
+                24,
+                &quot;n_med&quot;
+              ],
+              &quot;id&quot;: &quot;medium&quot;,
+              &quot;instance&quot;: &quot;c7g.4xlarge (Medium)&quot;,
+              &quot;monthly_usd&quot;: [
+                &quot;number/multiply&quot;,
+                980,
+                &quot;n_med&quot;
+              ],
+              &quot;rps&quot;: [
+                &quot;number/multiply&quot;,
+                320,
+                &quot;n_med&quot;
+              ],
+              &quot;unit_usd&quot;: 980
+            },
+            {
+              &quot;count&quot;: &quot;n_large&quot;,
+              &quot;gb&quot;: [
+                &quot;number/multiply&quot;,
+                64,
+                &quot;n_large&quot;
+              ],
+              &quot;id&quot;: &quot;large&quot;,
+              &quot;instance&quot;: &quot;c7g.8xlarge (Large)&quot;,
+              &quot;monthly_usd&quot;: [
+                &quot;number/multiply&quot;,
+                2100,
+                &quot;n_large&quot;
+              ],
+              &quot;rps&quot;: [
+                &quot;number/multiply&quot;,
+                750,
+                &quot;n_large&quot;
+              ],
+              &quot;unit_usd&quot;: 2100
+            }
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;nodes&quot;,
+          [
+            &quot;array/make&quot;,
+            {
+              &quot;group&quot;: &quot;ingress&quot;,
+              &quot;id&quot;: &quot;lb&quot;,
+              &quot;label&quot;: &quot;Global Edge LB&quot;,
+              &quot;metric&quot;: [
+                &quot;string/concat&quot;,
+                [
+                  &quot;number/toString&quot;,
+                  &quot;target_rps&quot;
+                ],
+                &quot; kRPS&quot;
+              ],
+              &quot;subtitle&quot;: &quot;SLA demand&quot;,
+              &quot;tone&quot;: &quot;ok&quot;
+            },
+            {
+              &quot;group&quot;: &quot;tier&quot;,
+              &quot;id&quot;: &quot;small&quot;,
+              &quot;label&quot;: &quot;Small Pool&quot;,
+              &quot;metric&quot;: [
+                &quot;string/concat&quot;,
+                [
+                  &quot;number/toString&quot;,
+                  &quot;n_small&quot;
+                ],
+                &quot;x&quot;
+              ],
+              &quot;subtitle&quot;: &quot;$420 · 120k · 8GB&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;number/greaterThan&quot;,
+                    &quot;n_small&quot;,
+                    0
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;muted&quot;
+                ]
+              ]
+            },
+            {
+              &quot;group&quot;: &quot;tier&quot;,
+              &quot;id&quot;: &quot;medium&quot;,
+              &quot;label&quot;: &quot;Medium Pool&quot;,
+              &quot;metric&quot;: [
+                &quot;string/concat&quot;,
+                [
+                  &quot;number/toString&quot;,
+                  &quot;n_med&quot;
+                ],
+                &quot;x&quot;
+              ],
+              &quot;subtitle&quot;: &quot;$980 · 320k · 24GB&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;number/greaterThan&quot;,
+                    &quot;n_med&quot;,
+                    0
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;muted&quot;
+                ]
+              ]
+            },
+            {
+              &quot;group&quot;: &quot;tier&quot;,
+              &quot;id&quot;: &quot;large&quot;,
+              &quot;label&quot;: &quot;Large Pool&quot;,
+              &quot;metric&quot;: [
+                &quot;string/concat&quot;,
+                [
+                  &quot;number/toString&quot;,
+                  &quot;n_large&quot;
+                ],
+                &quot;x&quot;
+              ],
+              &quot;subtitle&quot;: &quot;$2100 · 750k · 64GB&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;number/greaterThan&quot;,
+                    &quot;n_large&quot;,
+                    0
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;muted&quot;
+                ]
+              ]
+            },
+            {
+              &quot;group&quot;: &quot;gate&quot;,
+              &quot;id&quot;: &quot;sla_gate&quot;,
+              &quot;label&quot;: &quot;Certified SLA Gate&quot;,
+              &quot;metric&quot;: [
+                &quot;string/concat&quot;,
+                &quot;$&quot;,
+                [
+                  &quot;number/toString&quot;,
+                  &quot;opt_cost&quot;
+                ],
+                &quot;/mo&quot;
+              ],
+              &quot;subtitle&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;ha_mode&quot;,
+                  &quot;3-AZ Zero-SPOF&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;Single-AZ&quot;
+                ]
+              ],
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;opt_valid&quot;,
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;error&quot;
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;edges&quot;,
+          [
+            &quot;array/make&quot;,
+            {
+              &quot;from&quot;: &quot;lb&quot;,
+              &quot;label&quot;: &quot;route&quot;,
+              &quot;to&quot;: &quot;small&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;number/greaterThan&quot;,
+                    &quot;n_small&quot;,
+                    0
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;muted&quot;
+                ]
+              ]
+            },
+            {
+              &quot;from&quot;: &quot;lb&quot;,
+              &quot;label&quot;: &quot;route&quot;,
+              &quot;to&quot;: &quot;medium&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;number/greaterThan&quot;,
+                    &quot;n_med&quot;,
+                    0
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;muted&quot;
+                ]
+              ]
+            },
+            {
+              &quot;from&quot;: &quot;lb&quot;,
+              &quot;label&quot;: &quot;route&quot;,
+              &quot;to&quot;: &quot;large&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;number/greaterThan&quot;,
+                    &quot;n_large&quot;,
+                    0
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;muted&quot;
+                ]
+              ]
+            },
+            {
+              &quot;from&quot;: &quot;small&quot;,
+              &quot;label&quot;: &quot;capacity&quot;,
+              &quot;to&quot;: &quot;sla_gate&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;number/greaterThan&quot;,
+                    &quot;n_small&quot;,
+                    0
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;muted&quot;
+                ]
+              ]
+            },
+            {
+              &quot;from&quot;: &quot;medium&quot;,
+              &quot;label&quot;: &quot;capacity&quot;,
+              &quot;to&quot;: &quot;sla_gate&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;number/greaterThan&quot;,
+                    &quot;n_med&quot;,
+                    0
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;muted&quot;
+                ]
+              ]
+            },
+            {
+              &quot;from&quot;: &quot;large&quot;,
+              &quot;label&quot;: &quot;capacity&quot;,
+              &quot;to&quot;: &quot;sla_gate&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;number/greaterThan&quot;,
+                    &quot;n_large&quot;,
+                    0
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;muted&quot;
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          &quot;ui/stack&quot;,
+          {
+            &quot;gap&quot;: &quot;lg&quot;
+          },
+          [
+            &quot;ui/hero&quot;,
+            {
+              &quot;eyebrow&quot;: &quot;LION-ONLY PROOF · DUALITY-CERTIFIED MIXED-INTEGER OPTIMIZATION&quot;,
+              &quot;subtitle&quot;: &quot;Heuristics guess cluster sizing and leave 35-65% of cloud spend on the table. Lion&#39;s proof/optimize solves exact integer linear programs in-browser and emits a Farkas / Chvátal-Gomory duality proof certifying that NO cheaper SLA-compliant fleet exists.&quot;,
+              &quot;title&quot;: &quot;Mathematically optimal cloud spend, duality-certified.&quot;
+            },
+            [
+              &quot;ui/badge&quot;,
+              {
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;opt_valid&quot;,
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;error&quot;
+                  ]
+                ]
+              },
+              [
+                &quot;cond&quot;,
+                [
+                  &quot;opt_valid&quot;,
+                  &quot;GLOBAL OPTIMUM · DUALITY SEAL VERIFIED&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;UNVERIFIED&quot;
+                ]
+              ]
+            ]
+          ],
+          [
+            &quot;ui/grid&quot;,
+            {
+              &quot;columns&quot;: 4,
+              &quot;gap&quot;: &quot;md&quot;
+            },
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;Proven global minimum via proof/optimize&quot;,
+                &quot;label&quot;: &quot;Optimal Monthly Spend&quot;,
+                &quot;tone&quot;: &quot;ok&quot;,
+                &quot;value&quot;: [
+                  &quot;string/concat&quot;,
+                  &quot;$&quot;,
+                  [
+                    &quot;number/toString&quot;,
+                    &quot;opt_cost&quot;
+                  ]
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;vs static 5x Large over-provisioned cluster ($10.5k/mo)&quot;,
+                &quot;label&quot;: &quot;Annual Cloud Savings&quot;,
+                &quot;tone&quot;: &quot;ok&quot;,
+                &quot;value&quot;: [
+                  &quot;string/concat&quot;,
+                  &quot;$&quot;,
+                  [
+                    &quot;number/toString&quot;,
+                    &quot;annual_savings_k&quot;
+                  ],
+                  &quot;k/yr&quot;
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: [
+                  &quot;string/concat&quot;,
+                  [
+                    &quot;number/toString&quot;,
+                    &quot;actual_rps&quot;
+                  ],
+                  &quot; kRPS · &quot;,
+                  [
+                    &quot;number/toString&quot;,
+                    &quot;actual_gb&quot;
+                  ],
+                  &quot; GB provisioned&quot;
+                ],
+                &quot;label&quot;: &quot;Optimal Fleet Size&quot;,
+                &quot;tone&quot;: &quot;ok&quot;,
+                &quot;value&quot;: [
+                  &quot;string/concat&quot;,
+                  [
+                    &quot;number/toString&quot;,
+                    &quot;total_nodes&quot;
+                  ],
+                  &quot; nodes&quot;
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;Tampering optimal value fails proof/valid?&quot;,
+                &quot;label&quot;: &quot;Duality Kernel Seal&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;opt_valid&quot;,
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;error&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;opt_valid&quot;,
+                    &quot;VERIFIED&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;FAILED&quot;
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;step&quot;: &quot;01&quot;,
+              &quot;subtitle&quot;: &quot;Adjust peak throughput, memory floor, and Multi-AZ fault tolerance to re-solve the exact mixed-integer optimum and regenerate the duality proof live.&quot;,
+              &quot;title&quot;: &quot;SLA Demand &amp; High-Availability Constraints&quot;
+            },
+            [
+              &quot;ui/card&quot;,
+              {
+                &quot;title&quot;: &quot;Cluster SLA Envelope&quot;
+              },
+              [
+                &quot;ui/grid&quot;,
+                {
+                  &quot;columns&quot;: 3,
+                  &quot;gap&quot;: &quot;md&quot;
+                },
+                [
+                  &quot;ui/slider&quot;,
+                  {
+                    &quot;label&quot;: &quot;Peak Throughput Demand (kRPS)&quot;,
+                    &quot;max&quot;: 3000,
+                    &quot;min&quot;: 400,
+                    &quot;onChange&quot;: [
+                      &quot;quote&quot;,
+                      [
+                        &quot;fact&quot;,
+                        [
+                          &quot;ctrl&quot;,
+                          &quot;target_rps&quot;,
+                          &quot;value&quot;
+                        ]
+                      ]
+                    ],
+                    &quot;step&quot;: 200,
+                    &quot;value&quot;: &quot;target_rps&quot;
+                  }
+                ],
+                [
+                  &quot;ui/slider&quot;,
+                  {
+                    &quot;label&quot;: &quot;Minimum Cluster RAM (GB)&quot;,
+                    &quot;max&quot;: 256,
+                    &quot;min&quot;: 16,
+                    &quot;onChange&quot;: [
+                      &quot;quote&quot;,
+                      [
+                        &quot;fact&quot;,
+                        [
+                          &quot;ctrl&quot;,
+                          &quot;target_gb&quot;,
+                          &quot;value&quot;
+                        ]
+                      ]
+                    ],
+                    &quot;step&quot;: 16,
+                    &quot;value&quot;: &quot;target_gb&quot;
+                  }
+                ],
+                [
+                  &quot;ui/toggle&quot;,
+                  {
+                    &quot;checked&quot;: &quot;ha_mode&quot;,
+                    &quot;label&quot;: &quot;Multi-AZ Zero-SPOF (&gt;= 3 nodes)&quot;,
+                    &quot;onChange&quot;: [
+                      &quot;quote&quot;,
+                      [
+                        &quot;fact&quot;,
+                        [
+                          &quot;ctrl&quot;,
+                          &quot;ha_mode&quot;,
+                          &quot;value&quot;
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              &quot;ui/graph&quot;,
+              {
+                &quot;edges&quot;: &quot;edges&quot;,
+                &quot;height&quot;: 230,
+                &quot;layout&quot;: &quot;layered&quot;,
+                &quot;nodes&quot;: &quot;nodes&quot;,
+                &quot;title&quot;: &quot;Derived Optimal Cluster Fleet Topology&quot;
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;step&quot;: &quot;02&quot;,
+              &quot;subtitle&quot;: &quot;Inspect the exact achieving integer node allocation alongside the kernel-verified optimality certificate.&quot;,
+              &quot;title&quot;: &quot;Fleet Allocation &amp; Duality Proof Certificate&quot;
+            },
+            [
+              &quot;ui/split&quot;,
+              {
+                &quot;gap&quot;: &quot;md&quot;,
+                &quot;ratio&quot;: &quot;3:2&quot;
+              },
+              [
+                &quot;ui/table&quot;,
+                {
+                  &quot;columns&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      {
+                        &quot;key&quot;: &quot;instance&quot;,
+                        &quot;label&quot;: &quot;Instance Tier&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;unit_usd&quot;,
+                        &quot;label&quot;: &quot;Unit ($/mo)&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;count&quot;,
+                        &quot;label&quot;: &quot;Optimal Count&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;rps&quot;,
+                        &quot;label&quot;: &quot;kRPS&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;gb&quot;,
+                        &quot;label&quot;: &quot;RAM (GB)&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;monthly_usd&quot;,
+                        &quot;label&quot;: &quot;Subtotal ($/mo)&quot;
+                      }
+                    ]
+                  ],
+                  &quot;rowKey&quot;: &quot;id&quot;,
+                  &quot;rows&quot;: &quot;fleet_rows&quot;,
+                  &quot;title&quot;: &quot;Optimal Fleet Cost Breakdown&quot;
+                }
+              ],
+              [
+                &quot;ui/proof&quot;,
+                {
+                  &quot;summary&quot;: [
+                    &quot;string/concat&quot;,
+                    &quot;Proved global minimum $&quot;,
+                    [
+                      &quot;number/toString&quot;,
+                      &quot;opt_cost&quot;
+                    ],
+                    &quot;/mo over integer node counts (s, m, l) satisfying &gt;=&quot;,
+                    [
+                      &quot;number/toString&quot;,
+                      &quot;target_rps&quot;
+                    ],
+                    &quot; kRPS, &gt;=&quot;,
+                    [
+                      &quot;number/toString&quot;,
+                      &quot;target_gb&quot;
+                    ],
+                    &quot; GB RAM, and &gt;=&quot;,
+                    [
+                      &quot;number/toString&quot;,
+                      &quot;min_nodes&quot;
+                    ],
+                    &quot; nodes.&quot;
+                  ],
+                  &quot;title&quot;: &quot;Global Cost Optimality (proof/optimize)&quot;,
+                  &quot;valid&quot;: &quot;opt_valid&quot;
+                },
+                &quot;opt_res&quot;
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      &quot;persist&quot;: true
+    }
+  ],
+  [
+    &quot;view&quot;
+  ]
+]</pre>
+    </details>
+    <footer class="lion-artifact-footer">
+      <span>Generated &amp; executed live in-browser by <strong>Lion</strong> (Graph-as-Code + Declarative UI)</span>
+      <button id="lion-artifact-copy" class="lion-artifact-copy" type="button">Copy Lion JSON</button>
+    </footer>
+  </main>
+  <script id="lion-artifact-program" type="application/json">[
+  "begin",
+  [
+    "relation",
+    "ctrl",
+    [
+      "k",
+      "v"
+    ],
+    {
+      "key": [
+        "k"
+      ]
+    }
+  ],
+  [
+    "fact",
+    [
+      "ctrl",
+      "target_rps",
+      1200
+    ],
+    [
+      "ctrl",
+      "target_gb",
+      64
+    ],
+    [
+      "ctrl",
+      "ha_mode",
+      true
+    ]
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        [
+          "define",
+          "target_rps",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "target_rps"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "target_gb",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "target_gb"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ha_mode",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "ha_mode"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "min_nodes",
+          [
+            "cond",
+            [
+              "ha_mode",
+              3
+            ],
+            [
+              "else",
+              1
+            ]
+          ]
+        ],
+        [
+          "define",
+          "opt_res",
+          [
+            "proof/optimize",
+            "min",
+            [
+              "number/add",
+              [
+                "number/multiply",
+                420,
+                "?s"
+              ],
+              [
+                "number/add",
+                [
+                  "number/multiply",
+                  980,
+                  "?m"
+                ],
+                [
+                  "number/multiply",
+                  2100,
+                  "?l"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?s",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?m",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?l",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?s",
+                0
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?s",
+                12
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?m",
+                0
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?m",
+                10
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?l",
+                0
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?l",
+                8
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/add",
+                  "?s",
+                  [
+                    "number/add",
+                    "?m",
+                    "?l"
+                  ]
+                ],
+                "min_nodes"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/add",
+                  [
+                    "number/multiply",
+                    120,
+                    "?s"
+                  ],
+                  [
+                    "number/add",
+                    [
+                      "number/multiply",
+                      320,
+                      "?m"
+                    ],
+                    [
+                      "number/multiply",
+                      750,
+                      "?l"
+                    ]
+                  ]
+                ],
+                "target_rps"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/add",
+                  [
+                    "number/multiply",
+                    8,
+                    "?s"
+                  ],
+                  [
+                    "number/add",
+                    [
+                      "number/multiply",
+                      24,
+                      "?m"
+                    ],
+                    [
+                      "number/multiply",
+                      64,
+                      "?l"
+                    ]
+                  ]
+                ],
+                "target_gb"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "opt_valid",
+          [
+            "proof/valid?",
+            "opt_res"
+          ]
+        ],
+        [
+          "define",
+          "opt_cost",
+          [
+            "object/get",
+            "opt_res",
+            "optimal"
+          ]
+        ],
+        [
+          "define",
+          "opt_witness",
+          [
+            "object/get",
+            "opt_res",
+            "witness"
+          ]
+        ],
+        [
+          "define",
+          "n_small",
+          [
+            "object/get",
+            "opt_witness",
+            [
+              "quote",
+              "?s"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "n_med",
+          [
+            "object/get",
+            "opt_witness",
+            [
+              "quote",
+              "?m"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "n_large",
+          [
+            "object/get",
+            "opt_witness",
+            [
+              "quote",
+              "?l"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "total_nodes",
+          [
+            "number/add",
+            "n_small",
+            [
+              "number/add",
+              "n_med",
+              "n_large"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "actual_rps",
+          [
+            "number/add",
+            [
+              "number/multiply",
+              120,
+              "n_small"
+            ],
+            [
+              "number/add",
+              [
+                "number/multiply",
+                320,
+                "n_med"
+              ],
+              [
+                "number/multiply",
+                750,
+                "n_large"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "actual_gb",
+          [
+            "number/add",
+            [
+              "number/multiply",
+              8,
+              "n_small"
+            ],
+            [
+              "number/add",
+              [
+                "number/multiply",
+                24,
+                "n_med"
+              ],
+              [
+                "number/multiply",
+                64,
+                "n_large"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "static_cost",
+          10500
+        ],
+        [
+          "define",
+          "annual_savings_k",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "static_cost",
+                "opt_cost"
+              ],
+              [
+                "number/round",
+                [
+                  "number/divide",
+                  [
+                    "number/multiply",
+                    [
+                      "number/subtract",
+                      "static_cost",
+                      "opt_cost"
+                    ],
+                    12
+                  ],
+                  1000
+                ]
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "fleet_rows",
+          [
+            "array/make",
+            {
+              "count": "n_small",
+              "gb": [
+                "number/multiply",
+                8,
+                "n_small"
+              ],
+              "id": "small",
+              "instance": "c7g.2xlarge (Small)",
+              "monthly_usd": [
+                "number/multiply",
+                420,
+                "n_small"
+              ],
+              "rps": [
+                "number/multiply",
+                120,
+                "n_small"
+              ],
+              "unit_usd": 420
+            },
+            {
+              "count": "n_med",
+              "gb": [
+                "number/multiply",
+                24,
+                "n_med"
+              ],
+              "id": "medium",
+              "instance": "c7g.4xlarge (Medium)",
+              "monthly_usd": [
+                "number/multiply",
+                980,
+                "n_med"
+              ],
+              "rps": [
+                "number/multiply",
+                320,
+                "n_med"
+              ],
+              "unit_usd": 980
+            },
+            {
+              "count": "n_large",
+              "gb": [
+                "number/multiply",
+                64,
+                "n_large"
+              ],
+              "id": "large",
+              "instance": "c7g.8xlarge (Large)",
+              "monthly_usd": [
+                "number/multiply",
+                2100,
+                "n_large"
+              ],
+              "rps": [
+                "number/multiply",
+                750,
+                "n_large"
+              ],
+              "unit_usd": 2100
+            }
+          ]
+        ],
+        [
+          "define",
+          "nodes",
+          [
+            "array/make",
+            {
+              "group": "ingress",
+              "id": "lb",
+              "label": "Global Edge LB",
+              "metric": [
+                "string/concat",
+                [
+                  "number/toString",
+                  "target_rps"
+                ],
+                " kRPS"
+              ],
+              "subtitle": "SLA demand",
+              "tone": "ok"
+            },
+            {
+              "group": "tier",
+              "id": "small",
+              "label": "Small Pool",
+              "metric": [
+                "string/concat",
+                [
+                  "number/toString",
+                  "n_small"
+                ],
+                "x"
+              ],
+              "subtitle": "$420 · 120k · 8GB",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "n_small",
+                    0
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "muted"
+                ]
+              ]
+            },
+            {
+              "group": "tier",
+              "id": "medium",
+              "label": "Medium Pool",
+              "metric": [
+                "string/concat",
+                [
+                  "number/toString",
+                  "n_med"
+                ],
+                "x"
+              ],
+              "subtitle": "$980 · 320k · 24GB",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "n_med",
+                    0
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "muted"
+                ]
+              ]
+            },
+            {
+              "group": "tier",
+              "id": "large",
+              "label": "Large Pool",
+              "metric": [
+                "string/concat",
+                [
+                  "number/toString",
+                  "n_large"
+                ],
+                "x"
+              ],
+              "subtitle": "$2100 · 750k · 64GB",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "n_large",
+                    0
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "muted"
+                ]
+              ]
+            },
+            {
+              "group": "gate",
+              "id": "sla_gate",
+              "label": "Certified SLA Gate",
+              "metric": [
+                "string/concat",
+                "$",
+                [
+                  "number/toString",
+                  "opt_cost"
+                ],
+                "/mo"
+              ],
+              "subtitle": [
+                "cond",
+                [
+                  "ha_mode",
+                  "3-AZ Zero-SPOF"
+                ],
+                [
+                  "else",
+                  "Single-AZ"
+                ]
+              ],
+              "tone": [
+                "cond",
+                [
+                  "opt_valid",
+                  "ok"
+                ],
+                [
+                  "else",
+                  "error"
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "edges",
+          [
+            "array/make",
+            {
+              "from": "lb",
+              "label": "route",
+              "to": "small",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "n_small",
+                    0
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "muted"
+                ]
+              ]
+            },
+            {
+              "from": "lb",
+              "label": "route",
+              "to": "medium",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "n_med",
+                    0
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "muted"
+                ]
+              ]
+            },
+            {
+              "from": "lb",
+              "label": "route",
+              "to": "large",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "n_large",
+                    0
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "muted"
+                ]
+              ]
+            },
+            {
+              "from": "small",
+              "label": "capacity",
+              "to": "sla_gate",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "n_small",
+                    0
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "muted"
+                ]
+              ]
+            },
+            {
+              "from": "medium",
+              "label": "capacity",
+              "to": "sla_gate",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "n_med",
+                    0
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "muted"
+                ]
+              ]
+            },
+            {
+              "from": "large",
+              "label": "capacity",
+              "to": "sla_gate",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "n_large",
+                    0
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "muted"
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "ui/stack",
+          {
+            "gap": "lg"
+          },
+          [
+            "ui/hero",
+            {
+              "eyebrow": "LION-ONLY PROOF · DUALITY-CERTIFIED MIXED-INTEGER OPTIMIZATION",
+              "subtitle": "Heuristics guess cluster sizing and leave 35-65% of cloud spend on the table. Lion's proof/optimize solves exact integer linear programs in-browser and emits a Farkas / Chvátal-Gomory duality proof certifying that NO cheaper SLA-compliant fleet exists.",
+              "title": "Mathematically optimal cloud spend, duality-certified."
+            },
+            [
+              "ui/badge",
+              {
+                "tone": [
+                  "cond",
+                  [
+                    "opt_valid",
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "error"
+                  ]
+                ]
+              },
+              [
+                "cond",
+                [
+                  "opt_valid",
+                  "GLOBAL OPTIMUM · DUALITY SEAL VERIFIED"
+                ],
+                [
+                  "else",
+                  "UNVERIFIED"
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/grid",
+            {
+              "columns": 4,
+              "gap": "md"
+            },
+            [
+              "ui/metric",
+              {
+                "caption": "Proven global minimum via proof/optimize",
+                "label": "Optimal Monthly Spend",
+                "tone": "ok",
+                "value": [
+                  "string/concat",
+                  "$",
+                  [
+                    "number/toString",
+                    "opt_cost"
+                  ]
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "vs static 5x Large over-provisioned cluster ($10.5k/mo)",
+                "label": "Annual Cloud Savings",
+                "tone": "ok",
+                "value": [
+                  "string/concat",
+                  "$",
+                  [
+                    "number/toString",
+                    "annual_savings_k"
+                  ],
+                  "k/yr"
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": [
+                  "string/concat",
+                  [
+                    "number/toString",
+                    "actual_rps"
+                  ],
+                  " kRPS · ",
+                  [
+                    "number/toString",
+                    "actual_gb"
+                  ],
+                  " GB provisioned"
+                ],
+                "label": "Optimal Fleet Size",
+                "tone": "ok",
+                "value": [
+                  "string/concat",
+                  [
+                    "number/toString",
+                    "total_nodes"
+                  ],
+                  " nodes"
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "Tampering optimal value fails proof/valid?",
+                "label": "Duality Kernel Seal",
+                "tone": [
+                  "cond",
+                  [
+                    "opt_valid",
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "error"
+                  ]
+                ],
+                "value": [
+                  "cond",
+                  [
+                    "opt_valid",
+                    "VERIFIED"
+                  ],
+                  [
+                    "else",
+                    "FAILED"
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "01",
+              "subtitle": "Adjust peak throughput, memory floor, and Multi-AZ fault tolerance to re-solve the exact mixed-integer optimum and regenerate the duality proof live.",
+              "title": "SLA Demand & High-Availability Constraints"
+            },
+            [
+              "ui/card",
+              {
+                "title": "Cluster SLA Envelope"
+              },
+              [
+                "ui/grid",
+                {
+                  "columns": 3,
+                  "gap": "md"
+                },
+                [
+                  "ui/slider",
+                  {
+                    "label": "Peak Throughput Demand (kRPS)",
+                    "max": 3000,
+                    "min": 400,
+                    "onChange": [
+                      "quote",
+                      [
+                        "fact",
+                        [
+                          "ctrl",
+                          "target_rps",
+                          "value"
+                        ]
+                      ]
+                    ],
+                    "step": 200,
+                    "value": "target_rps"
+                  }
+                ],
+                [
+                  "ui/slider",
+                  {
+                    "label": "Minimum Cluster RAM (GB)",
+                    "max": 256,
+                    "min": 16,
+                    "onChange": [
+                      "quote",
+                      [
+                        "fact",
+                        [
+                          "ctrl",
+                          "target_gb",
+                          "value"
+                        ]
+                      ]
+                    ],
+                    "step": 16,
+                    "value": "target_gb"
+                  }
+                ],
+                [
+                  "ui/toggle",
+                  {
+                    "checked": "ha_mode",
+                    "label": "Multi-AZ Zero-SPOF (\u003e= 3 nodes)",
+                    "onChange": [
+                      "quote",
+                      [
+                        "fact",
+                        [
+                          "ctrl",
+                          "ha_mode",
+                          "value"
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "ui/graph",
+              {
+                "edges": "edges",
+                "height": 230,
+                "layout": "layered",
+                "nodes": "nodes",
+                "title": "Derived Optimal Cluster Fleet Topology"
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "02",
+              "subtitle": "Inspect the exact achieving integer node allocation alongside the kernel-verified optimality certificate.",
+              "title": "Fleet Allocation & Duality Proof Certificate"
+            },
+            [
+              "ui/split",
+              {
+                "gap": "md",
+                "ratio": "3:2"
+              },
+              [
+                "ui/table",
+                {
+                  "columns": [
+                    "quote",
+                    [
+                      {
+                        "key": "instance",
+                        "label": "Instance Tier"
+                      },
+                      {
+                        "key": "unit_usd",
+                        "label": "Unit ($/mo)"
+                      },
+                      {
+                        "key": "count",
+                        "label": "Optimal Count"
+                      },
+                      {
+                        "key": "rps",
+                        "label": "kRPS"
+                      },
+                      {
+                        "key": "gb",
+                        "label": "RAM (GB)"
+                      },
+                      {
+                        "key": "monthly_usd",
+                        "label": "Subtotal ($/mo)"
+                      }
+                    ]
+                  ],
+                  "rowKey": "id",
+                  "rows": "fleet_rows",
+                  "title": "Optimal Fleet Cost Breakdown"
+                }
+              ],
+              [
+                "ui/proof",
+                {
+                  "summary": [
+                    "string/concat",
+                    "Proved global minimum $",
+                    [
+                      "number/toString",
+                      "opt_cost"
+                    ],
+                    "/mo over integer node counts (s, m, l) satisfying \u003e=",
+                    [
+                      "number/toString",
+                      "target_rps"
+                    ],
+                    " kRPS, \u003e=",
+                    [
+                      "number/toString",
+                      "target_gb"
+                    ],
+                    " GB RAM, and \u003e=",
+                    [
+                      "number/toString",
+                      "min_nodes"
+                    ],
+                    " nodes."
+                  ],
+                  "title": "Global Cost Optimality (proof/optimize)",
+                  "valid": "opt_valid"
+                },
+                "opt_res"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      "persist": true
+    }
+  ],
+  [
+    "view"
+  ]
+]</script>
+  <script type="module" src="../lion-artifact-runtime.js"></script>
+</body>
+</html>

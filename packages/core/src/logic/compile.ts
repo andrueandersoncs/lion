@@ -1099,8 +1099,10 @@ const planQuestion = (question: LogicValue, outer: readonly string[]) => {
       ? [{ body: [], bound: new Set(outer) }]
       : plan(goal, outer, NOTHING);
   }
-  if (isForm(question, "proof/bounds")) {
-    const [target, goal] = question.parts;
+  if (isForm(question, "proof/bounds", "proof/optimize")) {
+    const isOpt = question.form === "proof/optimize";
+    const target = isOpt ? question.parts[1] : question.parts[0];
+    const goal = isOpt ? question.parts[2] : question.parts[1];
     const planned = plan(goal, outer);
     for (const { bound } of planned) {
       checkValues(question, [target], bound, (names) =>

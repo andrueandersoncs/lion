@@ -603,23 +603,144 @@
 
 .lion-ui-proof-bounds {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.55rem;
   margin-top: 0.65rem;
 }
 
 .lion-ui-proof-stat {
   padding: 0.25rem 0.6rem;
   font-family: var(--lion-ui-font-mono);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--lion-ui-accent-bright);
   background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.2);
   border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-stat.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.lion-ui-proof-stat.is-muted {
+  color: var(--lion-ui-muted);
+  background: var(--lion-ui-surface);
+  border-color: var(--lion-ui-border);
+}
+
+.lion-ui-proof-model {
+  padding: 0.65rem 0.8rem;
+  margin-top: 0.7rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-left: 2px solid var(--lion-ui-ok-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-model.is-error {
+  border-left-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-proof-model-label {
+  margin-bottom: 0.45rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.lion-ui-proof-model.is-error .lion-ui-proof-model-label {
+  color: var(--lion-ui-error);
+}
+
+.lion-ui-proof-kvs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.lion-ui-proof-kv {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: baseline;
+  padding: 0.18rem 0.5rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 5px;
+}
+
+.lion-ui-proof-k {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-eq {
+  color: var(--lion-ui-muted-strong);
+}
+
+.lion-ui-proof-v {
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-proof-lemmas {
+  padding: 0.55rem 0.75rem;
+  margin-top: 0.7rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-lemmas-summary {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+  color: var(--lion-ui-fg-subtle);
+  cursor: pointer;
+  user-select: none;
+}
+
+.lion-ui-proof-lemma-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.5rem;
+  margin-top: 0.55rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-proof-lemma {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+}
+
+.lion-ui-proof-lemma-kind {
+  padding: 0.12rem 0.42rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  border-radius: 4px;
+}
+
+.lion-ui-proof-lemma-text {
+  color: var(--lion-ui-muted);
 }
 
 .lion-ui-proof-note {
   margin-top: 0.55rem;
   font-family: var(--lion-ui-font-mono);
   font-size: 0.78rem;
+  line-height: 1.5;
   color: var(--lion-ui-muted);
 }
 
@@ -1753,6 +1874,55 @@ body {
         ],
         [
           &quot;define&quot;,
+          &quot;opt_safe_cap&quot;,
+          [
+            &quot;proof/optimize&quot;,
+            &quot;max&quot;,
+            &quot;?d&quot;,
+            [
+              &quot;and&quot;,
+              [
+                &quot;schema/fits?&quot;,
+                &quot;?d&quot;,
+                &quot;value/integer?&quot;
+              ],
+              [
+                &quot;number/greaterThanOrEqualTo&quot;,
+                &quot;?d&quot;,
+                0
+              ],
+              [
+                &quot;number/lessThanOrEqualTo&quot;,
+                &quot;?d&quot;,
+                100
+              ],
+              [
+                &quot;number/greaterThanOrEqualTo&quot;,
+                [
+                  &quot;number/subtract&quot;,
+                  [
+                    &quot;number/subtract&quot;,
+                    100,
+                    &quot;?d&quot;
+                  ],
+                  &quot;credit_usd&quot;
+                ],
+                &quot;cogs_usd&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;safe_cap_pct&quot;,
+          [
+            &quot;object/get&quot;,
+            &quot;opt_safe_cap&quot;,
+            &quot;optimal&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
           &quot;min_net_starter&quot;,
           [
             &quot;number/subtract&quot;,
@@ -2483,40 +2653,76 @@ body {
                 }
               ],
               [
-                &quot;ui/proof&quot;,
+                &quot;ui/stack&quot;,
                 {
-                  &quot;summary&quot;: [
-                    &quot;cond&quot;,
-                    [
-                      &quot;has_loophole&quot;,
-                      &quot;Solver found a concrete cart violating net_price &gt;= COGS (check model values below).&quot;
-                    ],
-                    [
-                      &quot;else&quot;,
-                      &quot;Kernel-verified DPLL(T) UNSAT certificate proving NO cart in [$100, $5000] can breach the $45 COGS floor.&quot;
-                    ]
-                  ],
-                  &quot;title&quot;: &quot;Unbounded Margin Proof (proof/smt)&quot;,
-                  &quot;valid&quot;: [
-                    &quot;cond&quot;,
-                    [
-                      &quot;has_loophole&quot;,
-                      false
-                    ],
-                    [
-                      &quot;else&quot;,
+                  &quot;gap&quot;: &quot;md&quot;
+                },
+                [
+                  &quot;ui/proof&quot;,
+                  {
+                    &quot;summary&quot;: [
+                      &quot;cond&quot;,
                       [
-                        &quot;proof/valid?&quot;,
+                        &quot;has_loophole&quot;,
+                        &quot;Solver synthesized a concrete cart violating net_price &gt;= COGS — inspect the live SMT model values above.&quot;
+                      ],
+                      [
+                        &quot;else&quot;,
+                        &quot;Kernel-verified DPLL(T) UNSAT certificate proving NO cart in [$100, $5000] can breach the $45 COGS floor.&quot;
+                      ]
+                    ],
+                    &quot;title&quot;: &quot;Unbounded Margin Proof (proof/smt)&quot;,
+                    &quot;valid&quot;: [
+                      &quot;cond&quot;,
+                      [
+                        &quot;has_loophole&quot;,
+                        false
+                      ],
+                      [
+                        &quot;else&quot;,
                         [
-                          &quot;object/get&quot;,
-                          &quot;smt_check&quot;,
-                          &quot;proof&quot;
+                          &quot;proof/valid?&quot;,
+                          [
+                            &quot;object/get&quot;,
+                            &quot;smt_check&quot;,
+                            &quot;proof&quot;
+                          ]
                         ]
                       ]
                     ]
-                  ]
-                },
-                &quot;smt_check&quot;
+                  },
+                  &quot;smt_check&quot;
+                ],
+                [
+                  &quot;ui/proof&quot;,
+                  {
+                    &quot;summary&quot;: [
+                      &quot;string/concat&quot;,
+                      &quot;Duality-certified maximum safe discount cap: &quot;,
+                      [
+                        &quot;number/toString&quot;,
+                        &quot;safe_cap_pct&quot;
+                      ],
+                      &quot;% at $&quot;,
+                      [
+                        &quot;number/toString&quot;,
+                        &quot;credit_usd&quot;
+                      ],
+                      &quot; credit and $&quot;,
+                      [
+                        &quot;number/toString&quot;,
+                        &quot;cogs_usd&quot;
+                      ],
+                      &quot; COGS floor.&quot;
+                    ],
+                    &quot;title&quot;: &quot;Optimal Safe Discount Cap (proof/optimize)&quot;,
+                    &quot;valid&quot;: [
+                      &quot;proof/valid?&quot;,
+                      &quot;opt_safe_cap&quot;
+                    ]
+                  },
+                  &quot;opt_safe_cap&quot;
+                ]
               ]
             ]
           ]
@@ -2860,6 +3066,55 @@ body {
             "object/get",
             "smt_check",
             "satisfiable"
+          ]
+        ],
+        [
+          "define",
+          "opt_safe_cap",
+          [
+            "proof/optimize",
+            "max",
+            "?d",
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?d",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?d",
+                0
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?d",
+                100
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/subtract",
+                  [
+                    "number/subtract",
+                    100,
+                    "?d"
+                  ],
+                  "credit_usd"
+                ],
+                "cogs_usd"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "safe_cap_pct",
+          [
+            "object/get",
+            "opt_safe_cap",
+            "optimal"
           ]
         ],
         [
@@ -3594,40 +3849,76 @@ body {
                 }
               ],
               [
-                "ui/proof",
+                "ui/stack",
                 {
-                  "summary": [
-                    "cond",
-                    [
-                      "has_loophole",
-                      "Solver found a concrete cart violating net_price \u003e= COGS (check model values below)."
-                    ],
-                    [
-                      "else",
-                      "Kernel-verified DPLL(T) UNSAT certificate proving NO cart in [$100, $5000] can breach the $45 COGS floor."
-                    ]
-                  ],
-                  "title": "Unbounded Margin Proof (proof/smt)",
-                  "valid": [
-                    "cond",
-                    [
-                      "has_loophole",
-                      false
-                    ],
-                    [
-                      "else",
+                  "gap": "md"
+                },
+                [
+                  "ui/proof",
+                  {
+                    "summary": [
+                      "cond",
                       [
-                        "proof/valid?",
+                        "has_loophole",
+                        "Solver synthesized a concrete cart violating net_price \u003e= COGS — inspect the live SMT model values above."
+                      ],
+                      [
+                        "else",
+                        "Kernel-verified DPLL(T) UNSAT certificate proving NO cart in [$100, $5000] can breach the $45 COGS floor."
+                      ]
+                    ],
+                    "title": "Unbounded Margin Proof (proof/smt)",
+                    "valid": [
+                      "cond",
+                      [
+                        "has_loophole",
+                        false
+                      ],
+                      [
+                        "else",
                         [
-                          "object/get",
-                          "smt_check",
-                          "proof"
+                          "proof/valid?",
+                          [
+                            "object/get",
+                            "smt_check",
+                            "proof"
+                          ]
                         ]
                       ]
                     ]
-                  ]
-                },
-                "smt_check"
+                  },
+                  "smt_check"
+                ],
+                [
+                  "ui/proof",
+                  {
+                    "summary": [
+                      "string/concat",
+                      "Duality-certified maximum safe discount cap: ",
+                      [
+                        "number/toString",
+                        "safe_cap_pct"
+                      ],
+                      "% at $",
+                      [
+                        "number/toString",
+                        "credit_usd"
+                      ],
+                      " credit and $",
+                      [
+                        "number/toString",
+                        "cogs_usd"
+                      ],
+                      " COGS floor."
+                    ],
+                    "title": "Optimal Safe Discount Cap (proof/optimize)",
+                    "valid": [
+                      "proof/valid?",
+                      "opt_safe_cap"
+                    ]
+                  },
+                  "opt_safe_cap"
+                ]
               ]
             ]
           ]

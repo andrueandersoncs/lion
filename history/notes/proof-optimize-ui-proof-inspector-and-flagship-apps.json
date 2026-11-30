@@ -1,0 +1,28 @@
+{
+  "claims": [
+    {
+      "quote": "Added kernel-verified linear and mixed-integer symbolic optimization (`proof/optimize`) to @lionlang/core with Farkas, Chvatal-Gomory, and Omega split bound binding (`__bound__`) so `proof/valid?` rejects any tampered `optimal`, `direction`, or `inclusive` field and verifies bound claims.",
+      "says": {
+        "area": "logic",
+        "behavior": "proof-optimize",
+        "is": "duality-certified-symbolic-and-milp-optimization-with-tamper-bound-verification"
+      }
+    },
+    {
+      "quote": "Upgraded `ui/proof` in @lionlang/ui to display live SMT/SAT counterexample models, `proof/optimize` optimal values and witness strips, `proof/liveness` and `proof/refines` state counts and lasso counterexamples, and collapsible DPLL(T)/PDR theory lemma cards (`forall-inst`, `array-axiom`, `congruence`, `linear`, `rup`, `sos`).",
+      "says": {
+        "area": "packages",
+        "behavior": "ui-proof-inspector",
+        "is": "live-models-optima-witnesses-lassos-and-expandable-dpll-t-lemmas"
+      }
+    },
+    {
+      "quote": "Added Consensus Liveness & WAL Refinement Verifier (`proof/liveness` + `proof/refines`), SLA-Verified Cloud Cost Optimizer (`proof/optimize` MILP), wired live `proof/optimize` optimal discount cap into Promo & Margin Guardrail, and showcased all 6 flagship Lion-only proof apps and the Studio on `docs/index.html`.",
+      "says": {
+        "area": "site",
+        "behavior": "six-flagship-lion-only-proof-apps-and-homepage-studio",
+        "is": "six-interactive-formal-proof-apps-wired-into-index-and-playground"
+      }
+    }
+  ]
+}

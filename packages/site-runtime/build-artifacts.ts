@@ -76,6 +76,30 @@ const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
     title: "Multi-Jurisdiction Compliance & Policy Deadlock Prover (Lion)",
   },
   {
+    category: "TLA+ Liveness + WAL",
+    description:
+      "Proves consensus quorum progress under Weak Fairness (proof/liveness) and stuttering-invariant buffered WAL refinement (proof/refines), or synthesizes live lasso & skip counterexamples.",
+    exampleFile: "consensus-liveness-refinement.json",
+    group: "flagship",
+    id: "consensus-liveness-refinement",
+    shortTitle: "Consensus & WAL Proof",
+    slug: "consensus-liveness-refinement.html",
+    summary: "TLA+ Weak Fairness liveness + WAL refinement prover",
+    title: "Consensus Liveness & WAL Refinement Verifier (Lion Temporal)",
+  },
+  {
+    category: "Certified Optimization",
+    description:
+      "Solves mixed-integer cloud cluster sizing with proof/optimize and emits a Farkas / Chvátal-Gomory duality proof certifying no cheaper SLA-compliant fleet exists.",
+    exampleFile: "cloud-cost-sla-optimizer.json",
+    group: "flagship",
+    id: "cloud-cost-sla-optimizer",
+    shortTitle: "Cloud Cost Optimizer",
+    slug: "cloud-cost-sla-optimizer.html",
+    summary: "Duality-certified mixed-integer SLA cost optimization",
+    title: "SLA-Verified Cloud Cost Optimizer (Lion proof/optimize)",
+  },
+  {
     category: "Graph-as-Code",
     description:
       "Operational agent knowledge graph: schema as code, assuming counterfactual branch diffs, SMT forall + arrays, PDR strengthening, and interactive Lion UI.",
@@ -522,7 +546,7 @@ const buildPlaygroundHtml = (
     <aside class="pg-gallery" aria-label="Lion Graph-as-Code Artifact Gallery">
       ${(
         [
-          ["flagship", "Lion-Only Proofs", "4 Apps"],
+          ["flagship", "Lion-Only Proofs", "6 Apps"],
           ["blueprints", "Graph-as-Code", "6 Apps"],
           ["demos", "Protocol & Ontology", "2 Apps"],
         ] as const

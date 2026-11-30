@@ -117,6 +117,38 @@ export const module = {
   ),
 
   /**
+   * Computes the exact minimum (`"min"`) or maximum (`"max"`) of a numeric
+   * objective over every match/solution of a goal, returning the optimal value,
+   * achieving witness, and a duality-certified optimality proof verified by
+   * `proof/valid?`.
+   */
+  optimize: logicFunction(
+    takes(
+      3,
+      (direction: unknown, target: unknown, goal: unknown) =>
+        Effect.gen(function* () {
+          if (direction !== "min" && direction !== "max") {
+            return yield* logicError(
+              `proof/optimize expects "min" or "max" as direction, but found ${show(direction)}.`
+            );
+          }
+          if (!isGoal(goal)) {
+            return yield* logicError(
+              `proof/optimize expects a goal, but found ${show(goal)}.`
+            );
+          }
+          const form = new LogicForm("proof/optimize", [
+            direction,
+            target,
+            goal,
+          ]);
+          return (yield* isWriting) ? form : yield* answer(form);
+        }),
+      "a direction, a numeric objective, and a goal"
+    )
+  ),
+
+  /**
    * Proves by rule induction that every row derived by a relation (or map of
    * mutually recursive relations) fits a target schema across all databases
    * whose base relations fit their declared schemas.

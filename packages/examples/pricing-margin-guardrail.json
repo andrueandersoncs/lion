@@ -121,6 +121,31 @@
         ["define", "has_loophole", ["object/get", "smt_check", "satisfiable"]],
         [
           "define",
+          "opt_safe_cap",
+          [
+            "proof/optimize",
+            "max",
+            "?d",
+            [
+              "and",
+              ["schema/fits?", "?d", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?d", 0],
+              ["number/lessThanOrEqualTo", "?d", 100],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/subtract",
+                  ["number/subtract", 100, "?d"],
+                  "credit_usd"
+                ],
+                "cogs_usd"
+              ]
+            ]
+          ]
+        ],
+        ["define", "safe_cap_pct", ["object/get", "opt_safe_cap", "optimal"]],
+        [
+          "define",
           "min_net_starter",
           [
             "number/subtract",
@@ -568,30 +593,52 @@
                 }
               ],
               [
-                "ui/proof",
-                {
-                  "summary": [
-                    "cond",
-                    [
-                      "has_loophole",
-                      "Solver found a concrete cart violating net_price >= COGS (check model values below)."
+                "ui/stack",
+                { "gap": "md" },
+                [
+                  "ui/proof",
+                  {
+                    "summary": [
+                      "cond",
+                      [
+                        "has_loophole",
+                        "Solver synthesized a concrete cart violating net_price >= COGS — inspect the live SMT model values above."
+                      ],
+                      [
+                        "else",
+                        "Kernel-verified DPLL(T) UNSAT certificate proving NO cart in [$100, $5000] can breach the $45 COGS floor."
+                      ]
                     ],
-                    [
-                      "else",
-                      "Kernel-verified DPLL(T) UNSAT certificate proving NO cart in [$100, $5000] can breach the $45 COGS floor."
+                    "title": "Unbounded Margin Proof (proof/smt)",
+                    "valid": [
+                      "cond",
+                      ["has_loophole", false],
+                      [
+                        "else",
+                        ["proof/valid?", ["object/get", "smt_check", "proof"]]
+                      ]
                     ]
-                  ],
-                  "title": "Unbounded Margin Proof (proof/smt)",
-                  "valid": [
-                    "cond",
-                    ["has_loophole", false],
-                    [
-                      "else",
-                      ["proof/valid?", ["object/get", "smt_check", "proof"]]
-                    ]
-                  ]
-                },
-                "smt_check"
+                  },
+                  "smt_check"
+                ],
+                [
+                  "ui/proof",
+                  {
+                    "summary": [
+                      "string/concat",
+                      "Duality-certified maximum safe discount cap: ",
+                      ["number/toString", "safe_cap_pct"],
+                      "% at $",
+                      ["number/toString", "credit_usd"],
+                      " credit and $",
+                      ["number/toString", "cogs_usd"],
+                      " COGS floor."
+                    ],
+                    "title": "Optimal Safe Discount Cap (proof/optimize)",
+                    "valid": ["proof/valid?", "opt_safe_cap"]
+                  },
+                  "opt_safe_cap"
+                ]
               ]
             ]
           ]

@@ -260,12 +260,35 @@ const renderWhyTree = (
   return root;
 };
 
+const isObjRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 const proofBadge = (
   props: Readonly<Record<string, unknown>>,
   data: Record<string, unknown> | null
 ): readonly [label: string, tone: string] => {
   if (props.valid === true) {
     return ["kernel verified", "is-ok"];
+  }
+  if (data?.kind === "optimize") {
+    if (data.status === "optimal") {
+      return props.valid === false
+        ? ["tampered", "is-error"]
+        : ["optimal certified", "is-ok"];
+    }
+    return [str(data.status, "optimize"), "is-warn"];
+  }
+  if (data?.holds === true || data?.refines === true) {
+    return ["proved", "is-ok"];
+  }
+  if (data?.holds === false || data?.refines === false) {
+    return ["counterexample", "is-error"];
+  }
+  if (data?.satisfiable === false) {
+    return ["unsat · proved", "is-ok"];
+  }
+  if (data?.satisfiable === true && !("min" in data)) {
+    return ["sat · counterexample", "is-error"];
   }
   if (data?.proved === true) {
     return ["proved", "is-ok"];
@@ -284,10 +307,7 @@ const proofBadge = (
 const summarizeProofKind = (
   data: Record<string, unknown> | null
 ): string | undefined => {
-  const inner =
-    data && typeof data.proof === "object" && data.proof !== null
-      ? (data.proof as Record<string, unknown>)
-      : data;
+  const inner = isObjRecord(data?.proof) ? data.proof : data;
   if (!(inner && typeof inner.kind === "string")) {
     return undefined;
   }
@@ -304,39 +324,317 @@ const summarizeProofKind = (
   return parts.join(" · ");
 };
 
-const renderProofBody = (
+const formatModelValue = (val: unknown): string => {
+  if (typeof val === "boolean" || typeof val === "number") {
+    return String(val);
+  }
+  if (typeof val === "string") {
+    return val;
+  }
+  return JSON.stringify(val);
+};
+
+const LEADING_QMARK = /^\?/;
+
+const renderAssignmentStrip = (
+  doc: Document,
+  label: string,
+  rec: Record<string, unknown>,
+  tone: "error" | "ok"
+): HTMLElement | null => {
+  const entries = Object.entries(rec).filter(([, v]) => v !== undefined);
+  if (entries.length === 0) {
+    return null;
+  }
+  const box = makeEl(
+    doc,
+    "div",
+    `lion-ui-proof-model ${tone === "error" ? "is-error" : "is-ok"}`
+  );
+  appendText(doc, box, "div", label, "lion-ui-proof-model-label");
+  const grid = makeEl(doc, "div", "lion-ui-proof-kvs");
+  for (const [key, val] of entries.slice(0, 16)) {
+    const kv = makeEl(doc, "span", "lion-ui-proof-kv");
+    appendText(
+      doc,
+      kv,
+      "span",
+      key.replace(LEADING_QMARK, ""),
+      "lion-ui-proof-k"
+    );
+    appendText(doc, kv, "span", "=", "lion-ui-proof-eq");
+    appendText(doc, kv, "span", formatModelValue(val), "lion-ui-proof-v");
+    grid.append(kv);
+  }
+  box.append(grid);
+  return box;
+};
+
+const inferLemmaKind = (cert: Record<string, unknown>): string => {
+  if (typeof cert.kind === "string") {
+    return cert.kind;
+  }
+  if ("constraints" in cert && "steps" in cert) {
+    return "linear";
+  }
+  return "lemma";
+};
+
+const describeForallLemma = (cert: Record<string, unknown>): string => {
+  let sub: Record<string, unknown> | null = null;
+  if (isObjRecord(cert.substitution)) {
+    sub = cert.substitution;
+  } else if (isObjRecord(cert.bindings)) {
+    sub = cert.bindings;
+  }
+  if (!sub) {
+    return "quantifier E-matching instance";
+  }
+  const bind = Object.entries(sub)
+    .map(([k, v]) => `${k} ↦ ${formatModelValue(v)}`)
+    .join(", ");
+  return bind
+    ? `E-matching instantiation: ${bind}`
+    : "quantifier E-matching instance";
+};
+
+const describeRupLemma = (cert: Record<string, unknown>): string => {
+  let steps = 0;
+  if (Array.isArray(cert.steps)) {
+    steps = cert.steps.length;
+  } else if (Array.isArray(cert.clauses)) {
+    steps = cert.clauses.length;
+  }
+  return steps > 0
+    ? `${steps} CDCL RUP derivation steps`
+    : "CDCL reverse unit propagation proof";
+};
+
+const describeLemma = (
+  raw: Record<string, unknown>
+): readonly [string, string] => {
+  const cert = isObjRecord(raw.certificate) ? raw.certificate : raw;
+  const kind = inferLemmaKind(cert);
+  if (kind === "forall-inst") {
+    return [kind, describeForallLemma(cert)];
+  }
+  if (kind === "array-axiom") {
+    return [kind, str(cert.rule, "QF_AUFLIA read-over-write axiom")];
+  }
+  if (kind === "congruence") {
+    const steps = Array.isArray(cert.steps) ? cert.steps.length : 0;
+    return [
+      kind,
+      steps > 0 ? `${steps} EUF congruence steps` : "EUF congruence closure",
+    ];
+  }
+  if (kind === "linear" || kind === "split") {
+    const steps = Array.isArray(cert.steps) ? cert.steps.length : 0;
+    const lines = Array.isArray(cert.constraints) ? cert.constraints.length : 0;
+    return [
+      kind,
+      steps > 0
+        ? `${steps} Farkas / CG steps over ${lines} constraints`
+        : "linear arithmetic refutation",
+    ];
+  }
+  if (kind === "rup") {
+    return [kind, describeRupLemma(cert)];
+  }
+  if (kind === "sos") {
+    return [kind, "sum-of-squares polynomial certificate"];
+  }
+  return [kind, str(cert.summary, str(cert.formula, "verified theory lemma"))];
+};
+
+const renderTheoryLemmas = (
   doc: Document,
   card: HTMLElement,
-  props: Readonly<Record<string, unknown>>,
   data: Record<string, unknown> | null
 ) => {
-  if (data && "min" in data && "max" in data) {
-    const row = makeEl(doc, "div", "lion-ui-proof-bounds");
-    appendText(doc, row, "span", `min ${str(data.min)}`, "lion-ui-proof-stat");
-    appendText(doc, row, "span", `max ${str(data.max)}`, "lion-ui-proof-stat");
-    card.append(row);
-    if (typeof data.witnessMin === "object" && data.witnessMin !== null) {
+  const inner = isObjRecord(data?.proof) ? data.proof : data;
+  const rows: (readonly [string, string])[] = [];
+  if (inner?.kind === "dpll-t" && Array.isArray(inner.lemmas)) {
+    for (const item of inner.lemmas) {
+      if (isObjRecord(item)) {
+        rows.push(describeLemma(item));
+      }
+    }
+    if (isObjRecord(inner.rup)) {
+      rows.push(describeLemma({ kind: "rup", ...inner.rup }));
+    }
+  } else if (inner?.kind === "rup") {
+    rows.push(describeLemma(inner));
+  }
+  if (Array.isArray(data?.strengthened)) {
+    for (const inv of data.strengthened) {
+      rows.push(["pdr-lemma", str(inv)]);
+    }
+  }
+  if (rows.length === 0) {
+    return;
+  }
+  const details = makeEl(doc, "details", "lion-ui-proof-lemmas");
+  const kinds = [...new Set(rows.map(([k]) => k))].join(", ");
+  appendText(
+    doc,
+    details,
+    "summary",
+    `Inspect ${rows.length} kernel lemma${rows.length === 1 ? "" : "s"} (${kinds})`,
+    "lion-ui-proof-lemmas-summary"
+  );
+  const list = makeEl(doc, "div", "lion-ui-proof-lemma-list");
+  for (const [kind, text] of rows) {
+    const row = makeEl(doc, "div", "lion-ui-proof-lemma");
+    appendText(doc, row, "span", kind, "lion-ui-proof-lemma-kind");
+    appendText(doc, row, "span", text, "lion-ui-proof-lemma-text");
+    list.append(row);
+  }
+  details.append(list);
+  card.append(details);
+};
+
+const renderOptimizeBody = (
+  doc: Document,
+  card: HTMLElement,
+  data: Record<string, unknown>
+) => {
+  const row = makeEl(doc, "div", "lion-ui-proof-bounds");
+  const dir = str(data.direction, "min").toUpperCase();
+  if (data.status === "optimal") {
+    appendText(
+      doc,
+      row,
+      "span",
+      `${dir} = ${str(data.optimal)}`,
+      "lion-ui-proof-stat"
+    );
+    appendText(
+      doc,
+      row,
+      "span",
+      data.inclusive === true ? "attained" : "strict inf/sup",
+      "lion-ui-proof-stat is-muted"
+    );
+    if (Array.isArray(data.proof)) {
       appendText(
         doc,
-        card,
-        "p",
-        `Worst-case witness: ${JSON.stringify(data.witnessMin)}`,
-        "lion-ui-proof-note"
+        row,
+        "span",
+        `${data.proof.length} duality cert${data.proof.length === 1 ? "" : "s"}`,
+        "lion-ui-proof-stat is-ok"
       );
+    }
+  } else {
+    appendText(
+      doc,
+      row,
+      "span",
+      `${dir}: ${str(data.status)}`,
+      "lion-ui-proof-stat"
+    );
+  }
+  card.append(row);
+  if (isObjRecord(data.witness)) {
+    const strip = renderAssignmentStrip(
+      doc,
+      "Optimal Witness",
+      data.witness,
+      "ok"
+    );
+    if (strip) {
+      card.append(strip);
+    }
+  }
+};
+
+const firstArrayField = (
+  a: Record<string, unknown> | null,
+  b: Record<string, unknown>,
+  key: string
+): readonly unknown[] | null => {
+  if (a && Array.isArray(a[key])) {
+    return a[key] as readonly unknown[];
+  }
+  if (Array.isArray(b[key])) {
+    return b[key] as readonly unknown[];
+  }
+  return null;
+};
+
+const renderTemporalStats = (
+  doc: Document,
+  card: HTMLElement,
+  data: Record<string, unknown>
+) => {
+  const row = makeEl(doc, "div", "lion-ui-proof-bounds");
+  const states =
+    typeof data.checkedStates === "number" ? data.checkedStates : data.states;
+  if (typeof states === "number") {
+    appendText(
+      doc,
+      row,
+      "span",
+      `${states} reachable states`,
+      "lion-ui-proof-stat"
+    );
+  }
+  const inner = isObjRecord(data.proof) ? data.proof : data;
+  if (typeof inner.kind === "string") {
+    appendText(doc, row, "span", inner.kind, "lion-ui-proof-stat is-ok");
+  }
+  for (const [key, label] of [
+    ["wf", "WF"],
+    ["sf", "SF"],
+  ] as const) {
+    const items = data[key];
+    if (Array.isArray(items) && items.length > 0) {
+      appendText(
+        doc,
+        row,
+        "span",
+        `${label}(${items.map((w) => str(w)).join(", ")})`,
+        "lion-ui-proof-stat is-muted"
+      );
+    }
+  }
+  if (row.childNodes.length > 0) {
+    card.append(row);
+  }
+};
+
+const renderTemporalBody = (
+  doc: Document,
+  card: HTMLElement,
+  data: Record<string, unknown>
+) => {
+  renderTemporalStats(doc, card, data);
+  const ce = isObjRecord(data.counterexample) ? data.counterexample : null;
+  const stem = firstArrayField(ce, data, "stem");
+  const cycle = firstArrayField(ce, data, "cycle");
+  if (stem || cycle) {
+    const fmt = (items: readonly unknown[]) =>
+      items.map((s) => JSON.stringify(s)).join(" → ");
+    const text =
+      stem && stem.length > 0
+        ? `Lasso counterexample: ${fmt(stem)} → ↻ [ ${fmt(cycle ?? [])} ]`
+        : `Cycle counterexample: ↻ [ ${fmt(cycle ?? [])} ]`;
+    appendText(doc, card, "p", text, "lion-ui-proof-note is-error");
+    return;
+  }
+  if (ce) {
+    const strip = renderAssignmentStrip(
+      doc,
+      "Refinement Violation Witness",
+      ce,
+      "error"
+    );
+    if (strip) {
+      card.append(strip);
     }
     return;
   }
-  if (data && "counterexample" in data && data.counterexample !== null) {
-    appendText(
-      doc,
-      card,
-      "p",
-      `Counterexample: ${JSON.stringify(data.counterexample)}`,
-      "lion-ui-proof-note is-error"
-    );
-    return;
-  }
-  if (data && Array.isArray(data.trace) && data.trace.length > 0) {
+  if (Array.isArray(data.trace) && data.trace.length > 0) {
     appendText(
       doc,
       card,
@@ -344,12 +642,126 @@ const renderProofBody = (
       `Trace (${data.trace.length} steps): ${data.trace.map((s, i) => `s${i}=${JSON.stringify(s)}`).join(" → ")}`,
       "lion-ui-proof-note is-error"
     );
+  }
+};
+
+const renderBoundsBody = (
+  doc: Document,
+  card: HTMLElement,
+  data: Record<string, unknown>
+) => {
+  const row = makeEl(doc, "div", "lion-ui-proof-bounds");
+  appendText(doc, row, "span", `min ${str(data.min)}`, "lion-ui-proof-stat");
+  appendText(doc, row, "span", `max ${str(data.max)}`, "lion-ui-proof-stat");
+  card.append(row);
+  if (isObjRecord(data.witnessMin)) {
+    const strip = renderAssignmentStrip(
+      doc,
+      "Worst-Case Witness (min)",
+      data.witnessMin,
+      "ok"
+    );
+    if (strip) {
+      card.append(strip);
+    }
+  }
+};
+
+const renderCounterexampleBody = (
+  doc: Document,
+  card: HTMLElement,
+  data: Record<string, unknown>
+): boolean => {
+  if (
+    data.satisfiable === true &&
+    (isObjRecord(data.model) || isObjRecord(data.assignment))
+  ) {
+    const model = isObjRecord(data.model)
+      ? data.model
+      : (data.assignment as Record<string, unknown>);
+    const strip = renderAssignmentStrip(
+      doc,
+      "Live Counterexample Model",
+      model,
+      "error"
+    );
+    if (strip) {
+      card.append(strip);
+    }
+    return true;
+  }
+  if ("counterexample" in data && data.counterexample !== null) {
+    if (isObjRecord(data.counterexample)) {
+      const strip = renderAssignmentStrip(
+        doc,
+        "Counterexample",
+        data.counterexample,
+        "error"
+      );
+      if (strip) {
+        card.append(strip);
+      }
+    } else {
+      appendText(
+        doc,
+        card,
+        "p",
+        `Counterexample: ${JSON.stringify(data.counterexample)}`,
+        "lion-ui-proof-note is-error"
+      );
+    }
+    return true;
+  }
+  if (Array.isArray(data.trace) && data.trace.length > 0) {
+    appendText(
+      doc,
+      card,
+      "p",
+      `Trace (${data.trace.length} steps): ${data.trace.map((s, i) => `s${i}=${JSON.stringify(s)}`).join(" → ")}`,
+      "lion-ui-proof-note is-error"
+    );
+    return true;
+  }
+  return false;
+};
+
+const renderProofPrimary = (
+  doc: Document,
+  card: HTMLElement,
+  data: Record<string, unknown> | null
+) => {
+  if (!data) {
+    return;
+  }
+  if (data.kind === "optimize") {
+    renderOptimizeBody(doc, card, data);
+    return;
+  }
+  if ("min" in data && "max" in data) {
+    renderBoundsBody(doc, card, data);
+    return;
+  }
+  if ("holds" in data || "refines" in data) {
+    renderTemporalBody(doc, card, data);
+    return;
+  }
+  if (renderCounterexampleBody(doc, card, data)) {
     return;
   }
   const kindNote = summarizeProofKind(data);
   if (kindNote !== undefined) {
     appendText(doc, card, "p", kindNote, "lion-ui-proof-note");
   }
+};
+
+const renderProofBody = (
+  doc: Document,
+  card: HTMLElement,
+  props: Readonly<Record<string, unknown>>,
+  data: Record<string, unknown> | null
+) => {
+  renderProofPrimary(doc, card, data);
+  renderTheoryLemmas(doc, card, data);
   if (props.summary) {
     appendText(doc, card, "p", str(props.summary), "lion-ui-proof-note");
   }

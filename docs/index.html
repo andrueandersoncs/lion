@@ -32,7 +32,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="styles.css?v=b3e0728c59">
+    <link rel="stylesheet" href="styles.css?v=9ac9dce6a4">
     <link
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>"
@@ -41,8 +41,8 @@
     "use strict";
     document.documentElement.classList.add("js");
     </script>
-    <script type="module" src="script.js?v=b3e0728c59"></script>
-    <script type="module" src="ui-stage.js?v=b3e0728c59"></script>
+    <script type="module" src="script.js?v=9ac9dce6a4"></script>
+    <script type="module" src="ui-stage.js?v=9ac9dce6a4"></script>
   </head>
   <body class="landing-page">
     <div class="ambient-glow" aria-hidden="true"></div>
@@ -54,6 +54,8 @@
           <span class="logo-icon">Lion</span>
         </a>
         <div class="nav-links">
+          <a href="playground.html">Studio</a>
+          <a href="#proof-apps">Proof Apps</a>
           <a href="#examples">Examples</a>
           <a href="#agents">For agents</a>
           <a href="#packages">Packages</a>
@@ -93,6 +95,8 @@
         </button>
       </div>
       <div class="mobile-menu" id="mobile-menu">
+        <a href="playground.html">Studio</a>
+        <a href="#proof-apps">Proof Apps</a>
         <a href="#examples">Examples</a>
         <a href="#agents">For agents</a>
         <a href="#packages">Packages</a>
@@ -113,8 +117,8 @@
         <div class="hero-content">
           <a class="hero-badge" href="changelog.html">
             <span class="pulse-dot" aria-hidden="true"></span>
-            @lionlang/core 0.19 · @lionlang/cli 0.18 · @lionlang/ui 0.1 —
-            sandboxes, WAL, MCP, signed proofs &amp; live UI
+            @lionlang/core 0.25 · @lionlang/cli 0.24 · @lionlang/ui 0.2 — SMT
+            forall, PDR, proof/optimize &amp; 14 live proof apps
             <span aria-hidden="true">→</span>
           </a>
           <h1 class="hero-title">
@@ -152,7 +156,10 @@
           </div>
 
           <div class="hero-actions hero-actions-calm">
-            <a href="#examples" class="btn btn-primary">
+            <a href="playground.html" class="btn btn-primary">
+              Open Studio · 6 Lion-Only Proof Apps →
+            </a>
+            <a href="#examples" class="btn btn-secondary">
               See live examples ↓
             </a>
             <a href="docs.html" class="btn btn-secondary">Read the docs →</a>
@@ -166,6 +173,127 @@
           </div>
         </div>
       </header>
+
+      <section id="proof-apps" class="section">
+        <div class="section-header">
+          <span class="section-badge">What Only Lion Can Prove</span>
+          <h2 class="section-title">
+            6 flagship proof apps — zero backend, kernel-verified in browser
+          </h2>
+          <p class="section-description">
+            Each interactive artifact below is a single plain JSON file
+            combining Datalog, exact rationals, DPLL(T) SMT, CDCL SAT, TLA+
+            liveness, and duality-certified optimization with a live generated
+            UI. Open any app standalone or inspect and edit all 14 blueprints in
+            the
+            <a href="playground.html">Lion Studio →</a>
+          </p>
+        </div>
+        <div class="packages-grid packages-grid-2x2">
+          <article class="calm-card">
+            <div class="agent-card-head">
+              <h3>Promo &amp; Margin Guardrail</h3>
+              <span class="agent-pill">proof/smt + optimize</span>
+            </div>
+            <p>
+              Proves across every cart ($100–$5k) whether stackable promos bleed
+              below COGS ($324k/yr exposure → $0k certified) and computes the
+              exact duality-certified maximum safe discount cap.
+            </p>
+            <a
+              class="package-link"
+              href="artifacts/pricing-margin-guardrail.html"
+              >Launch live proof app →</a
+            >
+          </article>
+
+          <article class="calm-card">
+            <div class="agent-card-head">
+              <h3>Zero-Trust IAM &amp; SPOF Auditor</h3>
+              <span class="agent-pill">dominators + SAT RUP</span>
+            </div>
+            <p>
+              Pinpoints hidden single-point-of-failure chokepoints ($480k/hr
+              blast radius) via <code>graph/dominators</code>, traces transitive
+              IAM escalation with <code>why</code>, and seals fixes with RUP
+              SAT.
+            </p>
+            <a class="package-link" href="artifacts/cloud-iam-spof-auditor.html"
+              >Launch live proof app →</a
+            >
+          </article>
+
+          <article class="calm-card">
+            <div class="agent-card-head">
+              <h3>Treasury Ledger Conservation</h3>
+              <span class="agent-pill">exact rationals + BMC</span>
+            </div>
+            <p>
+              Eliminates floating-point penny drift with exact rationals, proves
+              unbounded double-entry conservation via
+              <code>proof/invariant</code>, and synthesizes live exploit traces
+              under fault injection.
+            </p>
+            <a
+              class="package-link"
+              href="artifacts/treasury-ledger-conservation.html"
+              >Launch live proof app →</a
+            >
+          </article>
+
+          <article class="calm-card">
+            <div class="agent-card-head">
+              <h3>Compliance &amp; Policy Deadlock</h3>
+              <span class="agent-pill">Datalog + SAT Catch-22</span>
+            </div>
+            <p>
+              Executable GDPR, HIPAA, and EU AI Act rules computing real-time
+              fine exposure ($5M → $0M), <code>why</code> audit trails, and
+              formal SAT proofs when legal mandates contradict.
+            </p>
+            <a
+              class="package-link"
+              href="artifacts/regulatory-compliance-prover.html"
+              >Launch live proof app →</a
+            >
+          </article>
+
+          <article class="calm-card">
+            <div class="agent-card-head">
+              <h3>Consensus Liveness &amp; WAL Refinement</h3>
+              <span class="agent-pill">proof/liveness + refines</span>
+            </div>
+            <p>
+              Toggle Weak Fairness to switch between synthesized lasso
+              starvation counterexamples and kernel-checked quorum progress
+              proofs, plus stuttering-invariant buffered WAL refinement.
+            </p>
+            <a
+              class="package-link"
+              href="artifacts/consensus-liveness-refinement.html"
+              >Launch live proof app →</a
+            >
+          </article>
+
+          <article class="calm-card">
+            <div class="agent-card-head">
+              <h3>SLA-Verified Cloud Cost Optimizer</h3>
+              <span class="agent-pill">proof/optimize MILP</span>
+            </div>
+            <p>
+              Solves mixed-integer cluster sizing for throughput, RAM, and
+              Multi-AZ Zero-SPOF constraints — emitting a Farkas /
+              Chvátal-Gomory duality certificate proving no cheaper fleet
+              exists.
+            </p>
+            <a
+              class="package-link"
+              href="artifacts/cloud-cost-sla-optimizer.html"
+              >Launch live proof app →</a
+            >
+          </article>
+        </div>
+      </section>
 
       <section id="examples" class="section live-ui-section">
         <div class="section-header">
@@ -584,12 +712,13 @@
           <article class="calm-card package-card">
             <div class="package-head">
               <h3>@lionlang/core</h3>
-              <span class="package-version">v0.19.0</span>
+              <span class="package-version">v0.25.0</span>
             </div>
             <p>
               Evaluator, sandbox metering &amp; permissions, WAL journal with
               branching/OCC, JSON Schema export, RFC 6902 autofix, Ed25519 proof
-              envelopes, profiler, and exact proof solver.
+              envelopes, DPLL(T) SMT with <code>forall</code> E-matching, PDR
+              strengthening, and duality-certified <code>proof/optimize</code>.
             </p>
             <div class="code-block terminal">
               <pre><code>npm install @lionlang/core effect</code></pre>
@@ -606,15 +735,14 @@
           <article class="calm-card package-card">
             <div class="package-head">
               <h3>@lionlang/ui</h3>
-              <span class="package-version">v0.1.0</span>
+              <span class="package-version">v0.2.0</span>
             </div>
             <p>
-              Pure JSON UI bindings (<code>ui/card</code>,
-              <code>ui/slider</code>, <code>ui/why</code>,
-              <code>ui/proof</code>, <code>ui/chart</code>,
-              <code>ui/timeline</code>, <code>ui/diff</code>,
-              <code>ui/source</code>), streaming sessions, and a zero-dependency
-              DOM patcher.
+              36 pure JSON UI primitives (<code>ui/graph</code>,
+              <code>ui/section</code>, <code>ui/proof</code> with live SMT
+              models &amp; DPLL(T) lemma cards, <code>ui/why</code>,
+              <code>ui/diff</code>), streaming sessions, and standalone public
+              HTML artifact export.
             </p>
             <div class="code-block terminal">
               <pre
@@ -632,7 +760,7 @@
           <article class="calm-card package-card">
             <div class="package-head">
               <h3>@lionlang/cli</h3>
-              <span class="package-version">v0.18.0</span>
+              <span class="package-version">v0.24.0</span>
             </div>
             <p>
               The <code>lion</code> command: evaluate files, run

@@ -550,11 +550,13 @@
 <p>Checks proof values with a small trusted kernel (without invoking the solver), proves universal or empirical goals, computes exact tight symbolic and relational bounds, and proves universal properties of rule-defined relations by rule induction. See <a href="#prove-commands">Prove that every command keeps a rule</a>.</p>
 <dl class="ref">
   <dt><code>proof/valid?</code></dt>
-  <dd>Whether a proof value (linear refutation certificate, Omega integer split tree, case split, induction proof, lemma composition, <code>proof/prove</code> or <code>proof/bounds</code> result, or <code>why</code> derivation) checks out under the trusted kernel. With a second <code>claim</code> argument (such as <code>{"atLeast": 0.28}</code>, a relation name, or a ground fact), also checks that the proof establishes that exact claim.</dd>
+  <dd>Whether a proof value (linear refutation certificate, Omega integer split tree, case split, induction proof, lemma composition, <code>proof/prove</code>, <code>proof/bounds</code>, or <code>proof/optimize</code> result, or <code>why</code> derivation) checks out under the trusted kernel. With a second <code>claim</code> argument (such as <code>{"atLeast": 0.28}</code>, a relation name, or a ground fact), also checks that the proof establishes that exact claim.</dd>
   <dt><code>proof/prove</code></dt>
   <dd>Proves a universal (<code>["not", ["exists", ...]]</code>) or empirical goal, returning a kernel-verifiable proof (with <code>facts</code> and <code>assumptions</code> for database derivations) or a concrete <code>counterexample</code> witness when a universal claim fails.</dd>
   <dt><code>proof/bounds</code></dt>
   <dd>Computes exact tight <code>min</code> and <code>max</code> bounds of an expression subject to a goal across continuous linear, mixed-integer linear, integer &amp; continuous linear-fractional ratios (Charnes-Cooper &amp; Dinkelbach), bilinear/quadratic products, and relational database constraints, returning endpoint witnesses and kernel-checkable <code>minProof</code> / <code>maxProof</code> certificates.</dd>
+  <dt><code>proof/optimize</code></dt>
+  <dd>Computes the exact minimum (<code>"min"</code>) or maximum (<code>"max"</code>) of a numeric objective over every match/solution of a goal, returning <code>{kind: "optimize", direction, status, optimal, inclusive, witness, proof}</code> where <code>proof/valid?</code> independently verifies both the duality certificate and exact bound binding (rejecting any tampered <code>optimal</code> value).</dd>
   <dt><code>proof/sensitivity</code></dt>
   <dd>All-derivations epistemic fragility analysis for a closed goal: identifies single-point-of-failure <code>critical</code> facts, <code>redundant</code> facts backed by alternative derivations, <code>resilient</code> status, and minimal size-1/size-2 retraction cut-sets (<code>minimalCuts</code>).</dd>
   <dt><code>proof/rules</code></dt>

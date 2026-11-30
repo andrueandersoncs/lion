@@ -123,9 +123,11 @@ import {
 } from "@/logic/terms";
 import { module as valueModule } from "@/modules/value";
 import {
+  add,
   compare,
   fromRational,
   isNumber,
+  multiply,
   negate,
   ONE,
   type Rational,
@@ -310,8 +312,77 @@ const verifyInductionProof = (proof: Record<string, unknown>): boolean => {
   return proof.cases.every(verifyInductionCase);
 };
 
-const verifiedEdge = (value: unknown, proof: unknown): Rational | undefined =>
-  isNumber(value) && verifyProofValue(proof) ? toRational(value) : undefined;
+const BOUND_VAR = "__bound__";
+
+const lineMatchesBound = (
+  line: unknown,
+  bound: Rational,
+  isMin: boolean,
+  inclusive: boolean
+): boolean => {
+  if (!(isRecord(line) && isRecord(line.sum) && isNumber(line.constant))) {
+    return false;
+  }
+  const keys = Object.keys(line.sum);
+  const coeffVal = keys.length === 1 ? line.sum[BOUND_VAR] : undefined;
+  if (!isNumber(coeffVal) || line.relation !== (inclusive ? ">" : ">=")) {
+    return false;
+  }
+  const coeff = toRational(coeffVal);
+  const sign = compare(coeff, ZERO);
+  if (isMin ? sign >= 0 : sign <= 0) {
+    return false;
+  }
+  return (
+    compare(add(toRational(line.constant), multiply(coeff, bound)), ZERO) === 0
+  );
+};
+
+const certMatchesBound = (
+  cert: unknown,
+  bound: Rational,
+  isMin: boolean,
+  inclusive: boolean
+): boolean => {
+  if (!(isRecord(cert) && Array.isArray(cert.constraints))) {
+    return true;
+  }
+  const last = cert.constraints.at(-1);
+  if (!(isRecord(last) && isRecord(last.sum) && BOUND_VAR in last.sum)) {
+    return true;
+  }
+  return lineMatchesBound(last, bound, isMin, inclusive);
+};
+
+const proofMatchesBound = (
+  proof: unknown,
+  bound: Rational,
+  isMin: boolean,
+  inclusive: boolean
+): boolean =>
+  Array.isArray(proof)
+    ? proof.every((c) => certMatchesBound(c, bound, isMin, inclusive))
+    : certMatchesBound(proof, bound, isMin, inclusive);
+
+const verifiedEdge = (
+  value: unknown,
+  proof: unknown,
+  isMin?: boolean,
+  inclusive?: boolean
+): Rational | undefined => {
+  if (!(isNumber(value) && verifyProofValue(proof))) {
+    return undefined;
+  }
+  const rat = toRational(value);
+  if (
+    isMin !== undefined &&
+    inclusive !== undefined &&
+    !proofMatchesBound(proof, rat, isMin, inclusive)
+  ) {
+    return undefined;
+  }
+  return rat;
+};
 
 const boundsEdgesValid = (
   rec: Record<string, unknown>,
@@ -336,8 +407,14 @@ const verifyBoundsResult = (rec: Record<string, unknown>): boolean => {
   if (rec.satisfiable !== true || !("min" in rec) || !("max" in rec)) {
     return false;
   }
-  const minRat = rec.min === null ? null : verifiedEdge(rec.min, rec.minProof);
-  const maxRat = rec.max === null ? null : verifiedEdge(rec.max, rec.maxProof);
+  const minRat =
+    rec.min === null
+      ? null
+      : verifiedEdge(rec.min, rec.minProof, true, rec.minInclusive === true);
+  const maxRat =
+    rec.max === null
+      ? null
+      : verifiedEdge(rec.max, rec.maxProof, false, rec.maxInclusive === true);
   return (
     minRat !== undefined &&
     maxRat !== undefined &&
@@ -390,6 +467,26 @@ const verifyKInductionCertificate = (
   );
 };
 
+const verifyOptimizeCertificate = (proof: Record<string, unknown>): boolean => {
+  if (proof.direction !== "min" && proof.direction !== "max") {
+    return false;
+  }
+  if (proof.status === "infeasible") {
+    return "proof" in proof && verifyProofValue(proof.proof);
+  }
+  if (proof.status !== "optimal") {
+    return false;
+  }
+  return (
+    verifiedEdge(
+      proof.optimal,
+      proof.proof,
+      proof.direction === "min",
+      proof.inclusive === true
+    ) !== undefined
+  );
+};
+
 const KINDED_PROOF_VERIFIERS: Readonly<
   Record<string, (proof: Record<string, unknown>) => boolean>
 > = {
@@ -411,6 +508,7 @@ const KINDED_PROOF_VERIFIERS: Readonly<
     verifyProofValue(proof.in),
   linear: checksProof,
   liveness: checkLivenessCertificate,
+  optimize: verifyOptimizeCertificate,
   refinement: checkRefinementCertificate,
   rewrite: checkRewriteCertificate,
   "rewrite-eq": checkRewriteCertificate,
@@ -553,9 +651,34 @@ const verifyStringClaimBinding = (proof: unknown, claim: string): boolean =>
   (proof.target === claim ||
     (Array.isArray(proof.target) && proof.target.includes(claim)));
 
+const verifyOptimizeClaim = (
+  proof: Record<string, unknown>,
+  claim: Record<string, unknown>
+): boolean => {
+  const isMin = proof.direction === "min";
+  const adapted: Record<string, unknown> =
+    proof.status === "infeasible"
+      ? { proof: proof.proof, satisfiable: false }
+      : {
+          max: isMin ? null : proof.optimal,
+          maxInclusive: isMin ? false : proof.inclusive,
+          maxProof: isMin ? undefined : proof.proof,
+          min: isMin ? proof.optimal : null,
+          minInclusive: isMin ? proof.inclusive : false,
+          minProof: isMin ? proof.proof : undefined,
+          satisfiable: proof.status === "optimal",
+        };
+  return verifyBoundsClaim(adapted, claim);
+};
+
 const verifyClaimBinding = (proof: unknown, claim: unknown): boolean => {
   if (isRecord(claim)) {
-    return isRecord(proof) && verifyBoundsClaim(proof, claim);
+    if (!isRecord(proof)) {
+      return false;
+    }
+    return proof.kind === "optimize"
+      ? verifyOptimizeClaim(proof, claim)
+      : verifyBoundsClaim(proof, claim);
   }
   if (typeof claim === "string") {
     return verifyStringClaimBinding(proof, claim);
@@ -2398,14 +2521,24 @@ const boundViolationBranches = (
   inclusive: boolean,
   isMin: boolean
 ): readonly (readonly Constraint[])[] => {
-  const rhs = item.den === undefined ? constant(bound) : times(item.den, bound);
+  if (item.den === undefined) {
+    const defEq: Constraint = {
+      linear: minus(item.num, variable(BOUND_VAR)),
+      relation: "=",
+    };
+    const boundLine: Constraint = {
+      linear: isMin
+        ? minus(constant(bound), variable(BOUND_VAR))
+        : minus(variable(BOUND_VAR), constant(bound)),
+      relation: inclusive ? ">" : ">=",
+    };
+    return [[...item.constraints, defEq, boundLine]];
+  }
+  const rhs = times(item.den, bound);
   const violation: Constraint = {
     linear: isMin ? minus(rhs, item.num) : minus(item.num, rhs),
     relation: inclusive ? ">" : ">=",
   };
-  if (item.den === undefined) {
-    return [[...item.constraints, violation]];
-  }
   return [
     [...item.constraints, { linear: item.den, relation: ">" }, violation],
     [

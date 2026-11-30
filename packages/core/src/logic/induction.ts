@@ -153,6 +153,7 @@ const IMPURE_FORMS = new Set([
   "find",
   "invariant",
   "proof/bounds",
+  "proof/optimize",
   "proof/prove",
   "proof/sensitivity",
   "query",

@@ -171,4 +171,26 @@
    "pdrLemmas": ["object/get", "pdr", "strengthened"],
    "pdrValid": ["proof/valid?", ["object/get", "pdr", "proof"]]}]
 </lion-example>
+
+<h2>Duality-certified linear &amp; mixed-integer optimization (<code>proof/optimize</code>)</h2>
+<p><code>["proof/optimize", "min" | "max", objective, goal]</code> computes the exact global optimum and achieving witness over continuous or integer constraints, paired with a Farkas / Chvátal-Gomory / Omega split duality proof bound to <code>optimal</code> so <code>proof/valid?</code> rejects any tampered value:</p>
+<lion-example name="Kernel-verified mixed-integer optimization with proof/optimize">
+["begin",
+  ["define", "fleet",
+    ["proof/optimize", "min",
+      ["number/add", ["number/multiply", 420, "?s"], ["number/multiply", 980, "?m"]],
+      ["and",
+        ["schema/fits?", "?s", "value/integer?"],
+        ["schema/fits?", "?m", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?s", 0],
+        ["number/greaterThanOrEqualTo", "?m", 0],
+        ["number/greaterThanOrEqualTo", ["number/add", "?s", "?m"], 3],
+        ["number/greaterThanOrEqualTo",
+          ["number/add", ["number/multiply", 120, "?s"], ["number/multiply", 320, "?m"]],
+          700]]]],
+  {"optimalCost": ["object/get", "fleet", "optimal"],
+   "witness": ["object/get", "fleet", "witness"],
+   "kernelValid": ["proof/valid?", "fleet"],
+   "atLeast2240": ["proof/valid?", "fleet", {"atLeast": 2240}]}]
+</lion-example>
 </article>

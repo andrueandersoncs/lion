@@ -1,0 +1,528 @@
+[
+  "begin",
+  ["relation", "ctrl", ["k", "v"], { "key": ["k"] }],
+  [
+    "fact",
+    ["ctrl", "target_rps", 1200],
+    ["ctrl", "target_gb", 64],
+    ["ctrl", "ha_mode", true]
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        [
+          "define",
+          "target_rps",
+          [
+            "array/head",
+            ["find", "?v", ["ctrl", ["quote", "target_rps"], "?v"]]
+          ]
+        ],
+        [
+          "define",
+          "target_gb",
+          ["array/head", ["find", "?v", ["ctrl", ["quote", "target_gb"], "?v"]]]
+        ],
+        [
+          "define",
+          "ha_mode",
+          ["array/head", ["find", "?v", ["ctrl", ["quote", "ha_mode"], "?v"]]]
+        ],
+        ["define", "min_nodes", ["cond", ["ha_mode", 3], ["else", 1]]],
+        [
+          "define",
+          "opt_res",
+          [
+            "proof/optimize",
+            "min",
+            [
+              "number/add",
+              ["number/multiply", 420, "?s"],
+              [
+                "number/add",
+                ["number/multiply", 980, "?m"],
+                ["number/multiply", 2100, "?l"]
+              ]
+            ],
+            [
+              "and",
+              ["schema/fits?", "?s", "value/integer?"],
+              ["schema/fits?", "?m", "value/integer?"],
+              ["schema/fits?", "?l", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?s", 0],
+              ["number/lessThanOrEqualTo", "?s", 12],
+              ["number/greaterThanOrEqualTo", "?m", 0],
+              ["number/lessThanOrEqualTo", "?m", 10],
+              ["number/greaterThanOrEqualTo", "?l", 0],
+              ["number/lessThanOrEqualTo", "?l", 8],
+              [
+                "number/greaterThanOrEqualTo",
+                ["number/add", "?s", ["number/add", "?m", "?l"]],
+                "min_nodes"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/add",
+                  ["number/multiply", 120, "?s"],
+                  [
+                    "number/add",
+                    ["number/multiply", 320, "?m"],
+                    ["number/multiply", 750, "?l"]
+                  ]
+                ],
+                "target_rps"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/add",
+                  ["number/multiply", 8, "?s"],
+                  [
+                    "number/add",
+                    ["number/multiply", 24, "?m"],
+                    ["number/multiply", 64, "?l"]
+                  ]
+                ],
+                "target_gb"
+              ]
+            ]
+          ]
+        ],
+        ["define", "opt_valid", ["proof/valid?", "opt_res"]],
+        ["define", "opt_cost", ["object/get", "opt_res", "optimal"]],
+        ["define", "opt_witness", ["object/get", "opt_res", "witness"]],
+        ["define", "n_small", ["object/get", "opt_witness", ["quote", "?s"]]],
+        ["define", "n_med", ["object/get", "opt_witness", ["quote", "?m"]]],
+        ["define", "n_large", ["object/get", "opt_witness", ["quote", "?l"]]],
+        [
+          "define",
+          "total_nodes",
+          ["number/add", "n_small", ["number/add", "n_med", "n_large"]]
+        ],
+        [
+          "define",
+          "actual_rps",
+          [
+            "number/add",
+            ["number/multiply", 120, "n_small"],
+            [
+              "number/add",
+              ["number/multiply", 320, "n_med"],
+              ["number/multiply", 750, "n_large"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "actual_gb",
+          [
+            "number/add",
+            ["number/multiply", 8, "n_small"],
+            [
+              "number/add",
+              ["number/multiply", 24, "n_med"],
+              ["number/multiply", 64, "n_large"]
+            ]
+          ]
+        ],
+        ["define", "static_cost", 10500],
+        [
+          "define",
+          "annual_savings_k",
+          [
+            "cond",
+            [
+              ["number/greaterThan", "static_cost", "opt_cost"],
+              [
+                "number/round",
+                [
+                  "number/divide",
+                  [
+                    "number/multiply",
+                    ["number/subtract", "static_cost", "opt_cost"],
+                    12
+                  ],
+                  1000
+                ]
+              ]
+            ],
+            ["else", 0]
+          ]
+        ],
+        [
+          "define",
+          "fleet_rows",
+          [
+            "array/make",
+            {
+              "count": "n_small",
+              "gb": ["number/multiply", 8, "n_small"],
+              "id": "small",
+              "instance": "c7g.2xlarge (Small)",
+              "monthly_usd": ["number/multiply", 420, "n_small"],
+              "rps": ["number/multiply", 120, "n_small"],
+              "unit_usd": 420
+            },
+            {
+              "count": "n_med",
+              "gb": ["number/multiply", 24, "n_med"],
+              "id": "medium",
+              "instance": "c7g.4xlarge (Medium)",
+              "monthly_usd": ["number/multiply", 980, "n_med"],
+              "rps": ["number/multiply", 320, "n_med"],
+              "unit_usd": 980
+            },
+            {
+              "count": "n_large",
+              "gb": ["number/multiply", 64, "n_large"],
+              "id": "large",
+              "instance": "c7g.8xlarge (Large)",
+              "monthly_usd": ["number/multiply", 2100, "n_large"],
+              "rps": ["number/multiply", 750, "n_large"],
+              "unit_usd": 2100
+            }
+          ]
+        ],
+        [
+          "define",
+          "nodes",
+          [
+            "array/make",
+            {
+              "group": "ingress",
+              "id": "lb",
+              "label": "Global Edge LB",
+              "metric": [
+                "string/concat",
+                ["number/toString", "target_rps"],
+                " kRPS"
+              ],
+              "subtitle": "SLA demand",
+              "tone": "ok"
+            },
+            {
+              "group": "tier",
+              "id": "small",
+              "label": "Small Pool",
+              "metric": ["string/concat", ["number/toString", "n_small"], "x"],
+              "subtitle": "$420 · 120k · 8GB",
+              "tone": [
+                "cond",
+                [["number/greaterThan", "n_small", 0], "ok"],
+                ["else", "muted"]
+              ]
+            },
+            {
+              "group": "tier",
+              "id": "medium",
+              "label": "Medium Pool",
+              "metric": ["string/concat", ["number/toString", "n_med"], "x"],
+              "subtitle": "$980 · 320k · 24GB",
+              "tone": [
+                "cond",
+                [["number/greaterThan", "n_med", 0], "ok"],
+                ["else", "muted"]
+              ]
+            },
+            {
+              "group": "tier",
+              "id": "large",
+              "label": "Large Pool",
+              "metric": ["string/concat", ["number/toString", "n_large"], "x"],
+              "subtitle": "$2100 · 750k · 64GB",
+              "tone": [
+                "cond",
+                [["number/greaterThan", "n_large", 0], "ok"],
+                ["else", "muted"]
+              ]
+            },
+            {
+              "group": "gate",
+              "id": "sla_gate",
+              "label": "Certified SLA Gate",
+              "metric": [
+                "string/concat",
+                "$",
+                ["number/toString", "opt_cost"],
+                "/mo"
+              ],
+              "subtitle": [
+                "cond",
+                ["ha_mode", "3-AZ Zero-SPOF"],
+                ["else", "Single-AZ"]
+              ],
+              "tone": ["cond", ["opt_valid", "ok"], ["else", "error"]]
+            }
+          ]
+        ],
+        [
+          "define",
+          "edges",
+          [
+            "array/make",
+            {
+              "from": "lb",
+              "label": "route",
+              "to": "small",
+              "tone": [
+                "cond",
+                [["number/greaterThan", "n_small", 0], "ok"],
+                ["else", "muted"]
+              ]
+            },
+            {
+              "from": "lb",
+              "label": "route",
+              "to": "medium",
+              "tone": [
+                "cond",
+                [["number/greaterThan", "n_med", 0], "ok"],
+                ["else", "muted"]
+              ]
+            },
+            {
+              "from": "lb",
+              "label": "route",
+              "to": "large",
+              "tone": [
+                "cond",
+                [["number/greaterThan", "n_large", 0], "ok"],
+                ["else", "muted"]
+              ]
+            },
+            {
+              "from": "small",
+              "label": "capacity",
+              "to": "sla_gate",
+              "tone": [
+                "cond",
+                [["number/greaterThan", "n_small", 0], "ok"],
+                ["else", "muted"]
+              ]
+            },
+            {
+              "from": "medium",
+              "label": "capacity",
+              "to": "sla_gate",
+              "tone": [
+                "cond",
+                [["number/greaterThan", "n_med", 0], "ok"],
+                ["else", "muted"]
+              ]
+            },
+            {
+              "from": "large",
+              "label": "capacity",
+              "to": "sla_gate",
+              "tone": [
+                "cond",
+                [["number/greaterThan", "n_large", 0], "ok"],
+                ["else", "muted"]
+              ]
+            }
+          ]
+        ],
+        [
+          "ui/stack",
+          { "gap": "lg" },
+          [
+            "ui/hero",
+            {
+              "eyebrow": "LION-ONLY PROOF · DUALITY-CERTIFIED MIXED-INTEGER OPTIMIZATION",
+              "subtitle": "Heuristics guess cluster sizing and leave 35-65% of cloud spend on the table. Lion's proof/optimize solves exact integer linear programs in-browser and emits a Farkas / Chvátal-Gomory duality proof certifying that NO cheaper SLA-compliant fleet exists.",
+              "title": "Mathematically optimal cloud spend, duality-certified."
+            },
+            [
+              "ui/badge",
+              { "tone": ["cond", ["opt_valid", "ok"], ["else", "error"]] },
+              [
+                "cond",
+                ["opt_valid", "GLOBAL OPTIMUM · DUALITY SEAL VERIFIED"],
+                ["else", "UNVERIFIED"]
+              ]
+            ]
+          ],
+          [
+            "ui/grid",
+            { "columns": 4, "gap": "md" },
+            [
+              "ui/metric",
+              {
+                "caption": "Proven global minimum via proof/optimize",
+                "label": "Optimal Monthly Spend",
+                "tone": "ok",
+                "value": ["string/concat", "$", ["number/toString", "opt_cost"]]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "vs static 5x Large over-provisioned cluster ($10.5k/mo)",
+                "label": "Annual Cloud Savings",
+                "tone": "ok",
+                "value": [
+                  "string/concat",
+                  "$",
+                  ["number/toString", "annual_savings_k"],
+                  "k/yr"
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": [
+                  "string/concat",
+                  ["number/toString", "actual_rps"],
+                  " kRPS · ",
+                  ["number/toString", "actual_gb"],
+                  " GB provisioned"
+                ],
+                "label": "Optimal Fleet Size",
+                "tone": "ok",
+                "value": [
+                  "string/concat",
+                  ["number/toString", "total_nodes"],
+                  " nodes"
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "Tampering optimal value fails proof/valid?",
+                "label": "Duality Kernel Seal",
+                "tone": ["cond", ["opt_valid", "ok"], ["else", "error"]],
+                "value": ["cond", ["opt_valid", "VERIFIED"], ["else", "FAILED"]]
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "01",
+              "subtitle": "Adjust peak throughput, memory floor, and Multi-AZ fault tolerance to re-solve the exact mixed-integer optimum and regenerate the duality proof live.",
+              "title": "SLA Demand & High-Availability Constraints"
+            },
+            [
+              "ui/card",
+              { "title": "Cluster SLA Envelope" },
+              [
+                "ui/grid",
+                { "columns": 3, "gap": "md" },
+                [
+                  "ui/slider",
+                  {
+                    "label": "Peak Throughput Demand (kRPS)",
+                    "max": 3000,
+                    "min": 400,
+                    "onChange": [
+                      "quote",
+                      ["fact", ["ctrl", "target_rps", "value"]]
+                    ],
+                    "step": 200,
+                    "value": "target_rps"
+                  }
+                ],
+                [
+                  "ui/slider",
+                  {
+                    "label": "Minimum Cluster RAM (GB)",
+                    "max": 256,
+                    "min": 16,
+                    "onChange": [
+                      "quote",
+                      ["fact", ["ctrl", "target_gb", "value"]]
+                    ],
+                    "step": 16,
+                    "value": "target_gb"
+                  }
+                ],
+                [
+                  "ui/toggle",
+                  {
+                    "checked": "ha_mode",
+                    "label": "Multi-AZ Zero-SPOF (>= 3 nodes)",
+                    "onChange": [
+                      "quote",
+                      ["fact", ["ctrl", "ha_mode", "value"]]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "ui/graph",
+              {
+                "edges": "edges",
+                "height": 230,
+                "layout": "layered",
+                "nodes": "nodes",
+                "title": "Derived Optimal Cluster Fleet Topology"
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "02",
+              "subtitle": "Inspect the exact achieving integer node allocation alongside the kernel-verified optimality certificate.",
+              "title": "Fleet Allocation & Duality Proof Certificate"
+            },
+            [
+              "ui/split",
+              { "gap": "md", "ratio": "3:2" },
+              [
+                "ui/table",
+                {
+                  "columns": [
+                    "quote",
+                    [
+                      { "key": "instance", "label": "Instance Tier" },
+                      { "key": "unit_usd", "label": "Unit ($/mo)" },
+                      { "key": "count", "label": "Optimal Count" },
+                      { "key": "rps", "label": "kRPS" },
+                      { "key": "gb", "label": "RAM (GB)" },
+                      { "key": "monthly_usd", "label": "Subtotal ($/mo)" }
+                    ]
+                  ],
+                  "rowKey": "id",
+                  "rows": "fleet_rows",
+                  "title": "Optimal Fleet Cost Breakdown"
+                }
+              ],
+              [
+                "ui/proof",
+                {
+                  "summary": [
+                    "string/concat",
+                    "Proved global minimum $",
+                    ["number/toString", "opt_cost"],
+                    "/mo over integer node counts (s, m, l) satisfying >=",
+                    ["number/toString", "target_rps"],
+                    " kRPS, >=",
+                    ["number/toString", "target_gb"],
+                    " GB RAM, and >=",
+                    ["number/toString", "min_nodes"],
+                    " nodes."
+                  ],
+                  "title": "Global Cost Optimality (proof/optimize)",
+                  "valid": "opt_valid"
+                },
+                "opt_res"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    { "persist": true }
+  ],
+  ["view"]
+]

@@ -1,5 +1,45 @@
-<article id="releases" data-title="Release examples by version" data-summary="Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.24.0, statically verified by the docs build.">
+<article id="releases" data-title="Release examples by version" data-summary="Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.25.0, statically verified by the docs build.">
 <p>Every shipped version of <code>@lionlang/core</code> and <code>@lionlang/cli</code> is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.</p>
+
+<h2 id="release-0-25" data-release="0.25.0" data-cli-release="0.24.0">@lionlang/core 0.25.0, @lionlang/cli 0.24.0 &amp; @lionlang/ui 0.2.0 — SMT forall, PDR, proof/optimize &amp; Public UI Artifacts</h2>
+<p>Adds quantified <code>forall</code> E-matching (<code>forall-inst</code> certificates) in <code>proof/smt</code>, CTI-guided PDR-lite invariant strengthening (<code>strengthen: true</code>) in <code>proof/invariant</code>, kernel-verified linear &amp; mixed-integer optimization (<code>proof/optimize</code>) with tamper-bound Farkas/Chvátal-Gomory duality verification, <code>lion artifact</code> standalone public HTML export, 36 pure JSON UI primitives in <code>@lionlang/ui</code> 0.2.0 with live SMT models &amp; expandable DPLL(T) lemma cards in <code>ui/proof</code>, and 14 live public proof &amp; Graph-as-Code artifacts.</p>
+<lion-example name="Release 0.25.0: forall E-matching, PDR strengthening, and duality-certified proof/optimize">
+["begin",
+  ["define", "q",
+    ["proof/smt", ["quote",
+      ["and",
+        ["forall", ["x"], ["=", ["inv", ["inv", "x"]], "x"]],
+        ["=", ["inv", "a"], "b"],
+        ["!=", ["inv", "b"], "a"]]]]],
+  ["define", "pdr",
+    ["proof/invariant", {
+      "vars": {"x": "value/integer?", "y": "value/integer?"},
+      "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "x"], 0], ["=", ["object/get", "s", "y"], 0]]],
+      "next": ["lambda", ["s", "s2"],
+        ["and",
+          ["=", ["object/get", "s2", "x"], ["number/add", ["object/get", "s", "x"], 1]],
+          ["=", ["object/get", "s2", "y"], ["number/add", ["object/get", "s", "y"], ["object/get", "s", "x"]]]]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "y"], 0]],
+      "strengthen": true
+    }]],
+  ["define", "opt",
+    ["proof/optimize", "min",
+      ["number/add", ["number/multiply", 420, "?s"], ["number/multiply", 980, "?m"]],
+      ["and",
+        ["schema/fits?", "?s", "value/integer?"],
+        ["schema/fits?", "?m", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?s", 0],
+        ["number/greaterThanOrEqualTo", "?m", 0],
+        ["number/greaterThanOrEqualTo", ["number/add", "?s", "?m"], 3],
+        ["number/greaterThanOrEqualTo",
+          ["number/add", ["number/multiply", 120, "?s"], ["number/multiply", 320, "?m"]],
+          700]]]],
+  {"forallValid": ["proof/valid?", ["object/get", "q", "proof"]],
+   "pdrLemmas": ["object/get", "pdr", "strengthened"],
+   "pdrValid": ["proof/valid?", ["object/get", "pdr", "proof"]],
+   "optimalCost": ["object/get", "opt", "optimal"],
+   "optValid": ["proof/valid?", "opt"]}]
+</lion-example>
 
 <h2 id="release-0-24" data-release="0.24.0" data-cli-release="0.23.0">@lionlang/core 0.24.0 &amp; @lionlang/cli 0.23.0 — Native DPLL(T) SMT, Arrays, k-Induction &amp; Proof Inspector</h2>
 <p>Ships native lazy DPLL(T) SMT (<code>proof/smt</code>) combining CDCL SAT, LIA/LRA, polynomial sum-of-squares (<code>sos</code>), EUF congruence closure with bidirectional Nelson-Oppen equality sharing, and McCarthy's Theory of Arrays &amp; Records (<code>select</code>/<code>store</code>, <code>object/get</code>/<code>object/set</code>, kernel-verified <code>array-axiom</code> certificates); automated <code>k</code>-induction in <code>proof/invariant</code>; declarative Lion Datalog join-fanout lint with zero false positives on quoted proofs; the interactive Proof &amp; SMT Inspector in <code>@lionlang/repl</code>; and strict commit-time typecheck, policy, complexity-ceiling, and runnable-docs gates.</p>

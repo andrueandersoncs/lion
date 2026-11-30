@@ -21,9 +21,9 @@ Repository: https://github.com/andrueandersoncs/lion
 
 ## Packages
 
-- `@lionlang/core` (v0.24.0): Evaluator with symmetric caller/callee lambda return contracts, sandbox metering & permissions (`safeStdlib`, `runWithMetrics`), WAL journal with branching/OCC/group-commit/SWMR replicas (`JournaledDatabase`, `ReadReplica`) and Raft-style in-memory Quorum WAL consensus (`quorum`), history-independent Prolly trees & O(diff) Merkle range-sync (`prolly`), SlateDB-style `ObjectStoreJournalStore` with CAS fencing/mark-and-sweep GC/zero-copy clones & `DurableObjectObjectStore`, CALM monotonicity analysis with solver-certified custom ACI merge lambdas & lattice delta sync (`calm`), out-of-core paged LSM relation spines (`spine`), Draft 2020-12 constrained-decoding program & relation JSON Schema export (`lionProgramJsonSchema`), RFC 6902 autofix, Ed25519 `ProofEnvelope`, profiler, Datalog logic engine with three-valued Well-Founded Semantics, Worst-Case Optimal Generic Join, and TLA+ two-state `was` action invariants, symbolic solver with snoc-fold & two-lookahead list induction (`proof/prove`, `proof/bounds`, `proof/rules`, `proof/sensitivity`, `proof/valid?`), and graph algorithms (`graph/`).
-- `@lionlang/ui` (v0.1.0): Declarative, interactive, and streaming UI bindings (`ui/stack`, `ui/card`, `ui/metric`, `ui/alert`, `ui/table`, `ui/slider`, `ui/input`, `ui/select`, `ui/toggle`, `ui/button`, `ui/why`, `ui/proof`, `ui/chart`, `ui/timeline`, `ui/diff`, `ui/source`) plus a zero-dependency DOM renderer (`@lionlang/ui/dom`) and stateful `createUiSession()`.
-- `@lionlang/cli` (v0.23.0): The `lion` CLI & `@lionlang/cli/client` SDK (`LionClient`) — evaluate files/stdin/`-e`, emit Draft 2020-12 constrained-decoding JSON Schemas (`lion schema`, `/v1/schema`, `lion_schema`), host `lion mcp` and CORS-enabled `lion serve` with durable `--store` (`file://`, `sqlite://`, `s3://`), SWMR `--replica`, Raft-style Quorum WAL consensus (`--quorum-node`, `--quorum-peer`, `/v1/quorum/*`), multi-tenant hibernation (`--multi-tenant`), WAL group commit, Prolly Merkle diff & anti-entropy gossip (`--peer`, `/v1/prolly/diff`, `/v1/sync/prolly`), `--spill-threshold`, bearer auth (`--auth-token`), reactive SSE `/v1/watch`, `lion check`, `lion inspect`, `lion diff --derived`, live-server Fold Map graph editor with Prolly diff/sync & schema inspector (`lion repl`), and `lion worker`.
+- `@lionlang/core` (v0.25.0): Evaluator with symmetric caller/callee lambda return contracts, sandbox metering & permissions (`safeStdlib`, `runWithMetrics`), WAL journal with branching/OCC/group-commit/SWMR replicas (`JournaledDatabase`, `ReadReplica`) and Raft-style in-memory Quorum WAL consensus (`quorum`), history-independent Prolly trees & O(diff) Merkle range-sync (`prolly`), SlateDB-style `ObjectStoreJournalStore` with CAS fencing/mark-and-sweep GC/zero-copy clones & `DurableObjectObjectStore`, CALM monotonicity analysis with solver-certified custom ACI merge lambdas & lattice delta sync (`calm`), out-of-core paged LSM relation spines (`spine`), Draft 2020-12 constrained-decoding program & relation JSON Schema export (`lionProgramJsonSchema`), RFC 6902 autofix, Ed25519 `ProofEnvelope`, profiler, Datalog logic engine with three-valued Well-Founded Semantics, Worst-Case Optimal Generic Join, and TLA+ two-state `was` action invariants, symbolic solver with snoc-fold & two-lookahead list induction (`proof/prove`, `proof/bounds`, `proof/rules`, `proof/sensitivity`, `proof/valid?`), and graph algorithms (`graph/`).
+- `@lionlang/ui` (v0.2.0): Declarative, interactive, and streaming UI bindings (`ui/stack`, `ui/card`, `ui/metric`, `ui/alert`, `ui/table`, `ui/slider`, `ui/input`, `ui/select`, `ui/toggle`, `ui/button`, `ui/why`, `ui/proof`, `ui/chart`, `ui/timeline`, `ui/diff`, `ui/source`) plus a zero-dependency DOM renderer (`@lionlang/ui/dom`) and stateful `createUiSession()`.
+- `@lionlang/cli` (v0.24.0): The `lion` CLI & `@lionlang/cli/client` SDK (`LionClient`) — evaluate files/stdin/`-e`, emit Draft 2020-12 constrained-decoding JSON Schemas (`lion schema`, `/v1/schema`, `lion_schema`), host `lion mcp` and CORS-enabled `lion serve` with durable `--store` (`file://`, `sqlite://`, `s3://`), SWMR `--replica`, Raft-style Quorum WAL consensus (`--quorum-node`, `--quorum-peer`, `/v1/quorum/*`), multi-tenant hibernation (`--multi-tenant`), WAL group commit, Prolly Merkle diff & anti-entropy gossip (`--peer`, `/v1/prolly/diff`, `/v1/sync/prolly`), `--spill-threshold`, bearer auth (`--auth-token`), reactive SSE `/v1/watch`, `lion check`, `lion inspect`, `lion diff --derived`, live-server Fold Map graph editor with Prolly diff/sync & schema inspector (`lion repl`), and `lion worker`.
 - `@lionlang/typesafe-ai` (v0.1.0): Bindings for TypeSafe AI's Jev judgment primitives (`typesafe/noul`, `typesafe/choice`, `typesafe/score`, `typesafe/system-one`).
 
 ## Quick Start
@@ -125,7 +125,7 @@ npx skills add andrueandersoncs/lion
 - [Errors](https://lionlang.dev/docs.html#errors): Every way a Lion program can fail, the error's tag, and what causes it.
 - [Command line](https://lionlang.dev/docs.html#cli): The lion command from @lionlang/cli: evaluating files, keeping a database file, serving the graph editor, and printing Lion as a Web Worker.
 - [TypeScript API](https://lionlang.dev/docs.html#typescript-api): The exports of @lionlang/core and @lionlang/typesafe-ai that host applications use.
-- [Release examples by version](https://lionlang.dev/docs.html#releases): Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.24.0, statically verified by the docs build.
+- [Release examples by version](https://lionlang.dev/docs.html#releases): Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.25.0, statically verified by the docs build.
 
 ### Explanation
 
@@ -4858,6 +4858,43 @@ Result:
 }
 ```
 
+### Duality-certified linear & mixed-integer optimization (`proof/optimize`)
+
+`["proof/optimize", "min" | "max", objective, goal]` computes the exact global optimum and achieving witness over continuous or integer constraints, paired with a Farkas / Chvátal-Gomory / Omega split duality proof bound to `optimal` so `proof/valid?` rejects any tampered value:
+
+**Example: Kernel-verified mixed-integer optimization with proof/optimize**
+
+```json
+["begin",
+  ["define", "fleet",
+    ["proof/optimize", "min",
+      ["number/add", ["number/multiply", 420, "?s"], ["number/multiply", 980, "?m"]],
+      ["and",
+        ["schema/fits?", "?s", "value/integer?"],
+        ["schema/fits?", "?m", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?s", 0],
+        ["number/greaterThanOrEqualTo", "?m", 0],
+        ["number/greaterThanOrEqualTo", ["number/add", "?s", "?m"], 3],
+        ["number/greaterThanOrEqualTo",
+          ["number/add", ["number/multiply", 120, "?s"], ["number/multiply", 320, "?m"]],
+          700]]]],
+  {"optimalCost": ["object/get", "fleet", "optimal"],
+   "witness": ["object/get", "fleet", "witness"],
+   "kernelValid": ["proof/valid?", "fleet"],
+   "atLeast2240": ["proof/valid?", "fleet", {"atLeast": 2240}]}]
+```
+
+Result:
+
+```json
+{
+  "optimalCost": 2380,
+  "witness": {"?s":1,"?m":2},
+  "kernelValid": true,
+  "atLeast2240": true
+}
+```
+
 ---
 
 ## Govern ontologies, prevent join fanout, and enforce workflow policies
@@ -4973,14 +5010,16 @@ Section: How-to guides (How-to guide)
 
 With `@lionlang/ui`, a single Lion JSON program can declare its governed data schema, recursive Datalog rules, counterfactual `assuming` branches, kernel-verified SMT/PDR proofs, and its entire interactive user interface — then compile into a standalone public HTML page with zero backend required.
 
-### Explore all 12 live public artifacts and the Studio
+### Explore all 14 live public artifacts and the Studio
 
-Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 4 signature **Lion-only business-value proof apps** alongside 8 Graph-as-Code & verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:
+Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 6 signature **Lion-only business-value proof apps** alongside 8 Graph-as-Code & verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:
 
-- [Autonomous Promo & Margin Guardrail Prover](./artifacts/pricing-margin-guardrail.html) — unbounded `proof/smt` across every possible cart ($100–$5k) catching stackable promo margin leaks before launch or certifying zero revenue bleed.
+- [Autonomous Promo & Margin Guardrail Prover](./artifacts/pricing-margin-guardrail.html) — unbounded `proof/smt` across every possible cart ($100–$5k) catching stackable promo margin leaks before launch or certifying zero revenue bleed, plus a live `proof/optimize` optimal safe discount cap.
 - [Zero-Trust IAM & Single-Point-of-Failure Auditor](./artifacts/cloud-iam-spof-auditor.html) — `graph/dominators` SPOF detection, transitive IAM privilege escalation with `why()`, and kernel-verified `proof/sat` RUP isolation seals.
 - [Treasury & Double-Entry Conservation Verifier](./artifacts/treasury-ledger-conservation.html) — exact rational splits (zero cent drift), unbounded `proof/invariant` conservation, QF_AUFLIA array frame isolation, and live `proof/bmc` fault injection.
 - [Multi-Jurisdiction Compliance & Policy Deadlock Prover](./artifacts/regulatory-compliance-prover.html) — executable GDPR, HIPAA, and EU AI Act rules with live fine exposure, `why()` audit trails, and `proof/sat` Catch-22 deadlock detection.
+- [Consensus Liveness & WAL Refinement Verifier](./artifacts/consensus-liveness-refinement.html) — interactive TLA+ Weak Fairness toggle switching between synthesized lasso starvation counterexamples and kernel-checked `proof/liveness` certificates, plus stuttering-invariant buffered WAL `proof/refines`.
+- [SLA-Verified Cloud Cost Optimizer](./artifacts/cloud-cost-sla-optimizer.html) — live mixed-integer `proof/optimize` solving minimum-cost cloud cluster fleets under throughput, RAM, and Multi-AZ Zero-SPOF constraints with Farkas / Chvátal-Gomory duality seals.
 - [Agent Operational Knowledge Graph](./artifacts/graph-as-code.html) — schema as code, clickable ego-network `ui/graph`, counterfactual `assuming` branch toggle with `ui/diff`, `proof/smt` (`forall` E-matching + arrays + Nelson-Oppen), PDR strengthening, and `ui/why` provenance.
 - [Company Brain & Decision Alignment](./artifacts/company-brain.html) — people, initiatives, ADRs, and cited commitments with automatic Datalog contradiction detection and `ui/why` provenance.
 - [Engineering Dev Graph](./artifacts/engineering-dev-graph.html) — specs, PRs, migrations, services, and release gates with transitive blast-radius queries and counterfactual release blocking.
@@ -4997,7 +5036,7 @@ Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 4 s
 - **Layout & Visual Hierarchy:** `ui/section` (numbered visual chapters), `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/card`, `ui/hero`, `ui/tabs`, `ui/accordion`, `ui/divider`
 - **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus & skip-layer arcs), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`
 - **Interactive Controls:** `ui/button`, `ui/input`, `ui/textarea`, `ui/select`, `ui/toggle`, `ui/checkbox`, `ui/slider`
-- **Logic & Verification:** `ui/why` (derivation provenance tree), `ui/proof` (SMT, k-induction, PDR auto-lemma, and BMC inspector), `ui/frame`
+- **Logic & Verification:** `ui/why` (derivation provenance tree), `ui/proof` (live SMT counterexample models, `proof/optimize` witnesses, liveness lassos, and expandable DPLL(T)/PDR theory lemma cards), `ui/frame`
 
 ### Build a pure Graph-as-Code logic + UI specification
 
@@ -9794,7 +9833,7 @@ Checks proof values with a small trusted kernel (without invoking the solver), p
 
 #### `proof/valid?`
 
-Whether a proof value (linear refutation certificate, Omega integer split tree, case split, induction proof, lemma composition, proof/prove or proof/bounds result, or why derivation) checks out under the trusted kernel. With a second claim argument (such as {"atLeast": 0.28}, a relation name, or a ground fact), also checks that the proof establishes that exact claim.
+Whether a proof value (linear refutation certificate, Omega integer split tree, case split, induction proof, lemma composition, proof/prove, proof/bounds, or proof/optimize result, or why derivation) checks out under the trusted kernel. With a second claim argument (such as {"atLeast": 0.28}, a relation name, or a ground fact), also checks that the proof establishes that exact claim.
 
 #### `proof/prove`
 
@@ -9803,6 +9842,10 @@ Proves a universal (["not", ["exists", ...]]) or empirical goal, returning a ker
 #### `proof/bounds`
 
 Computes exact tight min and max bounds of an expression subject to a goal across continuous linear, mixed-integer linear, integer & continuous linear-fractional ratios (Charnes-Cooper & Dinkelbach), bilinear/quadratic products, and relational database constraints, returning endpoint witnesses and kernel-checkable minProof / maxProof certificates.
+
+#### `proof/optimize`
+
+Computes the exact minimum ("min") or maximum ("max") of a numeric objective over every match/solution of a goal, returning {kind: "optimize", direction, status, optimal, inclusive, witness, proof} where proof/valid? independently verifies both the duality certificate and exact bound binding (rejecting any tampered optimal value).
 
 #### `proof/sensitivity`
 
@@ -10709,9 +10752,65 @@ The same functions without a namespace.
 URL: https://lionlang.dev/docs.html#releases
 Section: Reference (Reference)
 
-> Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.24.0, statically verified by the docs build.
+> Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.25.0, statically verified by the docs build.
 
 Every shipped version of `@lionlang/core` and `@lionlang/cli` is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.
+
+### @lionlang/core 0.25.0, @lionlang/cli 0.24.0 & @lionlang/ui 0.2.0 — SMT forall, PDR, proof/optimize & Public UI Artifacts
+
+Adds quantified `forall` E-matching (`forall-inst` certificates) in `proof/smt`, CTI-guided PDR-lite invariant strengthening (`strengthen: true`) in `proof/invariant`, kernel-verified linear & mixed-integer optimization (`proof/optimize`) with tamper-bound Farkas/Chvátal-Gomory duality verification, `lion artifact` standalone public HTML export, 36 pure JSON UI primitives in `@lionlang/ui` 0.2.0 with live SMT models & expandable DPLL(T) lemma cards in `ui/proof`, and 14 live public proof & Graph-as-Code artifacts.
+
+**Example: Release 0.25.0: forall E-matching, PDR strengthening, and duality-certified proof/optimize**
+
+```json
+["begin",
+  ["define", "q",
+    ["proof/smt", ["quote",
+      ["and",
+        ["forall", ["x"], ["=", ["inv", ["inv", "x"]], "x"]],
+        ["=", ["inv", "a"], "b"],
+        ["!=", ["inv", "b"], "a"]]]]],
+  ["define", "pdr",
+    ["proof/invariant", {
+      "vars": {"x": "value/integer?", "y": "value/integer?"},
+      "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "x"], 0], ["=", ["object/get", "s", "y"], 0]]],
+      "next": ["lambda", ["s", "s2"],
+        ["and",
+          ["=", ["object/get", "s2", "x"], ["number/add", ["object/get", "s", "x"], 1]],
+          ["=", ["object/get", "s2", "y"], ["number/add", ["object/get", "s", "y"], ["object/get", "s", "x"]]]]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "y"], 0]],
+      "strengthen": true
+    }]],
+  ["define", "opt",
+    ["proof/optimize", "min",
+      ["number/add", ["number/multiply", 420, "?s"], ["number/multiply", 980, "?m"]],
+      ["and",
+        ["schema/fits?", "?s", "value/integer?"],
+        ["schema/fits?", "?m", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?s", 0],
+        ["number/greaterThanOrEqualTo", "?m", 0],
+        ["number/greaterThanOrEqualTo", ["number/add", "?s", "?m"], 3],
+        ["number/greaterThanOrEqualTo",
+          ["number/add", ["number/multiply", 120, "?s"], ["number/multiply", 320, "?m"]],
+          700]]]],
+  {"forallValid": ["proof/valid?", ["object/get", "q", "proof"]],
+   "pdrLemmas": ["object/get", "pdr", "strengthened"],
+   "pdrValid": ["proof/valid?", ["object/get", "pdr", "proof"]],
+   "optimalCost": ["object/get", "opt", "optimal"],
+   "optValid": ["proof/valid?", "opt"]}]
+```
+
+Result:
+
+```json
+{
+  "forallValid": true,
+  "pdrLemmas": ["x >= 0"],
+  "pdrValid": true,
+  "optimalCost": 2380,
+  "optValid": true
+}
+```
 
 ### @lionlang/core 0.24.0 & @lionlang/cli 0.23.0 — Native DPLL(T) SMT, Arrays, k-Induction & Proof Inspector
 

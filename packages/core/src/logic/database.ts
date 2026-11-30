@@ -2179,7 +2179,7 @@ export const queryDatabase = (
 export const askDatabase = (database: LogicDatabase, question: LogicValue) => {
   if (
     isForm(question, "assuming", "why", "proof/prove") ||
-    isForm(question, "proof/bounds", "proof/sensitivity")
+    isForm(question, "proof/bounds", "proof/optimize", "proof/sensitivity")
   ) {
     return reading(database, (model) => term(model, question, new Map()));
   }
