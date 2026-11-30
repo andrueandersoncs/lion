@@ -712,18 +712,34 @@ const edgeMarkerId = (tone: string): string => {
   return "lion-graph-arrow";
 };
 
+const edgeFocusClass = (
+  hasFocus: boolean,
+  edge: GraphEdgeSpec,
+  selected: string
+): string => {
+  if (!hasFocus) {
+    return "";
+  }
+  return edge.from === selected || edge.to === selected
+    ? "is-related"
+    : "is-dimmed";
+};
+
 const appendGraphEdges = (
   doc: Document,
   svg: SVGElement,
   edges: readonly GraphEdgeSpec[],
-  positions: ReadonlyMap<string, GraphNodeBox>
+  positions: ReadonlyMap<string, GraphNodeBox>,
+  selected: string
 ): void => {
+  const hasFocus = selected !== "" && positions.has(selected);
   for (const edge of edges) {
     const p1 = positions.get(edge.from);
     const p2 = positions.get(edge.to);
     if (!(p1 && p2)) {
       continue;
     }
+    const focusCls = edgeFocusClass(hasFocus, edge, selected);
     const isSkipOrBack = p2.rank <= p1.rank || Math.abs(p2.rank - p1.rank) > 1;
     let d: string;
     let labelX: number;
@@ -748,39 +764,79 @@ const appendGraphEdges = (
       labelX = mx;
       labelY = my - 15;
     }
-    svg.append(
+    const edgeGroup = makeSvg(doc, "g", {
+      class: `lion-ui-graph-edge-group ${focusCls}`.trim(),
+    });
+    edgeGroup.append(
       makeSvg(doc, "path", {
         class:
-          `lion-ui-graph-edge ${toneClass(edge.tone)} ${isSkipOrBack ? "is-arc" : ""}`.trim(),
+          `lion-ui-graph-edge ${toneClass(edge.tone)} ${isSkipOrBack ? "is-arc" : ""} ${focusCls}`.trim(),
         d,
         fill: "none",
         "marker-end": `url(#${edgeMarkerId(edge.tone)})`,
       })
     );
     if (edge.label) {
-      appendEdgeLabel(doc, svg, edge.label, labelX, labelY, edge.tone);
+      appendEdgeLabel(doc, edgeGroup, edge.label, labelX, labelY, edge.tone);
+    }
+    svg.append(edgeGroup);
+  }
+};
+
+const connectedNeighbors = (
+  edges: readonly GraphEdgeSpec[],
+  selected: string
+): ReadonlySet<string> => {
+  const neighbors = new Set<string>();
+  if (selected === "") {
+    return neighbors;
+  }
+  for (const e of edges) {
+    if (e.from === selected) {
+      neighbors.add(e.to);
+    }
+    if (e.to === selected) {
+      neighbors.add(e.from);
     }
   }
+  return neighbors;
+};
+
+const nodeFocusClass = (
+  hasFocus: boolean,
+  id: string,
+  selected: string,
+  neighbors: ReadonlySet<string>
+): string => {
+  if (!hasFocus) {
+    return "";
+  }
+  if (id === selected) {
+    return "is-selected";
+  }
+  return neighbors.has(id) ? "is-neighbor" : "is-dimmed";
 };
 
 const appendGraphNodes = (
   doc: Document,
   svg: SVGElement,
   nodes: readonly GraphNodeSpec[],
+  edges: readonly GraphEdgeSpec[],
   positions: ReadonlyMap<string, GraphNodeBox>,
   selected: string,
   action: unknown,
   onAction: ((action: unknown, value?: unknown) => void) | undefined
 ): void => {
+  const hasFocus = selected !== "" && positions.has(selected);
+  const neighbors = connectedNeighbors(edges, selected);
   for (const n of nodes) {
     const p = positions.get(n.id);
     if (!p) {
       continue;
     }
-    const isSelected = selected !== "" && n.id === selected;
+    const focusCls = nodeFocusClass(hasFocus, n.id, selected, neighbors);
     const g = makeSvg(doc, "g", {
-      class:
-        `lion-ui-graph-node ${toneClass(n.tone)} ${isSelected ? "is-selected" : ""}`.trim(),
+      class: `lion-ui-graph-node ${toneClass(n.tone)} ${focusCls}`.trim(),
       "data-node-id": n.id,
       transform: `translate(${p.x}, ${p.y})`,
     });
@@ -879,18 +935,78 @@ export const renderGraph: RichRenderer = (node, ctx) => {
   const defs = makeSvg(doc, "defs", {});
   appendArrowMarkers(doc, defs);
   svg.append(defs);
-  appendGraphEdges(doc, svg, edges, laid.positions);
+  appendGraphEdges(doc, svg, edges, laid.positions, selected);
   appendGraphNodes(
     doc,
     svg,
     nodes,
+    edges,
     laid.positions,
     selected,
     action,
     ctx.onAction
   );
   wrap.append(svg);
+  if (action !== undefined && ctx.onAction) {
+    const hint = makeEl(doc, "div", "lion-ui-graph-hint");
+    hint.textContent =
+      selected === ""
+        ? "Click any node to inspect its details and highlight connected paths"
+        : "Highlighted edges show direct connections to the selected node · click any node to shift focus";
+    wrap.append(hint);
+  }
   return wrap;
+};
+
+export const renderSection: RichRenderer = (node, ctx) => {
+  const { doc } = ctx;
+  const sec = makeEl(
+    doc,
+    "section",
+    nodeClass(
+      ctx,
+      "section",
+      "lion-ui-section",
+      node,
+      toneClass(node.props.tone)
+    )
+  );
+  sec.dataset.uiKind = "section";
+  sec.dataset.uiKey = keyOf(node);
+  const step = str(node.props.step);
+  const title = str(node.props.title);
+  const subtitle = str(node.props.subtitle);
+  const badge = str(node.props.badge);
+  if (step || title || subtitle || badge) {
+    const head = makeEl(doc, "header", "lion-ui-section-head");
+    const top = makeEl(doc, "div", "lion-ui-section-top");
+    const titleGroup = makeEl(doc, "div", "lion-ui-section-title-group");
+    if (step) {
+      appendText(doc, titleGroup, "span", step, "lion-ui-section-step");
+    }
+    if (title) {
+      appendText(doc, titleGroup, "h3", title, "lion-ui-section-title");
+    }
+    top.append(titleGroup);
+    if (badge) {
+      appendText(
+        doc,
+        top,
+        "span",
+        badge,
+        `lion-ui-badge ${toneClass(node.props.tone)}`.trim()
+      );
+    }
+    head.append(top);
+    if (subtitle) {
+      appendText(doc, head, "p", subtitle, "lion-ui-section-subtitle");
+    }
+    sec.append(head);
+  }
+  const body = makeEl(doc, "div", "lion-ui-section-body");
+  ctx.patchChildren(body, node.children);
+  sec.append(body);
+  return sec;
 };
 
 export const renderTextarea: RichRenderer = (node, ctx, existing) => {

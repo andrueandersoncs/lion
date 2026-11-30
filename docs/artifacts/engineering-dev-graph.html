@@ -1,0 +1,2849 @@
+<!doctype html>
+<html lang="en" data-lion-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Engineering Dependency &amp; Blast-Radius Graph (Lion Dev Graph)</title>
+  <meta name="description" content="Specs, PRs, migrations, services, and release gates with transitive blast-radius queries and counterfactual release simulation.">
+  <style>/*
+ * Default themeable stylesheet for `@lionlang/ui/dom`.
+ *
+ * Customize any visual token by overriding `--lion-ui-*` custom properties on
+ * `:root` or your mount container, switch to the built-in light preset with
+ * `data-lion-theme="light"`, or skip this stylesheet entirely and pass
+ * `classes` to `renderUi()`.
+ */
+:root {
+  --lion-ui-bg: #14151b;
+  --lion-ui-surface: rgba(255, 255, 255, 0.025);
+  --lion-ui-surface-inset: rgba(6, 6, 8, 0.78);
+  --lion-ui-surface-elevated: #181920;
+  --lion-ui-border: #27272a;
+  --lion-ui-border-strong: #3f3f46;
+  --lion-ui-fg: #fafafa;
+  --lion-ui-fg-subtle: #e4e4e7;
+  --lion-ui-muted: #a1a1aa;
+  --lion-ui-muted-strong: #71717a;
+  --lion-ui-accent: #f59e0b;
+  --lion-ui-accent-bright: #fbbf24;
+  --lion-ui-ok: #4ade80;
+  --lion-ui-ok-border: #22c55e;
+  --lion-ui-error: #fca5a5;
+  --lion-ui-error-border: #ef4444;
+  --lion-ui-radius: 10px;
+  --lion-ui-radius-sm: 6px;
+  --lion-ui-font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --lion-ui-font-mono: "JetBrains Mono", "Fira Code", monospace;
+}
+
+[data-lion-theme="light"] {
+  --lion-ui-bg: #ffffff;
+  --lion-ui-surface: #fafafa;
+  --lion-ui-surface-inset: #f4f4f5;
+  --lion-ui-surface-elevated: #ffffff;
+  --lion-ui-border: #e4e4e7;
+  --lion-ui-border-strong: #d4d4d8;
+  --lion-ui-fg: #09090b;
+  --lion-ui-fg-subtle: #27272a;
+  --lion-ui-muted: #52525b;
+  --lion-ui-muted-strong: #71717a;
+  --lion-ui-accent: #d97706;
+  --lion-ui-accent-bright: #b45309;
+  --lion-ui-ok: #15803d;
+  --lion-ui-ok-border: #16a34a;
+  --lion-ui-error: #b91c1c;
+  --lion-ui-error-border: #dc2626;
+}
+
+.lion-ui-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.lion-ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.lion-ui-row.align-center {
+  align-items: center;
+}
+
+.lion-ui-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-cols, 2), minmax(0, 1fr));
+}
+
+.gap-sm {
+  gap: 0.55rem;
+}
+
+.gap-md {
+  gap: 0.9rem;
+}
+
+.gap-lg {
+  gap: 1.25rem;
+}
+
+.lion-ui-card {
+  padding: 1.25rem;
+  font-family: var(--lion-ui-font-sans);
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+
+.lion-ui-card-head {
+  margin-bottom: 1rem;
+}
+
+.lion-ui-card-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-card-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-text.is-muted {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 100px;
+}
+
+.lion-ui-badge.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.lion-ui-badge.is-warn {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.lion-ui-badge.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.lion-ui-metric {
+  display: flex;
+  flex: 1 1 130px;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.8rem 0.95rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-metric-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-metric-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-metric.is-ok .lion-ui-metric-value {
+  color: var(--lion-ui-ok);
+}
+
+.lion-ui-metric.is-warn .lion-ui-metric-value {
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-metric.is-error .lion-ui-metric-value {
+  color: var(--lion-ui-error);
+}
+
+.lion-ui-metric-delta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  color: var(--lion-ui-muted-strong);
+}
+
+.lion-ui-alert {
+  padding: 0.8rem 1rem;
+  font-size: 0.86rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-left: 3px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+}
+
+.lion-ui-alert.is-ok {
+  background: rgba(34, 197, 94, 0.08);
+  border-left-color: var(--lion-ui-ok-border);
+}
+
+.lion-ui-alert.is-warn {
+  background: rgba(245, 158, 11, 0.09);
+  border-left-color: var(--lion-ui-accent);
+}
+
+.lion-ui-alert.is-error {
+  background: rgba(239, 68, 68, 0.09);
+  border-left-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-alert-title {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.86rem;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-alert-body {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.lion-ui-field-label {
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-field-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+/* Custom accessible dropdown (no native OS white popup) */
+.lion-ui-select-root {
+  position: relative;
+}
+
+.lion-ui-select-trigger {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  cursor: pointer;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.lion-ui-select-trigger:hover {
+  border-color: var(--lion-ui-muted);
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-trigger {
+  border-color: var(--lion-ui-accent);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-select-chevron {
+  flex-shrink: 0;
+  color: var(--lion-ui-muted);
+  transition: transform 0.15s;
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-chevron {
+  transform: rotate(180deg);
+}
+
+.lion-ui-select-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75);
+}
+
+.lion-ui-select-menu[hidden] {
+  display: none;
+}
+
+.lion-ui-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-fg-subtle);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.lion-ui-select-option:hover {
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-select-option.is-selected {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.lion-ui-select-check {
+  font-size: 0.78rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-slider {
+  width: 100%;
+  accent-color: var(--lion-ui-accent);
+  cursor: pointer;
+}
+
+.lion-ui-toggle {
+  display: inline-flex;
+  gap: 0.65rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.lion-ui-toggle-input {
+  position: absolute;
+  opacity: 0;
+}
+
+.lion-ui-toggle-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  background: var(--lion-ui-border-strong);
+  border-radius: 100px;
+  transition: background-color 0.15s;
+}
+
+.lion-ui-toggle-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  content: "";
+  background: var(--lion-ui-fg);
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track {
+  background: var(--lion-ui-accent);
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track::after {
+  transform: translateX(16px);
+}
+
+.lion-ui-toggle-label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-button {
+  align-self: flex-start;
+  padding: 0.5rem 0.9rem;
+  font-family: var(--lion-ui-font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition: background-color 0.15s;
+}
+
+.lion-ui-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.lion-ui-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-table {
+  width: 100%;
+  font-size: 0.82rem;
+  border-collapse: collapse;
+}
+
+.lion-ui-table th {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-table td {
+  padding: 0.5rem 0.75rem;
+  color: var(--lion-ui-fg-subtle);
+  border-top: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why {
+  padding: 0.75rem 0.9rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-why-title {
+  margin-bottom: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lion-ui-why-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.lion-ui-why-tag {
+  padding: 0.08rem 0.45rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.lion-ui-why-tag.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-why-tag.is-accent {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-why-tag.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-why-tag.is-muted {
+  color: var(--lion-ui-muted);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-why-atom {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  color: var(--lion-ui-fg-subtle);
+  word-break: break-word;
+}
+
+.lion-ui-why-children,
+.lion-ui-why-but {
+  padding-left: 0.9rem;
+  margin-top: 0.45rem;
+  border-left: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  color: var(--lion-ui-error);
+  text-transform: uppercase;
+}
+
+.lion-ui-proof {
+  padding: 1rem 1.15rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+
+.lion-ui-proof-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lion-ui-proof-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-proof-bounds {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.lion-ui-proof-stat {
+  padding: 0.25rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-note {
+  margin-top: 0.55rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-note.is-error {
+  color: var(--lion-ui-error);
+}
+
+/* Deliverable components: chart, timeline, diff, source */
+.lion-ui-chart,
+.lion-ui-timeline,
+.lion-ui-diff,
+.lion-ui-source {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lion-ui-chart-title,
+.lion-ui-timeline-title,
+.lion-ui-diff-title,
+.lion-ui-source-header {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-chart-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-chart-row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) 3fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.lion-ui-chart-track {
+  height: 0.55rem;
+  overflow: hidden;
+  background: var(--lion-ui-track, rgba(148, 163, 184, 0.25));
+  border-radius: 999px;
+}
+
+.lion-ui-chart-fill {
+  height: 100%;
+  background: var(--lion-ui-accent, #2563eb);
+  border-radius: 999px;
+}
+
+.lion-ui-timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0 0 0 0.85rem;
+  margin: 0;
+  list-style: none;
+  border-left: 2px solid var(--lion-ui-border, rgba(148, 163, 184, 0.35));
+}
+
+.lion-ui-timeline-time {
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-timeline-heading {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.lion-ui-timeline-detail {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+}
+
+.lion-ui-diff-line {
+  padding: 0.2rem 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  border-radius: 0.25rem;
+}
+
+.lion-ui-diff-line.is-added {
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-diff-line.is-removed {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-source {
+  padding: 0.65rem 0.85rem;
+  margin: 0;
+  background: var(--lion-ui-surface-subtle, rgba(148, 163, 184, 0.08));
+  border-left: 3px solid var(--lion-ui-accent, #2563eb);
+  border-radius: 0.35rem;
+}
+
+.lion-ui-source-body {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.lion-ui-source-quote {
+  padding: 0 0.15rem;
+  color: inherit;
+  background: rgba(250, 204, 21, 0.35);
+  border-radius: 0.2rem;
+}
+
+/* --- Rich UI primitives (hero, split, tabs, accordion, kv, list, link, graph, textarea, checkbox) --- */
+.lion-ui-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1.5rem 1.65rem;
+  background: linear-gradient(
+    135deg,
+    var(--lion-ui-surface-elevated),
+    var(--lion-ui-surface)
+  );
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-hero-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.lion-ui-hero-title {
+  margin: 0;
+  font-size: 1.65rem;
+  line-height: 1.2;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-hero-subtitle {
+  max-width: 72ch;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-badges,
+.lion-ui-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.lion-ui-split {
+  display: grid;
+  grid-template-columns: var(--ui-split, 1fr 1fr);
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .lion-ui-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lion-ui-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.lion-ui-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--lion-ui-border);
+}
+.lion-ui-tab {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.42rem 0.8rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--lion-ui-radius-sm);
+}
+.lion-ui-tab:hover {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface);
+}
+.lion-ui-tab.is-active {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-accent);
+}
+.lion-ui-tab-badge {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.72rem;
+  color: var(--lion-ui-fg-subtle);
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+
+.lion-ui-accordion {
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-accordion-summary {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lion-ui-accordion-subtitle {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.lion-ui-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.lion-ui-kv-title,
+.lion-ui-list-title,
+.lion-ui-graph-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-kv-cols, 2), minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.lion-ui-kv-item {
+  padding: 0.6rem 0.75rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+.lion-ui-kv-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-kv-value {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-kv-value.is-mono {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+}
+
+.lion-ui-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lion-ui-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.lion-ui-list-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font: inherit;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+button.lion-ui-list-row {
+  cursor: pointer;
+}
+button.lion-ui-list-row:hover {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+}
+.lion-ui-list-row.is-selected {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-accent);
+}
+.lion-ui-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.lion-ui-list-heading {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.lion-ui-list-sub {
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-list-side {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.lion-ui-list-meta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-link {
+  font-size: 0.88rem;
+  color: var(--lion-ui-accent-bright);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lion-ui-graph {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-graph-svg {
+  width: 100%;
+  height: auto;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge {
+  opacity: 0.85;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+.lion-ui-graph-edge.is-arc {
+  stroke-dasharray: 5 4;
+}
+.lion-ui-graph-edge.is-ok {
+  color: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-edge.is-accent {
+  color: var(--lion-ui-accent);
+}
+.lion-ui-graph-edge.is-warn {
+  color: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge.is-error {
+  color: var(--lion-ui-error-border);
+}
+.lion-ui-graph-arrow-fill {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-arrow-fill.is-ok {
+  fill: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-arrow-fill.is-accent {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-arrow-fill.is-warn {
+  fill: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-arrow-fill.is-error {
+  fill: var(--lion-ui-error-border);
+}
+.lion-ui-graph-edge-pill {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border);
+  stroke-width: 1;
+}
+.lion-ui-graph-edge-pill.is-warn {
+  stroke: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge-label {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10.5px;
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge-label.is-warn {
+  font-weight: 600;
+  fill: var(--lion-ui-warn-fg, #fbbf24);
+}
+.lion-ui-graph-node[role="button"] {
+  cursor: pointer;
+}
+.lion-ui-graph-rect {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border-strong);
+  stroke-width: 1.5;
+  transition:
+    stroke-width 0.12s ease,
+    filter 0.12s ease;
+}
+.lion-ui-graph-node.is-ok .lion-ui-graph-rect {
+  stroke: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-node.is-accent .lion-ui-graph-rect {
+  stroke: var(--lion-ui-accent);
+}
+.lion-ui-graph-node.is-selected .lion-ui-graph-rect {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.35));
+  stroke: var(--lion-ui-accent);
+  stroke-width: 2.8;
+}
+.lion-ui-graph-node.is-error .lion-ui-graph-rect {
+  stroke: var(--lion-ui-error-border);
+}
+.lion-ui-graph-node[role="button"]:hover .lion-ui-graph-rect {
+  filter: brightness(1.12);
+}
+.lion-ui-graph-label {
+  font-family: var(--lion-ui-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--lion-ui-fg);
+}
+.lion-ui-graph-sub {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10px;
+  fill: var(--lion-ui-muted);
+}
+
+.lion-ui-textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  resize: vertical;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-checkbox {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+}
+.lion-ui-checkbox-input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--lion-ui-accent);
+}
+
+/* Visual hierarchy, relational highlighting, and cognitive readability */
+.lion-ui-metric-value,
+.lion-ui-table td {
+  font-variant-numeric: tabular-nums;
+}
+.lion-ui-metric-caption {
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-subtitle,
+.lion-ui-section-subtitle,
+.lion-ui-card-subtitle {
+  max-width: 66ch;
+  line-height: 1.5;
+}
+
+.lion-ui-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+.lion-ui-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lion-ui-section-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.lion-ui-section-title-group {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.lion-ui-section-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding: 0 0.4rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-radius: 999px;
+}
+.lion-ui-section-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.01em;
+}
+.lion-ui-section-subtitle {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lion-ui-graph-edge-group {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-edge-group.is-dimmed {
+  opacity: 0.22;
+}
+.lion-ui-graph-edge.is-related {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+.lion-ui-graph-node {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-node.is-dimmed {
+  opacity: 0.42;
+}
+.lion-ui-graph-node.is-neighbor .lion-ui-graph-rect {
+  stroke-width: 2;
+}
+.lion-ui-graph-hint {
+  padding-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+  border-top: 1px dashed var(--lion-ui-border);
+}
+
+.lion-ui-table-title {
+  padding: 0.65rem 0.85rem 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.lion-ui-table tbody tr.is-clickable:hover {
+  background: rgba(245, 158, 11, 0.07);
+}
+.lion-ui-table tbody tr.is-selected {
+  background: rgba(245, 158, 11, 0.14);
+}
+.lion-ui-table tbody tr.is-selected td:first-child {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--lion-ui-accent);
+}
+
+.lion-ui-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.lion-ui-progress-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+.lion-ui-progress-label {
+  font-weight: 500;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-progress-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-progress-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+.lion-ui-progress-fill {
+  height: 100%;
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.lion-ui-progress.is-ok .lion-ui-progress-fill {
+  background: var(--lion-ui-ok-border);
+}
+.lion-ui-progress.is-warn .lion-ui-progress-fill {
+  background: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-progress.is-error .lion-ui-progress-fill {
+  background: var(--lion-ui-error-border);
+}
+
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--lion-ui-bg, #14151b);
+  color: var(--lion-ui-fg, #fafafa);
+  font-family: var(--lion-ui-font-sans, system-ui, sans-serif);
+}
+.lion-artifact-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.lion-artifact-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav a {
+  color: var(--lion-ui-muted, #a1a1aa);
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--lion-ui-border, #27272a);
+}
+.lion-artifact-nav a:hover {
+  color: var(--lion-ui-fg, #fafafa);
+  border-color: var(--lion-ui-border-strong, #3f3f46);
+}
+.lion-artifact-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--lion-ui-border, #27272a);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-source {
+  margin-top: 0.5rem;
+  border: 1px solid var(--lion-ui-border, #27272a);
+  border-radius: var(--lion-ui-radius, 10px);
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface, rgba(255,255,255,0.025));
+}
+.lion-artifact-source summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.lion-artifact-source pre {
+  margin: 0.75rem 0 0;
+  max-height: 360px;
+  overflow: auto;
+  font-family: var(--lion-ui-font-mono, monospace);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lion-artifact-copy {
+  cursor: pointer;
+  border: 1px solid var(--lion-ui-border-strong, #3f3f46);
+  background: transparent;
+  color: var(--lion-ui-fg, #fafafa);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+}
+</style>
+</head>
+<body>
+  <main class="lion-artifact-shell">
+    <nav class="lion-artifact-nav">
+      <a href="../playground.html">&larr; All Lion Artifacts</a>
+      <a href="../playground.html#preset=engineering-dev-graph">Open in Live Studio &rarr;</a>
+    </nav>
+    <div id="lion-artifact-root" data-lion-theme="dark">Loading Lion artifact…</div>
+    <details class="lion-artifact-source">
+      <summary>Inspect Lion Program Source (JSON)</summary>
+      <pre>[
+  &quot;begin&quot;,
+  [
+    &quot;relation&quot;,
+    &quot;dev_node&quot;,
+    [
+      &quot;id&quot;,
+      &quot;label&quot;,
+      &quot;kind&quot;,
+      &quot;team&quot;,
+      &quot;summary&quot;,
+      &quot;tone&quot;
+    ],
+    {
+      &quot;certified&quot;: true,
+      &quot;description&quot;: &quot;Engineering graph entities: specs, pull requests, services, and release gates&quot;,
+      &quot;key&quot;: [
+        &quot;id&quot;
+      ]
+    }
+  ],
+  [
+    &quot;relation&quot;,
+    &quot;dep&quot;,
+    [
+      &quot;from&quot;,
+      &quot;to&quot;,
+      &quot;rel&quot;,
+      &quot;tone&quot;
+    ],
+    {
+      &quot;certified&quot;: true,
+      &quot;references&quot;: {
+        &quot;from&quot;: [
+          &quot;dev_node&quot;,
+          &quot;id&quot;
+        ],
+        &quot;to&quot;: [
+          &quot;dev_node&quot;,
+          &quot;id&quot;
+        ]
+      }
+    }
+  ],
+  [
+    &quot;relation&quot;,
+    &quot;ui_state&quot;,
+    [
+      &quot;k&quot;,
+      &quot;v&quot;
+    ],
+    {
+      &quot;key&quot;: [
+        &quot;k&quot;
+      ]
+    }
+  ],
+  [
+    &quot;fact&quot;,
+    [
+      &quot;dev_node&quot;,
+      &quot;spec_42&quot;,
+      &quot;RFC-42: Ledger v2&quot;,
+      &quot;spec&quot;,
+      &quot;core-eng&quot;,
+      &quot;Adds idempotent invoice keys across Checkout and Billing.&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;dev_node&quot;,
+      &quot;pr_418&quot;,
+      &quot;PR #418: Schema&quot;,
+      &quot;pr&quot;,
+      &quot;core-eng&quot;,
+      &quot;Introduces non-null invoice_key column on ledger_entries.&quot;,
+      &quot;accent&quot;
+    ],
+    [
+      &quot;dev_node&quot;,
+      &quot;mig_job&quot;,
+      &quot;Migration #88&quot;,
+      &quot;migration&quot;,
+      &quot;data-infra&quot;,
+      &quot;Backfills invoice_key on 14M existing rows before deploy.&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;dev_node&quot;,
+      &quot;checkout_svc&quot;,
+      &quot;Checkout API&quot;,
+      &quot;service&quot;,
+      &quot;payments&quot;,
+      &quot;Writes new ledger entries on every card capture.&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;dev_node&quot;,
+      &quot;billing_svc&quot;,
+      &quot;Billing Worker&quot;,
+      &quot;service&quot;,
+      &quot;payments&quot;,
+      &quot;Reconciles daily settlement batches; fails on null invoice_key.&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;dev_node&quot;,
+      &quot;rel_24&quot;,
+      &quot;Release v2.4&quot;,
+      &quot;release&quot;,
+      &quot;release-eng&quot;,
+      &quot;Production rollout gated on migration + integration checks.&quot;,
+      &quot;accent&quot;
+    ],
+    [
+      &quot;dep&quot;,
+      &quot;spec_42&quot;,
+      &quot;pr_418&quot;,
+      &quot;specified_by&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;dep&quot;,
+      &quot;pr_418&quot;,
+      &quot;mig_job&quot;,
+      &quot;requires&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;dep&quot;,
+      &quot;mig_job&quot;,
+      &quot;checkout_svc&quot;,
+      &quot;prepares&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;dep&quot;,
+      &quot;checkout_svc&quot;,
+      &quot;billing_svc&quot;,
+      &quot;feeds&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;dep&quot;,
+      &quot;billing_svc&quot;,
+      &quot;rel_24&quot;,
+      &quot;verified_for&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;ui_state&quot;,
+      &quot;selected&quot;,
+      &quot;pr_418&quot;
+    ],
+    [
+      &quot;ui_state&quot;,
+      &quot;skip_migration&quot;,
+      false
+    ]
+  ],
+  [
+    &quot;relation&quot;,
+    &quot;impacts&quot;,
+    [
+      &quot;src&quot;,
+      &quot;dst&quot;
+    ]
+  ],
+  [
+    &quot;rule&quot;,
+    [
+      &quot;impacts&quot;,
+      &quot;?a&quot;,
+      &quot;?b&quot;
+    ],
+    [
+      &quot;dep&quot;,
+      &quot;?a&quot;,
+      &quot;?b&quot;,
+      &quot;?_r&quot;,
+      &quot;?_t&quot;
+    ]
+  ],
+  [
+    &quot;rule&quot;,
+    [
+      &quot;impacts&quot;,
+      &quot;?a&quot;,
+      &quot;?c&quot;
+    ],
+    [
+      &quot;dep&quot;,
+      &quot;?a&quot;,
+      &quot;?b&quot;,
+      &quot;?_r&quot;,
+      &quot;?_t&quot;
+    ],
+    [
+      &quot;impacts&quot;,
+      &quot;?b&quot;,
+      &quot;?c&quot;
+    ]
+  ],
+  [
+    &quot;define&quot;,
+    &quot;view&quot;,
+    [
+      &quot;lambda&quot;,
+      [],
+      [
+        &quot;begin&quot;,
+        [
+          &quot;define&quot;,
+          &quot;sel&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ui_state&quot;,
+                &quot;selected&quot;,
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;skip_mig&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ui_state&quot;,
+                &quot;skip_migration&quot;,
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;nodes&quot;,
+          [
+            &quot;find&quot;,
+            {
+              &quot;group&quot;: &quot;?kind&quot;,
+              &quot;id&quot;: &quot;?id&quot;,
+              &quot;label&quot;: &quot;?label&quot;,
+              &quot;subtitle&quot;: &quot;?kind&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;boolean/and&quot;,
+                    &quot;skip_mig&quot;,
+                    [
+                      &quot;=&quot;,
+                      &quot;?id&quot;,
+                      &quot;billing_svc&quot;
+                    ]
+                  ],
+                  &quot;error&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;?tone&quot;
+                ]
+              ]
+            },
+            [
+              &quot;dev_node&quot;,
+              &quot;?id&quot;,
+              &quot;?label&quot;,
+              &quot;?kind&quot;,
+              &quot;?_team&quot;,
+              &quot;?_sum&quot;,
+              &quot;?tone&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;edges&quot;,
+          [
+            &quot;cond&quot;,
+            [
+              &quot;skip_mig&quot;,
+              [
+                &quot;assuming&quot;,
+                [
+                  &quot;fact&quot;,
+                  [
+                    &quot;dep&quot;,
+                    &quot;pr_418&quot;,
+                    &quot;billing_svc&quot;,
+                    &quot;UNMIGRATED_WRITE (P0 RISK)&quot;,
+                    &quot;warn&quot;
+                  ]
+                ],
+                [
+                  &quot;find&quot;,
+                  {
+                    &quot;from&quot;: &quot;?a&quot;,
+                    &quot;label&quot;: &quot;?r&quot;,
+                    &quot;to&quot;: &quot;?b&quot;,
+                    &quot;tone&quot;: &quot;?t&quot;
+                  },
+                  [
+                    &quot;dep&quot;,
+                    &quot;?a&quot;,
+                    &quot;?b&quot;,
+                    &quot;?r&quot;,
+                    &quot;?t&quot;
+                  ]
+                ]
+              ]
+            ],
+            [
+              &quot;else&quot;,
+              [
+                &quot;find&quot;,
+                {
+                  &quot;from&quot;: &quot;?a&quot;,
+                  &quot;label&quot;: &quot;?r&quot;,
+                  &quot;to&quot;: &quot;?b&quot;,
+                  &quot;tone&quot;: &quot;?t&quot;
+                },
+                [
+                  &quot;dep&quot;,
+                  &quot;?a&quot;,
+                  &quot;?b&quot;,
+                  &quot;?r&quot;,
+                  &quot;?t&quot;
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;blast_rows&quot;,
+          [
+            &quot;find&quot;,
+            {
+              &quot;id&quot;: &quot;?dst&quot;,
+              &quot;kind&quot;: &quot;?k&quot;,
+              &quot;node&quot;: &quot;?l&quot;,
+              &quot;team&quot;: &quot;?team&quot;
+            },
+            [
+              &quot;and&quot;,
+              [
+                &quot;impacts&quot;,
+                &quot;sel&quot;,
+                &quot;?dst&quot;
+              ],
+              [
+                &quot;dev_node&quot;,
+                &quot;?dst&quot;,
+                &quot;?l&quot;,
+                &quot;?k&quot;,
+                &quot;?team&quot;,
+                &quot;?_s&quot;,
+                &quot;?_t&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;sel_info&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              {
+                &quot;kind&quot;: &quot;?k&quot;,
+                &quot;label&quot;: &quot;?l&quot;,
+                &quot;summary&quot;: &quot;?sum&quot;,
+                &quot;team&quot;: &quot;?team&quot;
+              },
+              [
+                &quot;dev_node&quot;,
+                &quot;sel&quot;,
+                &quot;?l&quot;,
+                &quot;?k&quot;,
+                &quot;?team&quot;,
+                &quot;?sum&quot;,
+                &quot;?_t&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;why_rel&quot;,
+          [
+            &quot;why&quot;,
+            [
+              &quot;impacts&quot;,
+              &quot;pr_418&quot;,
+              &quot;rel_24&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;ui/stack&quot;,
+          {
+            &quot;gap&quot;: &quot;lg&quot;
+          },
+          [
+            &quot;ui/hero&quot;,
+            {
+              &quot;badges&quot;: [
+                &quot;quote&quot;,
+                [
+                  {
+                    &quot;label&quot;: &quot;Engineering Dev Graph&quot;,
+                    &quot;tone&quot;: &quot;accent&quot;
+                  },
+                  {
+                    &quot;label&quot;: &quot;Transitive Blast Radius&quot;,
+                    &quot;tone&quot;: &quot;ok&quot;
+                  },
+                  {
+                    &quot;label&quot;: &quot;Counterfactual Release Check&quot;,
+                    &quot;tone&quot;: &quot;warn&quot;
+                  }
+                ]
+              ],
+              &quot;eyebrow&quot;: &quot;Omnigraph Blueprint 02 · Software Delivery&quot;,
+              &quot;subtitle&quot;: &quot;Map specs, PRs, migrations, services, and release gates into one queryable graph. Click any artifact to compute its exact downstream blast radius before merging.&quot;,
+              &quot;title&quot;: &quot;Engineering Dependency &amp; Blast-Radius Graph&quot;
+            }
+          ],
+          [
+            &quot;ui/grid&quot;,
+            {
+              &quot;cols&quot;: 3,
+              &quot;gap&quot;: &quot;md&quot;
+            },
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: [
+                  &quot;object/get&quot;,
+                  &quot;sel_info&quot;,
+                  &quot;kind&quot;
+                ],
+                &quot;label&quot;: &quot;Focused Artifact&quot;,
+                &quot;tone&quot;: &quot;accent&quot;,
+                &quot;value&quot;: [
+                  &quot;object/get&quot;,
+                  &quot;sel_info&quot;,
+                  &quot;label&quot;
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;Transitively impacted downstream nodes&quot;,
+                &quot;label&quot;: &quot;Blast Radius&quot;,
+                &quot;value&quot;: [
+                  &quot;array/length&quot;,
+                  &quot;blast_rows&quot;
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;skip_mig&quot;,
+                    &quot;Migration #88 bypassed&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;Migration #88 precedes rollout&quot;
+                  ]
+                ],
+                &quot;label&quot;: &quot;Release v2.4 Gate&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;skip_mig&quot;,
+                    &quot;error&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;ok&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;skip_mig&quot;,
+                    &quot;BLOCKED (P0)&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;PASS&quot;
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;badge&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;skip_mig&quot;,
+                  &quot;P0 Risk Simulated&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;Safe Pipeline&quot;
+                ]
+              ],
+              &quot;step&quot;: &quot;01&quot;,
+              &quot;subtitle&quot;: &quot;Click any node to shift focus and recompute its transitive blast radius. Toggle the counterfactual branch to preview bypassing Migration #88.&quot;,
+              &quot;title&quot;: &quot;Delivery Pipeline &amp; What-If Branch&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;skip_mig&quot;,
+                  &quot;error&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;ok&quot;
+                ]
+              ]
+            },
+            [
+              &quot;ui/card&quot;,
+              [
+                &quot;ui/toggle&quot;,
+                {
+                  &quot;checked&quot;: &quot;skip_mig&quot;,
+                  &quot;label&quot;: &quot;Simulate counterfactual branch: Merge PR #418 directly without Migration #88 (assuming)&quot;,
+                  &quot;onChange&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      &quot;fact&quot;,
+                      [
+                        &quot;ui_state&quot;,
+                        &quot;skip_migration&quot;,
+                        &quot;value&quot;
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              &quot;cond&quot;,
+              [
+                &quot;skip_mig&quot;,
+                [
+                  &quot;ui/alert&quot;,
+                  {
+                    &quot;title&quot;: &quot;Release Policy Violation: Unmigrated Production Write&quot;,
+                    &quot;tone&quot;: &quot;error&quot;
+                  },
+                  &quot;Bypassing Migration #88 exposes Billing Worker to null invoice_key crashes. Release v2.4 is automatically blocked.&quot;
+                ]
+              ]
+            ],
+            [
+              &quot;ui/graph&quot;,
+              {
+                &quot;edges&quot;: &quot;edges&quot;,
+                &quot;height&quot;: 230,
+                &quot;layout&quot;: &quot;layered&quot;,
+                &quot;nodes&quot;: &quot;nodes&quot;,
+                &quot;onSelect&quot;: [
+                  &quot;quote&quot;,
+                  [
+                    &quot;fact&quot;,
+                    [
+                      &quot;ui_state&quot;,
+                      &quot;selected&quot;,
+                      &quot;value&quot;
+                    ]
+                  ]
+                ],
+                &quot;selected&quot;: &quot;sel&quot;,
+                &quot;title&quot;: &quot;Engineering Delivery DAG&quot;
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;step&quot;: &quot;02&quot;,
+              &quot;subtitle&quot;: &quot;Every row below is transitively reachable from your selected node via recursive Datalog. Click any row to jump focus downstream.&quot;,
+              &quot;title&quot;: &quot;Downstream Blast Radius &amp; Node Details&quot;
+            },
+            [
+              &quot;ui/split&quot;,
+              {
+                &quot;gap&quot;: &quot;md&quot;,
+                &quot;ratio&quot;: &quot;3:2&quot;
+              },
+              [
+                &quot;ui/table&quot;,
+                {
+                  &quot;columns&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      {
+                        &quot;key&quot;: &quot;node&quot;,
+                        &quot;label&quot;: &quot;Impacted Artifact&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;kind&quot;,
+                        &quot;label&quot;: &quot;Type&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;team&quot;,
+                        &quot;label&quot;: &quot;Owning Team&quot;
+                      }
+                    ]
+                  ],
+                  &quot;onSelect&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      &quot;fact&quot;,
+                      [
+                        &quot;ui_state&quot;,
+                        &quot;selected&quot;,
+                        &quot;value&quot;
+                      ]
+                    ]
+                  ],
+                  &quot;rowKey&quot;: &quot;id&quot;,
+                  &quot;rows&quot;: &quot;blast_rows&quot;,
+                  &quot;selected&quot;: &quot;sel&quot;,
+                  &quot;title&quot;: &quot;Transitively Impacted Nodes (click to focus)&quot;
+                }
+              ],
+              [
+                &quot;ui/card&quot;,
+                {
+                  &quot;subtitle&quot;: [
+                    &quot;object/get&quot;,
+                    &quot;sel_info&quot;,
+                    &quot;summary&quot;
+                  ],
+                  &quot;title&quot;: [
+                    &quot;object/get&quot;,
+                    &quot;sel_info&quot;,
+                    &quot;label&quot;
+                  ]
+                },
+                [
+                  &quot;ui/kv&quot;,
+                  {
+                    &quot;columns&quot;: 2,
+                    &quot;items&quot;: [
+                      &quot;array/make&quot;,
+                      {
+                        &quot;label&quot;: &quot;ID&quot;,
+                        &quot;mono&quot;: true,
+                        &quot;value&quot;: &quot;sel&quot;
+                      },
+                      {
+                        &quot;label&quot;: &quot;Team&quot;,
+                        &quot;value&quot;: [
+                          &quot;object/get&quot;,
+                          &quot;sel_info&quot;,
+                          &quot;team&quot;
+                        ]
+                      },
+                      {
+                        &quot;label&quot;: &quot;Kind&quot;,
+                        &quot;value&quot;: [
+                          &quot;object/get&quot;,
+                          &quot;sel_info&quot;,
+                          &quot;kind&quot;
+                        ]
+                      },
+                      {
+                        &quot;label&quot;: &quot;Downstream Count&quot;,
+                        &quot;value&quot;: [
+                          &quot;array/length&quot;,
+                          &quot;blast_rows&quot;
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;step&quot;: &quot;03&quot;,
+              &quot;subtitle&quot;: &quot;Audit the exact causal chain connecting PR #418 to Release v2.4.&quot;,
+              &quot;title&quot;: &quot;Causal Trace &amp; Branch Diff&quot;
+            },
+            [
+              &quot;cond&quot;,
+              [
+                &quot;skip_mig&quot;,
+                [
+                  &quot;ui/diff&quot;,
+                  {
+                    &quot;added&quot;: [
+                      &quot;quote&quot;,
+                      [
+                        &quot;[\&quot;dep\&quot;, \&quot;pr_418\&quot;, \&quot;billing_svc\&quot;, \&quot;UNMIGRATED_WRITE (P0 RISK)\&quot;]&quot;
+                      ]
+                    ],
+                    &quot;removed&quot;: [
+                      &quot;quote&quot;,
+                      []
+                    ],
+                    &quot;title&quot;: &quot;Counterfactual Branch Diff&quot;
+                  }
+                ]
+              ]
+            ],
+            [
+              &quot;ui/accordion&quot;,
+              {
+                &quot;badge&quot;: &quot;why(impacts)&quot;,
+                &quot;open&quot;: false,
+                &quot;subtitle&quot;: &quot;Recursive derivation showing why PR #418 affects Release v2.4&quot;,
+                &quot;title&quot;: &quot;Inspect Derivation Chain: PR #418 -&gt; Release v2.4&quot;
+              },
+              [
+                &quot;ui/why&quot;,
+                {
+                  &quot;title&quot;: &quot;Impact Derivation&quot;
+                },
+                &quot;why_rel&quot;
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      &quot;persist&quot;: true
+    }
+  ],
+  [
+    &quot;view&quot;
+  ]
+]</pre>
+    </details>
+    <footer class="lion-artifact-footer">
+      <span>Generated &amp; executed live in-browser by <strong>Lion</strong> (Graph-as-Code + Declarative UI)</span>
+      <button id="lion-artifact-copy" class="lion-artifact-copy" type="button">Copy Lion JSON</button>
+    </footer>
+  </main>
+  <script id="lion-artifact-program" type="application/json">[
+  "begin",
+  [
+    "relation",
+    "dev_node",
+    [
+      "id",
+      "label",
+      "kind",
+      "team",
+      "summary",
+      "tone"
+    ],
+    {
+      "certified": true,
+      "description": "Engineering graph entities: specs, pull requests, services, and release gates",
+      "key": [
+        "id"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "dep",
+    [
+      "from",
+      "to",
+      "rel",
+      "tone"
+    ],
+    {
+      "certified": true,
+      "references": {
+        "from": [
+          "dev_node",
+          "id"
+        ],
+        "to": [
+          "dev_node",
+          "id"
+        ]
+      }
+    }
+  ],
+  [
+    "relation",
+    "ui_state",
+    [
+      "k",
+      "v"
+    ],
+    {
+      "key": [
+        "k"
+      ]
+    }
+  ],
+  [
+    "fact",
+    [
+      "dev_node",
+      "spec_42",
+      "RFC-42: Ledger v2",
+      "spec",
+      "core-eng",
+      "Adds idempotent invoice keys across Checkout and Billing.",
+      "ok"
+    ],
+    [
+      "dev_node",
+      "pr_418",
+      "PR #418: Schema",
+      "pr",
+      "core-eng",
+      "Introduces non-null invoice_key column on ledger_entries.",
+      "accent"
+    ],
+    [
+      "dev_node",
+      "mig_job",
+      "Migration #88",
+      "migration",
+      "data-infra",
+      "Backfills invoice_key on 14M existing rows before deploy.",
+      "ok"
+    ],
+    [
+      "dev_node",
+      "checkout_svc",
+      "Checkout API",
+      "service",
+      "payments",
+      "Writes new ledger entries on every card capture.",
+      "ok"
+    ],
+    [
+      "dev_node",
+      "billing_svc",
+      "Billing Worker",
+      "service",
+      "payments",
+      "Reconciles daily settlement batches; fails on null invoice_key.",
+      "ok"
+    ],
+    [
+      "dev_node",
+      "rel_24",
+      "Release v2.4",
+      "release",
+      "release-eng",
+      "Production rollout gated on migration + integration checks.",
+      "accent"
+    ],
+    [
+      "dep",
+      "spec_42",
+      "pr_418",
+      "specified_by",
+      "ok"
+    ],
+    [
+      "dep",
+      "pr_418",
+      "mig_job",
+      "requires",
+      "ok"
+    ],
+    [
+      "dep",
+      "mig_job",
+      "checkout_svc",
+      "prepares",
+      "ok"
+    ],
+    [
+      "dep",
+      "checkout_svc",
+      "billing_svc",
+      "feeds",
+      "ok"
+    ],
+    [
+      "dep",
+      "billing_svc",
+      "rel_24",
+      "verified_for",
+      "ok"
+    ],
+    [
+      "ui_state",
+      "selected",
+      "pr_418"
+    ],
+    [
+      "ui_state",
+      "skip_migration",
+      false
+    ]
+  ],
+  [
+    "relation",
+    "impacts",
+    [
+      "src",
+      "dst"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "impacts",
+      "?a",
+      "?b"
+    ],
+    [
+      "dep",
+      "?a",
+      "?b",
+      "?_r",
+      "?_t"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "impacts",
+      "?a",
+      "?c"
+    ],
+    [
+      "dep",
+      "?a",
+      "?b",
+      "?_r",
+      "?_t"
+    ],
+    [
+      "impacts",
+      "?b",
+      "?c"
+    ]
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        [
+          "define",
+          "sel",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ui_state",
+                "selected",
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "skip_mig",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ui_state",
+                "skip_migration",
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nodes",
+          [
+            "find",
+            {
+              "group": "?kind",
+              "id": "?id",
+              "label": "?label",
+              "subtitle": "?kind",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "boolean/and",
+                    "skip_mig",
+                    [
+                      "=",
+                      "?id",
+                      "billing_svc"
+                    ]
+                  ],
+                  "error"
+                ],
+                [
+                  "else",
+                  "?tone"
+                ]
+              ]
+            },
+            [
+              "dev_node",
+              "?id",
+              "?label",
+              "?kind",
+              "?_team",
+              "?_sum",
+              "?tone"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "edges",
+          [
+            "cond",
+            [
+              "skip_mig",
+              [
+                "assuming",
+                [
+                  "fact",
+                  [
+                    "dep",
+                    "pr_418",
+                    "billing_svc",
+                    "UNMIGRATED_WRITE (P0 RISK)",
+                    "warn"
+                  ]
+                ],
+                [
+                  "find",
+                  {
+                    "from": "?a",
+                    "label": "?r",
+                    "to": "?b",
+                    "tone": "?t"
+                  },
+                  [
+                    "dep",
+                    "?a",
+                    "?b",
+                    "?r",
+                    "?t"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "find",
+                {
+                  "from": "?a",
+                  "label": "?r",
+                  "to": "?b",
+                  "tone": "?t"
+                },
+                [
+                  "dep",
+                  "?a",
+                  "?b",
+                  "?r",
+                  "?t"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "blast_rows",
+          [
+            "find",
+            {
+              "id": "?dst",
+              "kind": "?k",
+              "node": "?l",
+              "team": "?team"
+            },
+            [
+              "and",
+              [
+                "impacts",
+                "sel",
+                "?dst"
+              ],
+              [
+                "dev_node",
+                "?dst",
+                "?l",
+                "?k",
+                "?team",
+                "?_s",
+                "?_t"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sel_info",
+          [
+            "array/head",
+            [
+              "find",
+              {
+                "kind": "?k",
+                "label": "?l",
+                "summary": "?sum",
+                "team": "?team"
+              },
+              [
+                "dev_node",
+                "sel",
+                "?l",
+                "?k",
+                "?team",
+                "?sum",
+                "?_t"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "why_rel",
+          [
+            "why",
+            [
+              "impacts",
+              "pr_418",
+              "rel_24"
+            ]
+          ]
+        ],
+        [
+          "ui/stack",
+          {
+            "gap": "lg"
+          },
+          [
+            "ui/hero",
+            {
+              "badges": [
+                "quote",
+                [
+                  {
+                    "label": "Engineering Dev Graph",
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Transitive Blast Radius",
+                    "tone": "ok"
+                  },
+                  {
+                    "label": "Counterfactual Release Check",
+                    "tone": "warn"
+                  }
+                ]
+              ],
+              "eyebrow": "Omnigraph Blueprint 02 · Software Delivery",
+              "subtitle": "Map specs, PRs, migrations, services, and release gates into one queryable graph. Click any artifact to compute its exact downstream blast radius before merging.",
+              "title": "Engineering Dependency & Blast-Radius Graph"
+            }
+          ],
+          [
+            "ui/grid",
+            {
+              "cols": 3,
+              "gap": "md"
+            },
+            [
+              "ui/metric",
+              {
+                "caption": [
+                  "object/get",
+                  "sel_info",
+                  "kind"
+                ],
+                "label": "Focused Artifact",
+                "tone": "accent",
+                "value": [
+                  "object/get",
+                  "sel_info",
+                  "label"
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "Transitively impacted downstream nodes",
+                "label": "Blast Radius",
+                "value": [
+                  "array/length",
+                  "blast_rows"
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": [
+                  "cond",
+                  [
+                    "skip_mig",
+                    "Migration #88 bypassed"
+                  ],
+                  [
+                    "else",
+                    "Migration #88 precedes rollout"
+                  ]
+                ],
+                "label": "Release v2.4 Gate",
+                "tone": [
+                  "cond",
+                  [
+                    "skip_mig",
+                    "error"
+                  ],
+                  [
+                    "else",
+                    "ok"
+                  ]
+                ],
+                "value": [
+                  "cond",
+                  [
+                    "skip_mig",
+                    "BLOCKED (P0)"
+                  ],
+                  [
+                    "else",
+                    "PASS"
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "badge": [
+                "cond",
+                [
+                  "skip_mig",
+                  "P0 Risk Simulated"
+                ],
+                [
+                  "else",
+                  "Safe Pipeline"
+                ]
+              ],
+              "step": "01",
+              "subtitle": "Click any node to shift focus and recompute its transitive blast radius. Toggle the counterfactual branch to preview bypassing Migration #88.",
+              "title": "Delivery Pipeline & What-If Branch",
+              "tone": [
+                "cond",
+                [
+                  "skip_mig",
+                  "error"
+                ],
+                [
+                  "else",
+                  "ok"
+                ]
+              ]
+            },
+            [
+              "ui/card",
+              [
+                "ui/toggle",
+                {
+                  "checked": "skip_mig",
+                  "label": "Simulate counterfactual branch: Merge PR #418 directly without Migration #88 (assuming)",
+                  "onChange": [
+                    "quote",
+                    [
+                      "fact",
+                      [
+                        "ui_state",
+                        "skip_migration",
+                        "value"
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "cond",
+              [
+                "skip_mig",
+                [
+                  "ui/alert",
+                  {
+                    "title": "Release Policy Violation: Unmigrated Production Write",
+                    "tone": "error"
+                  },
+                  "Bypassing Migration #88 exposes Billing Worker to null invoice_key crashes. Release v2.4 is automatically blocked."
+                ]
+              ]
+            ],
+            [
+              "ui/graph",
+              {
+                "edges": "edges",
+                "height": 230,
+                "layout": "layered",
+                "nodes": "nodes",
+                "onSelect": [
+                  "quote",
+                  [
+                    "fact",
+                    [
+                      "ui_state",
+                      "selected",
+                      "value"
+                    ]
+                  ]
+                ],
+                "selected": "sel",
+                "title": "Engineering Delivery DAG"
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "02",
+              "subtitle": "Every row below is transitively reachable from your selected node via recursive Datalog. Click any row to jump focus downstream.",
+              "title": "Downstream Blast Radius & Node Details"
+            },
+            [
+              "ui/split",
+              {
+                "gap": "md",
+                "ratio": "3:2"
+              },
+              [
+                "ui/table",
+                {
+                  "columns": [
+                    "quote",
+                    [
+                      {
+                        "key": "node",
+                        "label": "Impacted Artifact"
+                      },
+                      {
+                        "key": "kind",
+                        "label": "Type"
+                      },
+                      {
+                        "key": "team",
+                        "label": "Owning Team"
+                      }
+                    ]
+                  ],
+                  "onSelect": [
+                    "quote",
+                    [
+                      "fact",
+                      [
+                        "ui_state",
+                        "selected",
+                        "value"
+                      ]
+                    ]
+                  ],
+                  "rowKey": "id",
+                  "rows": "blast_rows",
+                  "selected": "sel",
+                  "title": "Transitively Impacted Nodes (click to focus)"
+                }
+              ],
+              [
+                "ui/card",
+                {
+                  "subtitle": [
+                    "object/get",
+                    "sel_info",
+                    "summary"
+                  ],
+                  "title": [
+                    "object/get",
+                    "sel_info",
+                    "label"
+                  ]
+                },
+                [
+                  "ui/kv",
+                  {
+                    "columns": 2,
+                    "items": [
+                      "array/make",
+                      {
+                        "label": "ID",
+                        "mono": true,
+                        "value": "sel"
+                      },
+                      {
+                        "label": "Team",
+                        "value": [
+                          "object/get",
+                          "sel_info",
+                          "team"
+                        ]
+                      },
+                      {
+                        "label": "Kind",
+                        "value": [
+                          "object/get",
+                          "sel_info",
+                          "kind"
+                        ]
+                      },
+                      {
+                        "label": "Downstream Count",
+                        "value": [
+                          "array/length",
+                          "blast_rows"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "03",
+              "subtitle": "Audit the exact causal chain connecting PR #418 to Release v2.4.",
+              "title": "Causal Trace & Branch Diff"
+            },
+            [
+              "cond",
+              [
+                "skip_mig",
+                [
+                  "ui/diff",
+                  {
+                    "added": [
+                      "quote",
+                      [
+                        "[\"dep\", \"pr_418\", \"billing_svc\", \"UNMIGRATED_WRITE (P0 RISK)\"]"
+                      ]
+                    ],
+                    "removed": [
+                      "quote",
+                      []
+                    ],
+                    "title": "Counterfactual Branch Diff"
+                  }
+                ]
+              ]
+            ],
+            [
+              "ui/accordion",
+              {
+                "badge": "why(impacts)",
+                "open": false,
+                "subtitle": "Recursive derivation showing why PR #418 affects Release v2.4",
+                "title": "Inspect Derivation Chain: PR #418 -\u003e Release v2.4"
+              },
+              [
+                "ui/why",
+                {
+                  "title": "Impact Derivation"
+                },
+                "why_rel"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      "persist": true
+    }
+  ],
+  [
+    "view"
+  ]
+]</script>
+  <script type="module" src="../lion-artifact-runtime.js"></script>
+</body>
+</html>

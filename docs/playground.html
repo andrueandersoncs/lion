@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lion Playground &amp; Public Artifact Studio</title>
-  <meta name="description" content="Write Lion Graph-as-Code programs, run live Datalog + SMT + PDR proofs in the browser, and export standalone shareable HTML artifacts.">
+  <title>Lion Artifact Gallery &amp; Live Studio</title>
+  <meta name="description" content="Explore 8 interactive Lion Graph-as-Code apps running live in the browser, edit their JSON source, share URLs, or export standalone offline HTML artifacts.">
   <style id="lion-ui-base-css">/*
  * Default themeable stylesheet for `@lionlang/ui/dom`.
  *
@@ -1058,6 +1058,175 @@ button.lion-ui-list-row:hover {
   height: 1rem;
   accent-color: var(--lion-ui-accent);
 }
+
+/* Visual hierarchy, relational highlighting, and cognitive readability */
+.lion-ui-metric-value,
+.lion-ui-table td {
+  font-variant-numeric: tabular-nums;
+}
+.lion-ui-metric-caption {
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-subtitle,
+.lion-ui-section-subtitle,
+.lion-ui-card-subtitle {
+  max-width: 66ch;
+  line-height: 1.5;
+}
+
+.lion-ui-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+.lion-ui-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lion-ui-section-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.lion-ui-section-title-group {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.lion-ui-section-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding: 0 0.4rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-radius: 999px;
+}
+.lion-ui-section-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.01em;
+}
+.lion-ui-section-subtitle {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lion-ui-graph-edge-group {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-edge-group.is-dimmed {
+  opacity: 0.22;
+}
+.lion-ui-graph-edge.is-related {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+.lion-ui-graph-node {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-node.is-dimmed {
+  opacity: 0.42;
+}
+.lion-ui-graph-node.is-neighbor .lion-ui-graph-rect {
+  stroke-width: 2;
+}
+.lion-ui-graph-hint {
+  padding-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+  border-top: 1px dashed var(--lion-ui-border);
+}
+
+.lion-ui-table-title {
+  padding: 0.65rem 0.85rem 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.lion-ui-table tbody tr.is-clickable:hover {
+  background: rgba(245, 158, 11, 0.07);
+}
+.lion-ui-table tbody tr.is-selected {
+  background: rgba(245, 158, 11, 0.14);
+}
+.lion-ui-table tbody tr.is-selected td:first-child {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--lion-ui-accent);
+}
+
+.lion-ui-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.lion-ui-progress-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+.lion-ui-progress-label {
+  font-weight: 500;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-progress-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-progress-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+.lion-ui-progress-fill {
+  height: 100%;
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.lion-ui-progress.is-ok .lion-ui-progress-fill {
+  background: var(--lion-ui-ok-border);
+}
+.lion-ui-progress.is-warn .lion-ui-progress-fill {
+  background: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-progress.is-error .lion-ui-progress-fill {
+  background: var(--lion-ui-error-border);
+}
 </style>
   <style>
     * { box-sizing: border-box; }
@@ -1071,21 +1240,24 @@ button.lion-ui-list-row:hover {
       flex-direction: column;
     }
     .pg-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      padding: 0.75rem 1.25rem;
+      padding: 0.7rem 1.25rem;
       border-bottom: 1px solid var(--lion-ui-border, #27272a);
       background: var(--lion-ui-surface-elevated, #181920);
     }
     .pg-brand {
       display: flex;
       align-items: center;
-      gap: 0.65rem;
+      gap: 0.85rem;
       font-weight: 700;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       letter-spacing: -0.01em;
     }
     .pg-brand a {
@@ -1103,41 +1275,110 @@ button.lion-ui-list-row:hover {
     }
     .pg-select, .pg-btn {
       font: inherit;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       border-radius: 7px;
-      padding: 0.4rem 0.72rem;
+      padding: 0.38rem 0.7rem;
       border: 1px solid var(--lion-ui-border-strong, #3f3f46);
       background: var(--lion-ui-surface-inset, rgba(6,6,8,0.78));
       color: var(--lion-ui-fg, #fafafa);
       cursor: pointer;
     }
     .pg-btn-primary {
-      background: var(--lion-ui-accent, #7c8cff);
+      background: var(--lion-ui-accent, #f59e0b);
       border-color: transparent;
       color: #0b0d16;
       font-weight: 600;
     }
-    .pg-btn:hover { opacity: 0.9; }
-    .pg-main {
+    .pg-btn[aria-pressed="true"] {
+      border-color: var(--lion-ui-accent, #f59e0b);
+      color: var(--lion-ui-accent, #f59e0b);
+    }
+    .pg-btn:hover { opacity: 0.92; }
+    .pg-shell {
       flex: 1;
       display: grid;
-      grid-template-columns: minmax(340px, 0.95fr) minmax(420px, 1.35fr);
-      min-height: calc(100vh - 58px);
+      grid-template-columns: 270px minmax(0, 1fr);
+      min-height: calc(100vh - 54px);
     }
-    @media (max-width: 960px) {
-      .pg-main { grid-template-columns: 1fr; }
+    .pg-shell.is-code-open {
+      grid-template-columns: 250px minmax(340px, 0.85fr) minmax(420px, 1.35fr);
+    }
+    @media (max-width: 1080px) {
+      .pg-shell, .pg-shell.is-code-open { grid-template-columns: 1fr; }
+      .pg-gallery { border-right: 0; border-bottom: 1px solid var(--lion-ui-border, #27272a); }
+    }
+    .pg-gallery {
+      border-right: 1px solid var(--lion-ui-border, #27272a);
+      background: var(--lion-ui-surface, rgba(255,255,255,0.02));
+      padding: 1rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      overflow-y: auto;
+    }
+    .pg-gallery-heading {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--lion-ui-muted, #a1a1aa);
+      padding: 0 0.45rem 0.35rem;
+    }
+    .pg-card {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--lion-ui-fg, #fafafa);
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .pg-card:hover {
+      background: var(--lion-ui-surface-elevated, #181920);
+      border-color: var(--lion-ui-border, #27272a);
+    }
+    .pg-card.is-active {
+      background: var(--lion-ui-surface-elevated, #181920);
+      border-color: var(--lion-ui-accent, #f59e0b);
+      box-shadow: inset 3px 0 0 var(--lion-ui-accent, #f59e0b);
+    }
+    .pg-card-cat {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--lion-ui-accent, #f59e0b);
+    }
+    .pg-card-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--lion-ui-fg, #fafafa);
+    }
+    .pg-card-sum {
+      font-size: 0.75rem;
+      line-height: 1.38;
+      color: var(--lion-ui-muted, #a1a1aa);
     }
     .pg-editor-pane {
-      display: flex;
+      display: none;
       flex-direction: column;
       border-right: 1px solid var(--lion-ui-border, #27272a);
       min-height: 460px;
+    }
+    .pg-shell.is-code-open .pg-editor-pane {
+      display: flex;
     }
     .pg-pane-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0.5rem 0.9rem;
+      gap: 0.75rem;
+      padding: 0.5rem 1rem;
       font-size: 0.78rem;
       color: var(--lion-ui-muted, #a1a1aa);
       border-bottom: 1px solid var(--lion-ui-border, #27272a);
@@ -1153,7 +1394,7 @@ button.lion-ui-list-row:hover {
       background: transparent;
       color: var(--lion-ui-fg, #fafafa);
       font-family: var(--lion-ui-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       line-height: 1.5;
       tab-size: 2;
     }
@@ -1163,101 +1404,167 @@ button.lion-ui-list-row:hover {
       overflow: auto;
     }
     .pg-preview {
-      padding: 1.25rem;
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem 1.5rem 3rem;
       flex: 1;
     }
     .pg-status {
       font-size: 0.78rem;
-      color: var(--lion-ui-ok, #34d399);
+      color: var(--lion-ui-ok-fg, #34d399);
     }
     .pg-status[data-error="true"] {
-      color: var(--lion-ui-danger, #f87171);
+      color: var(--lion-ui-error-fg, #f87171);
     }
-    .pg-links {
-      display: flex;
-      gap: 0.75rem;
-      align-items: center;
-      font-size: 0.78rem;
-    }
-    .pg-links a {
-      color: var(--lion-ui-accent, #7c8cff);
+    .pg-standalone-link {
+      color: var(--lion-ui-accent, #f59e0b);
       text-decoration: none;
+      font-weight: 500;
     }
-    .pg-links a:hover { text-decoration: underline; }
+    .pg-standalone-link:hover { text-decoration: underline; }
+    .pg-sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
   <header class="pg-header">
     <div class="pg-brand">
-      <span>Lion Playground &amp; Artifact Studio</span>
+      <span>Lion Artifact Gallery &amp; Live Studio</span>
       <a href="./docs.html">Docs</a>
       <a href="./index.html">Home</a>
     </div>
     <div class="pg-toolbar">
-      <select id="pg-preset" class="pg-select" aria-label="Choose example preset">
+      <select id="pg-preset" class="pg-select pg-sr-only" aria-label="Choose example preset">
         <option value="graph-as-code">Agent Operational Knowledge Graph (Lion Graph-as-Code)</option>
+        <option value="company-brain">Company Brain &amp; Decision Alignment (Lion Graph-as-Code)</option>
+        <option value="engineering-dev-graph">Engineering Dependency &amp; Blast-Radius Graph (Lion Dev Graph)</option>
+        <option value="hardware-program">Orbital Bus Hardware Program &amp; Budget Verifier (Lion SMT)</option>
+        <option value="research-graph">Research Evidence &amp; Contradiction Graph (Lion Research)</option>
+        <option value="agent-work-queue">Dependency-Aware Agent Work Queue (Lion Multi-Agent)</option>
         <option value="verified-escrow">Verified Escrow Protocol Studio (Lion SMT + k-Induction)</option>
         <option value="governed-ontology">Governed Supply Chain Ontology (Lion Semantic Layer)</option>
       </select>
+      <button id="pg-toggle-code" class="pg-btn" type="button" aria-pressed="false">&lt;/&gt; View / Edit Lion JSON</button>
       <button id="pg-run" class="pg-btn pg-btn-primary" type="button">Run (Cmd+Enter)</button>
       <button id="pg-share" class="pg-btn" type="button">Share URL</button>
       <button id="pg-export" class="pg-btn" type="button">Export Public HTML</button>
       <button id="pg-theme" class="pg-btn" type="button">Light Theme</button>
     </div>
   </header>
-  <main class="pg-main">
+  <main id="pg-shell" class="pg-shell">
+    <aside class="pg-gallery" aria-label="Lion Graph-as-Code Artifact Gallery">
+      <div class="pg-gallery-heading">8 Live Lion Blueprints</div>
+      <button type="button" class="pg-card" data-preset-id="graph-as-code">
+        <span class="pg-card-cat">Graph-as-Code</span>
+        <span class="pg-card-title">Agent Knowledge Graph</span>
+        <span class="pg-card-sum">Schema, counterfactual assuming branches, SMT &amp; PDR proofs</span>
+      </button>
+      <button type="button" class="pg-card" data-preset-id="company-brain">
+        <span class="pg-card-cat">Company Brain</span>
+        <span class="pg-card-title">Company Brain</span>
+        <span class="pg-card-sum">Org knowledge, cited commitments &amp; contradiction detection</span>
+      </button>
+      <button type="button" class="pg-card" data-preset-id="engineering-dev-graph">
+        <span class="pg-card-cat">Dev Graph</span>
+        <span class="pg-card-title">Engineering Dev Graph</span>
+        <span class="pg-card-sum">PR-to-service blast radius &amp; counterfactual release gate</span>
+      </button>
+      <button type="button" class="pg-card" data-preset-id="hardware-program">
+        <span class="pg-card-cat">Hardware Program</span>
+        <span class="pg-card-title">Hardware Program</span>
+        <span class="pg-card-sum">Live mass/power budgets &amp; formal SMT margin verification</span>
+      </button>
+      <button type="button" class="pg-card" data-preset-id="research-graph">
+        <span class="pg-card-cat">Research Graph</span>
+        <span class="pg-card-title">Research Evidence Graph</span>
+        <span class="pg-card-sum">Hypotheses, probes, dispute provenance &amp; human review</span>
+      </button>
+      <button type="button" class="pg-card" data-preset-id="agent-work-queue">
+        <span class="pg-card-cat">Agent Queue</span>
+        <span class="pg-card-title">Agent Work Queue</span>
+        <span class="pg-card-sum">Beads-style task DAG with live ready/blocked unlocking</span>
+      </button>
+      <button type="button" class="pg-card" data-preset-id="verified-escrow">
+        <span class="pg-card-cat">Formal Verification</span>
+        <span class="pg-card-title">Verified Escrow Protocol</span>
+        <span class="pg-card-sum">QF_AUFLIA arrays, automated k-induction &amp; BMC traces</span>
+      </button>
+      <button type="button" class="pg-card" data-preset-id="governed-ontology">
+        <span class="pg-card-cat">Governed Ontology</span>
+        <span class="pg-card-title">Governed Ontology</span>
+        <span class="pg-card-sum">FK-governed semantic layer with zero join fanout</span>
+      </button>
+    </aside>
     <section class="pg-editor-pane">
       <div class="pg-pane-bar">
-        <span>Lion JSON Program</span>
-        <span id="pg-status" class="pg-status">Ready</span>
+        <span>Lion JSON Program Source</span>
+        <span>Cmd/Ctrl+Enter to re-run</span>
       </div>
       <textarea id="pg-editor" class="pg-editor" spellcheck="false" aria-label="Lion JSON source code"></textarea>
     </section>
     <section class="pg-preview-pane">
       <div class="pg-pane-bar">
-        <span>Live Rendered Lion UI Artifact</span>
-        <div class="pg-links">
-          <span>Public Artifacts:</span>
-          <a href="./artifacts/graph-as-code.html">graph-as-code</a>
-          <a href="./artifacts/verified-escrow.html">verified-escrow</a>
-          <a href="./artifacts/governed-ontology.html">governed-ontology</a>
-        </div>
+        <span id="pg-status" class="pg-status">Ready</span>
+        <a id="pg-standalone" class="pg-standalone-link" href="./artifacts/graph-as-code.html">Open standalone public page &rarr;</a>
       </div>
       <div id="pg-preview" class="pg-preview" data-lion-theme="dark"></div>
     </section>
   </main>
-  <script id="pg-presets-data" type="application/json">[{"description":"Omnigraph-inspired operational agent knowledge graph: schema as code, assuming counterfactual branch diffs, SMT forall + arrays, PDR strengthening, and interactive Lion UI.","exampleFile":"graph-as-code-agent-memory.json","id":"graph-as-code","slug":"graph-as-code.html","title":"Agent Operational Knowledge Graph (Lion Graph-as-Code)","program":["begin",["relation","entity",["id","label","kind","owner","status"],{"certified":true,"description":"Operational knowledge graph nodes governed as code","key":["id"]}],["relation","link",["from","to","rel"],{"certified":true,"description":"Directed typed edges between operational graph entities","references":{"from":["entity","id"],"to":["entity","id"]}}],["relation","ui_state",["k","v"],{"key":["k"]}],["fact",["entity","planner","Planner Agent","agent","ops-team","ok"],["entity","verifier","Verifier Agent","agent","safety-team","ok"],["entity","ledger","Escrow Ledger","service","core-eng","accent"],["entity","policy","Cedar & SMT Gate","policy","security","ok"],["entity","snapshot","Prolly Branch #42","branch","core-eng","accent"],["link","planner","snapshot","proposes"],["link","snapshot","verifier","reviewed_by"],["link","verifier","policy","proves_with"],["link","policy","ledger","guards"],["ui_state","selected","snapshot"],["ui_state","tab","graph"],["ui_state","simulate_branch",false]],["relation","reaches",["src","dst"]],["rule",["reaches","?a","?b"],["link","?a","?b","?_"]],["rule",["reaches","?a","?c"],["link","?a","?b","?_"],["reaches","?b","?c"]],["define","smt_guard",["proof/smt",["quote",["and",["forall",["x"],["implies",["\u003e=","x",0],["\u003e=",["bal","x"],0]]],["\u003e=","acct",0],["=","b",["store","a","acct",["bal","acct"]]],["\u003c=","acct","target"],["\u003c=","target","acct"],["\u003c",["select","b","target"],0]]]],{"persist":true}],["define","pdr_inv",["proof/invariant",{"init":["lambda",["s"],["and",["=",["object/get","s","x"],0],["=",["object/get","s","y"],0]]],"invariant":["lambda",["s"],["number/greaterThanOrEqualTo",["object/get","s","y"],0]],"next":["lambda",["s","s2"],["and",["=",["object/get","s2","x"],["number/add",["object/get","s","x"],1]],["=",["object/get","s2","y"],["number/add",["object/get","s","y"],["object/get","s","x"]]]]],"strengthen":true,"vars":{"x":"value/integer?","y":"value/integer?"}}],{"persist":true}],["define","view",["lambda",[],["begin",["define","sel",["array/head",["find","?v",["ui_state","selected","?v"]]]],["define","active_tab",["array/head",["find","?v",["ui_state","tab","?v"]]]],["define","sim",["array/head",["find","?v",["ui_state","simulate_branch","?v"]]]],["define","nodes",["find",{"group":"?kind","id":"?id","label":"?label","subtitle":"?kind","tone":"?status"},["entity","?id","?label","?kind","?_owner","?status"]]],["define","edges",["cond",["sim",["assuming",["fact",["link","planner","ledger","direct_write (UNREVIEWED)"]],["find",{"from":"?a","label":"?r","to":"?b","tone":["cond",[["=","?r","direct_write (UNREVIEWED)"],"warn"],["else","ok"]]},["link","?a","?b","?r"]]]],["else",["find",{"from":"?a","label":"?r","to":"?b","tone":"ok"},["link","?a","?b","?r"]]]]],["define","sel_row",["array/head",["find",{"id":"sel","kind":"?k","label":"?l","owner":"?o","status":"?s"},["entity","sel","?l","?k","?o","?s"]]]],["define","downstream",["find","?d",["reaches","sel","?d"]]],["define","why_ledger",["why",["reaches","planner","ledger"]]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"Schema as Code","tone":"accent"},{"label":"Branches & assuming","tone":"ok"},{"label":"SMT + PDR Verified","tone":"ok"},{"label":"100% Lion UI","tone":"accent"}]],"eyebrow":"Lion Graph-as-Code Public Artifact","subtitle":"Inspired by Omnigraph & Graph-as-Code: operational agent memory, schema governance, counterfactual branch simulation, formal proofs, and interactive UI declared in one JSON program.","title":"Agent Operational Knowledge Graph"}],["ui/grid",{"cols":4,"gap":"md"},["ui/metric",{"label":"Graph Entities","value":["array/length","nodes"]}],["ui/metric",{"label":"Active Edges","value":["array/length","edges"]}],["ui/metric",{"label":"SMT Guard (QF_AUFLIA)","tone":"ok","value":["cond",[["proof/valid?",["object/get","smt_guard","proof"]],"Verified"],["else","Failed"]]}],["ui/metric",{"label":"PDR Auto-Lemma","tone":"ok","value":["array/head",["object/get","pdr_inv","strengthened"]]}]],["ui/tabs",{"active":"active_tab","onChange":["quote",["fact",["ui_state","tab","value"]]],"tabs":["array/make",{"badge":["array/length","nodes"],"id":"graph","label":"Knowledge Graph"},{"badge":2,"id":"proofs","label":"Formal Proofs & Policies"},{"id":"provenance","label":"Why Provenance"}]},["cond",[["=","active_tab","graph"],["ui/stack",{"gap":"md"},["ui/card",["ui/row",{"align":"center","gap":"md"},["ui/toggle",{"checked":"sim","label":"Simulate counterfactual branch: Planner bypasses Verifier (assuming)","onChange":["quote",["fact",["ui_state","simulate_branch","value"]]]}]]],["cond",["sim",["ui/alert",{"title":"Branch Policy Alert (Counterfactual assuming)","tone":"warn"},"Simulated branch introduces an unreviewed edge planner -\u003e ledger. In production, Lion invariants block direct writes that bypass verifier + policy."]]],["ui/graph",{"edges":"edges","height":220,"layout":"layered","nodes":"nodes","onSelect":["quote",["fact",["ui_state","selected","value"]]],"selected":"sel","title":"Click any entity node to inspect"}],["ui/card",{"title":"Selected Entity Inspector"},["ui/kv",{"columns":5,"items":["array/make",{"label":"Entity ID","mono":true,"value":"sel"},{"label":"Label","value":["object/get","sel_row","label"]},{"label":"Type","value":["object/get","sel_row","kind"]},{"label":"Owner","value":["object/get","sel_row","owner"]},{"label":"Reachable Downstream","value":["array/length","downstream"]}]}]],["cond",["sim",["ui/diff",{"added":["quote",["[\"link\", \"planner\", \"ledger\", \"direct_write (UNREVIEWED)\"]"]],"removed":["quote",[]],"title":"Counterfactual Branch Diff (main vs proposed)"}]]]]],[["=","active_tab","proofs"],["ui/grid",{"cols":2,"gap":"md"},["ui/proof",{"summary":"Combines forall E-matching, McCarthy array read-over-write (select/store), Nelson-Oppen LIA+EUF, and RUP refutation.","title":"Escrow Array + Quantified Balance Guard (proof/smt)","valid":["proof/valid?",["object/get","smt_guard","proof"]]},"smt_guard"],["ui/proof",{"summary":"Automatically synthesized auxiliary lemma x \u003e= 0 via CTI-guided PDR-lite strengthening and verified initiation + consecution + safety.","title":"Accumulator Non-Negativity (proof/invariant strengthen)","valid":["proof/valid?",["object/get","pdr_inv","proof"]]},"pdr_inv"]]],["else",["ui/card",{"title":"Kernel-Checked Derivation: planner reaches ledger"},["ui/why",{"title":"why(reaches(planner, ledger))"},"why_ledger"]]]]]]]],{"persist":true}],["view"]]},{"description":"Interactive formal verification studio in Lion: live QF_AUFLIA array proofs, k-induction invariants, and bounded model checking counterexamples.","exampleFile":"verified-escrow-protocol.json","id":"verified-escrow","slug":"verified-escrow.html","title":"Verified Escrow Protocol Studio (Lion SMT + k-Induction)","program":["begin",["relation","ctrl",["k","v"],{"key":["k"]}],["fact",["ctrl","deposit",25],["ctrl","k_bound",3]],["define","view",["lambda",[],["begin",["define","dep",["array/head",["find","?v",["ctrl","deposit","?v"]]]],["define","kb",["array/head",["find","?v",["ctrl","k_bound","?v"]]]],["define","arr_proof",["proof/smt",["array/make","and",["array/make","=","ledger2",["array/make","store","ledger1","acct","dep"]],["quote",["\u003c=","acct","q"]],["quote",["\u003c=","q","acct"]],["array/make","\u003c",["quote",["select","ledger2","q"]],"dep"]]]],["define","pipe_proof",["proof/invariant",{"init":["lambda",["s"],["and",["=",["object/get","s","staged"],"dep"],["=",["object/get","s","committed"],"dep"]]],"invariant":["lambda",["s"],["number/greaterThanOrEqualTo",["object/get","s","committed"],"dep"]],"k":"kb","next":["lambda",["s","s2"],["and",["=",["object/get","s2","staged"],["number/add","dep",10]],["=",["object/get","s2","committed"],["object/get","s","staged"]]]],"vars":{"committed":"value/integer?","staged":"value/integer?"}}]],["define","bmc_ce",["proof/bmc",{"depth":4,"init":["lambda",["s"],["and",["=",["object/get","s","inflight"],0],["=",["object/get","s","cap"],2]]],"next":["lambda",["s","s2"],["and",["=",["object/get","s2","inflight"],["number/add",["object/get","s","inflight"],1]],["=",["object/get","s2","cap"],["object/get","s","cap"]]]],"property":["lambda",["s"],["number/lessThan",["object/get","s","inflight"],["object/get","s","cap"]]],"vars":{"cap":"value/integer?","inflight":"value/integer?"}}]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"QF_AUFLIA Arrays","tone":"ok"},{"label":"Automated k-Induction","tone":"ok"},{"label":"Symbolic BMC","tone":"accent"}]],"eyebrow":"Lion Formal Verification Artifact","subtitle":"Interactive verification dashboard for a two-stage replicated escrow ledger. Drag the sliders to re-run SMT and k-induction live in your browser.","title":"Verified Replicated Escrow Protocol"}],["ui/card",{"title":"Interactive Protocol Parameters"},["ui/grid",{"cols":2,"gap":"md"},["ui/slider",{"label":"Initial Escrow Deposit Floor","max":200,"min":0,"onChange":["quote",["fact",["ctrl","deposit","value"]]],"step":5,"value":"dep"}],["ui/slider",{"label":"k-Induction Depth Limit (1 fails, \u003e= 2 proves)","max":5,"min":1,"onChange":["quote",["fact",["ctrl","k_bound","value"]]],"step":1,"value":"kb"}]]],["ui/graph",{"edges":["quote",[{"from":"client","label":"deposit","to":"staged","tone":"accent"},{"from":"staged","label":"quorum_wal","to":"committed","tone":"ok"},{"from":"committed","label":"prolly_sync","to":"replica","tone":"ok"}]],"height":200,"layout":"layered","nodes":["quote",[{"group":"ingress","id":"client","label":"Client Deposit","subtitle":"amount \u003e= floor"},{"group":"wal","id":"staged","label":"Staged WAL","subtitle":"stage 1","tone":"accent"},{"group":"state","id":"committed","label":"Committed Ledger","subtitle":"stage 2","tone":"ok"},{"group":"peer","id":"replica","label":"Peer Replica","subtitle":"Prolly sync","tone":"ok"}]],"title":"Two-Stage Quorum Commit Pipeline"}],["ui/grid",{"cols":3,"gap":"md"},["ui/proof",{"summary":"Proves reading back the written escrow account never drops below deposit floor.","title":"Array Ledger Read-over-Write (proof/smt)","valid":["proof/valid?",["object/get","arr_proof","proof"]]},"arr_proof"],["ui/proof",{"summary":"Fails at k=1; automatically proved at k=2 with kernel-verified k-induction certificate.","title":"2-Stage Pipeline Invariant (proof/invariant)","valid":["cond",[["object/get","pipe_proof","proved"],["proof/valid?",["object/get","pipe_proof","proof"]]],["else",false]]},"pipe_proof"],["ui/proof",{"summary":"Unrolls symbolic transitions to expose an unbounded in-flight overflow at depth 2.","title":"In-Flight Cap Violation (proof/bmc)","valid":false},"bmc_ce"]]]]],{"persist":true}],["view"]]},{"description":"Foreign-key governed enterprise supply-chain ontology with fanout-safe pre-aggregation, interactive region filtering, and schema lineage graph.","exampleFile":"governed-enterprise-ontology.json","id":"governed-ontology","slug":"governed-ontology.html","title":"Governed Supply Chain Ontology (Lion Semantic Layer)","program":["begin",["relation","region",["id","name"],{"certified":true,"description":"Sales regions","key":["id"]}],["relation","supplier",["id","name","region_id","budget"],{"certified":true,"description":"Approved suppliers with annual budgets","key":["id"],"references":{"region_id":["region","id"]}}],["relation","shipment",["id","supplier_id","units"],{"certified":true,"description":"Fulfilled supply shipments","key":["id"],"references":{"supplier_id":["supplier","id"]}}],["relation","filter",["k","v"],{"key":["k"]}],["fact",["region","na","North America"],["region","eu","Europe"],["supplier","s1","Acme Robotics","na",1200],["supplier","s2","Northstar Bio","na",900],["supplier","s3","Alpen Optics","eu",1500],["shipment","sh1","s1",40],["shipment","sh2","s1",35],["shipment","sh3","s2",25],["shipment","sh4","s3",80],["shipment","sh5","s3",50],["filter","active_region","all"]],["relation","shipped_per_supplier",["supplier_id","units"],{"key":["supplier_id"]}],["rule",["shipped_per_supplier","?sid",["aggregate/sum","?u"]],["shipment","?_id","?sid","?u"]],["define","view",["lambda",[],["begin",["define","reg",["array/head",["find","?v",["filter","active_region","?v"]]]],["define","rows",["cond",[["=","reg","all"],["find",{"budget":"?b","region":"?rname","supplier":"?sname","units":"?u"},["and",["supplier","?sid","?sname","?rid","?b"],["region","?rid","?rname"],["shipped_per_supplier","?sid","?u"]]]],["else",["find",{"budget":"?b","region":"?rname","supplier":"?sname","units":"?u"},["and",["supplier","?sid","?sname","reg","?b"],["region","reg","?rname"],["shipped_per_supplier","?sid","?u"]]]]]],["define","total_budget",["array/reduce","rows",0,["lambda",["acc","r"],["number/add","acc",["object/get","r","budget"]]]]],["define","total_units",["array/reduce","rows",0,["lambda",["acc","r"],["number/add","acc",["object/get","r","units"]]]]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"Certified Ontology","tone":"ok"},{"label":"Zero Join Fanout","tone":"ok"},{"label":"Interactive Lion UI","tone":"accent"}]],"eyebrow":"Governed Enterprise Ontology Artifact","subtitle":"Foreign-key governed relations with fanout-safe pre-aggregation, interactive region filtering, and live entity lineage graph.","title":"Supply Chain Budget & Fulfillment Explorer"}],["ui/row",{"align":"center","gap":"md"},["ui/select",{"label":"Filter Region","onChange":["quote",["fact",["filter","active_region","value"]]],"options":["quote",[{"label":"All Regions","value":"all"},{"label":"North America","value":"na"},{"label":"Europe","value":"eu"}]],"value":"reg"}],["ui/metric",{"label":"Certified Budget ($k)","tone":"ok","value":"total_budget"}],["ui/metric",{"label":"Units Shipped","tone":"accent","value":"total_units"}]],["ui/stack",{"gap":"md"},["ui/graph",{"edges":["quote",[{"from":"supplier","label":"region_id -\u003e id","to":"region","tone":"ok"},{"from":"shipment","label":"supplier_id -\u003e id","to":"supplier","tone":"accent"},{"from":"shipped_per_supplier","label":"pre-aggregates","to":"shipment","tone":"ok"}]],"height":230,"layout":"layered","nodes":["quote",[{"group":"derived","id":"shipped_per_supplier","label":"shipped_per_supplier","subtitle":"key: supplier_id","tone":"ok"},{"group":"fact","id":"shipment","label":"shipment","subtitle":"key: id"},{"group":"dim","id":"supplier","label":"supplier","subtitle":"key: id","tone":"accent"},{"group":"dim","id":"region","label":"region","subtitle":"key: id","tone":"ok"}]],"title":"Foreign-Key Schema & Safe Pre-Aggregation Graph"}],["ui/table",{"columns":["quote",["supplier","region","budget","units"]],"rows":"rows","title":"Fanout-Safe Supplier Rollup"}]]]]],{"persist":true}],["view"]]}]</script>
+  <script id="pg-presets-data" type="application/json">[{"category":"Graph-as-Code","description":"Operational agent knowledge graph: schema as code, assuming counterfactual branch diffs, SMT forall + arrays, PDR strengthening, and interactive Lion UI.","exampleFile":"graph-as-code-agent-memory.json","id":"graph-as-code","shortTitle":"Agent Knowledge Graph","slug":"graph-as-code.html","summary":"Schema, counterfactual assuming branches, SMT & PDR proofs","title":"Agent Operational Knowledge Graph (Lion Graph-as-Code)","program":["begin",["relation","entity",["id","label","kind","owner","status"],{"certified":true,"description":"Operational knowledge graph nodes governed as code","key":["id"]}],["relation","link",["from","to","rel"],{"certified":true,"description":"Directed typed edges between operational graph entities","references":{"from":["entity","id"],"to":["entity","id"]}}],["relation","ui_state",["k","v"],{"key":["k"]}],["fact",["entity","planner","Planner Agent","agent","ops-team","ok"],["entity","verifier","Verifier Agent","agent","safety-team","ok"],["entity","ledger","Escrow Ledger","service","core-eng","accent"],["entity","policy","Cedar & SMT Gate","policy","security","ok"],["entity","snapshot","Prolly Branch #42","branch","core-eng","accent"],["link","planner","snapshot","proposes"],["link","snapshot","verifier","reviewed_by"],["link","verifier","policy","proves_with"],["link","policy","ledger","guards"],["ui_state","selected","snapshot"],["ui_state","tab","graph"],["ui_state","simulate_branch",false]],["relation","reaches",["src","dst"]],["rule",["reaches","?a","?b"],["link","?a","?b","?_"]],["rule",["reaches","?a","?c"],["link","?a","?b","?_"],["reaches","?b","?c"]],["define","smt_guard",["proof/smt",["quote",["and",["forall",["x"],["implies",["\u003e=","x",0],["\u003e=",["bal","x"],0]]],["\u003e=","acct",0],["=","b",["store","a","acct",["bal","acct"]]],["\u003c=","acct","target"],["\u003c=","target","acct"],["\u003c",["select","b","target"],0]]]],{"persist":true}],["define","pdr_inv",["proof/invariant",{"init":["lambda",["s"],["and",["=",["object/get","s","x"],0],["=",["object/get","s","y"],0]]],"invariant":["lambda",["s"],["number/greaterThanOrEqualTo",["object/get","s","y"],0]],"next":["lambda",["s","s2"],["and",["=",["object/get","s2","x"],["number/add",["object/get","s","x"],1]],["=",["object/get","s2","y"],["number/add",["object/get","s","y"],["object/get","s","x"]]]]],"strengthen":true,"vars":{"x":"value/integer?","y":"value/integer?"}}],{"persist":true}],["define","view",["lambda",[],["begin",["define","sel",["array/head",["find","?v",["ui_state","selected","?v"]]]],["define","active_tab",["array/head",["find","?v",["ui_state","tab","?v"]]]],["define","sim",["array/head",["find","?v",["ui_state","simulate_branch","?v"]]]],["define","nodes",["find",{"group":"?kind","id":"?id","label":"?label","subtitle":"?kind","tone":"?status"},["entity","?id","?label","?kind","?_owner","?status"]]],["define","edges",["cond",["sim",["assuming",["fact",["link","planner","ledger","direct_write (UNREVIEWED)"]],["find",{"from":"?a","label":"?r","to":"?b","tone":["cond",[["=","?r","direct_write (UNREVIEWED)"],"warn"],["else","ok"]]},["link","?a","?b","?r"]]]],["else",["find",{"from":"?a","label":"?r","to":"?b","tone":"ok"},["link","?a","?b","?r"]]]]],["define","sel_row",["array/head",["find",{"id":"sel","kind":"?k","label":"?l","owner":"?o","status":"?s"},["entity","sel","?l","?k","?o","?s"]]]],["define","downstream",["find","?d",["reaches","sel","?d"]]],["define","why_ledger",["why",["reaches","planner","ledger"]]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"Schema as Code","tone":"accent"},{"label":"Branches & assuming","tone":"ok"},{"label":"SMT + PDR Verified","tone":"ok"},{"label":"100% Lion UI","tone":"accent"}]],"eyebrow":"Lion Graph-as-Code Public Artifact","subtitle":"Inspired by Omnigraph & Graph-as-Code: operational agent memory, schema governance, counterfactual branch simulation, formal proofs, and interactive UI declared in one JSON program.","title":"Agent Operational Knowledge Graph"}],["ui/grid",{"cols":4,"gap":"md"},["ui/metric",{"caption":"Governed agents, branches & policies","label":"Graph Entities","value":["array/length","nodes"]}],["ui/metric",{"caption":["cond",["sim","Includes 1 unreviewed bypass edge"],["else","All edges pass policy review"]],"label":"Active Edges","tone":["cond",["sim","warn"],["else","ok"]],"value":["array/length","edges"]}],["ui/metric",{"caption":"forall E-matching + arrays + Nelson-Oppen","label":"SMT Guard","tone":"ok","value":["cond",[["proof/valid?",["object/get","smt_guard","proof"]],"Verified"],["else","Failed"]]}],["ui/metric",{"caption":"Auto-synthesized via PDR strengthening","label":"PDR Auto-Lemma","tone":"ok","value":["array/head",["object/get","pdr_inv","strengthened"]]}]],["ui/tabs",{"active":"active_tab","onChange":["quote",["fact",["ui_state","tab","value"]]],"tabs":["array/make",{"badge":["array/length","nodes"],"id":"graph","label":"Knowledge Graph"},{"badge":2,"id":"proofs","label":"Formal Proofs & Policies"},{"id":"provenance","label":"Why Provenance"}]},["cond",[["=","active_tab","graph"],["ui/stack",{"gap":"md"},["ui/card",["ui/row",{"align":"center","gap":"md"},["ui/toggle",{"checked":"sim","label":"Simulate counterfactual branch: Planner bypasses Verifier (assuming)","onChange":["quote",["fact",["ui_state","simulate_branch","value"]]]}]]],["cond",["sim",["ui/alert",{"title":"Branch Policy Alert (Counterfactual assuming)","tone":"warn"},"Simulated branch introduces an unreviewed edge planner -\u003e ledger. In production, Lion invariants block direct writes that bypass verifier + policy."]]],["ui/graph",{"edges":"edges","height":220,"layout":"layered","nodes":"nodes","onSelect":["quote",["fact",["ui_state","selected","value"]]],"selected":"sel","title":"Click any entity node to inspect"}],["ui/card",{"title":"Selected Entity Inspector"},["ui/kv",{"columns":5,"items":["array/make",{"label":"Entity ID","mono":true,"value":"sel"},{"label":"Label","value":["object/get","sel_row","label"]},{"label":"Type","value":["object/get","sel_row","kind"]},{"label":"Owner","value":["object/get","sel_row","owner"]},{"label":"Reachable Downstream","value":["array/length","downstream"]}]}]],["cond",["sim",["ui/diff",{"added":["quote",["[\"link\", \"planner\", \"ledger\", \"direct_write (UNREVIEWED)\"]"]],"removed":["quote",[]],"title":"Counterfactual Branch Diff (main vs proposed)"}]]]]],[["=","active_tab","proofs"],["ui/grid",{"cols":2,"gap":"md"},["ui/proof",{"summary":"Combines forall E-matching, McCarthy array read-over-write (select/store), Nelson-Oppen LIA+EUF, and RUP refutation.","title":"Escrow Array + Quantified Balance Guard (proof/smt)","valid":["proof/valid?",["object/get","smt_guard","proof"]]},"smt_guard"],["ui/proof",{"summary":"Automatically synthesized auxiliary lemma x \u003e= 0 via CTI-guided PDR-lite strengthening and verified initiation + consecution + safety.","title":"Accumulator Non-Negativity (proof/invariant strengthen)","valid":["proof/valid?",["object/get","pdr_inv","proof"]]},"pdr_inv"]]],["else",["ui/card",{"title":"Kernel-Checked Derivation: planner reaches ledger"},["ui/why",{"title":"why(reaches(planner, ledger))"},"why_ledger"]]]]]]]],{"persist":true}],["view"]]},{"category":"Company Brain","description":"Unify people, initiatives, ADRs, and cited commitments in one graph with live Datalog contradiction detection and evidence provenance.","exampleFile":"company-brain.json","id":"company-brain","shortTitle":"Company Brain","slug":"company-brain.html","summary":"Org knowledge, cited commitments & contradiction detection","title":"Company Brain & Decision Alignment (Lion Graph-as-Code)","program":["begin",["relation","org_node",["id","label","kind","owner","summary","tone"],{"certified":true,"description":"Company brain entities: teams, initiatives, decisions, and commitments","key":["id"]}],["relation","org_edge",["from","to","rel","tone"],{"certified":true,"references":{"from":["org_node","id"],"to":["org_node","id"]}}],["relation","commitment",["id","topic","target","source","owner_id"],{"key":["id"]}],["relation","ui_state",["k","v"],{"key":["k"]}],["fact",["org_node","maya","Maya Chen","owner","VP Product","Owns Q3 launch roadmap and enterprise readiness sign-off.","ok"],["org_node","devon","Devon Park","owner","Infra Lead","Leads multi-region sync engine and storage durability milestones.","ok"],["org_node","launch","Q3 Enterprise Launch","initiative","maya","GA milestone requiring audited multi-region sync and SOC2 sign-off.","accent"],["org_node","adr_sync","ADR-19: Prolly Sync","decision","devon","Chose content-addressed Prolly trees over central locks for offline branch merges.","ok"],["org_node","soc2","SOC2 Audit Gate","audit_gate","maya","External auditor requires immutable evidence log before GA date.","warn"],["org_edge","maya","launch","sponsors","ok"],["org_edge","devon","adr_sync","authored","ok"],["org_edge","adr_sync","launch","enables","ok"],["org_edge","soc2","launch","gates","warn"],["commitment","c1","GA Launch Date","Oct 15","Board Deck p.4 (Sep 02)","maya"],["commitment","c2","GA Launch Date","Nov 01","Infra RFC-19 (Sep 14)","devon"],["commitment","c3","Audit Evidence","Prolly Merkle Log","Security Review #12","maya"],["ui_state","selected","launch"],["ui_state","aligned",false]],["relation","conflict",["topic"]],["rule",["conflict","?t"],["commitment","?id1","?t","?a","?_s1","?_o1"],["commitment","?id2","?t","?b","?_s2","?_o2"],["not",["=","?a","?b"]]],["define","view",["lambda",[],["begin",["define","sel",["array/head",["find","?v",["ui_state","selected","?v"]]]],["define","is_aligned",["array/head",["find","?v",["ui_state","aligned","?v"]]]],["define","active_conflicts",["cond",["is_aligned",["assuming",["fact",["commitment","c1","GA Launch Date","Nov 01","Aligned Exec Decision (Sep 18)","maya"]],["find","?t",["conflict","?t"]]]],["else",["find","?t",["conflict","?t"]]]]],["define","nodes",["find",{"group":"?kind","id":"?id","label":"?label","subtitle":"?kind","tone":"?tone"},["org_node","?id","?label","?kind","?_o","?_sum","?tone"]]],["define","edges",["find",{"from":"?a","label":"?r","to":"?b","tone":"?t"},["org_edge","?a","?b","?r","?t"]]],["define","sel_info",["array/head",["find",{"kind":"?k","label":"?l","owner":"?o","summary":"?sum"},["org_node","sel","?l","?k","?o","?sum","?_t"]]]],["define","commit_rows",["cond",["is_aligned",["assuming",["fact",["commitment","c1","GA Launch Date","Nov 01","Aligned Exec Decision (Sep 18)","maya"]],["find",{"id":"?owner","owner":"?owner","source":"?src","target":"?val","topic":"?topic"},["commitment","?_cid","?topic","?val","?src","?owner"]]]],["else",["find",{"id":"?owner","owner":"?owner","source":"?src","target":"?val","topic":"?topic"},["commitment","?_cid","?topic","?val","?src","?owner"]]]]],["define","why_conflict",["why",["conflict","GA Launch Date"]]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"Company Brain","tone":"accent"},{"label":"Evidence Provenance","tone":"ok"},{"label":"Live Contradiction Detection","tone":"warn"}]],"eyebrow":"Omnigraph Blueprint 01 · Org Knowledge","subtitle":"Unify people, initiatives, ADRs, and commitments in one typed graph. Lion automatically flags conflicting commitments and traces every claim back to its source.","title":"Company Brain & Decision Alignment"}],["ui/grid",{"cols":3,"gap":"md"},["ui/metric",{"caption":"Typed people, decisions, and gates","label":"Org Entities","value":["array/length","nodes"]}],["ui/metric",{"caption":"Backed by cited source docs","label":"Tracked Commitments","tone":"ok","value":["array/length","commit_rows"]}],["ui/metric",{"caption":["cond",[["=",["array/length","active_conflicts"],0],"All launch targets aligned"],["else","Board Deck vs Infra RFC disagree"]],"label":"Open Contradictions","tone":["cond",[["=",["array/length","active_conflicts"],0],"ok"],["else","warn"]],"value":["array/length","active_conflicts"]}]],["ui/section",{"badge":["cond",["is_aligned","Aligned"],["else","1 Conflict Detected"]],"step":"01","subtitle":"Click any node to highlight its direct sponsors, decisions, and dependencies. Toggle alignment to simulate reconciling the conflicting GA launch date.","title":"Explore Organization Graph","tone":["cond",["is_aligned","ok"],["else","warn"]]},["ui/card",["ui/toggle",{"checked":"is_aligned","label":"Apply Exec Alignment Decision: move Board Deck target from Oct 15 -\u003e Nov 01 (assuming)","onChange":["quote",["fact",["ui_state","aligned","value"]]]}]],["cond",[["=",["array/length","active_conflicts"],0],["ui/alert",{"title":"Commitments Reconciled","tone":"ok"},"Both Product and Infra now commit to Nov 01. Zero active contradictions remain in the Company Brain."]],["else",["ui/alert",{"title":"Contradiction Derived by Datalog: GA Launch Date","tone":"warn"},"Maya's Board Deck commits to Oct 15 while Devon's Infra RFC-19 commits to Nov 01. Toggle alignment above or inspect the provenance below."]]],["ui/graph",{"edges":"edges","height":220,"layout":"layered","nodes":"nodes","onSelect":["quote",["fact",["ui_state","selected","value"]]],"selected":"sel","title":"Organization Knowledge Graph"}]],["ui/section",{"step":"02","subtitle":"Clicking a commitment row highlights its owner in the graph above and syncs the focused context panel on the right.","title":"Linked Commitments & Focused Context"},["ui/split",{"gap":"md","ratio":"3:2"},["ui/table",{"columns":["quote",[{"key":"topic","label":"Topic"},{"key":"target","label":"Commitment"},{"key":"source","label":"Cited Source"},{"key":"owner","label":"Owner"}]],"onSelect":["quote",["fact",["ui_state","selected","value"]]],"rowKey":"id","rows":"commit_rows","selected":"sel","title":"Source-Backed Commitments (click a row to focus owner)"}],["ui/card",{"subtitle":["object/get","sel_info","summary"],"title":["object/get","sel_info","label"]},["ui/kv",{"columns":2,"items":["array/make",{"label":"Entity ID","mono":true,"value":"sel"},{"label":"Kind","value":["object/get","sel_info","kind"]},{"label":"Owner / Lead","value":["object/get","sel_info","owner"]},{"label":"Conflict Status","value":["cond",["is_aligned","Clear"],["else","Needs Sign-off"]]}]}]]]],["ui/section",{"step":"03","subtitle":"Expand the derivation tree to audit exactly which two facts triggered the GA Launch Date contradiction.","title":"Audit Contradiction Provenance"},["ui/accordion",{"badge":"why(conflict)","open":false,"subtitle":"Kernel-checked Datalog derivation tree for the date discrepancy","title":"Inspect Derivation Proof for GA Launch Date Conflict"},["ui/why",{"title":"Derivation Tree"},"why_conflict"]]]]]],{"persist":true}],["view"]]},{"category":"Dev Graph","description":"Specs, PRs, migrations, services, and release gates with transitive blast-radius queries and counterfactual release simulation.","exampleFile":"engineering-dev-graph.json","id":"engineering-dev-graph","shortTitle":"Engineering Dev Graph","slug":"engineering-dev-graph.html","summary":"PR-to-service blast radius & counterfactual release gate","title":"Engineering Dependency & Blast-Radius Graph (Lion Dev Graph)","program":["begin",["relation","dev_node",["id","label","kind","team","summary","tone"],{"certified":true,"description":"Engineering graph entities: specs, pull requests, services, and release gates","key":["id"]}],["relation","dep",["from","to","rel","tone"],{"certified":true,"references":{"from":["dev_node","id"],"to":["dev_node","id"]}}],["relation","ui_state",["k","v"],{"key":["k"]}],["fact",["dev_node","spec_42","RFC-42: Ledger v2","spec","core-eng","Adds idempotent invoice keys across Checkout and Billing.","ok"],["dev_node","pr_418","PR #418: Schema","pr","core-eng","Introduces non-null invoice_key column on ledger_entries.","accent"],["dev_node","mig_job","Migration #88","migration","data-infra","Backfills invoice_key on 14M existing rows before deploy.","ok"],["dev_node","checkout_svc","Checkout API","service","payments","Writes new ledger entries on every card capture.","ok"],["dev_node","billing_svc","Billing Worker","service","payments","Reconciles daily settlement batches; fails on null invoice_key.","ok"],["dev_node","rel_24","Release v2.4","release","release-eng","Production rollout gated on migration + integration checks.","accent"],["dep","spec_42","pr_418","specified_by","ok"],["dep","pr_418","mig_job","requires","ok"],["dep","mig_job","checkout_svc","prepares","ok"],["dep","checkout_svc","billing_svc","feeds","ok"],["dep","billing_svc","rel_24","verified_for","ok"],["ui_state","selected","pr_418"],["ui_state","skip_migration",false]],["relation","impacts",["src","dst"]],["rule",["impacts","?a","?b"],["dep","?a","?b","?_r","?_t"]],["rule",["impacts","?a","?c"],["dep","?a","?b","?_r","?_t"],["impacts","?b","?c"]],["define","view",["lambda",[],["begin",["define","sel",["array/head",["find","?v",["ui_state","selected","?v"]]]],["define","skip_mig",["array/head",["find","?v",["ui_state","skip_migration","?v"]]]],["define","nodes",["find",{"group":"?kind","id":"?id","label":"?label","subtitle":"?kind","tone":["cond",[["boolean/and","skip_mig",["=","?id","billing_svc"]],"error"],["else","?tone"]]},["dev_node","?id","?label","?kind","?_team","?_sum","?tone"]]],["define","edges",["cond",["skip_mig",["assuming",["fact",["dep","pr_418","billing_svc","UNMIGRATED_WRITE (P0 RISK)","warn"]],["find",{"from":"?a","label":"?r","to":"?b","tone":"?t"},["dep","?a","?b","?r","?t"]]]],["else",["find",{"from":"?a","label":"?r","to":"?b","tone":"?t"},["dep","?a","?b","?r","?t"]]]]],["define","blast_rows",["find",{"id":"?dst","kind":"?k","node":"?l","team":"?team"},["and",["impacts","sel","?dst"],["dev_node","?dst","?l","?k","?team","?_s","?_t"]]]],["define","sel_info",["array/head",["find",{"kind":"?k","label":"?l","summary":"?sum","team":"?team"},["dev_node","sel","?l","?k","?team","?sum","?_t"]]]],["define","why_rel",["why",["impacts","pr_418","rel_24"]]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"Engineering Dev Graph","tone":"accent"},{"label":"Transitive Blast Radius","tone":"ok"},{"label":"Counterfactual Release Check","tone":"warn"}]],"eyebrow":"Omnigraph Blueprint 02 · Software Delivery","subtitle":"Map specs, PRs, migrations, services, and release gates into one queryable graph. Click any artifact to compute its exact downstream blast radius before merging.","title":"Engineering Dependency & Blast-Radius Graph"}],["ui/grid",{"cols":3,"gap":"md"},["ui/metric",{"caption":["object/get","sel_info","kind"],"label":"Focused Artifact","tone":"accent","value":["object/get","sel_info","label"]}],["ui/metric",{"caption":"Transitively impacted downstream nodes","label":"Blast Radius","value":["array/length","blast_rows"]}],["ui/metric",{"caption":["cond",["skip_mig","Migration #88 bypassed"],["else","Migration #88 precedes rollout"]],"label":"Release v2.4 Gate","tone":["cond",["skip_mig","error"],["else","ok"]],"value":["cond",["skip_mig","BLOCKED (P0)"],["else","PASS"]]}]],["ui/section",{"badge":["cond",["skip_mig","P0 Risk Simulated"],["else","Safe Pipeline"]],"step":"01","subtitle":"Click any node to shift focus and recompute its transitive blast radius. Toggle the counterfactual branch to preview bypassing Migration #88.","title":"Delivery Pipeline & What-If Branch","tone":["cond",["skip_mig","error"],["else","ok"]]},["ui/card",["ui/toggle",{"checked":"skip_mig","label":"Simulate counterfactual branch: Merge PR #418 directly without Migration #88 (assuming)","onChange":["quote",["fact",["ui_state","skip_migration","value"]]]}]],["cond",["skip_mig",["ui/alert",{"title":"Release Policy Violation: Unmigrated Production Write","tone":"error"},"Bypassing Migration #88 exposes Billing Worker to null invoice_key crashes. Release v2.4 is automatically blocked."]]],["ui/graph",{"edges":"edges","height":230,"layout":"layered","nodes":"nodes","onSelect":["quote",["fact",["ui_state","selected","value"]]],"selected":"sel","title":"Engineering Delivery DAG"}]],["ui/section",{"step":"02","subtitle":"Every row below is transitively reachable from your selected node via recursive Datalog. Click any row to jump focus downstream.","title":"Downstream Blast Radius & Node Details"},["ui/split",{"gap":"md","ratio":"3:2"},["ui/table",{"columns":["quote",[{"key":"node","label":"Impacted Artifact"},{"key":"kind","label":"Type"},{"key":"team","label":"Owning Team"}]],"onSelect":["quote",["fact",["ui_state","selected","value"]]],"rowKey":"id","rows":"blast_rows","selected":"sel","title":"Transitively Impacted Nodes (click to focus)"}],["ui/card",{"subtitle":["object/get","sel_info","summary"],"title":["object/get","sel_info","label"]},["ui/kv",{"columns":2,"items":["array/make",{"label":"ID","mono":true,"value":"sel"},{"label":"Team","value":["object/get","sel_info","team"]},{"label":"Kind","value":["object/get","sel_info","kind"]},{"label":"Downstream Count","value":["array/length","blast_rows"]}]}]]]],["ui/section",{"step":"03","subtitle":"Audit the exact causal chain connecting PR #418 to Release v2.4.","title":"Causal Trace & Branch Diff"},["cond",["skip_mig",["ui/diff",{"added":["quote",["[\"dep\", \"pr_418\", \"billing_svc\", \"UNMIGRATED_WRITE (P0 RISK)\"]"]],"removed":["quote",[]],"title":"Counterfactual Branch Diff"}]]],["ui/accordion",{"badge":"why(impacts)","open":false,"subtitle":"Recursive derivation showing why PR #418 affects Release v2.4","title":"Inspect Derivation Chain: PR #418 -\u003e Release v2.4"},["ui/why",{"title":"Impact Derivation"},"why_rel"]]]]]],{"persist":true}],["view"]]},{"category":"Hardware Program","description":"Flight hardware subsystems, power/mass buses, interactive payload mass stress-test slider, and live SMT margin certification.","exampleFile":"hardware-program.json","id":"hardware-program","shortTitle":"Hardware Program","slug":"hardware-program.html","summary":"Live mass/power budgets & formal SMT margin verification","title":"Orbital Bus Hardware Program & Budget Verifier (Lion SMT)","program":["begin",["relation","subsystem",["id","name","owner","mass_kg","power_w","verified"],{"certified":true,"description":"Flight hardware subsystems with mass, power, and verification state","key":["id"]}],["relation","iface",["from","to","bus","tone"],{"certified":true,"references":{"from":["subsystem","id"],"to":["subsystem","id"]}}],["relation","ctrl",["k","v"],{"key":["k"]}],["fact",["subsystem","battery","Battery Pack","power-team",34,0,true],["subsystem","avionics","Flight Avionics","gnc-team",18,45,true],["subsystem","propulsion","Thruster Module","prop-team",42,65,true],["subsystem","payload","Optical Payload","science-team",20,50,true],["iface","battery","avionics","28V DC","ok"],["iface","battery","propulsion","28V High-A","ok"],["iface","avionics","propulsion","CAN-FD cmd","accent"],["iface","avionics","payload","SpaceWire","ok"],["ctrl","payload_mass",20],["ctrl","selected","payload"]],["define","view",["lambda",[],["begin",["define","pmass",["array/head",["find","?v",["ctrl","payload_mass","?v"]]]],["define","sel",["array/head",["find","?v",["ctrl","selected","?v"]]]],["define","rows",["assuming",["fact",["subsystem","payload","Optical Payload","science-team","pmass",50,true]],["find",{"id":"?id","mass_kg":"?m","owner":"?o","power_w":"?p","status":["cond",["?v","Verified"],["else","Pending"]],"subsystem":"?name"},["subsystem","?id","?name","?o","?m","?p","?v"]]]],["define","total_mass",["array/reduce","rows",0,["lambda",["acc","r"],["number/add","acc",["object/get","r","mass_kg"]]]]],["define","total_power",["array/reduce","rows",0,["lambda",["acc","r"],["number/add","acc",["object/get","r","power_w"]]]]],["define","margin_kg",["number/subtract",120,"total_mass"]],["define","over_budget",["number/lessThan","margin_kg",0]],["define","budget_proof",["proof/smt",["array/make","and",["quote",["=","base",94]],["array/make","=","payload","pmass"],["quote",["=","total",["+","base","payload"]]],["quote",["\u003e","total",120]]]]],["define","nodes",["assuming",["fact",["subsystem","payload","Optical Payload","science-team","pmass",50,true]],["find",{"group":"?o","id":"?id","label":"?name","subtitle":["string/join",["array/make",["number/toString","?m"],"kg"]," "],"tone":["cond",[["boolean/and","over_budget",["=","?id","payload"]],"error"],[["=","?id","avionics"],"accent"],["else","ok"]]},["subsystem","?id","?name","?o","?m","?_p","?_v"]]]],["define","edges",["find",{"from":"?a","label":"?b","to":"?c","tone":"?t"},["iface","?a","?c","?b","?t"]]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"Hardware Program","tone":"accent"},{"label":"Live Mass & Power Budgets","tone":"ok"},{"label":"SMT Margin Certificate","tone":"ok"}]],"eyebrow":"Omnigraph Blueprint 03 · Hardware Systems","subtitle":"Continuously evaluate subsystem interfaces, mass/power margins, and formal SMT budget compliance from live engineering facts.","title":"Orbital Bus Hardware Program & Budget Verifier"}],["ui/grid",{"cols":3,"gap":"md"},["ui/metric",{"caption":"Launch mass ceiling: 120 kg","label":"Total Bus Mass (kg)","tone":["cond",["over_budget","error"],["else","ok"]],"value":"total_mass"}],["ui/metric",{"caption":["cond",["over_budget","Exceeds launch fairing limit"],["else","Positive structural margin"]],"label":"Mass Margin (kg)","tone":["cond",["over_budget","error"],["else","ok"]],"value":"margin_kg"}],["ui/metric",{"caption":"Peak draw vs 220 W solar bus","label":"Total Power (W)","tone":"accent","value":"total_power"}]],["ui/section",{"badge":["cond",["over_budget","OVER BUDGET"],["else","WITHIN MARGIN"]],"step":"01","subtitle":"Drag the Optical Payload mass slider past 26 kg to watch the budget progress bar, graph tone, and live SMT certificate flip from Certified to Violated.","title":"Stress-Test Payload Mass Margin","tone":["cond",["over_budget","error"],["else","ok"]]},["ui/card",["ui/slider",{"label":"Optical Payload Mass (kg) — safe ceiling is \u003c= 26 kg","max":40,"min":10,"onChange":["quote",["fact",["ctrl","payload_mass","value"]]],"step":1,"value":"pmass"}],["ui/progress",{"label":"Launch Mass Utilization (120 kg max)","max":120,"tone":["cond",["over_budget","error"],["else","ok"]],"value":"total_mass"}]],["cond",["over_budget",["ui/alert",{"title":"Mass Budget Exceeded (SMT Counterexample Found)","tone":"error"},"Total spacecraft mass exceeds the 120 kg launch ceiling. Reduce Optical Payload mass to \u003c= 26 kg to restore flight certification."]]]],["ui/section",{"step":"02","subtitle":"Click any subsystem in the interface graph or rollup table below to highlight its power and command buses.","title":"Subsystem Interface Graph & Mass Rollup"},["ui/graph",{"edges":"edges","height":230,"layout":"layered","nodes":"nodes","onSelect":["quote",["fact",["ctrl","selected","value"]]],"selected":"sel","title":"Electrical & Data Bus Topology"}],["ui/table",{"columns":["quote",[{"key":"subsystem","label":"Subsystem"},{"key":"owner","label":"Team"},{"key":"mass_kg","label":"Mass (kg)"},{"key":"power_w","label":"Power (W)"},{"key":"status","label":"Verification"}]],"onSelect":["quote",["fact",["ctrl","selected","value"]]],"rowKey":"id","rows":"rows","selected":"sel","title":"Flight Subsystems (click row to highlight bus connections)"}]],["ui/section",{"step":"03","subtitle":"Live DPLL(T) linear arithmetic check proving no assignment with current mass exceeds 120 kg.","title":"Formal SMT Budget Certificate"},["ui/proof",{"summary":["cond",["over_budget","SMT solver found a concrete violation: base (94 kg) + payload exceeds 120 kg."],["else","Kernel-verified UNSAT proof that base (94 kg) + payload cannot exceed 120 kg."]],"title":"Mass Ceiling Safety Proof (proof/smt)","valid":["cond",["over_budget",false],["else",["proof/valid?",["object/get","budget_proof","proof"]]]]},"budget_proof"]]]]],{"persist":true}],["view"]]},{"category":"Research Graph","description":"Hypotheses, empirical probes, and verbatim citations with automatic dispute derivation and human-in-the-loop review sign-off.","exampleFile":"research-graph.json","id":"research-graph","shortTitle":"Research Evidence Graph","slug":"research-graph.html","summary":"Hypotheses, probes, dispute provenance & human review","title":"Research Evidence & Contradiction Graph (Lion Research)","program":["begin",["relation","rnode",["id","label","kind","summary","tone"],{"certified":true,"description":"Research graph entities: hypotheses, sources, probes, and syntheses","key":["id"]}],["relation","citation",["from","to","stance","tone"],{"certified":true,"references":{"from":["rnode","id"],"to":["rnode","id"]}}],["relation","finding",["id","hypothesis","source","stance","quote"],{"key":["id"]}],["relation","ui_state",["k","v"],{"key":["k"]}],["fact",["rnode","src_z3","De Moura & Bjorner 2008","paper","Trigger-guided E-matching scales quantified axioms over large congruence graphs.","ok"],["rnode","probe_1","Probe: Array + Forall","probe","Empirical Lion probe: 0.4ms UNSAT with kernel-verified forall-inst certificate.","ok"],["rnode","probe_2","Probe: Triggerless Loop","probe","Unconstrained domain instantiation exploded to 128 rounds when triggers were absent.","warn"],["rnode","hyp_ematch","H1: E-Matching Safe","hypothesis","Trigger-guided E-matching is safe and fast for zero-I/O in-browser SMT proofs.","accent"],["rnode","synth_1","Synthesis: Gated Fallback","synthesis","Gate domain fallback strictly to triggerless single-variable axioms; keep triggers deterministic.","ok"],["citation","src_z3","hyp_ematch","supports","ok"],["citation","probe_1","hyp_ematch","supports","ok"],["citation","probe_2","hyp_ematch","refutes","warn"],["citation","hyp_ematch","synth_1","refined_into","ok"],["finding","f1","hyp_ematch","src_z3","supports","De Moura & Bjorner (2008): multi-trigger E-matching bounds instantiation growth."],["finding","f2","hyp_ematch","probe_1","supports","Lion probe_1: verified QF_AUFLIA + forall involution in 0.4 ms."],["finding","f3","hyp_ematch","probe_2","refutes","Lion probe_2: naive fallback loops when unrelated forall has zero ground trigger matches."],["ui_state","selected","hyp_ematch"],["ui_state","accepted",false]],["relation","disputed",["hyp"]],["rule",["disputed","?h"],["finding","?_id1","?h","?_s1","supports","?_q1"],["finding","?_id2","?h","?_s2","refutes","?_q2"]],["define","view",["lambda",[],["begin",["define","sel",["array/head",["find","?v",["ui_state","selected","?v"]]]],["define","is_accepted",["array/head",["find","?v",["ui_state","accepted","?v"]]]],["define","open_disputes",["cond",["is_accepted",["quote",[]]],["else",["find","?h",["disputed","?h"]]]]],["define","nodes",["find",{"group":"?k","id":"?id","label":"?l","subtitle":"?k","tone":["cond",[["boolean/and","is_accepted",["=","?id","synth_1"]],"ok"],[["boolean/and",["boolean/not","is_accepted"],["=","?id","hyp_ematch"]],"warn"],["else","?t"]]},["rnode","?id","?l","?k","?_s","?t"]]],["define","edges",["find",{"from":"?a","label":"?st","to":"?b","tone":"?t"},["citation","?a","?b","?st","?t"]]],["define","sel_info",["array/head",["find",{"kind":"?k","label":"?l","summary":"?s"},["rnode","sel","?l","?k","?s","?_t"]]]],["define","evidence_rows",["find",{"id":"?src","quote":"?q","source":"?src","stance":"?st"},["finding","?_fid","hyp_ematch","?src","?st","?q"]]],["define","why_disp",["why",["disputed","hyp_ematch"]]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"Research Graph","tone":"accent"},{"label":"Empirical Probes","tone":"ok"},{"label":"Human-in-the-Loop Review","tone":"warn"}]],"eyebrow":"Omnigraph Blueprint 04 · Research Synthesis","subtitle":"Track hypotheses, papers, and runnable probes in one evidence graph. Lion derives disputed hypotheses automatically until a human reviewer approves a synthesis.","title":"Research Evidence & Contradiction Graph"}],["ui/grid",{"cols":3,"gap":"md"},["ui/metric",{"caption":"2 supporting, 1 refuting probe","label":"Evidence Citations","value":["array/length","evidence_rows"]}],["ui/metric",{"caption":["cond",["is_accepted","Resolved by Synthesis #1"],["else","Supporting & refuting evidence clash"]],"label":"Disputed Hypotheses","tone":["cond",["is_accepted","ok"],["else","warn"]],"value":["array/length","open_disputes"]}],["ui/metric",{"caption":"Human-in-the-loop sign-off state","label":"Synthesis Gate","tone":["cond",["is_accepted","ok"],["else","accent"]],"value":["cond",["is_accepted","Approved"],["else","In Review"]]}]],["ui/section",{"badge":["cond",["is_accepted","Review Approved"],["else","Needs Human Review"]],"step":"01","subtitle":"Click any paper, probe, or hypothesis node to trace how evidence flows into Synthesis #1. Toggle reviewer approval to close the open dispute.","title":"Evidence Flow & Review Gate","tone":["cond",["is_accepted","ok"],["else","warn"]]},["ui/card",["ui/toggle",{"checked":"is_accepted","label":"Reviewer Sign-Off: Approve Synthesis #1 (gate fallback strictly to triggerless 1-var axioms)","onChange":["quote",["fact",["ui_state","accepted","value"]]]}]],["cond",["is_accepted",["ui/alert",{"title":"Dispute Resolved by Synthesis #1","tone":"ok"},"Both probe_1 and probe_2 are reconciled: trigger-guided E-matching handles quantified axioms while guarding against triggerless loops."]],["else",["ui/alert",{"title":"Hypothesis H1 is Disputed (Derived by Datalog)","tone":"warn"},"Probe_1 supports H1 while Probe_2 refutes unconstrained fallback. Review the cited quotes below and toggle Reviewer Sign-Off when satisfied."]]],["ui/graph",{"edges":"edges","height":230,"layout":"layered","nodes":"nodes","onSelect":["quote",["fact",["ui_state","selected","value"]]],"selected":"sel","title":"Citation & Probe Dependency Graph"}]],["ui/section",{"step":"02","subtitle":"Inspect the focused node's summary alongside the exact verbatim quotes supporting or refuting Hypothesis H1.","title":"Focused Node & Verbatim Evidence"},["ui/split",{"gap":"md","ratio":"2:3"},["ui/card",{"subtitle":["object/get","sel_info","summary"],"title":["object/get","sel_info","label"]},["ui/kv",{"columns":2,"items":["array/make",{"label":"Node ID","mono":true,"value":"sel"},{"label":"Type","value":["object/get","sel_info","kind"]}]}]],["ui/table",{"columns":["quote",[{"key":"source","label":"Source Node"},{"key":"stance","label":"Stance"},{"key":"quote","label":"Evidence Quote"}]],"onSelect":["quote",["fact",["ui_state","selected","value"]]],"rowKey":"id","rows":"evidence_rows","selected":"sel","title":"Cited Evidence for H1 (click row to focus source in graph)"}]]],["ui/section",{"step":"03","subtitle":"Audit the exact Datalog proof that marked H1 as disputed.","title":"Dispute Provenance"},["ui/accordion",{"badge":"why(disputed)","open":false,"subtitle":"Derived from opposing supports + refutes facts","title":"Inspect why(disputed(hyp_ematch))"},["ui/why",{"title":"Dispute Derivation"},"why_disp"]]]]]],{"persist":true}],["view"]]},{"category":"Agent Queue","description":"Beads-style dependency-aware agent work queue where Datalog derives ready vs blocked tasks and unlocks downstream work live.","exampleFile":"agent-work-queue.json","id":"agent-work-queue","shortTitle":"Agent Work Queue","slug":"agent-work-queue.html","summary":"Beads-style task DAG with live ready/blocked unlocking","title":"Dependency-Aware Agent Work Queue (Lion Multi-Agent)","program":["begin",["relation","task",["id","title","agent","summary"],{"certified":true,"description":"Dependency-aware coding agent work queue (Beads-style)","key":["id"]}],["relation","blocks",["prereq","next_task"],{"certified":true,"references":{"next_task":["task","id"],"prereq":["task","id"]}}],["relation","task_done",["id","done"],{"key":["id"]}],["relation","ui_state",["k","v"],{"key":["k"]}],["fact",["task","t_schema","1. Define Schema","architect-agent","Declare typed relations and foreign keys in Lion JSON."],["task","t_smt","2. Add SMT Guard","prover-agent","Write QF_AUFLIA balance invariant and verify proof/valid?."],["task","t_ui","3. Build Lion UI","ui-agent","Compose ui/graph + linked inspector using pure ui/* nodes."],["task","t_e2e","4. Browser E2E","qa-agent","Verify live rendering, node clicks, and zero console errors."],["task","t_ship","5. Export Artifact","release-agent","Package standalone offline HTML artifact with lion artifact."],["blocks","t_schema","t_smt"],["blocks","t_schema","t_ui"],["blocks","t_smt","t_e2e"],["blocks","t_ui","t_e2e"],["blocks","t_e2e","t_ship"],["task_done","t_schema",true],["task_done","t_smt",false],["task_done","t_ui",false],["task_done","t_e2e",false],["task_done","t_ship",false],["ui_state","selected","t_smt"]],["relation","is_blocked",["id"]],["rule",["is_blocked","?t"],["blocks","?p","?t"],["task_done","?p",false]],["relation","task_status",["id","status"]],["rule",["task_status","?t","done"],["task_done","?t",true]],["rule",["task_status","?t","blocked"],["task_done","?t",false],["is_blocked","?t"]],["rule",["task_status","?t","ready"],["task_done","?t",false],["not",["is_blocked","?t"]]],["define","view",["lambda",[],["begin",["define","sel",["array/head",["find","?v",["ui_state","selected","?v"]]]],["define","done_list",["find","?id",["task_status","?id","done"]]],["define","ready_list",["find","?id",["task_status","?id","ready"]]],["define","blocked_list",["find","?id",["task_status","?id","blocked"]]],["define","nodes",["find",{"group":"?st","id":"?id","label":"?title","subtitle":["string/join",["array/make","?st","?ag"]," · "],"tone":["cond",[["=","?st","done"],"ok"],[["=","?st","ready"],"accent"],["else","neutral"]]},["and",["task","?id","?title","?ag","?_sum"],["task_status","?id","?st"]]]],["define","edges",["find",{"from":"?a","label":["cond",["?d","unblocked"],["else","blocking"]],"to":"?b","tone":["cond",["?d","ok"],["else","warn"]]},["and",["blocks","?a","?b"],["task_done","?a","?d"]]]],["define","queue_rows",["find",{"agent":"?ag","id":"?id","status":"?st","task":"?title"},["and",["task","?id","?title","?ag","?_s"],["task_status","?id","?st"]]]],["define","sel_info",["array/head",["find",{"agent":"?ag","done":"?d","status":"?st","summary":"?sum","title":"?title"},["and",["task","sel","?title","?ag","?sum"],["task_done","sel","?d"],["task_status","sel","?st"]]]]],["define","sel_status",["object/get","sel_info","status"]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"Agent Work Queue","tone":"accent"},{"label":"Derived Ready / Blocked","tone":"ok"},{"label":"Live DAG Unlocking","tone":"ok"}]],"eyebrow":"Omnigraph Blueprint 05 · Multi-Agent Coordination","subtitle":"A Beads-style dependency DAG where Lion Datalog continuously derives which tasks are ready vs blocked. Complete tasks below to watch downstream work unlock immediately.","title":"Dependency-Aware Agent Work Queue"}],["ui/grid",{"cols":3,"gap":"md"},["ui/metric",{"caption":"Completed milestones","label":"Done","tone":"ok","value":["array/length","done_list"]}],["ui/metric",{"caption":"All prerequisites satisfied — claimable now","label":"Ready to Run","tone":"accent","value":["array/length","ready_list"]}],["ui/metric",{"caption":"Waiting on upstream dependencies","label":"Blocked","value":["array/length","blocked_list"]}]],["ui/section",{"badge":["string/join",["array/make",["number/toString",["array/length","done_list"]],"/ 5 done"]," "],"step":"01","subtitle":"Green nodes are done, amber nodes are ready for an agent to execute, and muted nodes are blocked. Click any node to select it, then complete it in Section 02.","title":"Live Task Dependency DAG","tone":"ok"},["ui/progress",{"label":"Pipeline Completion","max":5,"tone":"ok","value":["array/length","done_list"]}],["ui/graph",{"edges":"edges","height":240,"layout":"layered","nodes":"nodes","onSelect":["quote",["fact",["ui_state","selected","value"]]],"selected":"sel","title":"Task Graph (green = done · amber = ready · muted = blocked)"}]],["ui/section",{"step":"02","subtitle":"Click any row in the queue to focus that task, then complete or reopen it to see Datalog recompute ready and blocked states in real time.","title":"Claim & Execute Tasks"},["ui/split",{"gap":"md","ratio":"3:2"},["ui/table",{"columns":["quote",[{"key":"task","label":"Task"},{"key":"agent","label":"Assigned Agent"},{"key":"status","label":"Derived Status"}]],"onSelect":["quote",["fact",["ui_state","selected","value"]]],"rowKey":"id","rows":"queue_rows","selected":"sel","title":"Agent Work Queue (click row to focus)"}],["ui/card",{"subtitle":["object/get","sel_info","summary"],"title":["object/get","sel_info","title"]},["ui/kv",{"columns":2,"items":["array/make",{"label":"Assigned Agent","mono":true,"value":["object/get","sel_info","agent"]},{"label":"Derived Status","value":"sel_status"}]}],["ui/row",{"gap":"sm"},["cond",[["=","sel_status","ready"],["ui/button",{"label":"Mark Task Done","onClick":["quote",["fact",["task_done",["array/head",["find","?v",["ui_state","selected","?v"]]],true]]],"tone":"ok"}]],[["=","sel_status","done"],["ui/button",{"label":"Reopen Task","onClick":["quote",["fact",["task_done",["array/head",["find","?v",["ui_state","selected","?v"]]],false]]]}]],["else",["ui/badge",{"tone":"warn"},"Blocked: finish upstream tasks first"]]],["ui/button",{"label":"Reset Queue","onClick":["quote",["fact",["task_done","t_schema",true],["task_done","t_smt",false],["task_done","t_ui",false],["task_done","t_e2e",false],["task_done","t_ship",false]]]}]]]]]]]],{"persist":true}],["view"]]},{"category":"Formal Verification","description":"Interactive formal verification studio in Lion: live QF_AUFLIA array proofs, k-induction invariants, and bounded model checking counterexamples.","exampleFile":"verified-escrow-protocol.json","id":"verified-escrow","shortTitle":"Verified Escrow Protocol","slug":"verified-escrow.html","summary":"QF_AUFLIA arrays, automated k-induction & BMC traces","title":"Verified Escrow Protocol Studio (Lion SMT + k-Induction)","program":["begin",["relation","ctrl",["k","v"],{"key":["k"]}],["fact",["ctrl","deposit",25],["ctrl","k_bound",3]],["define","view",["lambda",[],["begin",["define","dep",["array/head",["find","?v",["ctrl","deposit","?v"]]]],["define","kb",["array/head",["find","?v",["ctrl","k_bound","?v"]]]],["define","arr_proof",["proof/smt",["array/make","and",["array/make","=","ledger2",["array/make","store","ledger1","acct","dep"]],["quote",["\u003c=","acct","q"]],["quote",["\u003c=","q","acct"]],["array/make","\u003c",["quote",["select","ledger2","q"]],"dep"]]]],["define","pipe_proof",["proof/invariant",{"init":["lambda",["s"],["and",["=",["object/get","s","staged"],"dep"],["=",["object/get","s","committed"],"dep"]]],"invariant":["lambda",["s"],["number/greaterThanOrEqualTo",["object/get","s","committed"],"dep"]],"k":"kb","next":["lambda",["s","s2"],["and",["=",["object/get","s2","staged"],["number/add","dep",10]],["=",["object/get","s2","committed"],["object/get","s","staged"]]]],"vars":{"committed":"value/integer?","staged":"value/integer?"}}]],["define","bmc_ce",["proof/bmc",{"depth":4,"init":["lambda",["s"],["and",["=",["object/get","s","inflight"],0],["=",["object/get","s","cap"],2]]],"next":["lambda",["s","s2"],["and",["=",["object/get","s2","inflight"],["number/add",["object/get","s","inflight"],1]],["=",["object/get","s2","cap"],["object/get","s","cap"]]]],"property":["lambda",["s"],["number/lessThan",["object/get","s","inflight"],["object/get","s","cap"]]],"vars":{"cap":"value/integer?","inflight":"value/integer?"}}]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"QF_AUFLIA Arrays","tone":"ok"},{"label":"Automated k-Induction","tone":"ok"},{"label":"Symbolic BMC","tone":"accent"}]],"eyebrow":"Lion Formal Verification Artifact","subtitle":"Interactive verification dashboard for a two-stage replicated escrow ledger. Drag the sliders to re-run SMT and k-induction live in your browser.","title":"Verified Replicated Escrow Protocol"}],["ui/section",{"badge":"Live In-Browser Prover","step":"01","subtitle":"Drag either slider to re-run QF_AUFLIA array SMT and k-induction instantaneously in your browser. Setting k=1 intentionally shows why 1-induction alone is too weak.","title":"Tune Protocol Parameters & Induction Depth","tone":"accent"},["ui/card",["ui/grid",{"cols":2,"gap":"md"},["ui/slider",{"label":"Initial Escrow Deposit Floor","max":200,"min":0,"onChange":["quote",["fact",["ctrl","deposit","value"]]],"step":5,"value":"dep"}],["ui/slider",{"label":"k-Induction Depth Limit (1 fails, \u003e= 2 proves)","max":5,"min":1,"onChange":["quote",["fact",["ctrl","k_bound","value"]]],"step":1,"value":"kb"}]]]],["ui/section",{"step":"02","subtitle":"Deposits enter the Staged WAL on step t and commit to the replicated ledger on step t+1, requiring k \u003e= 2 induction to prove safety.","title":"Two-Stage Quorum Commit Pipeline"},["ui/graph",{"edges":["quote",[{"from":"client","label":"deposit","to":"staged","tone":"accent"},{"from":"staged","label":"quorum_wal","to":"committed","tone":"ok"},{"from":"committed","label":"prolly_sync","to":"replica","tone":"ok"}]],"height":200,"layout":"layered","nodes":["quote",[{"group":"ingress","id":"client","label":"Client Deposit","subtitle":"amount \u003e= floor"},{"group":"wal","id":"staged","label":"Staged WAL","subtitle":"stage 1","tone":"accent"},{"group":"state","id":"committed","label":"Committed Ledger","subtitle":"stage 2","tone":"ok"},{"group":"peer","id":"replica","label":"Peer Replica","subtitle":"Prolly sync","tone":"ok"}]],"title":"Replicated Escrow State Machine"}]],["ui/section",{"step":"03","subtitle":"Every green badge is independently checked by Lion's small proof/valid? kernel without trusting the solver.","title":"Live Kernel-Verified Certificates & Counterexample Trace"},["ui/grid",{"cols":3,"gap":"md"},["ui/proof",{"summary":"Proves reading back the written escrow account never drops below deposit floor.","title":"Array Ledger Read-over-Write (proof/smt)","valid":["proof/valid?",["object/get","arr_proof","proof"]]},"arr_proof"],["ui/proof",{"summary":"Fails at k=1; automatically proved at k=2 with kernel-verified k-induction certificate.","title":"2-Stage Pipeline Invariant (proof/invariant)","valid":["cond",[["object/get","pipe_proof","proved"],["proof/valid?",["object/get","pipe_proof","proof"]]],["else",false]]},"pipe_proof"],["ui/proof",{"summary":"Unrolls symbolic transitions to expose an unbounded in-flight overflow at depth 2.","title":"In-Flight Cap Violation (proof/bmc)","valid":false},"bmc_ce"]]]]]],{"persist":true}],["view"]]},{"category":"Governed Ontology","description":"Foreign-key governed enterprise supply-chain ontology with fanout-safe pre-aggregation, interactive region filtering, and schema lineage graph.","exampleFile":"governed-enterprise-ontology.json","id":"governed-ontology","shortTitle":"Governed Ontology","slug":"governed-ontology.html","summary":"FK-governed semantic layer with zero join fanout","title":"Governed Supply Chain Ontology (Lion Semantic Layer)","program":["begin",["relation","region",["id","name"],{"certified":true,"description":"Sales regions","key":["id"]}],["relation","supplier",["id","name","region_id","budget"],{"certified":true,"description":"Approved suppliers with annual budgets","key":["id"],"references":{"region_id":["region","id"]}}],["relation","shipment",["id","supplier_id","units"],{"certified":true,"description":"Fulfilled supply shipments","key":["id"],"references":{"supplier_id":["supplier","id"]}}],["relation","filter",["k","v"],{"key":["k"]}],["fact",["region","na","North America"],["region","eu","Europe"],["supplier","s1","Acme Robotics","na",1200],["supplier","s2","Northstar Bio","na",900],["supplier","s3","Alpen Optics","eu",1500],["shipment","sh1","s1",40],["shipment","sh2","s1",35],["shipment","sh3","s2",25],["shipment","sh4","s3",80],["shipment","sh5","s3",50],["filter","active_region","all"]],["relation","shipped_per_supplier",["supplier_id","units"],{"key":["supplier_id"]}],["rule",["shipped_per_supplier","?sid",["aggregate/sum","?u"]],["shipment","?_id","?sid","?u"]],["define","view",["lambda",[],["begin",["define","reg",["array/head",["find","?v",["filter","active_region","?v"]]]],["define","rows",["cond",[["=","reg","all"],["find",{"budget":"?b","region":"?rname","supplier":"?sname","units":"?u"},["and",["supplier","?sid","?sname","?rid","?b"],["region","?rid","?rname"],["shipped_per_supplier","?sid","?u"]]]],["else",["find",{"budget":"?b","region":"?rname","supplier":"?sname","units":"?u"},["and",["supplier","?sid","?sname","reg","?b"],["region","reg","?rname"],["shipped_per_supplier","?sid","?u"]]]]]],["define","total_budget",["array/reduce","rows",0,["lambda",["acc","r"],["number/add","acc",["object/get","r","budget"]]]]],["define","total_units",["array/reduce","rows",0,["lambda",["acc","r"],["number/add","acc",["object/get","r","units"]]]]],["ui/stack",{"gap":"lg"},["ui/hero",{"badges":["quote",[{"label":"Certified Ontology","tone":"ok"},{"label":"Zero Join Fanout","tone":"ok"},{"label":"Interactive Lion UI","tone":"accent"}]],"eyebrow":"Governed Enterprise Ontology Artifact","subtitle":"Foreign-key governed relations with fanout-safe pre-aggregation, interactive region filtering, and live entity lineage graph.","title":"Supply Chain Budget & Fulfillment Explorer"}],["ui/grid",{"cols":3,"gap":"md"},["ui/card",["ui/select",{"label":"Filter Sales Region","onChange":["quote",["fact",["filter","active_region","value"]]],"options":["quote",[{"label":"All Regions","value":"all"},{"label":"North America","value":"na"},{"label":"Europe","value":"eu"}]],"value":"reg"}]],["ui/metric",{"caption":"Pre-aggregated to prevent join fanout","label":"Certified Budget ($k)","tone":"ok","value":"total_budget"}],["ui/metric",{"caption":"Rolled up per supplier before join","label":"Units Shipped","tone":"accent","value":"total_units"}]],["ui/section",{"step":"01","subtitle":"Shipments pre-aggregate into shipped_per_supplier (keyed by supplier_id) before joining supplier budgets, eliminating classic SQL/BI join fanout bugs.","title":"Governed Foreign-Key Schema & Safe Pre-Aggregation"},["ui/graph",{"edges":["quote",[{"from":"supplier","label":"region_id -\u003e id","to":"region","tone":"ok"},{"from":"shipment","label":"supplier_id -\u003e id","to":"supplier","tone":"accent"},{"from":"shipped_per_supplier","label":"pre-aggregates","to":"shipment","tone":"ok"}]],"height":230,"layout":"layered","nodes":["quote",[{"group":"derived","id":"shipped_per_supplier","label":"shipped_per_supplier","subtitle":"key: supplier_id","tone":"ok"},{"group":"fact","id":"shipment","label":"shipment","subtitle":"key: id"},{"group":"dim","id":"supplier","label":"supplier","subtitle":"key: id","tone":"accent"},{"group":"dim","id":"region","label":"region","subtitle":"key: id","tone":"ok"}]],"title":"Foreign-Key Schema & Safe Pre-Aggregation Graph"}]],["ui/section",{"step":"02","subtitle":"Switch the sales region selector above to dynamically recompute certified budget and shipped units without double-counting.","title":"Fanout-Safe Supplier Rollup"},["ui/table",{"columns":["quote",[{"key":"supplier","label":"Supplier"},{"key":"region","label":"Region"},{"key":"budget","label":"Budget ($k)"},{"key":"units","label":"Units Shipped"}]],"rows":"rows","title":"Certified Supplier Metrics"}]]]]],{"persist":true}],["view"]]}]</script>
   <script type="module">
     import { buildPublicArtifactHtml, mountLionArtifact } from "./lion-artifact-runtime.js";
 
     const presets = JSON.parse(document.getElementById("pg-presets-data").textContent);
+    const shell = document.getElementById("pg-shell");
     const presetSelect = document.getElementById("pg-preset");
+    const cards = [...document.querySelectorAll(".pg-card")];
     const editor = document.getElementById("pg-editor");
     const preview = document.getElementById("pg-preview");
     const statusEl = document.getElementById("pg-status");
+    const standaloneLink = document.getElementById("pg-standalone");
+    const toggleCodeBtn = document.getElementById("pg-toggle-code");
     const runBtn = document.getElementById("pg-run");
     const shareBtn = document.getElementById("pg-share");
     const exportBtn = document.getElementById("pg-export");
     const themeBtn = document.getElementById("pg-theme");
 
     let currentTheme = "dark";
-    let handle = null;
+    let activePresetId = presets[0].id;
 
     const setStatus = (text, isError = false) => {
       statusEl.textContent = text;
       statusEl.dataset.error = isError ? "true" : "false";
     };
 
+    const syncGallerySelection = (id) => {
+      activePresetId = id;
+      presetSelect.value = id;
+      for (const c of cards) {
+        c.classList.toggle("is-active", c.dataset.presetId === id);
+      }
+      const found = presets.find((p) => p.id === id);
+      if (found) {
+        standaloneLink.href = "./artifacts/" + found.slug;
+      }
+    };
+
     const runSource = () => {
       const text = editor.value;
       const t0 = performance.now();
-      setStatus("Running...");
-      handle = mountLionArtifact(preview, text, {
+      setStatus("Running Lion program...");
+      mountLionArtifact(preview, text, {
         theme: currentTheme,
         onError: (msg) => setStatus("Error: " + msg, true),
         onProgramLoaded: () => {
           const ms = Math.max(1, Math.round(performance.now() - t0));
-          setStatus("Rendered live in " + ms + " ms");
+          setStatus("100% Lion UI · rendered live in " + ms + " ms");
         },
       });
     };
@@ -1278,13 +1585,29 @@ button.lion-ui-list-row:hover {
 
     const loadPreset = (id) => {
       const found = presets.find((p) => p.id === id) ?? presets[0];
-      presetSelect.value = found.id;
+      syncGallerySelection(found.id);
       editor.value = JSON.stringify(found.program, null, 2);
+      window.scrollTo({ top: 0, behavior: "instant" });
+      document.querySelector(".pg-preview-pane")?.scrollTo({ top: 0, behavior: "instant" });
       runSource();
     };
 
+    for (const c of cards) {
+      c.addEventListener("click", () => {
+        const id = c.dataset.presetId;
+        history.replaceState(null, "", "#preset=" + id);
+        loadPreset(id);
+      });
+    }
+
     presetSelect.addEventListener("change", () => loadPreset(presetSelect.value));
     runBtn.addEventListener("click", runSource);
+    toggleCodeBtn.addEventListener("click", () => {
+      const open = shell.classList.toggle("is-code-open");
+      toggleCodeBtn.setAttribute("aria-pressed", open ? "true" : "false");
+      toggleCodeBtn.textContent = open ? "Hide Lion JSON" : "</> View / Edit Lion JSON";
+    });
+
     editor.addEventListener("keydown", (ev) => {
       if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
         ev.preventDefault();
@@ -1313,12 +1636,12 @@ button.lion-ui-list-row:hover {
     });
 
     exportBtn.addEventListener("click", async () => {
-      setStatus("Packaging standalone HTML artifact...");
+      setStatus("Packaging standalone offline HTML artifact...");
       try {
         const res = await fetch("./lion-artifact-runtime.js");
         const inlineRuntimeJs = res.ok ? await res.text() : undefined;
         const css = document.getElementById("lion-ui-base-css")?.textContent ?? "";
-        const preset = presets.find((p) => p.id === presetSelect.value);
+        const preset = presets.find((p) => p.id === activePresetId);
         const html = buildPublicArtifactHtml({
           css,
           description: preset?.description ?? "Standalone interactive Lion UI artifact",
@@ -1339,15 +1662,21 @@ button.lion-ui-list-row:hover {
       }
     });
 
-    // Boot from #code=... hash or default preset
-    const hashMatch = location.hash.match(/^#code=([A-Za-z0-9_-]+)$/);
-    if (hashMatch) {
+    // Boot from #code=... or #preset=... or default preset
+    const codeMatch = location.hash.match(/^#code=([A-Za-z0-9_-]+)$/);
+    const presetMatch = location.hash.match(/^#preset=([A-Za-z0-9_-]+)$/);
+    if (codeMatch) {
       try {
-        editor.value = decodeHash(hashMatch[1]);
+        editor.value = decodeHash(codeMatch[1]);
+        shell.classList.add("is-code-open");
+        toggleCodeBtn.setAttribute("aria-pressed", "true");
+        toggleCodeBtn.textContent = "Hide Lion JSON";
         runSource();
       } catch {
         loadPreset(presets[0].id);
       }
+    } else if (presetMatch) {
+      loadPreset(presetMatch[1]);
     } else {
       loadPreset(presets[0].id);
     }

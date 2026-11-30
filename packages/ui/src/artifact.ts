@@ -11,12 +11,16 @@ export interface PublicArtifactOptions {
   readonly css?: string;
   /** Short meta description for shared links. */
   readonly description?: string;
+  /** Optional link back to an artifact gallery (e.g. `../playground.html`). */
+  readonly galleryHref?: string;
   /** Optional inline JS bundle for 100% offline single-file HTML export. */
   readonly inlineRuntimeJs?: string;
   /** Lion program (parsed JSON value or raw JSON string). */
   readonly program: unknown;
   /** External module URL when not inlining the runtime (default: `./lion-artifact-runtime.js`). */
   readonly runtimeScriptUrl?: string;
+  /** Optional link to open this preset directly in the Playground Studio. */
+  readonly studioHref?: string;
   /** Color theme preset (`"dark"` or `"light"`). */
   readonly theme?: "dark" | "light";
   /** Document `<title>` shown in browser tabs and link previews. */
@@ -51,6 +55,25 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+.lion-artifact-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav a {
+  color: var(--lion-ui-muted, #a1a1aa);
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--lion-ui-border, #27272a);
+}
+.lion-artifact-nav a:hover {
+  color: var(--lion-ui-fg, #fafafa);
+  border-color: var(--lion-ui-border-strong, #3f3f46);
 }
 .lion-artifact-footer {
   margin-top: 1.5rem;
@@ -111,6 +134,14 @@ export const buildPublicArtifactHtml = (
       ? `<script type="module" src="${escapeHtml(options.runtimeScriptUrl ?? "./lion-artifact-runtime.js")}"></script>`
       : `<script type="module">${options.inlineRuntimeJs.replaceAll("</script>", "<\\/script>")}</script>`;
 
+  const navBar =
+    options.galleryHref || options.studioHref
+      ? `<nav class="lion-artifact-nav">
+      ${options.galleryHref ? `<a href="${escapeHtml(options.galleryHref)}">&larr; All Lion Artifacts</a>` : "<span></span>"}
+      ${options.studioHref ? `<a href="${escapeHtml(options.studioHref)}">Open in Live Studio &rarr;</a>` : ""}
+    </nav>`
+      : "";
+
   return `<!doctype html>
 <html lang="en" data-lion-theme="${theme}">
 <head>
@@ -122,6 +153,7 @@ export const buildPublicArtifactHtml = (
 </head>
 <body>
   <main class="lion-artifact-shell">
+    ${navBar}
     <div id="lion-artifact-root" data-lion-theme="${theme}">Loading Lion artifact…</div>
     <details class="lion-artifact-source">
       <summary>Inspect Lion Program Source (JSON)</summary>

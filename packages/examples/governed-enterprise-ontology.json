@@ -158,30 +158,34 @@
             }
           ],
           [
-            "ui/row",
-            { "align": "center", "gap": "md" },
+            "ui/grid",
+            { "cols": 3, "gap": "md" },
             [
-              "ui/select",
-              {
-                "label": "Filter Region",
-                "onChange": [
-                  "quote",
-                  ["fact", ["filter", "active_region", "value"]]
-                ],
-                "options": [
-                  "quote",
-                  [
-                    { "label": "All Regions", "value": "all" },
-                    { "label": "North America", "value": "na" },
-                    { "label": "Europe", "value": "eu" }
-                  ]
-                ],
-                "value": "reg"
-              }
+              "ui/card",
+              [
+                "ui/select",
+                {
+                  "label": "Filter Sales Region",
+                  "onChange": [
+                    "quote",
+                    ["fact", ["filter", "active_region", "value"]]
+                  ],
+                  "options": [
+                    "quote",
+                    [
+                      { "label": "All Regions", "value": "all" },
+                      { "label": "North America", "value": "na" },
+                      { "label": "Europe", "value": "eu" }
+                    ]
+                  ],
+                  "value": "reg"
+                }
+              ]
             ],
             [
               "ui/metric",
               {
+                "caption": "Pre-aggregated to prevent join fanout",
                 "label": "Certified Budget ($k)",
                 "tone": "ok",
                 "value": "total_budget"
@@ -190,6 +194,7 @@
             [
               "ui/metric",
               {
+                "caption": "Rolled up per supplier before join",
                 "label": "Units Shipped",
                 "tone": "accent",
                 "value": "total_units"
@@ -197,8 +202,12 @@
             ]
           ],
           [
-            "ui/stack",
-            { "gap": "md" },
+            "ui/section",
+            {
+              "step": "01",
+              "subtitle": "Shipments pre-aggregate into shipped_per_supplier (keyed by supplier_id) before joining supplier budgets, eliminating classic SQL/BI join fanout bugs.",
+              "title": "Governed Foreign-Key Schema & Safe Pre-Aggregation"
+            },
             [
               "ui/graph",
               {
@@ -261,13 +270,29 @@
                 ],
                 "title": "Foreign-Key Schema & Safe Pre-Aggregation Graph"
               }
-            ],
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "02",
+              "subtitle": "Switch the sales region selector above to dynamically recompute certified budget and shipped units without double-counting.",
+              "title": "Fanout-Safe Supplier Rollup"
+            },
             [
               "ui/table",
               {
-                "columns": ["quote", ["supplier", "region", "budget", "units"]],
+                "columns": [
+                  "quote",
+                  [
+                    { "key": "supplier", "label": "Supplier" },
+                    { "key": "region", "label": "Region" },
+                    { "key": "budget", "label": "Budget ($k)" },
+                    { "key": "units", "label": "Units Shipped" }
+                  ]
+                ],
                 "rows": "rows",
-                "title": "Fanout-Safe Supplier Rollup"
+                "title": "Certified Supplier Metrics"
               }
             ]
           ]

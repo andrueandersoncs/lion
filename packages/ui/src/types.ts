@@ -9,6 +9,7 @@ export const UI_KINDS = [
   "row",
   "grid",
   "split",
+  "section",
   "card",
   "hero",
   "tabs",

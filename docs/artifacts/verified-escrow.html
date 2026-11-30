@@ -1059,6 +1059,175 @@ button.lion-ui-list-row:hover {
   accent-color: var(--lion-ui-accent);
 }
 
+/* Visual hierarchy, relational highlighting, and cognitive readability */
+.lion-ui-metric-value,
+.lion-ui-table td {
+  font-variant-numeric: tabular-nums;
+}
+.lion-ui-metric-caption {
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-subtitle,
+.lion-ui-section-subtitle,
+.lion-ui-card-subtitle {
+  max-width: 66ch;
+  line-height: 1.5;
+}
+
+.lion-ui-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+.lion-ui-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lion-ui-section-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.lion-ui-section-title-group {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.lion-ui-section-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding: 0 0.4rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-radius: 999px;
+}
+.lion-ui-section-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.01em;
+}
+.lion-ui-section-subtitle {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lion-ui-graph-edge-group {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-edge-group.is-dimmed {
+  opacity: 0.22;
+}
+.lion-ui-graph-edge.is-related {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+.lion-ui-graph-node {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-node.is-dimmed {
+  opacity: 0.42;
+}
+.lion-ui-graph-node.is-neighbor .lion-ui-graph-rect {
+  stroke-width: 2;
+}
+.lion-ui-graph-hint {
+  padding-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+  border-top: 1px dashed var(--lion-ui-border);
+}
+
+.lion-ui-table-title {
+  padding: 0.65rem 0.85rem 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.lion-ui-table tbody tr.is-clickable:hover {
+  background: rgba(245, 158, 11, 0.07);
+}
+.lion-ui-table tbody tr.is-selected {
+  background: rgba(245, 158, 11, 0.14);
+}
+.lion-ui-table tbody tr.is-selected td:first-child {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--lion-ui-accent);
+}
+
+.lion-ui-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.lion-ui-progress-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+.lion-ui-progress-label {
+  font-weight: 500;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-progress-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-progress-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+.lion-ui-progress-fill {
+  height: 100%;
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.lion-ui-progress.is-ok .lion-ui-progress-fill {
+  background: var(--lion-ui-ok-border);
+}
+.lion-ui-progress.is-warn .lion-ui-progress-fill {
+  background: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-progress.is-error .lion-ui-progress-fill {
+  background: var(--lion-ui-error-border);
+}
+
 
 * { box-sizing: border-box; }
 body {
@@ -1075,6 +1244,25 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+.lion-artifact-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav a {
+  color: var(--lion-ui-muted, #a1a1aa);
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--lion-ui-border, #27272a);
+}
+.lion-artifact-nav a:hover {
+  color: var(--lion-ui-fg, #fafafa);
+  border-color: var(--lion-ui-border-strong, #3f3f46);
 }
 .lion-artifact-footer {
   margin-top: 1.5rem;
@@ -1123,6 +1311,10 @@ body {
 </head>
 <body>
   <main class="lion-artifact-shell">
+    <nav class="lion-artifact-nav">
+      <a href="../playground.html">&larr; All Lion Artifacts</a>
+      <a href="../playground.html#preset=verified-escrow">Open in Live Studio &rarr;</a>
+    </nav>
     <div id="lion-artifact-root" data-lion-theme="dark">Loading Lion artifact…</div>
     <details class="lion-artifact-source">
       <summary>Inspect Lion Program Source (JSON)</summary>
@@ -1469,183 +1661,206 @@ body {
             }
           ],
           [
-            &quot;ui/card&quot;,
+            &quot;ui/section&quot;,
             {
-              &quot;title&quot;: &quot;Interactive Protocol Parameters&quot;
+              &quot;badge&quot;: &quot;Live In-Browser Prover&quot;,
+              &quot;step&quot;: &quot;01&quot;,
+              &quot;subtitle&quot;: &quot;Drag either slider to re-run QF_AUFLIA array SMT and k-induction instantaneously in your browser. Setting k=1 intentionally shows why 1-induction alone is too weak.&quot;,
+              &quot;title&quot;: &quot;Tune Protocol Parameters &amp; Induction Depth&quot;,
+              &quot;tone&quot;: &quot;accent&quot;
             },
             [
-              &quot;ui/grid&quot;,
-              {
-                &quot;cols&quot;: 2,
-                &quot;gap&quot;: &quot;md&quot;
-              },
+              &quot;ui/card&quot;,
               [
-                &quot;ui/slider&quot;,
+                &quot;ui/grid&quot;,
                 {
-                  &quot;label&quot;: &quot;Initial Escrow Deposit Floor&quot;,
-                  &quot;max&quot;: 200,
-                  &quot;min&quot;: 0,
-                  &quot;onChange&quot;: [
-                    &quot;quote&quot;,
-                    [
-                      &quot;fact&quot;,
+                  &quot;cols&quot;: 2,
+                  &quot;gap&quot;: &quot;md&quot;
+                },
+                [
+                  &quot;ui/slider&quot;,
+                  {
+                    &quot;label&quot;: &quot;Initial Escrow Deposit Floor&quot;,
+                    &quot;max&quot;: 200,
+                    &quot;min&quot;: 0,
+                    &quot;onChange&quot;: [
+                      &quot;quote&quot;,
                       [
-                        &quot;ctrl&quot;,
-                        &quot;deposit&quot;,
-                        &quot;value&quot;
+                        &quot;fact&quot;,
+                        [
+                          &quot;ctrl&quot;,
+                          &quot;deposit&quot;,
+                          &quot;value&quot;
+                        ]
                       ]
-                    ]
-                  ],
-                  &quot;step&quot;: 5,
-                  &quot;value&quot;: &quot;dep&quot;
-                }
-              ],
-              [
-                &quot;ui/slider&quot;,
-                {
-                  &quot;label&quot;: &quot;k-Induction Depth Limit (1 fails, &gt;= 2 proves)&quot;,
-                  &quot;max&quot;: 5,
-                  &quot;min&quot;: 1,
-                  &quot;onChange&quot;: [
-                    &quot;quote&quot;,
-                    [
-                      &quot;fact&quot;,
+                    ],
+                    &quot;step&quot;: 5,
+                    &quot;value&quot;: &quot;dep&quot;
+                  }
+                ],
+                [
+                  &quot;ui/slider&quot;,
+                  {
+                    &quot;label&quot;: &quot;k-Induction Depth Limit (1 fails, &gt;= 2 proves)&quot;,
+                    &quot;max&quot;: 5,
+                    &quot;min&quot;: 1,
+                    &quot;onChange&quot;: [
+                      &quot;quote&quot;,
                       [
-                        &quot;ctrl&quot;,
-                        &quot;k_bound&quot;,
-                        &quot;value&quot;
+                        &quot;fact&quot;,
+                        [
+                          &quot;ctrl&quot;,
+                          &quot;k_bound&quot;,
+                          &quot;value&quot;
+                        ]
                       ]
-                    ]
-                  ],
-                  &quot;step&quot;: 1,
-                  &quot;value&quot;: &quot;kb&quot;
-                }
+                    ],
+                    &quot;step&quot;: 1,
+                    &quot;value&quot;: &quot;kb&quot;
+                  }
+                ]
               ]
             ]
           ],
           [
-            &quot;ui/graph&quot;,
+            &quot;ui/section&quot;,
             {
-              &quot;edges&quot;: [
-                &quot;quote&quot;,
-                [
-                  {
-                    &quot;from&quot;: &quot;client&quot;,
-                    &quot;label&quot;: &quot;deposit&quot;,
-                    &quot;to&quot;: &quot;staged&quot;,
-                    &quot;tone&quot;: &quot;accent&quot;
-                  },
-                  {
-                    &quot;from&quot;: &quot;staged&quot;,
-                    &quot;label&quot;: &quot;quorum_wal&quot;,
-                    &quot;to&quot;: &quot;committed&quot;,
-                    &quot;tone&quot;: &quot;ok&quot;
-                  },
-                  {
-                    &quot;from&quot;: &quot;committed&quot;,
-                    &quot;label&quot;: &quot;prolly_sync&quot;,
-                    &quot;to&quot;: &quot;replica&quot;,
-                    &quot;tone&quot;: &quot;ok&quot;
-                  }
-                ]
-              ],
-              &quot;height&quot;: 200,
-              &quot;layout&quot;: &quot;layered&quot;,
-              &quot;nodes&quot;: [
-                &quot;quote&quot;,
-                [
-                  {
-                    &quot;group&quot;: &quot;ingress&quot;,
-                    &quot;id&quot;: &quot;client&quot;,
-                    &quot;label&quot;: &quot;Client Deposit&quot;,
-                    &quot;subtitle&quot;: &quot;amount &gt;= floor&quot;
-                  },
-                  {
-                    &quot;group&quot;: &quot;wal&quot;,
-                    &quot;id&quot;: &quot;staged&quot;,
-                    &quot;label&quot;: &quot;Staged WAL&quot;,
-                    &quot;subtitle&quot;: &quot;stage 1&quot;,
-                    &quot;tone&quot;: &quot;accent&quot;
-                  },
-                  {
-                    &quot;group&quot;: &quot;state&quot;,
-                    &quot;id&quot;: &quot;committed&quot;,
-                    &quot;label&quot;: &quot;Committed Ledger&quot;,
-                    &quot;subtitle&quot;: &quot;stage 2&quot;,
-                    &quot;tone&quot;: &quot;ok&quot;
-                  },
-                  {
-                    &quot;group&quot;: &quot;peer&quot;,
-                    &quot;id&quot;: &quot;replica&quot;,
-                    &quot;label&quot;: &quot;Peer Replica&quot;,
-                    &quot;subtitle&quot;: &quot;Prolly sync&quot;,
-                    &quot;tone&quot;: &quot;ok&quot;
-                  }
-                ]
-              ],
+              &quot;step&quot;: &quot;02&quot;,
+              &quot;subtitle&quot;: &quot;Deposits enter the Staged WAL on step t and commit to the replicated ledger on step t+1, requiring k &gt;= 2 induction to prove safety.&quot;,
               &quot;title&quot;: &quot;Two-Stage Quorum Commit Pipeline&quot;
-            }
-          ],
-          [
-            &quot;ui/grid&quot;,
-            {
-              &quot;cols&quot;: 3,
-              &quot;gap&quot;: &quot;md&quot;
             },
             [
-              &quot;ui/proof&quot;,
+              &quot;ui/graph&quot;,
               {
-                &quot;summary&quot;: &quot;Proves reading back the written escrow account never drops below deposit floor.&quot;,
-                &quot;title&quot;: &quot;Array Ledger Read-over-Write (proof/smt)&quot;,
-                &quot;valid&quot;: [
-                  &quot;proof/valid?&quot;,
+                &quot;edges&quot;: [
+                  &quot;quote&quot;,
                   [
-                    &quot;object/get&quot;,
-                    &quot;arr_proof&quot;,
-                    &quot;proof&quot;
+                    {
+                      &quot;from&quot;: &quot;client&quot;,
+                      &quot;label&quot;: &quot;deposit&quot;,
+                      &quot;to&quot;: &quot;staged&quot;,
+                      &quot;tone&quot;: &quot;accent&quot;
+                    },
+                    {
+                      &quot;from&quot;: &quot;staged&quot;,
+                      &quot;label&quot;: &quot;quorum_wal&quot;,
+                      &quot;to&quot;: &quot;committed&quot;,
+                      &quot;tone&quot;: &quot;ok&quot;
+                    },
+                    {
+                      &quot;from&quot;: &quot;committed&quot;,
+                      &quot;label&quot;: &quot;prolly_sync&quot;,
+                      &quot;to&quot;: &quot;replica&quot;,
+                      &quot;tone&quot;: &quot;ok&quot;
+                    }
                   ]
-                ]
-              },
-              &quot;arr_proof&quot;
-            ],
-            [
-              &quot;ui/proof&quot;,
-              {
-                &quot;summary&quot;: &quot;Fails at k=1; automatically proved at k=2 with kernel-verified k-induction certificate.&quot;,
-                &quot;title&quot;: &quot;2-Stage Pipeline Invariant (proof/invariant)&quot;,
-                &quot;valid&quot;: [
-                  &quot;cond&quot;,
+                ],
+                &quot;height&quot;: 200,
+                &quot;layout&quot;: &quot;layered&quot;,
+                &quot;nodes&quot;: [
+                  &quot;quote&quot;,
                   [
+                    {
+                      &quot;group&quot;: &quot;ingress&quot;,
+                      &quot;id&quot;: &quot;client&quot;,
+                      &quot;label&quot;: &quot;Client Deposit&quot;,
+                      &quot;subtitle&quot;: &quot;amount &gt;= floor&quot;
+                    },
+                    {
+                      &quot;group&quot;: &quot;wal&quot;,
+                      &quot;id&quot;: &quot;staged&quot;,
+                      &quot;label&quot;: &quot;Staged WAL&quot;,
+                      &quot;subtitle&quot;: &quot;stage 1&quot;,
+                      &quot;tone&quot;: &quot;accent&quot;
+                    },
+                    {
+                      &quot;group&quot;: &quot;state&quot;,
+                      &quot;id&quot;: &quot;committed&quot;,
+                      &quot;label&quot;: &quot;Committed Ledger&quot;,
+                      &quot;subtitle&quot;: &quot;stage 2&quot;,
+                      &quot;tone&quot;: &quot;ok&quot;
+                    },
+                    {
+                      &quot;group&quot;: &quot;peer&quot;,
+                      &quot;id&quot;: &quot;replica&quot;,
+                      &quot;label&quot;: &quot;Peer Replica&quot;,
+                      &quot;subtitle&quot;: &quot;Prolly sync&quot;,
+                      &quot;tone&quot;: &quot;ok&quot;
+                    }
+                  ]
+                ],
+                &quot;title&quot;: &quot;Replicated Escrow State Machine&quot;
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;step&quot;: &quot;03&quot;,
+              &quot;subtitle&quot;: &quot;Every green badge is independently checked by Lion&#39;s small proof/valid? kernel without trusting the solver.&quot;,
+              &quot;title&quot;: &quot;Live Kernel-Verified Certificates &amp; Counterexample Trace&quot;
+            },
+            [
+              &quot;ui/grid&quot;,
+              {
+                &quot;cols&quot;: 3,
+                &quot;gap&quot;: &quot;md&quot;
+              },
+              [
+                &quot;ui/proof&quot;,
+                {
+                  &quot;summary&quot;: &quot;Proves reading back the written escrow account never drops below deposit floor.&quot;,
+                  &quot;title&quot;: &quot;Array Ledger Read-over-Write (proof/smt)&quot;,
+                  &quot;valid&quot;: [
+                    &quot;proof/valid?&quot;,
                     [
                       &quot;object/get&quot;,
-                      &quot;pipe_proof&quot;,
-                      &quot;proved&quot;
-                    ],
+                      &quot;arr_proof&quot;,
+                      &quot;proof&quot;
+                    ]
+                  ]
+                },
+                &quot;arr_proof&quot;
+              ],
+              [
+                &quot;ui/proof&quot;,
+                {
+                  &quot;summary&quot;: &quot;Fails at k=1; automatically proved at k=2 with kernel-verified k-induction certificate.&quot;,
+                  &quot;title&quot;: &quot;2-Stage Pipeline Invariant (proof/invariant)&quot;,
+                  &quot;valid&quot;: [
+                    &quot;cond&quot;,
                     [
-                      &quot;proof/valid?&quot;,
                       [
                         &quot;object/get&quot;,
                         &quot;pipe_proof&quot;,
-                        &quot;proof&quot;
+                        &quot;proved&quot;
+                      ],
+                      [
+                        &quot;proof/valid?&quot;,
+                        [
+                          &quot;object/get&quot;,
+                          &quot;pipe_proof&quot;,
+                          &quot;proof&quot;
+                        ]
                       ]
+                    ],
+                    [
+                      &quot;else&quot;,
+                      false
                     ]
-                  ],
-                  [
-                    &quot;else&quot;,
-                    false
                   ]
-                ]
-              },
-              &quot;pipe_proof&quot;
-            ],
-            [
-              &quot;ui/proof&quot;,
-              {
-                &quot;summary&quot;: &quot;Unrolls symbolic transitions to expose an unbounded in-flight overflow at depth 2.&quot;,
-                &quot;title&quot;: &quot;In-Flight Cap Violation (proof/bmc)&quot;,
-                &quot;valid&quot;: false
-              },
-              &quot;bmc_ce&quot;
+                },
+                &quot;pipe_proof&quot;
+              ],
+              [
+                &quot;ui/proof&quot;,
+                {
+                  &quot;summary&quot;: &quot;Unrolls symbolic transitions to expose an unbounded in-flight overflow at depth 2.&quot;,
+                  &quot;title&quot;: &quot;In-Flight Cap Violation (proof/bmc)&quot;,
+                  &quot;valid&quot;: false
+                },
+                &quot;bmc_ce&quot;
+              ]
             ]
           ]
         ]
@@ -2008,183 +2223,206 @@ body {
             }
           ],
           [
-            "ui/card",
+            "ui/section",
             {
-              "title": "Interactive Protocol Parameters"
+              "badge": "Live In-Browser Prover",
+              "step": "01",
+              "subtitle": "Drag either slider to re-run QF_AUFLIA array SMT and k-induction instantaneously in your browser. Setting k=1 intentionally shows why 1-induction alone is too weak.",
+              "title": "Tune Protocol Parameters & Induction Depth",
+              "tone": "accent"
             },
             [
-              "ui/grid",
-              {
-                "cols": 2,
-                "gap": "md"
-              },
+              "ui/card",
               [
-                "ui/slider",
+                "ui/grid",
                 {
-                  "label": "Initial Escrow Deposit Floor",
-                  "max": 200,
-                  "min": 0,
-                  "onChange": [
-                    "quote",
-                    [
-                      "fact",
+                  "cols": 2,
+                  "gap": "md"
+                },
+                [
+                  "ui/slider",
+                  {
+                    "label": "Initial Escrow Deposit Floor",
+                    "max": 200,
+                    "min": 0,
+                    "onChange": [
+                      "quote",
                       [
-                        "ctrl",
-                        "deposit",
-                        "value"
+                        "fact",
+                        [
+                          "ctrl",
+                          "deposit",
+                          "value"
+                        ]
                       ]
-                    ]
-                  ],
-                  "step": 5,
-                  "value": "dep"
-                }
-              ],
-              [
-                "ui/slider",
-                {
-                  "label": "k-Induction Depth Limit (1 fails, \u003e= 2 proves)",
-                  "max": 5,
-                  "min": 1,
-                  "onChange": [
-                    "quote",
-                    [
-                      "fact",
+                    ],
+                    "step": 5,
+                    "value": "dep"
+                  }
+                ],
+                [
+                  "ui/slider",
+                  {
+                    "label": "k-Induction Depth Limit (1 fails, \u003e= 2 proves)",
+                    "max": 5,
+                    "min": 1,
+                    "onChange": [
+                      "quote",
                       [
-                        "ctrl",
-                        "k_bound",
-                        "value"
+                        "fact",
+                        [
+                          "ctrl",
+                          "k_bound",
+                          "value"
+                        ]
                       ]
-                    ]
-                  ],
-                  "step": 1,
-                  "value": "kb"
-                }
+                    ],
+                    "step": 1,
+                    "value": "kb"
+                  }
+                ]
               ]
             ]
           ],
           [
-            "ui/graph",
+            "ui/section",
             {
-              "edges": [
-                "quote",
-                [
-                  {
-                    "from": "client",
-                    "label": "deposit",
-                    "to": "staged",
-                    "tone": "accent"
-                  },
-                  {
-                    "from": "staged",
-                    "label": "quorum_wal",
-                    "to": "committed",
-                    "tone": "ok"
-                  },
-                  {
-                    "from": "committed",
-                    "label": "prolly_sync",
-                    "to": "replica",
-                    "tone": "ok"
-                  }
-                ]
-              ],
-              "height": 200,
-              "layout": "layered",
-              "nodes": [
-                "quote",
-                [
-                  {
-                    "group": "ingress",
-                    "id": "client",
-                    "label": "Client Deposit",
-                    "subtitle": "amount \u003e= floor"
-                  },
-                  {
-                    "group": "wal",
-                    "id": "staged",
-                    "label": "Staged WAL",
-                    "subtitle": "stage 1",
-                    "tone": "accent"
-                  },
-                  {
-                    "group": "state",
-                    "id": "committed",
-                    "label": "Committed Ledger",
-                    "subtitle": "stage 2",
-                    "tone": "ok"
-                  },
-                  {
-                    "group": "peer",
-                    "id": "replica",
-                    "label": "Peer Replica",
-                    "subtitle": "Prolly sync",
-                    "tone": "ok"
-                  }
-                ]
-              ],
+              "step": "02",
+              "subtitle": "Deposits enter the Staged WAL on step t and commit to the replicated ledger on step t+1, requiring k \u003e= 2 induction to prove safety.",
               "title": "Two-Stage Quorum Commit Pipeline"
-            }
-          ],
-          [
-            "ui/grid",
-            {
-              "cols": 3,
-              "gap": "md"
             },
             [
-              "ui/proof",
+              "ui/graph",
               {
-                "summary": "Proves reading back the written escrow account never drops below deposit floor.",
-                "title": "Array Ledger Read-over-Write (proof/smt)",
-                "valid": [
-                  "proof/valid?",
+                "edges": [
+                  "quote",
                   [
-                    "object/get",
-                    "arr_proof",
-                    "proof"
+                    {
+                      "from": "client",
+                      "label": "deposit",
+                      "to": "staged",
+                      "tone": "accent"
+                    },
+                    {
+                      "from": "staged",
+                      "label": "quorum_wal",
+                      "to": "committed",
+                      "tone": "ok"
+                    },
+                    {
+                      "from": "committed",
+                      "label": "prolly_sync",
+                      "to": "replica",
+                      "tone": "ok"
+                    }
                   ]
-                ]
-              },
-              "arr_proof"
-            ],
-            [
-              "ui/proof",
-              {
-                "summary": "Fails at k=1; automatically proved at k=2 with kernel-verified k-induction certificate.",
-                "title": "2-Stage Pipeline Invariant (proof/invariant)",
-                "valid": [
-                  "cond",
+                ],
+                "height": 200,
+                "layout": "layered",
+                "nodes": [
+                  "quote",
                   [
+                    {
+                      "group": "ingress",
+                      "id": "client",
+                      "label": "Client Deposit",
+                      "subtitle": "amount \u003e= floor"
+                    },
+                    {
+                      "group": "wal",
+                      "id": "staged",
+                      "label": "Staged WAL",
+                      "subtitle": "stage 1",
+                      "tone": "accent"
+                    },
+                    {
+                      "group": "state",
+                      "id": "committed",
+                      "label": "Committed Ledger",
+                      "subtitle": "stage 2",
+                      "tone": "ok"
+                    },
+                    {
+                      "group": "peer",
+                      "id": "replica",
+                      "label": "Peer Replica",
+                      "subtitle": "Prolly sync",
+                      "tone": "ok"
+                    }
+                  ]
+                ],
+                "title": "Replicated Escrow State Machine"
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "03",
+              "subtitle": "Every green badge is independently checked by Lion's small proof/valid? kernel without trusting the solver.",
+              "title": "Live Kernel-Verified Certificates & Counterexample Trace"
+            },
+            [
+              "ui/grid",
+              {
+                "cols": 3,
+                "gap": "md"
+              },
+              [
+                "ui/proof",
+                {
+                  "summary": "Proves reading back the written escrow account never drops below deposit floor.",
+                  "title": "Array Ledger Read-over-Write (proof/smt)",
+                  "valid": [
+                    "proof/valid?",
                     [
                       "object/get",
-                      "pipe_proof",
-                      "proved"
-                    ],
+                      "arr_proof",
+                      "proof"
+                    ]
+                  ]
+                },
+                "arr_proof"
+              ],
+              [
+                "ui/proof",
+                {
+                  "summary": "Fails at k=1; automatically proved at k=2 with kernel-verified k-induction certificate.",
+                  "title": "2-Stage Pipeline Invariant (proof/invariant)",
+                  "valid": [
+                    "cond",
                     [
-                      "proof/valid?",
                       [
                         "object/get",
                         "pipe_proof",
-                        "proof"
+                        "proved"
+                      ],
+                      [
+                        "proof/valid?",
+                        [
+                          "object/get",
+                          "pipe_proof",
+                          "proof"
+                        ]
                       ]
+                    ],
+                    [
+                      "else",
+                      false
                     ]
-                  ],
-                  [
-                    "else",
-                    false
                   ]
-                ]
-              },
-              "pipe_proof"
-            ],
-            [
-              "ui/proof",
-              {
-                "summary": "Unrolls symbolic transitions to expose an unbounded in-flight overflow at depth 2.",
-                "title": "In-Flight Cap Violation (proof/bmc)",
-                "valid": false
-              },
-              "bmc_ce"
+                },
+                "pipe_proof"
+              ],
+              [
+                "ui/proof",
+                {
+                  "summary": "Unrolls symbolic transitions to expose an unbounded in-flight overflow at depth 2.",
+                  "title": "In-Flight Cap Violation (proof/bmc)",
+                  "valid": false
+                },
+                "bmc_ce"
+              ]
             ]
           ]
         ]

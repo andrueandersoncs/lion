@@ -233,16 +233,30 @@
             { "cols": 4, "gap": "md" },
             [
               "ui/metric",
-              { "label": "Graph Entities", "value": ["array/length", "nodes"] }
-            ],
-            [
-              "ui/metric",
-              { "label": "Active Edges", "value": ["array/length", "edges"] }
+              {
+                "caption": "Governed agents, branches & policies",
+                "label": "Graph Entities",
+                "value": ["array/length", "nodes"]
+              }
             ],
             [
               "ui/metric",
               {
-                "label": "SMT Guard (QF_AUFLIA)",
+                "caption": [
+                  "cond",
+                  ["sim", "Includes 1 unreviewed bypass edge"],
+                  ["else", "All edges pass policy review"]
+                ],
+                "label": "Active Edges",
+                "tone": ["cond", ["sim", "warn"], ["else", "ok"]],
+                "value": ["array/length", "edges"]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "forall E-matching + arrays + Nelson-Oppen",
+                "label": "SMT Guard",
                 "tone": "ok",
                 "value": [
                   "cond",
@@ -257,6 +271,7 @@
             [
               "ui/metric",
               {
+                "caption": "Auto-synthesized via PDR strengthening",
                 "label": "PDR Auto-Lemma",
                 "tone": "ok",
                 "value": [

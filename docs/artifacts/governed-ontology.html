@@ -1059,6 +1059,175 @@ button.lion-ui-list-row:hover {
   accent-color: var(--lion-ui-accent);
 }
 
+/* Visual hierarchy, relational highlighting, and cognitive readability */
+.lion-ui-metric-value,
+.lion-ui-table td {
+  font-variant-numeric: tabular-nums;
+}
+.lion-ui-metric-caption {
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-subtitle,
+.lion-ui-section-subtitle,
+.lion-ui-card-subtitle {
+  max-width: 66ch;
+  line-height: 1.5;
+}
+
+.lion-ui-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+.lion-ui-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lion-ui-section-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.lion-ui-section-title-group {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.lion-ui-section-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding: 0 0.4rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-radius: 999px;
+}
+.lion-ui-section-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.01em;
+}
+.lion-ui-section-subtitle {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lion-ui-graph-edge-group {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-edge-group.is-dimmed {
+  opacity: 0.22;
+}
+.lion-ui-graph-edge.is-related {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+.lion-ui-graph-node {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-node.is-dimmed {
+  opacity: 0.42;
+}
+.lion-ui-graph-node.is-neighbor .lion-ui-graph-rect {
+  stroke-width: 2;
+}
+.lion-ui-graph-hint {
+  padding-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+  border-top: 1px dashed var(--lion-ui-border);
+}
+
+.lion-ui-table-title {
+  padding: 0.65rem 0.85rem 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.lion-ui-table tbody tr.is-clickable:hover {
+  background: rgba(245, 158, 11, 0.07);
+}
+.lion-ui-table tbody tr.is-selected {
+  background: rgba(245, 158, 11, 0.14);
+}
+.lion-ui-table tbody tr.is-selected td:first-child {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--lion-ui-accent);
+}
+
+.lion-ui-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.lion-ui-progress-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+.lion-ui-progress-label {
+  font-weight: 500;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-progress-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-progress-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+.lion-ui-progress-fill {
+  height: 100%;
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.lion-ui-progress.is-ok .lion-ui-progress-fill {
+  background: var(--lion-ui-ok-border);
+}
+.lion-ui-progress.is-warn .lion-ui-progress-fill {
+  background: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-progress.is-error .lion-ui-progress-fill {
+  background: var(--lion-ui-error-border);
+}
+
 
 * { box-sizing: border-box; }
 body {
@@ -1075,6 +1244,25 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+.lion-artifact-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav a {
+  color: var(--lion-ui-muted, #a1a1aa);
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--lion-ui-border, #27272a);
+}
+.lion-artifact-nav a:hover {
+  color: var(--lion-ui-fg, #fafafa);
+  border-color: var(--lion-ui-border-strong, #3f3f46);
 }
 .lion-artifact-footer {
   margin-top: 1.5rem;
@@ -1123,6 +1311,10 @@ body {
 </head>
 <body>
   <main class="lion-artifact-shell">
+    <nav class="lion-artifact-nav">
+      <a href="../playground.html">&larr; All Lion Artifacts</a>
+      <a href="../playground.html#preset=governed-ontology">Open in Live Studio &rarr;</a>
+    </nav>
     <div id="lion-artifact-root" data-lion-theme="dark">Loading Lion artifact…</div>
     <details class="lion-artifact-source">
       <summary>Inspect Lion Program Source (JSON)</summary>
@@ -1480,49 +1672,53 @@ body {
             }
           ],
           [
-            &quot;ui/row&quot;,
+            &quot;ui/grid&quot;,
             {
-              &quot;align&quot;: &quot;center&quot;,
+              &quot;cols&quot;: 3,
               &quot;gap&quot;: &quot;md&quot;
             },
             [
-              &quot;ui/select&quot;,
-              {
-                &quot;label&quot;: &quot;Filter Region&quot;,
-                &quot;onChange&quot;: [
-                  &quot;quote&quot;,
-                  [
-                    &quot;fact&quot;,
+              &quot;ui/card&quot;,
+              [
+                &quot;ui/select&quot;,
+                {
+                  &quot;label&quot;: &quot;Filter Sales Region&quot;,
+                  &quot;onChange&quot;: [
+                    &quot;quote&quot;,
                     [
-                      &quot;filter&quot;,
-                      &quot;active_region&quot;,
-                      &quot;value&quot;
+                      &quot;fact&quot;,
+                      [
+                        &quot;filter&quot;,
+                        &quot;active_region&quot;,
+                        &quot;value&quot;
+                      ]
                     ]
-                  ]
-                ],
-                &quot;options&quot;: [
-                  &quot;quote&quot;,
-                  [
-                    {
-                      &quot;label&quot;: &quot;All Regions&quot;,
-                      &quot;value&quot;: &quot;all&quot;
-                    },
-                    {
-                      &quot;label&quot;: &quot;North America&quot;,
-                      &quot;value&quot;: &quot;na&quot;
-                    },
-                    {
-                      &quot;label&quot;: &quot;Europe&quot;,
-                      &quot;value&quot;: &quot;eu&quot;
-                    }
-                  ]
-                ],
-                &quot;value&quot;: &quot;reg&quot;
-              }
+                  ],
+                  &quot;options&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      {
+                        &quot;label&quot;: &quot;All Regions&quot;,
+                        &quot;value&quot;: &quot;all&quot;
+                      },
+                      {
+                        &quot;label&quot;: &quot;North America&quot;,
+                        &quot;value&quot;: &quot;na&quot;
+                      },
+                      {
+                        &quot;label&quot;: &quot;Europe&quot;,
+                        &quot;value&quot;: &quot;eu&quot;
+                      }
+                    ]
+                  ],
+                  &quot;value&quot;: &quot;reg&quot;
+                }
+              ]
             ],
             [
               &quot;ui/metric&quot;,
               {
+                &quot;caption&quot;: &quot;Pre-aggregated to prevent join fanout&quot;,
                 &quot;label&quot;: &quot;Certified Budget ($k)&quot;,
                 &quot;tone&quot;: &quot;ok&quot;,
                 &quot;value&quot;: &quot;total_budget&quot;
@@ -1531,6 +1727,7 @@ body {
             [
               &quot;ui/metric&quot;,
               {
+                &quot;caption&quot;: &quot;Rolled up per supplier before join&quot;,
                 &quot;label&quot;: &quot;Units Shipped&quot;,
                 &quot;tone&quot;: &quot;accent&quot;,
                 &quot;value&quot;: &quot;total_units&quot;
@@ -1538,9 +1735,11 @@ body {
             ]
           ],
           [
-            &quot;ui/stack&quot;,
+            &quot;ui/section&quot;,
             {
-              &quot;gap&quot;: &quot;md&quot;
+              &quot;step&quot;: &quot;01&quot;,
+              &quot;subtitle&quot;: &quot;Shipments pre-aggregate into shipped_per_supplier (keyed by supplier_id) before joining supplier budgets, eliminating classic SQL/BI join fanout bugs.&quot;,
+              &quot;title&quot;: &quot;Governed Foreign-Key Schema &amp; Safe Pre-Aggregation&quot;
             },
             [
               &quot;ui/graph&quot;,
@@ -1604,21 +1803,41 @@ body {
                 ],
                 &quot;title&quot;: &quot;Foreign-Key Schema &amp; Safe Pre-Aggregation Graph&quot;
               }
-            ],
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;step&quot;: &quot;02&quot;,
+              &quot;subtitle&quot;: &quot;Switch the sales region selector above to dynamically recompute certified budget and shipped units without double-counting.&quot;,
+              &quot;title&quot;: &quot;Fanout-Safe Supplier Rollup&quot;
+            },
             [
               &quot;ui/table&quot;,
               {
                 &quot;columns&quot;: [
                   &quot;quote&quot;,
                   [
-                    &quot;supplier&quot;,
-                    &quot;region&quot;,
-                    &quot;budget&quot;,
-                    &quot;units&quot;
+                    {
+                      &quot;key&quot;: &quot;supplier&quot;,
+                      &quot;label&quot;: &quot;Supplier&quot;
+                    },
+                    {
+                      &quot;key&quot;: &quot;region&quot;,
+                      &quot;label&quot;: &quot;Region&quot;
+                    },
+                    {
+                      &quot;key&quot;: &quot;budget&quot;,
+                      &quot;label&quot;: &quot;Budget ($k)&quot;
+                    },
+                    {
+                      &quot;key&quot;: &quot;units&quot;,
+                      &quot;label&quot;: &quot;Units Shipped&quot;
+                    }
                   ]
                 ],
                 &quot;rows&quot;: &quot;rows&quot;,
-                &quot;title&quot;: &quot;Fanout-Safe Supplier Rollup&quot;
+                &quot;title&quot;: &quot;Certified Supplier Metrics&quot;
               }
             ]
           ]
@@ -1993,49 +2212,53 @@ body {
             }
           ],
           [
-            "ui/row",
+            "ui/grid",
             {
-              "align": "center",
+              "cols": 3,
               "gap": "md"
             },
             [
-              "ui/select",
-              {
-                "label": "Filter Region",
-                "onChange": [
-                  "quote",
-                  [
-                    "fact",
+              "ui/card",
+              [
+                "ui/select",
+                {
+                  "label": "Filter Sales Region",
+                  "onChange": [
+                    "quote",
                     [
-                      "filter",
-                      "active_region",
-                      "value"
+                      "fact",
+                      [
+                        "filter",
+                        "active_region",
+                        "value"
+                      ]
                     ]
-                  ]
-                ],
-                "options": [
-                  "quote",
-                  [
-                    {
-                      "label": "All Regions",
-                      "value": "all"
-                    },
-                    {
-                      "label": "North America",
-                      "value": "na"
-                    },
-                    {
-                      "label": "Europe",
-                      "value": "eu"
-                    }
-                  ]
-                ],
-                "value": "reg"
-              }
+                  ],
+                  "options": [
+                    "quote",
+                    [
+                      {
+                        "label": "All Regions",
+                        "value": "all"
+                      },
+                      {
+                        "label": "North America",
+                        "value": "na"
+                      },
+                      {
+                        "label": "Europe",
+                        "value": "eu"
+                      }
+                    ]
+                  ],
+                  "value": "reg"
+                }
+              ]
             ],
             [
               "ui/metric",
               {
+                "caption": "Pre-aggregated to prevent join fanout",
                 "label": "Certified Budget ($k)",
                 "tone": "ok",
                 "value": "total_budget"
@@ -2044,6 +2267,7 @@ body {
             [
               "ui/metric",
               {
+                "caption": "Rolled up per supplier before join",
                 "label": "Units Shipped",
                 "tone": "accent",
                 "value": "total_units"
@@ -2051,9 +2275,11 @@ body {
             ]
           ],
           [
-            "ui/stack",
+            "ui/section",
             {
-              "gap": "md"
+              "step": "01",
+              "subtitle": "Shipments pre-aggregate into shipped_per_supplier (keyed by supplier_id) before joining supplier budgets, eliminating classic SQL/BI join fanout bugs.",
+              "title": "Governed Foreign-Key Schema & Safe Pre-Aggregation"
             },
             [
               "ui/graph",
@@ -2117,21 +2343,41 @@ body {
                 ],
                 "title": "Foreign-Key Schema & Safe Pre-Aggregation Graph"
               }
-            ],
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "02",
+              "subtitle": "Switch the sales region selector above to dynamically recompute certified budget and shipped units without double-counting.",
+              "title": "Fanout-Safe Supplier Rollup"
+            },
             [
               "ui/table",
               {
                 "columns": [
                   "quote",
                   [
-                    "supplier",
-                    "region",
-                    "budget",
-                    "units"
+                    {
+                      "key": "supplier",
+                      "label": "Supplier"
+                    },
+                    {
+                      "key": "region",
+                      "label": "Region"
+                    },
+                    {
+                      "key": "budget",
+                      "label": "Budget ($k)"
+                    },
+                    {
+                      "key": "units",
+                      "label": "Units Shipped"
+                    }
                   ]
                 ],
                 "rows": "rows",
-                "title": "Fanout-Safe Supplier Rollup"
+                "title": "Certified Supplier Metrics"
               }
             ]
           ]

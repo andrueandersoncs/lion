@@ -22,6 +22,7 @@ import {
   renderKv,
   renderLink,
   renderList,
+  renderSection,
   renderSplit,
   renderTabs,
   renderTextarea,
@@ -797,7 +798,10 @@ const renderLayout =
       [`gap-${gap}`, align ? `align-${align}` : ""].filter(Boolean).join(" ")
     );
     if (kind === "grid") {
-      el.style.setProperty("--ui-cols", String(num(node.props.columns, 2)));
+      el.style.setProperty(
+        "--ui-cols",
+        String(num(node.props.columns ?? node.props.cols, 2))
+      );
     }
     patchChildren(el, node.children, ctx);
     return el;
@@ -873,6 +877,19 @@ const renderMetric: ElementRenderer = (node, ctx) => {
     node.props.delta !== ""
   ) {
     appendText(doc, el, "span", str(node.props.delta), "lion-ui-metric-delta");
+  }
+  if (
+    node.props.caption !== undefined &&
+    node.props.caption !== null &&
+    node.props.caption !== ""
+  ) {
+    appendText(
+      doc,
+      el,
+      "span",
+      str(node.props.caption),
+      "lion-ui-metric-caption"
+    );
   }
   return el;
 };
@@ -969,6 +986,23 @@ const tableRowCells = (
   return [row];
 };
 
+const rowKeyValue = (
+  row: unknown,
+  rowKey: string,
+  firstCell: unknown
+): string => {
+  if (
+    rowKey !== "" &&
+    typeof row === "object" &&
+    row !== null &&
+    !Array.isArray(row) &&
+    rowKey in row
+  ) {
+    return str((row as Record<string, unknown>)[rowKey]);
+  }
+  return str(firstCell);
+};
+
 const renderTable: ElementRenderer = (node, ctx) => {
   const { doc } = ctx;
   const wrap = makeEl(
@@ -978,9 +1012,15 @@ const renderTable: ElementRenderer = (node, ctx) => {
   );
   wrap.dataset.uiKind = "table";
   wrap.dataset.uiKey = keyOf(node);
+  if (node.props.title) {
+    appendText(doc, wrap, "div", str(node.props.title), "lion-ui-table-title");
+  }
   const table = makeEl(doc, "table", cx(ctx, "table", "lion-ui-table"));
   const columns = Array.isArray(node.props.columns) ? node.props.columns : [];
   const rows = Array.isArray(node.props.rows) ? node.props.rows : [];
+  const selectAction = node.props.onSelect ?? node.props.action;
+  const selectedRow = str(node.props.selected);
+  const rowKey = str(node.props.rowKey, "id");
   if (columns.length > 0) {
     const thead = doc.createElement("thead");
     const tr = doc.createElement("tr");
@@ -994,7 +1034,16 @@ const renderTable: ElementRenderer = (node, ctx) => {
   const columnKeys = columns.map(tableColumnKey);
   for (const row of rows) {
     const tr = doc.createElement("tr");
-    for (const cell of tableRowCells(row, columnKeys)) {
+    const cells = tableRowCells(row, columnKeys);
+    const idVal = rowKeyValue(row, rowKey, cells[0]);
+    if (selectedRow !== "" && idVal === selectedRow) {
+      tr.classList.add("is-selected");
+    }
+    if (selectAction !== undefined && ctx.onAction) {
+      tr.classList.add("is-clickable");
+      tr.addEventListener("click", () => ctx.onAction?.(selectAction, idVal));
+    }
+    for (const cell of cells) {
       const td = doc.createElement("td");
       if (isUiNode(cell)) {
         td.append(renderElement(cell, ctx));
@@ -1259,6 +1308,7 @@ const RENDERERS: Readonly<Record<UiKind, ElementRenderer>> = {
   progress: renderProgress,
   proof: renderProof,
   row: renderLayout("row"),
+  section: wrapRich(renderSection),
   select: renderSelect,
   slider: renderInputControl("slider"),
   source: renderSource,

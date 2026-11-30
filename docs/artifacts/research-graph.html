@@ -1,0 +1,2795 @@
+<!doctype html>
+<html lang="en" data-lion-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Research Evidence &amp; Contradiction Graph (Lion Research)</title>
+  <meta name="description" content="Hypotheses, empirical probes, and verbatim citations with automatic dispute derivation and human-in-the-loop review sign-off.">
+  <style>/*
+ * Default themeable stylesheet for `@lionlang/ui/dom`.
+ *
+ * Customize any visual token by overriding `--lion-ui-*` custom properties on
+ * `:root` or your mount container, switch to the built-in light preset with
+ * `data-lion-theme="light"`, or skip this stylesheet entirely and pass
+ * `classes` to `renderUi()`.
+ */
+:root {
+  --lion-ui-bg: #14151b;
+  --lion-ui-surface: rgba(255, 255, 255, 0.025);
+  --lion-ui-surface-inset: rgba(6, 6, 8, 0.78);
+  --lion-ui-surface-elevated: #181920;
+  --lion-ui-border: #27272a;
+  --lion-ui-border-strong: #3f3f46;
+  --lion-ui-fg: #fafafa;
+  --lion-ui-fg-subtle: #e4e4e7;
+  --lion-ui-muted: #a1a1aa;
+  --lion-ui-muted-strong: #71717a;
+  --lion-ui-accent: #f59e0b;
+  --lion-ui-accent-bright: #fbbf24;
+  --lion-ui-ok: #4ade80;
+  --lion-ui-ok-border: #22c55e;
+  --lion-ui-error: #fca5a5;
+  --lion-ui-error-border: #ef4444;
+  --lion-ui-radius: 10px;
+  --lion-ui-radius-sm: 6px;
+  --lion-ui-font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --lion-ui-font-mono: "JetBrains Mono", "Fira Code", monospace;
+}
+
+[data-lion-theme="light"] {
+  --lion-ui-bg: #ffffff;
+  --lion-ui-surface: #fafafa;
+  --lion-ui-surface-inset: #f4f4f5;
+  --lion-ui-surface-elevated: #ffffff;
+  --lion-ui-border: #e4e4e7;
+  --lion-ui-border-strong: #d4d4d8;
+  --lion-ui-fg: #09090b;
+  --lion-ui-fg-subtle: #27272a;
+  --lion-ui-muted: #52525b;
+  --lion-ui-muted-strong: #71717a;
+  --lion-ui-accent: #d97706;
+  --lion-ui-accent-bright: #b45309;
+  --lion-ui-ok: #15803d;
+  --lion-ui-ok-border: #16a34a;
+  --lion-ui-error: #b91c1c;
+  --lion-ui-error-border: #dc2626;
+}
+
+.lion-ui-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.lion-ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.lion-ui-row.align-center {
+  align-items: center;
+}
+
+.lion-ui-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-cols, 2), minmax(0, 1fr));
+}
+
+.gap-sm {
+  gap: 0.55rem;
+}
+
+.gap-md {
+  gap: 0.9rem;
+}
+
+.gap-lg {
+  gap: 1.25rem;
+}
+
+.lion-ui-card {
+  padding: 1.25rem;
+  font-family: var(--lion-ui-font-sans);
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+
+.lion-ui-card-head {
+  margin-bottom: 1rem;
+}
+
+.lion-ui-card-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-card-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-text.is-muted {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 100px;
+}
+
+.lion-ui-badge.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.lion-ui-badge.is-warn {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.lion-ui-badge.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.lion-ui-metric {
+  display: flex;
+  flex: 1 1 130px;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.8rem 0.95rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-metric-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-metric-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-metric.is-ok .lion-ui-metric-value {
+  color: var(--lion-ui-ok);
+}
+
+.lion-ui-metric.is-warn .lion-ui-metric-value {
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-metric.is-error .lion-ui-metric-value {
+  color: var(--lion-ui-error);
+}
+
+.lion-ui-metric-delta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  color: var(--lion-ui-muted-strong);
+}
+
+.lion-ui-alert {
+  padding: 0.8rem 1rem;
+  font-size: 0.86rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-left: 3px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+}
+
+.lion-ui-alert.is-ok {
+  background: rgba(34, 197, 94, 0.08);
+  border-left-color: var(--lion-ui-ok-border);
+}
+
+.lion-ui-alert.is-warn {
+  background: rgba(245, 158, 11, 0.09);
+  border-left-color: var(--lion-ui-accent);
+}
+
+.lion-ui-alert.is-error {
+  background: rgba(239, 68, 68, 0.09);
+  border-left-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-alert-title {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.86rem;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-alert-body {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.lion-ui-field-label {
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-field-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+/* Custom accessible dropdown (no native OS white popup) */
+.lion-ui-select-root {
+  position: relative;
+}
+
+.lion-ui-select-trigger {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  cursor: pointer;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.lion-ui-select-trigger:hover {
+  border-color: var(--lion-ui-muted);
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-trigger {
+  border-color: var(--lion-ui-accent);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-select-chevron {
+  flex-shrink: 0;
+  color: var(--lion-ui-muted);
+  transition: transform 0.15s;
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-chevron {
+  transform: rotate(180deg);
+}
+
+.lion-ui-select-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75);
+}
+
+.lion-ui-select-menu[hidden] {
+  display: none;
+}
+
+.lion-ui-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-fg-subtle);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.lion-ui-select-option:hover {
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-select-option.is-selected {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.lion-ui-select-check {
+  font-size: 0.78rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-slider {
+  width: 100%;
+  accent-color: var(--lion-ui-accent);
+  cursor: pointer;
+}
+
+.lion-ui-toggle {
+  display: inline-flex;
+  gap: 0.65rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.lion-ui-toggle-input {
+  position: absolute;
+  opacity: 0;
+}
+
+.lion-ui-toggle-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  background: var(--lion-ui-border-strong);
+  border-radius: 100px;
+  transition: background-color 0.15s;
+}
+
+.lion-ui-toggle-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  content: "";
+  background: var(--lion-ui-fg);
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track {
+  background: var(--lion-ui-accent);
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track::after {
+  transform: translateX(16px);
+}
+
+.lion-ui-toggle-label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-button {
+  align-self: flex-start;
+  padding: 0.5rem 0.9rem;
+  font-family: var(--lion-ui-font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition: background-color 0.15s;
+}
+
+.lion-ui-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.lion-ui-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-table {
+  width: 100%;
+  font-size: 0.82rem;
+  border-collapse: collapse;
+}
+
+.lion-ui-table th {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-table td {
+  padding: 0.5rem 0.75rem;
+  color: var(--lion-ui-fg-subtle);
+  border-top: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why {
+  padding: 0.75rem 0.9rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-why-title {
+  margin-bottom: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lion-ui-why-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.lion-ui-why-tag {
+  padding: 0.08rem 0.45rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.lion-ui-why-tag.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-why-tag.is-accent {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-why-tag.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-why-tag.is-muted {
+  color: var(--lion-ui-muted);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-why-atom {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  color: var(--lion-ui-fg-subtle);
+  word-break: break-word;
+}
+
+.lion-ui-why-children,
+.lion-ui-why-but {
+  padding-left: 0.9rem;
+  margin-top: 0.45rem;
+  border-left: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  color: var(--lion-ui-error);
+  text-transform: uppercase;
+}
+
+.lion-ui-proof {
+  padding: 1rem 1.15rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+
+.lion-ui-proof-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lion-ui-proof-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-proof-bounds {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.lion-ui-proof-stat {
+  padding: 0.25rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-note {
+  margin-top: 0.55rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-note.is-error {
+  color: var(--lion-ui-error);
+}
+
+/* Deliverable components: chart, timeline, diff, source */
+.lion-ui-chart,
+.lion-ui-timeline,
+.lion-ui-diff,
+.lion-ui-source {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lion-ui-chart-title,
+.lion-ui-timeline-title,
+.lion-ui-diff-title,
+.lion-ui-source-header {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-chart-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-chart-row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) 3fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.lion-ui-chart-track {
+  height: 0.55rem;
+  overflow: hidden;
+  background: var(--lion-ui-track, rgba(148, 163, 184, 0.25));
+  border-radius: 999px;
+}
+
+.lion-ui-chart-fill {
+  height: 100%;
+  background: var(--lion-ui-accent, #2563eb);
+  border-radius: 999px;
+}
+
+.lion-ui-timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0 0 0 0.85rem;
+  margin: 0;
+  list-style: none;
+  border-left: 2px solid var(--lion-ui-border, rgba(148, 163, 184, 0.35));
+}
+
+.lion-ui-timeline-time {
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-timeline-heading {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.lion-ui-timeline-detail {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+}
+
+.lion-ui-diff-line {
+  padding: 0.2rem 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  border-radius: 0.25rem;
+}
+
+.lion-ui-diff-line.is-added {
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-diff-line.is-removed {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-source {
+  padding: 0.65rem 0.85rem;
+  margin: 0;
+  background: var(--lion-ui-surface-subtle, rgba(148, 163, 184, 0.08));
+  border-left: 3px solid var(--lion-ui-accent, #2563eb);
+  border-radius: 0.35rem;
+}
+
+.lion-ui-source-body {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.lion-ui-source-quote {
+  padding: 0 0.15rem;
+  color: inherit;
+  background: rgba(250, 204, 21, 0.35);
+  border-radius: 0.2rem;
+}
+
+/* --- Rich UI primitives (hero, split, tabs, accordion, kv, list, link, graph, textarea, checkbox) --- */
+.lion-ui-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1.5rem 1.65rem;
+  background: linear-gradient(
+    135deg,
+    var(--lion-ui-surface-elevated),
+    var(--lion-ui-surface)
+  );
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-hero-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.lion-ui-hero-title {
+  margin: 0;
+  font-size: 1.65rem;
+  line-height: 1.2;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-hero-subtitle {
+  max-width: 72ch;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-badges,
+.lion-ui-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.lion-ui-split {
+  display: grid;
+  grid-template-columns: var(--ui-split, 1fr 1fr);
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .lion-ui-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lion-ui-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.lion-ui-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--lion-ui-border);
+}
+.lion-ui-tab {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.42rem 0.8rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--lion-ui-radius-sm);
+}
+.lion-ui-tab:hover {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface);
+}
+.lion-ui-tab.is-active {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-accent);
+}
+.lion-ui-tab-badge {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.72rem;
+  color: var(--lion-ui-fg-subtle);
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+
+.lion-ui-accordion {
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-accordion-summary {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lion-ui-accordion-subtitle {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.lion-ui-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.lion-ui-kv-title,
+.lion-ui-list-title,
+.lion-ui-graph-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-kv-cols, 2), minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.lion-ui-kv-item {
+  padding: 0.6rem 0.75rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+.lion-ui-kv-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-kv-value {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-kv-value.is-mono {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+}
+
+.lion-ui-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lion-ui-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.lion-ui-list-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font: inherit;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+button.lion-ui-list-row {
+  cursor: pointer;
+}
+button.lion-ui-list-row:hover {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+}
+.lion-ui-list-row.is-selected {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-accent);
+}
+.lion-ui-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.lion-ui-list-heading {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.lion-ui-list-sub {
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-list-side {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.lion-ui-list-meta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-link {
+  font-size: 0.88rem;
+  color: var(--lion-ui-accent-bright);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lion-ui-graph {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-graph-svg {
+  width: 100%;
+  height: auto;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge {
+  opacity: 0.85;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+.lion-ui-graph-edge.is-arc {
+  stroke-dasharray: 5 4;
+}
+.lion-ui-graph-edge.is-ok {
+  color: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-edge.is-accent {
+  color: var(--lion-ui-accent);
+}
+.lion-ui-graph-edge.is-warn {
+  color: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge.is-error {
+  color: var(--lion-ui-error-border);
+}
+.lion-ui-graph-arrow-fill {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-arrow-fill.is-ok {
+  fill: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-arrow-fill.is-accent {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-arrow-fill.is-warn {
+  fill: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-arrow-fill.is-error {
+  fill: var(--lion-ui-error-border);
+}
+.lion-ui-graph-edge-pill {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border);
+  stroke-width: 1;
+}
+.lion-ui-graph-edge-pill.is-warn {
+  stroke: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge-label {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10.5px;
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge-label.is-warn {
+  font-weight: 600;
+  fill: var(--lion-ui-warn-fg, #fbbf24);
+}
+.lion-ui-graph-node[role="button"] {
+  cursor: pointer;
+}
+.lion-ui-graph-rect {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border-strong);
+  stroke-width: 1.5;
+  transition:
+    stroke-width 0.12s ease,
+    filter 0.12s ease;
+}
+.lion-ui-graph-node.is-ok .lion-ui-graph-rect {
+  stroke: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-node.is-accent .lion-ui-graph-rect {
+  stroke: var(--lion-ui-accent);
+}
+.lion-ui-graph-node.is-selected .lion-ui-graph-rect {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.35));
+  stroke: var(--lion-ui-accent);
+  stroke-width: 2.8;
+}
+.lion-ui-graph-node.is-error .lion-ui-graph-rect {
+  stroke: var(--lion-ui-error-border);
+}
+.lion-ui-graph-node[role="button"]:hover .lion-ui-graph-rect {
+  filter: brightness(1.12);
+}
+.lion-ui-graph-label {
+  font-family: var(--lion-ui-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--lion-ui-fg);
+}
+.lion-ui-graph-sub {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10px;
+  fill: var(--lion-ui-muted);
+}
+
+.lion-ui-textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  resize: vertical;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-checkbox {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+}
+.lion-ui-checkbox-input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--lion-ui-accent);
+}
+
+/* Visual hierarchy, relational highlighting, and cognitive readability */
+.lion-ui-metric-value,
+.lion-ui-table td {
+  font-variant-numeric: tabular-nums;
+}
+.lion-ui-metric-caption {
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-subtitle,
+.lion-ui-section-subtitle,
+.lion-ui-card-subtitle {
+  max-width: 66ch;
+  line-height: 1.5;
+}
+
+.lion-ui-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+.lion-ui-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lion-ui-section-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.lion-ui-section-title-group {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.lion-ui-section-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding: 0 0.4rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-radius: 999px;
+}
+.lion-ui-section-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.01em;
+}
+.lion-ui-section-subtitle {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lion-ui-graph-edge-group {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-edge-group.is-dimmed {
+  opacity: 0.22;
+}
+.lion-ui-graph-edge.is-related {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+.lion-ui-graph-node {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-node.is-dimmed {
+  opacity: 0.42;
+}
+.lion-ui-graph-node.is-neighbor .lion-ui-graph-rect {
+  stroke-width: 2;
+}
+.lion-ui-graph-hint {
+  padding-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+  border-top: 1px dashed var(--lion-ui-border);
+}
+
+.lion-ui-table-title {
+  padding: 0.65rem 0.85rem 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.lion-ui-table tbody tr.is-clickable:hover {
+  background: rgba(245, 158, 11, 0.07);
+}
+.lion-ui-table tbody tr.is-selected {
+  background: rgba(245, 158, 11, 0.14);
+}
+.lion-ui-table tbody tr.is-selected td:first-child {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--lion-ui-accent);
+}
+
+.lion-ui-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.lion-ui-progress-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+.lion-ui-progress-label {
+  font-weight: 500;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-progress-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-progress-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+.lion-ui-progress-fill {
+  height: 100%;
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.lion-ui-progress.is-ok .lion-ui-progress-fill {
+  background: var(--lion-ui-ok-border);
+}
+.lion-ui-progress.is-warn .lion-ui-progress-fill {
+  background: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-progress.is-error .lion-ui-progress-fill {
+  background: var(--lion-ui-error-border);
+}
+
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--lion-ui-bg, #14151b);
+  color: var(--lion-ui-fg, #fafafa);
+  font-family: var(--lion-ui-font-sans, system-ui, sans-serif);
+}
+.lion-artifact-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.lion-artifact-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav a {
+  color: var(--lion-ui-muted, #a1a1aa);
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--lion-ui-border, #27272a);
+}
+.lion-artifact-nav a:hover {
+  color: var(--lion-ui-fg, #fafafa);
+  border-color: var(--lion-ui-border-strong, #3f3f46);
+}
+.lion-artifact-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--lion-ui-border, #27272a);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-source {
+  margin-top: 0.5rem;
+  border: 1px solid var(--lion-ui-border, #27272a);
+  border-radius: var(--lion-ui-radius, 10px);
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface, rgba(255,255,255,0.025));
+}
+.lion-artifact-source summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.lion-artifact-source pre {
+  margin: 0.75rem 0 0;
+  max-height: 360px;
+  overflow: auto;
+  font-family: var(--lion-ui-font-mono, monospace);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lion-artifact-copy {
+  cursor: pointer;
+  border: 1px solid var(--lion-ui-border-strong, #3f3f46);
+  background: transparent;
+  color: var(--lion-ui-fg, #fafafa);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+}
+</style>
+</head>
+<body>
+  <main class="lion-artifact-shell">
+    <nav class="lion-artifact-nav">
+      <a href="../playground.html">&larr; All Lion Artifacts</a>
+      <a href="../playground.html#preset=research-graph">Open in Live Studio &rarr;</a>
+    </nav>
+    <div id="lion-artifact-root" data-lion-theme="dark">Loading Lion artifact…</div>
+    <details class="lion-artifact-source">
+      <summary>Inspect Lion Program Source (JSON)</summary>
+      <pre>[
+  &quot;begin&quot;,
+  [
+    &quot;relation&quot;,
+    &quot;rnode&quot;,
+    [
+      &quot;id&quot;,
+      &quot;label&quot;,
+      &quot;kind&quot;,
+      &quot;summary&quot;,
+      &quot;tone&quot;
+    ],
+    {
+      &quot;certified&quot;: true,
+      &quot;description&quot;: &quot;Research graph entities: hypotheses, sources, probes, and syntheses&quot;,
+      &quot;key&quot;: [
+        &quot;id&quot;
+      ]
+    }
+  ],
+  [
+    &quot;relation&quot;,
+    &quot;citation&quot;,
+    [
+      &quot;from&quot;,
+      &quot;to&quot;,
+      &quot;stance&quot;,
+      &quot;tone&quot;
+    ],
+    {
+      &quot;certified&quot;: true,
+      &quot;references&quot;: {
+        &quot;from&quot;: [
+          &quot;rnode&quot;,
+          &quot;id&quot;
+        ],
+        &quot;to&quot;: [
+          &quot;rnode&quot;,
+          &quot;id&quot;
+        ]
+      }
+    }
+  ],
+  [
+    &quot;relation&quot;,
+    &quot;finding&quot;,
+    [
+      &quot;id&quot;,
+      &quot;hypothesis&quot;,
+      &quot;source&quot;,
+      &quot;stance&quot;,
+      &quot;quote&quot;
+    ],
+    {
+      &quot;key&quot;: [
+        &quot;id&quot;
+      ]
+    }
+  ],
+  [
+    &quot;relation&quot;,
+    &quot;ui_state&quot;,
+    [
+      &quot;k&quot;,
+      &quot;v&quot;
+    ],
+    {
+      &quot;key&quot;: [
+        &quot;k&quot;
+      ]
+    }
+  ],
+  [
+    &quot;fact&quot;,
+    [
+      &quot;rnode&quot;,
+      &quot;src_z3&quot;,
+      &quot;De Moura &amp; Bjorner 2008&quot;,
+      &quot;paper&quot;,
+      &quot;Trigger-guided E-matching scales quantified axioms over large congruence graphs.&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;rnode&quot;,
+      &quot;probe_1&quot;,
+      &quot;Probe: Array + Forall&quot;,
+      &quot;probe&quot;,
+      &quot;Empirical Lion probe: 0.4ms UNSAT with kernel-verified forall-inst certificate.&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;rnode&quot;,
+      &quot;probe_2&quot;,
+      &quot;Probe: Triggerless Loop&quot;,
+      &quot;probe&quot;,
+      &quot;Unconstrained domain instantiation exploded to 128 rounds when triggers were absent.&quot;,
+      &quot;warn&quot;
+    ],
+    [
+      &quot;rnode&quot;,
+      &quot;hyp_ematch&quot;,
+      &quot;H1: E-Matching Safe&quot;,
+      &quot;hypothesis&quot;,
+      &quot;Trigger-guided E-matching is safe and fast for zero-I/O in-browser SMT proofs.&quot;,
+      &quot;accent&quot;
+    ],
+    [
+      &quot;rnode&quot;,
+      &quot;synth_1&quot;,
+      &quot;Synthesis: Gated Fallback&quot;,
+      &quot;synthesis&quot;,
+      &quot;Gate domain fallback strictly to triggerless single-variable axioms; keep triggers deterministic.&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;citation&quot;,
+      &quot;src_z3&quot;,
+      &quot;hyp_ematch&quot;,
+      &quot;supports&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;citation&quot;,
+      &quot;probe_1&quot;,
+      &quot;hyp_ematch&quot;,
+      &quot;supports&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;citation&quot;,
+      &quot;probe_2&quot;,
+      &quot;hyp_ematch&quot;,
+      &quot;refutes&quot;,
+      &quot;warn&quot;
+    ],
+    [
+      &quot;citation&quot;,
+      &quot;hyp_ematch&quot;,
+      &quot;synth_1&quot;,
+      &quot;refined_into&quot;,
+      &quot;ok&quot;
+    ],
+    [
+      &quot;finding&quot;,
+      &quot;f1&quot;,
+      &quot;hyp_ematch&quot;,
+      &quot;src_z3&quot;,
+      &quot;supports&quot;,
+      &quot;De Moura &amp; Bjorner (2008): multi-trigger E-matching bounds instantiation growth.&quot;
+    ],
+    [
+      &quot;finding&quot;,
+      &quot;f2&quot;,
+      &quot;hyp_ematch&quot;,
+      &quot;probe_1&quot;,
+      &quot;supports&quot;,
+      &quot;Lion probe_1: verified QF_AUFLIA + forall involution in 0.4 ms.&quot;
+    ],
+    [
+      &quot;finding&quot;,
+      &quot;f3&quot;,
+      &quot;hyp_ematch&quot;,
+      &quot;probe_2&quot;,
+      &quot;refutes&quot;,
+      &quot;Lion probe_2: naive fallback loops when unrelated forall has zero ground trigger matches.&quot;
+    ],
+    [
+      &quot;ui_state&quot;,
+      &quot;selected&quot;,
+      &quot;hyp_ematch&quot;
+    ],
+    [
+      &quot;ui_state&quot;,
+      &quot;accepted&quot;,
+      false
+    ]
+  ],
+  [
+    &quot;relation&quot;,
+    &quot;disputed&quot;,
+    [
+      &quot;hyp&quot;
+    ]
+  ],
+  [
+    &quot;rule&quot;,
+    [
+      &quot;disputed&quot;,
+      &quot;?h&quot;
+    ],
+    [
+      &quot;finding&quot;,
+      &quot;?_id1&quot;,
+      &quot;?h&quot;,
+      &quot;?_s1&quot;,
+      &quot;supports&quot;,
+      &quot;?_q1&quot;
+    ],
+    [
+      &quot;finding&quot;,
+      &quot;?_id2&quot;,
+      &quot;?h&quot;,
+      &quot;?_s2&quot;,
+      &quot;refutes&quot;,
+      &quot;?_q2&quot;
+    ]
+  ],
+  [
+    &quot;define&quot;,
+    &quot;view&quot;,
+    [
+      &quot;lambda&quot;,
+      [],
+      [
+        &quot;begin&quot;,
+        [
+          &quot;define&quot;,
+          &quot;sel&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ui_state&quot;,
+                &quot;selected&quot;,
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;is_accepted&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ui_state&quot;,
+                &quot;accepted&quot;,
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;open_disputes&quot;,
+          [
+            &quot;cond&quot;,
+            [
+              &quot;is_accepted&quot;,
+              [
+                &quot;quote&quot;,
+                []
+              ]
+            ],
+            [
+              &quot;else&quot;,
+              [
+                &quot;find&quot;,
+                &quot;?h&quot;,
+                [
+                  &quot;disputed&quot;,
+                  &quot;?h&quot;
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;nodes&quot;,
+          [
+            &quot;find&quot;,
+            {
+              &quot;group&quot;: &quot;?k&quot;,
+              &quot;id&quot;: &quot;?id&quot;,
+              &quot;label&quot;: &quot;?l&quot;,
+              &quot;subtitle&quot;: &quot;?k&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;boolean/and&quot;,
+                    &quot;is_accepted&quot;,
+                    [
+                      &quot;=&quot;,
+                      &quot;?id&quot;,
+                      &quot;synth_1&quot;
+                    ]
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  [
+                    &quot;boolean/and&quot;,
+                    [
+                      &quot;boolean/not&quot;,
+                      &quot;is_accepted&quot;
+                    ],
+                    [
+                      &quot;=&quot;,
+                      &quot;?id&quot;,
+                      &quot;hyp_ematch&quot;
+                    ]
+                  ],
+                  &quot;warn&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;?t&quot;
+                ]
+              ]
+            },
+            [
+              &quot;rnode&quot;,
+              &quot;?id&quot;,
+              &quot;?l&quot;,
+              &quot;?k&quot;,
+              &quot;?_s&quot;,
+              &quot;?t&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;edges&quot;,
+          [
+            &quot;find&quot;,
+            {
+              &quot;from&quot;: &quot;?a&quot;,
+              &quot;label&quot;: &quot;?st&quot;,
+              &quot;to&quot;: &quot;?b&quot;,
+              &quot;tone&quot;: &quot;?t&quot;
+            },
+            [
+              &quot;citation&quot;,
+              &quot;?a&quot;,
+              &quot;?b&quot;,
+              &quot;?st&quot;,
+              &quot;?t&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;sel_info&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              {
+                &quot;kind&quot;: &quot;?k&quot;,
+                &quot;label&quot;: &quot;?l&quot;,
+                &quot;summary&quot;: &quot;?s&quot;
+              },
+              [
+                &quot;rnode&quot;,
+                &quot;sel&quot;,
+                &quot;?l&quot;,
+                &quot;?k&quot;,
+                &quot;?s&quot;,
+                &quot;?_t&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;evidence_rows&quot;,
+          [
+            &quot;find&quot;,
+            {
+              &quot;id&quot;: &quot;?src&quot;,
+              &quot;quote&quot;: &quot;?q&quot;,
+              &quot;source&quot;: &quot;?src&quot;,
+              &quot;stance&quot;: &quot;?st&quot;
+            },
+            [
+              &quot;finding&quot;,
+              &quot;?_fid&quot;,
+              &quot;hyp_ematch&quot;,
+              &quot;?src&quot;,
+              &quot;?st&quot;,
+              &quot;?q&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;why_disp&quot;,
+          [
+            &quot;why&quot;,
+            [
+              &quot;disputed&quot;,
+              &quot;hyp_ematch&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;ui/stack&quot;,
+          {
+            &quot;gap&quot;: &quot;lg&quot;
+          },
+          [
+            &quot;ui/hero&quot;,
+            {
+              &quot;badges&quot;: [
+                &quot;quote&quot;,
+                [
+                  {
+                    &quot;label&quot;: &quot;Research Graph&quot;,
+                    &quot;tone&quot;: &quot;accent&quot;
+                  },
+                  {
+                    &quot;label&quot;: &quot;Empirical Probes&quot;,
+                    &quot;tone&quot;: &quot;ok&quot;
+                  },
+                  {
+                    &quot;label&quot;: &quot;Human-in-the-Loop Review&quot;,
+                    &quot;tone&quot;: &quot;warn&quot;
+                  }
+                ]
+              ],
+              &quot;eyebrow&quot;: &quot;Omnigraph Blueprint 04 · Research Synthesis&quot;,
+              &quot;subtitle&quot;: &quot;Track hypotheses, papers, and runnable probes in one evidence graph. Lion derives disputed hypotheses automatically until a human reviewer approves a synthesis.&quot;,
+              &quot;title&quot;: &quot;Research Evidence &amp; Contradiction Graph&quot;
+            }
+          ],
+          [
+            &quot;ui/grid&quot;,
+            {
+              &quot;cols&quot;: 3,
+              &quot;gap&quot;: &quot;md&quot;
+            },
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;2 supporting, 1 refuting probe&quot;,
+                &quot;label&quot;: &quot;Evidence Citations&quot;,
+                &quot;value&quot;: [
+                  &quot;array/length&quot;,
+                  &quot;evidence_rows&quot;
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;is_accepted&quot;,
+                    &quot;Resolved by Synthesis #1&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;Supporting &amp; refuting evidence clash&quot;
+                  ]
+                ],
+                &quot;label&quot;: &quot;Disputed Hypotheses&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;is_accepted&quot;,
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;warn&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;array/length&quot;,
+                  &quot;open_disputes&quot;
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;Human-in-the-loop sign-off state&quot;,
+                &quot;label&quot;: &quot;Synthesis Gate&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;is_accepted&quot;,
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;accent&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;is_accepted&quot;,
+                    &quot;Approved&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;In Review&quot;
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;badge&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;is_accepted&quot;,
+                  &quot;Review Approved&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;Needs Human Review&quot;
+                ]
+              ],
+              &quot;step&quot;: &quot;01&quot;,
+              &quot;subtitle&quot;: &quot;Click any paper, probe, or hypothesis node to trace how evidence flows into Synthesis #1. Toggle reviewer approval to close the open dispute.&quot;,
+              &quot;title&quot;: &quot;Evidence Flow &amp; Review Gate&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;is_accepted&quot;,
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;warn&quot;
+                ]
+              ]
+            },
+            [
+              &quot;ui/card&quot;,
+              [
+                &quot;ui/toggle&quot;,
+                {
+                  &quot;checked&quot;: &quot;is_accepted&quot;,
+                  &quot;label&quot;: &quot;Reviewer Sign-Off: Approve Synthesis #1 (gate fallback strictly to triggerless 1-var axioms)&quot;,
+                  &quot;onChange&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      &quot;fact&quot;,
+                      [
+                        &quot;ui_state&quot;,
+                        &quot;accepted&quot;,
+                        &quot;value&quot;
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              &quot;cond&quot;,
+              [
+                &quot;is_accepted&quot;,
+                [
+                  &quot;ui/alert&quot;,
+                  {
+                    &quot;title&quot;: &quot;Dispute Resolved by Synthesis #1&quot;,
+                    &quot;tone&quot;: &quot;ok&quot;
+                  },
+                  &quot;Both probe_1 and probe_2 are reconciled: trigger-guided E-matching handles quantified axioms while guarding against triggerless loops.&quot;
+                ]
+              ],
+              [
+                &quot;else&quot;,
+                [
+                  &quot;ui/alert&quot;,
+                  {
+                    &quot;title&quot;: &quot;Hypothesis H1 is Disputed (Derived by Datalog)&quot;,
+                    &quot;tone&quot;: &quot;warn&quot;
+                  },
+                  &quot;Probe_1 supports H1 while Probe_2 refutes unconstrained fallback. Review the cited quotes below and toggle Reviewer Sign-Off when satisfied.&quot;
+                ]
+              ]
+            ],
+            [
+              &quot;ui/graph&quot;,
+              {
+                &quot;edges&quot;: &quot;edges&quot;,
+                &quot;height&quot;: 230,
+                &quot;layout&quot;: &quot;layered&quot;,
+                &quot;nodes&quot;: &quot;nodes&quot;,
+                &quot;onSelect&quot;: [
+                  &quot;quote&quot;,
+                  [
+                    &quot;fact&quot;,
+                    [
+                      &quot;ui_state&quot;,
+                      &quot;selected&quot;,
+                      &quot;value&quot;
+                    ]
+                  ]
+                ],
+                &quot;selected&quot;: &quot;sel&quot;,
+                &quot;title&quot;: &quot;Citation &amp; Probe Dependency Graph&quot;
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;step&quot;: &quot;02&quot;,
+              &quot;subtitle&quot;: &quot;Inspect the focused node&#39;s summary alongside the exact verbatim quotes supporting or refuting Hypothesis H1.&quot;,
+              &quot;title&quot;: &quot;Focused Node &amp; Verbatim Evidence&quot;
+            },
+            [
+              &quot;ui/split&quot;,
+              {
+                &quot;gap&quot;: &quot;md&quot;,
+                &quot;ratio&quot;: &quot;2:3&quot;
+              },
+              [
+                &quot;ui/card&quot;,
+                {
+                  &quot;subtitle&quot;: [
+                    &quot;object/get&quot;,
+                    &quot;sel_info&quot;,
+                    &quot;summary&quot;
+                  ],
+                  &quot;title&quot;: [
+                    &quot;object/get&quot;,
+                    &quot;sel_info&quot;,
+                    &quot;label&quot;
+                  ]
+                },
+                [
+                  &quot;ui/kv&quot;,
+                  {
+                    &quot;columns&quot;: 2,
+                    &quot;items&quot;: [
+                      &quot;array/make&quot;,
+                      {
+                        &quot;label&quot;: &quot;Node ID&quot;,
+                        &quot;mono&quot;: true,
+                        &quot;value&quot;: &quot;sel&quot;
+                      },
+                      {
+                        &quot;label&quot;: &quot;Type&quot;,
+                        &quot;value&quot;: [
+                          &quot;object/get&quot;,
+                          &quot;sel_info&quot;,
+                          &quot;kind&quot;
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              ],
+              [
+                &quot;ui/table&quot;,
+                {
+                  &quot;columns&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      {
+                        &quot;key&quot;: &quot;source&quot;,
+                        &quot;label&quot;: &quot;Source Node&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;stance&quot;,
+                        &quot;label&quot;: &quot;Stance&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;quote&quot;,
+                        &quot;label&quot;: &quot;Evidence Quote&quot;
+                      }
+                    ]
+                  ],
+                  &quot;onSelect&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      &quot;fact&quot;,
+                      [
+                        &quot;ui_state&quot;,
+                        &quot;selected&quot;,
+                        &quot;value&quot;
+                      ]
+                    ]
+                  ],
+                  &quot;rowKey&quot;: &quot;id&quot;,
+                  &quot;rows&quot;: &quot;evidence_rows&quot;,
+                  &quot;selected&quot;: &quot;sel&quot;,
+                  &quot;title&quot;: &quot;Cited Evidence for H1 (click row to focus source in graph)&quot;
+                }
+              ]
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;step&quot;: &quot;03&quot;,
+              &quot;subtitle&quot;: &quot;Audit the exact Datalog proof that marked H1 as disputed.&quot;,
+              &quot;title&quot;: &quot;Dispute Provenance&quot;
+            },
+            [
+              &quot;ui/accordion&quot;,
+              {
+                &quot;badge&quot;: &quot;why(disputed)&quot;,
+                &quot;open&quot;: false,
+                &quot;subtitle&quot;: &quot;Derived from opposing supports + refutes facts&quot;,
+                &quot;title&quot;: &quot;Inspect why(disputed(hyp_ematch))&quot;
+              },
+              [
+                &quot;ui/why&quot;,
+                {
+                  &quot;title&quot;: &quot;Dispute Derivation&quot;
+                },
+                &quot;why_disp&quot;
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      &quot;persist&quot;: true
+    }
+  ],
+  [
+    &quot;view&quot;
+  ]
+]</pre>
+    </details>
+    <footer class="lion-artifact-footer">
+      <span>Generated &amp; executed live in-browser by <strong>Lion</strong> (Graph-as-Code + Declarative UI)</span>
+      <button id="lion-artifact-copy" class="lion-artifact-copy" type="button">Copy Lion JSON</button>
+    </footer>
+  </main>
+  <script id="lion-artifact-program" type="application/json">[
+  "begin",
+  [
+    "relation",
+    "rnode",
+    [
+      "id",
+      "label",
+      "kind",
+      "summary",
+      "tone"
+    ],
+    {
+      "certified": true,
+      "description": "Research graph entities: hypotheses, sources, probes, and syntheses",
+      "key": [
+        "id"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "citation",
+    [
+      "from",
+      "to",
+      "stance",
+      "tone"
+    ],
+    {
+      "certified": true,
+      "references": {
+        "from": [
+          "rnode",
+          "id"
+        ],
+        "to": [
+          "rnode",
+          "id"
+        ]
+      }
+    }
+  ],
+  [
+    "relation",
+    "finding",
+    [
+      "id",
+      "hypothesis",
+      "source",
+      "stance",
+      "quote"
+    ],
+    {
+      "key": [
+        "id"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "ui_state",
+    [
+      "k",
+      "v"
+    ],
+    {
+      "key": [
+        "k"
+      ]
+    }
+  ],
+  [
+    "fact",
+    [
+      "rnode",
+      "src_z3",
+      "De Moura & Bjorner 2008",
+      "paper",
+      "Trigger-guided E-matching scales quantified axioms over large congruence graphs.",
+      "ok"
+    ],
+    [
+      "rnode",
+      "probe_1",
+      "Probe: Array + Forall",
+      "probe",
+      "Empirical Lion probe: 0.4ms UNSAT with kernel-verified forall-inst certificate.",
+      "ok"
+    ],
+    [
+      "rnode",
+      "probe_2",
+      "Probe: Triggerless Loop",
+      "probe",
+      "Unconstrained domain instantiation exploded to 128 rounds when triggers were absent.",
+      "warn"
+    ],
+    [
+      "rnode",
+      "hyp_ematch",
+      "H1: E-Matching Safe",
+      "hypothesis",
+      "Trigger-guided E-matching is safe and fast for zero-I/O in-browser SMT proofs.",
+      "accent"
+    ],
+    [
+      "rnode",
+      "synth_1",
+      "Synthesis: Gated Fallback",
+      "synthesis",
+      "Gate domain fallback strictly to triggerless single-variable axioms; keep triggers deterministic.",
+      "ok"
+    ],
+    [
+      "citation",
+      "src_z3",
+      "hyp_ematch",
+      "supports",
+      "ok"
+    ],
+    [
+      "citation",
+      "probe_1",
+      "hyp_ematch",
+      "supports",
+      "ok"
+    ],
+    [
+      "citation",
+      "probe_2",
+      "hyp_ematch",
+      "refutes",
+      "warn"
+    ],
+    [
+      "citation",
+      "hyp_ematch",
+      "synth_1",
+      "refined_into",
+      "ok"
+    ],
+    [
+      "finding",
+      "f1",
+      "hyp_ematch",
+      "src_z3",
+      "supports",
+      "De Moura & Bjorner (2008): multi-trigger E-matching bounds instantiation growth."
+    ],
+    [
+      "finding",
+      "f2",
+      "hyp_ematch",
+      "probe_1",
+      "supports",
+      "Lion probe_1: verified QF_AUFLIA + forall involution in 0.4 ms."
+    ],
+    [
+      "finding",
+      "f3",
+      "hyp_ematch",
+      "probe_2",
+      "refutes",
+      "Lion probe_2: naive fallback loops when unrelated forall has zero ground trigger matches."
+    ],
+    [
+      "ui_state",
+      "selected",
+      "hyp_ematch"
+    ],
+    [
+      "ui_state",
+      "accepted",
+      false
+    ]
+  ],
+  [
+    "relation",
+    "disputed",
+    [
+      "hyp"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "disputed",
+      "?h"
+    ],
+    [
+      "finding",
+      "?_id1",
+      "?h",
+      "?_s1",
+      "supports",
+      "?_q1"
+    ],
+    [
+      "finding",
+      "?_id2",
+      "?h",
+      "?_s2",
+      "refutes",
+      "?_q2"
+    ]
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        [
+          "define",
+          "sel",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ui_state",
+                "selected",
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "is_accepted",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ui_state",
+                "accepted",
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "open_disputes",
+          [
+            "cond",
+            [
+              "is_accepted",
+              [
+                "quote",
+                []
+              ]
+            ],
+            [
+              "else",
+              [
+                "find",
+                "?h",
+                [
+                  "disputed",
+                  "?h"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nodes",
+          [
+            "find",
+            {
+              "group": "?k",
+              "id": "?id",
+              "label": "?l",
+              "subtitle": "?k",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "boolean/and",
+                    "is_accepted",
+                    [
+                      "=",
+                      "?id",
+                      "synth_1"
+                    ]
+                  ],
+                  "ok"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "boolean/not",
+                      "is_accepted"
+                    ],
+                    [
+                      "=",
+                      "?id",
+                      "hyp_ematch"
+                    ]
+                  ],
+                  "warn"
+                ],
+                [
+                  "else",
+                  "?t"
+                ]
+              ]
+            },
+            [
+              "rnode",
+              "?id",
+              "?l",
+              "?k",
+              "?_s",
+              "?t"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "edges",
+          [
+            "find",
+            {
+              "from": "?a",
+              "label": "?st",
+              "to": "?b",
+              "tone": "?t"
+            },
+            [
+              "citation",
+              "?a",
+              "?b",
+              "?st",
+              "?t"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sel_info",
+          [
+            "array/head",
+            [
+              "find",
+              {
+                "kind": "?k",
+                "label": "?l",
+                "summary": "?s"
+              },
+              [
+                "rnode",
+                "sel",
+                "?l",
+                "?k",
+                "?s",
+                "?_t"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "evidence_rows",
+          [
+            "find",
+            {
+              "id": "?src",
+              "quote": "?q",
+              "source": "?src",
+              "stance": "?st"
+            },
+            [
+              "finding",
+              "?_fid",
+              "hyp_ematch",
+              "?src",
+              "?st",
+              "?q"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "why_disp",
+          [
+            "why",
+            [
+              "disputed",
+              "hyp_ematch"
+            ]
+          ]
+        ],
+        [
+          "ui/stack",
+          {
+            "gap": "lg"
+          },
+          [
+            "ui/hero",
+            {
+              "badges": [
+                "quote",
+                [
+                  {
+                    "label": "Research Graph",
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Empirical Probes",
+                    "tone": "ok"
+                  },
+                  {
+                    "label": "Human-in-the-Loop Review",
+                    "tone": "warn"
+                  }
+                ]
+              ],
+              "eyebrow": "Omnigraph Blueprint 04 · Research Synthesis",
+              "subtitle": "Track hypotheses, papers, and runnable probes in one evidence graph. Lion derives disputed hypotheses automatically until a human reviewer approves a synthesis.",
+              "title": "Research Evidence & Contradiction Graph"
+            }
+          ],
+          [
+            "ui/grid",
+            {
+              "cols": 3,
+              "gap": "md"
+            },
+            [
+              "ui/metric",
+              {
+                "caption": "2 supporting, 1 refuting probe",
+                "label": "Evidence Citations",
+                "value": [
+                  "array/length",
+                  "evidence_rows"
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": [
+                  "cond",
+                  [
+                    "is_accepted",
+                    "Resolved by Synthesis #1"
+                  ],
+                  [
+                    "else",
+                    "Supporting & refuting evidence clash"
+                  ]
+                ],
+                "label": "Disputed Hypotheses",
+                "tone": [
+                  "cond",
+                  [
+                    "is_accepted",
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "warn"
+                  ]
+                ],
+                "value": [
+                  "array/length",
+                  "open_disputes"
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "Human-in-the-loop sign-off state",
+                "label": "Synthesis Gate",
+                "tone": [
+                  "cond",
+                  [
+                    "is_accepted",
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "accent"
+                  ]
+                ],
+                "value": [
+                  "cond",
+                  [
+                    "is_accepted",
+                    "Approved"
+                  ],
+                  [
+                    "else",
+                    "In Review"
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "badge": [
+                "cond",
+                [
+                  "is_accepted",
+                  "Review Approved"
+                ],
+                [
+                  "else",
+                  "Needs Human Review"
+                ]
+              ],
+              "step": "01",
+              "subtitle": "Click any paper, probe, or hypothesis node to trace how evidence flows into Synthesis #1. Toggle reviewer approval to close the open dispute.",
+              "title": "Evidence Flow & Review Gate",
+              "tone": [
+                "cond",
+                [
+                  "is_accepted",
+                  "ok"
+                ],
+                [
+                  "else",
+                  "warn"
+                ]
+              ]
+            },
+            [
+              "ui/card",
+              [
+                "ui/toggle",
+                {
+                  "checked": "is_accepted",
+                  "label": "Reviewer Sign-Off: Approve Synthesis #1 (gate fallback strictly to triggerless 1-var axioms)",
+                  "onChange": [
+                    "quote",
+                    [
+                      "fact",
+                      [
+                        "ui_state",
+                        "accepted",
+                        "value"
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "cond",
+              [
+                "is_accepted",
+                [
+                  "ui/alert",
+                  {
+                    "title": "Dispute Resolved by Synthesis #1",
+                    "tone": "ok"
+                  },
+                  "Both probe_1 and probe_2 are reconciled: trigger-guided E-matching handles quantified axioms while guarding against triggerless loops."
+                ]
+              ],
+              [
+                "else",
+                [
+                  "ui/alert",
+                  {
+                    "title": "Hypothesis H1 is Disputed (Derived by Datalog)",
+                    "tone": "warn"
+                  },
+                  "Probe_1 supports H1 while Probe_2 refutes unconstrained fallback. Review the cited quotes below and toggle Reviewer Sign-Off when satisfied."
+                ]
+              ]
+            ],
+            [
+              "ui/graph",
+              {
+                "edges": "edges",
+                "height": 230,
+                "layout": "layered",
+                "nodes": "nodes",
+                "onSelect": [
+                  "quote",
+                  [
+                    "fact",
+                    [
+                      "ui_state",
+                      "selected",
+                      "value"
+                    ]
+                  ]
+                ],
+                "selected": "sel",
+                "title": "Citation & Probe Dependency Graph"
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "02",
+              "subtitle": "Inspect the focused node's summary alongside the exact verbatim quotes supporting or refuting Hypothesis H1.",
+              "title": "Focused Node & Verbatim Evidence"
+            },
+            [
+              "ui/split",
+              {
+                "gap": "md",
+                "ratio": "2:3"
+              },
+              [
+                "ui/card",
+                {
+                  "subtitle": [
+                    "object/get",
+                    "sel_info",
+                    "summary"
+                  ],
+                  "title": [
+                    "object/get",
+                    "sel_info",
+                    "label"
+                  ]
+                },
+                [
+                  "ui/kv",
+                  {
+                    "columns": 2,
+                    "items": [
+                      "array/make",
+                      {
+                        "label": "Node ID",
+                        "mono": true,
+                        "value": "sel"
+                      },
+                      {
+                        "label": "Type",
+                        "value": [
+                          "object/get",
+                          "sel_info",
+                          "kind"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              ],
+              [
+                "ui/table",
+                {
+                  "columns": [
+                    "quote",
+                    [
+                      {
+                        "key": "source",
+                        "label": "Source Node"
+                      },
+                      {
+                        "key": "stance",
+                        "label": "Stance"
+                      },
+                      {
+                        "key": "quote",
+                        "label": "Evidence Quote"
+                      }
+                    ]
+                  ],
+                  "onSelect": [
+                    "quote",
+                    [
+                      "fact",
+                      [
+                        "ui_state",
+                        "selected",
+                        "value"
+                      ]
+                    ]
+                  ],
+                  "rowKey": "id",
+                  "rows": "evidence_rows",
+                  "selected": "sel",
+                  "title": "Cited Evidence for H1 (click row to focus source in graph)"
+                }
+              ]
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "03",
+              "subtitle": "Audit the exact Datalog proof that marked H1 as disputed.",
+              "title": "Dispute Provenance"
+            },
+            [
+              "ui/accordion",
+              {
+                "badge": "why(disputed)",
+                "open": false,
+                "subtitle": "Derived from opposing supports + refutes facts",
+                "title": "Inspect why(disputed(hyp_ematch))"
+              },
+              [
+                "ui/why",
+                {
+                  "title": "Dispute Derivation"
+                },
+                "why_disp"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      "persist": true
+    }
+  ],
+  [
+    "view"
+  ]
+]</script>
+  <script type="module" src="../lion-artifact-runtime.js"></script>
+</body>
+</html>

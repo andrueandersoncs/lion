@@ -4973,20 +4973,25 @@ Section: How-to guides (How-to guide)
 
 With `@lionlang/ui`, a single Lion JSON program can declare its governed data schema, recursive Datalog rules, counterfactual `assuming` branches, kernel-verified SMT/PDR proofs, and its entire interactive user interface — then compile into a standalone public HTML page with zero backend required.
 
-### Explore live public artifacts and the Playground
+### Explore all 8 live public artifacts and the Studio
 
-Open the [Lion Playground & Artifact Studio](./playground.html) to edit Lion JSON live, share programs via URL hash, or export 100% single-file offline HTML pages directly from the browser. Three flagship Graph-as-Code artifacts are pre-built and runnable right now:
+Open the [Lion Artifact Gallery & Live Studio](./playground.html) to browse all 8 blueprints in a calm gallery view, toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages directly from the browser:
 
-- [Agent Operational Knowledge Graph](./artifacts/graph-as-code.html) — schema as code, clickable SVG `ui/graph`, counterfactual `assuming` branch toggle with `ui/diff`, `proof/smt` (`forall` E-matching + arrays + Nelson-Oppen), PDR strengthening, and `ui/why` provenance.
+- [Agent Operational Knowledge Graph](./artifacts/graph-as-code.html) — schema as code, clickable ego-network `ui/graph`, counterfactual `assuming` branch toggle with `ui/diff`, `proof/smt` (`forall` E-matching + arrays + Nelson-Oppen), PDR strengthening, and `ui/why` provenance.
+- [Company Brain & Decision Alignment](./artifacts/company-brain.html) — people, initiatives, ADRs, and cited commitments with automatic Datalog contradiction detection and `ui/why` provenance.
+- [Engineering Dev Graph](./artifacts/engineering-dev-graph.html) — specs, PRs, migrations, services, and release gates with transitive blast-radius queries and counterfactual release blocking.
+- [Orbital Bus Hardware Program](./artifacts/hardware-program.html) — subsystems, power/data buses, interactive payload mass stress-test slider, and live `proof/smt` budget margin verification.
+- [Research Evidence & Contradiction Graph](./artifacts/research-graph.html) — hypotheses, papers, runnable probes, automatic dispute detection, and human-in-the-loop review sign-off.
+- [Dependency-Aware Agent Work Queue](./artifacts/agent-work-queue.html) — Beads-style task DAG where Datalog derives `done`, `ready`, and `blocked` states and unlocks downstream work live.
 - [Verified Escrow Protocol Studio](./artifacts/verified-escrow.html) — live sliders driving `proof/smt` (QF_AUFLIA), `k`-induction, and `proof/bmc` counterexample traces.
 - [Governed Supply Chain Ontology](./artifacts/governed-ontology.html) — foreign-key relations, fanout-safe pre-aggregation, interactive region filter, and schema lineage graph.
 
-### UI primitives (35 elements)
+### UI primitives (36 elements)
 
-`@lionlang/ui` provides 35 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
+`@lionlang/ui` provides 36 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
 
-- **Layout & Navigation:** `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/card`, `ui/hero`, `ui/tabs`, `ui/accordion`, `ui/divider`
-- **Data & Graphs:** `ui/graph` (interactive clickable layered/radial SVG), `ui/table`, `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/tree`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/empty`
+- **Layout & Visual Hierarchy:** `ui/section` (numbered visual chapters), `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/card`, `ui/hero`, `ui/tabs`, `ui/accordion`, `ui/divider`
+- **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus & skip-layer arcs), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`
 - **Interactive Controls:** `ui/button`, `ui/input`, `ui/textarea`, `ui/select`, `ui/toggle`, `ui/checkbox`, `ui/slider`
 - **Logic & Verification:** `ui/why` (derivation provenance tree), `ui/proof` (SMT, k-induction, PDR auto-lemma, and BMC inspector), `ui/frame`
 
