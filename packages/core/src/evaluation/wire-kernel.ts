@@ -42,18 +42,18 @@ export const classifyWireKeys = (keys: readonly string[]): WireRecordKind => {
 
 /** Whether a JSON object's keys collide with a single-key Lion wire tag and must be escaped. */
 export const isWireTaggedKeys = (keys: readonly string[]): boolean =>
-  (classifyWireKeys(keys) !== "plain") as unknown as boolean;
+  classifyWireKeys(keys) !== "plain";
 
 /** Escapes an encoded record iff its sole key collides with a Lion wire tag. */
 export const wrapWireRecord = (
   rec: Record<string, unknown>
 ): Record<string, unknown> =>
-  (isWireTaggedKeys(Object.keys(rec))
+  isWireTaggedKeys(Object.keys(rec))
     ? {
         ...({} as unknown as Record<string, unknown>),
         [ESCAPED_TAG as unknown as string]: rec,
       }
-    : rec) as unknown as Record<string, unknown>;
+    : rec;
 
 /** Pure Lion decimal integer string validator (`^-?\d+$`). */
 export const isValidIntegerText = (text: unknown): text is string => {
@@ -75,7 +75,7 @@ export const isValidIntegerText = (text: unknown): text is string => {
 const isZeroIntText = (text: unknown): boolean =>
   !Array.from(text as unknown as string).some((ch: unknown) =>
     (WIRE_NONZERO as unknown as string).includes(ch as unknown as string)
-  ) as unknown as boolean;
+  );
 
 /** Validates a wire `[nText, dText]` rational pair against integer syntax, digit budget, and nonzero denominator. */
 export const validateRationalPair = (

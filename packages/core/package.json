@@ -83,6 +83,7 @@
     "./logic/polynomial": "./dist/logic/polynomial.mjs",
     "./logic/polynomial-ops": "./dist/logic/polynomial-ops.mjs",
     "./logic/prolly": "./dist/logic/prolly.mjs",
+    "./logic/prolly-kernel": "./dist/logic/prolly-kernel.mjs",
     "./logic/proof": "./dist/logic/proof.mjs",
     "./logic/proof-kernel": "./dist/logic/proof-kernel.mjs",
     "./logic/query-options": "./dist/logic/query-options.mjs",

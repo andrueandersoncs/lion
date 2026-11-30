@@ -13,7 +13,7 @@
  *   an inductive constructor and returning a kernel-checkable proof object.
  */
 import { Effect, Result } from "effect";
-import { LogicError, logicError } from "@/errors/evaluation";
+import { asLogicFailure, LogicError, logicError } from "@/errors/evaluation";
 import { checkCalcCertificate } from "@/logic/calc-kernel";
 import {
   checksProof,
@@ -95,6 +95,7 @@ import {
   type Context,
   fitsOf,
   formulaOf,
+  noEvalContext,
   shapeFor,
   term as symbolicTerm,
   withDefinitions,
@@ -1566,19 +1567,7 @@ const checkRuleByInduction = (
     }
 
     const sorts = new Map<string, Sort>();
-    const context: Context = {
-      atoms: new Map(),
-      broad: true,
-      checkIncludes: (a, b) => includes(a, b),
-      definitions: new Map(),
-      evaluate: (part) =>
-        Effect.fail(
-          new LogicError({ message: `${show(part)} has no value here.` })
-        ),
-      floors: new Map(),
-      sorts,
-      symbols: new Map(),
-    };
+    const context = noEvalContext(sorts, (a, b) => includes(a, b));
 
     const atoms = rule.body.filter((lit): lit is Atom => lit instanceof Atom);
     const filters = rule.body.filter(
@@ -1700,15 +1689,7 @@ const checkExistingFacts = (
         );
         const ok = yield* (
           fits(targetSchema, row) as unknown as Effect.Effect<unknown, Error>
-        ).pipe(
-          Effect.mapError((e) =>
-            e instanceof LogicError
-              ? e
-              : new LogicError({
-                  message: e instanceof Error ? e.message : String(e),
-                })
-          )
-        );
+        ).pipe(Effect.mapError(asLogicFailure));
         if (ok !== true) {
           return {
             counterexample: row,
@@ -2730,9 +2711,7 @@ const processSymbolicChoice = (
       symbols: new Map(choice.symbols),
     };
     const targetCases = yield* symbolicTerm(target, evalCtx).pipe(
-      Effect.mapError((e) =>
-        e instanceof LogicError ? e : new LogicError({ message: e.message })
-      )
+      Effect.mapError(asLogicFailure)
     );
     for (const tc of targetCases) {
       if (tc.sym.kind !== "number") {
@@ -2787,13 +2766,7 @@ const accumulateSolvedPlan = (
     const prefixAnswers = yield* collectMatches(model, prefix, vars);
     for (const bVars of prefixAnswers) {
       const { choices, sorts } = yield* stepFormulas(model, step, bVars).pipe(
-        Effect.mapError((e) =>
-          e instanceof LogicError
-            ? e
-            : new LogicError({
-                message: e instanceof Error ? e.message : String(e),
-              })
-        )
+        Effect.mapError(asLogicFailure)
       );
       for (const choice of choices) {
         yield* processSymbolicChoice(

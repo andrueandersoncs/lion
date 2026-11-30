@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 261 questions have been decided, 132 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 430 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 262 questions have been decided, 133 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 431 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -267,6 +267,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-30 | [`conjunction-cases-proofs-and-full-verified-proof-kernel`](#conjunction-cases-proofs-and-full-verified-proof-kernel) | `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels` | [Conjunction proof certificates and five additional verified Lion-to-TypeScript proof-kernel modules](#complete-verified-proof-kernel) |
 | 2026-11-30 | [`lean-lion-ts-codegen-and-full-kinded-verifier-extraction`](#lean-lion-ts-codegen-and-full-kinded-verifier-extraction) | `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels` | [Lean Lion-to-TypeScript codegen, single-conjunct proof unwrapping, and four verified verifier/wire kernels](#lean-codegen-and-full-verifier-extraction) |
 | 2026-11-30 | [`hundred-verified-theorems-typed-params-and-core-deduplication`](#hundred-verified-theorems-typed-params-and-core-deduplication) | `extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates` | [100 verified Lion theorems across 25 specs, typed compiler params, and core deduplication](#hundred-theorems-and-core-deduplication) |
+| 2026-11-30 | [`prolly-kernel-type-aware-codegen-and-core-consolidation`](#prolly-kernel-type-aware-codegen-and-core-consolidation) | `upgrade-compiler-type-inference-extract-prolly-kernel-and-consolidate-logic-duplicates` | [Verified prolly-kernel, type-aware Lion->TS codegen, and core logic consolidation](#prolly-kernel-type-aware-codegen-and-core-consolidation) |
 
 <a id="program-representation"></a>
 
@@ -6163,3 +6164,31 @@ Recorded 2026-11-30 in `history/notes/hundred-theorems-and-core-deduplication.js
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `hundred-verified-theorems-typed-params-and-core-deduplication`: `extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates`. "Added parameter-type tracking (`paramTypes` / `paramMatchesType`) to both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json`; specified, formally proved, extracted, and wired `sandbox-kernel`, `envelope-kernel`, and `calendar-kernel` (including an unbounded 400-year Gregorian era theorem of 146,097 days and 7-periodicity of `floorMod`, reaching 25 verified specs and 100 kernel-checked theorems with exact Stage-1 === Stage-2 bootstrap fixed point at 71,861 bytes); and consolidated duplicate BFS path reconstruction, calendar math, opaque/value predicate wrappers, `optionsObjectError`, and `show` helpers across `@lionlang/core`."
+
+<a id="prolly-kernel-type-aware-codegen-and-core-consolidation"></a>
+
+## prolly-kernel-type-aware-codegen-and-core-consolidation
+
+Now: `upgrade-compiler-type-inference-extract-prolly-kernel-and-consolidate-logic-duplicates`.
+
+- 2026-11-30 `prolly-kernel-type-aware-codegen-and-core-consolidation`: `upgrade-compiler-type-inference-extract-prolly-kernel-and-consolidate-logic-duplicates` over `keeping-redundant-dynamic-casts-in-generated-kernels`, `leaving-duplicate-logic-helpers-across-core`: "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with `number/min`/`number/max`, thousands-separator formatting (`groupThousands`), sound expression/local/sibling type inference (`inferExprType`, `fnReturns`, `emitBlockBody` local types), and single-variable tail-call `+=`/`-=` compaction (exact Stage-1 === Stage-2 bootstrap fixed point at 76,185 bytes matching Stage 0 across 26 specs / 103 kernel-checked theorems); extracted and wired `specs/prolly-kernel.lion.json` -> `packages/core/src/logic/prolly-kernel.ts` (3 unbounded/algebraic theorems); and consolidated structural duplicates across `prolly.ts`, `symbolic.ts`, `symbols.ts`, `induction.ts`, `proof.ts`, `inclusion.ts`, `errors/evaluation.ts` (`asLogicFailure`), `journal.ts`, and `object-store.ts`." (`prolly-kernel-type-aware-codegen-and-core-consolidation.json`)
+
+<a id="prolly-kernel-type-aware-codegen-and-core-consolidation"></a>
+
+### Verified prolly-kernel, type-aware Lion->TS codegen, and core logic consolidation
+
+Recorded 2026-11-30 in `history/notes/prolly-kernel-type-aware-codegen-and-core-consolidation.json`.
+
+**Context.** Content-defined Prolly-tree chunk-bound clamping, boundary splitting, and lexicographic key ordering in `logic/prolly.ts` remained hand-written alongside duplicated root-assembly and fact-encoding blocks; the self-hosted Lion-to-TypeScript compiler lacked `number/min`/`number/max`, numeric-separator formatting, sound expression-type inference, and single-variable tail-call compaction (causing redundant `as unknown as T` casts across all `dynamicTypes` specs); and `symbolic.ts`, `symbols.ts`, `induction.ts`, `proof.ts`, `inclusion.ts`, `journal.ts`, and `object-store.ts` carried repeated polynomial, rounding, record/list matching, guarded-induction, context-factory, error-wrapping, and checkpoint-selection logic.
+
+**Decision.** Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with `number/min`/`number/max`, thousands-separator formatting (`groupThousands`), sound expression/local/sibling type inference (`inferExprType`, `fnReturns`, `emitBlockBody` local types), and single-variable tail-call `+=`/`-=` compaction (exact Stage-1 === Stage-2 bootstrap fixed point at 76,185 bytes matching Stage 0 across 26 specs / 103 kernel-checked theorems); extracted and wired `specs/prolly-kernel.lion.json` -> `packages/core/src/logic/prolly-kernel.ts` (3 unbounded/algebraic theorems); and consolidated structural duplicates across `prolly.ts`, `symbolic.ts`, `symbols.ts`, `induction.ts`, `proof.ts`, `inclusion.ts`, `errors/evaluation.ts` (`asLogicFailure`), `journal.ts`, and `object-store.ts`.
+
+**Consequences.** Net complexity in `packages/core/src` moved down against `a50a892` (-54 code lines to 62,996, -33 paths, -55 nesting-weighted decisions, -5 value-kind tests) even while adding the verified 61-line `prolly-kernel.ts`, with zero change to semantic vocabulary (28 forms, 184 library functions, 12 error kinds, 409 messages, 2,070 grid cells, 2 exceptions) and zero `policy` violations across 3,613 facts.
+
+**Alternatives considered.**
+
+- Keep emitting `as unknown as T` on dynamicTypes expressions and leave duplicate helpers across `logic/`. Teaching the verified self-hosted compiler sound expression-type inference eliminates redundant casts across every current and future spec simultaneously, while consolidating shared helpers cuts code lines and decision nesting across the core engine.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `prolly-kernel-type-aware-codegen-and-core-consolidation`: `upgrade-compiler-type-inference-extract-prolly-kernel-and-consolidate-logic-duplicates`. "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with `number/min`/`number/max`, thousands-separator formatting (`groupThousands`), sound expression/local/sibling type inference (`inferExprType`, `fnReturns`, `emitBlockBody` local types), and single-variable tail-call `+=`/`-=` compaction (exact Stage-1 === Stage-2 bootstrap fixed point at 76,185 bytes matching Stage 0 across 26 specs / 103 kernel-checked theorems); extracted and wired `specs/prolly-kernel.lion.json` -> `packages/core/src/logic/prolly-kernel.ts` (3 unbounded/algebraic theorems); and consolidated structural duplicates across `prolly.ts`, `symbolic.ts`, `symbols.ts`, `induction.ts`, `proof.ts`, `inclusion.ts`, `errors/evaluation.ts` (`asLogicFailure`), `journal.ts`, and `object-store.ts`."

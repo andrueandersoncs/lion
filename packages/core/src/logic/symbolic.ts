@@ -67,6 +67,8 @@ import {
   isConcrete,
   itemsOf,
   MOST_WAYS,
+  matchingListPairs,
+  matchingRecordPairs,
   not,
   OPAQUE_PREDICATES,
   one,
@@ -208,6 +210,24 @@ export interface Context {
   readonly ufns?: ReadonlySet<string>;
 }
 
+/** A symbolic context for pure schema/rule checks with no runtime evaluator. */
+export const noEvalContext = (
+  sorts: Map<string, Sort>,
+  checkIncludes: NonNullable<Context["checkIncludes"]>
+): Context => ({
+  atoms: new Map(),
+  broad: true,
+  checkIncludes,
+  definitions: new Map(),
+  evaluate: (part) =>
+    Effect.fail(
+      new LogicError({ message: `${show(part)} has no value here.` })
+    ),
+  floors: new Map(),
+  sorts,
+  symbols: new Map(),
+});
+
 const LEAF_PARTS = /[.#/]/;
 const DIGIT_INDEX = /^\d+$/;
 
@@ -345,48 +365,34 @@ const linearOf = (sym: Sym, what: string, context?: Context) => {
   return refused(`${what} of ${kind}`);
 };
 
+const equalSymPairs = (
+  pairs: readonly (readonly [Sym, Sym])[] | undefined,
+  context: Context
+): Effect.Effect<Formula, Error> =>
+  Effect.gen(function* () {
+    if (pairs === undefined) {
+      return FALSE;
+    }
+    let f: Formula = TRUE;
+    for (const [l, r] of pairs) {
+      f = and(f, yield* equalSym(l, r, context));
+    }
+    return f;
+  });
+
 const equalRecordSyms = (
   a: Sym,
   b: Sym,
   context: Context
 ): Effect.Effect<Formula, Error> =>
-  Effect.gen(function* () {
-    const [left, right] = [fieldsOf(a), fieldsOf(b)];
-    if (
-      left === undefined ||
-      right === undefined ||
-      left.size !== right.size ||
-      ![...left.keys()].every((key) => right.has(key))
-    ) {
-      return FALSE;
-    }
-    let f: Formula = TRUE;
-    for (const [key, field] of left) {
-      f = and(f, yield* equalSym(field, right.get(key) as Sym, context));
-    }
-    return f;
-  });
+  equalSymPairs(matchingRecordPairs(a, b), context);
 
 const equalListSyms = (
   a: Sym,
   b: Sym,
   context: Context
 ): Effect.Effect<Formula, Error> =>
-  Effect.gen(function* () {
-    const [left, right] = [itemsOf(a), itemsOf(b)];
-    if (
-      left === undefined ||
-      right === undefined ||
-      left.length !== right.length
-    ) {
-      return FALSE;
-    }
-    let f: Formula = TRUE;
-    for (let at = 0; at < left.length; at += 1) {
-      f = and(f, yield* equalSym(left[at] as Sym, right[at] as Sym, context));
-    }
-    return f;
-  });
+  equalSymPairs(matchingListPairs(a, b), context);
 
 /** Equality between two symbolic values, cancelling matching nonlinear terms and solving univariate quadratics. */
 const equalSym = (
@@ -643,56 +649,91 @@ const symbolicInductiveRemainder = (
   return Effect.succeed(cases);
 };
 
+const foldPolys = (
+  polys: readonly NumberSym[],
+  init: NumberSym,
+  combine: (acc: NumberSym, next: NumberSym) => NumberSym | undefined,
+  name: string
+): Result => {
+  let total = init;
+  for (const p of polys) {
+    const next = combine(total, p);
+    if (next === undefined || !polyWithinLimits(next)) {
+      return refused(`${name} of two unknowns`);
+    }
+    total = next;
+  }
+  return Effect.succeed(one(total));
+};
+
+const roundLinear = (
+  args: readonly Sym[],
+  name: string,
+  context: Context,
+  ceil: boolean
+): Result =>
+  Effect.flatMap(polyOf(args[0] as Sym, name, context), (p) => {
+    if (p.denominator !== undefined) {
+      return refused(name);
+    }
+    if (p.nonlinear !== undefined) {
+      return polyIntegral(p, context.sorts)
+        ? Effect.succeed(one(p))
+        : twoUnknowns("number/multiply");
+    }
+    const lin = ceil
+      ? times(floorLinear(times(p.linear, negate(ONE)), context), negate(ONE))
+      : floorLinear(p.linear, context);
+    return Effect.succeed(one(numberSym(lin)));
+  });
+
+const recordFieldKey = (
+  record: Sym | undefined,
+  key: Sym | undefined,
+  forbidProto = false
+):
+  | { readonly fields: ReadonlyMap<string, Sym>; readonly key: string }
+  | undefined => {
+  const fields = fieldsOf(record as Sym);
+  if (
+    fields === undefined ||
+    key?.kind !== "value" ||
+    typeof key.value !== "string" ||
+    (forbidProto && key.value === "__proto__")
+  ) {
+    return undefined;
+  }
+  return { fields, key: key.value };
+};
+
+const concreteInt = (sym: Sym | undefined): number | undefined => {
+  if (sym === undefined || !isConcrete(sym)) {
+    return undefined;
+  }
+  const value = plainOf(sym);
+  return typeof value === "number" && Number.isInteger(value)
+    ? value
+    : undefined;
+};
+
 const LIBRARY: Readonly<Record<string, LibraryFn>> = {
   "number/add": (args, name, context) =>
     Effect.flatMap(
       Effect.forEach(args, (arg) => polyOf(arg, name, context)),
-      (polys) => {
-        let total: NumberSym = numberSym(constant(ZERO));
-        for (const p of polys) {
-          const next = polyTryAdd(total, p);
-          if (next === undefined || !polyWithinLimits(next)) {
-            return refused(`${name} of two unknowns`);
-          }
-          total = next;
-        }
-        return Effect.succeed(one(total));
-      }
+      (polys) => foldPolys(polys, numberSym(constant(ZERO)), polyTryAdd, name)
     ),
   "number/subtract": (args, name, context) =>
     Effect.flatMap(
       Effect.forEach(args, (arg) => polyOf(arg, name, context)),
-      ([first, ...rest]) => {
-        if (rest.length === 0) {
-          return Effect.succeed(
-            one(polyScale(first as NumberSym, negate(ONE)))
-          );
-        }
-        let total = first as NumberSym;
-        for (const p of rest) {
-          const next = polyTrySub(total, p);
-          if (next === undefined || !polyWithinLimits(next)) {
-            return refused(`${name} of two unknowns`);
-          }
-          total = next;
-        }
-        return Effect.succeed(one(total));
-      }
+      ([first, ...rest]) =>
+        rest.length === 0
+          ? Effect.succeed(one(polyScale(first as NumberSym, negate(ONE))))
+          : foldPolys(rest, first as NumberSym, polyTrySub, name)
     ),
   "number/multiply": (args, name, context) =>
     Effect.flatMap(
       Effect.forEach(args, (arg) => polyOf(arg, name, context)),
-      (polys) => {
-        let total: NumberSym = numberSym(constant(ONE));
-        for (const p of polys) {
-          const next = polyTryMul(total, p);
-          if (next === undefined || !polyWithinLimits(next)) {
-            return refused(`${name} of two unknowns`);
-          }
-          total = next;
-        }
-        return Effect.succeed(one(total));
-      }
+      (polys) => foldPolys(polys, numberSym(constant(ONE)), polyTryMul, name)
     ),
   "number/power": (args, name, context) =>
     Effect.flatMap(
@@ -747,38 +788,9 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
       }
     ),
   "number/floor": (args, name, context) =>
-    Effect.flatMap(polyOf(args[0] as Sym, name, context), (p) => {
-      if (p.denominator !== undefined) {
-        return refused(name);
-      }
-      if (p.nonlinear !== undefined) {
-        return polyIntegral(p, context.sorts)
-          ? Effect.succeed(one(p))
-          : twoUnknowns("number/multiply");
-      }
-      return Effect.succeed(one(numberSym(floorLinear(p.linear, context))));
-    }),
+    roundLinear(args, name, context, false),
   "number/ceiling": (args, name, context) =>
-    Effect.flatMap(polyOf(args[0] as Sym, name, context), (p) => {
-      if (p.denominator !== undefined) {
-        return refused(name);
-      }
-      if (p.nonlinear !== undefined) {
-        return polyIntegral(p, context.sorts)
-          ? Effect.succeed(one(p))
-          : twoUnknowns("number/multiply");
-      }
-      return Effect.succeed(
-        one(
-          numberSym(
-            times(
-              floorLinear(times(p.linear, negate(ONE)), context),
-              negate(ONE)
-            )
-          )
-        )
-      );
-    }),
+    roundLinear(args, name, context, true),
   "number/round": (args, name, context) =>
     Effect.flatMap(
       Effect.all([
@@ -967,59 +979,40 @@ const LIBRARY: Readonly<Record<string, LibraryFn>> = {
     ),
   // A record of a known shape has its keys known, so these are known too:
   // a missing key fails, as in plain code, unless a value is given for it.
-  "object/get": (args) => {
-    const [record, key, missing] = args;
-    const fields = fieldsOf(record as Sym);
-    if (
-      fields === undefined ||
-      key?.kind !== "value" ||
-      typeof key.value !== "string"
-    ) {
+  "object/get": ([record, key, missing]) => {
+    const resolved = recordFieldKey(record, key);
+    if (resolved === undefined) {
       return refused("object/get");
     }
-    const found = fields.get(key.value) ?? missing;
+    const found = resolved.fields.get(resolved.key) ?? missing;
     return found === undefined
-      ? Effect.fail(new KeyNotFoundError({ key: key.value }))
+      ? Effect.fail(new KeyNotFoundError({ key: resolved.key }))
       : Effect.succeed(one(found));
   },
-  "object/has?": (args) => {
-    const [record, key] = args;
-    const fields = fieldsOf(record as Sym);
-    if (
-      fields === undefined ||
-      key?.kind !== "value" ||
-      typeof key.value !== "string"
-    ) {
-      return refused("object/has?");
-    }
-    return Effect.succeed(one(truthSym(fields.has(key.value) ? TRUE : FALSE)));
+  "object/has?": ([record, key]) => {
+    const resolved = recordFieldKey(record, key);
+    return resolved === undefined
+      ? refused("object/has?")
+      : Effect.succeed(
+          one(truthSym(resolved.fields.has(resolved.key) ? TRUE : FALSE))
+        );
   },
   "object/set": ([record, key, value]) => {
-    const fields = fieldsOf(record as Sym);
-    if (
-      fields === undefined ||
-      key?.kind !== "value" ||
-      typeof key.value !== "string" ||
-      key.value === "__proto__"
-    ) {
+    const resolved = recordFieldKey(record, key, true);
+    if (resolved === undefined) {
       return refused("object/set");
     }
-    const next = new Map(fields);
-    next.set(key.value, value as Sym);
+    const next = new Map(resolved.fields);
+    next.set(resolved.key, value as Sym);
     return Effect.succeed(one({ fields: next, kind: "record" }));
   },
   "object/remove": ([record, key]) => {
-    const fields = fieldsOf(record as Sym);
-    if (
-      fields === undefined ||
-      key?.kind !== "value" ||
-      typeof key.value !== "string" ||
-      key.value === "__proto__"
-    ) {
+    const resolved = recordFieldKey(record, key, true);
+    if (resolved === undefined) {
       return refused("object/remove");
     }
-    const next = new Map(fields);
-    next.delete(key.value);
+    const next = new Map(resolved.fields);
+    next.delete(resolved.key);
     return Effect.succeed(one({ fields: next, kind: "record" }));
   },
   "object/merge": (records) => {
@@ -1591,6 +1584,20 @@ const wrapQuantity = (value: Sym, unit: SymUnit): Sym =>
         kind: "record",
       };
 
+const applyQuantityOp = (
+  numOp: string,
+  values: readonly Sym[],
+  unit: SymUnit,
+  name: string,
+  context: Context,
+  depth: number
+): Result =>
+  Effect.map(
+    (LIBRARY[numOp] as LibraryFn)(values, name, context, depth),
+    (results) =>
+      results.map(({ sym, when }) => ({ sym: wrapQuantity(sym, unit), when }))
+  );
+
 const quantitySameUnit = (
   args: readonly Sym[],
   numOp: string,
@@ -1615,16 +1622,14 @@ const quantitySameUnit = (
         )
       );
     }
-    const results = yield* (LIBRARY[numOp] as LibraryFn)(
+    return yield* applyQuantityOp(
+      numOp,
       qs.map((q) => q.value),
+      first.unit,
       name,
       context,
       depth
     );
-    return results.map(({ sym, when }) => ({
-      sym: wrapQuantity(sym, first.unit),
-      when,
-    }));
   });
 
 const quantityMultiply = (
@@ -1639,16 +1644,14 @@ const quantityMultiply = (
     }
     const qs = yield* Effect.forEach(args, (arg) => quantityOfSym(arg, name));
     const unit = qs.reduce<SymUnit>((acc, q) => multiplyUnits(acc, q.unit), {});
-    const results = yield* (LIBRARY["number/multiply"] as LibraryFn)(
+    return yield* applyQuantityOp(
+      "number/multiply",
       qs.map((q) => q.value),
+      unit,
       name,
       context,
       depth
     );
-    return results.map(({ sym, when }) => ({
-      sym: wrapQuantity(sym, unit),
-      when,
-    }));
   });
 
 const quantityDivide = (
@@ -1663,17 +1666,14 @@ const quantityDivide = (
       quantityOfSym(a, name),
       quantityOfSym(b, name),
     ]);
-    const unit = multiplyUnits(top.unit, bottom.unit, -1);
-    const results = yield* (LIBRARY["number/divide"] as LibraryFn)(
+    return yield* applyQuantityOp(
+      "number/divide",
       [top.value, bottom.value],
+      multiplyUnits(top.unit, bottom.unit, -1),
       name,
       context,
       depth
     );
-    return results.map(({ sym, when }) => ({
-      sym: wrapQuantity(sym, unit),
-      when,
-    }));
   });
 
 const quantityPower = (
@@ -1684,11 +1684,8 @@ const quantityPower = (
   depth: number
 ): Result =>
   Effect.gen(function* () {
-    if (!isConcrete(expSym)) {
-      return yield* refused(name);
-    }
-    const exp = plainOf(expSym);
-    if (typeof exp !== "number" || !Number.isInteger(exp)) {
+    const exp = concreteInt(expSym);
+    if (exp === undefined) {
       return yield* refused(name);
     }
     const base = yield* quantityOfSym(a, name);
@@ -1697,16 +1694,14 @@ const quantityPower = (
         Object.entries(base.unit).map(([k, v]) => [k, v * exp])
       )
     ) as SymUnit;
-    const results = yield* (LIBRARY["number/power"] as LibraryFn)(
+    return yield* applyQuantityOp(
+      "number/power",
       [base.value, expSym],
+      unit,
       name,
       context,
       depth
     );
-    return results.map(({ sym, when }) => ({
-      sym: wrapQuantity(sym, unit),
-      when,
-    }));
   });
 
 const quantityIn = (a: Sym, unitSym: Sym, name: string): Result =>
@@ -1744,12 +1739,8 @@ const listOf = (sym: Sym | undefined, name: string) => {
 
 /** A function a library call is given: a known one, or a lambda the solver runs. */
 const functionOf = (sym: Sym | undefined, name: string) => {
-  if (sym?.kind === "closure") {
-    return Effect.succeed<unknown>(sym);
-  }
-  return sym?.kind === "value" && typeof sym.value === "function"
-    ? Effect.succeed<unknown>(sym.value)
-    : unboundFunction(name);
+  const fn = sym === undefined ? undefined : callableOf(sym);
+  return fn === undefined ? unboundFunction(name) : Effect.succeed<unknown>(fn);
 };
 
 const isClosure = (fn: unknown): fn is Extract<Sym, { kind: "closure" }> =>
@@ -2233,18 +2224,9 @@ const ARRAYS: Readonly<
         })
     ),
   "array/range": ([start, end], name) => {
-    if (!(start && end && isConcrete(start) && isConcrete(end))) {
-      return refused(name);
-    }
-    const from = plainOf(start);
-    const to = plainOf(end);
-    if (
-      typeof from !== "number" ||
-      !Number.isInteger(from) ||
-      typeof to !== "number" ||
-      !Number.isInteger(to) ||
-      to - from > 256
-    ) {
+    const from = concreteInt(start);
+    const to = concreteInt(end);
+    if (from === undefined || to === undefined || to - from > 256) {
       return refused(name);
     }
     return Effect.succeed(
@@ -2259,19 +2241,9 @@ const ARRAYS: Readonly<
   },
   "array/slice": ([list, start, end], name) =>
     Effect.flatMap(listOf(list, name), (items) => {
-      if (start === undefined || !isConcrete(start)) {
-        return refused(name);
-      }
-      const from = plainOf(start);
-      let to: unknown;
-      if (end !== undefined) {
-        to = isConcrete(end) ? plainOf(end) : null;
-      }
-      if (
-        typeof from !== "number" ||
-        !Number.isInteger(from) ||
-        (to !== undefined && (typeof to !== "number" || !Number.isInteger(to)))
-      ) {
+      const from = concreteInt(start);
+      const to = end === undefined ? undefined : concreteInt(end);
+      if (from === undefined || (end !== undefined && to === undefined)) {
         return refused(name);
       }
       return Effect.succeed(one(listSym(items.slice(from, to))));
@@ -3789,6 +3761,22 @@ const optionalOf = (part: unknown) => {
     : undefined;
 };
 
+const remainingRecord = (
+  fields: ReadonlyMap<string, Sym>,
+  named: readonly (readonly [string, unknown])[],
+  symRest?: unknown
+): { readonly left: Sym; readonly count: number } => {
+  const others = [...fields.keys()].filter(
+    (key) => !named.some(([k]) => k === key)
+  );
+  const left: Sym = {
+    fields: new Map(others.map((key) => [key, fields.get(key) as Sym])),
+    kind: "record",
+    ...(symRest === undefined ? {} : { rest: symRest }),
+  };
+  return { count: others.length, left };
+};
+
 const fitsRecordWithRest = (
   fields: ReadonlyMap<string, Sym>,
   symRest: unknown,
@@ -3818,15 +3806,7 @@ const fitsRecordWithRest = (
       }
     }
     if (outerRest !== ANY_REST) {
-      const others = [...fields.keys()].filter(
-        (key) => !named.some(([k]) => k === key)
-      );
-      const left: Sym = {
-        fields: new Map(others.map((key) => [key, fields.get(key) as Sym])),
-        kind: "record",
-        rest: symRest,
-      };
-      pairs.push([left, outerRest]);
+      pairs.push([remainingRecord(fields, named, symRest).left, outerRest]);
     }
     return yield* allFit(pairs, context, depth);
   });
@@ -3848,17 +3828,11 @@ const fitsRecord = (
       return Effect.succeed(FALSE);
     }
   }
-  const others = [...fields.keys()].filter(
-    (key) => !named.some(([k]) => k === key)
-  );
-  if (rest === undefined && others.length > 0) {
+  const { count, left } = remainingRecord(fields, named);
+  if (rest === undefined && count > 0) {
     return Effect.succeed(FALSE);
   }
   if (rest !== undefined && rest !== ANY_REST) {
-    const left: Sym = {
-      fields: new Map(others.map((key) => [key, fields.get(key) as Sym])),
-      kind: "record",
-    };
     pairs.push([left, rest]);
   }
   return allFit(pairs, context, depth);

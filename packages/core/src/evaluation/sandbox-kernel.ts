@@ -38,7 +38,7 @@ export const isPermissionAllowed = (
     if (hasWritableFilter) {
       return targetInWritable;
     }
-    return defaultAllowed as unknown as boolean;
+    return defaultAllowed;
   }
   const field = actionOverrideField(action);
   if (field === undefined) {
@@ -46,11 +46,11 @@ export const isPermissionAllowed = (
   }
   const overrideVal = __get(permissions, field as unknown as string, undefined);
   if (overrideVal === undefined) {
-    return defaultAllowed as unknown as boolean;
+    return defaultAllowed;
   }
-  return (overrideVal === true) as unknown as boolean;
+  return overrideVal === true;
 };
 
 /** Whether a measured resource count strictly exceeds a configured non-negative limit. */
 export const isLimitExceeded = (actual: number, limit: number): boolean =>
-  (actual > limit) as unknown as boolean;
+  actual > limit;

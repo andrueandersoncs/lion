@@ -11,10 +11,11 @@
  */
 import { Effect, Result } from "effect";
 import { ConflictError, LogicError } from "@/errors/evaluation";
-import type {
-  JournalCheckpoint,
-  JournalEntry,
-  JournalStore,
+import {
+  type JournalCheckpoint,
+  type JournalEntry,
+  type JournalStore,
+  selectLatestCheckpoint,
 } from "@/logic/journal";
 import {
   type BlockStore,
@@ -536,16 +537,10 @@ export class ObjectStoreJournalStore implements JournalStore {
     const self = this;
     return Effect.gen(function* () {
       const manifest = yield* self.readLatestManifest();
-      let best: CheckpointPointer | undefined;
-      for (const cp of manifest.checkpoints) {
-        if (
-          (atOrBeforeRevision === undefined ||
-            cp.revision <= atOrBeforeRevision) &&
-          (best === undefined || cp.revision > best.revision)
-        ) {
-          best = cp;
-        }
-      }
+      const best = selectLatestCheckpoint(
+        manifest.checkpoints,
+        atOrBeforeRevision
+      );
       if (best === undefined) {
         return undefined;
       }

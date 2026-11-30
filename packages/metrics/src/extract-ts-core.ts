@@ -71,6 +71,7 @@ export interface TheoremVerificationSummary {
 
 export interface CompileEnv {
   readonly dynamicTypes?: boolean;
+  readonly fnReturns?: Readonly<Record<string, string>>;
   readonly imported: ReadonlySet<string>;
   readonly locals: ReadonlySet<string>;
   readonly nullAsUndefined: boolean;
@@ -131,9 +132,21 @@ const isPureLiteralValue = (expr: unknown, env: CompileEnv): boolean => {
   return Array.isArray(expr) && expr[0] === "quote";
 };
 
+const groupThousands = (digits: string): string => {
+  if (digits.length <= 3) {
+    return digits;
+  }
+  const split = digits.length - 3;
+  return `${groupThousands(digits.slice(0, split))}_${digits.slice(split)}`;
+};
+
 const compileNumberLiteral = (value: number, env: CompileEnv): string => {
   if (env.numericMode === "bigint" && Number.isInteger(value)) {
     return `${value}n`;
+  }
+  if (Number.isInteger(value) && Math.abs(value) >= 10_000) {
+    const sign = value < 0 ? "-" : "";
+    return `${sign}${groupThousands(String(Math.abs(value)))}`;
   }
   return JSON.stringify(value);
 };
@@ -731,6 +744,187 @@ export const compileExpr = (expr: unknown, env: CompileEnv): string => {
   throw new Error(`Unsupported Pure Lion Core literal: ${String(expr)}`);
 };
 
+const HEAD_RETURN_TYPES: Readonly<Record<string, string>> = {
+  "!=": "boolean",
+  "<": "boolean",
+  "<=": "boolean",
+  "=": "boolean",
+  ">": "boolean",
+  ">=": "boolean",
+  "array/concat": "readonly unknown[]",
+  "array/every?": "boolean",
+  "array/filter": "readonly unknown[]",
+  "array/flat-map": "readonly unknown[]",
+  "array/includes?": "boolean",
+  "array/indexOf": "number",
+  "array/length": "number",
+  "array/make": "readonly unknown[]",
+  "array/map": "readonly unknown[]",
+  "array/slice": "readonly unknown[]",
+  "array/some?": "boolean",
+  "array/sort": "readonly unknown[]",
+  "boolean/equals?": "boolean",
+  "boolean/not": "boolean",
+  "boolean/xor": "boolean",
+  not: "boolean",
+  "number/absolute": "num",
+  "number/add": "num",
+  "number/ceiling": "num",
+  "number/divide": "num",
+  "number/equals?": "boolean",
+  "number/floor": "num",
+  "number/fromString": "number",
+  "number/greaterThan": "boolean",
+  "number/greaterThanOrEqualTo": "boolean",
+  "number/lessThan": "boolean",
+  "number/lessThanOrEqualTo": "boolean",
+  "number/max": "num",
+  "number/min": "num",
+  "number/multiply": "num",
+  "number/negate": "num",
+  "number/power": "num",
+  "number/remainder": "num",
+  "number/round": "num",
+  "number/subtract": "num",
+  "number/toString": "string",
+  "object/entries": "readonly unknown[]",
+  "object/fromEntries": "Record<string, unknown>",
+  "object/has?": "boolean",
+  "object/json-stringify": "string",
+  "object/keys": "readonly unknown[]",
+  "object/merge": "Record<string, unknown>",
+  "object/remove": "Record<string, unknown>",
+  "object/set": "Record<string, unknown>",
+  "object/values": "readonly unknown[]",
+  "string/chars": "readonly unknown[]",
+  "string/concat": "string",
+  "string/endsWith": "boolean",
+  "string/equals?": "boolean",
+  "string/greaterThan": "boolean",
+  "string/greaterThanOrEqualTo": "boolean",
+  "string/includes": "boolean",
+  "string/indexOf": "number",
+  "string/join": "string",
+  "string/length": "number",
+  "string/lessThan": "boolean",
+  "string/lessThanOrEqualTo": "boolean",
+  "string/replaceAll": "string",
+  "string/slice": "string",
+  "string/split": "readonly unknown[]",
+  "string/startsWith": "boolean",
+  "string/toLowerCase": "string",
+  "string/toUpperCase": "string",
+  "string/trim": "string",
+  "value/array?": "boolean",
+  "value/boolean?": "boolean",
+  "value/equals?": "boolean",
+  "value/function?": "boolean",
+  "value/integer?": "boolean",
+  "value/null?": "boolean",
+  "value/number?": "boolean",
+  "value/object?": "boolean",
+  "value/string?": "boolean",
+  "value/undefined?": "boolean",
+};
+
+const inferCallbackReturn = (fnTy: string): string | undefined => {
+  if (fnTy.endsWith(") => boolean")) {
+    return "boolean";
+  }
+  if (fnTy.endsWith(") => string")) {
+    return "string";
+  }
+  if (fnTy.endsWith(") => number")) {
+    return "number";
+  }
+  return undefined;
+};
+
+const inferCondType = (
+  clauses: readonly unknown[],
+  env: CompileEnv
+): string | undefined => {
+  const last = clauses.at(-1);
+  if (
+    clauses.length === 0 ||
+    !Array.isArray(last) ||
+    last[0] !== "else" ||
+    !Array.isArray(clauses[0])
+  ) {
+    return undefined;
+  }
+  const firstTy = inferExprType(clauses[0][1], env);
+  return firstTy !== undefined &&
+    clauses.every(
+      (c) => Array.isArray(c) && inferExprType(c[1], env) === firstTy
+    )
+    ? firstTy
+    : undefined;
+};
+
+const inferCallType = (
+  head: string,
+  args: readonly unknown[],
+  env: CompileEnv
+): string | undefined => {
+  if (head === "quote") {
+    if (typeof args[0] === "string") {
+      return "string";
+    }
+    return typeof args[0] === "boolean" ? "boolean" : undefined;
+  }
+  if (
+    head === "and" ||
+    head === "or" ||
+    head === "boolean/and" ||
+    head === "boolean/or"
+  ) {
+    return args.every((a) => inferExprType(a, env) === "boolean")
+      ? "boolean"
+      : undefined;
+  }
+  if (head === "cond") {
+    return inferCondType(args, env);
+  }
+  const direct = HEAD_RETURN_TYPES[head];
+  if (direct !== undefined) {
+    if (direct === "num") {
+      return env.numericMode === "bigint" ? "bigint" : "number";
+    }
+    return direct;
+  }
+  const sibRet = env.fnReturns?.[head];
+  if (sibRet !== undefined) {
+    return sibRet;
+  }
+  const pTy = env.paramTypes?.[head];
+  return pTy === undefined ? undefined : inferCallbackReturn(pTy);
+};
+
+const inferExprType = (expr: unknown, env: CompileEnv): string | undefined => {
+  if (expr === null) {
+    return env.nullAsUndefined ? "undefined" : "null";
+  }
+  if (typeof expr === "boolean") {
+    return "boolean";
+  }
+  if (typeof expr === "number") {
+    return env.numericMode === "bigint" ? "bigint" : "number";
+  }
+  if (typeof expr === "string") {
+    return isKnownIdent(expr, env) ? env.paramTypes?.[expr] : "string";
+  }
+  if (Array.isArray(expr) && expr.length > 0 && typeof expr[0] === "string") {
+    return inferCallType(expr[0], expr.slice(1), env);
+  }
+  return undefined;
+};
+
+const returnTypeMatches = (inferred: string, target: string): boolean =>
+  inferred === target ||
+  target === `${inferred} | undefined` ||
+  (inferred === "undefined" && target.endsWith(" | undefined"));
+
 const BIGINT_LIT_REGEX = /^-?\d+n$/;
 
 const isAtomicReturnOfType = (exprTs: string, returnType: string): boolean =>
@@ -738,22 +932,31 @@ const isAtomicReturnOfType = (exprTs: string, returnType: string): boolean =>
   (returnType === "number" && isNumberLitStr(exprTs)) ||
   (returnType === "string" && isSimpleStrLit(exprTs));
 
-const coerceReturnExpr = (exprTs: string, env: CompileEnv): string => {
+const coerceReturnExpr = (
+  expr: unknown,
+  exprTs: string,
+  env: CompileEnv
+): string => {
   if (env.returnAsNumber === true) {
     if (BIGINT_LIT_REGEX.test(exprTs)) {
       return exprTs.slice(0, -1);
     }
     return `Number(${exprTs})`;
   }
+  const ret = env.returnType;
   if (
     env.dynamicTypes === true &&
-    env.returnType !== undefined &&
-    env.returnType !== "unknown" &&
-    !env.returnType.includes(" is ") &&
-    !isAtomicReturnOfType(exprTs, env.returnType) &&
-    !paramMatchesType(exprTs, env.returnType, env)
+    ret !== undefined &&
+    ret !== "unknown" &&
+    !ret.includes(" is ") &&
+    !isAtomicReturnOfType(exprTs, ret) &&
+    !paramMatchesType(exprTs, ret, env)
   ) {
-    return `((${exprTs}) as unknown as ${env.returnType})`;
+    const inferred = inferExprType(expr, env);
+    if (inferred !== undefined && returnTypeMatches(inferred, ret)) {
+      return exprTs;
+    }
+    return `((${exprTs}) as unknown as ${ret})`;
   }
   return exprTs;
 };
@@ -782,6 +985,21 @@ const emitStatementReturn = (
     const changed = tailTarget.params
       .map((p, i) => ({ expr: argExprs[i] ?? p, param: p }))
       .filter(({ expr: e, param: p }) => e !== p);
+    if (changed.length === 1) {
+      const only = changed[0] as {
+        readonly expr: string;
+        readonly param: string;
+      };
+      const addPrefix = `${only.param} + `;
+      const subPrefix = `${only.param} - `;
+      let assign = `${only.param} = ${only.expr};`;
+      if (only.expr.startsWith(addPrefix)) {
+        assign = `${only.param} += ${only.expr.slice(addPrefix.length)};`;
+      } else if (only.expr.startsWith(subPrefix)) {
+        assign = `${only.param} -= ${only.expr.slice(subPrefix.length)};`;
+      }
+      return `${indent}${assign}\n${indent}continue;`;
+    }
     const tmps = changed.map(
       ({ expr: e, param: p }) => `${indent}const __next_${p} = ${e};`
     );
@@ -791,6 +1009,7 @@ const emitStatementReturn = (
     return [...tmps, ...assigns, `${indent}continue;`].join("\n");
   }
   const valueTs = coerceReturnExpr(
+    expr,
     stripOuterParens(compileExpr(expr, env)),
     env
   );
@@ -831,7 +1050,12 @@ const emitBlockBody = (
 ): string => {
   const stmts: string[] = [];
   const blockLocals = new Set(env.locals);
-  const blockEnv: CompileEnv = { ...env, locals: blockLocals };
+  const blockParamTypes: Record<string, string> = { ...(env.paramTypes ?? {}) };
+  const blockEnv: CompileEnv = {
+    ...env,
+    locals: blockLocals,
+    paramTypes: blockParamTypes,
+  };
   for (let i = 0; i < forms.length - 1; i += 1) {
     const form = forms[i];
     if (
@@ -848,6 +1072,7 @@ const emitBlockBody = (
       `${indent}const ${form[1]} = ${stripOuterParens(compileExpr(form[2], blockEnv))};`
     );
     blockLocals.add(form[1]);
+    blockParamTypes[form[1]] = inferExprType(form[2], blockEnv) ?? "unknown";
   }
   stmts.push(emitStatementReturn(forms.at(-1), blockEnv, indent, tailTarget));
   return stmts.join("\n");
@@ -1031,7 +1256,8 @@ const emitFunction = (
   siblings: ReadonlySet<string>,
   imported: ReadonlySet<string>,
   moduleNumericMode: "bigint" | "number",
-  dynamicTypes: boolean
+  dynamicTypes: boolean,
+  fnReturns: Readonly<Record<string, string>>
 ): string => {
   const numericMode = fn.numericMode ?? moduleNumericMode;
   const paramTypes: Record<string, string> = {};
@@ -1040,6 +1266,7 @@ const emitFunction = (
   }
   const env: CompileEnv = {
     dynamicTypes,
+    fnReturns,
     imported,
     locals: new Set(fn.params.map(([name]) => name)),
     nullAsUndefined: fn.nullAsUndefined === true,
@@ -1075,6 +1302,7 @@ const emitFunction = (
     return `${header} {\n${emitBlockBody(fn.body.slice(1), env, "  ")}\n};`;
   }
   const exprTs = coerceReturnExpr(
+    fn.body,
     stripOuterParens(compileExpr(fn.body, env)),
     env
   );
@@ -1157,8 +1385,19 @@ export const emitModuleRaw = (
     emitConstant(c, siblings, imported, moduleNumericMode)
   );
   const dynamicTypes = spec.dynamicTypes === true;
+  const fnReturns: Record<string, string> = {};
+  for (const fn of spec.functions) {
+    fnReturns[fn.name] = fn.returns.includes(" is ") ? "boolean" : fn.returns;
+  }
   const fnBlocks = spec.functions.map((fn) =>
-    emitFunction(fn, siblings, imported, moduleNumericMode, dynamicTypes)
+    emitFunction(
+      fn,
+      siblings,
+      imported,
+      moduleNumericMode,
+      dynamicTypes,
+      fnReturns
+    )
   );
   const helperBlocks =
     dynamicTypes && fnBlocks.some((b) => b.includes("__get("))

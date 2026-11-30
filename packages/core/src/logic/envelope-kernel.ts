@@ -45,9 +45,9 @@ export const envelopeIsValid = (
   signatureValid: boolean | null,
   proofValid: boolean | null
 ): boolean =>
-  (hashValid === true &&
-    (signatureValid === null || signatureValid === true) &&
-    (proofValid === null || proofValid === true)) as unknown as boolean;
+  hashValid === true &&
+  (signatureValid === null || signatureValid === true) &&
+  (proofValid === null || proofValid === true);
 
 /** Returns the highest-priority human-readable failure reason (hash -> signature -> proof), or undefined if valid. */
 export const envelopeFailureReason = (
@@ -56,19 +56,13 @@ export const envelopeFailureReason = (
   proofValid: boolean | null
 ): string | undefined => {
   if (hashValid !== true) {
-    return "Payload hash mismatch (envelope was modified)." as unknown as
-      | string
-      | undefined;
+    return "Payload hash mismatch (envelope was modified).";
   }
   if (signatureValid === false) {
-    return "Invalid or untrusted Ed25519 signature." as unknown as
-      | string
-      | undefined;
+    return "Invalid or untrusted Ed25519 signature.";
   }
   if (proofValid === false) {
-    return "Attached proof failed trusted kernel verification." as unknown as
-      | string
-      | undefined;
+    return "Attached proof failed trusted kernel verification.";
   }
-  return undefined as unknown as string | undefined;
+  return undefined;
 };

@@ -7,7 +7,7 @@
  * name, so every answer is exact.
  */
 import { Effect } from "effect";
-import { LogicError } from "@/errors/evaluation";
+import { asLogicFailure, LogicError } from "@/errors/evaluation";
 import { fits } from "@/logic/fit";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { type Sort, satisfiable, sortsFor as sortsOf } from "@/logic/solver";
@@ -15,6 +15,7 @@ import {
   type Context,
   EMPTY_SCHEMA,
   fitsOf,
+  noEvalContext,
   shapeFor,
   withDefinitions,
 } from "@/logic/symbolic";
@@ -28,13 +29,6 @@ import {
   throughNames,
 } from "@/logic/symbols";
 import { buildOf, nameOf, schemaOf, show } from "@/logic/terms";
-
-const failure = (error: unknown) =>
-  error instanceof LogicError
-    ? error
-    : new LogicError({
-        message: error instanceof Error ? error.message : String(error),
-      });
 
 /** Whether a value fits a schema, as schema/fits? says. */
 const fitting = (schema: unknown, value: unknown) =>
@@ -284,7 +278,7 @@ const listedIncluded = (inner: unknown, outer: unknown) =>
   Effect.gen(function* () {
     const values = yield* Effect.try({
       try: () => candidatesOf(inner),
-      catch: failure,
+      catch: asLogicFailure,
     });
     for (const value of values) {
       if ((yield* fitting(inner, value)) && !(yield* fitting(outer, value))) {
@@ -311,20 +305,9 @@ const decided = (
       return yield* listedIncluded(inner, outer);
     }
     const sorts = new Map<string, Sort>();
-    const context: Context = {
-      atoms: new Map(),
-      broad: true,
-      checkIncludes: (a, b, step = 0) =>
-        includesAt(a, b, assumed, baseDepth + step, ids),
-      definitions: new Map(),
-      evaluate: (part) =>
-        Effect.fail(
-          new LogicError({ message: `${show(part)} has no value here.` })
-        ),
-      floors: new Map(),
-      sorts,
-      symbols: new Map(),
-    };
+    const context = noEvalContext(sorts, (a, b, step = 0) =>
+      includesAt(a, b, assumed, baseDepth + step, ids)
+    );
     const { cases } = yield* shapeFor("value", inner, context);
     const split = listSplitOf(outer);
     const expanded = yield* expandCases(cases, split, context);
@@ -342,13 +325,13 @@ const decided = (
     Effect.mapError(
       (error) =>
         new LogicError({
-          message: `schema/includes? cannot say whether every value ${show(inner)} allows fits ${show(outer)}: ${failure(error).message}`,
+          message: `schema/includes? cannot say whether every value ${show(inner)} allows fits ${show(outer)}: ${asLogicFailure(error).message}`,
         })
     ),
     Effect.catchDefect((defect) =>
       Effect.fail(
         new LogicError({
-          message: `schema/includes? cannot say whether every value ${show(inner)} allows fits ${show(outer)}: ${failure(defect).message}`,
+          message: `schema/includes? cannot say whether every value ${show(inner)} allows fits ${show(outer)}: ${asLogicFailure(defect).message}`,
         })
       )
     )

@@ -28,10 +28,12 @@ const isDecimalIntStr = (val: unknown): boolean => {
   const digits = (val as unknown as string).startsWith("-")
     ? (val as unknown as string).slice(1)
     : val;
-  return ((digits as unknown as string).length > 0 &&
+  return (
+    (digits as unknown as string).length > 0 &&
     Array.from(digits as unknown as string).every((ch: unknown) =>
       (SOS_DIGITS as unknown as string).includes(ch as unknown as string)
-    )) as unknown as boolean;
+    )
+  );
 };
 
 /** Exact sign (-1, 0, or +1) of an arbitrary-precision ASCII decimal integer string. */
@@ -70,10 +72,10 @@ export const parseRatTupleSign = (tuple: unknown): number | null => {
 /** Whether a `*`-separated monomial key has degree >= 2 and every variable appears an even number of times. */
 export const isEvenSquareMonomial = (key: string): boolean => {
   const factors = key.split("*");
-  if ((factors as unknown as readonly unknown[]).length < 2) {
+  if (factors.length < 2) {
     return false;
   }
-  const counts = (factors as unknown as readonly unknown[]).reduce<unknown>(
+  const counts = factors.reduce<unknown>(
     (acc: unknown, f: unknown) => ({
       ...(acc as unknown as Record<string, unknown>),
       [f as unknown as string]:
@@ -83,7 +85,7 @@ export const isEvenSquareMonomial = (key: string): boolean => {
   );
   return Object.values(counts as unknown as Record<string, unknown>).every(
     (cnt: unknown) => (cnt as unknown as number) % 2 === 0
-  ) as unknown as boolean;
+  );
 };
 
 const SOS_NORM_OP_TABLE: Readonly<
@@ -106,10 +108,10 @@ export const sosConstantProvesUnsat = (
   constSign: number
 ): boolean => {
   if (normOp === "<") {
-    return (constSign >= 0) as unknown as boolean;
+    return constSign >= 0;
   }
   if (normOp === "<=" || normOp === "=") {
-    return (constSign > 0) as unknown as boolean;
+    return constSign > 0;
   }
   return false;
 };
@@ -121,9 +123,9 @@ const isPositiveSquareMonomial = (entry: unknown): boolean => {
   }
   const mKey = __get(entry, "key", null);
   const coeffSign = parseRatTupleSign(__get(entry, "coeff", null));
-  return (typeof mKey === "string" &&
-    isEvenSquareMonomial(mKey) &&
-    coeffSign === 1) as unknown as boolean;
+  return (
+    typeof mKey === "string" && isEvenSquareMonomial(mKey) && coeffSign === 1
+  );
 };
 
 /** Trusted kernel checker for `SosCertificate` (even-power positive sum of squares). */
@@ -150,8 +152,5 @@ export const checkSosCertificate = (cert: unknown): boolean => {
   ) {
     return false;
   }
-  return sosConstantProvesUnsat(
-    __get(cert, "op", null),
-    cSign
-  ) as unknown as boolean;
+  return sosConstantProvesUnsat(__get(cert, "op", null), cSign);
 };

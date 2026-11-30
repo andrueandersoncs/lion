@@ -543,6 +543,37 @@
       ]
     },
     {
+      "name": "groupThousands",
+      "doc": "Inserts `_` thousands separators into a digit string to match Biome `useNumericSeparators`.",
+      "export": false,
+      "params": [["digits", "unknown"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          ["number/lessThanOrEqualTo", ["string/length", "digits"], 3],
+          "digits"
+        ],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "split",
+              ["number/subtract", ["string/length", "digits"], 3]
+            ],
+            [
+              "string/concat",
+              ["groupThousands", ["string/slice", "digits", 0, "split"]],
+              "_",
+              ["string/slice", "digits", "split"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "compileNumLit",
       "doc": "Emits a numeric literal in number or bigint mode.",
       "export": false,
@@ -561,6 +592,18 @@
             ["value/integer?", "val"]
           ],
           ["string/concat", ["number/toString", "val"], "n"]
+        ],
+        [
+          [
+            "and",
+            ["value/integer?", "val"],
+            ["number/greaterThanOrEqualTo", ["number/absolute", "val"], 10000]
+          ],
+          [
+            "string/concat",
+            ["cond", [["number/lessThan", "val", 0], "-"], ["else", ""]],
+            ["groupThousands", ["number/toString", ["number/absolute", "val"]]]
+          ]
         ],
         ["else", ["object/json-stringify", "val"]]
       ]
@@ -1958,8 +2001,56 @@
       ]
     },
     {
+      "name": "compileMinMax",
+      "doc": "Compiles number/min or number/max for bigint or number numeric modes.",
+      "export": false,
+      "params": [
+        ["cmp", "string"],
+        ["fnName", "string"],
+        ["args", "unknown"],
+        ["env", "unknown"],
+        ["isBig", "boolean"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          "isBig",
+          [
+            "string/concat",
+            "((__a, __b) => (__a ",
+            "cmp",
+            " __b ? __a : __b))(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ", ",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        [
+          "else",
+          [
+            "string/concat",
+            "Math.",
+            "fnName",
+            "(",
+            [
+              "string/join",
+              [
+                "array/map",
+                "args",
+                ["lambda", ["a"], ["compileExpr", "a", "env"]]
+              ],
+              ", "
+            ],
+            ")"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "compileMathSpecial",
-      "doc": "Compiles variadic number/add, number/multiply, and number/power.",
+      "doc": "Compiles variadic number/add, number/multiply, number/min, number/max, and number/power.",
       "export": false,
       "nullAsUndefined": true,
       "params": [["head", "unknown"], ["args", "unknown"], ["env", "unknown"]],
@@ -1986,6 +2077,14 @@
               "args",
               "env"
             ]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/max"]],
+            ["compileMinMax", ">", "max", "args", "env", "isBig"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/min"]],
+            ["compileMinMax", "<", "min", "args", "env", "isBig"]
           ],
           [
             ["value/equals?", "head", ["quote", "number/multiply"]],
@@ -2380,10 +2479,472 @@
       ]
     },
     {
+      "name": "headReturnType",
+      "doc": "Maps Pure Lion Core stdlib heads to their exact TypeScript return type (or `num` for mode-dependent arithmetic).",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["head", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [["value/equals?", "head", ["quote", "!="]], "boolean"],
+        [["value/equals?", "head", ["quote", "<"]], "boolean"],
+        [["value/equals?", "head", ["quote", "<="]], "boolean"],
+        [["value/equals?", "head", ["quote", "="]], "boolean"],
+        [["value/equals?", "head", ["quote", ">"]], "boolean"],
+        [["value/equals?", "head", ["quote", ">="]], "boolean"],
+        [
+          ["value/equals?", "head", ["quote", "array/concat"]],
+          "readonly unknown[]"
+        ],
+        [["value/equals?", "head", ["quote", "array/every?"]], "boolean"],
+        [
+          ["value/equals?", "head", ["quote", "array/filter"]],
+          "readonly unknown[]"
+        ],
+        [
+          ["value/equals?", "head", ["quote", "array/flat-map"]],
+          "readonly unknown[]"
+        ],
+        [["value/equals?", "head", ["quote", "array/includes?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "array/indexOf"]], "number"],
+        [["value/equals?", "head", ["quote", "array/length"]], "number"],
+        [
+          ["value/equals?", "head", ["quote", "array/make"]],
+          "readonly unknown[]"
+        ],
+        [
+          ["value/equals?", "head", ["quote", "array/map"]],
+          "readonly unknown[]"
+        ],
+        [
+          ["value/equals?", "head", ["quote", "array/slice"]],
+          "readonly unknown[]"
+        ],
+        [["value/equals?", "head", ["quote", "array/some?"]], "boolean"],
+        [
+          ["value/equals?", "head", ["quote", "array/sort"]],
+          "readonly unknown[]"
+        ],
+        [["value/equals?", "head", ["quote", "boolean/equals?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "boolean/not"]], "boolean"],
+        [["value/equals?", "head", ["quote", "boolean/xor"]], "boolean"],
+        [["value/equals?", "head", ["quote", "not"]], "boolean"],
+        [["value/equals?", "head", ["quote", "number/absolute"]], "num"],
+        [["value/equals?", "head", ["quote", "number/add"]], "num"],
+        [["value/equals?", "head", ["quote", "number/ceiling"]], "num"],
+        [["value/equals?", "head", ["quote", "number/divide"]], "num"],
+        [["value/equals?", "head", ["quote", "number/equals?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "number/floor"]], "num"],
+        [["value/equals?", "head", ["quote", "number/fromString"]], "number"],
+        [["value/equals?", "head", ["quote", "number/greaterThan"]], "boolean"],
+        [
+          ["value/equals?", "head", ["quote", "number/greaterThanOrEqualTo"]],
+          "boolean"
+        ],
+        [["value/equals?", "head", ["quote", "number/lessThan"]], "boolean"],
+        [
+          ["value/equals?", "head", ["quote", "number/lessThanOrEqualTo"]],
+          "boolean"
+        ],
+        [["value/equals?", "head", ["quote", "number/max"]], "num"],
+        [["value/equals?", "head", ["quote", "number/min"]], "num"],
+        [["value/equals?", "head", ["quote", "number/multiply"]], "num"],
+        [["value/equals?", "head", ["quote", "number/negate"]], "num"],
+        [["value/equals?", "head", ["quote", "number/power"]], "num"],
+        [["value/equals?", "head", ["quote", "number/remainder"]], "num"],
+        [["value/equals?", "head", ["quote", "number/round"]], "num"],
+        [["value/equals?", "head", ["quote", "number/subtract"]], "num"],
+        [["value/equals?", "head", ["quote", "number/toString"]], "string"],
+        [
+          ["value/equals?", "head", ["quote", "object/entries"]],
+          "readonly unknown[]"
+        ],
+        [
+          ["value/equals?", "head", ["quote", "object/fromEntries"]],
+          "Record<string, unknown>"
+        ],
+        [["value/equals?", "head", ["quote", "object/has?"]], "boolean"],
+        [
+          ["value/equals?", "head", ["quote", "object/json-stringify"]],
+          "string"
+        ],
+        [
+          ["value/equals?", "head", ["quote", "object/keys"]],
+          "readonly unknown[]"
+        ],
+        [
+          ["value/equals?", "head", ["quote", "object/merge"]],
+          "Record<string, unknown>"
+        ],
+        [
+          ["value/equals?", "head", ["quote", "object/remove"]],
+          "Record<string, unknown>"
+        ],
+        [
+          ["value/equals?", "head", ["quote", "object/set"]],
+          "Record<string, unknown>"
+        ],
+        [
+          ["value/equals?", "head", ["quote", "object/values"]],
+          "readonly unknown[]"
+        ],
+        [
+          ["value/equals?", "head", ["quote", "string/chars"]],
+          "readonly unknown[]"
+        ],
+        [["value/equals?", "head", ["quote", "string/concat"]], "string"],
+        [["value/equals?", "head", ["quote", "string/endsWith"]], "boolean"],
+        [["value/equals?", "head", ["quote", "string/equals?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "string/greaterThan"]], "boolean"],
+        [
+          ["value/equals?", "head", ["quote", "string/greaterThanOrEqualTo"]],
+          "boolean"
+        ],
+        [["value/equals?", "head", ["quote", "string/includes"]], "boolean"],
+        [["value/equals?", "head", ["quote", "string/indexOf"]], "number"],
+        [["value/equals?", "head", ["quote", "string/join"]], "string"],
+        [["value/equals?", "head", ["quote", "string/length"]], "number"],
+        [["value/equals?", "head", ["quote", "string/lessThan"]], "boolean"],
+        [
+          ["value/equals?", "head", ["quote", "string/lessThanOrEqualTo"]],
+          "boolean"
+        ],
+        [["value/equals?", "head", ["quote", "string/replaceAll"]], "string"],
+        [["value/equals?", "head", ["quote", "string/slice"]], "string"],
+        [
+          ["value/equals?", "head", ["quote", "string/split"]],
+          "readonly unknown[]"
+        ],
+        [["value/equals?", "head", ["quote", "string/startsWith"]], "boolean"],
+        [["value/equals?", "head", ["quote", "string/toLowerCase"]], "string"],
+        [["value/equals?", "head", ["quote", "string/toUpperCase"]], "string"],
+        [["value/equals?", "head", ["quote", "string/trim"]], "string"],
+        [["value/equals?", "head", ["quote", "value/array?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "value/boolean?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "value/equals?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "value/function?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "value/integer?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "value/null?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "value/number?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "value/object?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "value/string?"]], "boolean"],
+        [["value/equals?", "head", ["quote", "value/undefined?"]], "boolean"],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "inferCallbackReturn",
+      "doc": "Extracts primitive return type from a callback parameter type annotation.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["fnTy", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [["string/endsWith", "fnTy", ") => boolean"], "boolean"],
+        [["string/endsWith", "fnTy", ") => string"], "string"],
+        [["string/endsWith", "fnTy", ") => number"], "number"],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "inferCondType",
+      "doc": "Infers the common type of a `cond` expression when all branches agree and end with `else`.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["clauses", "unknown"], ["env", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        ["define", "len", ["array/length", "clauses"]],
+        [
+          "cond",
+          [["=", "len", 0], null],
+          [
+            "else",
+            [
+              "begin",
+              ["define", "last", ["array/at", "clauses", -1]],
+              ["define", "first", ["array/at", "clauses", 0]],
+              [
+                "cond",
+                [
+                  [
+                    "not",
+                    [
+                      "and",
+                      ["value/array?", "last"],
+                      [
+                        "value/equals?",
+                        ["array/at", "last", 0],
+                        ["quote", "else"]
+                      ],
+                      ["value/array?", "first"]
+                    ]
+                  ],
+                  null
+                ],
+                [
+                  "else",
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "firstTy",
+                      ["inferExprType", ["array/at", "first", 1], "env"]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "and",
+                          ["not", ["value/equals?", "firstTy", null]],
+                          [
+                            "array/every?",
+                            "clauses",
+                            [
+                              "lambda",
+                              ["c"],
+                              [
+                                "and",
+                                ["value/array?", "c"],
+                                [
+                                  "value/equals?",
+                                  [
+                                    "inferExprType",
+                                    ["array/at", "c", 1],
+                                    "env"
+                                  ],
+                                  "firstTy"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        "firstTy"
+                      ],
+                      ["else", null]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "inferCallType",
+      "doc": "Infers the TypeScript type of a Pure Lion Core call expression.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["head", "unknown"], ["args", "unknown"], ["env", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "head", ["quote", "quote"]],
+          [
+            "cond",
+            [["value/string?", ["array/at", "args", 0]], "string"],
+            [["value/boolean?", ["array/at", "args", 0]], "boolean"],
+            ["else", null]
+          ]
+        ],
+        [
+          [
+            "or",
+            ["value/equals?", "head", ["quote", "and"]],
+            ["value/equals?", "head", ["quote", "or"]],
+            ["value/equals?", "head", ["quote", "boolean/and"]],
+            ["value/equals?", "head", ["quote", "boolean/or"]]
+          ],
+          [
+            "cond",
+            [
+              [
+                "array/every?",
+                "args",
+                [
+                  "lambda",
+                  ["a"],
+                  ["value/equals?", ["inferExprType", "a", "env"], "boolean"]
+                ]
+              ],
+              "boolean"
+            ],
+            ["else", null]
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "cond"]],
+          ["inferCondType", "args", "env"]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "direct", ["headReturnType", "head"]],
+            [
+              "cond",
+              [
+                ["not", ["value/equals?", "direct", null]],
+                [
+                  "cond",
+                  [
+                    ["value/equals?", "direct", "num"],
+                    [
+                      "cond",
+                      [
+                        [
+                          "value/equals?",
+                          ["object/get", "env", "numericMode", "number"],
+                          "bigint"
+                        ],
+                        "bigint"
+                      ],
+                      ["else", "number"]
+                    ]
+                  ],
+                  ["else", "direct"]
+                ]
+              ],
+              [
+                ["object/has?", ["object/get", "env", "fnReturns", {}], "head"],
+                [
+                  "object/get",
+                  ["object/get", "env", "fnReturns", {}],
+                  "head",
+                  null
+                ]
+              ],
+              [
+                [
+                  "object/has?",
+                  ["object/get", "env", "paramTypes", {}],
+                  "head"
+                ],
+                [
+                  "inferCallbackReturn",
+                  [
+                    "object/get",
+                    ["object/get", "env", "paramTypes", {}],
+                    "head",
+                    ""
+                  ]
+                ]
+              ],
+              ["else", null]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "inferExprType",
+      "doc": "Statically infers the sound TypeScript type of a Pure Lion Core expression when known.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["expr", "unknown"], ["env", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["value/null?", "expr"],
+          [
+            "cond",
+            [
+              [
+                "value/equals?",
+                ["object/get", "env", "nullAsUndefined", false],
+                true
+              ],
+              "undefined"
+            ],
+            ["else", "null"]
+          ]
+        ],
+        [["value/boolean?", "expr"], "boolean"],
+        [
+          ["value/number?", "expr"],
+          [
+            "cond",
+            [
+              [
+                "value/equals?",
+                ["object/get", "env", "numericMode", "number"],
+                "bigint"
+              ],
+              "bigint"
+            ],
+            ["else", "number"]
+          ]
+        ],
+        [
+          ["value/string?", "expr"],
+          [
+            "cond",
+            [
+              ["isKnownIdent", "expr", "env"],
+              [
+                "object/get",
+                ["object/get", "env", "paramTypes", {}],
+                "expr",
+                null
+              ]
+            ],
+            ["else", "string"]
+          ]
+        ],
+        [
+          [
+            "and",
+            ["value/array?", "expr"],
+            ["number/greaterThan", ["array/length", "expr"], 0],
+            ["value/string?", ["array/at", "expr", 0]]
+          ],
+          [
+            "inferCallType",
+            ["array/at", "expr", 0],
+            ["array/slice", "expr", 1],
+            "env"
+          ]
+        ],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "returnTypeMatches",
+      "doc": "Checks whether an inferred TypeScript type satisfies a function's declared return type.",
+      "export": false,
+      "params": [["inferred", "unknown"], ["target", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "inferred", "target"],
+        [
+          "value/equals?",
+          "target",
+          ["string/concat", "inferred", " | undefined"]
+        ],
+        [
+          "and",
+          ["value/equals?", "inferred", "undefined"],
+          ["string/endsWith", "target", " | undefined"]
+        ]
+      ]
+    },
+    {
       "name": "coerceReturnExpr",
       "doc": "Coerces bigint returns to JS number or narrows dynamicTypes return types.",
       "export": false,
-      "params": [["exprTs", "unknown"], ["env", "unknown"]],
+      "nullAsUndefined": true,
+      "params": [
+        ["expr", "unknown"],
+        ["exprTs", "unknown"],
+        ["env", "unknown"]
+      ],
       "returns": "string",
       "body": [
         "cond",
@@ -2451,15 +3012,70 @@
             ]
           ],
           [
-            "string/concat",
-            "((",
-            "exprTs",
-            ") as unknown as ",
-            ["object/get", "env", "returnType", "unknown"],
-            ")"
+            "begin",
+            ["define", "ret", ["object/get", "env", "returnType", "unknown"]],
+            ["define", "inferred", ["inferExprType", "expr", "env"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["not", ["value/equals?", "inferred", null]],
+                  ["returnTypeMatches", "inferred", "ret"]
+                ],
+                "exprTs"
+              ],
+              [
+                "else",
+                [
+                  "string/concat",
+                  "((",
+                  "exprTs",
+                  ") as unknown as ",
+                  "ret",
+                  ")"
+                ]
+              ]
+            ]
           ]
         ],
         ["else", "exprTs"]
+      ]
+    },
+    {
+      "name": "emitSingleAssign",
+      "doc": "Formats a single tail-call parameter update, using `+=` / `-=` when applicable.",
+      "export": false,
+      "params": [["pName", "unknown"], ["eText", "unknown"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "addPre", ["string/concat", "pName", " + "]],
+        ["define", "subPre", ["string/concat", "pName", " - "]],
+        [
+          "cond",
+          [
+            ["string/startsWith", "eText", "addPre"],
+            [
+              "string/concat",
+              "pName",
+              " += ",
+              ["string/slice", "eText", ["string/length", "addPre"]],
+              ";"
+            ]
+          ],
+          [
+            ["string/startsWith", "eText", "subPre"],
+            [
+              "string/concat",
+              "pName",
+              " -= ",
+              ["string/slice", "eText", ["string/length", "subPre"]],
+              ";"
+            ]
+          ],
+          ["else", ["string/concat", "pName", " = ", "eText", ";"]]
+        ]
       ]
     },
     {
@@ -2522,55 +3138,81 @@
           ]
         ],
         [
-          "define",
-          "tmps",
+          "cond",
           [
-            "array/map",
-            "pairs",
+            ["=", ["array/length", "pairs"], 1],
             [
-              "lambda",
-              ["p"],
+              "begin",
+              ["define", "only", ["array/at", "pairs", 0]],
               [
-                "string/concat",
-                "indent",
-                "const __next_",
-                ["object/get", "p", "param", ""],
-                " = ",
-                ["object/get", "p", "exprTs", ""],
-                ";"
-              ]
+                "define",
+                "assign",
+                [
+                  "emitSingleAssign",
+                  ["object/get", "only", "param", ""],
+                  ["object/get", "only", "exprTs", ""]
+                ]
+              ],
+              ["string/concat", "indent", "assign", "\n", "indent", "continue;"]
             ]
-          ]
-        ],
-        [
-          "define",
-          "assigns",
-          [
-            "array/map",
-            "pairs",
-            [
-              "lambda",
-              ["p"],
-              [
-                "string/concat",
-                "indent",
-                ["object/get", "p", "param", ""],
-                " = __next_",
-                ["object/get", "p", "param", ""],
-                ";"
-              ]
-            ]
-          ]
-        ],
-        [
-          "string/join",
-          [
-            "array/concat",
-            "tmps",
-            "assigns",
-            ["array/make", ["string/concat", "indent", "continue;"]]
           ],
-          "\n"
+          [
+            "else",
+            [
+              "begin",
+              [
+                "define",
+                "tmps",
+                [
+                  "array/map",
+                  "pairs",
+                  [
+                    "lambda",
+                    ["p"],
+                    [
+                      "string/concat",
+                      "indent",
+                      "const __next_",
+                      ["object/get", "p", "param", ""],
+                      " = ",
+                      ["object/get", "p", "exprTs", ""],
+                      ";"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "assigns",
+                [
+                  "array/map",
+                  "pairs",
+                  [
+                    "lambda",
+                    ["p"],
+                    [
+                      "string/concat",
+                      "indent",
+                      ["object/get", "p", "param", ""],
+                      " = __next_",
+                      ["object/get", "p", "param", ""],
+                      ";"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "string/join",
+                [
+                  "array/concat",
+                  "tmps",
+                  "assigns",
+                  ["array/make", ["string/concat", "indent", "continue;"]]
+                ],
+                "\n"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -2653,6 +3295,7 @@
             "return ",
             [
               "coerceReturnExpr",
+              "expr",
               ["stripOuterParens", ["compileExpr", "expr", "env"]],
               "env"
             ],
@@ -2790,8 +3433,32 @@
                     true
                   ]
                 ],
+                [
+                  "define",
+                  "valTy",
+                  ["inferExprType", ["array/at", "form", 2], "cEnv"]
+                ],
+                [
+                  "define",
+                  "nextParamTypes",
+                  [
+                    "object/set",
+                    ["object/get", "cEnv", "paramTypes", {}],
+                    "varName",
+                    [
+                      "cond",
+                      [["value/equals?", "valTy", null], "unknown"],
+                      ["else", "valTy"]
+                    ]
+                  ]
+                ],
                 {
-                  "curEnv": ["object/set", "cEnv", "locals", "nextLocals"],
+                  "curEnv": [
+                    "object/set",
+                    ["object/set", "cEnv", "locals", "nextLocals"],
+                    "paramTypes",
+                    "nextParamTypes"
+                  ],
                   "lines": [
                     "array/concat",
                     ["object/get", "st", "lines", ["array/make"]],
@@ -3768,6 +4435,7 @@
                 "exprTs",
                 [
                   "coerceReturnExpr",
+                  "fnBody",
                   ["stripOuterParens", ["compileExpr", "fnBody", "env"]],
                   "env"
                 ]
@@ -3788,7 +4456,8 @@
         ["siblings", "unknown"],
         ["imported", "unknown"],
         ["modNumMode", "unknown"],
-        ["dynTypes", "unknown"]
+        ["dynTypes", "unknown"],
+        ["fnReturns", "unknown"]
       ],
       "returns": "string",
       "body": [
@@ -3837,6 +4506,7 @@
           "env",
           {
             "dynamicTypes": "dynTypes",
+            "fnReturns": "fnReturns",
             "imported": "imported",
             "locals": "locals",
             "nullAsUndefined": [
@@ -3925,6 +4595,7 @@
                       "exprTs",
                       [
                         "coerceReturnExpr",
+                        "fnBody",
                         ["stripOuterParens", ["compileExpr", "fnBody", "env"]],
                         "env"
                       ]
@@ -4336,6 +5007,33 @@
         ],
         [
           "define",
+          "fnReturns",
+          [
+            "array/reduce",
+            "fns",
+            {},
+            [
+              "lambda",
+              ["acc", "f"],
+              [
+                "begin",
+                ["define", "r", ["object/get", "f", "returns", "unknown"]],
+                [
+                  "object/set",
+                  "acc",
+                  ["object/get", "f", "name", ""],
+                  [
+                    "cond",
+                    [["string/includes", "r", " is "], "boolean"],
+                    ["else", "r"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "fnBlocks",
           [
             "array/map",
@@ -4349,7 +5047,8 @@
                 "siblings",
                 "imported",
                 "modNumMode",
-                "dynTypes"
+                "dynTypes",
+                "fnReturns"
               ]
             ]
           ]

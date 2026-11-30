@@ -117,10 +117,7 @@ export const getAtPath = (
   term: unknown,
   path: readonly (number | string)[]
 ): { readonly found: boolean; readonly value?: unknown } =>
-  getAtPathLoop(term, path, 0) as unknown as {
-    readonly found: boolean;
-    readonly value?: unknown;
-  };
+  getAtPathLoop(term, path, 0);
 
 /** Recursively replaces the subterm at a dynamic structural rewrite path. */
 const replaceAtPathLoop = (

@@ -28,13 +28,13 @@ const __get = (o: unknown, k: string, fb: unknown): unknown =>
 
 /** Whether a string is a valid JS/TS identifier (pure Lion, zero regex). */
 export const isValidIdent = (text: unknown): boolean =>
-  ((text as unknown as string).length > 0 &&
-    (IDENT_START as unknown as string).includes(
-      (text as unknown as string).slice(0, 1) as unknown as string
-    ) &&
-    Array.from(text as unknown as string).every((ch: unknown) =>
-      (IDENT_CONT as unknown as string).includes(ch as unknown as string)
-    )) as unknown as boolean;
+  (text as unknown as string).length > 0 &&
+  (IDENT_START as unknown as string).includes(
+    (text as unknown as string).slice(0, 1) as unknown as string
+  ) &&
+  Array.from(text as unknown as string).every((ch: unknown) =>
+    (IDENT_CONT as unknown as string).includes(ch as unknown as string)
+  );
 
 /** Whether a TypeScript expression string is a simple bigint literal like 0n or -1n. */
 const isBigintLiteralStr = (text: unknown): boolean => {
@@ -48,19 +48,19 @@ const isBigintLiteralStr = (text: unknown): boolean => {
     0,
     ((text as unknown as string).length - 1) as unknown as number
   );
-  const digits = (body as unknown as string).startsWith("-")
-    ? (body as unknown as string).slice(1)
-    : body;
-  return ((digits as unknown as string).length > 0 &&
-    Array.from(digits as unknown as string).every((ch: unknown) =>
+  const digits = body.startsWith("-") ? body.slice(1) : body;
+  return (
+    digits.length > 0 &&
+    Array.from(digits).every((ch: unknown) =>
       (DIGIT_CHARS as unknown as string).includes(ch as unknown as string)
-    )) as unknown as boolean;
+    )
+  );
 };
 
 /** Converts a camelCase function name into UPPER_SNAKE_TABLE. */
 export const tableConstName = (fnName: unknown): string => {
   const chList = Array.from(fnName as unknown as string);
-  const folded = (chList as unknown as readonly unknown[]).reduce<unknown>(
+  const folded = chList.reduce<unknown>(
     (st: unknown, ch: unknown) => {
       const prevCh = __get(st, "prev", "");
       const outStr = __get(st, "out", "");
@@ -79,7 +79,7 @@ export const tableConstName = (fnName: unknown): string => {
     },
     { out: "", prev: "" }
   );
-  return `${__get(folded, "out", "")}${"_TABLE"}` as unknown as string;
+  return `${__get(folded, "out", "")}${"_TABLE"}`;
 };
 
 const PAREN_DELTA_TABLE: Readonly<Record<string, number>> = {
@@ -136,7 +136,7 @@ export const stripOuterParens = (text: unknown): string => {
     return (text as unknown as string).slice(
       1,
       ((text as unknown as string).length - 1) as unknown as number
-    ) as unknown as string;
+    );
   }
   return text as unknown as string;
 };
@@ -168,23 +168,23 @@ const binaryOpOf = (head: unknown): string | undefined =>
 
 /** Checks whether a symbol name is bound in locals, siblings, or imports. */
 const isKnownIdent = (name: unknown, env: unknown): boolean =>
-  (Object.hasOwn(
+  Object.hasOwn(
     __get(env, "locals", {}) as unknown as Record<string, unknown>,
     name as unknown as string
   ) ||
-    Object.hasOwn(
-      __get(env, "siblings", {}) as unknown as Record<string, unknown>,
-      name as unknown as string
-    ) ||
-    Object.hasOwn(
-      __get(env, "imported", {}) as unknown as Record<string, unknown>,
-      name as unknown as string
-    )) as unknown as boolean;
+  Object.hasOwn(
+    __get(env, "siblings", {}) as unknown as Record<string, unknown>,
+    name as unknown as string
+  ) ||
+  Object.hasOwn(
+    __get(env, "imported", {}) as unknown as Record<string, unknown>,
+    name as unknown as string
+  );
 
 /** Checks whether a Lion expression denotes a literal string (unquoted non-ident or quoted string). */
 const isStringLitExpr = (expr: unknown, env: unknown): boolean => {
   if (typeof expr === "string") {
-    return !isKnownIdent(expr, env) as unknown as boolean;
+    return !isKnownIdent(expr, env);
   }
   if (
     Array.isArray(expr) &&
@@ -213,7 +213,7 @@ const isPureLitVal = (expr: unknown, env: unknown): boolean => {
     return true;
   }
   if (typeof expr === "string") {
-    return !isKnownIdent(expr, env) as unknown as boolean;
+    return !isKnownIdent(expr, env);
   }
   if (
     Array.isArray(expr) &&
@@ -229,58 +229,64 @@ const isNumberLitStr = (text: unknown): boolean => {
   const digits = (text as unknown as string).startsWith("-")
     ? (text as unknown as string).slice(1)
     : text;
-  return ((digits as unknown as string).length > 0 &&
+  return (
+    (digits as unknown as string).length > 0 &&
     Array.from(digits as unknown as string).every((ch: unknown) =>
       (DIGIT_CHARS as unknown as string).includes(ch as unknown as string)
-    )) as unknown as boolean;
+    )
+  );
 };
 
 /** Whether a TS expression string is a double-quoted literal containing no inner quotes. */
 const isSimpleStrLit = (text: unknown): boolean =>
-  ((text as unknown as string).length >= 2 &&
-    (text as unknown as string).startsWith('"' as unknown as string) &&
-    (text as unknown as string).endsWith('"' as unknown as string) &&
-    !(
-      (text as unknown as string).slice(
-        1,
-        ((text as unknown as string).length - 1) as unknown as number
-      ) as unknown as string
-    ).includes('"' as unknown as string)) as unknown as boolean;
+  (text as unknown as string).length >= 2 &&
+  (text as unknown as string).startsWith('"' as unknown as string) &&
+  (text as unknown as string).endsWith('"' as unknown as string) &&
+  !(
+    (text as unknown as string).slice(
+      1,
+      ((text as unknown as string).length - 1) as unknown as number
+    ) as unknown as string
+  ).includes('"' as unknown as string);
 
 /** Whether a compiled TS expression statically already has the target primitive or array type. */
 const alreadyTypedAs = (ts: unknown, ty: unknown): boolean => {
   if (ty === "boolean") {
-    return (ts === "true" ||
+    return (
+      ts === "true" ||
       ts === "false" ||
       (ts as unknown as string).startsWith("Array.isArray(") ||
       (ts as unknown as string).startsWith("Object.hasOwn(") ||
       (ts as unknown as string).startsWith("Number.isInteger(") ||
       (ts as unknown as string).startsWith("(typeof (") ||
-      (ts as unknown as string).startsWith("!(")) as unknown as boolean;
+      (ts as unknown as string).startsWith("!(")
+    );
   }
   if (ty === "number") {
-    return (isNumberLitStr(ts) ||
+    return (
+      isNumberLitStr(ts) ||
       (ts as unknown as string).endsWith(".length") ||
       (ts as unknown as string).startsWith("Math.") ||
-      (ts as unknown as string).startsWith("Number(")) as unknown as boolean;
+      (ts as unknown as string).startsWith("Number(")
+    );
   }
   if (ty === "string") {
-    return (isSimpleStrLit(ts) ||
+    return (
+      isSimpleStrLit(ts) ||
       ((ts as unknown as string).length >= 2 &&
         (ts as unknown as string).startsWith("`") &&
         (ts as unknown as string).endsWith("`")) ||
       (ts as unknown as string).startsWith("String(") ||
-      (ts as unknown as string).startsWith(
-        "JSON.stringify("
-      )) as unknown as boolean;
+      (ts as unknown as string).startsWith("JSON.stringify(")
+    );
   }
   if (ty === "readonly unknown[]") {
-    return ((ts as unknown as string).startsWith("Object.keys(") ||
+    return (
+      (ts as unknown as string).startsWith("Object.keys(") ||
       (ts as unknown as string).startsWith("Object.values(") ||
       (ts as unknown as string).startsWith("Object.entries(") ||
-      (ts as unknown as string).startsWith(
-        "Array.from("
-      )) as unknown as boolean;
+      (ts as unknown as string).startsWith("Array.from(")
+    );
   }
   return false;
 };
@@ -292,11 +298,13 @@ const paramMatchesType = (ts: unknown, ty: unknown, env: unknown): boolean => {
   if (pTy === null) {
     return false;
   }
-  return (pTy === ty ||
+  return (
+    pTy === ty ||
     (ty === "readonly unknown[]" &&
       (pTy as unknown as string).endsWith("[]")) ||
     (ty === "Record<string, unknown>" &&
-      pTy === "Readonly<Record<string, unknown>>")) as unknown as boolean;
+      pTy === "Readonly<Record<string, unknown>>")
+  );
 };
 
 /** Wraps a TS expression in a type cast when dynamicTypes mode is enabled and not statically typed. */
@@ -307,11 +315,31 @@ const asDyn = (ts: unknown, ty: unknown, env: unknown): string =>
     ? `${"("}${ts}${" as unknown as "}${ty}${")"}`
     : ts) as unknown as string;
 
+/** Inserts `_` thousands separators into a digit string to match Biome `useNumericSeparators`. */
+const groupThousands = (digits: unknown): string => {
+  if ((digits as unknown as string).length <= 3) {
+    return digits as unknown as string;
+  }
+  const split = (digits as unknown as string).length - 3;
+  return `${groupThousands((digits as unknown as string).slice(0, split))}${"_"}${(digits as unknown as string).slice(split)}`;
+};
+
 /** Emits a numeric literal in number or bigint mode. */
-const compileNumLit = (val: unknown, env: unknown): string =>
-  (__get(env, "numericMode", "number") === "bigint" && Number.isInteger(val)
-    ? `${String(val)}${"n"}`
-    : JSON.stringify(val)) as unknown as string;
+const compileNumLit = (val: unknown, env: unknown): string => {
+  if (
+    __get(env, "numericMode", "number") === "bigint" &&
+    Number.isInteger(val)
+  ) {
+    return `${String(val)}${"n"}`;
+  }
+  if (
+    Number.isInteger(val) &&
+    Math.abs(val as unknown as number) >= (10_000 as unknown as number)
+  ) {
+    return `${(val as unknown as number) < 0 ? "-" : ""}${groupThousands(String(Math.abs(val as unknown as number)))}`;
+  }
+  return JSON.stringify(val);
+};
 
 /** Emits a quoted/primitive literal value in TS. */
 const compileLit = (val: unknown, env: unknown): string => {
@@ -322,18 +350,18 @@ const compileLit = (val: unknown, env: unknown): string => {
     return "null";
   }
   if (typeof val === "number" && Number.isFinite(val)) {
-    return compileNumLit(val, env) as unknown as string;
+    return compileNumLit(val, env);
   }
-  return JSON.stringify(val) as unknown as string;
+  return JSON.stringify(val);
 };
 
 /** Emits zero-allocation bigint absolute value. */
 const compileBigintAbs = (argTs: unknown): string => {
   const clean = stripOuterParens(argTs);
   if (isValidIdent(clean)) {
-    return `${"("}${clean}${" < 0n ? -"}${clean}${" : "}${clean}${")"}` as unknown as string;
+    return `${"("}${clean}${" < 0n ? -"}${clean}${" : "}${clean}${")"}`;
   }
-  return `${"((__v) => (__v < 0n ? -__v : __v))("}${argTs}${")"}` as unknown as string;
+  return `${"((__v) => (__v < 0n ? -__v : __v))("}${argTs}${")"}`;
 };
 
 /** Compiles Pure Lion Core 1-argument stdlib calls into TypeScript. */
@@ -343,60 +371,42 @@ const compileUnaryCall = (
   env: unknown
 ): string | undefined => {
   if (head === "array/head") {
-    return `${"("}${asDyn(a, "readonly unknown[]", env)}${")[0]"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${asDyn(a, "readonly unknown[]", env)}${")[0]"}`;
   }
   if (head === "array/length") {
-    return `${"("}${asDyn(a, "readonly unknown[]", env)}${").length"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${asDyn(a, "readonly unknown[]", env)}${").length"}`;
   }
   if (head === "array/reverse") {
-    return `${"[...("}${asDyn(a, "readonly unknown[]", env)}${")].reverse()"}` as unknown as
-      | string
-      | undefined;
+    return `${"[...("}${asDyn(a, "readonly unknown[]", env)}${")].reverse()"}`;
   }
   if (head === "array/tail") {
-    return `${"("}${asDyn(a, "readonly unknown[]", env)}${").slice(1)"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${asDyn(a, "readonly unknown[]", env)}${").slice(1)"}`;
   }
   if (head === "number/absolute") {
     if (__get(env, "numericMode", "number") === "bigint") {
-      return compileBigintAbs(a) as unknown as string | undefined;
+      return compileBigintAbs(a);
     }
-    return `${"Math.abs("}${asDyn(a, "number", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"Math.abs("}${asDyn(a, "number", env)}${")"}`;
   }
   if (head === "number/ceiling") {
-    return `${"Math.ceil("}${asDyn(a, "number", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"Math.ceil("}${asDyn(a, "number", env)}${")"}`;
   }
   if (head === "number/floor") {
-    return `${"Math.floor("}${asDyn(a, "number", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"Math.floor("}${asDyn(a, "number", env)}${")"}`;
   }
   if (head === "number/fromString") {
-    return `${"Number("}${a}${")"}` as unknown as string | undefined;
+    return `${"Number("}${a}${")"}`;
   }
   if (head === "number/negate") {
-    return `${"-("}${asDyn(a, "number", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"-("}${asDyn(a, "number", env)}${")"}`;
   }
   if (head === "number/round") {
-    return `${"Math.round("}${asDyn(a, "number", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"Math.round("}${asDyn(a, "number", env)}${")"}`;
   }
   if (head === "number/toString") {
-    return `${"String("}${a}${")"}` as unknown as string | undefined;
+    return `${"String("}${a}${")"}`;
   }
-  return compileUnaryDataCall(head, a, env) as unknown as string | undefined;
+  return compileUnaryDataCall(head, a, env);
 };
 
 /** Compiles 1-argument object/string/value-predicate stdlib calls into TypeScript. */
@@ -406,59 +416,39 @@ const compileUnaryDataCall = (
   env: unknown
 ): string | undefined => {
   if (head === "object/entries") {
-    return `${"Object.entries("}${asDyn(a, "Record<string, unknown>", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"Object.entries("}${asDyn(a, "Record<string, unknown>", env)}${")"}`;
   }
   if (head === "object/fromEntries") {
-    return `${"Object.fromEntries("}${asDyn(a, "readonly (readonly [string, unknown])[]", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"Object.fromEntries("}${asDyn(a, "readonly (readonly [string, unknown])[]", env)}${")"}`;
   }
   if (head === "object/json-parse") {
-    return `${"JSON.parse("}${asDyn(a, "string", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"JSON.parse("}${asDyn(a, "string", env)}${")"}`;
   }
   if (head === "object/json-stringify") {
-    return `${"JSON.stringify("}${a}${")"}` as unknown as string | undefined;
+    return `${"JSON.stringify("}${a}${")"}`;
   }
   if (head === "object/keys") {
-    return `${"Object.keys("}${asDyn(a, "Record<string, unknown>", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"Object.keys("}${asDyn(a, "Record<string, unknown>", env)}${")"}`;
   }
   if (head === "object/values") {
-    return `${"Object.values("}${asDyn(a, "Record<string, unknown>", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"Object.values("}${asDyn(a, "Record<string, unknown>", env)}${")"}`;
   }
   if (head === "string/chars") {
-    return `${"Array.from("}${asDyn(a, "string", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"Array.from("}${asDyn(a, "string", env)}${")"}`;
   }
   if (head === "string/length") {
-    return `${"("}${asDyn(a, "string", env)}${").length"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${asDyn(a, "string", env)}${").length"}`;
   }
   if (head === "string/toLowerCase") {
-    return `${"("}${asDyn(a, "string", env)}${").toLowerCase()"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${asDyn(a, "string", env)}${").toLowerCase()"}`;
   }
   if (head === "string/toUpperCase") {
-    return `${"("}${asDyn(a, "string", env)}${").toUpperCase()"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${asDyn(a, "string", env)}${").toUpperCase()"}`;
   }
   if (head === "string/trim") {
-    return `${"("}${asDyn(a, "string", env)}${").trim()"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${asDyn(a, "string", env)}${").trim()"}`;
   }
-  return compileValuePredCall(head, a) as unknown as string | undefined;
+  return compileValuePredCall(head, a);
 };
 
 /** Compiles 1-argument `value/*?` runtime type predicates. */
@@ -467,43 +457,33 @@ const compileValuePredCall = (
   a: unknown
 ): string | undefined => {
   if (head === "value/array?") {
-    return `${"Array.isArray("}${a}${")"}` as unknown as string | undefined;
+    return `${"Array.isArray("}${a}${")"}`;
   }
   if (head === "value/boolean?") {
-    return `${"(typeof ("}${a}${') === "boolean")'}` as unknown as
-      | string
-      | undefined;
+    return `${"(typeof ("}${a}${') === "boolean")'}`;
   }
   if (head === "value/function?") {
-    return `${"(typeof ("}${a}${') === "function")'}` as unknown as
-      | string
-      | undefined;
+    return `${"(typeof ("}${a}${') === "function")'}`;
   }
   if (head === "value/integer?") {
-    return `${"Number.isInteger("}${a}${")"}` as unknown as string | undefined;
+    return `${"Number.isInteger("}${a}${")"}`;
   }
   if (head === "value/null?") {
-    return `${"(("}${a}${") === null)"}` as unknown as string | undefined;
+    return `${"(("}${a}${") === null)"}`;
   }
   if (head === "value/number?") {
-    return `${"(typeof ("}${a}${') === "number" && Number.isFinite('}${a}${"))"}` as unknown as
-      | string
-      | undefined;
+    return `${"(typeof ("}${a}${') === "number" && Number.isFinite('}${a}${"))"}`;
   }
   if (head === "value/object?") {
-    return `${"(typeof ("}${a}${') === "object" && ('}${a}${") !== null && !Array.isArray("}${a}${"))"}` as unknown as
-      | string
-      | undefined;
+    return `${"(typeof ("}${a}${') === "object" && ('}${a}${") !== null && !Array.isArray("}${a}${"))"}`;
   }
   if (head === "value/string?") {
-    return `${"(typeof ("}${a}${') === "string")'}` as unknown as
-      | string
-      | undefined;
+    return `${"(typeof ("}${a}${') === "string")'}`;
   }
   if (head === "value/undefined?") {
-    return `${"(("}${a}${") === undefined)"}` as unknown as string | undefined;
+    return `${"(("}${a}${") === undefined)"}`;
   }
-  return undefined as unknown as string | undefined;
+  return undefined;
 };
 
 /** Compiles variadic `and` / `or` calls. */
@@ -515,12 +495,9 @@ const compileLogical = (op: unknown, args: unknown, env: unknown): string => {
     return "false";
   }
   if ((args as unknown as readonly unknown[]).length === 1) {
-    return compileExpr(
-      (args as unknown as readonly unknown[]).at(0),
-      env
-    ) as unknown as string;
+    return compileExpr((args as unknown as readonly unknown[]).at(0), env);
   }
-  return `${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(`${" "}${op}${" "}`)}${")"}` as unknown as string;
+  return `${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(`${" "}${op}${" "}`)}${")"}`;
 };
 
 /** Compiles `not` / `boolean/not`, folding `!(a === b)` into `(a !== b)`. */
@@ -535,9 +512,9 @@ const compileNot = (args: unknown, env: unknown): string => {
       (inner as unknown as readonly unknown[]).at(0) === "string/equals?" ||
       (inner as unknown as readonly unknown[]).at(0) === "boolean/equals?")
   ) {
-    return `${"("}${compileExpr((inner as unknown as readonly unknown[]).at(1), env)}${" !== "}${compileExpr((inner as unknown as readonly unknown[]).at(2), env)}${")"}` as unknown as string;
+    return `${"("}${compileExpr((inner as unknown as readonly unknown[]).at(1), env)}${" !== "}${compileExpr((inner as unknown as readonly unknown[]).at(2), env)}${")"}`;
   }
-  return `${"!("}${compileExpr(inner, env)}${")"}` as unknown as string;
+  return `${"!("}${compileExpr(inner, env)}${")"}`;
 };
 
 /** Compiles a `cond` expression into chained ternary expressions. */
@@ -548,12 +525,9 @@ const compileCondExpr = (clauses: unknown, env: unknown): string => {
   const first = (clauses as unknown as readonly unknown[]).at(0);
   const rest = (clauses as unknown as readonly unknown[]).slice(1);
   if ((first as unknown as readonly unknown[]).at(0) === "else") {
-    return compileExpr(
-      (first as unknown as readonly unknown[]).at(1),
-      env
-    ) as unknown as string;
+    return compileExpr((first as unknown as readonly unknown[]).at(1), env);
   }
-  return `${"("}${stripOuterParens(compileExpr((first as unknown as readonly unknown[]).at(0), env))}${" ? "}${compileExpr((first as unknown as readonly unknown[]).at(1), env)}${" : "}${(rest as unknown as readonly unknown[]).length === 0 ? "undefined" : compileCondExpr(rest, env)}${")"}` as unknown as string;
+  return `${"("}${stripOuterParens(compileExpr((first as unknown as readonly unknown[]).at(0), env))}${" ? "}${compileExpr((first as unknown as readonly unknown[]).at(1), env)}${" : "}${rest.length === 0 ? "undefined" : compileCondExpr(rest, env)}${")"}`;
 };
 
 /** Compiles variadic `number/add` and `number/multiply`. */
@@ -571,9 +545,9 @@ const compileVariadicArith = (
       compileExpr((args as unknown as readonly unknown[]).at(0), env),
       "number",
       env
-    ) as unknown as string;
+    );
   }
-  return `${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => asDyn(compileExpr(a, env), "number", env)) as unknown as readonly unknown[]).join(`${" "}${op}${" "}`)}${")"}` as unknown as string;
+  return `${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => asDyn(compileExpr(a, env), "number", env)) as unknown as readonly unknown[]).join(`${" "}${op}${" "}`)}${")"}`;
 };
 
 /** Compiles 2-arg and 3-arg `object/get` with property-access optimization and `__get` helper in dynamicTypes mode. */
@@ -582,7 +556,7 @@ const compileObjectGet = (args: unknown, env: unknown): string => {
     __get(env, "dynamicTypes", false) === true &&
     (args as unknown as readonly unknown[]).length >= 3
   ) {
-    return `${"__get("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${", "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}` as unknown as string;
+    return `${"__get("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${", "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}`;
   }
   const obj = asDyn(
     compileExpr((args as unknown as readonly unknown[]).at(0), env),
@@ -596,9 +570,9 @@ const compileObjectGet = (args: unknown, env: unknown): string => {
       ? `${"("}${obj}${")."}${stringLitVal(key)}`
       : `${"("}${obj}${")["}${keyTs}${"]"}`;
   if ((args as unknown as readonly unknown[]).length >= 3) {
-    return `${"(Object.hasOwn("}${obj}${", "}${keyTs}${") ? "}${access}${" : "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}` as unknown as string;
+    return `${"(Object.hasOwn("}${obj}${", "}${keyTs}${") ? "}${access}${" : "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}`;
   }
-  return access as unknown as string;
+  return access;
 };
 
 /** Whether any `cond` branch contains a nested `begin` or `cond`. */
@@ -617,7 +591,7 @@ const hasNestedControl = (clauses: unknown): boolean =>
             1
           ) as unknown as readonly unknown[]
         ).at(0) === "cond")
-  ) as unknown as boolean;
+  );
 
 /** Compiles a Pure Lion Core `lambda` into a TS arrow function. */
 const compileLambda = (args: unknown, env: unknown): string => {
@@ -659,7 +633,7 @@ const compileLambda = (args: unknown, env: unknown): string => {
     (body as unknown as readonly unknown[]).at(0) === "begin" &&
     (body as unknown as readonly unknown[]).length >= 2
   ) {
-    return `${"(("}${paramList}${") => {\n"}${emitBlockBody((body as unknown as readonly unknown[]).slice(1), nextEnv, "  ", null)}${"\n})"}` as unknown as string;
+    return `${"(("}${paramList}${") => {\n"}${emitBlockBody((body as unknown as readonly unknown[]).slice(1), nextEnv, "  ", null)}${"\n})"}`;
   }
   if (
     Array.isArray(body) &&
@@ -667,13 +641,11 @@ const compileLambda = (args: unknown, env: unknown): string => {
     ((body as unknown as readonly unknown[]).length >= 4 ||
       hasNestedControl((body as unknown as readonly unknown[]).slice(1)))
   ) {
-    return `${"(("}${paramList}${") => {\n"}${emitCondStatements((body as unknown as readonly unknown[]).slice(1), nextEnv, "  ", null)}${"\n})"}` as unknown as string;
+    return `${"(("}${paramList}${") => {\n"}${emitCondStatements((body as unknown as readonly unknown[]).slice(1), nextEnv, "  ", null)}${"\n})"}`;
   }
   const bodyTs = stripOuterParens(compileExpr(body, nextEnv));
-  const safeBody = (bodyTs as unknown as string).startsWith("{")
-    ? `${"("}${bodyTs}${")"}`
-    : bodyTs;
-  return `${"(("}${paramList}${") => "}${safeBody}${")"}` as unknown as string;
+  const safeBody = bodyTs.startsWith("{") ? `${"("}${bodyTs}${")"}` : bodyTs;
+  return `${"(("}${paramList}${") => "}${safeBody}${")"}`;
 };
 
 /** Compiles multi-argument `array/*` stdlib calls. */
@@ -683,9 +655,7 @@ const compileArraySpecial = (
   env: unknown
 ): string | undefined => {
   if (head === "array/make") {
-    return `${"["}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${"]"}` as unknown as
-      | string
-      | undefined;
+    return `${"["}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${"]"}`;
   }
   if (head === "array/at") {
     const arr = asDyn(
@@ -699,21 +669,15 @@ const compileArraySpecial = (
       env
     );
     if ((args as unknown as readonly unknown[]).length >= 3) {
-      return `${"(("}${arr}${").at("}${idx}${") ?? "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}` as unknown as
-        | string
-        | undefined;
+      return `${"(("}${arr}${").at("}${idx}${") ?? "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}`;
     }
-    return `${"("}${arr}${").at("}${idx}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${arr}${").at("}${idx}${")"}`;
   }
   if (head === "array/concat") {
     if ((args as unknown as readonly unknown[]).length === 0) {
-      return "[]" as unknown as string | undefined;
+      return "[]";
     }
-    return `${"["}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"...("}${asDyn(compileExpr(a, env), "readonly unknown[]", env)}${")"}`) as unknown as readonly unknown[]).join(", ")}${"]"}` as unknown as
-      | string
-      | undefined;
+    return `${"["}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"...("}${asDyn(compileExpr(a, env), "readonly unknown[]", env)}${")"}`) as unknown as readonly unknown[]).join(", ")}${"]"}`;
   }
   if (head === "array/slice") {
     const arr = asDyn(
@@ -727,18 +691,12 @@ const compileArraySpecial = (
       env
     );
     if ((args as unknown as readonly unknown[]).length >= 3) {
-      return `${"("}${arr}${").slice("}${s0}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2), env), "number", env)}${")"}` as unknown as
-        | string
-        | undefined;
+      return `${"("}${arr}${").slice("}${s0}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2), env), "number", env)}${")"}`;
     }
-    return `${"("}${arr}${").slice("}${s0}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${arr}${").slice("}${s0}${")"}`;
   }
   if (head === "array/reduce") {
-    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "readonly unknown[]", env)}${").reduce"}${__get(env, "dynamicTypes", false) === true ? "<unknown>" : ""}${"("}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${", "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "readonly unknown[]", env)}${").reduce"}${__get(env, "dynamicTypes", false) === true ? "<unknown>" : ""}${"("}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${", "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}`;
   }
   if (head === "array/sort") {
     const listTs = asDyn(
@@ -747,15 +705,11 @@ const compileArraySpecial = (
       env
     );
     if ((args as unknown as readonly unknown[]).length < 2) {
-      return `${"[...("}${listTs}${")].sort()"}` as unknown as
-        | string
-        | undefined;
+      return `${"[...("}${listTs}${")].sort()"}`;
     }
-    return `${"[...("}${listTs}${")].sort((__a, __b) => { const __before = "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${"; if (__before(__a, __b)) { return -1; } return __before(__b, __a) ? 1 : 0; })"}` as unknown as
-      | string
-      | undefined;
+    return `${"[...("}${listTs}${")].sort((__a, __b) => { const __before = "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${"; if (__before(__a, __b)) { return -1; } return __before(__b, __a) ? 1 : 0; })"}`;
   }
-  return compileArrayMethod(head, args, env) as unknown as string | undefined;
+  return compileArrayMethod(head, args, env);
 };
 
 const ARRAY_METHOD_NAME_TABLE: Readonly<Record<string, string>> = {
@@ -781,18 +735,16 @@ const compileArrayMethod = (
 ): string | undefined => {
   const method = arrayMethodName(head);
   if (method === "") {
-    return undefined as unknown as string | undefined;
+    return undefined;
   }
   const base = `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "readonly unknown[]", env)}${")."}${method}${"("}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}`;
   if (
     method === "find" &&
     (args as unknown as readonly unknown[]).length >= 3
   ) {
-    return `${"("}${base}${" ?? "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${base}${" ?? "}${compileExpr((args as unknown as readonly unknown[]).at(2), env)}${")"}`;
   }
-  return base as unknown as string | undefined;
+  return base;
 };
 
 /** Compiles multi-argument `string/*` stdlib calls. */
@@ -802,19 +754,13 @@ const compileStringSpecial = (
   env: unknown
 ): string | undefined => {
   if (head === "string/concat") {
-    return `${"`"}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"${"}${compileExpr(a, env)}${"}"}`) as unknown as readonly unknown[]).join("")}${"`"}` as unknown as
-      | string
-      | undefined;
+    return `${"`"}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"${"}${compileExpr(a, env)}${"}"}`) as unknown as readonly unknown[]).join("")}${"`"}`;
   }
   if (head === "string/join") {
-    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "readonly unknown[]", env)}${").join("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "readonly unknown[]", env)}${").join("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${")"}`;
   }
   if (head === "string/replaceAll") {
-    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "string", env)}${").replaceAll("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2), env), "string", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "string", env)}${").replaceAll("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2), env), "string", env)}${")"}`;
   }
   if (head === "string/slice") {
     const s = asDyn(
@@ -828,13 +774,9 @@ const compileStringSpecial = (
       env
     );
     if ((args as unknown as readonly unknown[]).length >= 3) {
-      return `${"("}${s}${").slice("}${a0}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2), env), "number", env)}${")"}` as unknown as
-        | string
-        | undefined;
+      return `${"("}${s}${").slice("}${a0}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(2), env), "number", env)}${")"}`;
     }
-    return `${"("}${s}${").slice("}${a0}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${s}${").slice("}${a0}${")"}`;
   }
   if (
     head === "string/endsWith" ||
@@ -843,11 +785,9 @@ const compileStringSpecial = (
     head === "string/split" ||
     head === "string/startsWith"
   ) {
-    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "string", env)}${")."}${(head as unknown as string).slice(7)}${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "string", env)}${")."}${(head as unknown as string).slice(7)}${"("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${")"}`;
   }
-  return undefined as unknown as string | undefined;
+  return undefined;
 };
 
 /** Compiles multi-argument `object/*` stdlib calls. */
@@ -857,22 +797,16 @@ const compileObjectSpecial = (
   env: unknown
 ): string | undefined => {
   if (head === "object/get") {
-    return compileObjectGet(args, env) as unknown as string | undefined;
+    return compileObjectGet(args, env);
   }
   if (head === "object/has?") {
-    return `${"Object.hasOwn("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "Record<string, unknown>", env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"Object.hasOwn("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "Record<string, unknown>", env)}${", "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${")"}`;
   }
   if (head === "object/merge") {
-    return `${"{ "}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"...("}${asDyn(compileExpr(a, env), "Record<string, unknown>", env)}${")"}`) as unknown as readonly unknown[]).join(", ")}${" }"}` as unknown as
-      | string
-      | undefined;
+    return `${"{ "}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"...("}${asDyn(compileExpr(a, env), "Record<string, unknown>", env)}${")"}`) as unknown as readonly unknown[]).join(", ")}${" }"}`;
   }
   if (head === "object/remove") {
-    return `${"Object.fromEntries(Object.entries("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "Record<string, unknown>", env)}${").filter(([__k]) => __k !== "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${"))"}` as unknown as
-      | string
-      | undefined;
+    return `${"Object.fromEntries(Object.entries("}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(0), env), "Record<string, unknown>", env)}${").filter(([__k]) => __k !== "}${asDyn(compileExpr((args as unknown as readonly unknown[]).at(1), env), "string", env)}${"))"}`;
   }
   if (head === "object/set") {
     const objTs = asDyn(
@@ -888,27 +822,31 @@ const compileObjectSpecial = (
     if (isStringLitExpr(keyExpr, env)) {
       const k = stringLitVal(keyExpr);
       if (isValidIdent(k) && valTs === k) {
-        return `${"{ ...("}${objTs}${"), "}${k}${" }"}` as unknown as
-          | string
-          | undefined;
+        return `${"{ ...("}${objTs}${"), "}${k}${" }"}`;
       }
       if (isValidIdent(k)) {
-        return `${"{ ...("}${objTs}${"), "}${k}${": "}${valTs}${" }"}` as unknown as
-          | string
-          | undefined;
+        return `${"{ ...("}${objTs}${"), "}${k}${": "}${valTs}${" }"}`;
       }
-      return `${"{ ...("}${objTs}${"), "}${JSON.stringify(k)}${": "}${valTs}${" }"}` as unknown as
-        | string
-        | undefined;
+      return `${"{ ...("}${objTs}${"), "}${JSON.stringify(k)}${": "}${valTs}${" }"}`;
     }
-    return `${"{ ...("}${objTs}${"), ["}${asDyn(compileExpr(keyExpr, env), "string", env)}${"]: "}${valTs}${" }"}` as unknown as
-      | string
-      | undefined;
+    return `${"{ ...("}${objTs}${"), ["}${asDyn(compileExpr(keyExpr, env), "string", env)}${"]: "}${valTs}${" }"}`;
   }
-  return undefined as unknown as string | undefined;
+  return undefined;
 };
 
-/** Compiles variadic number/add, number/multiply, and number/power. */
+/** Compiles number/min or number/max for bigint or number numeric modes. */
+const compileMinMax = (
+  cmp: string,
+  fnName: string,
+  args: unknown,
+  env: unknown,
+  isBig: boolean
+): string =>
+  isBig
+    ? `${"((__a, __b) => (__a "}${cmp}${" __b ? __a : __b))("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${", "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}`
+    : `${"Math."}${fnName}${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}`;
+
+/** Compiles variadic number/add, number/multiply, number/min, number/max, and number/power. */
 const compileMathSpecial = (
   head: unknown,
   args: unknown,
@@ -916,27 +854,21 @@ const compileMathSpecial = (
 ): string | undefined => {
   const isBig = __get(env, "numericMode", "number") === "bigint";
   if (head === "number/add") {
-    return compileVariadicArith(
-      "+",
-      isBig ? "0n" : "0",
-      args,
-      env
-    ) as unknown as string | undefined;
+    return compileVariadicArith("+", isBig ? "0n" : "0", args, env);
+  }
+  if (head === "number/max") {
+    return compileMinMax(">", "max", args, env, isBig);
+  }
+  if (head === "number/min") {
+    return compileMinMax("<", "min", args, env, isBig);
   }
   if (head === "number/multiply") {
-    return compileVariadicArith(
-      "*",
-      isBig ? "1n" : "1",
-      args,
-      env
-    ) as unknown as string | undefined;
+    return compileVariadicArith("*", isBig ? "1n" : "1", args, env);
   }
   if (head === "number/power") {
-    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${" ** "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${" ** "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}`;
   }
-  return undefined as unknown as string | undefined;
+  return undefined;
 };
 
 /** Compiles an expression-position `begin` form. */
@@ -945,12 +877,9 @@ const compileBeginExpr = (args: unknown, env: unknown): string => {
     return "undefined";
   }
   if ((args as unknown as readonly unknown[]).length === 1) {
-    return compileExpr(
-      (args as unknown as readonly unknown[]).at(0),
-      env
-    ) as unknown as string;
+    return compileExpr((args as unknown as readonly unknown[]).at(0), env);
   }
-  return `${"(() => {\n"}${emitBlockBody(args, env, "  ", null)}${"\n})()"}` as unknown as string;
+  return `${"(() => {\n"}${emitBlockBody(args, env, "  ", null)}${"\n})()"}`;
 };
 
 /** Compiles core language special forms and variadic math calls. */
@@ -960,35 +889,30 @@ const compileCoreSpecial = (
   env: unknown
 ): string | undefined => {
   if (head === "and" || head === "boolean/and") {
-    return compileLogical("&&", args, env) as unknown as string | undefined;
+    return compileLogical("&&", args, env);
   }
   if (head === "or" || head === "boolean/or") {
-    return compileLogical("||", args, env) as unknown as string | undefined;
+    return compileLogical("||", args, env);
   }
   if (head === "not" || head === "boolean/not") {
-    return compileNot(args, env) as unknown as string | undefined;
+    return compileNot(args, env);
   }
   if (head === "boolean/xor") {
-    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${" !== "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}` as unknown as
-      | string
-      | undefined;
+    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${" !== "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}`;
   }
   if (head === "cond") {
-    return compileCondExpr(args, env) as unknown as string | undefined;
+    return compileCondExpr(args, env);
   }
   if (head === "lambda") {
-    return compileLambda(args, env) as unknown as string | undefined;
+    return compileLambda(args, env);
   }
   if (head === "quote") {
-    return compileLit(
-      (args as unknown as readonly unknown[]).at(0),
-      env
-    ) as unknown as string | undefined;
+    return compileLit((args as unknown as readonly unknown[]).at(0), env);
   }
   if (head === "begin") {
-    return compileBeginExpr(args, env) as unknown as string | undefined;
+    return compileBeginExpr(args, env);
   }
-  return compileMathSpecial(head, args, env) as unknown as string | undefined;
+  return compileMathSpecial(head, args, env);
 };
 
 /** Compiles any Pure Lion Core call form into TypeScript. */
@@ -1009,23 +933,23 @@ const compileCall = (head: unknown, args: unknown, env: unknown): string => {
   if (objRes !== undefined) {
     return objRes as unknown as string;
   }
-  return compileFallbackCall(head, args, env) as unknown as string;
+  return compileFallbackCall(head, args, env);
 };
 
 /** Casts a binary operator operand for dynamicTypes based on operator namespace. */
 const castBinOperand = (head: unknown, raw: unknown, env: unknown): string => {
   if ((head as unknown as string).startsWith("number/")) {
-    return asDyn(raw, "number", env) as unknown as string;
+    return asDyn(raw, "number", env);
   }
   if ((head as unknown as string).startsWith("string/")) {
-    return asDyn(raw, "string", env) as unknown as string;
+    return asDyn(raw, "string", env);
   }
   return raw as unknown as string;
 };
 
 /** Emits a direct function call head(arg0, arg1, ...). */
 const emitDirectCall = (head: unknown, args: unknown, env: unknown): string =>
-  `${head}${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}` as unknown as string;
+  `${head}${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}`;
 
 /** Compiles unary, binary, or direct sibling/local/imported function calls. */
 const compileFallbackCall = (
@@ -1042,7 +966,7 @@ const compileFallbackCall = (
     if (uRes !== undefined) {
       return uRes as unknown as string;
     }
-    return `${head}${"("}${argTs}${")"}` as unknown as string;
+    return `${head}${"("}${argTs}${")"}`;
   }
   if ((args as unknown as readonly unknown[]).length === 2) {
     const binOp = binaryOpOf(head);
@@ -1057,36 +981,36 @@ const compileFallbackCall = (
         compileExpr((args as unknown as readonly unknown[]).at(1), env),
         env
       );
-      return `${"("}${lhs}${" "}${binOp}${" "}${rhs}${")"}` as unknown as string;
+      return `${"("}${lhs}${" "}${binOp}${" "}${rhs}${")"}`;
     }
-    return emitDirectCall(head, args, env) as unknown as string;
+    return emitDirectCall(head, args, env);
   }
-  return emitDirectCall(head, args, env) as unknown as string;
+  return emitDirectCall(head, args, env);
 };
 
 /** Compiles any Pure Lion Core expression into a TypeScript expression string. */
 export const compileExpr = (expr: unknown, env: unknown): string => {
   if (expr === null) {
-    return compileLit(null, env) as unknown as string;
+    return compileLit(null, env);
   }
   if (typeof expr === "boolean") {
-    return JSON.stringify(expr) as unknown as string;
+    return JSON.stringify(expr);
   }
   if (typeof expr === "number" && Number.isFinite(expr)) {
-    return compileNumLit(expr, env) as unknown as string;
+    return compileNumLit(expr, env);
   }
   if (typeof expr === "string") {
     if (isKnownIdent(expr, env)) {
       return expr as unknown as string;
     }
-    return JSON.stringify(expr) as unknown as string;
+    return JSON.stringify(expr);
   }
   if (Array.isArray(expr)) {
     return compileCall(
       (expr as unknown as readonly unknown[]).at(0) ?? "",
       (expr as unknown as readonly unknown[]).slice(1),
       env
-    ) as unknown as string;
+    );
   }
   if (typeof expr === "object" && expr !== null && !Array.isArray(expr)) {
     return `${"{ "}${(
@@ -1100,30 +1024,286 @@ export const compileExpr = (expr: unknown, env: unknown): string => {
           if (isValidIdent(k) && valTs === k) {
             return k as unknown as string;
           }
-          return `${JSON.stringify(k)}${": "}${valTs}` as unknown as string;
+          return `${JSON.stringify(k)}${": "}${valTs}`;
         }
       ) as unknown as readonly unknown[]
-    ).join(", ")}${" }"}` as unknown as string;
+    ).join(", ")}${" }"}`;
   }
   return "undefined";
 };
 
 /** Whether a stripped return expression is an atomic literal already matching returnType. */
 const isAtomicReturnOfType = (exprTs: unknown, retType: unknown): boolean =>
-  ((retType === "boolean" && (exprTs === "true" || exprTs === "false")) ||
-    (retType === "number" && isNumberLitStr(exprTs)) ||
-    (retType === "string" && isSimpleStrLit(exprTs))) as unknown as boolean;
+  (retType === "boolean" && (exprTs === "true" || exprTs === "false")) ||
+  (retType === "number" && isNumberLitStr(exprTs)) ||
+  (retType === "string" && isSimpleStrLit(exprTs));
+
+const HEAD_RETURN_TYPE_TABLE: Readonly<Record<string, string | undefined>> = {
+  "!=": "boolean",
+  "<": "boolean",
+  "<=": "boolean",
+  "=": "boolean",
+  ">": "boolean",
+  ">=": "boolean",
+  "array/concat": "readonly unknown[]",
+  "array/every?": "boolean",
+  "array/filter": "readonly unknown[]",
+  "array/flat-map": "readonly unknown[]",
+  "array/includes?": "boolean",
+  "array/indexOf": "number",
+  "array/length": "number",
+  "array/make": "readonly unknown[]",
+  "array/map": "readonly unknown[]",
+  "array/slice": "readonly unknown[]",
+  "array/some?": "boolean",
+  "array/sort": "readonly unknown[]",
+  "boolean/equals?": "boolean",
+  "boolean/not": "boolean",
+  "boolean/xor": "boolean",
+  not: "boolean",
+  "number/absolute": "num",
+  "number/add": "num",
+  "number/ceiling": "num",
+  "number/divide": "num",
+  "number/equals?": "boolean",
+  "number/floor": "num",
+  "number/fromString": "number",
+  "number/greaterThan": "boolean",
+  "number/greaterThanOrEqualTo": "boolean",
+  "number/lessThan": "boolean",
+  "number/lessThanOrEqualTo": "boolean",
+  "number/max": "num",
+  "number/min": "num",
+  "number/multiply": "num",
+  "number/negate": "num",
+  "number/power": "num",
+  "number/remainder": "num",
+  "number/round": "num",
+  "number/subtract": "num",
+  "number/toString": "string",
+  "object/entries": "readonly unknown[]",
+  "object/fromEntries": "Record<string, unknown>",
+  "object/has?": "boolean",
+  "object/json-stringify": "string",
+  "object/keys": "readonly unknown[]",
+  "object/merge": "Record<string, unknown>",
+  "object/remove": "Record<string, unknown>",
+  "object/set": "Record<string, unknown>",
+  "object/values": "readonly unknown[]",
+  "string/chars": "readonly unknown[]",
+  "string/concat": "string",
+  "string/endsWith": "boolean",
+  "string/equals?": "boolean",
+  "string/greaterThan": "boolean",
+  "string/greaterThanOrEqualTo": "boolean",
+  "string/includes": "boolean",
+  "string/indexOf": "number",
+  "string/join": "string",
+  "string/length": "number",
+  "string/lessThan": "boolean",
+  "string/lessThanOrEqualTo": "boolean",
+  "string/replaceAll": "string",
+  "string/slice": "string",
+  "string/split": "readonly unknown[]",
+  "string/startsWith": "boolean",
+  "string/toLowerCase": "string",
+  "string/toUpperCase": "string",
+  "string/trim": "string",
+  "value/array?": "boolean",
+  "value/boolean?": "boolean",
+  "value/equals?": "boolean",
+  "value/function?": "boolean",
+  "value/integer?": "boolean",
+  "value/null?": "boolean",
+  "value/number?": "boolean",
+  "value/object?": "boolean",
+  "value/string?": "boolean",
+  "value/undefined?": "boolean",
+};
+
+/** Maps Pure Lion Core stdlib heads to their exact TypeScript return type (or `num` for mode-dependent arithmetic). */
+const headReturnType = (head: unknown): string | undefined =>
+  HEAD_RETURN_TYPE_TABLE[head as unknown as string];
+
+/** Extracts primitive return type from a callback parameter type annotation. */
+const inferCallbackReturn = (fnTy: unknown): string | undefined => {
+  if ((fnTy as unknown as string).endsWith(") => boolean")) {
+    return "boolean";
+  }
+  if ((fnTy as unknown as string).endsWith(") => string")) {
+    return "string";
+  }
+  if ((fnTy as unknown as string).endsWith(") => number")) {
+    return "number";
+  }
+  return undefined;
+};
+
+/** Infers the common type of a `cond` expression when all branches agree and end with `else`. */
+const inferCondType = (clauses: unknown, env: unknown): string | undefined => {
+  const len = (clauses as unknown as readonly unknown[]).length;
+  if (len === 0) {
+    return undefined;
+  }
+  const last = (clauses as unknown as readonly unknown[]).at(-1);
+  const first = (clauses as unknown as readonly unknown[]).at(0);
+  if (
+    !(
+      Array.isArray(last) &&
+      (last as unknown as readonly unknown[]).at(0) === "else" &&
+      Array.isArray(first)
+    )
+  ) {
+    return undefined;
+  }
+  const firstTy = inferExprType(
+    (first as unknown as readonly unknown[]).at(1),
+    env
+  );
+  if (
+    firstTy !== undefined &&
+    (clauses as unknown as readonly unknown[]).every(
+      (c: unknown) =>
+        Array.isArray(c) &&
+        inferExprType((c as unknown as readonly unknown[]).at(1), env) ===
+          firstTy
+    )
+  ) {
+    return firstTy;
+  }
+  return undefined;
+};
+
+/** Infers the TypeScript type of a Pure Lion Core call expression. */
+const inferCallType = (
+  head: unknown,
+  args: unknown,
+  env: unknown
+): string | undefined => {
+  if (head === "quote") {
+    if (typeof (args as unknown as readonly unknown[]).at(0) === "string") {
+      return "string";
+    }
+    if (typeof (args as unknown as readonly unknown[]).at(0) === "boolean") {
+      return "boolean";
+    }
+    return undefined;
+  }
+  if (
+    head === "and" ||
+    head === "or" ||
+    head === "boolean/and" ||
+    head === "boolean/or"
+  ) {
+    if (
+      (args as unknown as readonly unknown[]).every(
+        (a: unknown) => inferExprType(a, env) === "boolean"
+      )
+    ) {
+      return "boolean";
+    }
+    return undefined;
+  }
+  if (head === "cond") {
+    return inferCondType(args, env);
+  }
+  const direct = headReturnType(head);
+  if (direct !== undefined) {
+    if (direct === "num") {
+      if (__get(env, "numericMode", "number") === "bigint") {
+        return "bigint";
+      }
+      return "number";
+    }
+    return direct;
+  }
+  if (
+    Object.hasOwn(
+      __get(env, "fnReturns", {}) as unknown as Record<string, unknown>,
+      head as unknown as string
+    )
+  ) {
+    return __get(
+      __get(env, "fnReturns", {}),
+      head as unknown as string,
+      undefined
+    ) as unknown as string | undefined;
+  }
+  if (
+    Object.hasOwn(
+      __get(env, "paramTypes", {}) as unknown as Record<string, unknown>,
+      head as unknown as string
+    )
+  ) {
+    return inferCallbackReturn(
+      __get(__get(env, "paramTypes", {}), head as unknown as string, "")
+    );
+  }
+  return undefined;
+};
+
+/** Statically infers the sound TypeScript type of a Pure Lion Core expression when known. */
+const inferExprType = (expr: unknown, env: unknown): string | undefined => {
+  if (expr === null) {
+    if (__get(env, "nullAsUndefined", false) === true) {
+      return "undefined";
+    }
+    return "null";
+  }
+  if (typeof expr === "boolean") {
+    return "boolean";
+  }
+  if (typeof expr === "number" && Number.isFinite(expr)) {
+    if (__get(env, "numericMode", "number") === "bigint") {
+      return "bigint";
+    }
+    return "number";
+  }
+  if (typeof expr === "string") {
+    if (isKnownIdent(expr, env)) {
+      return __get(
+        __get(env, "paramTypes", {}),
+        expr as unknown as string,
+        undefined
+      ) as unknown as string | undefined;
+    }
+    return "string";
+  }
+  if (
+    Array.isArray(expr) &&
+    (expr as unknown as readonly unknown[]).length > 0 &&
+    typeof (expr as unknown as readonly unknown[]).at(0) === "string"
+  ) {
+    return inferCallType(
+      (expr as unknown as readonly unknown[]).at(0),
+      (expr as unknown as readonly unknown[]).slice(1),
+      env
+    );
+  }
+  return undefined;
+};
+
+/** Checks whether an inferred TypeScript type satisfies a function's declared return type. */
+const returnTypeMatches = (inferred: unknown, target: unknown): boolean =>
+  inferred === target ||
+  target === `${inferred}${" | undefined"}` ||
+  (inferred === "undefined" &&
+    (target as unknown as string).endsWith(" | undefined"));
 
 /** Coerces bigint returns to JS number or narrows dynamicTypes return types. */
-const coerceReturnExpr = (exprTs: unknown, env: unknown): string => {
+const coerceReturnExpr = (
+  expr: unknown,
+  exprTs: unknown,
+  env: unknown
+): string => {
   if (__get(env, "returnAsNumber", false) === true) {
     if (isBigintLiteralStr(exprTs)) {
       return (exprTs as unknown as string).slice(
         0,
         ((exprTs as unknown as string).length - 1) as unknown as number
-      ) as unknown as string;
+      );
     }
-    return `${"Number("}${exprTs}${")"}` as unknown as string;
+    return `${"Number("}${exprTs}${")"}`;
   }
   if (
     __get(env, "dynamicTypes", false) === true &&
@@ -1135,9 +1315,27 @@ const coerceReturnExpr = (exprTs: unknown, env: unknown): string => {
     !isAtomicReturnOfType(exprTs, __get(env, "returnType", "unknown")) &&
     !paramMatchesType(exprTs, __get(env, "returnType", "unknown"), env)
   ) {
-    return `${"(("}${exprTs}${") as unknown as "}${__get(env, "returnType", "unknown")}${")"}` as unknown as string;
+    const ret = __get(env, "returnType", "unknown");
+    const inferred = inferExprType(expr, env);
+    if (inferred !== undefined && returnTypeMatches(inferred, ret)) {
+      return exprTs as unknown as string;
+    }
+    return `${"(("}${exprTs}${") as unknown as "}${ret}${")"}`;
   }
   return exprTs as unknown as string;
+};
+
+/** Formats a single tail-call parameter update, using `+=` / `-=` when applicable. */
+const emitSingleAssign = (pName: unknown, eText: unknown): string => {
+  const addPre = `${pName}${" + "}`;
+  const subPre = `${pName}${" - "}`;
+  if ((eText as unknown as string).startsWith(addPre)) {
+    return `${pName}${" += "}${(eText as unknown as string).slice(addPre.length)}${";"}`;
+  }
+  if ((eText as unknown as string).startsWith(subPre)) {
+    return `${pName}${" -= "}${(eText as unknown as string).slice(subPre.length)}${";"}`;
+  }
+  return `${pName}${" = "}${eText}${";"}`;
 };
 
 /** Emits the variable updates and `continue;` for a self-tail-recursive call. */
@@ -1163,21 +1361,29 @@ const emitTailStep = (
       })
     ) as unknown as readonly unknown[]
   ).filter((p: unknown) => __get(p, "exprTs", "") !== __get(p, "param", ""));
-  const tmps = (pairs as unknown as readonly unknown[]).map(
+  if (pairs.length === 1) {
+    const only = pairs.at(0);
+    const assign = emitSingleAssign(
+      __get(only, "param", ""),
+      __get(only, "exprTs", "")
+    );
+    return `${indent}${assign}${"\n"}${indent}${"continue;"}`;
+  }
+  const tmps = pairs.map(
     (p: unknown) =>
       `${indent}${"const __next_"}${__get(p, "param", "")}${" = "}${__get(p, "exprTs", "")}${";"}`
   );
-  const assigns = (pairs as unknown as readonly unknown[]).map(
+  const assigns = pairs.map(
     (p: unknown) =>
       `${indent}${__get(p, "param", "")}${" = __next_"}${__get(p, "param", "")}${";"}`
   );
   return (
     [
-      ...(tmps as unknown as readonly unknown[]),
-      ...(assigns as unknown as readonly unknown[]),
+      ...tmps,
+      ...assigns,
       ...([`${indent}${"continue;"}`] as unknown as readonly unknown[]),
     ] as unknown as readonly unknown[]
-  ).join("\n") as unknown as string;
+  ).join("\n");
 };
 
 /** Emits a statement-position return (or tail-call loop step). */
@@ -1197,7 +1403,7 @@ const emitStatementReturn = (
       env,
       indent,
       tailTarget
-    ) as unknown as string;
+    );
   }
   if (
     Array.isArray(expr) &&
@@ -1209,7 +1415,7 @@ const emitStatementReturn = (
       env,
       indent,
       tailTarget
-    ) as unknown as string;
+    );
   }
   if (
     typeof tailTarget === "object" &&
@@ -1221,14 +1427,9 @@ const emitStatementReturn = (
     (expr as unknown as readonly unknown[]).length - 1 ===
       (__get(tailTarget, "params", []) as unknown as readonly unknown[]).length
   ) {
-    return emitTailStep(
-      expr,
-      env,
-      indent,
-      __get(tailTarget, "params", [])
-    ) as unknown as string;
+    return emitTailStep(expr, env, indent, __get(tailTarget, "params", []));
   }
-  return `${indent}${"return "}${coerceReturnExpr(stripOuterParens(compileExpr(expr, env)), env)}${";"}` as unknown as string;
+  return `${indent}${"return "}${coerceReturnExpr(expr, stripOuterParens(compileExpr(expr, env)), env)}${";"}`;
 };
 
 /** Emits a sequence of `if (...) { return ...; }` statements for a `cond` form. */
@@ -1249,7 +1450,7 @@ const emitCondStatements = (
           )
         : `${indent}${"if ("}${stripOuterParens(compileExpr((clause as unknown as readonly unknown[]).at(0), env))}${") {\n"}${emitStatementReturn((clause as unknown as readonly unknown[]).at(1), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`
     ) as unknown as readonly unknown[]
-  ).join("\n") as unknown as string;
+  ).join("\n");
 
 /** Emits a `begin` sequence of local `const` definitions followed by a return statement. */
 const emitBlockBody = (
@@ -1263,7 +1464,7 @@ const emitBlockBody = (
     ((forms as unknown as readonly unknown[]).length - 1) as unknown as number
   );
   const lastForm = (forms as unknown as readonly unknown[]).at(-1);
-  const folded = (initForms as unknown as readonly unknown[]).reduce<unknown>(
+  const folded = initForms.reduce<unknown>(
     (st: unknown, form: unknown) => {
       const cEnv = __get(st, "curEnv", initEnv);
       const varName = (form as unknown as readonly unknown[]).at(1) ?? "";
@@ -1272,10 +1473,24 @@ const emitBlockBody = (
         ...(__get(cEnv, "locals", {}) as unknown as Record<string, unknown>),
         [varName as unknown as string]: true,
       };
+      const valTy = inferExprType(
+        (form as unknown as readonly unknown[]).at(2),
+        cEnv
+      );
+      const nextParamTypes = {
+        ...(__get(cEnv, "paramTypes", {}) as unknown as Record<
+          string,
+          unknown
+        >),
+        [varName as unknown as string]: valTy === undefined ? "unknown" : valTy,
+      };
       return {
         curEnv: {
-          ...(cEnv as unknown as Record<string, unknown>),
-          locals: nextLocals,
+          ...({
+            ...(cEnv as unknown as Record<string, unknown>),
+            locals: nextLocals,
+          } as unknown as Record<string, unknown>),
+          paramTypes: nextParamTypes,
         },
         lines: [
           ...(__get(st, "lines", []) as unknown as readonly unknown[]),
@@ -1296,7 +1511,7 @@ const emitBlockBody = (
       ...(__get(folded, "lines", []) as unknown as readonly unknown[]),
       ...([retLine] as unknown as readonly unknown[]),
     ] as unknown as readonly unknown[]
-  ).join("\n") as unknown as string;
+  ).join("\n");
 };
 
 /** Sums two { tail, nonTail } self-call counts. */
@@ -1358,7 +1573,7 @@ const countSelfCalls = (
         fnName,
         inTail
       )
-    ) as unknown as Record<string, unknown>;
+    );
   }
   if ((expr as unknown as readonly unknown[]).at(0) === "cond") {
     return (
@@ -1407,7 +1622,7 @@ const countSelfCalls = (
         addCallCounts(acc, countSelfCalls(v, fnName, false)),
       { nonTail: 0, tail: 0 }
     )
-  ) as unknown as Record<string, unknown>;
+  );
 };
 
 /** Returns a set-record of parameters mutated across self-tail calls. */
@@ -1442,14 +1657,13 @@ const collectMutatedTailParams = (
           return {
             ...(acc as unknown as Record<string, unknown>),
             [pName as unknown as string]: true,
-          } as unknown as Record<string, unknown>;
+          };
         }
         return acc as unknown as Record<string, unknown>;
       }, mutated) as unknown as Record<string, unknown>;
     }
     if ((expr as unknown as readonly unknown[]).at(0) === "begin") {
-      const __next_expr = (expr as unknown as readonly unknown[]).at(-1);
-      expr = __next_expr;
+      expr = (expr as unknown as readonly unknown[]).at(-1);
       continue;
     }
     if ((expr as unknown as readonly unknown[]).at(0) === "cond") {
@@ -1541,20 +1755,13 @@ const matchStringTableCond = (clauses: unknown, env: unknown): unknown => {
         1) as unknown as number
     ) as unknown as readonly unknown[]
   ).map((c: unknown) => parseStringMatchClause(c, env));
-  if (
-    (parsed as unknown as readonly unknown[]).some(
-      (p: unknown) => p === undefined
-    )
-  ) {
+  if (parsed.some((p: unknown) => p === undefined)) {
     return undefined;
   }
   const keyVar =
-    (
-      ((parsed as unknown as readonly unknown[]).at(0) ??
-        []) as unknown as readonly unknown[]
-    ).at(0) ?? "";
+    ((parsed.at(0) ?? []) as unknown as readonly unknown[]).at(0) ?? "";
   if (
-    !(parsed as unknown as readonly unknown[]).every(
+    !parsed.every(
       (p: unknown) =>
         ((p as unknown as readonly unknown[]).at(0) ?? "") === keyVar
     )
@@ -1564,7 +1771,7 @@ const matchStringTableCond = (clauses: unknown, env: unknown): unknown => {
   return {
     fallback: (last as unknown as readonly unknown[]).at(1),
     keyVar,
-    table: (parsed as unknown as readonly unknown[]).map((p: unknown) => [
+    table: parsed.map((p: unknown) => [
       (p as unknown as readonly unknown[]).at(1) ?? "",
       (p as unknown as readonly unknown[]).at(2),
     ]),
@@ -1592,7 +1799,7 @@ const emitTableFunction = (
     return __before(__b, __a) ? 1 : 0;
   });
   const rowsTs = (
-    (sortedRows as unknown as readonly unknown[]).map(
+    sortedRows.map(
       (r: unknown) =>
         `${"  "}${JSON.stringify((r as unknown as readonly unknown[]).at(0) ?? "")}${": "}${compileExpr((r as unknown as readonly unknown[]).at(1), env)}${","}`
     ) as unknown as readonly unknown[]
@@ -1603,7 +1810,7 @@ const emitTableFunction = (
     fbTs === "undefined"
       ? `${tName}${"["}${kVar}${"]"}`
       : `${tName}${"["}${kVar}${"] ?? "}${fbTs}`;
-  return `${"const "}${tName}${": Readonly<Record<string, "}${__get(fn, "returns", "unknown")}${">> = {\n"}${rowsTs}${"\n};\n\n"}${header}${"\n  "}${lookup}${";"}` as unknown as string;
+  return `${"const "}${tName}${": Readonly<Record<string, "}${__get(fn, "returns", "unknown")}${">> = {\n"}${rowsTs}${"\n};\n\n"}${header}${"\n  "}${lookup}${";"}`;
 };
 
 /** Emits a zero-allocation `while (true)` loop for a self-tail-recursive function. */
@@ -1623,15 +1830,10 @@ const emitTailRecursiveFunction = (fn: unknown, env: unknown): string => {
     (fnParams as unknown as readonly unknown[]).map((p: unknown) => {
       const pName = (p as unknown as readonly unknown[]).at(0) ?? "";
       const pType = (p as unknown as readonly unknown[]).at(1) ?? "unknown";
-      if (
-        Object.hasOwn(
-          mutated as unknown as Record<string, unknown>,
-          pName as unknown as string
-        )
-      ) {
-        return `${"__init_"}${pName}${": "}${pType}` as unknown as string;
+      if (Object.hasOwn(mutated, pName as unknown as string)) {
+        return `${"__init_"}${pName}${": "}${pType}`;
       }
-      return `${pName}${": "}${pType}` as unknown as string;
+      return `${pName}${": "}${pType}`;
     }) as unknown as readonly unknown[]
   ).join(", ");
   const exp = __get(fn, "export", true) === false ? "" : "export ";
@@ -1646,27 +1848,21 @@ const emitTailRecursiveFunction = (fn: unknown, env: unknown): string => {
     : "";
   const header = `${docStr}${exp}${"const "}${fnName}${" = "}${tpStr}${"("}${paramsTs}${"): "}${__get(fn, "returns", "unknown")}${" =>"}`;
   const initLets = (
-    (paramNames as unknown as readonly unknown[]).filter((p: unknown) =>
-      Object.hasOwn(
-        mutated as unknown as Record<string, unknown>,
-        p as unknown as string
-      )
+    paramNames.filter((p: unknown) =>
+      Object.hasOwn(mutated, p as unknown as string)
     ) as unknown as readonly unknown[]
   ).map((p: unknown) => `${"  let "}${p}${" = __init_"}${p}${";"}`);
   const rawBody = emitStatementReturn(__get(fn, "body", null), env, "    ", {
     name: fnName,
     params: paramNames,
   });
-  const loopBody = (rawBody as unknown as string).endsWith("\n    continue;")
-    ? (rawBody as unknown as string).slice(
-        0,
-        ((rawBody as unknown as string).length - 14) as unknown as number
-      )
+  const loopBody = rawBody.endsWith("\n    continue;")
+    ? rawBody.slice(0, (rawBody.length - 14) as unknown as number)
     : rawBody;
   return (
     [
       ...([`${header}${" {"}`] as unknown as readonly unknown[]),
-      ...(initLets as unknown as readonly unknown[]),
+      ...initLets,
       ...([
         "  while (true) {",
         loopBody,
@@ -1674,7 +1870,7 @@ const emitTailRecursiveFunction = (fn: unknown, env: unknown): string => {
         "};",
       ] as unknown as readonly unknown[]),
     ] as unknown as readonly unknown[]
-  ).join("\n") as unknown as string;
+  ).join("\n");
 };
 
 /** Builds the JSDoc + export + signature header for a compiled function. */
@@ -1695,7 +1891,7 @@ const emitFunctionHeader = (fn: unknown, fnParams: unknown): string => {
   )
     ? `${"<"}${__get(fn, "typeParams", "")}${">"}`
     : "";
-  return `${docStr}${exp}${"const "}${__get(fn, "name", "")}${" = "}${tpStr}${"("}${paramsTs}${"): "}${__get(fn, "returns", "unknown")}${" =>"}` as unknown as string;
+  return `${docStr}${exp}${"const "}${__get(fn, "name", "")}${" = "}${tpStr}${"("}${paramsTs}${"): "}${__get(fn, "returns", "unknown")}${" =>"}`;
 };
 
 /** Emits a top-level `cond` function as O(1) lookup table, `if`-chain, or ternary. */
@@ -1708,19 +1904,20 @@ const emitCondFunction = (
   const clauses = (fnBody as unknown as readonly unknown[]).slice(1);
   const matched = matchStringTableCond(clauses, env);
   if (matched !== undefined) {
-    return emitTableFunction(fn, matched, header, env) as unknown as string;
+    return emitTableFunction(fn, matched, header, env);
   }
   if (
     (fnBody as unknown as readonly unknown[]).length >= 4 ||
     hasNestedControl(clauses)
   ) {
-    return `${header}${" {\n"}${emitCondStatements(clauses, env, "  ", undefined)}${"\n};"}` as unknown as string;
+    return `${header}${" {\n"}${emitCondStatements(clauses, env, "  ", undefined)}${"\n};"}`;
   }
   const exprTs = coerceReturnExpr(
+    fnBody,
     stripOuterParens(compileExpr(fnBody, env)),
     env
   );
-  return `${header}${"\n  "}${exprTs}${";"}` as unknown as string;
+  return `${header}${"\n  "}${exprTs}${";"}`;
 };
 
 /** Compiles a single `LionFunctionSpec` into a TypeScript declaration. */
@@ -1729,7 +1926,8 @@ const emitFunction = (
   siblings: unknown,
   imported: unknown,
   modNumMode: unknown,
-  dynTypes: unknown
+  dynTypes: unknown,
+  fnReturns: unknown
 ): string => {
   const numMode = __get(fn, "numericMode", modNumMode);
   const fnParams = __get(fn, "params", []);
@@ -1753,6 +1951,7 @@ const emitFunction = (
   );
   const env = {
     dynamicTypes: dynTypes,
+    fnReturns,
     imported,
     locals,
     nullAsUndefined: __get(fn, "nullAsUndefined", false) === true,
@@ -1770,30 +1969,29 @@ const emitFunction = (
     (__get(calls, "tail", 0) as unknown as number) > 0 &&
     __get(calls, "nonTail", 0) === 0
   ) {
-    return emitTailRecursiveFunction(fn, env) as unknown as string;
+    return emitTailRecursiveFunction(fn, env);
   }
   const header = emitFunctionHeader(fn, fnParams);
   if (
     Array.isArray(fnBody) &&
     (fnBody as unknown as readonly unknown[]).at(0) === "cond"
   ) {
-    return emitCondFunction(fn, fnBody, header, env) as unknown as string;
+    return emitCondFunction(fn, fnBody, header, env);
   }
   if (
     Array.isArray(fnBody) &&
     (fnBody as unknown as readonly unknown[]).at(0) === "begin" &&
     (fnBody as unknown as readonly unknown[]).length >= 2
   ) {
-    return `${header}${" {\n"}${emitBlockBody((fnBody as unknown as readonly unknown[]).slice(1), env, "  ", undefined)}${"\n};"}` as unknown as string;
+    return `${header}${" {\n"}${emitBlockBody((fnBody as unknown as readonly unknown[]).slice(1), env, "  ", undefined)}${"\n};"}`;
   }
   const exprTs = coerceReturnExpr(
+    fnBody,
     stripOuterParens(compileExpr(fnBody, env)),
     env
   );
-  const safeExpr = (exprTs as unknown as string).startsWith("{")
-    ? `${"("}${exprTs}${")"}`
-    : exprTs;
-  return `${header}${"\n  "}${safeExpr}${";"}` as unknown as string;
+  const safeExpr = exprTs.startsWith("{") ? `${"("}${exprTs}${")"}` : exprTs;
+  return `${header}${"\n  "}${safeExpr}${";"}`;
 };
 
 /** Reads the sort key of an import specifier entry. */
@@ -1818,7 +2016,7 @@ const emitImportLine = (imp: unknown): string => {
         }
         return __before(__b, __a) ? 1 : 0;
       }) as unknown as readonly unknown[]
-    ).join(", ")}${" } from "}${fromStr}${";"}` as unknown as string;
+    ).join(", ")}${" } from "}${fromStr}${";"}`;
   }
   const entries = [
     ...([
@@ -1840,7 +2038,7 @@ const emitImportLine = (imp: unknown): string => {
     }
     return __before(__b, __a) ? 1 : 0;
   });
-  return `${"import { "}${((entries as unknown as readonly unknown[]).map((e: unknown) => __get(e, "text", "")) as unknown as readonly unknown[]).join(", ")}${" } from "}${fromStr}${";"}` as unknown as string;
+  return `${"import { "}${(entries.map((e: unknown) => __get(e, "text", "")) as unknown as readonly unknown[]).join(", ")}${" } from "}${fromStr}${";"}`;
 };
 
 /** Emits a module-level constant declaration. */
@@ -1865,7 +2063,7 @@ const emitConstant = (
   const typeAnn = Object.hasOwn(c as unknown as Record<string, unknown>, "type")
     ? `${": "}${__get(c, "type", "")}`
     : "";
-  return `${docStr}${exp}${"const "}${__get(c, "name", "")}${typeAnn}${" = "}${stripOuterParens(compileExpr(__get(c, "value", null), env))}${";"}` as unknown as string;
+  return `${docStr}${exp}${"const "}${__get(c, "name", "")}${typeAnn}${" = "}${stripOuterParens(compileExpr(__get(c, "value", null), env))}${";"}`;
 };
 
 /** Self-hosted compiler entrypoint: compiles a verified LionModuleSpec into TypeScript source. */
@@ -1917,7 +2115,7 @@ export const emitModuleRaw = (
         " *",
         " * Formally verified in Lion (`proof/valid?` = true):",
       ] as unknown as readonly unknown[]),
-      ...(thmLines as unknown as readonly unknown[]),
+      ...thmLines,
       ...([" */"] as unknown as readonly unknown[]),
     ] as unknown as readonly unknown[]
   ).join("\n");
@@ -1946,17 +2144,29 @@ export const emitModuleRaw = (
   const constBlocks = (consts as unknown as readonly unknown[]).map(
     (c: unknown) => emitConstant(c, siblings, imported, modNumMode)
   );
+  const fnReturns = (fns as unknown as readonly unknown[]).reduce<unknown>(
+    (acc: unknown, f: unknown) => {
+      const r = __get(f, "returns", "unknown");
+      return {
+        ...(acc as unknown as Record<string, unknown>),
+        [__get(f, "name", "") as unknown as string]: (
+          r as unknown as string
+        ).includes(" is ")
+          ? "boolean"
+          : r,
+      } as unknown as string;
+    },
+    {}
+  );
   const fnBlocks = (fns as unknown as readonly unknown[]).map((f: unknown) =>
-    emitFunction(f, siblings, imported, modNumMode, dynTypes)
+    emitFunction(f, siblings, imported, modNumMode, dynTypes, fnReturns)
   );
   const helperBlocks =
     dynTypes &&
-    (fnBlocks as unknown as readonly unknown[]).some((b: unknown) =>
-      (b as unknown as string).includes("__get(")
-    )
+    fnBlocks.some((b: unknown) => (b as unknown as string).includes("__get("))
       ? [
           "const __get = (o: unknown, k: string, fb: unknown): unknown =>\n  Object.hasOwn(o as Record<string, unknown>, k)\n    ? (o as Record<string, unknown>)[k]\n    : fb;",
         ]
       : [];
-  return `${([...([header] as unknown as readonly unknown[]), ...(impBlocks as unknown as readonly unknown[]), ...(ifaceBlocks as unknown as readonly unknown[]), ...(typeBlocks as unknown as readonly unknown[]), ...(constBlocks as unknown as readonly unknown[]), ...(helperBlocks as unknown as readonly unknown[]), ...(fnBlocks as unknown as readonly unknown[])] as unknown as readonly unknown[]).join("\n\n")}${"\n"}` as unknown as string;
+  return `${([...([header] as unknown as readonly unknown[]), ...impBlocks, ...ifaceBlocks, ...typeBlocks, ...constBlocks, ...helperBlocks, ...fnBlocks] as unknown as readonly unknown[]).join("\n\n")}${"\n"}`;
 };

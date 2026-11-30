@@ -567,6 +567,48 @@ const checkStructuralSort = (
     return "ok";
   });
 
+const verifyGuardedFunction = (
+  fn: unknown,
+  info: LambdaInfo,
+  paramIndex: number,
+  kind: "structural" | "numeric",
+  candidateSorts: readonly ReturnSort[],
+  checkSort: (
+    paramName: string,
+    fnName: string,
+    candidateSort: ReturnSort
+  ) => Effect.Effect<
+    "ok" | "wrong-sort" | { readonly guardError: string },
+    never
+  >,
+  lookahead?: 1 | 2
+): Effect.Effect<VerifiedFunction | string, never> =>
+  Effect.gen(function* () {
+    const params = Array.isArray(info.parameters) ? info.parameters : [];
+    const paramName = params[paramIndex] ?? `arg${paramIndex}`;
+    const fnName = fnLabel(fn, info);
+    if (!isPureLambda(fn, info)) {
+      return `${fnName} is not pure and cannot be admitted to induction`;
+    }
+    for (const candidateSort of candidateSorts) {
+      const outcome = yield* checkSort(paramName, fnName, candidateSort);
+      if (typeof outcome === "object") {
+        return outcome.guardError;
+      }
+      if (outcome === "ok") {
+        return {
+          guard: { function: fnName, kind, parameter: paramName },
+          ...(lookahead === undefined ? {} : { lookahead }),
+          paramIndex,
+          returnSort: candidateSort,
+        };
+      }
+    }
+    return kind === "structural"
+      ? `${fnName} does not return a uniform number, truth, or list sort`
+      : `${fnName} does not return a uniform number or truth sort`;
+  });
+
 /**
  * Verifies the CIC structural guard condition and infers return sort for a
  * recursive lambda over constructor shapes (recursive schema or `arrayOf`).
@@ -581,19 +623,16 @@ const verifyStructuralFunction = (
   listSchema?: unknown,
   lookahead: 1 | 2 = 1
 ): Effect.Effect<VerifiedFunction | string, never> =>
-  Effect.gen(function* () {
-    const params = Array.isArray(info.parameters) ? info.parameters : [];
-    const paramName = params[paramIndex] ?? `arg${paramIndex}`;
-    const fnName = fnLabel(fn, info);
-    if (!isPureLambda(fn, info)) {
-      return `${fnName} is not pure and cannot be admitted to induction`;
-    }
-    const candidateSorts: readonly ReturnSort[] =
-      listSchema === undefined
-        ? ["integer", "real", "truth"]
-        : ["integer", "real", "truth", "list"];
-    for (const candidateSort of candidateSorts) {
-      const outcome = yield* checkStructuralSort(
+  verifyGuardedFunction(
+    fn,
+    info,
+    paramIndex,
+    "structural",
+    listSchema === undefined
+      ? ["integer", "real", "truth"]
+      : ["integer", "real", "truth", "list"],
+    (paramName, fnName, candidateSort) =>
+      checkStructuralSort(
         fn,
         info,
         paramIndex,
@@ -604,21 +643,9 @@ const verifyStructuralFunction = (
         otherArgs,
         baseContext,
         listSchema
-      );
-      if (typeof outcome === "object") {
-        return outcome.guardError;
-      }
-      if (outcome === "ok") {
-        return {
-          guard: { function: fnName, kind: "structural", parameter: paramName },
-          lookahead,
-          paramIndex,
-          returnSort: candidateSort,
-        };
-      }
-    }
-    return `${fnName} does not return a uniform number, truth, or list sort`;
-  });
+      ),
+    lookahead
+  );
 
 interface RecordedNumericCall {
   readonly allArgs: readonly Sym[];
@@ -911,27 +938,18 @@ const verifyNumericFunction = (
   otherArgs: readonly Sym[],
   baseContext: Context,
   paramGuard: Formula = TRUE
-): Effect.Effect<VerifiedFunction | string, never> =>
-  Effect.gen(function* () {
-    const params = Array.isArray(info.parameters) ? info.parameters : [];
-    const paramName = params[paramIndex] ?? `arg${paramIndex}`;
-    const fnName = fnLabel(fn, info);
-    if (!isPureLambda(fn, info)) {
-      return `${fnName} is not pure and cannot be admitted to induction`;
-    }
-    const baseRat = ratio(base);
-    const pName = `guard$${paramName}`;
-    const pLinear = variable(pName);
-    const pGeBase: Constraint = {
-      linear: minus(pLinear, constant(baseRat)),
-      relation: ">=",
-    };
-    const pLtBase: Constraint = {
-      linear: minus(constant(baseRat), pLinear),
-      relation: ">",
-    };
-    for (const candidateSort of ["integer", "real", "truth"] as const) {
-      const outcome = yield* checkNumericSort(
+): Effect.Effect<VerifiedFunction | string, never> => {
+  const baseRat = ratio(base);
+  return verifyGuardedFunction(
+    fn,
+    info,
+    paramIndex,
+    "numeric",
+    ["integer", "real", "truth"],
+    (paramName, fnName, candidateSort) => {
+      const pName = `guard$${paramName}`;
+      const pLinear = variable(pName);
+      return checkNumericSort(
         fn,
         info,
         paramIndex,
@@ -940,26 +958,16 @@ const verifyNumericFunction = (
         base,
         pName,
         pLinear,
-        pGeBase,
-        pLtBase,
+        { linear: minus(pLinear, constant(baseRat)), relation: ">=" },
+        { linear: minus(constant(baseRat), pLinear), relation: ">" },
         candidateSort,
         otherArgs,
         baseContext,
         paramGuard
       );
-      if (typeof outcome === "object") {
-        return outcome.guardError;
-      }
-      if (outcome === "ok") {
-        return {
-          guard: { function: fnName, kind: "numeric", parameter: paramName },
-          paramIndex,
-          returnSort: candidateSort,
-        };
-      }
     }
-    return `${fnName} does not return a uniform number or truth sort`;
-  });
+  );
+};
 
 /** Builds certificates for every conjunction in an UNSAT formula. */
 const certifyUnsat = (
@@ -1382,6 +1390,18 @@ interface StructuralCtor {
   readonly when: Formula;
 }
 
+const makeShapeContext = (
+  baseContext: Context,
+  sorts: Map<string, Sort>
+): Context => ({
+  ...baseContext,
+  broad: true,
+  definitions: new Map(baseContext.definitions),
+  floors: new Map(baseContext.floors),
+  sorts,
+  symbols: new Map(),
+});
+
 const buildStructuralConstructors = (
   varName: string,
   schema: unknown,
@@ -1390,14 +1410,7 @@ const buildStructuralConstructors = (
   baseContext: Context
 ): Effect.Effect<readonly StructuralCtor[] | InductionResult, never> =>
   Effect.gen(function* () {
-    const shapeCtx: Context = {
-      ...baseContext,
-      broad: true,
-      definitions: new Map(baseContext.definitions),
-      floors: new Map(baseContext.floors),
-      sorts: ctorSorts,
-      symbols: new Map(),
-    };
+    const shapeCtx = makeShapeContext(baseContext, ctorSorts);
     if (isList) {
       const elemSchema = buildOf(throughNames(schema))?.args[0];
       const elemShape = yield* Effect.result(
@@ -1454,14 +1467,7 @@ const buildListConstructors2 = (
   baseContext: Context
 ): Effect.Effect<readonly StructuralCtor[] | InductionResult, never> =>
   Effect.gen(function* () {
-    const shapeCtx: Context = {
-      ...baseContext,
-      broad: true,
-      definitions: new Map(baseContext.definitions),
-      floors: new Map(baseContext.floors),
-      sorts: ctorSorts,
-      symbols: new Map(),
-    };
+    const shapeCtx = makeShapeContext(baseContext, ctorSorts);
     const elemSchema = buildOf(throughNames(schema))?.args[0];
     const elem1 = yield* Effect.result(
       shapeFor(`${varName}.h1`, elemSchema, shapeCtx)
@@ -2189,14 +2195,7 @@ const proveListSnocFold = (
     }
     const ctorSorts = new Map(baseContext.sorts);
     const elemSchema = buildOf(throughNames(schema))?.args[0];
-    const shapeCtx: Context = {
-      ...baseContext,
-      broad: true,
-      definitions: new Map(baseContext.definitions),
-      floors: new Map(baseContext.floors),
-      sorts: ctorSorts,
-      symbols: new Map(),
-    };
+    const shapeCtx = makeShapeContext(baseContext, ctorSorts);
     const lastShape = yield* Effect.result(
       shapeFor(`${varName}.last`, elemSchema, shapeCtx)
     );
@@ -2821,6 +2820,23 @@ const evaluateNumericStepWithStrongIh = (
     );
   });
 
+const makeNumericContext = (
+  state: NumericInductiveState,
+  varName: string,
+  sym: Sym,
+  otherSymbols: ReadonlyMap<string, Cases>,
+  inductive: NonNullable<Context["inductive"]>,
+  options: { readonly cloneMaps?: boolean; readonly guard?: Formula } = {}
+): Context => ({
+  ...state.baseContext,
+  definitions: options.cloneMaps ? new Map(state.localDefs) : state.localDefs,
+  floors: options.cloneMaps ? new Map(state.localFloors) : state.localFloors,
+  ...(options.guard === undefined ? {} : { guard: options.guard }),
+  inductive,
+  sorts: options.cloneMaps ? new Map(state.localSorts) : state.localSorts,
+  symbols: new Map([...otherSymbols, [varName, one(sym)]]),
+});
+
 const checkNumericStepBranch = (
   branch: IHBranch,
   state: NumericInductiveState,
@@ -2838,21 +2854,14 @@ const checkNumericStepBranch = (
 > =>
   Effect.gen(function* () {
     const strongCalls: StrongNumericCall[] = [];
-    const stepCtx: Context = {
-      ...state.baseContext,
-      definitions: new Map(state.localDefs),
-      floors: new Map(state.localFloors),
-      guard: and(kGeBaseFormula, state.paramGuard),
-      inductive: makeNumericInterceptor(
-        state,
-        false,
-        branch.subs,
-        false,
-        strongCalls
-      ),
-      sorts: new Map(state.localSorts),
-      symbols: new Map([...otherSymbols, [varName, one(kPlus1Sym)]]),
-    };
+    const stepCtx = makeNumericContext(
+      state,
+      varName,
+      kPlus1Sym,
+      otherSymbols,
+      makeNumericInterceptor(state, false, branch.subs, false, strongCalls),
+      { cloneMaps: true, guard: and(kGeBaseFormula, state.paramGuard) }
+    );
     const fitRes = yield* Effect.result(fitsOf(kPlus1Sym, schema, stepCtx, 0));
     if (Result.isFailure(fitRes)) {
       return { reason: errorText(fitRes.failure), status: "refused" as const };
@@ -3016,15 +3025,14 @@ const proveNumeric = (
       verified: new Map(),
     };
 
-    const probeCtx: Context = {
-      ...baseContext,
-      definitions: state.localDefs,
-      floors: state.localFloors,
-      guard: and(kGeBaseFormula, paramGuard),
-      inductive: makeNumericInterceptor(state, false, undefined, true),
-      sorts: state.localSorts,
-      symbols: new Map([...otherSymbols, [varName, one(kPlus1Sym)]]),
-    };
+    const probeCtx = makeNumericContext(
+      state,
+      varName,
+      kPlus1Sym,
+      otherSymbols,
+      makeNumericInterceptor(state, false, undefined, true),
+      { guard: and(kGeBaseFormula, paramGuard) }
+    );
     const probeRes = yield* Effect.result(
       evaluateGoals(goals, defines, probeCtx)
     );
@@ -3257,14 +3265,13 @@ const tryPolyEqualityIHBranches = (
       goals[eqGoalIndex] as Literal
     ) as readonly [unknown, unknown];
     const preGoals = goals.filter((_, i) => i !== eqGoalIndex);
-    const preCtx: Context = {
-      ...state.baseContext,
-      definitions: state.localDefs,
-      floors: state.localFloors,
-      inductive: makeNumericInterceptor(state, true),
-      sorts: state.localSorts,
-      symbols: new Map([...otherSymbols, [varName, one(kSym)]]),
-    };
+    const preCtx = makeNumericContext(
+      state,
+      varName,
+      kSym,
+      otherSymbols,
+      makeNumericInterceptor(state, true)
+    );
     const fitK = yield* Effect.result(fitsOf(kSym, schema, preCtx, 0));
     const preRes = yield* Effect.result(evaluateGoals(preGoals, [], preCtx));
     if (Result.isFailure(fitK) || Result.isFailure(preRes)) {
@@ -3327,14 +3334,13 @@ const buildNumericIHBranches = (
         return polyBranches;
       }
     }
-    const ihCtx: Context = {
-      ...state.baseContext,
-      definitions: state.localDefs,
-      floors: state.localFloors,
-      inductive: makeNumericInterceptor(state, true),
-      sorts: state.localSorts,
-      symbols: new Map([...otherSymbols, [varName, one(kSym)]]),
-    };
+    const ihCtx = makeNumericContext(
+      state,
+      varName,
+      kSym,
+      otherSymbols,
+      makeNumericInterceptor(state, true)
+    );
     const badK = yield* Effect.result(evaluateGoals(goals, defines, ihCtx));
     if (Result.isFailure(badK)) {
       return errorText(badK.failure);

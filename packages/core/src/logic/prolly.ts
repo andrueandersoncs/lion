@@ -15,6 +15,15 @@ import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { type LogicDatabase, writtenRules } from "@/logic/database";
 import { canonicalJson, sha256Hex } from "@/logic/envelope";
 import {
+  clampChunkBounds,
+  compareKeys,
+  DEFAULT_MIN_CHUNK,
+  DEFAULT_TARGET_CHUNK,
+  HASH_BASE,
+  HASH_MOD,
+  shouldSplitChunk,
+} from "@/logic/prolly-kernel";
+import {
   hasCustomMerge,
   loadDatabase,
   relationForm,
@@ -200,12 +209,6 @@ export class CachedBlockStore implements BlockStore {
   }
 }
 
-const DEFAULT_TARGET_CHUNK = 32;
-const DEFAULT_MIN_CHUNK = 4;
-const MAX_CHUNK_MULTIPLIER = 4;
-const HASH_MOD = 2_147_483_647;
-const HASH_BASE = 48_271;
-
 /** Deterministic multiplicative hash of a key + level for boundary decisions. */
 const hashKeyAtLevel = (key: string, level: number): number => {
   let hash = (level * 131 + 17) % HASH_MOD;
@@ -227,23 +230,11 @@ const isBoundary = (
   chunkLen: number,
   minChunk: number,
   target: number
-): boolean => {
-  if (chunkLen < minChunk) {
-    return false;
-  }
-  if (chunkLen >= target * MAX_CHUNK_MULTIPLIER) {
-    return true;
-  }
-  const threshold = Math.floor(HASH_MOD / target);
-  return hashKeyAtLevel(key, level) < threshold;
-};
+): boolean =>
+  shouldSplitChunk(chunkLen, minChunk, target, hashKeyAtLevel(key, level));
 
-const compareKeys = (a: string, b: string): number => {
-  if (a < b) {
-    return -1;
-  }
-  return a > b ? 1 : 0;
-};
+const missingBlockError = (hash: string): LogicError =>
+  new LogicError({ message: `Missing Prolly block "${hash}".` });
 
 const putNode = (
   node: ProllyNode,
@@ -265,9 +256,7 @@ const readNode = (
   Effect.gen(function* () {
     const node = yield* store.get(hash);
     if (node === undefined) {
-      return yield* Effect.fail(
-        new LogicError({ message: `Missing Prolly block "${hash}".` })
-      );
+      return yield* Effect.fail(missingBlockError(hash));
     }
     return node;
   });
@@ -349,32 +338,24 @@ const buildLevel = (
     return parents;
   });
 
-/**
- * Builds a history-independent content-addressed Prolly tree from `entries`
- * and stores its immutable chunks in `store`.
- */
-export const buildProllyTree = (
-  entries: readonly ProllyEntry[],
+const resolveChunkBounds = (options: ProllyOptions) =>
+  clampChunkBounds(
+    options.targetChunkEntries ?? DEFAULT_TARGET_CHUNK,
+    options.minChunkEntries ?? DEFAULT_MIN_CHUNK
+  );
+
+const assembleProllyRoot = (
+  leaves: ProllyPointer[],
   store: BlockStore,
-  options: ProllyOptions = {}
+  minChunk: number,
+  target: number
 ): Effect.Effect<ProllyRoot, LogicError> =>
   Effect.gen(function* () {
-    const target = Math.max(
-      2,
-      options.targetChunkEntries ?? DEFAULT_TARGET_CHUNK
-    );
-    const minChunk = Math.max(
-      1,
-      Math.min(target - 1, options.minChunkEntries ?? DEFAULT_MIN_CHUNK)
-    );
-    const sorted = normalizeEntries(entries);
-
-    if (sorted.length === 0) {
+    if (leaves.length === 0) {
       const hash = yield* putNode({ entries: [], kind: "leaf" }, store);
       return { count: 0, hash, height: 1 };
     }
-
-    let current = yield* buildLeaves(sorted, store, minChunk, target);
+    let current = leaves;
     let height = 1;
     while (current.length > 1) {
       current = yield* buildLevel(current, height, store, minChunk, target);
@@ -386,6 +367,25 @@ export const buildProllyTree = (
       hash: top?.hash ?? "",
       height,
     };
+  });
+
+/**
+ * Builds a history-independent content-addressed Prolly tree from `entries`
+ * and stores its immutable chunks in `store`.
+ */
+export const buildProllyTree = (
+  entries: readonly ProllyEntry[],
+  store: BlockStore,
+  options: ProllyOptions = {}
+): Effect.Effect<ProllyRoot, LogicError> =>
+  Effect.gen(function* () {
+    const { minChunk, target } = resolveChunkBounds(options);
+    const sorted = normalizeEntries(entries);
+    const leaves =
+      sorted.length === 0
+        ? []
+        : yield* buildLeaves(sorted, store, minChunk, target);
+    return yield* assembleProllyRoot(leaves, store, minChunk, target);
   });
 
 const searchLeaf = (
@@ -688,14 +688,7 @@ export const applyProllyMutations = (
     if (mutations.length === 0) {
       return root;
     }
-    const target = Math.max(
-      2,
-      options.targetChunkEntries ?? DEFAULT_TARGET_CHUNK
-    );
-    const minChunk = Math.max(
-      1,
-      Math.min(target - 1, options.minChunkEntries ?? DEFAULT_MIN_CHUNK)
-    );
+    const { minChunk, target } = resolveChunkBounds(options);
     const mutMap = new Map(mutations.map((m) => [m.key, m.value]));
     const minMutKey = [...mutMap.keys()].sort(compareKeys)[0];
     if (minMutKey === undefined) {
@@ -715,24 +708,12 @@ export const applyProllyMutations = (
       updatedTail.length === 0
         ? []
         : yield* buildLeaves(updatedTail, store, minChunk, target);
-    let current: ProllyPointer[] = [...prefixLeaves, ...tailLeaves];
-
-    if (current.length === 0) {
-      const hash = yield* putNode({ entries: [], kind: "leaf" }, store);
-      return { count: 0, hash, height: 1 };
-    }
-
-    let height = 1;
-    while (current.length > 1) {
-      current = yield* buildLevel(current, height, store, minChunk, target);
-      height += 1;
-    }
-    const top = current[0];
-    return {
-      count: top?.count ?? 0,
-      hash: top?.hash ?? "",
-      height,
-    };
+    return yield* assembleProllyRoot(
+      [...prefixLeaves, ...tailLeaves],
+      store,
+      minChunk,
+      target
+    );
   });
 
 const collectDifferingInternal = (
@@ -938,17 +919,11 @@ const encodeDatabaseFacts = (
   Effect.gen(function* () {
     for (const [name, rows] of database.facts) {
       const spine = database.spines.get(name);
-      if (spine !== undefined && !database.hydratedSpines.has(name)) {
-        const scanned = yield* spine.scan();
-        for (const { tuple } of scanned) {
-          out.push({
-            key: `4:fact:${name}\0${valueKey(tuple)}`,
-            value: JSON.stringify(encodeWire([name, ...tuple.map(goal)])),
-          });
-        }
-        continue;
-      }
-      for (const tuple of rows.values()) {
+      const tuples =
+        spine !== undefined && !database.hydratedSpines.has(name)
+          ? (yield* spine.scan()).map(({ tuple }) => tuple)
+          : rows.values();
+      for (const tuple of tuples) {
         out.push({
           key: `4:fact:${name}\0${valueKey(tuple)}`,
           value: JSON.stringify(encodeWire([name, ...tuple.map(goal)])),
@@ -1047,9 +1022,7 @@ const verifyBlock = (
 ): Effect.Effect<ProllyNode, LogicError> =>
   Effect.gen(function* () {
     if (node === undefined) {
-      return yield* Effect.fail(
-        new LogicError({ message: `Missing Prolly block "${hash}".` })
-      );
+      return yield* Effect.fail(missingBlockError(hash));
     }
     const actual = yield* sha256Hex(JSON.stringify(node));
     if (actual !== hash) {

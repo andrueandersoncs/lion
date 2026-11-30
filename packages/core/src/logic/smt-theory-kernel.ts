@@ -21,7 +21,7 @@ export const occursStrictlyInside = (
   needle: string,
   haystack: unknown
 ): boolean =>
-  (!Array.isArray(haystack) ||
+  !Array.isArray(haystack) ||
   (haystack as unknown as readonly unknown[]).length < 2
     ? false
     : (
@@ -30,40 +30,36 @@ export const occursStrictlyInside = (
         ) as unknown as readonly unknown[]
       ).some(
         (arg: unknown) => arg === needle || occursStrictlyInside(needle, arg)
-      )) as unknown as boolean;
+      );
 
 /** Whether a value is a constructor application array `[ctorName, ...args]`. */
 const isCtorArray = (v: unknown): boolean =>
-  (Array.isArray(v) &&
-    typeof ((v as unknown as readonly unknown[]).at(0) ?? null) ===
-      "string") as unknown as boolean;
+  Array.isArray(v) &&
+  typeof ((v as unknown as readonly unknown[]).at(0) ?? null) === "string";
 
 /** Checks ADT constructor disjointness (different head tag or arity). */
 const checkAdtDisjoint = (lhsTerm: unknown, rhsTerm: unknown): boolean =>
-  (isCtorArray(lhsTerm) &&
-    isCtorArray(rhsTerm) &&
-    (((lhsTerm as unknown as readonly unknown[]).at(0) ?? null) !==
-      ((rhsTerm as unknown as readonly unknown[]).at(0) ?? null) ||
-      (lhsTerm as unknown as readonly unknown[]).length !==
-        (rhsTerm as unknown as readonly unknown[])
-          .length)) as unknown as boolean;
+  isCtorArray(lhsTerm) &&
+  isCtorArray(rhsTerm) &&
+  (((lhsTerm as unknown as readonly unknown[]).at(0) ?? null) !==
+    ((rhsTerm as unknown as readonly unknown[]).at(0) ?? null) ||
+    (lhsTerm as unknown as readonly unknown[]).length !==
+      (rhsTerm as unknown as readonly unknown[]).length);
 
 /** Checks ADT constructor injectivity (matching head tag and arity >= 2). */
 const checkAdtInjective = (lhsTerm: unknown, rhsTerm: unknown): boolean =>
-  (isCtorArray(lhsTerm) &&
-    isCtorArray(rhsTerm) &&
-    ((lhsTerm as unknown as readonly unknown[]).at(0) ?? null) ===
-      ((rhsTerm as unknown as readonly unknown[]).at(0) ?? null) &&
-    (lhsTerm as unknown as readonly unknown[]).length ===
-      (rhsTerm as unknown as readonly unknown[]).length &&
-    (lhsTerm as unknown as readonly unknown[]).length >=
-      2) as unknown as boolean;
+  isCtorArray(lhsTerm) &&
+  isCtorArray(rhsTerm) &&
+  ((lhsTerm as unknown as readonly unknown[]).at(0) ?? null) ===
+    ((rhsTerm as unknown as readonly unknown[]).at(0) ?? null) &&
+  (lhsTerm as unknown as readonly unknown[]).length ===
+    (rhsTerm as unknown as readonly unknown[]).length &&
+  (lhsTerm as unknown as readonly unknown[]).length >= 2;
 
 /** Checks ADT acyclicity (strict occurs-check in either direction). */
 const checkAdtAcyclic = (lhsTerm: unknown, rhsTerm: unknown): boolean =>
-  ((typeof lhsTerm === "string" && occursStrictlyInside(lhsTerm, rhsTerm)) ||
-    (typeof rhsTerm === "string" &&
-      occursStrictlyInside(rhsTerm, lhsTerm))) as unknown as boolean;
+  (typeof lhsTerm === "string" && occursStrictlyInside(lhsTerm, rhsTerm)) ||
+  (typeof rhsTerm === "string" && occursStrictlyInside(rhsTerm, lhsTerm));
 
 /** Trusted kernel checker for `adt-axiom` (disjointness, injectivity, acyclicity) certificates. */
 export const checkAdtAxiomCertificate = (cert: unknown): boolean => {
@@ -77,34 +73,30 @@ export const checkAdtAxiomCertificate = (cert: unknown): boolean => {
   const lhsTerm = __get(cert, "lhs", null);
   const rhsTerm = __get(cert, "rhs", null);
   if (r === "disjointness") {
-    return checkAdtDisjoint(lhsTerm, rhsTerm) as unknown as boolean;
+    return checkAdtDisjoint(lhsTerm, rhsTerm);
   }
   if (r === "injectivity") {
-    return checkAdtInjective(lhsTerm, rhsTerm) as unknown as boolean;
+    return checkAdtInjective(lhsTerm, rhsTerm);
   }
   if (r === "acyclicity") {
-    return checkAdtAcyclic(lhsTerm, rhsTerm) as unknown as boolean;
+    return checkAdtAcyclic(lhsTerm, rhsTerm);
   }
   return false;
 };
 
 /** Checks that a read/write operator pair is either (select, store) or (object/get, object/set). */
 const hasValidArrayOps = (readOp: unknown, writeOp: unknown): boolean =>
-  ((readOp === "select" && writeOp === "store") ||
-    (readOp === "object/get" &&
-      writeOp === "object/set")) as unknown as boolean;
+  (readOp === "select" && writeOp === "store") ||
+  (readOp === "object/get" && writeOp === "object/set");
 
 /** Checks that all 6 McCarthy array-axiom payload fields exist on the certificate. */
 const hasArrayAxiomFields = (cert: unknown): boolean =>
-  (Object.hasOwn(cert as unknown as Record<string, unknown>, "array") &&
-    Object.hasOwn(cert as unknown as Record<string, unknown>, "expected") &&
-    Object.hasOwn(cert as unknown as Record<string, unknown>, "index") &&
-    Object.hasOwn(cert as unknown as Record<string, unknown>, "readIndex") &&
-    Object.hasOwn(cert as unknown as Record<string, unknown>, "readTerm") &&
-    Object.hasOwn(
-      cert as unknown as Record<string, unknown>,
-      "value"
-    )) as unknown as boolean;
+  Object.hasOwn(cert as unknown as Record<string, unknown>, "array") &&
+  Object.hasOwn(cert as unknown as Record<string, unknown>, "expected") &&
+  Object.hasOwn(cert as unknown as Record<string, unknown>, "index") &&
+  Object.hasOwn(cert as unknown as Record<string, unknown>, "readIndex") &&
+  Object.hasOwn(cert as unknown as Record<string, unknown>, "readTerm") &&
+  Object.hasOwn(cert as unknown as Record<string, unknown>, "value");
 
 /** Checks that the McCarthy readTerm and expected value match the rule and array fields. */
 const checkArrayAxiomPayload = (
@@ -149,7 +141,7 @@ export const checkArrayAxiomCertificate = (cert: unknown): boolean => {
   if (!Array.isArray(__get(cert, "readTerm", null))) {
     return false;
   }
-  return checkArrayAxiomPayload(cert, r, rOp, wOp) as unknown as boolean;
+  return checkArrayAxiomPayload(cert, r, rOp, wOp);
 };
 
 /** Independent kernel checker for `array-ext` (extensionality witness) certificates. */
@@ -162,11 +154,13 @@ export const checkArrayExtCertificate = (cert: unknown): boolean => {
   }
   const rOp = __get(cert, "readOp", null);
   const wit = __get(cert, "witness", null);
-  return ((rOp === "select" || rOp === "object/get") &&
+  return (
+    (rOp === "select" || rOp === "object/get") &&
     Object.hasOwn(cert as unknown as Record<string, unknown>, "lhs") &&
     Object.hasOwn(cert as unknown as Record<string, unknown>, "rhs") &&
     typeof wit === "string" &&
-    (wit as unknown as string).length > 0) as unknown as boolean;
+    (wit as unknown as string).length > 0
+  );
 };
 
 /** Dynamic-typed helper substituting bound quantifier variables while skipping `quote` literals. */

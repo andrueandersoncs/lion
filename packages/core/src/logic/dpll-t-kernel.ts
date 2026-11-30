@@ -29,7 +29,7 @@ export const clauseKey = (clause: readonly number[]): string =>
         return __before(__b, __a) ? 1 : 0;
       }) as unknown as readonly unknown[]
     ).map((lit: unknown) => String(lit)) as unknown as readonly unknown[]
-  ).join(",") as unknown as string;
+  ).join(",");
 
 /** Validates that a DPLL(T) lemma entry is a plain object carrying an integer DIMACS clause. */
 export const isValidDpllTLemmaShape = (
@@ -57,7 +57,7 @@ export const checkAxiomMembership = (
       isPlainObject(ax) &&
       sameValue(__get(ax, "vars", null), cVars) &&
       sameValue(__get(ax, "body", null), cBody)
-  ) as unknown as boolean;
+  );
 };
 
 /** Checks whether a linear constraint line is a zero-variable contradiction (`0 > c` with `c <= 0`, `0 >= c` with `c < 0`, or `0 = c` with `c !== 0`). */
@@ -76,13 +76,13 @@ export const isFalseConstantConstraint = (line: unknown): boolean => {
     return false;
   }
   if (rel === ">") {
-    return ((cVal as unknown as number) <= 0) as unknown as boolean;
+    return (cVal as unknown as number) <= 0;
   }
   if (rel === ">=") {
-    return ((cVal as unknown as number) < 0) as unknown as boolean;
+    return (cVal as unknown as number) < 0;
   }
   if (rel === "=") {
-    return (cVal !== 0) as unknown as boolean;
+    return cVal !== 0;
   }
   return false;
 };
@@ -101,7 +101,7 @@ export const checkArrayAtomBinding = (
         (atom as unknown as readonly unknown[]).at(1) ?? null,
         rTerm
       )) as unknown as boolean;
-  }) as unknown as boolean;
+  });
 };
 
 /** Verifies that an `adt-axiom` lemma's `(lhs, rhs)` pair matches an equality atom in its clause. */
@@ -120,5 +120,5 @@ export const checkAdtAtomBinding = (
         (atom as unknown as readonly unknown[]).at(2) ?? null,
         cRhs
       )) as unknown as boolean;
-  }) as unknown as boolean;
+  });
 };

@@ -169,6 +169,13 @@ export class LogicError extends Schema.TaggedError<LogicError>()("LogicError", {
 export const logicError = (message: string) =>
   Effect.fail(new LogicError({ message }));
 
+export const asLogicFailure = (error: unknown): LogicError =>
+  error instanceof LogicError
+    ? error
+    : new LogicError({
+        message: error instanceof Error ? error.message : String(error),
+      });
+
 /** How many arguments a function takes: a number, or the fewest and most. */
 export type Count = number | readonly [least: number, most: number];
 

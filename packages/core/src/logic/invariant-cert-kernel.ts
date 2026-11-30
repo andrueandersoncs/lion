@@ -24,9 +24,9 @@ const verifyOptionalField = (
 ): boolean => {
   const val = __get(rec, key, undefined);
   if (val === undefined) {
-    return !required as unknown as boolean;
+    return !required;
   }
-  return verifySub(val) as unknown as boolean;
+  return verifySub(val);
 };
 
 /** Verifies an optional per-action proof map and checks coverage against any declared claim actions. */
@@ -44,10 +44,7 @@ const verifyActionProofsMap = (
   const vals = Object.values(
     actionProofs as unknown as Record<string, unknown>
   );
-  if (
-    (vals as unknown as readonly unknown[]).length === 0 ||
-    !(vals as unknown as readonly unknown[]).every((p: unknown) => verifySub(p))
-  ) {
+  if (vals.length === 0 || !vals.every((p: unknown) => verifySub(p))) {
     return false;
   }
   if (
@@ -63,7 +60,7 @@ const verifyActionProofsMap = (
         actionProofs as unknown as Record<string, unknown>,
         a as unknown as string
       )
-  ) as unknown as boolean;
+  );
 };
 
 /** Verifies optional safety, actionProperty, deadlock, and actionProofs obligations on invariant/k-induction certificates. */
@@ -80,14 +77,16 @@ const verifyInvariantExtras = (
     __get(claimObj, "hasActionProperty", false) === true;
   const hasDead =
     claimObj !== undefined && __get(claimObj, "hasDeadlock", false) === true;
-  return (verifyOptionalField(cert, "safety", hasProp, verifySub) &&
+  return (
+    verifyOptionalField(cert, "safety", hasProp, verifySub) &&
     verifyOptionalField(cert, "actionProperty", hasAct, verifySub) &&
     verifyOptionalField(cert, "deadlock", hasDead, verifySub) &&
     verifyActionProofsMap(
       __get(cert, "actionProofs", undefined),
       claimObj,
       verifySub
-    )) as unknown as boolean;
+    )
+  );
 };
 
 /** Verifies one BMC unrolling step at depth `idx`. */
@@ -115,14 +114,11 @@ const verifyBmcStepAt = (
     __get(claimObj, "hasTraceInvariant", false) === true;
   const reqDead =
     claimObj !== undefined && __get(claimObj, "hasDeadlock", false) === true;
-  return (verifyOptionalField(step, "actionProperty", reqAct, verifySub) &&
+  return (
+    verifyOptionalField(step, "actionProperty", reqAct, verifySub) &&
     verifyOptionalField(step, "traceInvariant", reqTrace, verifySub) &&
-    verifyOptionalField(
-      step,
-      "deadlock",
-      reqDead,
-      verifySub
-    )) as unknown as boolean;
+    verifyOptionalField(step, "deadlock", reqDead, verifySub)
+  );
 };
 
 /** Tail-recursively verifies all BMC unrolling steps 0..depth. */
@@ -147,8 +143,7 @@ const verifyBmcStepsLoop = (
     ) {
       return false;
     }
-    const __next_idx = idx + 1;
-    idx = __next_idx;
+    idx += 1;
   }
 };
 
@@ -177,12 +172,7 @@ export const verifyBmcCertificate = (
   if (claimObj !== undefined && __get(claimObj, "depth", -1) !== dVal) {
     return false;
   }
-  return verifyBmcStepsLoop(
-    stepList,
-    0,
-    claimObj,
-    verifySub
-  ) as unknown as boolean;
+  return verifyBmcStepsLoop(stepList, 0, claimObj, verifySub);
 };
 
 /** Trusted kernel verifier for `kind: "inductive-invariant"` certificates. */
@@ -190,9 +180,9 @@ export const verifyInductiveInvariantCertificate = (
   cert: Record<string, unknown>,
   verifySub: (sub: unknown) => boolean
 ): boolean =>
-  (verifySub(__get(cert, "initiation", undefined)) &&
-    verifySub(__get(cert, "consecution", undefined)) &&
-    verifyInvariantExtras(cert, verifySub)) as unknown as boolean;
+  verifySub(__get(cert, "initiation", undefined)) &&
+  verifySub(__get(cert, "consecution", undefined)) &&
+  verifyInvariantExtras(cert, verifySub);
 
 /** Tail-recursively verifies all k-induction base steps 0..k-1. */
 const verifyKBaseLoop = (
@@ -214,8 +204,7 @@ const verifyKBaseLoop = (
     ) {
       return false;
     }
-    const __next_idx = idx + 1;
-    idx = __next_idx;
+    idx += 1;
   }
 };
 
@@ -243,7 +232,9 @@ export const verifyKInductionCertificate = (
   if (claimObj !== undefined && __get(claimObj, "k", 0) !== kVal) {
     return false;
   }
-  return (verifyKBaseLoop(baseSteps, 0, verifySub) &&
+  return (
+    verifyKBaseLoop(baseSteps, 0, verifySub) &&
     verifySub(__get(cert, "consecution", undefined)) &&
-    verifyInvariantExtras(cert, verifySub)) as unknown as boolean;
+    verifyInvariantExtras(cert, verifySub)
+  );
 };

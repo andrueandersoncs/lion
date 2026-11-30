@@ -715,12 +715,10 @@ const equalInductive = (a: Sym, b: Sym): Formula | undefined => {
   return undefined;
 };
 
-const equalRecord = (
+export const matchingRecordPairs = (
   a: Sym,
-  b: Sym,
-  atoms?: Map<unknown, number>,
-  sorts?: ReadonlyMap<string, Sort>
-): Formula | undefined => {
+  b: Sym
+): readonly (readonly [Sym, Sym])[] | undefined => {
   const [left, right] = [fieldsOf(a), fieldsOf(b)];
   if (
     left === undefined ||
@@ -728,11 +726,39 @@ const equalRecord = (
     left.size !== right.size ||
     ![...left.keys()].every((key) => right.has(key))
   ) {
+    return undefined;
+  }
+  return [...left.entries()].map(
+    ([key, field]) => [field, right.get(key) as Sym] as const
+  );
+};
+
+export const matchingListPairs = (
+  a: Sym,
+  b: Sym
+): readonly (readonly [Sym, Sym])[] | undefined => {
+  const [left, right] = [itemsOf(a), itemsOf(b)];
+  if (
+    left === undefined ||
+    right === undefined ||
+    left.length !== right.length
+  ) {
+    return undefined;
+  }
+  return left.map((item, at) => [item, right[at] as Sym] as const);
+};
+
+const equalPairs = (
+  pairs: readonly (readonly [Sym, Sym])[] | undefined,
+  atoms?: Map<unknown, number>,
+  sorts?: ReadonlyMap<string, Sort>
+): Formula | undefined => {
+  if (pairs === undefined) {
     return FALSE;
   }
   let sofar: Formula = TRUE;
-  for (const [key, field] of left) {
-    const each = tryEqual(field, right.get(key) as Sym, atoms, sorts);
+  for (const [l, r] of pairs) {
+    const each = tryEqual(l, r, atoms, sorts);
     if (each === undefined) {
       return undefined;
     }
@@ -741,30 +767,19 @@ const equalRecord = (
   return sofar;
 };
 
+const equalRecord = (
+  a: Sym,
+  b: Sym,
+  atoms?: Map<unknown, number>,
+  sorts?: ReadonlyMap<string, Sort>
+): Formula | undefined => equalPairs(matchingRecordPairs(a, b), atoms, sorts);
+
 const equalList = (
   a: Sym,
   b: Sym,
   atoms?: Map<unknown, number>,
   sorts?: ReadonlyMap<string, Sort>
-): Formula | undefined => {
-  const [left, right] = [itemsOf(a), itemsOf(b)];
-  if (
-    left === undefined ||
-    right === undefined ||
-    left.length !== right.length
-  ) {
-    return FALSE;
-  }
-  let sofar: Formula = TRUE;
-  for (let at = 0; at < left.length; at += 1) {
-    const each = tryEqual(left[at] as Sym, right[at] as Sym, atoms, sorts);
-    if (each === undefined) {
-      return undefined;
-    }
-    sofar = and(sofar, each);
-  }
-  return sofar;
-};
+): Formula | undefined => equalPairs(matchingListPairs(a, b), atoms, sorts);
 
 const equalNumber = (
   a: NumberSym,

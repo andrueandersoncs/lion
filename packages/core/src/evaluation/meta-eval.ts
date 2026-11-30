@@ -220,8 +220,7 @@ const evalBeginForms = (
     if (isLast) {
       return metaEval(form, env);
     }
-    const __next_idx = idx + 1;
-    idx = __next_idx;
+    idx += 1;
   }
 };
 
@@ -245,8 +244,7 @@ const evalCondClauses = (
     if (metaEval(testExpr, env) === true) {
       return metaEval(bodyExpr, env);
     }
-    const __next_idx = idx + 1;
-    idx = __next_idx;
+    idx += 1;
   }
 };
 
@@ -260,14 +258,13 @@ const evalShortCircuit = (
   let idx = __init_idx;
   while (true) {
     if (idx >= args.length) {
-      return !stopOn as unknown as boolean;
+      return !stopOn;
     }
     const v = metaEval(args.at(idx) ?? null, env);
     if (v === stopOn) {
       return stopOn;
     }
-    const __next_idx = idx + 1;
-    idx = __next_idx;
+    idx += 1;
   }
 };
 
@@ -303,7 +300,7 @@ const evalForm = (form: readonly unknown[], env: MetaEnv): unknown => {
   const head = form.at(0) ?? null;
   const rest = form.slice(1);
   if (head === "quote") {
-    return (rest as unknown as readonly unknown[]).at(0) ?? null;
+    return rest.at(0) ?? null;
   }
   if (head === "begin") {
     return evalBeginForms(rest, 0, env);
@@ -320,16 +317,14 @@ const evalForm = (form: readonly unknown[], env: MetaEnv): unknown => {
   if (head === "lambda") {
     return {
       __closure: true,
-      body: (rest as unknown as readonly unknown[]).at(1) ?? null,
+      body: rest.at(1) ?? null,
       env,
-      params: (rest as unknown as readonly unknown[]).at(0) ?? [],
+      params: rest.at(0) ?? [],
     };
   }
   return applyMeta(
     metaEval(head, env),
-    (rest as unknown as readonly unknown[]).map((arg: unknown) =>
-      metaEval(arg, env)
-    )
+    rest.map((arg: unknown) => metaEval(arg, env))
   );
 };
 

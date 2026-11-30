@@ -70,6 +70,22 @@ export interface JournalStore {
   ) => Effect.Effect<void, LogicError>;
 }
 
+export const selectLatestCheckpoint = <T extends { readonly revision: number }>(
+  checkpoints: readonly T[],
+  atOrBeforeRevision?: number
+): T | undefined => {
+  let best: T | undefined;
+  for (const cp of checkpoints) {
+    if (
+      (atOrBeforeRevision === undefined || cp.revision <= atOrBeforeRevision) &&
+      (best === undefined || cp.revision > best.revision)
+    ) {
+      best = cp;
+    }
+  }
+  return best;
+};
+
 /** Default in-memory `JournalStore` for tests, workers, and embedded hosts. */
 export class MemoryJournalStore implements JournalStore {
   private readonly entries: JournalEntry[] = [];
@@ -84,19 +100,9 @@ export class MemoryJournalStore implements JournalStore {
   latestCheckpoint(
     atOrBeforeRevision?: number
   ): Effect.Effect<JournalCheckpoint | undefined, LogicError> {
-    return Effect.sync(() => {
-      let best: JournalCheckpoint | undefined;
-      for (const cp of this.checkpoints) {
-        if (
-          (atOrBeforeRevision === undefined ||
-            cp.revision <= atOrBeforeRevision) &&
-          (best === undefined || cp.revision > best.revision)
-        ) {
-          best = cp;
-        }
-      }
-      return best;
-    });
+    return Effect.sync(() =>
+      selectLatestCheckpoint(this.checkpoints, atOrBeforeRevision)
+    );
   }
 
   readRange(
