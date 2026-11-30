@@ -30,6 +30,7 @@ export interface LlmsDoc {
   readonly rawBody: string;
   readonly summary: string;
   readonly title: string;
+  readonly uiMarkdown?: readonly string[];
 }
 
 export interface LlmsKindGroup {
@@ -153,6 +154,7 @@ const renderList = (listHtml: string, ordered: boolean): string => {
 };
 
 const EXAMPLE_TAG = /<lion-example([^>]*)>([\s\S]*?)<\/lion-example>/g;
+const UI_BLOCK_TAG = /<lion-ui-block\s*><\/lion-ui-block>/g;
 const CODE_BLOCK_TAG = /<code-block([^>]*)>([\s\S]*?)<\/code-block>/g;
 const LANG_ATTR = /lang="([^"]*)"/;
 
@@ -163,7 +165,8 @@ const LANG_ATTR = /lang="([^"]*)"/;
  */
 export const htmlToMarkdown = (
   html: string,
-  examples: readonly LlmsExample[] = []
+  examples: readonly LlmsExample[] = [],
+  uiMarkdown: readonly string[] = []
 ): string => {
   const fencedBlocks: string[] = [];
   const stash = (block: string) => {
@@ -174,6 +177,13 @@ export const htmlToMarkdown = (
 
   let out = html;
   let exampleIndex = 0;
+  let uiIndex = 0;
+
+  out = out.replace(UI_BLOCK_TAG, () => {
+    const md = uiMarkdown[uiIndex] ?? "";
+    uiIndex += 1;
+    return md ? stash(md) : "";
+  });
 
   out = out.replace(EXAMPLE_TAG, (_, _attrs: string, code: string) => {
     const evaluated = examples[exampleIndex];
@@ -362,7 +372,7 @@ export const renderLlmsFullTxt = (
   docs: readonly LlmsDoc[]
 ): string => {
   const renderedDocs = docs.map((doc) => {
-    const body = htmlToMarkdown(doc.rawBody, doc.examples);
+    const body = htmlToMarkdown(doc.rawBody, doc.examples, doc.uiMarkdown);
     return [
       "---",
       "",

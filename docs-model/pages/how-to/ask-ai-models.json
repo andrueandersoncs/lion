@@ -1,0 +1,138 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "ask-ai-models",
+      "how-to",
+      27,
+      "Ask AI models with TypeSafe",
+      "Turn natural language into typed judgments inside a Lion program with the TypeSafe AI and Jev bindings."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "ask-ai-models",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to call TypeSafe's System One models from Lion with <code>@lionlang/typesafe-ai</code>. You need a TypeSafe API key. These examples call a paid API, so they are not live on this page.</p>\n\n<h2>Add the bindings</h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "ask-ai-models",
+      2,
+      "code",
+      [
+        "quote",
+        {
+          "code": "bun add @lionlang/typesafe-ai\nexport TYPESAFE_API_KEY=...",
+          "lang": "shell"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "ask-ai-models",
+      3,
+      "code",
+      [
+        "quote",
+        {
+          "code": "import { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation/evaluate\";\nimport { stdlib } from \"@lionlang/core/modules\";\nimport { makeTypeSafeBindings } from \"@lionlang/typesafe-ai\";\n\nconst env = { ...stdlib, ...makeTypeSafeBindings() };",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "ask-ai-models",
+      4,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p><code>makeTypeSafeBindings</code> takes the TypeSafe client configuration and an optional namespace, <code>\"typesafe\"</code> by default.</p>\n\n<h2>Ask several questions about one input</h2>\n<p><code>typesafe/system-one</code> takes the state to judge and a record of questions. Build each question with <code>typesafe/noul</code> (yes or no), <code>typesafe/choice</code> (one of several labels), or <code>typesafe/score</code> (a point on a scale):</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "ask-ai-models",
+      5,
+      "code",
+      [
+        "quote",
+        {
+          "code": "[\"typesafe/system-one\", {\n  \"state\": \"Help! My payouts have been failing for 3 days.\",\n  \"questions\": {\n    \"urgent\": [\"typesafe/noul\", \"Does this convey urgency?\",\n      {\"true\": \"Explicitly time-sensitive\", \"false\": \"No urgency expressed\"}],\n    \"team\": [\"typesafe/choice\", \"Which team should handle this?\",\n      {\"billing\": \"Payments and refunds\", \"technical\": \"Bugs and outages\"}],\n    \"frustration\": [\"typesafe/score\", \"How frustrated is the customer?\",\n      [\"quote\", [\"Calm\", \"Frustrated\", \"Very angry\"]]]}}]",
+          "lang": "json"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "ask-ai-models",
+      6,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Lists in the request are data, so they are quoted. Each answer comes back with its probabilities, so a program can branch on confidence with <code>cond</code>.</p>\n\n<h2>List the available models</h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "ask-ai-models",
+      7,
+      "code",
+      [
+        "quote",
+        {
+          "code": "[\"typesafe/models\"]",
+          "lang": "json"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "ask-ai-models",
+      8,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Try it in the editor</h2>\n<p>In the graph editor (<code>lion repl</code>), the <strong>Jev</strong> button loads a starter System One program. The editor asks for a key on the first run and keeps it only in the tab's memory.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"https://typesafe.ai\" target=\"_blank\" rel=\"noopener\">TypeSafe documentation</a>.</li>\n  <li><a href=\"#typescript-api\">TypeScript API</a> lists <code>makeTypeSafeBindings</code> and <code>makeTypeSafeModule</code>.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

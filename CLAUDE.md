@@ -1,3 +1,5 @@
+<!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
+
 # CLAUDE.md
 
 Follow the developer guidelines in AGENTS.md:
@@ -24,9 +26,9 @@ Keep the principle of least astonishment in mind whenever you consider a new fea
 
 ## Documentation
 
-Use every new feature in at least one example in the docs, with output that was run, not typed. A core feature gets a live `<lion-example>` in `packages/site-runtime/content/`, where a reader would look for it, and the docs build fails when a special form or library function appears in no example; rebuild `docs/docs.html` with `bun run --cwd packages/site-runtime docs`. A skill's new relation, note field, or script gets an example in its `SKILL.md` or `references/`. Correct every documented result a change makes untrue. See `guidelines/documentation.md`.
+All Lion documentation is authored as Lion programs in `docs-model/` and organized by the [Diátaxis](https://diataxis.fr/) framework (Tutorials, How-to guides, Reference, Explanation). Never hand-edit `README.md`, `packages/core/README.md`, `AGENTS.md`, `CLAUDE.md`, `guidelines/*.md`, `docs/docs.html`, `docs/llms.txt`, or `docs/llms-full.txt`: edit `docs-model/` and run `bun run docs`. Use every new feature in at least one runnable `doc_block` example (and a Reference entry); `docs-model/schema.json` enforces coverage via Lion Datalog rules. See `guidelines/documentation.md`.
 
-After every change to what Lion does, run the documentation procedure in `guidelines/documentation.md`, in order: run the docs' programs with `bun run compare main --docs` and correct what differs; search `README.md`, `packages/site-runtime/content/`, and each skill's `SKILL.md` and `references/` for sentences the change made untrue; give each new feature its example; rebuild `docs/docs.html`, which also writes `packages/core/README.md` from the README; record the change; update AGENTS.md, the guidelines, and this file when a practice changed; and say in your report what the first two steps found.
+After every change to what Lion does, run the documentation procedure in `guidelines/documentation.md`, in order: run `bun run compare main --docs` and correct what differs; search `docs-model/` and each skill's `SKILL.md` and `references/` for sentences the change made untrue; give each new feature its Diátaxis coverage; run `bun run docs`; record the change in `history/notes/`; and report what the first two steps found.
 
 ## Changelog and decisions
 

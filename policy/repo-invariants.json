@@ -169,7 +169,7 @@
     ["name"],
     {
       "certified": true,
-      "description": "CLI subcommand or MCP tool documented in packages/site-runtime/content/reference/cli.html",
+      "description": "CLI subcommand or MCP tool documented in docs-model/pages/reference/cli.json",
       "key": ["name"]
     }
   ],
@@ -179,7 +179,7 @@
     ["pkg", "version"],
     {
       "certified": true,
-      "description": "Shipped package version covered by a runnable example in packages/site-runtime/content/reference/releases.html"
+      "description": "Shipped package version covered by a runnable example in docs-model/pages/reference/releases.json"
     }
   ],
   [
@@ -502,7 +502,7 @@
       "policy_violation",
       "undocumented-cli-subcommand",
       "?name",
-      "packages/site-runtime/content/reference/cli.html"
+      "docs-model/pages/reference/cli.json"
     ],
     ["cli_subcommand", "?name"],
     ["not", ["doc_cli_mentions", "?name"]]
@@ -513,7 +513,7 @@
       "policy_violation",
       "undocumented-mcp-tool",
       "?name",
-      "packages/site-runtime/content/reference/cli.html"
+      "docs-model/pages/reference/cli.json"
     ],
     ["mcp_tool", "?name"],
     ["not", ["doc_cli_mentions", "?name"]]
@@ -524,7 +524,7 @@
       "policy_violation",
       "undocumented-http-route",
       "?path",
-      "packages/site-runtime/content/reference/cli.html"
+      "docs-model/pages/reference/cli.json"
     ],
     ["http_route", "?path"],
     ["not", ["doc_cli_mentions", "?path"]]

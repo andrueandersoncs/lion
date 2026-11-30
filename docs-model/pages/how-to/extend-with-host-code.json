@@ -1,0 +1,308 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "extend-with-host-code",
+      "how-to",
+      25,
+      "Add your own functions and algorithms",
+      "Give Lion programs your own values and functions, use them inside logic rules, and add graph-style algorithms."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to extend the environment from TypeScript. It assumes you can already <a href=\"#run-from-typescript\">run Lion from TypeScript</a>.</p>\n\n<h2>Add a function</h2>\n<p>Bind a function under a namespaced name. It receives evaluated arguments and returns a plain value or an Effect:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      2,
+      "code",
+      [
+        "quote",
+        {
+          "code": "import { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation/evaluate\";\nimport { stdlib } from \"@lionlang/core/modules\";\n\nconst env = {\n  ...stdlib,\n  \"text/upper\": (text: string) => text.toUpperCase(),\n  \"shop/stock\": (sku: string) => Effect.promise(() => fetchStock(sku)),\n};\n\nawait Effect.runPromise(run([\"text/upper\", \"lion\"], env)); // => \"LION\"",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Return an Effect for anything asynchronous or anything that can fail, so Lion can wait for it and report failures as typed errors.</p>\n<p>A function may return any value, also one JSON cannot hold, such as a <code>Date</code>, a <code>Map</code>, a <code>bigint</code>, an instance of a class, or <code>undefined</code>. Plain code carries it as it is, through names, lists, records, and lambdas, and <code>=</code> is true of it only for the same value. The logic database and a question's answers hold data only, so a fact, a derived row, or an answer that holds such a value fails, and the message shows the value as its kind, as it shows a function as <code>&lt;function&gt;</code>:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      4,
+      "code",
+      [
+        "quote",
+        {
+          "code": "const env = { ...stdlib, \"host/now\": () => new Date(0) };\n\nawait Effect.runPromise(run([\"array/make\", [\"host/now\"]], env)); // => [the Date itself]\nawait Effect.runPromise(\n  run([\"begin\", [\"relation\", \"seen\", [\"at\"]], [\"fact\", [\"seen\", [\"host/now\"]]]], env)\n);\n// fails: Facts may only contain data, but the \"at\" of [\"seen\",\"<Date>\"] is \"<Date>\", which is not data.",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Add a module of functions</h2>\n<p><code>namespaceEntries</code> prefixes every key of a record, the way the standard library is built:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      6,
+      "code",
+      [
+        "quote",
+        {
+          "code": "import { namespaceEntries, stdlib } from \"@lionlang/core/modules\";\n\nconst text = {\n  upper: (s: string) => s.toUpperCase(),\n  lower: (s: string) => s.toLowerCase(),\n};\n\nconst env = { ...stdlib, ...namespaceEntries(\"text\", text) };\n// \"text/upper\" and \"text/lower\"",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Use functions inside rules</h2>\n<p>A host function needs nothing more to work in a rule or query. Like every function, it waits when it is called with a logic variable, and runs once the variable is bound, so it works as a filter or a computed value:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      8,
+      "code",
+      [
+        "quote",
+        {
+          "code": "const text = {\n  upper: (s: string) => s.toUpperCase(),\n  \"long?\": (s: string) => s.length > 8,\n};\n\nconst env = { ...stdlib, ...namespaceEntries(\"text\", text) };\n// [\"rule\", [\"shout\", \"?n\", [\"text/upper\", \"?n\"]], [\"name\", \"?n\"], [\"text/long?\", \"?n\"]]",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      9,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Use functions that return the same result for the same arguments and have no side effects; the engine may call them any number of times, in any order. A function used as a filter must return <code>true</code> or <code>false</code>.</p>\n<p>A goal given to your function is <a href=\"#logic-asking\">asked</a> first, so the function receives <code>true</code> or <code>false</code>.</p>\n\n<p>A string of the form <code>module/name</code> that nothing is bound to is an error when its module has other names, so a program that misspells one of your functions is told which name it probably meant.</p>\n\n<h2>Use a function as a schema</h2>\n<p>A function is a predicate, so a function you add is a <a href=\"#check-data\">schema</a> for the values it returns <code>true</code> for. It works wherever a schema does: in <code>schema/fits?</code>, in <code>match</code>, as a part of a record, and as an argument of a relation call. To check a value against a schema from your own code, use <code>fits</code>:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      10,
+      "code",
+      [
+        "quote",
+        {
+          "code": "import { Effect } from \"effect\";\nimport { fits } from \"@lionlang/core/logic/fit\";\n\nconst env = {\n  ...stdlib,\n  \"text/email?\": (value: unknown) => typeof value === \"string\" && value.includes(\"@\"),\n  \"list/count\": (items: unknown[], schema: unknown) =>\n    Effect.map(\n      Effect.filter(items, (item) =>\n        Effect.map(fits(schema, item), (fit) => fit === true)\n      ),\n      (kept) => kept.length\n    ),\n};\n// [\"schema/fits?\", {\"to\": \"ada@example.com\"}, {\"to\": \"text/email?\"}]\n// [\"query\", [\"contact\", \"?name\", \"text/email?\"]]\n// [\"list/count\", \"rows\", {\"to\": \"text/email?\"}]",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      11,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Tell Lion what a function reads</h2>\n<p>An <a href=\"#enforce-rules\">invariant</a> is asked again only when a change can have broken it, which takes knowing what its goal reads. Lion cannot see inside your function: it might read the database on its own. So an invariant whose goal calls a host function, in the goal itself, inside a schema, or through a rule, is asked in full after every change to facts. That is always correct, and costs more on a large database. A function that reads nothing but its arguments can say so:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      12,
+      "code",
+      [
+        "quote",
+        {
+          "code": "import { readsOnlyArguments } from \"@lionlang/core/logic/terms\";\n\nconst isEmail = (value: unknown) => typeof value === \"string\" && value.includes(\"@\");\nreadsOnlyArguments({ isEmail });\n\nconst env = { ...stdlib, \"text/email?\": isEmail };\n// [\"invariant\", [\"and\", [\"contact\", \"?name\", \"?to\"], [\"not\", [\"text/email?\", \"?to\"]]], {\"assert\": \"none\"}]",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      13,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The invariant is then treated like one over the standard library: a change to <code>contact</code> checks the new rows, and a change to any other relation does not ask it at all.</p>\n\n<h2>Call back into Lion</h2>\n<p>A function that takes a Lion function, such as a lambda or a relation, calls it with <code>call</code>. It gives the callback's value, with a goal asked, and lets the whole call wait when that value is not known yet:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      14,
+      "code",
+      [
+        "quote",
+        {
+          "code": "import { Effect } from \"effect\";\nimport { call } from \"@lionlang/core/evaluation/special-forms/function\";\n\nconst env = {\n  ...stdlib,\n  \"list/keep\": (items: unknown[], keep: unknown) =>\n    Effect.filter(items, (item) =>\n      Effect.map(call(keep, item), (kept) => kept === true)\n    ),\n};\n// [\"list/keep\", [\"array/make\", \"ana\", \"bo\"], \"member\"]\n// [\"rule\", [\"shortlist\", [\"list/keep\", \"?names\", \"member\"]], [\"team\", \"?names\"]]",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      15,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Build goals from host code</h2>\n<p>A function that should receive logic variables as they are, to build a goal from them, is marked with <code>logicFunction</code>:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      16,
+      "code",
+      [
+        "quote",
+        {
+          "code": "import { LogicForm, logicFunction } from \"@lionlang/core/logic/terms\";\n\nconst same = logicFunction((left: unknown, right: unknown) =>\n  Effect.succeed(new LogicForm(\"=\", [left, right]))\n);\n\nconst env = { ...stdlib, \"my/same\": same };\n// [\"query\", [\"and\", [\"name\", \"?n\"], [\"my/same\", \"?shout\", [\"text/upper\", \"?n\"]]]]",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      17,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Add an algorithm</h2>\n<p>For work that rules do badly, <code>defineAlgorithm</code> turns a function over whole relations into a goal, like those in the <code>graph</code> module. It receives each relation input as its tuples and each value input as itself, and returns rows, or a string that explains why it cannot. A value input can be a variable that another goal binds; the function then runs once for each value. An input must be JSON data. The columns the function returns are matched like a relation's, so a goal can give a <a href=\"#logic-patterns\">schema</a> for one:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      18,
+      "code",
+      [
+        "quote",
+        {
+          "code": "import { defineAlgorithm } from \"@lionlang/core/logic/algorithms\";\n\nconst outDegree = defineAlgorithm({\n  name: \"my/outDegree\",\n  inputs: [{ kind: \"relation\", name: \"edges\" }],\n  columns: [\"node\", \"degree\"],\n  run: ([edges]) => {\n    const counts = new Map<unknown, number>();\n    for (const [from] of edges as unknown[][]) {\n      counts.set(from, (counts.get(from) ?? 0) + 1);\n    }\n    return [...counts];\n  },\n});\n\nconst env = { ...stdlib, \"my/outDegree\": outDegree };\n// [\"query\", [\"my/outDegree\", \"edge\", \"?node\", \"?degree\"]]",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "extend-with-host-code",
+      19,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The engine runs the algorithm once its input relations are complete, and its rows can feed rules, <code>not</code>, <code>find</code>, and aggregates. <code>why</code> marks them as computed.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#typescript-api\">TypeScript API</a> describes <code>logicFunction</code>, <code>namespaceEntries</code>, and <code>defineAlgorithm</code>.</li>\n  <li><a href=\"#logic-waiting\">Waiting for values</a> says exactly what waits for a logic variable.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

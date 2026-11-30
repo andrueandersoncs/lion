@@ -1,0 +1,332 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "save-and-load",
+      "how-to",
+      24,
+      "Save and load a logic database",
+      "Write a database out as a Lion program, store it anywhere, and rebuild it later from the command line or TypeScript."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to persist a logic database. A saved database is a snapshot: an ordinary Lion program of <code>relation</code>, <code>schema</code>, <code>fact</code>, <code>rule</code>, and <code>invariant</code> forms that rebuilds it when run.</p>\n\n<h2>Take a snapshot in Lion</h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Snapshot",
+          "program": [
+            "begin",
+            ["relation", "edge", ["from", "to"]],
+            ["relation", "path", ["from", "to"]],
+            ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
+            ["rule", ["path", "?x", "?y"], ["edge", "?x", "?y"]],
+            [
+              "invariant",
+              ["edge", "?x", "?x"],
+              {
+                "assert": "none"
+              }
+            ],
+            ["snapshot"]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"path\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"c\"]],\n  [\"rule\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"invariant\", [\"edge\", \"?x\", \"?x\"], {\"assert\": \"none\"}],\n  [\"snapshot\"]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The rules come before the facts, which are written in one <code>fact</code> form, and the invariants come last, so loading a snapshot checks the facts and the invariants once, against the whole program, as the database was checked. Strings that would load as something else, such as relation names, logic variable names, and namespaced names, are written inside <code>quote</code>, and so are lists and records. Rules are written with values as they were evaluated, and a rule that <a href=\"#say-something-exists\">invents</a> with its <code>exists</code> head. An unknown in a fact is written as its <code>some</code> form. A named <a href=\"#form-schema\">schema</a> is written with its shape, schemas that one form declared in one form, and the schema of a relation's rows as the invariant it stands for.</p>\n\n<h2>Save schemas with the data</h2>\n<p>A database holds its <a href=\"#check-data\">schemas</a> too, so a snapshot writes them. Schemas that one form declared are written in one form, a rule keeps the <a href=\"#take-data-apart\">pattern</a> it was written with, and the schema of a relation's rows is written as the invariant it stands for, so a loaded database refuses the same rows:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A snapshot with schemas",
+          "program": [
+            "begin",
+            [
+              "schema",
+              "Expr",
+              ["schema/anyOf", "value/number?", "Sum"],
+              "Sum",
+              {
+                "add": ["schema/arrayOf", "Expr"]
+              }
+            ],
+            [
+              "schema",
+              "Order",
+              [
+                "schema/open",
+                {
+                  "id": "value/integer?",
+                  "total": "Expr"
+                }
+              ]
+            ],
+            [
+              "relation",
+              "order",
+              ["id", "total", "note"],
+              {
+                "key": "id",
+                "schema": "Order"
+              }
+            ],
+            ["relation", "summed", ["id"]],
+            [
+              "fact",
+              [
+                "order",
+                1,
+                [
+                  "quote",
+                  {
+                    "add": [2, 3]
+                  }
+                ],
+                "gift"
+              ]
+            ],
+            [
+              "rule",
+              ["summed", "?id"],
+              [
+                "order",
+                "?id",
+                {
+                  "add": "?parts"
+                },
+                "?_"
+              ]
+            ],
+            ["snapshot"]
+          ],
+          "source": "[\"begin\",\n  [\"schema\",\n    \"Expr\", [\"schema/anyOf\", \"value/number?\", \"Sum\"],\n    \"Sum\", {\"add\": [\"schema/arrayOf\", \"Expr\"]}],\n  [\"schema\", \"Order\", [\"schema/open\", {\"id\": \"value/integer?\", \"total\": \"Expr\"}]],\n  [\"relation\", \"order\", [\"id\", \"total\", \"note\"], {\"key\": \"id\", \"schema\": \"Order\"}],\n  [\"relation\", \"summed\", [\"id\"]],\n  [\"fact\", [\"order\", 1, [\"quote\", {\"add\": [2, 3]}], \"gift\"]],\n  [\"rule\", [\"summed\", \"?id\"], [\"order\", \"?id\", {\"add\": \"?parts\"}, \"?_\"]],\n  [\"snapshot\"]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Restore facts from a snapshot</h2>\n<p>A snapshot is a program, so evaluating it puts back what it holds. Here a fact is removed after the snapshot, and running the snapshot with <code>eval</code> restores it:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Restore",
+          "program": [
+            "begin",
+            ["relation", "edge", ["from", "to"]],
+            ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
+            ["define", "saved", ["snapshot"]],
+            ["retract", ["edge", "a", "b"]],
+            {
+              "before": ["query", ["edge", "?from", "?to"]],
+              "restored": [
+                "begin",
+                ["eval", "saved"],
+                ["query", ["edge", "?from", "?to"]]
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"c\"]],\n  [\"define\", \"saved\", [\"snapshot\"]],\n  [\"retract\", [\"edge\", \"a\", \"b\"]],\n  {\"before\": [\"query\", [\"edge\", \"?from\", \"?to\"]],\n   \"restored\": [\"begin\", [\"eval\", \"saved\"], [\"query\", [\"edge\", \"?from\", \"?to\"]]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Evaluating a snapshot adds to the database; it does not remove facts the snapshot lacks. To start over, load it into an empty database.</p>\n\n<h2>Persist helper definitions in a snapshot</h2>\n<p>Top-level <code>define</code> bindings marked with <code>{\"persist\": true}</code> are written into the snapshot alongside relations, rules, and invariants so restored databases keep their helper constants and functions:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      8,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Persist a define binding",
+          "program": [
+            "begin",
+            [
+              "define",
+              "tax_rate",
+              0.08,
+              {
+                "persist": true
+              }
+            ],
+            [
+              "define",
+              "with_tax",
+              [
+                "lambda",
+                ["price"],
+                ["number/multiply", "price", ["number/add", 1, "tax_rate"]]
+              ],
+              {
+                "persist": true
+              }
+            ],
+            {
+              "total": ["with_tax", 100],
+              "saved": ["snapshot"]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"tax_rate\", 0.08, {\"persist\": true}],\n  [\"define\", \"with_tax\", [\"lambda\", [\"price\"], [\"number/multiply\", \"price\", [\"number/add\", 1, \"tax_rate\"]]], {\"persist\": true}],\n  {\"total\": [\"with_tax\", 100], \"saved\": [\"snapshot\"]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      9,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Save and load from TypeScript</h2>\n<p><code>saveDatabase</code> and <code>loadDatabase</code> do the same with a <code>LogicDatabase</code>:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      10,
+      "code",
+      [
+        "quote",
+        {
+          "code": "import { readFileSync, writeFileSync } from \"node:fs\";\nimport { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation/evaluate\";\nimport { loadDatabase, saveDatabase } from \"@lionlang/core/logic/snapshot\";\nimport { stdlib } from \"@lionlang/core/modules\";\n\nconst program = Effect.gen(function* () {\n  const database = yield* loadDatabase(JSON.parse(readFileSync(\"store.json\", \"utf8\")), stdlib);\n  yield* run([\"fact\", [\"edge\", \"c\", \"d\"]], stdlib, { database });\n  writeFileSync(\"store.json\", JSON.stringify(yield* saveDatabase(database)));\n});",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      11,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>A rule is saved with everything it holds: a function under the name the environment gives it, and a <code>cond</code>, record, or lambda that waits for a logic variable as its own form. Two things have no written form, a lambda that calls itself and a function made while the program ran, and <code>saveDatabase</code> fails with an error that names them.</p>\n\n<h2>Save from the command line</h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      12,
+      "code",
+      [
+        "quote",
+        {
+          "code": "bun run lion program.json --database store.json",
+          "lang": "shell"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "save-and-load",
+      13,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The command loads <code>store.json</code>, runs the program against it, and saves it back one form and one fact per line, unless the program fails.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#form-snapshot\"><code>snapshot</code></a> in the reference.</li>\n  <li><a href=\"#use-the-cli\">Run programs from the command line</a>.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

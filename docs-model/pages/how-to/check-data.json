@@ -1,0 +1,763 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "check-data",
+      "how-to",
+      21,
+      "Check the shape of data",
+      "Say what a value must be with a schema, find where data does not fit, and have a relation refuse rows that do not."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to check data against a schema. A schema says what a value must be, and Lion has one rule for what fits one: a function is a predicate, a record or list fits part by part, and any other value fits a value equal to it.</p>\n\n<h2>Describe a record</h2>\n<p>Write the record you expect, with a schema in place of each value. <code>schema/fits?</code> asks whether a value fits, and <code>schema/problems</code> lists every place where it does not:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A record",
+          "program": [
+            "begin",
+            [
+              "define",
+              "Order",
+              {
+                "id": "value/integer?",
+                "status": ["schema/anyOf", "open", "shipped"],
+                "note": ["schema/optional", "value/string?"]
+              }
+            ],
+            [
+              "define",
+              "incoming",
+              [
+                "quote",
+                {
+                  "id": "7",
+                  "status": "opne"
+                }
+              ]
+            ],
+            {
+              "fits": ["schema/fits?", "incoming", "Order"],
+              "problems": ["schema/problems", "incoming", "Order"]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"Order\",\n    {\"id\": \"value/integer?\",\n     \"status\": [\"schema/anyOf\", \"open\", \"shipped\"],\n     \"note\": [\"schema/optional\", \"value/string?\"]}],\n  [\"define\", \"incoming\", [\"quote\", {\"id\": \"7\", \"status\": \"opne\"}]],\n  {\"fits\": [\"schema/fits?\", \"incoming\", \"Order\"],\n   \"problems\": [\"schema/problems\", \"incoming\", \"Order\"]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Each problem has the <code>path</code> to the part that does not fit, the schema that was <code>expected</code> there, and the value that was <code>found</code>. A record schema fits a record with the same keys, so a key it does not name is a problem too, with only what was <code>found</code>. Wrap the record in <code>schema/open</code> to allow other keys.</p>\n\n<h2>Allow keys you do not name</h2>\n<p>A record schema says every key the record has. To check some keys and let the rest be, wrap the record in <code>schema/open</code>. To let one key be left out, give it <code>schema/optional</code>:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Other keys",
+          "program": [
+            "begin",
+            [
+              "define",
+              "incoming",
+              [
+                "quote",
+                {
+                  "id": 7,
+                  "status": "open",
+                  "rush": true
+                }
+              ]
+            ],
+            {
+              "exact": [
+                "schema/problems",
+                "incoming",
+                {
+                  "id": "value/integer?",
+                  "status": "value/string?"
+                }
+              ],
+              "open": [
+                "schema/fits?",
+                "incoming",
+                [
+                  "schema/open",
+                  {
+                    "id": "value/integer?",
+                    "status": "value/string?"
+                  }
+                ]
+              ],
+              "optional": [
+                "schema/fits?",
+                "incoming",
+                {
+                  "id": "value/integer?",
+                  "status": "value/string?",
+                  "rush": ["schema/optional", "value/boolean?"],
+                  "note": ["schema/optional", "value/string?"]
+                }
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"incoming\", [\"quote\", {\"id\": 7, \"status\": \"open\", \"rush\": true}]],\n  {\"exact\": [\"schema/problems\", \"incoming\",\n     {\"id\": \"value/integer?\", \"status\": \"value/string?\"}],\n   \"open\": [\"schema/fits?\", \"incoming\",\n     [\"schema/open\", {\"id\": \"value/integer?\", \"status\": \"value/string?\"}]],\n   \"optional\": [\"schema/fits?\", \"incoming\",\n     {\"id\": \"value/integer?\", \"status\": \"value/string?\",\n      \"rush\": [\"schema/optional\", \"value/boolean?\"],\n      \"note\": [\"schema/optional\", \"value/string?\"]}]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Build one schema from two</h2>\n<p>A record schema is exact, so <code>schema/allOf</code> of two record schemas with different keys fits nothing: each refuses the other's keys. Give <code>schema/open</code> the second as the schema of the rest instead. The keys the first names are checked against it, and the record of the other keys against the second, so the two make one exact schema. Any schema can check the rest, such as <code>schema/recordOf</code> for keys you cannot name in advance:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Composed schemas",
+          "program": [
+            "begin",
+            [
+              "schema",
+              "Entity",
+              {
+                "id": "value/integer?",
+                "created": "value/string?"
+              }
+            ],
+            [
+              "schema",
+              "Line",
+              {
+                "sku": "value/string?",
+                "qty": "value/integer?"
+              }
+            ],
+            ["schema", "Stock", ["schema/open", "Entity", "Line"]],
+            [
+              "define",
+              "incoming",
+              [
+                "quote",
+                {
+                  "id": 4,
+                  "created": "2026-11-18",
+                  "sku": "a1",
+                  "qty": 2,
+                  "rush": true
+                }
+              ]
+            ],
+            {
+              "allOf": [
+                "schema/fits?",
+                "incoming",
+                ["schema/allOf", "Entity", "Line"]
+              ],
+              "composed": ["schema/problems", "incoming", "Stock"],
+              "string extras": [
+                "schema/fits?",
+                "incoming",
+                ["schema/open", "Entity", ["schema/recordOf", "value/string?"]]
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"schema\", \"Entity\", {\"id\": \"value/integer?\", \"created\": \"value/string?\"}],\n  [\"schema\", \"Line\", {\"sku\": \"value/string?\", \"qty\": \"value/integer?\"}],\n  [\"schema\", \"Stock\", [\"schema/open\", \"Entity\", \"Line\"]],\n  [\"define\", \"incoming\", [\"quote\", {\"id\": 4, \"created\": \"2026-11-18\", \"sku\": \"a1\", \"qty\": 2, \"rush\": true}]],\n  {\"allOf\": [\"schema/fits?\", \"incoming\", [\"schema/allOf\", \"Entity\", \"Line\"]],\n   \"composed\": [\"schema/problems\", \"incoming\", \"Stock\"],\n   \"string extras\": [\"schema/fits?\", \"incoming\",\n     [\"schema/open\", \"Entity\", [\"schema/recordOf\", \"value/string?\"]]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Check lists and plain values</h2>\n<p>A list of schemas fits a list of the same length, item by item, which suits a pair or a triple. <code>schema/arrayOf</code> fits a list of any length whose items all fit, and <code>schema/recordOf</code> a record whose values all fit. Any value that is not a function, a record, or a list fits a value equal to it, so data is a schema for itself:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      8,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Lists and values",
+          "program": {
+            "a pair": [
+              "schema/fits?",
+              ["array/make", 2, "kg"],
+              ["array/make", "value/number?", ["schema/anyOf", "kg", "lb"]]
+            ],
+            "a longer list": [
+              "schema/fits?",
+              ["array/make", 2, "kg", "net"],
+              ["array/make", "value/number?", "value/string?"]
+            ],
+            "every item": [
+              "schema/fits?",
+              ["array/make", 1, 2, 3],
+              ["schema/arrayOf", "value/integer?"]
+            ],
+            "every value": [
+              "schema/problems",
+              {
+                "tea": 2,
+                "cup": "one"
+              },
+              ["schema/recordOf", "value/integer?"]
+            ],
+            "the same data": [
+              "schema/fits?",
+              [
+                "quote",
+                {
+                  "a": [1, 2]
+                }
+              ],
+              [
+                "quote",
+                {
+                  "a": [1, 2]
+                }
+              ]
+            ]
+          },
+          "source": "{\"a pair\": [\"schema/fits?\",\n   [\"array/make\", 2, \"kg\"],\n   [\"array/make\", \"value/number?\", [\"schema/anyOf\", \"kg\", \"lb\"]]],\n \"a longer list\": [\"schema/fits?\",\n   [\"array/make\", 2, \"kg\", \"net\"],\n   [\"array/make\", \"value/number?\", \"value/string?\"]],\n \"every item\": [\"schema/fits?\", [\"array/make\", 1, 2, 3], [\"schema/arrayOf\", \"value/integer?\"]],\n \"every value\": [\"schema/problems\", {\"tea\": 2, \"cup\": \"one\"}, [\"schema/recordOf\", \"value/integer?\"]],\n \"the same data\": [\"schema/fits?\", [\"quote\", {\"a\": [1, 2]}], [\"quote\", {\"a\": [1, 2]}]]}"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      9,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Give a schema a name</h2>\n<p><code>schema</code> declares a schema under a name, the way <code>relation</code> declares a relation. The name is then a predicate, and other schemas can use it. A shape can name its own schema, which describes nested data, and one form can declare several schemas that name each other:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      10,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Named schemas",
+          "program": [
+            "begin",
+            [
+              "schema",
+              "Line",
+              {
+                "sku": "value/string?",
+                "qty": [
+                  "schema/allOf",
+                  "value/integer?",
+                  ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+                ]
+              }
+            ],
+            [
+              "schema",
+              "Order",
+              {
+                "id": "value/integer?",
+                "lines": ["schema/arrayOf", "Line"]
+              }
+            ],
+            [
+              "schema",
+              "Folder",
+              {
+                "name": "value/string?",
+                "folders": ["schema/arrayOf", "Folder"]
+              }
+            ],
+            [
+              "schema",
+              "Expr",
+              ["schema/anyOf", "value/number?", "Sum"],
+              "Sum",
+              {
+                "add": ["schema/arrayOf", "Expr"]
+              }
+            ],
+            {
+              "order": [
+                "Order",
+                [
+                  "quote",
+                  {
+                    "id": 1,
+                    "lines": [
+                      {
+                        "sku": "a1",
+                        "qty": 2
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "expr": [
+                "Expr",
+                [
+                  "quote",
+                  {
+                    "add": [
+                      1,
+                      {
+                        "add": [2, 3]
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "bad line": [
+                "schema/problems",
+                [
+                  "quote",
+                  {
+                    "id": 1,
+                    "lines": [
+                      {
+                        "sku": "a1",
+                        "qty": 0
+                      }
+                    ]
+                  }
+                ],
+                "Order"
+              ],
+              "folder": [
+                "Folder",
+                [
+                  "quote",
+                  {
+                    "name": "root",
+                    "folders": [
+                      {
+                        "name": "src",
+                        "folders": []
+                      }
+                    ]
+                  }
+                ]
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"schema\", \"Line\",\n    {\"sku\": \"value/string?\",\n     \"qty\": [\"schema/allOf\", \"value/integer?\",\n       [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]}],\n  [\"schema\", \"Order\", {\"id\": \"value/integer?\", \"lines\": [\"schema/arrayOf\", \"Line\"]}],\n  [\"schema\", \"Folder\", {\"name\": \"value/string?\", \"folders\": [\"schema/arrayOf\", \"Folder\"]}],\n  [\"schema\",\n    \"Expr\", [\"schema/anyOf\", \"value/number?\", \"Sum\"],\n    \"Sum\", {\"add\": [\"schema/arrayOf\", \"Expr\"]}],\n  {\"order\": [\"Order\", [\"quote\", {\"id\": 1, \"lines\": [{\"sku\": \"a1\", \"qty\": 2}]}]],\n   \"expr\": [\"Expr\", [\"quote\", {\"add\": [1, {\"add\": [2, 3]}]}]],\n   \"bad line\": [\"schema/problems\",\n     [\"quote\", {\"id\": 1, \"lines\": [{\"sku\": \"a1\", \"qty\": 0}]}], \"Order\"],\n   \"folder\": [\"Folder\",\n     [\"quote\", {\"name\": \"root\", \"folders\": [{\"name\": \"src\", \"folders\": []}]}]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      11,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>A lambda is a schema for whatever it returns <code>true</code> for. One that fails, as <code>number/greaterThan</code> does on a string, simply does not fit. A misspelled name is different: <code>\"value/intger?\"</code> in a shape is an error that suggests <code>value/integer?</code>, and not a schema that nothing fits.</p>\n\n<h2>Stop on data that does not fit</h2>\n<p><code>schema/assert</code> returns the value when it fits, so it can wrap the place where data comes in. When the value does not fit, it fails and says where:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      12,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Assert",
+          "expect": "error",
+          "program": [
+            "begin",
+            [
+              "schema",
+              "Order",
+              {
+                "id": "value/integer?",
+                "status": ["schema/anyOf", "open", "shipped"]
+              }
+            ],
+            [
+              "object/get",
+              [
+                "schema/assert",
+                [
+                  "quote",
+                  {
+                    "id": 7,
+                    "status": "opne"
+                  }
+                ],
+                "Order"
+              ],
+              "id"
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"schema\", \"Order\", {\"id\": \"value/integer?\", \"status\": [\"schema/anyOf\", \"open\", \"shipped\"]}],\n  [\"object/get\",\n    [\"schema/assert\", [\"quote\", {\"id\": 7, \"status\": \"opne\"}], \"Order\"],\n    \"id\"]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      13,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Sort incoming data with rules</h2>\n<p>A schema check is a call like any other, so it works as a goal in a rule, under <code>not</code>, and in a <code>find</code>. Here raw documents go in as facts. One rule keeps the ones that fit, and takes them apart with a <a href=\"#take-data-apart\">pattern</a>, and another turns each problem of the others into a row:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      14,
+      "example",
+      [
+        "quote",
+        {
+          "name": "In rules",
+          "program": [
+            "begin",
+            ["relation", "inbox", ["doc"]],
+            [
+              "relation",
+              "order",
+              ["id", "status"],
+              {
+                "key": "id"
+              }
+            ],
+            ["relation", "rejected", ["doc", "where"]],
+            [
+              "schema",
+              "Order",
+              {
+                "id": "value/integer?",
+                "status": ["schema/anyOf", "open", "shipped"]
+              }
+            ],
+            [
+              "fact",
+              [
+                "inbox",
+                {
+                  "id": 1,
+                  "status": "open"
+                }
+              ],
+              [
+                "inbox",
+                {
+                  "id": 2,
+                  "status": "opne"
+                }
+              ],
+              [
+                "inbox",
+                {
+                  "id": "3",
+                  "status": "shipped"
+                }
+              ]
+            ],
+            [
+              "rule",
+              ["order", "?id", "?status"],
+              [
+                "inbox",
+                [
+                  "schema/allOf",
+                  "Order",
+                  {
+                    "id": "?id",
+                    "status": "?status"
+                  }
+                ]
+              ]
+            ],
+            [
+              "rule",
+              ["rejected", "?doc", ["object/get", "?problem", "path"]],
+              ["inbox", "?doc"],
+              ["in", "?problem", ["schema/problems", "?doc", "Order"]]
+            ],
+            {
+              "orders": ["query", ["order", "?id", "?status"]],
+              "rejected": [
+                "query",
+                ["rejected", "?doc", "?where"],
+                {
+                  "order": "where"
+                }
+              ],
+              "how many": [
+                "aggregate/count",
+                [
+                  "find",
+                  "?doc",
+                  ["and", ["inbox", "?doc"], ["not", ["Order", "?doc"]]]
+                ]
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"inbox\", [\"doc\"]],\n  [\"relation\", \"order\", [\"id\", \"status\"], {\"key\": \"id\"}],\n  [\"relation\", \"rejected\", [\"doc\", \"where\"]],\n  [\"schema\", \"Order\", {\"id\": \"value/integer?\", \"status\": [\"schema/anyOf\", \"open\", \"shipped\"]}],\n  [\"fact\",\n    [\"inbox\", {\"id\": 1, \"status\": \"open\"}],\n    [\"inbox\", {\"id\": 2, \"status\": \"opne\"}],\n    [\"inbox\", {\"id\": \"3\", \"status\": \"shipped\"}]],\n  [\"rule\", [\"order\", \"?id\", \"?status\"],\n    [\"inbox\", [\"schema/allOf\", \"Order\", {\"id\": \"?id\", \"status\": \"?status\"}]]],\n  [\"rule\", [\"rejected\", \"?doc\", [\"object/get\", \"?problem\", \"path\"]],\n    [\"inbox\", \"?doc\"], [\"in\", \"?problem\", [\"schema/problems\", \"?doc\", \"Order\"]]],\n  {\"orders\": [\"query\", [\"order\", \"?id\", \"?status\"]],\n   \"rejected\": [\"query\", [\"rejected\", \"?doc\", \"?where\"], {\"order\": \"where\"}],\n   \"how many\": [\"aggregate/count\",\n     [\"find\", \"?doc\", [\"and\", [\"inbox\", \"?doc\"], [\"not\", [\"Order\", \"?doc\"]]]]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      15,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Have a relation refuse rows that do not fit</h2>\n<p>The relation option <code>\"schema\"</code> names a declared schema that every row must fit. A row is checked as a record of its columns, so the schema names every column, or is a <code>schema/open</code> record that names some. A <code>fact</code> form that would add a row that does not fit fails, and changes nothing:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      16,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A relation's schema",
+          "expect": "error",
+          "program": [
+            "begin",
+            [
+              "schema",
+              "Order",
+              {
+                "id": "value/integer?",
+                "status": ["schema/anyOf", "open", "shipped"]
+              }
+            ],
+            [
+              "relation",
+              "order",
+              ["id", "status"],
+              {
+                "key": "id",
+                "schema": "Order"
+              }
+            ],
+            ["fact", ["order", 1, "open"]],
+            ["fact", ["order", 2, "opne"]]
+          ],
+          "source": "[\"begin\",\n  [\"schema\", \"Order\", {\"id\": \"value/integer?\", \"status\": [\"schema/anyOf\", \"open\", \"shipped\"]}],\n  [\"relation\", \"order\", [\"id\", \"status\"], {\"key\": \"id\", \"schema\": \"Order\"}],\n  [\"fact\", [\"order\", 1, \"open\"]],\n  [\"fact\", [\"order\", 2, \"opne\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      17,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The option stands for the <a href=\"#form-invariant\">invariant</a> that the message shows, so it is kept like every invariant, and the message ends with where the row does not fit.</p>\n\n<h2>Require that a value exists elsewhere</h2>\n<p>A relation with one column is a predicate, so it is a schema: a value fits <code>person</code> when it is one of its rows. As the schema of a column, that is a foreign key. Retracting a person who is still someone's parent is refused:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      18,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A foreign key",
+          "expect": "error",
+          "program": [
+            "begin",
+            ["relation", "person", ["name"]],
+            [
+              "schema",
+              "Kin",
+              {
+                "parent": "person",
+                "child": "person"
+              }
+            ],
+            [
+              "relation",
+              "parent",
+              ["parent", "child"],
+              {
+                "schema": "Kin"
+              }
+            ],
+            [
+              "fact",
+              ["person", "ada"],
+              ["person", "ben"],
+              ["parent", "ada", "ben"]
+            ],
+            ["retract", ["person", "ben"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"schema\", \"Kin\", {\"parent\": \"person\", \"child\": \"person\"}],\n  [\"relation\", \"parent\", [\"parent\", \"child\"], {\"schema\": \"Kin\"}],\n  [\"fact\", [\"person\", \"ada\"], [\"person\", \"ben\"], [\"parent\", \"ada\", \"ben\"]],\n  [\"retract\", [\"person\", \"ben\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      19,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>One <code>fact</code> form can add a person and their parent together, since a form is checked once it has made all of its changes.</p>\n\n<h2>Check data from TypeScript</h2>\n<p>Bind the data to a name in the environment, and check it against a schema the database holds:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      20,
+      "code",
+      [
+        "quote",
+        {
+          "code": "import { run } from \"@lionlang/core/evaluation/evaluate\";\nimport { LogicDatabase } from \"@lionlang/core/logic/database\";\nimport { stdlib } from \"@lionlang/core/modules\";\nimport { Effect } from \"effect\";\n\nconst database = new LogicDatabase();\nawait Effect.runPromise(\n  run([\"schema\", \"Order\", { id: \"value/integer?\" }], stdlib, { database })\n);\n\nconst problems = await Effect.runPromise(\n  run([\"schema/problems\", \"incoming\", \"Order\"], { ...stdlib, incoming }, { database })\n);",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "check-data",
+      21,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>An empty list means <code>incoming</code> fits. Schemas are data like the rest of a Lion program, so a program can add them while it runs, and a snapshot saves the ones a database holds.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#form-schema\"><code>schema</code></a> and <a href=\"#module-schema\">the <code>schema</code> module</a> in the reference.</li>\n  <li><a href=\"#take-data-apart\">Take data apart</a> binds logic variables to the parts of a value that fits.</li>\n  <li><a href=\"#branch-on-shape\">Branch on a value's shape</a> uses schemas to choose what to do with a value.</li>\n  <li><a href=\"#enforce-rules\">Enforce rules on your data</a> covers the conditions that span more than one row.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

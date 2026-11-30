@@ -1,0 +1,188 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "overview",
+      "overview",
+      0,
+      "Lion documentation",
+      "Everything Lion can do, organized by what you need right now: to learn, to get a job done, to look something up, or to understand why."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "overview",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p class=\"lede\">Lion is a small Lisp whose programs are JSON. It evaluates on Effect, edits as a graph, runs from the command line, and includes a Datalog-style logic database.</p>\n\n<p>These docs follow the <a href=\"https://diataxis.fr/\" target=\"_blank\" rel=\"noopener\">Diátaxis</a> framework. There are four kinds of documentation, each written for a different need, and they are kept apart so each one can do its own job. Tutorials teach and how-to guides direct; both are practical. Reference and explanation inform; both are theoretical.</p>"
+        }
+      ]
+    ]
+  ],
+  ["fact", ["doc_block", "overview", 2, "docs-map", ["quote", {}]]],
+  [
+    "fact",
+    [
+      "doc_block",
+      "overview",
+      3,
+      "ui",
+      [
+        "quote",
+        {
+          "name": "Live Diátaxis corpus summary",
+          "program": [
+            "ui/stack",
+            {
+              "gap": "sm"
+            },
+            [
+              "ui/grid",
+              {
+                "columns": 5,
+                "gap": "sm"
+              },
+              [
+                "ui/metric",
+                {
+                  "label": "Tutorials",
+                  "value": [
+                    "array/length",
+                    [
+                      "find",
+                      "?p",
+                      ["doc_page", "?p", "tutorials", "?_", "?_", "?_"]
+                    ]
+                  ],
+                  "hint": "Learning-oriented"
+                }
+              ],
+              [
+                "ui/metric",
+                {
+                  "label": "How-to guides",
+                  "value": [
+                    "array/length",
+                    [
+                      "find",
+                      "?p",
+                      ["doc_page", "?p", "how-to", "?_", "?_", "?_"]
+                    ]
+                  ],
+                  "hint": "Task-oriented"
+                }
+              ],
+              [
+                "ui/metric",
+                {
+                  "label": "Reference",
+                  "value": [
+                    "array/length",
+                    [
+                      "find",
+                      "?p",
+                      ["doc_page", "?p", "reference", "?_", "?_", "?_"]
+                    ]
+                  ],
+                  "hint": "Information-oriented"
+                }
+              ],
+              [
+                "ui/metric",
+                {
+                  "label": "Explanation",
+                  "value": [
+                    "array/length",
+                    [
+                      "find",
+                      "?p",
+                      ["doc_page", "?p", "explanation", "?_", "?_", "?_"]
+                    ]
+                  ],
+                  "hint": "Understanding-oriented"
+                }
+              ],
+              [
+                "ui/metric",
+                {
+                  "label": "Live examples",
+                  "value": [
+                    "array/length",
+                    [
+                      "find",
+                      ["array/make", "?p", "?s"],
+                      ["doc_block", "?p", "?s", "example", "?_"]
+                    ]
+                  ],
+                  "hint": "Verified on every build"
+                }
+              ]
+            ],
+            [
+              "ui/alert",
+              {
+                "title": "Self-hosted in Lion",
+                "tone": "info"
+              },
+              "Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build."
+            ]
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "overview",
+      4,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Where to start</h2>\n<ul>\n  <li><strong>New to Lion?</strong> Take the tutorial <a href=\"#first-program\">Your first Lion program</a>. It takes about ten minutes, and every step runs in your browser.</li>\n  <li><strong>Have a job to do?</strong> Pick a how-to guide, such as <a href=\"#run-from-typescript\">Run Lion from TypeScript</a>, <a href=\"#check-data\">Check the shape of data</a>, or <a href=\"#enforce-rules\">Enforce rules on your data</a>.</li>\n  <li><strong>Need an exact answer?</strong> The reference describes every <a href=\"#special-forms\">special form</a>, <a href=\"#logic-forms\">logic form</a>, <a href=\"#standard-library\">standard library function</a>, and <a href=\"#cli\">command</a>.</li>\n  <li><strong>Wondering why Lion works the way it does?</strong> Start with <a href=\"#why-json\">Why programs are JSON</a> or <a href=\"#proof-kernel-and-solvers\">How Lion's proof kernel and solvers fit together</a>.</li>\n</ul>\n\n<h2>Every example is live</h2>\n<p>A program with a result under it is a live example. Edit the program and it runs again; press <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it at once, or Reset to bring back the original.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "overview",
+      5,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Try it",
+          "program": ["number/multiply", ["number/add", 1, 2], 4],
+          "source": "[\"number/multiply\", [\"number/add\", 1, 2], 4]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "overview",
+      6,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Examples run in your browser on the same evaluator as <code>@lionlang/core</code>. Each one starts from the standard library, a fresh environment, and an empty logic database, so examples never affect each other. The results printed on this page were computed by that evaluator when the docs were built.</p>\n\n<p>Press <kbd>/</kbd> anywhere to search. Search finds documents, sections, and every form and function by name.</p>"
+        }
+      ]
+    ]
+  ]
+]

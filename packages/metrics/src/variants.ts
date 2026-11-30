@@ -49,6 +49,42 @@ export const examplesIn = (html: string): unknown[] =>
     return program === undefined ? [] : [program];
   });
 
+/** The programs the live examples of a Lion docs-model page hold. */
+export const docModelExamplesIn = (text: string): unknown[] => {
+  const doc = parsed(text);
+  if (!Array.isArray(doc)) {
+    return [];
+  }
+  const out: unknown[] = [];
+  for (const stmt of doc.slice(1)) {
+    if (
+      !(
+        Array.isArray(stmt) &&
+        stmt[0] === "fact" &&
+        Array.isArray(stmt[1]) &&
+        stmt[1][0] === "doc_block" &&
+        stmt[1][3] === "example"
+      )
+    ) {
+      continue;
+    }
+    const rawPayload = stmt[1][4];
+    const payload =
+      Array.isArray(rawPayload) && rawPayload[0] === "quote"
+        ? (rawPayload[1] as Record<string, unknown>)
+        : (rawPayload as Record<string, unknown>);
+    if (payload && "program" in payload && payload.program !== undefined) {
+      out.push(payload.program);
+    } else if (typeof payload?.source === "string") {
+      const program = parsed(payload.source.trim());
+      if (program !== undefined) {
+        out.push(program);
+      }
+    }
+  }
+  return out;
+};
+
 /**
  * Every Lion program the repository holds: the corpus's reference programs,
  * the live examples of the docs, the project record's probes, and the
@@ -64,11 +100,10 @@ export const programsOf = (root: string, agents?: string): Found[] => {
         return program === undefined ? [] : [{ program, where: where(file) }];
       }
     );
-  const examples = filesUnder(
-    join(root, "packages/site-runtime/content"),
-    (name) => name.endsWith(".html")
+  const examples = filesUnder(join(root, "docs-model/pages"), (name) =>
+    name.endsWith(".json")
   ).flatMap((file) =>
-    examplesIn(readFileSync(file, "utf8")).map((program, at) => ({
+    docModelExamplesIn(readFileSync(file, "utf8")).map((program, at) => ({
       program,
       where: `${where(file)}, example ${at + 1}`,
     }))

@@ -1,0 +1,304 @@
+[
+  "begin",
+  [
+    "schema",
+    "DiataxisQuadrant",
+    [
+      "schema/anyOf",
+      "overview",
+      "tutorials",
+      "how-to",
+      "reference",
+      "explanation"
+    ]
+  ],
+  [
+    "schema",
+    "BlockKind",
+    [
+      "schema/anyOf",
+      "heading",
+      "prose",
+      "html",
+      "example",
+      "code",
+      "ui",
+      "docs-map"
+    ]
+  ],
+  [
+    "schema",
+    "DocPageRow",
+    {
+      "id": "value/string?",
+      "quadrant": "DiataxisQuadrant",
+      "sort_order": "value/integer?",
+      "summary": "value/string?",
+      "title": "value/string?"
+    }
+  ],
+  [
+    "schema",
+    "DocBlockRow",
+    {
+      "kind": "BlockKind",
+      "page_id": "value/string?",
+      "payload": "value/any?",
+      "seq": "value/integer?"
+    }
+  ],
+  [
+    "relation",
+    "diataxis_quadrant",
+    ["id", "title", "label", "purpose", "serves", "sort_order"],
+    {
+      "certified": true,
+      "description": "The four Diataxis documentation quadrants in compass order",
+      "key": ["id"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "diataxis_quadrant",
+      "tutorials",
+      "Tutorials",
+      "Tutorial",
+      "Learning-oriented",
+      "Lessons that build something real, one working step at a time.",
+      1
+    ]
+  ],
+  [
+    "fact",
+    [
+      "diataxis_quadrant",
+      "how-to",
+      "How-to guides",
+      "How-to guide",
+      "Task-oriented",
+      "Directions for getting a specific job done.",
+      2
+    ]
+  ],
+  [
+    "fact",
+    [
+      "diataxis_quadrant",
+      "reference",
+      "Reference",
+      "Reference",
+      "Information-oriented",
+      "Exact descriptions of every form, function, and command.",
+      3
+    ]
+  ],
+  [
+    "fact",
+    [
+      "diataxis_quadrant",
+      "explanation",
+      "Explanation",
+      "Explanation",
+      "Understanding-oriented",
+      "Background, reasoning, and the design choices behind Lion.",
+      4
+    ]
+  ],
+  [
+    "relation",
+    "doc_page",
+    ["id", "quadrant", "sort_order", "title", "summary"],
+    {
+      "certified": true,
+      "description": "A documentation page assigned to a Diataxis quadrant",
+      "key": ["id"],
+      "schema": "DocPageRow"
+    }
+  ],
+  [
+    "relation",
+    "doc_block",
+    ["page_id", "seq", "kind", "payload"],
+    {
+      "certified": true,
+      "description": "An ordered content block (prose, live Lion example, Lion @lionlang/ui program, code, heading, or docs-map) inside a doc_page",
+      "key": ["page_id", "seq"],
+      "references": {
+        "page_id": ["doc_page", "id"]
+      },
+      "schema": "DocBlockRow"
+    }
+  ],
+  [
+    "relation",
+    "doc_covers",
+    ["page_id", "kind", "target"],
+    {
+      "certified": true,
+      "description": "Traceability link from a Diataxis doc_page to a feature, function, form, decision, or release",
+      "references": {
+        "page_id": ["doc_page", "id"]
+      }
+    }
+  ],
+  [
+    "relation",
+    "guideline",
+    [
+      "id",
+      "title",
+      "filename",
+      "anchor",
+      "read_before",
+      "summary",
+      "body",
+      "sort_order"
+    ],
+    {
+      "certified": true,
+      "description": "Developer guidelines generated into guidelines/*.md and indexed into AGENTS.md and CLAUDE.md",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "repo_doc",
+    ["id", "path", "header", "body"],
+    {
+      "certified": true,
+      "description": "Generated repository Markdown documents (README.md, AGENTS.md, CLAUDE.md) computed from Lion facts",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "readme_section",
+    ["seq", "title", "body"],
+    {
+      "certified": true,
+      "description": "Ordered sections of README.md stored as Lion data and projected to README.md and packages/core/README.md",
+      "key": ["seq"]
+    }
+  ],
+  [
+    "relation",
+    "agents_config",
+    ["key", "value"],
+    {
+      "certified": true,
+      "description": "Structured sections used by render-repo.json to compute AGENTS.md and CLAUDE.md",
+      "key": ["key"]
+    }
+  ],
+  [
+    "relation",
+    "code_symbol",
+    ["kind", "name"],
+    {
+      "certified": true,
+      "description": "Live symbols extracted from @lionlang/core, @lionlang/cli, and @lionlang/ui for Diataxis coverage verification"
+    }
+  ],
+  [
+    "relation",
+    "example_mentions",
+    ["page_id", "name", "symbol"],
+    {
+      "certified": true,
+      "description": "Symbols exercised by runnable doc_block examples"
+    }
+  ],
+  [
+    "relation",
+    "reference_mentions",
+    ["page_id", "symbol"],
+    {
+      "certified": true,
+      "description": "Symbols documented on a Diataxis reference page"
+    }
+  ],
+  [
+    "relation",
+    "doc_release",
+    ["pkg", "version"],
+    {
+      "certified": true,
+      "description": "Shipped package releases extracted from history/releases/"
+    }
+  ],
+  [
+    "relation",
+    "doc_release_covered",
+    ["pkg", "version"],
+    {
+      "certified": true,
+      "description": "Releases documented in reference/releases"
+    }
+  ],
+  ["relation", "symbol_has_example", ["symbol"]],
+  ["relation", "symbol_has_reference", ["symbol"]],
+  ["relation", "page_has_blocks", ["page_id"]],
+  ["relation", "doc_violation", ["kind", "subject", "detail"]],
+  [
+    "rule",
+    ["symbol_has_example", "?sym"],
+    ["example_mentions", "?_page", "?_name", "?sym"]
+  ],
+  [
+    "rule",
+    ["symbol_has_reference", "?sym"],
+    ["reference_mentions", "?page", "?sym"],
+    ["doc_page", "?page", "reference", "?_", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["page_has_blocks", "?page"],
+    ["doc_block", "?page", "?_", "?_", "?_"]
+  ],
+  [
+    "rule",
+    [
+      "doc_violation",
+      "empty-doc-page",
+      "?page",
+      "Page has no doc_block content"
+    ],
+    ["doc_page", "?page", "?_", "?_", "?_", "?_"],
+    ["not", ["page_has_blocks", "?page"]]
+  ],
+  [
+    "rule",
+    ["doc_violation", "missing-example-coverage", "?sym", "?kind"],
+    ["code_symbol", "?kind", "?sym"],
+    ["in", "?kind", ["quote", ["special-form", "stdlib-fn", "form-option"]]],
+    ["not", ["symbol_has_example", "?sym"]]
+  ],
+  [
+    "rule",
+    ["doc_violation", "missing-reference-entry", "?sym", "?kind"],
+    ["code_symbol", "?kind", "?sym"],
+    [
+      "in",
+      "?kind",
+      [
+        "quote",
+        [
+          "special-form",
+          "stdlib-fn",
+          "form-option",
+          "cli-subcommand",
+          "mcp-tool",
+          "http-route"
+        ]
+      ]
+    ],
+    ["not", ["symbol_has_reference", "?sym"]]
+  ],
+  [
+    "rule",
+    ["doc_violation", "missing-release-doc", "?pkg", "?ver"],
+    ["doc_release", "?pkg", "?ver"],
+    ["not", ["doc_release_covered", "?pkg", "?ver"]]
+  ]
+]

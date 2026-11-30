@@ -10,6 +10,7 @@
     "check": "ultracite check",
     "fix": "ultracite fix",
     "build": "turbo build",
+    "docs": "bun run --cwd packages/site-runtime docs",
     "typecheck": "turbo typecheck",
     "measure": "bun run --cwd packages/metrics measure",
     "bench": "bun run --cwd packages/metrics bench",

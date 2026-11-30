@@ -1,0 +1,511 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "family-tree",
+      "tutorials",
+      2,
+      "Build a family tree",
+      "Store facts about a family, then ask Lion's logic database to work out grandparents, ancestors, and more, all in JSON."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>In this tutorial we will record a small family and let Lion's logic database answer questions about it: who is whose grandparent, who descends from whom, and who has no children yet. At the end we will protect the tree from impossible data.</p>\n<p>Each step shows the whole program so far, because every example runs on its own. New lines are at the end.</p>\n\n<h2>Step 1: Declare a relation and add facts</h2>\n<p>A relation is a table with named columns. Declare <code>parent</code>, then add four facts to it. The <code>fact</code> form returns the facts it added:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Facts",
+          "program": [
+            "begin",
+            ["relation", "parent", ["parent", "child"]],
+            [
+              "fact",
+              ["parent", "ada", "bea"],
+              ["parent", "ada", "cal"],
+              ["parent", "bea", "dot"],
+              ["parent", "dot", "eli"]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"parent\", [\"parent\", \"child\"]],\n  [\"fact\",\n    [\"parent\", \"ada\", \"bea\"],\n    [\"parent\", \"ada\", \"cal\"],\n    [\"parent\", \"bea\", \"dot\"],\n    [\"parent\", \"dot\", \"eli\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Step 2: Ask a question</h2>\n<p>A <code>query</code> asks for every way to fill in the strings that start with <code>?</code>. Those are logic variables. Ask who Ada's children are:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A query",
+          "program": [
+            "begin",
+            ["relation", "parent", ["parent", "child"]],
+            [
+              "fact",
+              ["parent", "ada", "bea"],
+              ["parent", "ada", "cal"],
+              ["parent", "bea", "dot"],
+              ["parent", "dot", "eli"]
+            ],
+            ["query", ["parent", "ada", "?child"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"parent\", [\"parent\", \"child\"]],\n  [\"fact\",\n    [\"parent\", \"ada\", \"bea\"],\n    [\"parent\", \"ada\", \"cal\"],\n    [\"parent\", \"bea\", \"dot\"],\n    [\"parent\", \"dot\", \"eli\"]],\n  [\"query\", [\"parent\", \"ada\", \"?child\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>There is one answer per child, keyed by the variable's name. Try <code>[\"parent\", \"?who\", \"dot\"]</code> to ask who Dot's parent is.</p>\n\n<h2>Step 3: Write a rule</h2>\n<p>A rule derives new facts. A grandparent is a parent of a parent, so the rule says: <code>?g</code> is a grandparent of <code>?c</code> when <code>?g</code> is a parent of some <code>?p</code> and <code>?p</code> is a parent of <code>?c</code>.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A rule",
+          "program": [
+            "begin",
+            ["relation", "parent", ["parent", "child"]],
+            ["relation", "grandparent", ["grandparent", "child"]],
+            [
+              "fact",
+              ["parent", "ada", "bea"],
+              ["parent", "ada", "cal"],
+              ["parent", "bea", "dot"],
+              ["parent", "dot", "eli"]
+            ],
+            [
+              "rule",
+              ["grandparent", "?g", "?c"],
+              ["parent", "?g", "?p"],
+              ["parent", "?p", "?c"]
+            ],
+            ["query", ["grandparent", "?g", "?c"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"parent\", [\"parent\", \"child\"]],\n  [\"relation\", \"grandparent\", [\"grandparent\", \"child\"]],\n  [\"fact\",\n    [\"parent\", \"ada\", \"bea\"],\n    [\"parent\", \"ada\", \"cal\"],\n    [\"parent\", \"bea\", \"dot\"],\n    [\"parent\", \"dot\", \"eli\"]],\n  [\"rule\", [\"grandparent\", \"?g\", \"?c\"],\n    [\"parent\", \"?g\", \"?p\"],\n    [\"parent\", \"?p\", \"?c\"]],\n  [\"query\", [\"grandparent\", \"?g\", \"?c\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Step 4: Follow the line all the way back</h2>\n<p>An ancestor is a parent, or an ancestor of a parent. A relation can refer to itself, so two rules cover both cases:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      8,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Recursive rules",
+          "program": [
+            "begin",
+            ["relation", "parent", ["parent", "child"]],
+            ["relation", "ancestor", ["ancestor", "person"]],
+            [
+              "fact",
+              ["parent", "ada", "bea"],
+              ["parent", "ada", "cal"],
+              ["parent", "bea", "dot"],
+              ["parent", "dot", "eli"]
+            ],
+            ["rule", ["ancestor", "?a", "?p"], ["parent", "?a", "?p"]],
+            [
+              "rule",
+              ["ancestor", "?a", "?p"],
+              ["ancestor", "?a", "?mid"],
+              ["parent", "?mid", "?p"]
+            ],
+            [
+              "query",
+              ["ancestor", "?who", "eli"],
+              {
+                "order": "who"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"parent\", [\"parent\", \"child\"]],\n  [\"relation\", \"ancestor\", [\"ancestor\", \"person\"]],\n  [\"fact\",\n    [\"parent\", \"ada\", \"bea\"],\n    [\"parent\", \"ada\", \"cal\"],\n    [\"parent\", \"bea\", \"dot\"],\n    [\"parent\", \"dot\", \"eli\"]],\n  [\"rule\", [\"ancestor\", \"?a\", \"?p\"], [\"parent\", \"?a\", \"?p\"]],\n  [\"rule\", [\"ancestor\", \"?a\", \"?p\"],\n    [\"ancestor\", \"?a\", \"?mid\"],\n    [\"parent\", \"?mid\", \"?p\"]],\n  [\"query\", [\"ancestor\", \"?who\", \"eli\"], {\"order\": \"who\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      9,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Eli's ancestors come back sorted, because the query asked for <code>{\"order\": \"who\"}</code>.</p>\n\n<h2>Step 5: Ask what is missing</h2>\n<p>Who has no children? Declare who is in the family, then use <code>not</code> to keep only the people with no <code>parent</code> fact of their own. <code>?_</code> means \"anything, I don't care what\":</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      10,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Negation",
+          "program": [
+            "begin",
+            ["relation", "person", ["name"]],
+            ["relation", "parent", ["parent", "child"]],
+            ["relation", "childless", ["name"]],
+            [
+              "fact",
+              ["person", "ada"],
+              ["person", "bea"],
+              ["person", "cal"],
+              ["person", "dot"],
+              ["person", "eli"]
+            ],
+            [
+              "fact",
+              ["parent", "ada", "bea"],
+              ["parent", "ada", "cal"],
+              ["parent", "bea", "dot"],
+              ["parent", "dot", "eli"]
+            ],
+            [
+              "rule",
+              ["childless", "?p"],
+              ["person", "?p"],
+              ["not", ["parent", "?p", "?_"]]
+            ],
+            ["query", ["childless", "?name"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"parent\", [\"parent\", \"child\"]],\n  [\"relation\", \"childless\", [\"name\"]],\n  [\"fact\", [\"person\", \"ada\"], [\"person\", \"bea\"], [\"person\", \"cal\"],\n    [\"person\", \"dot\"], [\"person\", \"eli\"]],\n  [\"fact\",\n    [\"parent\", \"ada\", \"bea\"],\n    [\"parent\", \"ada\", \"cal\"],\n    [\"parent\", \"bea\", \"dot\"],\n    [\"parent\", \"dot\", \"eli\"]],\n  [\"rule\", [\"childless\", \"?p\"],\n    [\"person\", \"?p\"],\n    [\"not\", [\"parent\", \"?p\", \"?_\"]]],\n  [\"query\", [\"childless\", \"?name\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      11,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Step 6: Count descendants</h2>\n<p>A rule can count. Put <code>aggregate/count</code> in the rule's head, and Lion counts the matches for each ancestor:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      12,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Counting",
+          "program": [
+            "begin",
+            ["relation", "parent", ["parent", "child"]],
+            ["relation", "ancestor", ["ancestor", "person"]],
+            ["relation", "descendants", ["ancestor", "count"]],
+            [
+              "fact",
+              ["parent", "ada", "bea"],
+              ["parent", "ada", "cal"],
+              ["parent", "bea", "dot"],
+              ["parent", "dot", "eli"]
+            ],
+            ["rule", ["ancestor", "?a", "?p"], ["parent", "?a", "?p"]],
+            [
+              "rule",
+              ["ancestor", "?a", "?p"],
+              ["ancestor", "?a", "?mid"],
+              ["parent", "?mid", "?p"]
+            ],
+            [
+              "rule",
+              ["descendants", "?a", ["aggregate/count", "?p"]],
+              ["ancestor", "?a", "?p"]
+            ],
+            [
+              "query",
+              ["descendants", "?ancestor", "?count"],
+              {
+                "order": "-count"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"parent\", [\"parent\", \"child\"]],\n  [\"relation\", \"ancestor\", [\"ancestor\", \"person\"]],\n  [\"relation\", \"descendants\", [\"ancestor\", \"count\"]],\n  [\"fact\",\n    [\"parent\", \"ada\", \"bea\"],\n    [\"parent\", \"ada\", \"cal\"],\n    [\"parent\", \"bea\", \"dot\"],\n    [\"parent\", \"dot\", \"eli\"]],\n  [\"rule\", [\"ancestor\", \"?a\", \"?p\"], [\"parent\", \"?a\", \"?p\"]],\n  [\"rule\", [\"ancestor\", \"?a\", \"?p\"],\n    [\"ancestor\", \"?a\", \"?mid\"],\n    [\"parent\", \"?mid\", \"?p\"]],\n  [\"rule\", [\"descendants\", \"?a\", [\"aggregate/count\", \"?p\"]],\n    [\"ancestor\", \"?a\", \"?p\"]],\n  [\"query\", [\"descendants\", \"?ancestor\", \"?count\"], {\"order\": \"-count\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      13,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Step 7: Collect answers into a list</h2>\n<p>A query gives one record per answer. To put answers inside a value of our own, we use <code>find</code>: it takes a template and a goal, and returns the template's value for every match, as a sorted list. Here the template is a pair, a person and the list of their children, and that list is a <code>find</code> too:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      14,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Find",
+          "program": [
+            "begin",
+            ["relation", "person", ["name"]],
+            ["relation", "parent", ["parent", "child"]],
+            [
+              "fact",
+              ["person", "ada"],
+              ["person", "bea"],
+              ["person", "cal"],
+              ["person", "dot"],
+              ["person", "eli"]
+            ],
+            [
+              "fact",
+              ["parent", "ada", "bea"],
+              ["parent", "ada", "cal"],
+              ["parent", "bea", "dot"],
+              ["parent", "dot", "eli"]
+            ],
+            [
+              "find",
+              [
+                "array/make",
+                "?p",
+                ["find", "?child", ["parent", "?p", "?child"]]
+              ],
+              ["person", "?p"]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"parent\", [\"parent\", \"child\"]],\n  [\"fact\", [\"person\", \"ada\"], [\"person\", \"bea\"], [\"person\", \"cal\"],\n    [\"person\", \"dot\"], [\"person\", \"eli\"]],\n  [\"fact\",\n    [\"parent\", \"ada\", \"bea\"],\n    [\"parent\", \"ada\", \"cal\"],\n    [\"parent\", \"bea\", \"dot\"],\n    [\"parent\", \"dot\", \"eli\"]],\n  [\"find\",\n    [\"array/make\", \"?p\", [\"find\", \"?child\", [\"parent\", \"?p\", \"?child\"]]],\n    [\"person\", \"?p\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      15,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The inner <code>find</code> is asked once for each person. Cal and Eli have no children, so they get an empty list instead of being left out, which the count in step 6 could not do.</p>\n\n<h2>Step 8: Ask why</h2>\n<p><code>why</code> explains a fact: which rule produced it, and from which facts. Ask why Ada is an ancestor of Eli:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      16,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why",
+          "program": [
+            "begin",
+            ["relation", "parent", ["parent", "child"]],
+            ["relation", "ancestor", ["ancestor", "person"]],
+            [
+              "fact",
+              ["parent", "ada", "bea"],
+              ["parent", "bea", "dot"],
+              ["parent", "dot", "eli"]
+            ],
+            ["rule", ["ancestor", "?a", "?p"], ["parent", "?a", "?p"]],
+            [
+              "rule",
+              ["ancestor", "?a", "?p"],
+              ["ancestor", "?a", "?mid"],
+              ["parent", "?mid", "?p"]
+            ],
+            ["why", ["ancestor", "ada", "eli"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"parent\", [\"parent\", \"child\"]],\n  [\"relation\", \"ancestor\", [\"ancestor\", \"person\"]],\n  [\"fact\",\n    [\"parent\", \"ada\", \"bea\"],\n    [\"parent\", \"bea\", \"dot\"],\n    [\"parent\", \"dot\", \"eli\"]],\n  [\"rule\", [\"ancestor\", \"?a\", \"?p\"], [\"parent\", \"?a\", \"?p\"]],\n  [\"rule\", [\"ancestor\", \"?a\", \"?p\"],\n    [\"ancestor\", \"?a\", \"?mid\"],\n    [\"parent\", \"?mid\", \"?p\"]],\n  [\"why\", [\"ancestor\", \"ada\", \"eli\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      17,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Read it from the outside in: Ada is an ancestor of Eli because she is an ancestor of Dot, who is Eli's parent, and so on down to facts that were given.</p>\n\n<h2>Step 9: Protect the tree</h2>\n<p>Nobody can be their own ancestor. An <code>invariant</code> tells the database a question that must never have an answer. Add it, then try a fact that would make Eli Ada's parent:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      18,
+      "example",
+      [
+        "quote",
+        {
+          "name": "An invariant",
+          "expect": "error",
+          "program": [
+            "begin",
+            ["relation", "parent", ["parent", "child"]],
+            ["relation", "ancestor", ["ancestor", "person"]],
+            [
+              "fact",
+              ["parent", "ada", "bea"],
+              ["parent", "bea", "dot"],
+              ["parent", "dot", "eli"]
+            ],
+            ["rule", ["ancestor", "?a", "?p"], ["parent", "?a", "?p"]],
+            [
+              "rule",
+              ["ancestor", "?a", "?p"],
+              ["ancestor", "?a", "?mid"],
+              ["parent", "?mid", "?p"]
+            ],
+            [
+              "invariant",
+              ["ancestor", "?x", "?x"],
+              {
+                "assert": "none"
+              }
+            ],
+            ["fact", ["parent", "eli", "ada"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"parent\", [\"parent\", \"child\"]],\n  [\"relation\", \"ancestor\", [\"ancestor\", \"person\"]],\n  [\"fact\",\n    [\"parent\", \"ada\", \"bea\"],\n    [\"parent\", \"bea\", \"dot\"],\n    [\"parent\", \"dot\", \"eli\"]],\n  [\"rule\", [\"ancestor\", \"?a\", \"?p\"], [\"parent\", \"?a\", \"?p\"]],\n  [\"rule\", [\"ancestor\", \"?a\", \"?p\"],\n    [\"ancestor\", \"?a\", \"?mid\"],\n    [\"parent\", \"?mid\", \"?p\"]],\n  [\"invariant\", [\"ancestor\", \"?x\", \"?x\"], {\"assert\": \"none\"}],\n  [\"fact\", [\"parent\", \"eli\", \"ada\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "family-tree",
+      19,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The database refuses the fact and tells us why: with it, Ada would be her own ancestor. The tree stays as it was. Change the last fact to <code>[\"parent\", \"eli\", \"fay\"]</code> and the program succeeds.</p>\n\n<h2>What we built</h2>\n<p>We stored facts, derived new ones with rules, followed a relationship through any number of generations, asked about what was missing, counted, collected answers into lists, explained an answer, and guarded the data with an invariant. Every part was plain JSON.</p>\n<p>Next, <a href=\"#order-desk\">Run an order desk</a> keeps changing data consistent over time. For every logic form and its exact rules, see <a href=\"#logic-forms\">Logic forms</a>; to learn how the database computes answers, read <a href=\"#logic-programming\">How Lion answers logic questions</a>.</p>"
+        }
+      ]
+    ]
+  ]
+]

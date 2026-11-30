@@ -1,0 +1,325 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "transform-lists",
+      "how-to",
+      4,
+      "Transform lists",
+      "Make lists, map over them, filter them, flatten them, and fold them into a single value."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to work with lists using the <code>array</code> module and lambdas.</p>\n\n<h2>Make a list</h2>\n<p>An array in a program is a call, so <code>[1, 2, 3]</code> on its own fails: <code>1</code> is not a function. Make a list with <code>array/make</code>, which evaluates its arguments, or with <code>quote</code>, which takes the list as written:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Make lists",
+          "program": {
+            "made": ["array/make", 1, ["number/add", 1, 1], 3],
+            "quoted": ["quote", [1, ["number/add", 1, 1], 3]],
+            "range": ["array/range", 0, 5]
+          },
+          "source": "{\"made\": [\"array/make\", 1, [\"number/add\", 1, 1], 3],\n \"quoted\": [\"quote\", [1, [\"number/add\", 1, 1], 3]],\n \"range\": [\"array/range\", 0, 5]}"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Change every item</h2>\n<p>Pass a list and a function to <code>array/map</code>:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Map",
+          "program": [
+            "array/map",
+            ["array/range", 1, 6],
+            ["lambda", ["n"], ["number/multiply", "n", "n"]]
+          ],
+          "source": "[\"array/map\", [\"array/range\", 1, 6],\n  [\"lambda\", [\"n\"], [\"number/multiply\", \"n\", \"n\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Keep some items</h2>\n<p>Pass a list and a predicate to <code>array/filter</code>. Its function gives <code>true</code> or <code>false</code>, as a condition does:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Filter",
+          "program": [
+            "array/filter",
+            ["array/range", 1, 11],
+            ["lambda", ["n"], ["number/greaterThan", "n", 6]]
+          ],
+          "source": "[\"array/filter\", [\"array/range\", 1, 11],\n  [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 6]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Reverse and sort</h2>\n<p><code>array/reverse</code> puts items in reverse order. <code>array/sort</code> puts items in ascending canonical order, or stably sorts by a two-argument predicate that says when the first item comes before the second:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      8,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Reverse and sort",
+          "program": {
+            "reversed": ["array/reverse", ["array/make", "a", "b", "c"]],
+            "sorted": ["array/sort", ["array/make", 3, 1, 4, 1, 5]],
+            "descending": [
+              "array/sort",
+              ["array/make", 3, 1, 4, 1, 5],
+              "number/greaterThan"
+            ]
+          },
+          "source": "{\"reversed\": [\"array/reverse\", [\"array/make\", \"a\", \"b\", \"c\"]],\n \"sorted\": [\"array/sort\", [\"array/make\", 3, 1, 4, 1, 5]],\n \"descending\": [\"array/sort\", [\"array/make\", 3, 1, 4, 1, 5], \"number/greaterThan\"]}"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      9,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Combine items into one value</h2>\n<p><code>array/reduce</code> takes a list, a starting value, and a function of the running value and the next item:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      10,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Reduce",
+          "program": [
+            "array/reduce",
+            ["array/make", 3, 9, 4],
+            0,
+            ["lambda", ["sum", "n"], ["number/add", "sum", "n"]]
+          ],
+          "source": "[\"array/reduce\", [\"array/make\", 3, 9, 4], 0,\n  [\"lambda\", [\"sum\", \"n\"], [\"number/add\", \"sum\", \"n\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      11,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>For sums, counts, and other common totals, the <a href=\"#module-aggregate\"><code>aggregate</code> module</a> is shorter: <code>[\"aggregate/sum\", list]</code>.</p>\n\n<h2>Take lists apart</h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      12,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Take apart",
+          "program": {
+            "first": ["array/head", ["array/make", "a", "b", "c"]],
+            "rest": ["array/tail", ["array/make", "a", "b", "c"]],
+            "length": ["array/length", ["array/make", "a", "b", "c"]],
+            "hasB": ["array/includes?", ["array/make", "a", "b", "c"], "b"],
+            "joined": ["array/concat", ["array/make", 1], ["array/make", 2, 3]]
+          },
+          "source": "{\"first\": [\"array/head\", [\"array/make\", \"a\", \"b\", \"c\"]],\n \"rest\": [\"array/tail\", [\"array/make\", \"a\", \"b\", \"c\"]],\n \"length\": [\"array/length\", [\"array/make\", \"a\", \"b\", \"c\"]],\n \"hasB\": [\"array/includes?\", [\"array/make\", \"a\", \"b\", \"c\"], \"b\"],\n \"joined\": [\"array/concat\", [\"array/make\", 1], [\"array/make\", 2, 3]]}"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      13,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>An empty list has no first item and no rest, so <code>array/head</code> and <code>array/tail</code> fail on one, as Scheme's <code>car</code> and <code>cdr</code> do. Ask for its length first, or use <code>array/slice</code>, which gives what part there is:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      14,
+      "example",
+      [
+        "quote",
+        {
+          "name": "An empty list has no first item",
+          "expect": "error",
+          "program": ["array/head", ["array/make"]],
+          "source": "[\"array/head\", [\"array/make\"]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      15,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Taking the first item only when there is one",
+          "program": [
+            "begin",
+            [
+              "define",
+              "first",
+              [
+                "lambda",
+                ["items", "otherwise"],
+                [
+                  "cond",
+                  [
+                    ["number/equals?", ["array/length", "items"], 0],
+                    "otherwise"
+                  ],
+                  ["else", ["array/head", "items"]]
+                ]
+              ]
+            ],
+            {
+              "of a list": ["first", ["array/make", "a", "b"], "none"],
+              "of an empty one": ["first", ["array/make"], "none"],
+              "a slice": ["array/slice", ["array/make"], 0, 1]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"first\", [\"lambda\", [\"items\", \"otherwise\"],\n    [\"cond\", [[\"number/equals?\", [\"array/length\", \"items\"], 0], \"otherwise\"],\n             [\"else\", [\"array/head\", \"items\"]]]]],\n  {\"of a list\": [\"first\", [\"array/make\", \"a\", \"b\"], \"none\"],\n   \"of an empty one\": [\"first\", [\"array/make\"], \"none\"],\n   \"a slice\": [\"array/slice\", [\"array/make\"], 0, 1]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "transform-lists",
+      16,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Related</h2>\n<ul>\n  <li><a href=\"#module-array\">The <code>array</code> module</a> describes every list function.</li>\n  <li><a href=\"#form-lambda\"><code>lambda</code></a> in the reference.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

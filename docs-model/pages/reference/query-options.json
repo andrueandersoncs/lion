@@ -1,0 +1,162 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "query-options",
+      "reference",
+      4,
+      "Query options",
+      "The options record of a query: order, offset, limit, and assert, and the order Lion sorts values in."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-options",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>A record after a query's goal sorts, pages, and asserts on its answers. Options are read as written, not evaluated. An unknown option, or an option with a value of the wrong kind, fails with a message that names it.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-options",
+      2,
+      "code",
+      [
+        "quote",
+        {
+          "code": "[\"query\", goal, {\"order\": [\"-points\", \"player\"], \"offset\": 10, \"limit\": 5, \"assert\": \"some\"}]",
+          "lang": "json"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-options",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<table>\n  <thead><tr><th>Option</th><th>Value</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"order\"><td><code>\"order\"</code></td><td>A variable name, or a list of them</td><td>Sorts answers by each variable in turn. A leading <code>-</code> sorts that variable from largest to smallest. The <code>?</code> is optional. Each must be a variable of the query.</td></tr>\n    <tr data-entry=\"offset\"><td><code>\"offset\"</code></td><td>A whole number of at least 0</td><td>Skips that many answers, after sorting.</td></tr>\n    <tr data-entry=\"limit\"><td><code>\"limit\"</code></td><td>A whole number of at least 0</td><td>Returns at most that many answers, after the offset.</td></tr>\n    <tr data-entry=\"assert\"><td><code>\"assert\"</code></td><td><code>\"some\"</code> or <code>\"none\"</code></td><td>Fails the query when it has no answers (<code>\"some\"</code>) or any (<code>\"none\"</code>). It sees every answer, before offset and limit.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"value-order\">Value order</h2>\n<p>Sorting compares values of different types in a fixed order: <code>null</code>, then booleans (<code>false</code> before <code>true</code>), numbers, strings, lists, records, and <a href=\"#form-some\">unknowns</a>. Lists compare item by item, records by their entries sorted by key, and unknowns by how they are written. Strings compare by UTF-16 code units, so uppercase letters sort before lowercase ones.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-options",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Value order",
+          "program": [
+            "begin",
+            ["relation", "item", ["value"]],
+            [
+              "fact",
+              ["item", "b"],
+              ["item", 2],
+              ["item", null],
+              ["item", true],
+              ["item", "B"],
+              ["item", ["array/make", 1]],
+              [
+                "item",
+                {
+                  "k": 1
+                }
+              ],
+              ["item", ["some", "?v", ["item", "?v"]]]
+            ],
+            [
+              "query",
+              ["item", "?value"],
+              {
+                "order": "value"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"item\", [\"value\"]],\n  [\"fact\", [\"item\", \"b\"], [\"item\", 2], [\"item\", null], [\"item\", true],\n    [\"item\", \"B\"], [\"item\", [\"array/make\", 1]], [\"item\", {\"k\": 1}],\n    [\"item\", [\"some\", \"?v\", [\"item\", \"?v\"]]]],\n  [\"query\", [\"item\", \"?value\"], {\"order\": \"value\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-options",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2 id=\"assertion-messages\">Assertion messages</h2>\n<p>A failed assertion reports the goal and, for <code>\"none\"</code>, how many answers it found and the first one:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-options",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Assertion",
+          "expect": "error",
+          "program": [
+            "begin",
+            ["relation", "edge", ["from", "to"]],
+            ["fact", ["edge", "a", "b"]],
+            [
+              "query",
+              ["edge", "?from", "?to"],
+              {
+                "assert": "none"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"]],\n  [\"query\", [\"edge\", \"?from\", \"?to\"], {\"assert\": \"none\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-options",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>An <a href=\"#form-invariant\">invariant</a> uses the same assertions and the same wording.</p>"
+        }
+      ]
+    ]
+  ]
+]

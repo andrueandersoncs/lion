@@ -1,0 +1,351 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "first-program",
+      "tutorials",
+      1,
+      "Your first Lion program",
+      "Build a small checkout calculator, one working step at a time, and learn how Lion reads JSON as code along the way."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>In this tutorial we will build a checkout calculator: given a cart total, it applies a discount for large orders and reports what the customer pays. Each step adds one idea and runs right here, so you can see every result as you go. You don't need to install anything.</p>\n\n<h2>Step 1: Write a value</h2>\n<p>Every Lion program is JSON. Start with the simplest program there is, a number. Edit it to any other number and watch the result follow.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A value",
+          "program": 42,
+          "source": "42"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>A record is a program too. Lion evaluates each of its values and keeps its keys:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A record",
+          "program": {
+            "item": "lamp",
+            "price": 120,
+            "inStock": true
+          },
+          "source": "{\"item\": \"lamp\", \"price\": 120, \"inStock\": true}"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Numbers, booleans, <code>null</code>, and records of them come back as they are.</p>\n\n<h2>Step 2: Call a function</h2>\n<p>An array is a call. Its first element names the function, and the rest are its arguments. Add two prices:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A call",
+          "program": ["number/add", 120, 35],
+          "source": "[\"number/add\", 120, 35]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The name <code>number/add</code> comes from Lion's standard library, which groups functions by module: <code>number/</code>, <code>string/</code>, <code>array/</code>, and so on.</p>\n\n<h2>Step 3: Nest calls</h2>\n<p>An argument can be another call. Lion evaluates the inner call first and passes its result on. Here is the cart total with 10% taken off:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      8,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Nested calls",
+          "program": ["number/multiply", ["number/add", 120, 35], 0.9],
+          "source": "[\"number/multiply\",\n  [\"number/add\", 120, 35],\n  0.9]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      9,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Step 4: Name a value</h2>\n<p>To use the total more than once, give it a name with <code>define</code>. To run several steps in order, wrap them in <code>begin</code>, which returns the last result:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      10,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Naming a value",
+          "program": [
+            "begin",
+            ["define", "total", ["number/add", 120, 35]],
+            ["number/multiply", "total", 0.9]
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"total\", [\"number/add\", 120, 35]],\n  [\"number/multiply\", \"total\", 0.9]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      11,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Notice that the string <code>\"total\"</code> now stands for 155. A string that names something evaluates to what it names.</p>\n\n<h2>Step 5: Write a function</h2>\n<p>A <code>lambda</code> is a function you write yourself: a list of parameter names and a body. Define one that applies a discount rate to any amount:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      12,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A function",
+          "program": [
+            "begin",
+            [
+              "define",
+              "discounted",
+              [
+                "lambda",
+                ["amount", "rate"],
+                ["number/multiply", "amount", ["number/subtract", 1, "rate"]]
+              ]
+            ],
+            ["discounted", 155, 0.1]
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"discounted\",\n    [\"lambda\", [\"amount\", \"rate\"],\n      [\"number/multiply\", \"amount\", [\"number/subtract\", 1, \"rate\"]]]],\n  [\"discounted\", 155, 0.1]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      13,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Change <code>0.1</code> to <code>0.25</code> and the result changes with it.</p>\n\n<h2>Step 6: Make a decision</h2>\n<p>Only large orders get the discount. <code>cond</code> checks conditions in order and returns the result next to the first one that holds:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      14,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A decision",
+          "program": [
+            "begin",
+            ["define", "total", 155],
+            [
+              "cond",
+              [["number/greaterThan", "total", 100], "discount"],
+              ["else", "full price"]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"total\", 155],\n  [\"cond\",\n    [[\"number/greaterThan\", \"total\", 100], \"discount\"],\n    [\"else\", \"full price\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      15,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Try a total of <code>80</code>.</p>\n\n<h2>Step 7: Put it together</h2>\n<p>Now combine everything into the calculator. A function that takes a list of prices adds them up, works out the discount, and returns a record, so the result shows each part of the checkout:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      16,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Checkout calculator",
+          "program": [
+            "begin",
+            [
+              "define",
+              "rate",
+              [
+                "lambda",
+                ["total"],
+                [
+                  "cond",
+                  [["number/greaterThan", "total", 100], 0.1],
+                  ["else", 0]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "receipt",
+              [
+                "lambda",
+                ["total"],
+                {
+                  "total": "total",
+                  "discount": ["number/multiply", "total", ["rate", "total"]],
+                  "pay": [
+                    "number/multiply",
+                    "total",
+                    ["number/subtract", 1, ["rate", "total"]]
+                  ]
+                }
+              ]
+            ],
+            [
+              "define",
+              "checkout",
+              ["lambda", ["prices"], ["receipt", ["aggregate/sum", "prices"]]]
+            ],
+            ["checkout", ["array/make", 120, 35]]
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"rate\",\n    [\"lambda\", [\"total\"],\n      [\"cond\",\n        [[\"number/greaterThan\", \"total\", 100], 0.1],\n        [\"else\", 0]]]],\n  [\"define\", \"receipt\",\n    [\"lambda\", [\"total\"],\n      {\"total\": \"total\",\n       \"discount\": [\"number/multiply\", \"total\", [\"rate\", \"total\"]],\n       \"pay\": [\"number/multiply\", \"total\", [\"number/subtract\", 1, [\"rate\", \"total\"]]]}]],\n  [\"define\", \"checkout\",\n    [\"lambda\", [\"prices\"],\n      [\"receipt\", [\"aggregate/sum\", \"prices\"]]]],\n  [\"checkout\", [\"array/make\", 120, 35]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "first-program",
+      17,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Change the prices in <code>[\"array/make\", 120, 35]</code> to <code>40, 35</code> and the discount disappears.</p>\n\n<h2>What we built</h2>\n<p>We wrote a working program in plain JSON. Along the way we used values, calls, names, functions, decisions, and records, which is most of the core language. Because the program is JSON, you could store it in a database, send it over HTTP, or have another program write it.</p>\n<p>Next, the tutorial <a href=\"#family-tree\">Build a family tree</a> uses the same JSON to ask questions of a logic database. To look up the forms used here, see <a href=\"#special-forms\">Special forms</a>; to learn how names work, read <a href=\"#names-and-scope\">Names, scope, and environments</a>.</p>"
+        }
+      ]
+    ]
+  ]
+]

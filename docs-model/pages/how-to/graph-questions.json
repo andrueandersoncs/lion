@@ -1,0 +1,335 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "graph-questions",
+      "how-to",
+      13,
+      "Answer graph questions",
+      "Find shortest routes, rank nodes, group connected nodes, detect cycles, and order dependencies with the graph module."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to run classic graph algorithms over an edge relation with the <code>graph</code> module. Each algorithm is called like a relation, so its rows work in queries, rules, <code>not</code>, and aggregates.</p>\n\n<h2>Find shortest routes</h2>\n<p>Give <code>graph/shortestPath</code> an edge relation and a start node, then one term each for the destination, the cost, and the path. A third edge column is the weight:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Shortest path",
+          "program": [
+            "begin",
+            ["relation", "road", ["from", "to", "km"]],
+            [
+              "fact",
+              ["road", "a", "b", 4],
+              ["road", "a", "c", 1],
+              ["road", "c", "b", 2],
+              ["road", "b", "d", 5]
+            ],
+            [
+              "query",
+              ["graph/shortestPath", "road", "a", "?to", "?km", "?path"]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"road\", [\"from\", \"to\", \"km\"]],\n  [\"fact\", [\"road\", \"a\", \"b\", 4], [\"road\", \"a\", \"c\", 1], [\"road\", \"c\", \"b\", 2], [\"road\", \"b\", \"d\", 5]],\n  [\"query\", [\"graph/shortestPath\", \"road\", \"a\", \"?to\", \"?km\", \"?path\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>To ask about one destination, give it as a value: <code>[\"graph/shortestPath\", \"road\", \"a\", \"d\", \"?km\", \"?_\"]</code>. Without a weight column, every edge costs 1.</p>\n\n<h2>Start from every node a goal finds</h2>\n<p>The start can be a variable that another goal binds. The algorithm then runs once for each start:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Shortest path from each depot",
+          "program": [
+            "begin",
+            ["relation", "road", ["from", "to", "km"]],
+            ["relation", "depot", ["at"]],
+            [
+              "fact",
+              ["road", "a", "b", 4],
+              ["road", "a", "c", 1],
+              ["road", "c", "b", 2],
+              ["road", "b", "d", 5]
+            ],
+            ["fact", ["depot", "a"], ["depot", "c"]],
+            [
+              "query",
+              [
+                "and",
+                ["depot", "?from"],
+                ["graph/shortestPath", "road", "?from", "d", "?km", "?path"]
+              ],
+              {
+                "order": "from"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"road\", [\"from\", \"to\", \"km\"]],\n  [\"relation\", \"depot\", [\"at\"]],\n  [\"fact\", [\"road\", \"a\", \"b\", 4], [\"road\", \"a\", \"c\", 1], [\"road\", \"c\", \"b\", 2], [\"road\", \"b\", \"d\", 5]],\n  [\"fact\", [\"depot\", \"a\"], [\"depot\", \"c\"]],\n  [\"query\",\n    [\"and\", [\"depot\", \"?from\"],\n      [\"graph/shortestPath\", \"road\", \"?from\", \"d\", \"?km\", \"?path\"]],\n    {\"order\": \"from\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Rank nodes</h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "PageRank",
+          "program": [
+            "begin",
+            ["relation", "link", ["from", "to"]],
+            [
+              "fact",
+              ["link", "a", "b"],
+              ["link", "b", "c"],
+              ["link", "c", "a"],
+              ["link", "d", "c"]
+            ],
+            [
+              "query",
+              ["graph/pageRank", "link", "?page", "?rank"],
+              {
+                "order": "-rank"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"link\", [\"from\", \"to\"]],\n  [\"fact\", [\"link\", \"a\", \"b\"], [\"link\", \"b\", \"c\"], [\"link\", \"c\", \"a\"], [\"link\", \"d\", \"c\"]],\n  [\"query\", [\"graph/pageRank\", \"link\", \"?page\", \"?rank\"], {\"order\": \"-rank\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Group connected nodes</h2>\n<p><code>graph/components</code> ignores edge direction; <code>graph/stronglyConnected</code> follows it. Groups are named after their smallest node:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      8,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Components",
+          "program": [
+            "begin",
+            ["relation", "edge", ["from", "to"]],
+            [
+              "fact",
+              ["edge", "a", "b"],
+              ["edge", "b", "a"],
+              ["edge", "b", "c"],
+              ["edge", "x", "y"]
+            ],
+            {
+              "connected": [
+                "query",
+                ["graph/components", "edge", "?node", "?group"],
+                {
+                  "order": "node"
+                }
+              ],
+              "strong": [
+                "query",
+                ["graph/stronglyConnected", "edge", "?node", "?group"],
+                {
+                  "order": "node"
+                }
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"a\"], [\"edge\", \"b\", \"c\"], [\"edge\", \"x\", \"y\"]],\n  {\"connected\": [\"query\", [\"graph/components\", \"edge\", \"?node\", \"?group\"], {\"order\": \"node\"}],\n   \"strong\": [\"query\", [\"graph/stronglyConnected\", \"edge\", \"?node\", \"?group\"], {\"order\": \"node\"}]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      9,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Order dependencies</h2>\n<p><code>graph/topologicalOrder</code> numbers nodes so every edge points forward, or fails with an error that names a cycle:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      10,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Topological order",
+          "program": [
+            "begin",
+            ["relation", "before", ["first", "then"]],
+            [
+              "fact",
+              ["before", "socks", "shoes"],
+              ["before", "pants", "shoes"],
+              ["before", "shirt", "tie"]
+            ],
+            [
+              "query",
+              ["graph/topologicalOrder", "before", "?step", "?position"],
+              {
+                "order": "position"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"before\", [\"first\", \"then\"]],\n  [\"fact\", [\"before\", \"socks\", \"shoes\"], [\"before\", \"pants\", \"shoes\"], [\"before\", \"shirt\", \"tie\"]],\n  [\"query\", [\"graph/topologicalOrder\", \"before\", \"?step\", \"?position\"], {\"order\": \"position\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      11,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Use results in rules</h2>\n<p>Algorithm rows can feed rules. Here, nodes far from the start are flagged:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      12,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Algorithm in a rule",
+          "program": [
+            "begin",
+            ["relation", "road", ["from", "to", "km"]],
+            ["relation", "remote", ["place"]],
+            [
+              "fact",
+              ["road", "a", "b", 4],
+              ["road", "a", "c", 1],
+              ["road", "c", "b", 2],
+              ["road", "b", "d", 5]
+            ],
+            [
+              "rule",
+              ["remote", "?p"],
+              ["graph/shortestPath", "road", "a", "?p", "?km", "?_"],
+              ["number/greaterThan", "?km", 5]
+            ],
+            ["query", ["remote", "?place"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"road\", [\"from\", \"to\", \"km\"]],\n  [\"relation\", \"remote\", [\"place\"]],\n  [\"fact\", [\"road\", \"a\", \"b\", 4], [\"road\", \"a\", \"c\", 1], [\"road\", \"c\", \"b\", 2], [\"road\", \"b\", \"d\", 5]],\n  [\"rule\", [\"remote\", \"?p\"],\n    [\"graph/shortestPath\", \"road\", \"a\", \"?p\", \"?km\", \"?_\"],\n    [\"number/greaterThan\", \"?km\", 5]],\n  [\"query\", [\"remote\", \"?place\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      13,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>An algorithm runs once its input relation is complete, the first time a goal asks for its rows. So it cannot be part of a recursive cycle, and its relation cannot have facts or rules of its own.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#module-graph\">The <code>graph</code> module</a> describes each algorithm's columns.</li>\n  <li><a href=\"#extend-with-host-code\">Add your own functions and algorithms</a> shows how to write one.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

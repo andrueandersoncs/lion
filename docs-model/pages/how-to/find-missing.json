@@ -1,0 +1,303 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "find-missing",
+      "how-to",
+      10,
+      "Find what is missing",
+      "Ask for things that have no matching fact, such as customers without orders or tasks without an owner."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "find-missing",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to use <code>not</code> to find what lacks something.</p>\n\n<h2>Keep only what has no match</h2>\n<p>Start from a relation that lists every candidate, then rule out the ones that have a match. <code>?_</code> stands for any value:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "find-missing",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Not",
+          "program": [
+            "begin",
+            ["relation", "customer", ["name"]],
+            ["relation", "order", ["id", "customer"]],
+            [
+              "fact",
+              ["customer", "ana"],
+              ["customer", "bo"],
+              ["customer", "cy"]
+            ],
+            ["fact", ["order", 1, "ana"], ["order", 2, "cy"]],
+            [
+              "query",
+              ["and", ["customer", "?name"], ["not", ["order", "?_", "?name"]]]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"customer\", [\"name\"]],\n  [\"relation\", \"order\", [\"id\", \"customer\"]],\n  [\"fact\", [\"customer\", \"ana\"], [\"customer\", \"bo\"], [\"customer\", \"cy\"]],\n  [\"fact\", [\"order\", 1, \"ana\"], [\"order\", 2, \"cy\"]],\n  [\"query\", [\"and\", [\"customer\", \"?name\"], [\"not\", [\"order\", \"?_\", \"?name\"]]]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "find-missing",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Name the result with a rule</h2>\n<p>To reuse the answer, derive it into a relation of its own:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "find-missing",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Rule with not",
+          "program": [
+            "begin",
+            ["relation", "task", ["id"]],
+            ["relation", "owner", ["task", "person"]],
+            ["relation", "unowned", ["task"]],
+            ["fact", ["task", 1], ["task", 2], ["task", 3]],
+            ["fact", ["owner", 2, "ana"]],
+            [
+              "rule",
+              ["unowned", "?t"],
+              ["task", "?t"],
+              ["not", ["owner", "?t", "?_"]]
+            ],
+            [
+              "query",
+              ["unowned", "?task"],
+              {
+                "order": "task"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"task\", [\"id\"]],\n  [\"relation\", \"owner\", [\"task\", \"person\"]],\n  [\"relation\", \"unowned\", [\"task\"]],\n  [\"fact\", [\"task\", 1], [\"task\", 2], [\"task\", 3]],\n  [\"fact\", [\"owner\", 2, \"ana\"]],\n  [\"rule\", [\"unowned\", \"?t\"], [\"task\", \"?t\"], [\"not\", [\"owner\", \"?t\", \"?_\"]]],\n  [\"query\", [\"unowned\", \"?task\"], {\"order\": \"task\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "find-missing",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Rule out a combination</h2>\n<p>The goal under <code>not</code> is a question of its own, so it can join relations. A variable that appears nowhere else in the query, such as <code>?paper</code> here, belongs to the question: it is not part of the answer. This finds the authors none of whose papers is cited:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "find-missing",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Not with a join",
+          "program": [
+            "begin",
+            ["relation", "author", ["person", "paper"]],
+            ["relation", "cites", ["paper", "cited"]],
+            [
+              "fact",
+              ["author", "ann", "p1"],
+              ["author", "bob", "p2"],
+              ["author", "cyd", "p3"]
+            ],
+            ["fact", ["cites", "p1", "p3"], ["cites", "p3", "p1"]],
+            [
+              "query",
+              [
+                "and",
+                ["author", "?person", "?_"],
+                [
+                  "not",
+                  [
+                    "and",
+                    ["author", "?person", "?paper"],
+                    ["cites", "?_", "?paper"]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"author\", [\"person\", \"paper\"]],\n  [\"relation\", \"cites\", [\"paper\", \"cited\"]],\n  [\"fact\", [\"author\", \"ann\", \"p1\"], [\"author\", \"bob\", \"p2\"], [\"author\", \"cyd\", \"p3\"]],\n  [\"fact\", [\"cites\", \"p1\", \"p3\"], [\"cites\", \"p3\", \"p1\"]],\n  [\"query\",\n    [\"and\", [\"author\", \"?person\", \"?_\"],\n      [\"not\", [\"and\", [\"author\", \"?person\", \"?paper\"], [\"cites\", \"?_\", \"?paper\"]]]]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "find-missing",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Give a filter its variables</h2>\n<p>A relation goal can find values for a variable, but a filter cannot: it needs every variable it mentions. Here nothing binds <code>?amount</code>, so Lion refuses the query:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "find-missing",
+      8,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Unsafe not",
+          "expect": "error",
+          "program": [
+            "begin",
+            ["relation", "order", ["id", "amount"]],
+            [
+              "query",
+              [
+                "and",
+                ["order", "?id", "?_"],
+                ["not", ["number/greaterThan", "?amount", 100]]
+              ]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"amount\"]],\n  [\"query\", [\"and\", [\"order\", \"?id\", \"?_\"], [\"not\", [\"number/greaterThan\", \"?amount\", 100]]]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "find-missing",
+      9,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Recurse through negation with well-founded semantics</h2>\n<p>In plain Datalog rules, a pure <code>not</code> goal can recurse through its own relation. Lion evaluates such cycles under three-valued well-founded semantics (Van Gelder's alternating fixpoint): a positive atom matches definitely true rows, <code>not</code> matches definitely false rows, and cyclic rows that are neither true nor false stay undecided:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "find-missing",
+      10,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Win-move game (well-founded semantics)",
+          "program": [
+            "begin",
+            ["relation", "move", ["from", "to"]],
+            ["relation", "pos", ["node"]],
+            ["relation", "win", ["node"]],
+            [
+              "fact",
+              ["move", "a", "b"],
+              ["move", "b", "a"],
+              ["move", "b", "c"],
+              ["move", "c", "d"],
+              ["move", "e", "f"],
+              ["move", "f", "g"],
+              ["move", "g", "e"]
+            ],
+            ["rule", ["pos", "?x"], ["move", "?x", "?_"]],
+            ["rule", ["pos", "?y"], ["move", "?_", "?y"]],
+            [
+              "rule",
+              ["win", "?x"],
+              ["move", "?x", "?y"],
+              ["not", ["win", "?y"]]
+            ],
+            {
+              "won": ["find", "?x", ["win", "?x"]],
+              "lost": [
+                "find",
+                "?x",
+                ["and", ["pos", "?x"], ["not", ["win", "?x"]]]
+              ],
+              "drawn": [
+                "find",
+                "?x",
+                [
+                  "and",
+                  ["pos", "?x"],
+                  ["boolean/not", ["win", "?x"]],
+                  ["boolean/not", ["not", ["win", "?x"]]]
+                ]
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"move\", [\"from\", \"to\"]],\n  [\"relation\", \"pos\", [\"node\"]],\n  [\"relation\", \"win\", [\"node\"]],\n  [\"fact\",\n    [\"move\", \"a\", \"b\"], [\"move\", \"b\", \"a\"], [\"move\", \"b\", \"c\"],\n    [\"move\", \"c\", \"d\"], [\"move\", \"e\", \"f\"], [\"move\", \"f\", \"g\"], [\"move\", \"g\", \"e\"]],\n  [\"rule\", [\"pos\", \"?x\"], [\"move\", \"?x\", \"?_\"]],\n  [\"rule\", [\"pos\", \"?y\"], [\"move\", \"?_\", \"?y\"]],\n  [\"rule\", [\"win\", \"?x\"], [\"move\", \"?x\", \"?y\"], [\"not\", [\"win\", \"?y\"]]],\n  {\"won\": [\"find\", \"?x\", [\"win\", \"?x\"]],\n   \"lost\": [\"find\", \"?x\", [\"and\", [\"pos\", \"?x\"], [\"not\", [\"win\", \"?x\"]]]],\n   \"drawn\": [\"find\", \"?x\", [\"and\", [\"pos\", \"?x\"], [\"boolean/not\", [\"win\", \"?x\"]], [\"boolean/not\", [\"not\", [\"win\", \"?x\"]]]]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "find-missing",
+      11,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Other questions (<code>find</code>, <code>why</code>, <code>assuming</code>, goals used as values, or negation mixed with aggregation or existential rules) still cannot go through recursion. See <a href=\"#logic-guarantees\">Logic database guarantees</a>.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#form-not\"><code>not</code></a> in the reference.</li>\n  <li><a href=\"#ask-questions\">Use answers as values</a> shows the other ways to ask a question.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

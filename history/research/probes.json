@@ -4951,10 +4951,7 @@
       "number/equals?",
       [
         "array/length",
-        [
-          "repo/files",
-          "packages/site-runtime/content/explanation/consistent-semantics.html"
-        ]
+        ["repo/files", "docs-model/pages/explanation/consistent-semantics.json"]
       ],
       1
     ]
@@ -17620,24 +17617,18 @@
             [
               "string/includes",
               ["repo/read", "packages/site-runtime/build-docs.ts"],
-              [
-                "quote",
-                "const fail = (message: string): never => {\n  throw new Error(message);\n};"
-              ]
+              ["quote", "  if (model.violations.length > 0) {"]
             ],
             [
               "string/includes",
-              ["repo/read", "packages/site-runtime/build-docs.ts"],
-              [
-                "quote",
-                "  const missing = names.filter((name) => !shown.includes(JSON.stringify(name)));\n  if (missing.length > 0) {\n    fail(\n      `No example uses ${missing.join(\", \")}."
-              ]
+              ["repo/read", "docs-model/schema.json"],
+              ["quote", "\"missing-example-coverage\""]
             ]
           ],
           [
             "string/includes",
-            ["repo/read", "packages/site-runtime/build-docs.ts"],
-            ["quote", "\n  checkCoverage(sources);\n"]
+            ["repo/read", "packages/site-runtime/src/docs-model.ts"],
+            ["quote", "for (const name of Object.keys(stdlib))"]
           ]
         ],
         ["quote", "fails"]
@@ -17655,11 +17646,8 @@
           "boolean/and",
           [
             "string/includes",
-            ["repo/read", "packages/site-runtime/build-docs.ts"],
-            [
-              "quote",
-              "  const names = [\n    ...SPECIAL_FORM_NAMES,\n    ...Object.keys(stdlib).filter("
-            ]
+            ["repo/read", "packages/site-runtime/src/docs-model.ts"],
+            ["quote", "for (const name of SPECIAL_FORM_NAMES)"]
           ],
           [
             "boolean/not",
@@ -17671,6 +17659,7 @@
                   "quote",
                   [
                     "packages/site-runtime/build-docs.ts",
+                    "packages/site-runtime/src/docs-model.ts",
                     "packages/site-runtime/site.ts",
                     "packages/site-runtime/src/evaluate.ts"
                   ]
@@ -18059,7 +18048,7 @@
             ["repo/read", "packages/site-runtime/build-docs.ts"],
             [
               "quote",
-              "    const example = await runExample(doc, match[1] ?? \"\", match[2] ?? \"\");"
+              "      const evaluated = await runExampleBlock(pageId, block);"
             ]
           ]
         ],
@@ -18091,7 +18080,7 @@
               ["repo/read", "packages/site-runtime/build-docs.ts"],
               [
                 "quote",
-                "  if (expect !== \"error\" && !response.ok) {\n    return fail(`${where} failed: ${response.error}`);\n  }"
+                "  if (expectMode !== \"error\" && !response.ok) {\n    return fail(`${where} failed: ${response.error}`);\n  }"
               ]
             ]
           ],
@@ -18100,7 +18089,7 @@
             ["repo/read", "packages/site-runtime/build-docs.ts"],
             [
               "quote",
-              "    const example = await runExample(doc, match[1] ?? \"\", match[2] ?? \"\");"
+              "      const evaluated = await runExampleBlock(pageId, block);"
             ]
           ]
         ],
@@ -18497,14 +18486,8 @@
             "boolean/and",
             [
               "string/includes",
-              [
-                "repo/read",
-                "packages/site-runtime/content/reference/errors.html"
-              ],
-              [
-                "quote",
-                "<lion-example name=\"InvalidFunctionCallError\" expect=\"error\">"
-              ]
+              ["repo/read", "docs-model/pages/reference/errors.json"],
+              ["quote", "\"name\": \"InvalidFunctionCallError\""]
             ],
             [
               "string/includes",
@@ -18541,14 +18524,8 @@
             "boolean/and",
             [
               "string/includes",
-              [
-                "repo/read",
-                "packages/site-runtime/content/reference/errors.html"
-              ],
-              [
-                "quote",
-                "<lion-example name=\"UnboundNameError\" expect=\"error\">"
-              ]
+              ["repo/read", "docs-model/pages/reference/errors.json"],
+              ["quote", "\"name\": \"UnboundNameError\""]
             ],
             [
               "string/includes",

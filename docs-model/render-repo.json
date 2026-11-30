@@ -1,0 +1,152 @@
+[
+  "begin",
+  [
+    "define",
+    "GENERATED_BANNER",
+    "<!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->"
+  ],
+  [
+    "define",
+    "render-guideline-bullet",
+    [
+      "lambda",
+      ["g"],
+      [
+        "string/concat",
+        "- **[",
+        ["object/get", "g", "title"],
+        "](",
+        ["object/get", "g", "anchor"],
+        ")**: read it ",
+        ["object/get", "g", "read_before"],
+        ". ",
+        ["object/get", "g", "summary"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "guideline-rows",
+    [
+      "query",
+      [
+        "guideline",
+        "?id",
+        "?title",
+        "?filename",
+        "?anchor",
+        "?read_before",
+        "?summary",
+        "?body",
+        "?sort_order"
+      ],
+      { "order": "sort_order" }
+    ]
+  ],
+  [
+    "define",
+    "guidelines-list",
+    [
+      "string/join",
+      ["array/map", "guideline-rows", "render-guideline-bullet"],
+      "\n"
+    ]
+  ],
+  [
+    "define",
+    "agents-before",
+    [
+      "array/at",
+      ["find", "?v", ["agents_config", "agents_before_guidelines", "?v"]],
+      0
+    ]
+  ],
+  [
+    "define",
+    "agents-after",
+    [
+      "array/at",
+      ["find", "?v", ["agents_config", "agents_after_guidelines", "?v"]],
+      0
+    ]
+  ],
+  [
+    "define",
+    "claude-body",
+    ["array/at", ["find", "?v", ["agents_config", "claude_body", "?v"]], 0]
+  ],
+  [
+    "define",
+    "agents-md",
+    [
+      "string/concat",
+      "GENERATED_BANNER",
+      "\n\n",
+      "agents-before",
+      "\n\n## Guidelines\n\n> **IMPORTANT**: The guidelines in [`guidelines/`](guidelines/) are part of these instructions, generated from Lion's documentation model in `docs-model/repo/guidelines.json`. Before the work a guideline covers, read it in full: the lines here give each one's main rule and when to read it, not all it says.\n\n",
+      "guidelines-list",
+      "\n\nKeep this file and `CLAUDE.md` under 200 lines each. What a practice needs beyond its main rule goes in `docs-model/repo/guidelines.json`, and a new practice gets a guideline fact there (which automatically updates this index on `bun run docs`).\n\n",
+      "agents-after",
+      "\n"
+    ]
+  ],
+  [
+    "define",
+    "claude-md",
+    ["string/concat", "GENERATED_BANNER", "\n\n", "claude-body"]
+  ],
+  [
+    "define",
+    "readme-rows",
+    [
+      "query",
+      ["readme_section", "?seq", "?_title", "?body"],
+      { "order": "seq" }
+    ]
+  ],
+  [
+    "define",
+    "readme-md",
+    [
+      "string/concat",
+      "GENERATED_BANNER",
+      "\n\n",
+      [
+        "string/join",
+        [
+          "array/map",
+          "readme-rows",
+          ["lambda", ["r"], ["object/get", "r", "body"]]
+        ],
+        "\n"
+      ]
+    ]
+  ],
+  [
+    "define",
+    "guideline-files",
+    [
+      "array/map",
+      "guideline-rows",
+      [
+        "lambda",
+        ["g"],
+        {
+          "content": [
+            "string/concat",
+            "GENERATED_BANNER",
+            "\n\n",
+            ["object/get", "g", "body"]
+          ],
+          "path": ["object/get", "g", "anchor"]
+        }
+      ]
+    ]
+  ],
+  {
+    "agents": "agents-md",
+    "claude": "claude-md",
+    "guidelines": "guideline-files",
+    "readme": "readme-md"
+  }
+]

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 256 questions have been decided, 127 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 422 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 257 questions have been decided, 128 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 426 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -262,6 +262,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-29 | [`smt-arrays-kinduction-proof-inspector-policy-ceiling`](#smt-arrays-kinduction-proof-inspector-policy-ceiling) | `kernel-checked-arrays-kinduction-proof-inspector-and-complexity-policy-gate` | [Theory of Arrays & Records in DPLL(T), automated k-induction, SMT-COMP/ontology suites, REPL Proof Inspector, and complexity/message-rule policy gates](#smt-arrays-kinduction-proof-inspector-policy-ceiling) |
 | 2026-11-29 | [`smt-forall-pdr-complexity-14-and-public-ui-artifacts`](#smt-forall-pdr-complexity-14-and-public-ui-artifacts) | `forall-ematching-pdr-strengthening-ceiling-14-and-standalone-lion-ui-artifacts` | [SMT forall E-matching, CTI-guided PDR-lite invariant strengthening, complexity ceiling 14, and standalone public Lion UI artifacts](#smt-forall-pdr-complexity-14-and-public-ui-artifacts) |
 | 2026-11-30 | [`lean-tla-wave2-verification-engine`](#lean-tla-wave2-verification-engine) | `in-memory-kernel-checked-lean-tla-wave2` | [Lean 4 & TLA+ Wave 2: kernel claim binding, LRAT SAT, SMT bit-vectors/ADTs/extensionality, IC3/PDR with Farkas interpolation, symbolic ranking liveness, general LTL, proof/calc, and proof/trace](#lean-tla-wave2) |
+| 2026-11-30 | [`docs-source-format`](#docs-source-format) | `lion-programs-diataxis` | [Author all Lion documentation as Lion programs under Diátaxis in docs-model/](#lion-diataxis-docs) |
 
 <a id="program-representation"></a>
 
@@ -6014,3 +6015,35 @@ Recorded 2026-11-30 in `history/notes/lean-tla-wave2.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `lean-tla-wave2-verification-engine`: `in-memory-kernel-checked-lean-tla-wave2`. "added frame-based IC3/PDR with Farkas interpolation (pdr.ts), symbolic ranking liveness and symbolic unbounded refinement (symbolic-temporal.ts), Lean-style proof/calc (calc.ts), conditional/certified proof/simp (simp.ts), SMT bit-vectors/ADTs/extensionality/Skolemization/E-graph E-matching (smt-theories.ts), general LTL Büchi model checking (ltl.ts), and runtime/WAL trace validation proof/trace (trace.ts)."
+
+<a id="docs-source-format"></a>
+
+## docs-source-format
+
+Now: `lion-programs-diataxis`.
+
+- 2026-11-30 `docs-source-format`: `lion-programs-diataxis` over `hand-edited-html-and-markdown`: "All Lion documentation is authored as Lion programs in docs-model/ organized under the Diátaxis framework (Tutorials, How-to guides, Reference, Explanation)." (`lion-diataxis-docs.json`)
+
+<a id="lion-diataxis-docs"></a>
+
+### Author all Lion documentation as Lion programs under Diátaxis in docs-model/
+
+Recorded 2026-11-30 in `history/notes/lion-diataxis-docs.json`.
+
+**Context.** Lion's documentation previously lived in hand-edited HTML fragments under packages/site-runtime/content/ and hand-edited Markdown files (README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md). Keeping every surface synchronized across new language features, releases, and Diátaxis quadrants required manual edits in multiple files, and Markdown could not compute live metrics or embed @lionlang/ui components directly.
+
+**Decision.** All Lion documentation is authored as Lion programs in docs-model/ organized under the Diátaxis framework (Tutorials, How-to guides, Reference, Explanation). docs-model/schema.json defines the Diátaxis ontology and Datalog violation rules (doc_violation) enforcing non-empty pages, example coverage for special forms, stdlib functions, and form options, Reference coverage for all symbols, CLI commands, MCP tools, and HTTP routes, and release coverage. docs-model/render-repo.json computes README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md from Lion facts, while bun run docs evaluates every live example and @lionlang/ui widget block to emit docs/docs.html, docs/llms.txt, docs/llms-full.txt, README.md, packages/core/README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md. Legacy packages/site-runtime/content/ HTML fragments are removed.
+
+**Consequences.** Every documentation artifact—both the interactive website and repository Markdown files—is generated from one Lion database checked by Lion Datalog rules on every build and in CI. Docs pages can embed live @lionlang/ui components (such as live Diátaxis corpus metrics and live proof/calc / proof/smt certificate cards) computed directly by Lion. Running docs-model Datalog checks immediately surfaced two previously undocumented Reference form options (define persist and retract where) and verified Wave 2 proof docs and a new proof-kernel-and-solvers Explanation page.
+
+**Alternatives considered.**
+
+- Keep Markdown and HTML fragments hand-edited. Requires manual synchronization across site pages, README, AGENTS.md, CLAUDE.md, and guidelines, cannot embed live @lionlang/ui widgets, and misses dogfooding Lion's logic and evaluation layers.
+- Migrate only site pages and leave AGENTS.md and guidelines in hand-edited Markdown. Leaves two separate documentation systems with divergent rules and manual index maintenance between guidelines/ and AGENTS.md.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `docs-source-format`: `lion-programs-diataxis`. "All Lion documentation is authored as Lion programs in docs-model/ organized under the Diátaxis framework (Tutorials, How-to guides, Reference, Explanation)."
+- Stated, not checked by running Lion: `lion-diataxis-docs-model` exists. "docs-model/schema.json defines the Diátaxis ontology and Datalog violation rules (doc_violation) enforcing non-empty pages, example coverage for special forms, stdlib functions, and form options, Reference coverage for all symbols, CLI commands, MCP tools, and HTTP routes, and release coverage."
+- Stated, not checked by running Lion: `lion-ui-docs-blocks` exists. "docs-model/render-repo.json computes README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md from Lion facts, while bun run docs evaluates every live example and @lionlang/ui widget block to emit docs/docs.html, docs/llms.txt, docs/llms-full.txt, README.md, packages/core/README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md."
+- Stated, not checked by running Lion: `proof-kernel-and-solvers-explanation` exists. "Running docs-model Datalog checks immediately surfaced two previously undocumented Reference form options (define persist and retract where) and verified Wave 2 proof docs and a new proof-kernel-and-solvers Explanation page."

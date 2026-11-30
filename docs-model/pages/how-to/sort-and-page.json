@@ -1,0 +1,173 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "sort-and-page",
+      "how-to",
+      8,
+      "Sort, page, and check query answers",
+      "Order answers by one or more variables, take a page of them, and make a query fail when it finds too few or too many."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "sort-and-page",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to use query options, the record after a query's goal.</p>\n\n<h2>Sort answers</h2>\n<p>Give <code>\"order\"</code> a variable name, or a list of them to break ties. A leading <code>-</code> sorts that variable from largest to smallest:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "sort-and-page",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Order",
+          "program": [
+            "begin",
+            ["relation", "score", ["player", "points"]],
+            [
+              "fact",
+              ["score", "ana", 12],
+              ["score", "bo", 30],
+              ["score", "cy", 30],
+              ["score", "dee", 7]
+            ],
+            [
+              "query",
+              ["score", "?player", "?points"],
+              {
+                "order": ["-points", "player"]
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"score\", [\"player\", \"points\"]],\n  [\"fact\", [\"score\", \"ana\", 12], [\"score\", \"bo\", 30], [\"score\", \"cy\", 30], [\"score\", \"dee\", 7]],\n  [\"query\", [\"score\", \"?player\", \"?points\"], {\"order\": [\"-points\", \"player\"]}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "sort-and-page",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Take a page</h2>\n<p><code>\"offset\"</code> skips answers and <code>\"limit\"</code> caps how many come back. Sort first, so pages are stable:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "sort-and-page",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Page",
+          "program": [
+            "begin",
+            ["relation", "score", ["player", "points"]],
+            [
+              "fact",
+              ["score", "ana", 12],
+              ["score", "bo", 30],
+              ["score", "cy", 30],
+              ["score", "dee", 7]
+            ],
+            [
+              "query",
+              ["score", "?player", "?points"],
+              {
+                "order": "-points",
+                "offset": 1,
+                "limit": 2
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"score\", [\"player\", \"points\"]],\n  [\"fact\", [\"score\", \"ana\", 12], [\"score\", \"bo\", 30], [\"score\", \"cy\", 30], [\"score\", \"dee\", 7]],\n  [\"query\", [\"score\", \"?player\", \"?points\"], {\"order\": \"-points\", \"offset\": 1, \"limit\": 2}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "sort-and-page",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Fail when there are no answers, or some</h2>\n<p><code>\"assert\": \"some\"</code> makes the query fail when it has no answers, and <code>\"assert\": \"none\"</code> when it has any. Use it to stop a program early when data is not as expected:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "sort-and-page",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Assert",
+          "expect": "error",
+          "program": [
+            "begin",
+            ["relation", "score", ["player", "points"]],
+            ["fact", ["score", "ana", 12]],
+            [
+              "query",
+              ["score", "?player", "?points"],
+              {
+                "assert": "none"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"score\", [\"player\", \"points\"]],\n  [\"fact\", [\"score\", \"ana\", 12]],\n  [\"query\", [\"score\", \"?player\", \"?points\"], {\"assert\": \"none\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "sort-and-page",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The assertion sees every answer, before <code>offset</code> and <code>limit</code>. To keep a check like this in force after every change, use an <a href=\"#enforce-rules\">invariant</a>.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#query-options\">Query options</a> describes each option and the order of values across types.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

@@ -320,31 +320,73 @@ const collectCoreSourceData = (repoRoot: string) => {
 const CLI_CMD_RE = /Command\.make\(\s*"([a-z][a-z0-9-]*)"/g;
 const MCP_TOOL_RE = /name:\s*"(lion_[a-z_]+)"/g;
 const HTTP_ROUTE_RE = /(?:case\s+|pathname\s*===\s*)"(\/v1\/[a-z0-9/-]+)"/g;
-const RELEASE_SECTION_RE = /<h2\b([^>]*)>([\s\S]*?)(?=<h2\b|<\/article>|$)/g;
-const DATA_RELEASE_RE = /data-release="([^"]+)"/;
-const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/;
+const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
+const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
 
-const extractReleaseGuides = (relDoc: string): [string, string][] => {
+const pushCsvVersions = (raw: string, pkg: string, out: [string, string][]) => {
+  for (const v of raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    out.push([pkg, v]);
+  }
+};
+
+const unwrapDocBlock = (
+  stmt: unknown
+):
+  | { readonly kind: string; readonly payload: Record<string, unknown> }
+  | undefined => {
+  if (
+    !(
+      Array.isArray(stmt) &&
+      stmt[0] === "fact" &&
+      Array.isArray(stmt[1]) &&
+      stmt[1][0] === "doc_block" &&
+      typeof stmt[1][3] === "string"
+    )
+  ) {
+    return undefined;
+  }
+  const rawPayload = stmt[1][4];
+  const payload =
+    Array.isArray(rawPayload) && rawPayload[0] === "quote"
+      ? (rawPayload[1] as Record<string, unknown>)
+      : (rawPayload as Record<string, unknown>);
+  return payload ? { kind: stmt[1][3], payload } : undefined;
+};
+
+const extractReleaseGuidesFromModel = (relDoc: string): [string, string][] => {
+  const parsed = relDoc ? (JSON.parse(relDoc) as unknown) : null;
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
   const out: [string, string][] = [];
-  for (const match of relDoc.matchAll(RELEASE_SECTION_RE)) {
-    const attrs = match[1] ?? "";
-    const body = match[2] ?? "";
-    if (!body.includes("<lion-example")) {
+  let pendingCore: string[] = [];
+  let pendingCli: string[] = [];
+  for (const stmt of parsed.slice(1)) {
+    const block = unwrapDocBlock(stmt);
+    if (!block) {
       continue;
     }
-    const coreList = DATA_RELEASE_RE.exec(attrs)?.[1] ?? "";
-    const cliList = DATA_CLI_RELEASE_RE.exec(attrs)?.[1] ?? "";
-    for (const v of coreList
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)) {
-      out.push(["@lionlang/core", v]);
-    }
-    for (const v of cliList
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)) {
-      out.push(["@lionlang/cli", v]);
+    if (block.kind === "html" && typeof block.payload.html === "string") {
+      const cores = [...block.payload.html.matchAll(DATA_RELEASE_RE)].map(
+        (m) => m[1] ?? ""
+      );
+      const clis = [...block.payload.html.matchAll(DATA_CLI_RELEASE_RE)].map(
+        (m) => m[1] ?? ""
+      );
+      if (cores.length > 0 || clis.length > 0) {
+        pendingCore = cores;
+        pendingCli = clis;
+      }
+    } else if (block.kind === "example") {
+      for (const raw of pendingCore) {
+        pushCsvVersions(raw, "@lionlang/core", out);
+      }
+      for (const raw of pendingCli) {
+        pushCsvVersions(raw, "@lionlang/cli", out);
+      }
     }
   }
   return out;
@@ -358,10 +400,10 @@ const collectDocsCoverageData = (repoRoot: string) => {
   const cliMcp = readIfExists(join(repoRoot, "packages/cli/src/mcp.ts"));
   const cliServer = readIfExists(join(repoRoot, "packages/cli/src/server.ts"));
   const cliDoc = readIfExists(
-    join(repoRoot, "packages/site-runtime/content/reference/cli.html")
+    join(repoRoot, "docs-model/pages/reference/cli.json")
   );
   const relDoc = readIfExists(
-    join(repoRoot, "packages/site-runtime/content/reference/releases.html")
+    join(repoRoot, "docs-model/pages/reference/releases.json")
   );
 
   const cliSubcommands = [
@@ -393,7 +435,7 @@ const collectDocsCoverageData = (repoRoot: string) => {
   return {
     cliSubcommands,
     docCliMentions,
-    docReleaseGuides: extractReleaseGuides(relDoc),
+    docReleaseGuides: extractReleaseGuidesFromModel(relDoc),
     httpRoutes,
     mcpTools,
   };

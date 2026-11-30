@@ -1,0 +1,137 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "build-ui-artifacts",
+      "how-to",
+      20,
+      "Build Graph-as-Code apps and shareable public HTML UI artifacts",
+      "Declare schema, logic rules, counterfactual assuming branches, formal proofs, and 35 interactive ui/* elements in one Lion JSON program, test them live in the Playground, and export standalone HTML artifacts with lion artifact."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "build-ui-artifacts",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>With <code>@lionlang/ui</code>, a single Lion JSON program can declare its governed data schema, recursive Datalog rules, counterfactual <code>assuming</code> branches, kernel-verified SMT/PDR proofs, and its entire interactive user interface — then compile into a standalone public HTML page with zero backend required.</p>\n\n<h2>Explore all 14 live public artifacts and the Studio</h2>\n<p>Open the <a href=\"./playground.html\">Lion Artifact Gallery &amp; Live Studio</a> to explore 6 signature <strong>Lion-only business-value proof apps</strong> alongside 8 Graph-as-Code &amp; verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:</p>\n<ul>\n  <li><a href=\"./artifacts/pricing-margin-guardrail.html\">Autonomous Promo &amp; Margin Guardrail Prover</a> — unbounded <code>proof/smt</code> across every possible cart ($100–$5k) catching stackable promo margin leaks before launch or certifying zero revenue bleed, plus a live <code>proof/optimize</code> optimal safe discount cap.</li>\n  <li><a href=\"./artifacts/cloud-iam-spof-auditor.html\">Zero-Trust IAM &amp; Single-Point-of-Failure Auditor</a> — <code>graph/dominators</code> SPOF detection, transitive IAM privilege escalation with <code>why()</code>, and kernel-verified <code>proof/sat</code> RUP isolation seals.</li>\n  <li><a href=\"./artifacts/treasury-ledger-conservation.html\">Treasury &amp; Double-Entry Conservation Verifier</a> — exact rational splits (zero cent drift), unbounded <code>proof/invariant</code> conservation, QF_AUFLIA array frame isolation, and live <code>proof/bmc</code> fault injection.</li>\n  <li><a href=\"./artifacts/regulatory-compliance-prover.html\">Multi-Jurisdiction Compliance &amp; Policy Deadlock Prover</a> — executable GDPR, HIPAA, and EU AI Act rules with live fine exposure, <code>why()</code> audit trails, and <code>proof/sat</code> Catch-22 deadlock detection.</li>\n  <li><a href=\"./artifacts/consensus-liveness-refinement.html\">Consensus Liveness &amp; WAL Refinement Verifier</a> — interactive TLA+ Weak Fairness toggle switching between synthesized lasso starvation counterexamples and kernel-checked <code>proof/liveness</code> certificates, plus stuttering-invariant buffered WAL <code>proof/refines</code>.</li>\n  <li><a href=\"./artifacts/cloud-cost-sla-optimizer.html\">SLA-Verified Cloud Cost Optimizer</a> — live mixed-integer <code>proof/optimize</code> solving minimum-cost cloud cluster fleets under throughput, RAM, and Multi-AZ Zero-SPOF constraints with Farkas / Chvátal-Gomory duality seals.</li>\n  <li><a href=\"./artifacts/graph-as-code.html\">Agent Operational Knowledge Graph</a> — schema as code, clickable ego-network <code>ui/graph</code>, counterfactual <code>assuming</code> branch toggle with <code>ui/diff</code>, <code>proof/smt</code> (<code>forall</code> E-matching + arrays + Nelson-Oppen), PDR strengthening, and <code>ui/why</code> provenance.</li>\n  <li><a href=\"./artifacts/company-brain.html\">Company Brain &amp; Decision Alignment</a> — people, initiatives, ADRs, and cited commitments with automatic Datalog contradiction detection and <code>ui/why</code> provenance.</li>\n  <li><a href=\"./artifacts/engineering-dev-graph.html\">Engineering Dev Graph</a> — specs, PRs, migrations, services, and release gates with transitive blast-radius queries and counterfactual release blocking.</li>\n  <li><a href=\"./artifacts/hardware-program.html\">Orbital Bus Hardware Program</a> — subsystems, power/data buses, interactive payload mass stress-test slider, and live <code>proof/smt</code> budget margin verification.</li>\n  <li><a href=\"./artifacts/research-graph.html\">Research Evidence &amp; Contradiction Graph</a> — hypotheses, papers, runnable probes, automatic dispute detection, and human-in-the-loop review sign-off.</li>\n  <li><a href=\"./artifacts/agent-work-queue.html\">Dependency-Aware Agent Work Queue</a> — Beads-style task DAG where Datalog derives <code>done</code>, <code>ready</code>, and <code>blocked</code> states and unlocks downstream work live.</li>\n  <li><a href=\"./artifacts/verified-escrow.html\">Verified Escrow Protocol Studio</a> — live sliders driving <code>proof/smt</code> (QF_AUFLIA), <code>k</code>-induction, and <code>proof/bmc</code> counterexample traces.</li>\n  <li><a href=\"./artifacts/governed-ontology.html\">Governed Supply Chain Ontology</a> — foreign-key relations, fanout-safe pre-aggregation, interactive region filter, and schema lineage graph.</li>\n</ul>\n\n<h2>UI primitives (36 elements)</h2>\n<p><code>@lionlang/ui</code> provides 36 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:</p>\n<ul>\n  <li><strong>Layout &amp; Visual Hierarchy:</strong> <code>ui/section</code> (numbered visual chapters), <code>ui/stack</code>, <code>ui/row</code>, <code>ui/grid</code>, <code>ui/split</code>, <code>ui/card</code>, <code>ui/hero</code>, <code>ui/tabs</code>, <code>ui/accordion</code>, <code>ui/divider</code></li>\n  <li><strong>Relational Data &amp; Graphs:</strong> <code>ui/graph</code> (clickable non-overlapping SVG with ego-network focus &amp; skip-layer arcs), <code>ui/table</code> (clickable linked rows), <code>ui/chart</code>, <code>ui/metric</code>, <code>ui/kv</code>, <code>ui/list</code>, <code>ui/diff</code>, <code>ui/badge</code>, <code>ui/alert</code>, <code>ui/progress</code>, <code>ui/code</code>, <code>ui/text</code>, <code>ui/heading</code>, <code>ui/link</code>, <code>ui/timeline</code>, <code>ui/source</code></li>\n  <li><strong>Interactive Controls:</strong> <code>ui/button</code>, <code>ui/input</code>, <code>ui/textarea</code>, <code>ui/select</code>, <code>ui/toggle</code>, <code>ui/checkbox</code>, <code>ui/slider</code></li>\n  <li><strong>Logic &amp; Verification:</strong> <code>ui/why</code> (derivation provenance tree), <code>ui/proof</code> (live SMT counterexample models, <code>proof/optimize</code> witnesses, liveness lassos, and expandable DPLL(T)/PDR theory lemma cards), <code>ui/frame</code></li>\n</ul>\n\n<h2>Build a pure Graph-as-Code logic + UI specification</h2>\n<p>Every Lion UI artifact uses plain relations for state and a <code>view</code> function returning nested UI nodes. Because UI nodes are plain JSON objects, you can inspect and test them in pure Lion without a browser:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "build-ui-artifacts",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Graph-as-Code entity reachability and counterfactual assuming branch",
+          "program": [
+            "begin",
+            [
+              "relation",
+              "entity",
+              ["id", "kind"],
+              {
+                "key": ["id"]
+              }
+            ],
+            [
+              "relation",
+              "link",
+              ["from", "to", "rel"],
+              {
+                "references": {
+                  "from": ["entity", "id"],
+                  "to": ["entity", "id"]
+                }
+              }
+            ],
+            ["relation", "reaches", ["src", "dst"]],
+            [
+              "fact",
+              ["entity", "planner", "agent"],
+              ["entity", "verifier", "agent"],
+              ["entity", "ledger", "service"],
+              ["link", "planner", "verifier", "submits_to"],
+              ["link", "verifier", "ledger", "commits"]
+            ],
+            ["rule", ["reaches", "?a", "?b"], ["link", "?a", "?b", "?_"]],
+            [
+              "rule",
+              ["reaches", "?a", "?c"],
+              ["link", "?a", "?b", "?_"],
+              ["reaches", "?b", "?c"]
+            ],
+            {
+              "mainReaches": ["find", "?d", ["reaches", "planner", "?d"]],
+              "branchEdges": [
+                "assuming",
+                ["fact", ["link", "planner", "ledger", "direct_bypass"]],
+                ["find", "?r", ["link", "planner", "ledger", "?r"]]
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"entity\", [\"id\", \"kind\"], {\"key\": [\"id\"]}],\n  [\"relation\", \"link\", [\"from\", \"to\", \"rel\"], {\"references\": {\"from\": [\"entity\", \"id\"], \"to\": [\"entity\", \"id\"]}}],\n  [\"relation\", \"reaches\", [\"src\", \"dst\"]],\n  [\"fact\",\n    [\"entity\", \"planner\", \"agent\"],\n    [\"entity\", \"verifier\", \"agent\"],\n    [\"entity\", \"ledger\", \"service\"],\n    [\"link\", \"planner\", \"verifier\", \"submits_to\"],\n    [\"link\", \"verifier\", \"ledger\", \"commits\"]],\n  [\"rule\", [\"reaches\", \"?a\", \"?b\"], [\"link\", \"?a\", \"?b\", \"?_\"]],\n  [\"rule\", [\"reaches\", \"?a\", \"?c\"], [\"link\", \"?a\", \"?b\", \"?_\"], [\"reaches\", \"?b\", \"?c\"]],\n  {\"mainReaches\": [\"find\", \"?d\", [\"reaches\", \"planner\", \"?d\"]],\n   \"branchEdges\": [\"assuming\", [\"fact\", [\"link\", \"planner\", \"ledger\", \"direct_bypass\"]],\n     [\"find\", \"?r\", [\"link\", \"planner\", \"ledger\", \"?r\"]]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "build-ui-artifacts",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Export a standalone public HTML artifact from the CLI</h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "build-ui-artifacts",
+      4,
+      "code",
+      [
+        "quote",
+        {
+          "code": "lion artifact packages/examples/graph-as-code-agent-memory.json \\\n  --title \"Agent Knowledge Graph\" \\\n  --out agent-knowledge-graph.html",
+          "lang": "shell"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "build-ui-artifacts",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Open <code>agent-knowledge-graph.html</code> directly from disk or host it on any static file server (GitHub Pages, S3, Cloudflare Pages, Vercel) — all queries, counterfactual branches, and formal proofs execute locally in the visitor's browser.</p>"
+        }
+      ]
+    ]
+  ]
+]

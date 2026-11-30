@@ -1,0 +1,531 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "query-with-conditions",
+      "how-to",
+      6,
+      "Query with conditions and computed values",
+      "Narrow answers with comparisons, compute new values in rules and queries, choose between values, combine alternatives, and look inside lists."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to go beyond matching facts: filter answers with conditions, compute values, accept alternatives, and match items of a list.</p>\n\n<h2>Filter answers with a condition</h2>\n<p>Call a function that answers <code>true</code> or <code>false</code> on a logic variable, and it becomes a filter. Combine goals with <code>and</code>:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Filter",
+          "program": [
+            "begin",
+            ["relation", "order", ["id", "amount"]],
+            ["fact", ["order", 1, 30], ["order", 2, 120], ["order", 3, 75]],
+            [
+              "query",
+              [
+                "and",
+                ["order", "?id", "?amount"],
+                ["number/greaterThan", "?amount", 50]
+              ],
+              {
+                "order": "id"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"amount\"]],\n  [\"fact\", [\"order\", 1, 30], [\"order\", 2, 120], [\"order\", 3, 75]],\n  [\"query\",\n    [\"and\", [\"order\", \"?id\", \"?amount\"], [\"number/greaterThan\", \"?amount\", 50]],\n    {\"order\": \"id\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>A filter runs as soon as its variables are bound, so it can come before the goal that binds them. Filters that are ready together run in the order written. When some values would make a filter fail, put a guard before it:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Guard",
+          "program": [
+            "begin",
+            ["relation", "reading", ["sensor", "value"]],
+            [
+              "fact",
+              ["reading", "s1", 21],
+              ["reading", "s2", "offline"],
+              ["reading", "s3", 34]
+            ],
+            [
+              "query",
+              [
+                "and",
+                ["reading", "?sensor", "?value"],
+                ["value/number?", "?value"],
+                ["number/greaterThan", "?value", 30]
+              ]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"reading\", [\"sensor\", \"value\"]],\n  [\"fact\", [\"reading\", \"s1\", 21], [\"reading\", \"s2\", \"offline\"], [\"reading\", \"s3\", 34]],\n  [\"query\",\n    [\"and\", [\"reading\", \"?sensor\", \"?value\"],\n      [\"value/number?\", \"?value\"],\n      [\"number/greaterThan\", \"?value\", 30]]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Compute a value</h2>\n<p>Use <code>=</code> to bind a variable to a computed value:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Compute",
+          "program": [
+            "begin",
+            ["relation", "order", ["id", "amount"]],
+            ["fact", ["order", 1, 30], ["order", 2, 120]],
+            [
+              "query",
+              [
+                "and",
+                ["order", "?id", "?amount"],
+                ["=", "?withTax", ["number/multiply", "?amount", 1.25]]
+              ],
+              {
+                "order": "id"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"amount\"]],\n  [\"fact\", [\"order\", 1, 30], [\"order\", 2, 120]],\n  [\"query\",\n    [\"and\", [\"order\", \"?id\", \"?amount\"],\n      [\"=\", \"?withTax\", [\"number/multiply\", \"?amount\", 1.25]]],\n    {\"order\": \"id\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>In a rule, a computed value can also go straight into the head:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      8,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Compute in a rule",
+          "program": [
+            "begin",
+            ["relation", "user", ["id", "first", "last"]],
+            ["relation", "fullName", ["id", "name"]],
+            [
+              "fact",
+              ["user", 1, "Ada", "Lovelace"],
+              ["user", 2, "Alan", "Turing"]
+            ],
+            [
+              "rule",
+              [
+                "fullName",
+                "?id",
+                ["string/concat", ["string/concat", "?first", " "], "?last"]
+              ],
+              ["user", "?id", "?first", "?last"]
+            ],
+            [
+              "query",
+              ["fullName", "?id", "?name"],
+              {
+                "order": "id"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"user\", [\"id\", \"first\", \"last\"]],\n  [\"relation\", \"fullName\", [\"id\", \"name\"]],\n  [\"fact\", [\"user\", 1, \"Ada\", \"Lovelace\"], [\"user\", 2, \"Alan\", \"Turing\"]],\n  [\"rule\", [\"fullName\", \"?id\", [\"string/concat\", [\"string/concat\", \"?first\", \" \"], \"?last\"]],\n    [\"user\", \"?id\", \"?first\", \"?last\"]],\n  [\"query\", [\"fullName\", \"?id\", \"?name\"], {\"order\": \"id\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      9,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Choose between values</h2>\n<p><code>cond</code>, <code>match</code>, and records work on logic variables too. Each waits until its variables are bound, then computes what it would with the values in place:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      10,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Choose",
+          "program": [
+            "begin",
+            ["relation", "order", ["id", "amount"]],
+            ["fact", ["order", 1, 30], ["order", 2, 120]],
+            [
+              "query",
+              [
+                "and",
+                ["order", "?id", "?amount"],
+                [
+                  "=",
+                  "?summary",
+                  {
+                    "size": [
+                      "cond",
+                      [["number/greaterThan", "?amount", 100], "large"],
+                      ["else", "small"]
+                    ],
+                    "withTax": ["number/multiply", "?amount", 1.25]
+                  }
+                ]
+              ],
+              {
+                "order": "id"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"amount\"]],\n  [\"fact\", [\"order\", 1, 30], [\"order\", 2, 120]],\n  [\"query\",\n    [\"and\", [\"order\", \"?id\", \"?amount\"],\n      [\"=\", \"?summary\",\n        {\"size\": [\"cond\", [[\"number/greaterThan\", \"?amount\", 100], \"large\"], [\"else\", \"small\"]],\n         \"withTax\": [\"number/multiply\", \"?amount\", 1.25]}]],\n    {\"order\": \"id\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      11,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Your own lambdas work the same way, including ones that branch or call themselves:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      12,
+      "example",
+      [
+        "quote",
+        {
+          "name": "A lambda in a query",
+          "program": [
+            "begin",
+            [
+              "define",
+              "factorial",
+              [
+                "lambda",
+                ["n"],
+                [
+                  "cond",
+                  [["number/lessThan", "n", 2], 1],
+                  [
+                    "else",
+                    [
+                      "number/multiply",
+                      "n",
+                      ["factorial", ["number/subtract", "n", 1]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "query",
+              [
+                "and",
+                ["in", "?n", ["array/range", 1, 6]],
+                ["=", "?f", ["factorial", "?n"]]
+              ]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"factorial\",\n    [\"lambda\", [\"n\"],\n      [\"cond\", [[\"number/lessThan\", \"n\", 2], 1],\n        [\"else\", [\"number/multiply\", \"n\", [\"factorial\", [\"number/subtract\", \"n\", 1]]]]]]],\n  [\"query\",\n    [\"and\", [\"in\", \"?n\", [\"array/range\", 1, 6]], [\"=\", \"?f\", [\"factorial\", \"?n\"]]]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      13,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Leave answers out</h2>\n<p><code>not</code> takes any goal: a relation call, a filter, or goals combined with <code>and</code> and <code>or</code>:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      14,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Not",
+          "program": [
+            "begin",
+            ["relation", "order", ["id", "amount"]],
+            ["relation", "refunded", ["id"]],
+            ["fact", ["order", 1, 30], ["order", 2, 120], ["order", 3, 75]],
+            ["fact", ["refunded", 3]],
+            [
+              "query",
+              [
+                "and",
+                ["order", "?id", "?amount"],
+                [
+                  "not",
+                  [
+                    "or",
+                    ["refunded", "?id"],
+                    ["number/lessThan", "?amount", 50]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"amount\"]],\n  [\"relation\", \"refunded\", [\"id\"]],\n  [\"fact\", [\"order\", 1, 30], [\"order\", 2, 120], [\"order\", 3, 75]],\n  [\"fact\", [\"refunded\", 3]],\n  [\"query\",\n    [\"and\", [\"order\", \"?id\", \"?amount\"],\n      [\"not\", [\"or\", [\"refunded\", \"?id\"], [\"number/lessThan\", \"?amount\", 50]]]]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      15,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Accept alternatives</h2>\n<p><code>or</code> holds when any of its goals does:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      16,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Or",
+          "program": [
+            "begin",
+            ["relation", "order", ["id", "status"]],
+            [
+              "fact",
+              ["order", 1, "open"],
+              ["order", 2, "paid"],
+              ["order", 3, "held"]
+            ],
+            [
+              "query",
+              ["or", ["order", "?id", "open"], ["order", "?id", "held"]],
+              {
+                "order": "id"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"status\"]],\n  [\"fact\", [\"order\", 1, \"open\"], [\"order\", 2, \"paid\"], [\"order\", 3, \"held\"]],\n  [\"query\",\n    [\"or\", [\"order\", \"?id\", \"open\"], [\"order\", \"?id\", \"held\"]],\n    {\"order\": \"id\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      17,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Match items of a list</h2>\n<p>When a fact holds a list, <code>in</code> binds a variable to each item:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      18,
+      "example",
+      [
+        "quote",
+        {
+          "name": "In",
+          "program": [
+            "begin",
+            ["relation", "post", ["id", "tags"]],
+            [
+              "fact",
+              ["post", "p1", ["array/make", "lisp", "json"]],
+              ["post", "p2", ["array/make", "json", "logic"]]
+            ],
+            [
+              "query",
+              ["and", ["post", "?post", "?tags"], ["in", "json", "?tags"]],
+              {
+                "order": "post"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"post\", [\"id\", \"tags\"]],\n  [\"fact\",\n    [\"post\", \"p1\", [\"array/make\", \"lisp\", \"json\"]],\n    [\"post\", \"p2\", [\"array/make\", \"json\", \"logic\"]]],\n  [\"query\",\n    [\"and\", [\"post\", \"?post\", \"?tags\"], [\"in\", \"json\", \"?tags\"]],\n    {\"order\": \"post\"}]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      19,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>With an unbound first argument, <code>in</code> binds it to each item; with a bound one, it tests membership, as above.</p>\n\n<h2>Keep goals safe</h2>\n<p>Every variable in a filter, a computed value, or a <code>not</code> must be bound by a relation, <code>=</code>, <code>in</code>, or a <a href=\"#take-data-apart\"><code>schema/fits?</code> whose schema lists the values it allows</a> somewhere in the same goal. Otherwise there would be infinitely many answers, so Lion refuses the goal and names the variable:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      20,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Unsafe goal",
+          "expect": "error",
+          "program": ["query", ["number/greaterThan", "?amount", 50]],
+          "source": "[\"query\", [\"number/greaterThan\", \"?amount\", 50]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-with-conditions",
+      21,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Related</h2>\n<ul>\n  <li><a href=\"#logic-forms\">Logic forms</a> describes <code>and</code>, <code>or</code>, <code>=</code>, and <code>in</code> exactly.</li>\n  <li><a href=\"#logic-guarantees\">Logic database guarantees</a> lists the safety rules.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

@@ -1,3 +1,5 @@
+<!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
+
 # Improving Lion by Experiment
 
 Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).

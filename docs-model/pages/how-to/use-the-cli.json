@@ -1,0 +1,184 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "use-the-cli",
+      "how-to",
+      2,
+      "Run programs from the command line",
+      "Evaluate Lion files with the lion command, keep a logic database in a file between runs, and open the graph editor."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "use-the-cli",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to use the <code>lion</code> command from <code>@lionlang/cli</code>.</p>\n\n<h2>Install the command</h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "use-the-cli",
+      2,
+      "code",
+      [
+        "quote",
+        {
+          "code": "bun add --dev @lionlang/cli",
+          "lang": "shell"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "use-the-cli",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>In a project, run it with <code>bun run lion</code>. Installed globally, it is just <code>lion</code>.</p>\n\n<h2>Evaluate a file, inline expression, or standard input</h2>\n<p>Pass a JSON file, pass <code>--eval</code> (<code>-e</code>) for a quick one-liner, or pipe JSON into standard input (explicitly with <code>-</code> or implicitly when piped). Inject top-level JSON inputs with repeatable <code>--bind</code> (<code>-b</code>) or <code>--bind-file</code> flags, keeping exact numbers intact:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "use-the-cli",
+      4,
+      "code",
+      [
+        "quote",
+        {
+          "code": "bun run lion add.json\nbun run lion -e '[\"number/add\", 1, 2]'\nbun run lion -b tax=0.07 --bind-file order=order.json price.json\necho '[\"number/add\", 1, 2]' | bun run lion -",
+          "lang": "shell"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "use-the-cli",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>If the input is not valid JSON, or the program fails, <code>lion</code> prints the error and exits with status 1.</p>\n\n<h2>Check a program without running it</h2>\n<p><code>lion check</code> reports malformed forms, misspelled names, wrong-arity calls, invalid <code>relation</code>/<code>query</code>/<code>invariant</code> options, unsafe rule heads or <code>find</code> templates, logic variables in ground facts, unreachable or non-exhaustive <code>match</code> cases, unreachable <code>cond</code> branches after <code>else</code>, duplicate lambda parameters, near-miss bare call heads, and Lion lints with JSON pointers. Pass <code>--database</code> or <code>--bind</code>/<code>--bind-file</code> to validate against external relations, schemas, and inputs read-only:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "use-the-cli",
+      6,
+      "code",
+      [
+        "quote",
+        {
+          "code": "bun run lion check program.json\nbun run lion check --database store.json -e '[\"query\", [\"edge\", \"a\", \"?to\"]]'\nbun run lion check --bind-file order=order.json price.json",
+          "lang": "shell"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "use-the-cli",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Keep and inspect a logic database in a file</h2>\n<p>Add <code>--database</code> with a path. Pass multiple step files to run them atomically in one invocation, pass <code>--read-only</code> (<code>-r</code>) for exploratory runs without touching disk, or run <code>lion inspect</code> to summarize a database's relations, schemas, invariants, and counts without reading the raw snapshot:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "use-the-cli",
+      8,
+      "code",
+      [
+        "quote",
+        {
+          "code": "bun run lion 00-core.json 01-frame.json 02-facts.json --database store.json\nbun run lion checks.json --database store.json\nbun run lion --read-only --database store.json -e '[\"begin\", [\"fact\", [\"edge\", \"a\", \"z\"]], [\"find\", \"?x\", [\"path\", \"a\", \"?x\"]]]'\nbun run lion inspect store.json --derived",
+          "lang": "shell"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "use-the-cli",
+      9,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<ul>\n  <li>A database file that does not exist yet starts empty.</li>\n  <li>The file is a <a href=\"#save-and-load\">snapshot</a>: an ordinary Lion program, one form and one fact per line, so it diffs well in version control.</li>\n  <li>Read-only queries that make no committed changes do not rewrite an existing database file, so parallel queries stay fast and safe.</li>\n  <li>If any program fails, for example because it would break an <a href=\"#enforce-rules\">invariant</a>, the file is left as it was.</li>\n  <li>Running the same setup again keeps one copy of each rule and invariant.</li>\n</ul>\n\n<h2>Open the graph editor</h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "use-the-cli",
+      10,
+      "code",
+      [
+        "quote",
+        {
+          "code": "bun run lion repl\nbun run lion repl --host 0.0.0.0 --port 8080",
+          "lang": "shell"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "use-the-cli",
+      11,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The editor listens on <code>127.0.0.1:3000</code> unless you pass <code>--host</code> or <code>--port</code>. Open the address it prints, then open a <code>.json</code> program.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#cli\">Command line</a> lists every command and flag.</li>\n  <li><a href=\"#save-and-load\">Save and load a logic database</a> shows the file format.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

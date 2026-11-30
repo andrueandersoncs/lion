@@ -1,0 +1,91 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "typescript-api",
+      "reference",
+      9,
+      "TypeScript API",
+      "The exports of @lionlang/core and @lionlang/typesafe-ai that host applications use."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "typescript-api",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Every module of <code>@lionlang/core</code> is importable by path, such as <code>@lionlang/core/evaluation/evaluate</code>. These are the exports meant for host applications. Evaluation results are Effects; see <a href=\"#run-from-typescript\">Run Lion from TypeScript</a>.</p>\n\n<h2 id=\"api-evaluate\"><code>@lionlang/core/evaluation/evaluate</code></h2>\n<dl class=\"entries\">\n  <dt data-entry=\"run\"><code>run(expression, environment, options?)</code></dt>\n  <dd>\n    <p>Decodes <code>expression</code> as a Lion program and evaluates it with <code>environment</code>, a record of bindings. Returns an <code>Effect</code> of the result, failing with a <a href=\"#errors\">Lion error</a>.</p>\n    <p><code>options.database</code>: a <code>LogicDatabase</code> to use instead of an empty one. Its relations are bound by name, unless <code>environment</code> binds the same name.</p>\n  </dd>\n  <dt data-entry=\"watch\"><code>watch(query, environment, database, onChange)</code></dt>\n  <dd>\n    <p>Watches a query of a database: <code>query</code> is Lion code, such as a <code>find</code>, run as <code>run</code> runs it against <code>database</code>. Returns an <code>Effect</code> of <code>{answers, stop}</code>: what the query gives now, and a function that stops the watching. After each change a <code>fact</code>, <code>retract</code>, <code>rule</code>, or <code>invariant</code> form makes that adds or takes away an answer, <code>onChange</code> is called with <code>{answers, added, removed}</code>. The database keeps what it derived up to date as facts change, so asking again costs what the change costs. A change an invariant refuses, and what <code>assuming</code> asks, tell nothing.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "typescript-api",
+      2,
+      "code",
+      [
+        "quote",
+        {
+          "code": "const database = new LogicDatabase();\nawait Effect.runPromise(run(setup, stdlib, { database }));\nconst { answers, stop } = await Effect.runPromise(\n  watch([\"find\", \"?to\", [\"path\", \"a\", \"?to\"]], stdlib, database, ({ added, removed }) =>\n    console.log(\"reachable now\", added, \"no longer\", removed)\n  )\n);\nawait Effect.runPromise(run([\"fact\", [\"edge\", \"c\", \"d\"]], stdlib, { database }));\n// reachable now [ \"d\" ] no longer []\nstop();",
+          "lang": "ts"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "typescript-api",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "</dd>\n  <dt data-entry=\"evaluate\"><code>evaluate(expression)</code></dt>\n  <dd><p>Evaluates an already decoded expression. Requires <code>LionEnvironmentService</code> and, for logic forms, <code>LionDatabaseService</code>. Most hosts use <code>run</code>.</p></dd>\n</dl>\n\n<h2 id=\"api-modules\"><code>@lionlang/core/modules</code></h2>\n<dl class=\"entries\">\n  <dt data-entry=\"stdlib\"><code>stdlib</code></dt>\n  <dd><p>The <a href=\"#standard-library\">standard library</a> as a record of bindings.</p></dd>\n  <dt data-entry=\"namespaceEntries\"><code>namespaceEntries(namespace, record)</code></dt>\n  <dd><p>Returns a copy of <code>record</code> with every key prefixed by <code>namespace/</code>.</p></dd>\n</dl>\n\n<h2 id=\"api-database\"><code>@lionlang/core/logic/database</code></h2>\n<dl class=\"entries\">\n  <dt data-entry=\"LogicDatabase\"><code>new LogicDatabase(options?)</code></dt>\n  <dd>\n    <p>A logic database to share across runs. It holds relations, schemas, facts, rules, and invariants.</p>\n    <p><code>options.goalDirected</code>: when <code>false</code>, every query derives every row of the relations it reads instead of only what it can reach. Defaults to <code>true</code>.</p>\n  </dd>\n</dl>\n\n<h2 id=\"api-fit\"><code>@lionlang/core/logic/fit</code></h2>\n<dl class=\"entries\">\n  <dt data-entry=\"fits\"><code>fits(schema, value)</code></dt>\n  <dd><p>An Effect that gives whether a value <a href=\"#schema-fitting\">fits</a> a schema. A host function that takes a schema can check values with it. Like <code>call</code>, it needs what an evaluation provides.</p></dd>\n  <dt data-entry=\"problemsOf\"><code>problemsOf(schema, value)</code></dt>\n  <dd><p>An Effect that gives every place where the value does not fit, as <a href=\"#module-schema\"><code>schema/problems</code></a> does.</p></dd>\n  <dt data-entry=\"misfit\"><code>misfit(schema, value)</code></dt>\n  <dd><p>An Effect that gives the sentence <code>schema/assert</code> fails with, or <code>undefined</code> when the value fits.</p></dd>\n</dl>\n\n<h2 id=\"api-model\"><code>@lionlang/core/logic/model</code></h2>\n<dl class=\"entries\">\n  <dt data-entry=\"MAX_LATTICE_ROUNDS\"><code>MAX_LATTICE_ROUNDS</code></dt>\n  <dd><p>10,000: the rounds recursion through lattice aggregates may take before failing.</p></dd>\n</dl>\n\n<h2 id=\"api-function\"><code>@lionlang/core/evaluation/special-forms/function</code></h2>\n<dl class=\"entries\">\n  <dt data-entry=\"call\"><code>call(fn, ...args)</code></dt>\n  <dd><p>Calls a Lion function, such as a lambda a host function was given, and returns an <code>Effect</code> of its value. A goal the function returns is <a href=\"#logic-asking\">asked</a>, so the value is <code>true</code> or <code>false</code>. If the value is not known yet, the Effect fails with <code>WaitingError</code> and the call the host function is part of waits. Use it in a host function that works with what its callback returns.</p></dd>\n  <dt data-entry=\"apply\"><code>apply(fn, args)</code></dt>\n  <dd><p>Calls a function the way a Lion call does, and returns an <code>Effect</code> of what the call evaluates to, which can be a value that waits.</p></dd>\n</dl>\n\n<h2 id=\"api-snapshot\"><code>@lionlang/core/logic/snapshot</code></h2>\n<dl class=\"entries\">\n  <dt data-entry=\"saveDatabase\"><code>saveDatabase(database, options?)</code></dt>\n  <dd>\n    <p>Returns an <code>Effect</code> of the database as a snapshot program. Recursive and mutually recursive lambdas are closed into self-contained blocks; fails with <code>LogicError</code> only if a rule or invariant holds a function the environment does not name and cannot write.</p>\n    <p><code>options.isBound(name)</code>: names bound where the snapshot will be loaded; strings equal to them are quoted.</p>\n  </dd>\n  <dt data-entry=\"loadDatabase\"><code>loadDatabase(program, environment)</code></dt>\n  <dd><p>Evaluates <code>program</code> into a new <code>LogicDatabase</code> and returns an <code>Effect</code> of it.</p></dd>\n</dl>\n\n<h2 id=\"api-scaling\">Scaling, persistence, and sync modules</h2>\n<dl class=\"entries\">\n  <dt data-entry=\"openJournal\"><code>@lionlang/core/logic/journal</code> — <code>openJournal</code>, <code>openReadReplica</code></dt>\n  <dd><p>WAL-backed <code>JournaledDatabase</code> with atomic transactions, optimistic concurrency (<code>expectedRevision</code>), WAL group commit (<code>commitBatch</code>), incremental Prolly checkpoints (<code>compact</code>), time-travel (<code>checkout</code>), CoW branching (<code>fork</code> / <code>merge</code>), revision-cached <code>merkleRoot()</code>, and single-writer multi-reader <code>ReadReplica</code>.</p></dd>\n  <dt data-entry=\"buildProllyTree\"><code>@lionlang/core/logic/prolly</code> — <code>buildProllyTree</code>, <code>applyProllyMutations</code>, <code>diffProllyTrees</code>, <code>syncProllyTrees</code>, <code>snapshotDatabaseToProlly</code>, <code>loadDatabaseFromProlly</code>, <code>CachedBlockStore</code></dt>\n  <dd><p>History-independent, SHA-256 content-addressed Prolly trees with localized prefix reuse, O(log N + K) range scans (<code>scanProllyRange</code>), O(diff) Merkle range-sync with hash verification, and bounded LRU block caching.</p></dd>\n  <dt data-entry=\"openObjectStoreJournal\"><code>@lionlang/core/logic/object-store</code> — <code>openObjectStoreJournal</code>, <code>ObjectStoreJournalStore</code>, <code>ObjectStoreBlockStore</code>, <code>DurableObjectObjectStore</code>, <code>sweepUnreferencedBlocks</code></dt>\n  <dd><p>SlateDB-inspired object-store journal using numbered CAS manifests, <code>writerEpoch</code> zombie-writer fencing, snapshot pinning, mark-and-sweep GC of obsolete checkpoints and unreachable Prolly blocks, zero-copy prefix cloning (<code>cloneToPrefix</code>), shared content-addressed Prolly blocks, and a Cloudflare Durable Objects adapter.</p></dd>\n  <dt data-entry=\"analyzeCalm\"><code>@lionlang/core/logic/calm</code> — <code>analyzeCalm</code>, <code>extractMonotonicDelta</code>, <code>mergeMonotonicDelta</code></dt>\n  <dd><p>Static CALM monotonicity analysis partitioning coordination-free confluent relations (including lattice-merged keys) from non-monotonic points of order, plus order-independent monotonic delta exchange.</p></dd>\n  <dt data-entry=\"LsmSpine\"><code>@lionlang/core/logic/spine</code> — <code>LsmSpine</code>, <code>spillRelation</code>, <code>evictSpilledRelations</code>, <code>saveSpineToObjectStore</code>, <code>loadSpineFromObjectStore</code></dt>\n  <dd><p>Out-of-core paged LSM Z-set relation spine backed by immutable Prolly SST runs, bounded LRU block cache, persistent manifests, lazy paged secondary column indexes, and transparent Datalog integration (direct O(log N + K) indexed <code>query</code> and <code>find</code> lookups without full hydration, plus demand hydration and mutation mirroring).</p></dd>\n  <dt data-entry=\"LionClient\"><code>@lionlang/cli/client</code> — <code>LionClient</code>, <code>LionClientError</code></dt>\n  <dd><p>Zero-dependency typed HTTP + SSE client SDK for <code>lion serve</code> with lossless wire encoding for exact rationals, automatic OCC retry (<code>commitWithRetry</code>), multi-tenant scoping (<code>.tenant(id)</code>), streaming SSE <code>watch()</code> async iterators, CALM/Prolly sync, and hibernation controls.</p></dd>\n</dl>\n\n<h2 id=\"api-algorithms\"><code>@lionlang/core/logic/algorithms</code></h2>\n<dl class=\"entries\">\n  <dt data-entry=\"defineAlgorithm\"><code>defineAlgorithm({ name, inputs, columns, run })</code></dt>\n  <dd>\n    <p>Returns a function to bind under <code>name</code>. Called in Lion with its inputs and one term per column, it builds a goal over the rows <code>run</code> computes.</p>\n    <ul>\n      <li><code>inputs</code>: a list of <code>{ kind: \"relation\" | \"value\", name }</code>. A relation input is given as a relation's name or value; a value input as JSON data, or as a logic variable that another goal binds.</li>\n      <li><code>columns</code>: the output column names.</li>\n      <li><code>run(inputs)</code>: receives each relation input as its list of tuples and each value input as itself. Returns a list of rows, each with one value per column, or a string that explains why it cannot. It runs once for each combination of input values a goal asks about.</li>\n    </ul>\n  </dd>\n</dl>\n\n<h2 id=\"api-terms\"><code>@lionlang/core/logic/terms</code></h2>\n<dl class=\"entries\">\n  <dt data-entry=\"logicFunction\"><code>logicFunction(fn)</code></dt>\n  <dd><p>Marks a function that takes logic variables as they are, and returns it. Every other function <a href=\"#logic-waiting\">waits</a> when it is called with a logic variable, so mark a function only when it builds a goal from the variables it is given, as a relation does.</p></dd>\n  <dt data-entry=\"LogicForm\"><code>new LogicForm(name, parts)</code></dt>\n  <dd><p>A logic form, held the way it is written: <code>new LogicForm(\"=\", [left, right])</code> is the goal <code>[\"=\", left, right]</code> makes, for a logic function to return. The names are <code>\"not\"</code>, <code>\"and\"</code>, <code>\"or\"</code>, <code>\"=\"</code>, <code>\"in\"</code>, <code>\"find\"</code>, and <code>\"schema/fits?\"</code>. A relation call is an <code>Atom</code>, of the same module.</p></dd>\n  <dt data-entry=\"builtBy\"><code>builtBy(fn, by, args)</code></dt>\n  <dd><p>Records that calling <code>by</code> with <code>args</code> built <code>fn</code>, and returns <code>fn</code>. The function is then written as that call, in messages and snapshots, as the functions that <code>func/partial</code> and the <code>schema</code> module make are.</p></dd>\n  <dt data-entry=\"readsOnlyArguments\"><code>readsOnlyArguments(bindings)</code></dt>\n  <dd><p>Marks the functions among the values of a record as reading nothing but their arguments, as every function of the standard library does. Lion cannot see what any other host function reads, so an <a href=\"#form-invariant\">invariant</a> that calls one is asked in full after every change to facts. Marking a function lets such an invariant be asked only about what a change can have broken.</p></dd>\n  <dt data-entry=\"render\"><code>render(value)</code></dt>\n  <dd><p>Converts logic values, such as goals and variables, back into the Lion JSON that produces them.</p></dd>\n  <dt data-entry=\"compareValues\"><code>compareValues(a, b)</code></dt>\n  <dd><p>The <a href=\"#value-order\">value order</a> Lion sorts by: negative, zero, or positive.</p></dd>\n</dl>\n\n<h2 id=\"api-analyze\"><code>@lionlang/core/analysis/analyze</code></h2>\n<dl class=\"entries\">\n  <dt data-entry=\"analyze\"><code>analyze(expression, environment?)</code></dt>\n  <dd>\n    <p>Returns a tree describing each part of a program without evaluating it: its kind, its special form, the role of each child, and what each string means there, read by the <a href=\"#names-and-scope\">scopes</a> a run with <code>environment</code> reads it by. A string's <code>meaning</code> is a <code>name</code> or a <code>binding</code>, each with the binding it means or makes (a <code>parameter</code>, a <code>define</code>, a <code>relation</code>, a <code>schema</code>, or the <code>environment</code>'s, with the pointers of the strings that bind it), a <code>logic-variable</code>, <code>data</code>, <code>unbound</code> where only a name can stand and nothing binds one, as at the head of a call, a <code>form</code>'s name, or the <code>keyword</code> <code>else</code>. A part that fails when it runs, a malformed form or an unbound name, has a <code>diagnostic</code>: the message of the error the run fails with. The head of a call has none, since it is looked up where the call runs, and code <code>eval</code> ran may have bound it by then. The graph editor is built on it.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "typescript-api",
+      4,
+      "code",
+      [
+        "quote",
+        {
+          "code": "const program = [\n  \"begin\",\n  [\"define\", \"total\", 0],\n  [[\"lambda\", [\"n\"], [\"array/make\", \"n\", \"total\", \"?x\", \"done\"]], 1],\n];\nfor (const { pointer, value, meaning } of flattenAnalysis(\n  analyze(program, stdlib)\n)) {\n  if (meaning?.kind === \"name\" || meaning?.kind === \"binding\") {\n    console.log(pointer, value, meaning.kind, meaning.binding.kind);\n  } else if (meaning) {\n    console.log(pointer, value, meaning.kind);\n  }\n}\n// /0 begin form\n// /1/0 define form\n// /1/1 total binding define\n// /2/0/0 lambda form\n// /2/0/1/0 n binding parameter\n// /2/0/2/0 array/make name environment\n// /2/0/2/1 n name parameter\n// /2/0/2/2 total name define\n// /2/0/2/3 ?x logic-variable\n// /2/0/2/4 done data",
+          "lang": "typescript"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "typescript-api",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "</dd>\n  <dt data-entry=\"flattenAnalysis\"><code>flattenAnalysis(node)</code></dt>\n  <dd><p>The nodes of an analysis tree, in order.</p></dd>\n  <dt data-entry=\"isSpecialFormName\"><code>isSpecialFormName(value)</code></dt>\n  <dd><p>Whether <code>value</code> names a special or logic form.</p></dd>\n</dl>\n\n<h2 id=\"api-errors\"><code>@lionlang/core/errors/evaluation</code></h2>\n<p><code>InvalidFunctionCallError</code>, <code>LogicError</code>, and <code>WaitingError</code>, the tagged error classes described in <a href=\"#errors\">Errors</a>.</p>\n\n<h2 id=\"api-services\">Services</h2>\n<p><code>LionEnvironmentService</code> (<code>@lionlang/core/services/evaluation</code>) and <code>LionDatabaseService</code> (<code>@lionlang/core/services/database</code>) carry the environment and database through evaluation. <code>run</code> provides both. <code>LionAskerService</code> (<code>@lionlang/core/services/asker</code>) says who answers <a href=\"#logic-asking\">questions</a> at the moment: evaluation sets it while a rule is being written and while one runs.</p>\n\n<h2 id=\"api-typesafe\"><code>@lionlang/typesafe-ai</code></h2>\n<dl class=\"entries\">\n  <dt data-entry=\"makeTypeSafeBindings\"><code>makeTypeSafeBindings(config?, namespace?)</code></dt>\n  <dd><p>Returns bindings to spread into an environment: <code>noul</code>, <code>choice</code>, <code>score</code>, <code>system-one</code>, and <code>models</code>, under <code>namespace/</code>, <code>\"typesafe\"</code> by default. <code>config</code> is the TypeSafe client configuration. See <a href=\"#ask-ai-models\">Ask AI models with TypeSafe</a>.</p></dd>\n  <dt data-entry=\"makeTypeSafeModule\"><code>makeTypeSafeModule(config?)</code></dt>\n  <dd><p>The same functions without a namespace.</p></dd>\n</dl>"
+        }
+      ]
+    ]
+  ]
+]

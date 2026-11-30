@@ -1,0 +1,232 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "branch-on-shape",
+      "how-to",
+      3,
+      "Branch on a value's shape",
+      "Choose what to do with a value based on its type or its structure, with match and cond."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "branch-on-shape",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to pick a branch based on what a value is. Use <code>match</code> when the choice depends on the value's type or structure, and <code>cond</code> when it depends on conditions you compute. The patterns of <code>match</code> are <a href=\"#check-data\">schemas</a>.</p>\n\n<h2>Branch on a value's type</h2>\n<p>Give <code>match</code> the value, then pairs of a schema and a function, then a fallback function. A predicate is a schema: the first one that returns <code>true</code> picks its function, which receives the value:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "branch-on-shape",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Match on type",
+          "program": [
+            "begin",
+            [
+              "define",
+              "describe",
+              [
+                "lambda",
+                ["value"],
+                [
+                  "match",
+                  "value",
+                  ["value/number?", ["lambda", ["n"], "a number"]],
+                  [
+                    "value/string?",
+                    ["lambda", ["s"], ["string/concat", "a string: ", "s"]]
+                  ],
+                  ["value/array?", ["lambda", ["xs"], "a list"]],
+                  ["lambda", ["other"], "something else"]
+                ]
+              ]
+            ],
+            ["array/map", ["quote", [7, "hi", [1, 2], null]], "describe"]
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"describe\",\n    [\"lambda\", [\"value\"],\n      [\"match\", \"value\",\n        [\"value/number?\", [\"lambda\", [\"n\"], \"a number\"]],\n        [\"value/string?\", [\"lambda\", [\"s\"], [\"string/concat\", \"a string: \", \"s\"]]],\n        [\"value/array?\", [\"lambda\", [\"xs\"], \"a list\"]],\n        [\"lambda\", [\"other\"], \"something else\"]]]],\n  [\"array/map\", [\"quote\", [7, \"hi\", [1, 2], null]], \"describe\"]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "branch-on-shape",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Branch on a record's structure</h2>\n<p>A record is a schema too. A record fits it when it has the same keys, with a value that fits the schema under each. A plain value fits a value equal to it, so a field can pick the branch. Records nest, and <code>schema/open</code> fits a record whatever other keys it has:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "branch-on-shape",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Match on structure",
+          "program": [
+            "begin",
+            [
+              "define",
+              "route",
+              [
+                "lambda",
+                ["message"],
+                [
+                  "match",
+                  "message",
+                  [
+                    {
+                      "type": "order",
+                      "order": {
+                        "id": "value/number?"
+                      }
+                    },
+                    ["lambda", ["m"], ["object/get-path", "m", "order.id"]]
+                  ],
+                  [
+                    {
+                      "type": ["schema/anyOf", "ping", "hello"]
+                    },
+                    ["lambda", ["m"], "pong"]
+                  ],
+                  [
+                    [
+                      "schema/open",
+                      {
+                        "type": "note"
+                      }
+                    ],
+                    ["lambda", ["m"], ["object/get", "m", "text"]]
+                  ],
+                  ["lambda", ["m"], "unknown message"]
+                ]
+              ]
+            ],
+            [
+              "array/map",
+              [
+                "quote",
+                [
+                  {
+                    "type": "order",
+                    "order": {
+                      "id": 42
+                    }
+                  },
+                  {
+                    "type": "ping"
+                  },
+                  {
+                    "type": "note",
+                    "text": "call back",
+                    "from": "ada"
+                  },
+                  {
+                    "type": "order",
+                    "order": {
+                      "id": "x"
+                    }
+                  }
+                ]
+              ],
+              "route"
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"route\",\n    [\"lambda\", [\"message\"],\n      [\"match\", \"message\",\n        [{\"type\": \"order\", \"order\": {\"id\": \"value/number?\"}},\n         [\"lambda\", [\"m\"], [\"object/get-path\", \"m\", \"order.id\"]]],\n        [{\"type\": [\"schema/anyOf\", \"ping\", \"hello\"]},\n         [\"lambda\", [\"m\"], \"pong\"]],\n        [[\"schema/open\", {\"type\": \"note\"}],\n         [\"lambda\", [\"m\"], [\"object/get\", \"m\", \"text\"]]],\n        [\"lambda\", [\"m\"], \"unknown message\"]]]],\n  [\"array/map\",\n    [\"quote\", [\n      {\"type\": \"order\", \"order\": {\"id\": 42}},\n      {\"type\": \"ping\"},\n      {\"type\": \"note\", \"text\": \"call back\", \"from\": \"ada\"},\n      {\"type\": \"order\", \"order\": {\"id\": \"x\"}}]],\n    \"route\"]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "branch-on-shape",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>A predicate that fails, or returns something other than <code>true</code>, counts as no match, so a pattern never crashes on data of the wrong type. A string in a pattern is a name first, as everywhere: <code>\"order\"</code> is the string unless something is bound to <code>order</code>, and <code>[\"quote\", \"order\"]</code> is always the string.</p>\n\n<h2>Branch on computed conditions</h2>\n<p>When the choice depends on comparisons, list condition and result pairs in <code>cond</code>, with an optional <code>else</code> at the end:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "branch-on-shape",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Cond",
+          "program": [
+            "begin",
+            [
+              "define",
+              "grade",
+              [
+                "lambda",
+                ["score"],
+                [
+                  "cond",
+                  [["number/greaterThanOrEqualTo", "score", 90], "A"],
+                  [["number/greaterThanOrEqualTo", "score", 75], "B"],
+                  ["else", "C"]
+                ]
+              ]
+            ],
+            ["array/map", ["array/make", 95, 80, 40], "grade"]
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"grade\",\n    [\"lambda\", [\"score\"],\n      [\"cond\",\n        [[\"number/greaterThanOrEqualTo\", \"score\", 90], \"A\"],\n        [[\"number/greaterThanOrEqualTo\", \"score\", 75], \"B\"],\n        [\"else\", \"C\"]]]],\n  [\"array/map\", [\"array/make\", 95, 80, 40], \"grade\"]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "branch-on-shape",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Without an <code>else</code>, a <code>cond</code> with no matching condition returns <code>null</code>. Conditions use JavaScript truthiness: <code>false</code>, <code>null</code>, <code>0</code>, and <code>\"\"</code> do not match, and every list and record does.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#form-match\"><code>match</code></a> and <a href=\"#form-cond\"><code>cond</code></a> in the reference.</li>\n  <li><a href=\"#module-value\">The <code>value</code> module</a> lists the type predicates, and <a href=\"#module-schema\">the <code>schema</code> module</a> the functions that build schemas.</li>\n  <li><a href=\"#check-data\">Check the shape of data</a> shows what else a schema can do.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

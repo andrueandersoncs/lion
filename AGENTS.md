@@ -1,3 +1,5 @@
+<!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
+
 # AGENTS.md - Developer Guidelines for Lion Project
 
 This document provides essential information for AI coding agents working on the Lion project: what Lion is, the goals of every change, the commands, and the guidelines to read before each kind of work.
@@ -32,19 +34,19 @@ Every change aims for these:
 
 ## Guidelines
 
-> **IMPORTANT**: The guidelines in [`guidelines/`](guidelines/) are part of these instructions, kept out of this file so that it stays short. Before the work a guideline covers, read it in full: the lines here give each one's main rule and when to read it, not all it says.
+> **IMPORTANT**: The guidelines in [`guidelines/`](guidelines/) are part of these instructions, generated from Lion's documentation model in `docs-model/repo/guidelines.json`. Before the work a guideline covers, read it in full: the lines here give each one's main rule and when to read it, not all it says.
 
 - **[Designing features and semantics](guidelines/designing-features.md)**: read it before you add a feature or change how something behaves. Follow the principle of least astonishment: reuse the vocabulary Lion has, apply one rule everywhere, walk through how the change meets each existing feature, add it to the interop grid, and keep equivalent programs equivalent.
-- **[Documentation](guidelines/documentation.md)**: read it before you report a change done. Every feature a change adds is used in an example in the docs, with output that was run. After every change to what Lion does, run the documentation procedure there, in order, starting with `bun run compare main --docs`.
+- **[Documentation](guidelines/documentation.md)**: read it before you report a change done. All documentation lives as Lion programs in `docs-model/` organized by the Diátaxis framework (Tutorials, How-to guides, Reference, Explanation). Never edit generated Markdown or HTML files by hand: update `docs-model/` and run `bun run docs` (and `bun run compare main --docs`).
 - **[Recording changes and decisions](guidelines/recording-changes.md)**: read it before you commit a change, make a design decision, or release. Every change and decision is recorded as claims in `history/notes/`. `CHANGELOG.md`, `DECISIONS.md`, and `docs/changelog.html` are written from them with `bun run history write`, and never edited by hand.
 - **[Measuring complexity](guidelines/measuring.md)**: read it before you call a change to `@lionlang/core` done. Measure the code, the semantics, the speed, and the growth beside `main`, aim for the numbers to go down, and report them as they are.
 - **[Testing](guidelines/testing.md)**: read it before you write or change a test. New behavior gets property-based tests with `it.prop` or `it.effect.prop`, not tests with fixed example inputs, and every bug gets the property it breaks.
 - **[Code style](guidelines/code-style.md)**: read it before you write TypeScript. It gives the compiler flags, the formatting, the order of imports, the naming, and where files go.
-- **[Effect and React patterns](guidelines/patterns.md)**: read it before you write Effect or React code, compile a special form, handle an error, or add a UI component.
+- **[Effect and React patterns](guidelines/patterns.md)**: read it before you write Effect or React code, compile a special form, handle an error, or add a UI component. Patterns for Effect services, special forms, errors, and React.
 - **[Improving Lion by experiment](guidelines/improving.md)**: read it before you try to improve a score of Lion's. Record each experiment in `improvement/` as it happens: what you expect before the run, then `bun run loop observe`. The record judges with the published Lion, and an experiment never changes what scores it.
 - **[Researching](guidelines/researching.md)**: read it before any research run. Every run adds to the one research model in `research/`. It starts from what earlier runs established, reuses their vocabulary, and proves its conclusions with Lion programs kept in `research/probes/`. It is committed with its sources.
 
-Keep this file and `CLAUDE.md` under 200 lines each. What a practice needs beyond its main rule goes in its guideline, and a new practice gets a guideline and a line here.
+Keep this file and `CLAUDE.md` under 200 lines each. What a practice needs beyond its main rule goes in `docs-model/repo/guidelines.json`, and a new practice gets a guideline fact there (which automatically updates this index on `bun run docs`).
 
 ## Build, Lint, and Test Commands
 
@@ -61,6 +63,9 @@ bun run test
 
 # Build all packages
 bun run build
+
+# Rebuild all docs (site, llms.txt, READMEs, AGENTS.md, CLAUDE.md, guidelines/) from docs-model/
+bun run docs
 
 # Run linting and formatting check (ultracite)
 bun run check
@@ -138,9 +143,9 @@ turbo typecheck --filter=@lionlang/core
    - Run `bun run test`. On a `claude/` branch the commit hook runs only the tests the change can reach (decision `commit-hook-tests`), so run every test, and `bun run affected --check`, before asking for a merge
    - Run `bun run build`
    - For a change to `@lionlang/core`, run `bun run measure --against main`, `bun run bench --against main`, and `bun run scale --against main`, and `bun run mutate --in <the files you changed>` when you added behavior
-   - Run [the documentation procedure](guidelines/documentation.md#after-every-change-the-documentation-procedure): `bun run compare main --docs`, the search for sentences the change made untrue, an example for each new feature, and `bun run --cwd packages/site-runtime docs`
+   - Run [the documentation procedure](guidelines/documentation.md#after-every-change-the-documentation-procedure): `bun run compare main --docs`, update `docs-model/` under the Diátaxis framework, and run `bun run docs`
    - Record the change, and any design decision, as claims in `history/notes/`, then run `bun run history write` and `bun run history check`, and list or settle any new finding it reports (see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions))
-4. **After changes**: Update this AGENTS.md if development practices change, and the guideline that states the practice
+4. **After changes**: Update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (then run `bun run docs`) if development practices change
 
 ## Completion Proof
 

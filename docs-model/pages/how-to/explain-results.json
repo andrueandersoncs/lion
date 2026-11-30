@@ -1,0 +1,626 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "explain-results",
+      "how-to",
+      23,
+      "Explain a result",
+      "Find out why a fact holds: which rule derived it, from which facts, all the way down. Or why it does not: which rules could have given it, and what stopped each one."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>This guide shows how to use <code>why</code> to trace a derived fact back to its sources, and to find what a fact that does not hold is missing.</p>\n\n<h2>Ask why a fact holds</h2>\n<p>Give <code>why</code> the fact, with no variables:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why",
+          "program": [
+            "begin",
+            ["relation", "edge", ["from", "to"]],
+            ["relation", "path", ["from", "to"]],
+            ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
+            ["rule", ["path", "?x", "?y"], ["edge", "?x", "?y"]],
+            [
+              "rule",
+              ["path", "?x", "?z"],
+              ["path", "?x", "?y"],
+              ["edge", "?y", "?z"]
+            ],
+            ["why", ["path", "a", "c"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"path\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"c\"]],\n  [\"rule\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", [\"path\", \"?x\", \"?z\"], [\"path\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]],\n  [\"why\", [\"path\", \"a\", \"c\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Each level names the <code>fact</code>, the <code>rule</code> that derived it, and the facts <code>because</code> of which it holds. A fact you added says <code>\"given\": true</code>.</p>\n\n<h2 id=\"explain-results-ways\">See which way is told</h2>\n<p>A row can come about in several ways. <code>why</code> tells the one a new database finds first: rules run in the order they were added, round after round from the facts, and of the answers of the first rule that gives the row, the least. So a path is explained by its shortest chain of edges, here the edge from a to c that came after the path was derived through b:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      4,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why, after a shorter way came",
+          "program": [
+            "begin",
+            ["relation", "edge", ["from", "to"]],
+            ["relation", "path", ["from", "to"]],
+            ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
+            ["rule", ["path", "?x", "?y"], ["edge", "?x", "?y"]],
+            [
+              "rule",
+              ["path", "?x", "?z"],
+              ["path", "?x", "?y"],
+              ["edge", "?y", "?z"]
+            ],
+            ["query", ["path", "?x", "?y"]],
+            ["fact", ["edge", "a", "c"]],
+            ["why", ["path", "a", "c"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"path\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"c\"]],\n  [\"rule\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", [\"path\", \"?x\", \"?z\"], [\"path\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]],\n  [\"query\", [\"path\", \"?x\", \"?y\"]],\n  [\"fact\", [\"edge\", \"a\", \"c\"]],\n  [\"why\", [\"path\", \"a\", \"c\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The tree does not depend on the order the facts were added in, or on what the database derived before they changed: a database given the three edges at once tells the same.</p>\n\n<h2>Read filters and negations</h2>\n<p>Filters appear as <code>check</code>, with the values they were called on, and negations as <code>absent</code>, with the goal that had no match and <a href=\"#explain-results-absent\">why it had none</a>:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why with filters",
+          "program": [
+            "begin",
+            ["relation", "user", ["name", "age"]],
+            ["relation", "banned", ["name"]],
+            ["relation", "eligible", ["name"]],
+            ["fact", ["user", "ana", 34]],
+            [
+              "rule",
+              ["eligible", "?n"],
+              ["user", "?n", "?age"],
+              ["number/greaterThan", "?age", 18],
+              ["not", ["banned", "?n"]]
+            ],
+            ["why", ["eligible", "ana"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"user\", [\"name\", \"age\"]],\n  [\"relation\", \"banned\", [\"name\"]],\n  [\"relation\", \"eligible\", [\"name\"]],\n  [\"fact\", [\"user\", \"ana\", 34]],\n  [\"rule\", [\"eligible\", \"?n\"],\n    [\"user\", \"?n\", \"?age\"],\n    [\"number/greaterThan\", \"?age\", 18],\n    [\"not\", [\"banned\", \"?n\"]]],\n  [\"why\", [\"eligible\", \"ana\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>See how a figure was worked out</h2>\n<p>A rule that computes a value with <code>=</code> shows the computation as a <code>check</code> too, with the values it was given in place of its variables, so a ratio or a total traces to the rows it came from. Every <code>check</code>, evaluated as it stands, is <code>true</code>, so anyone can work the arithmetic again:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      8,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why a computed figure",
+          "program": [
+            "begin",
+            ["relation", "line", ["item", "usd_m"]],
+            ["relation", "gross_margin", ["percent"]],
+            [
+              "fact",
+              ["line", "revenue", 409.8],
+              ["line", "cost of services", 301.5]
+            ],
+            [
+              "rule",
+              ["gross_margin", "?percent"],
+              ["line", "revenue", "?revenue"],
+              ["line", "cost of services", "?cost"],
+              [
+                "=",
+                "?percent",
+                [
+                  "number/divide",
+                  [
+                    "number/round",
+                    [
+                      "number/multiply",
+                      1000,
+                      [
+                        "number/divide",
+                        ["number/subtract", "?revenue", "?cost"],
+                        "?revenue"
+                      ]
+                    ]
+                  ],
+                  10
+                ]
+              ]
+            ],
+            [
+              "why",
+              [
+                "gross_margin",
+                ["array/head", ["find", "?p", ["gross_margin", "?p"]]]
+              ]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"line\", [\"item\", \"usd_m\"]],\n  [\"relation\", \"gross_margin\", [\"percent\"]],\n  [\"fact\", [\"line\", \"revenue\", 409.8], [\"line\", \"cost of services\", 301.5]],\n  [\"rule\", [\"gross_margin\", \"?percent\"],\n    [\"line\", \"revenue\", \"?revenue\"],\n    [\"line\", \"cost of services\", \"?cost\"],\n    [\"=\", \"?percent\",\n      [\"number/divide\",\n        [\"number/round\", [\"number/multiply\", 1000, [\"number/divide\", [\"number/subtract\", \"?revenue\", \"?cost\"], \"?revenue\"]]],\n        10]]],\n  [\"why\", [\"gross_margin\", [\"array/head\", [\"find\", \"?p\", [\"gross_margin\", \"?p\"]]]]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      9,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>The figure in the last line is itself worked out, with <code>find</code>, so the program never states the 26.4 it explains.</p>\n\n<h2>See what a pattern matched</h2>\n<p>A goal can say which rows it wants with a <a href=\"#take-data-apart\">pattern</a> or a schema, and then the goal itself does not say which row it found. <code>why</code> does: the premise is the row the goal matched. A schema check that held is a <code>check</code>:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      10,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why with a pattern",
+          "program": [
+            "begin",
+            ["relation", "inbox", ["doc"]],
+            ["relation", "big", ["id"]],
+            [
+              "schema",
+              "Order",
+              [
+                "schema/open",
+                {
+                  "id": "value/integer?"
+                }
+              ]
+            ],
+            [
+              "fact",
+              [
+                "inbox",
+                {
+                  "id": 1,
+                  "total": 80,
+                  "note": "gift"
+                }
+              ],
+              [
+                "inbox",
+                {
+                  "id": 2,
+                  "total": 20
+                }
+              ]
+            ],
+            [
+              "rule",
+              ["big", "?id"],
+              [
+                "inbox",
+                [
+                  "schema/open",
+                  {
+                    "id": "?id",
+                    "total": "?total"
+                  }
+                ]
+              ],
+              [
+                "schema/fits?",
+                {
+                  "id": "?id"
+                },
+                "Order"
+              ],
+              ["number/greaterThan", "?total", 50]
+            ],
+            ["why", ["big", 1]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"inbox\", [\"doc\"]],\n  [\"relation\", \"big\", [\"id\"]],\n  [\"schema\", \"Order\", [\"schema/open\", {\"id\": \"value/integer?\"}]],\n  [\"fact\",\n    [\"inbox\", {\"id\": 1, \"total\": 80, \"note\": \"gift\"}],\n    [\"inbox\", {\"id\": 2, \"total\": 20}]],\n  [\"rule\", [\"big\", \"?id\"],\n    [\"inbox\", [\"schema/open\", {\"id\": \"?id\", \"total\": \"?total\"}]],\n    [\"schema/fits?\", {\"id\": \"?id\"}, \"Order\"],\n    [\"number/greaterThan\", \"?total\", 50]],\n  [\"why\", [\"big\", 1]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      11,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>See what an aggregate combined</h2>\n<p>For an aggregated fact, <code>why</code> lists every match it combined under <code>matches</code>, in the order of their answers. For <code>min</code>, <code>max</code>, and <code>shortest</code>, it explains the one match that produced the value, the least where several did.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      12,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why an aggregate",
+          "program": [
+            "begin",
+            ["relation", "order", ["id", "customer", "amount"]],
+            ["relation", "spend", ["customer", "total"]],
+            ["fact", ["order", 1, "ana", 30], ["order", 2, "ana", 20]],
+            [
+              "rule",
+              ["spend", "?c", ["aggregate/sum", "?a"]],
+              ["order", "?_", "?c", "?a"]
+            ],
+            ["why", ["spend", "ana", 50]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"customer\", \"amount\"]],\n  [\"relation\", \"spend\", [\"customer\", \"total\"]],\n  [\"fact\", [\"order\", 1, \"ana\", 30], [\"order\", 2, \"ana\", 20]],\n  [\"rule\", [\"spend\", \"?c\", [\"aggregate/sum\", \"?a\"]], [\"order\", \"?_\", \"?c\", \"?a\"]],\n  [\"why\", [\"spend\", \"ana\", 50]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      13,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2 id=\"explain-results-absent\">Ask why a fact does not hold</h2>\n<p>For a fact that does not hold, <code>why</code> returns it as <code>absent</code>, and under <code>because</code> every way it could have held and what stood in the way. Each rule that could give the fact is a way. It names the <code>rule</code>, the goals of its body that held under <code>because</code>, and under <code>but</code> the goal that stopped it:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      14,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why not",
+          "program": [
+            "begin",
+            ["relation", "user", ["name", "age"]],
+            ["relation", "banned", ["name"]],
+            ["relation", "eligible", ["name"]],
+            [
+              "fact",
+              ["user", "ana", 34],
+              ["user", "bo", 16],
+              ["user", "cy", 40],
+              ["banned", "cy"]
+            ],
+            [
+              "rule",
+              ["eligible", "?n"],
+              ["user", "?n", "?age"],
+              ["number/greaterThan", "?age", 18],
+              ["not", ["banned", "?n"]]
+            ],
+            {
+              "bo": ["why", ["eligible", "bo"]],
+              "cy": ["why", ["eligible", "cy"]],
+              "dee": ["why", ["eligible", "dee"]]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"user\", [\"name\", \"age\"]],\n  [\"relation\", \"banned\", [\"name\"]],\n  [\"relation\", \"eligible\", [\"name\"]],\n  [\"fact\", [\"user\", \"ana\", 34], [\"user\", \"bo\", 16], [\"user\", \"cy\", 40], [\"banned\", \"cy\"]],\n  [\"rule\", [\"eligible\", \"?n\"],\n    [\"user\", \"?n\", \"?age\"],\n    [\"number/greaterThan\", \"?age\", 18],\n    [\"not\", [\"banned\", \"?n\"]]],\n  {\"bo\": [\"why\", [\"eligible\", \"bo\"]],\n   \"cy\": [\"why\", [\"eligible\", \"cy\"]],\n   \"dee\": [\"why\", [\"eligible\", \"dee\"]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      15,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>What stands under <code>but</code> is the other side of the goal that stopped the rule. A filter that was false and a relation call with no match are <code>absent</code>. A <code>not</code> stops a rule because what it denies holds, so cy's <code>but</code> is the fact that he is banned. Every <code>absent</code>, asked as it stands, is <code>false</code>, as every <code>check</code> is <code>true</code>. A variable the rule had not bound when it stopped keeps its name, as <code>?age</code> does for dee.</p>\n<p>Lion runs a rule's body from the values the fact gives its head, so the goals those values reach come first and a rule stops as early as it can. A rule is told once for every answer of its first goals that the next goal stops. A fact that no rule could give has an empty <code>because</code>.</p>\n\n<h2>Follow an absent fact through its rules</h2>\n<p>An absent goal that rules could give is explained in turn, so the tree goes down to the facts that are missing. A goal the tree has explained once is written without <code>because</code> wherever it comes up again, which is also where recursion ends: <code>[\"path\", \"a\", \"d\"]</code> would need itself.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      16,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why not, through recursion",
+          "program": [
+            "begin",
+            ["relation", "edge", ["from", "to"]],
+            ["relation", "path", ["from", "to"]],
+            [
+              "fact",
+              ["edge", "a", "b"],
+              ["edge", "b", "a"],
+              ["edge", "c", "d"]
+            ],
+            ["rule", ["path", "?x", "?y"], ["edge", "?x", "?y"]],
+            [
+              "rule",
+              ["path", "?x", "?z"],
+              ["edge", "?x", "?y"],
+              ["path", "?y", "?z"]
+            ],
+            ["why", ["path", "a", "d"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"path\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"a\"], [\"edge\", \"c\", \"d\"]],\n  [\"rule\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", [\"path\", \"?x\", \"?z\"], [\"edge\", \"?x\", \"?y\"], [\"path\", \"?y\", \"?z\"]],\n  [\"why\", [\"path\", \"a\", \"d\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      17,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>See what a rule gave instead</h2>\n<p>When a rule's whole body holds and the fact is still absent, the rule gave another row: its head computes or combines a value, and it is not the one asked about. Such a way has no <code>because</code> of its own. Its <code>but</code> is the row the rule gave, explained as any row that holds:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      18,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why not this total",
+          "program": [
+            "begin",
+            ["relation", "order", ["id", "customer", "amount"]],
+            ["relation", "spend", ["customer", "total"]],
+            ["fact", ["order", 1, "ana", 30], ["order", 2, "ana", 20]],
+            [
+              "rule",
+              ["spend", "?c", ["aggregate/sum", "?a"]],
+              ["order", "?_", "?c", "?a"]
+            ],
+            ["why", ["spend", "ana", 60]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"customer\", \"amount\"]],\n  [\"relation\", \"spend\", [\"customer\", \"total\"]],\n  [\"fact\", [\"order\", 1, \"ana\", 30], [\"order\", 2, \"ana\", 20]],\n  [\"rule\", [\"spend\", \"?c\", [\"aggregate/sum\", \"?a\"]], [\"order\", \"?_\", \"?c\", \"?a\"]],\n  [\"why\", [\"spend\", \"ana\", 60]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      19,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>See why a goal under not has no match</h2>\n<p>A goal under <code>not</code> can be made of several goals, with variables of its own. When it is absent, each of its alternatives is a way, told like a rule's body but without a <code>rule</code>:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      20,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why a not holds",
+          "program": [
+            "begin",
+            ["relation", "person", ["name"]],
+            ["relation", "mother", ["child", "mother"]],
+            ["relation", "tall", ["name"]],
+            ["relation", "plain", ["name"]],
+            ["fact", ["person", "ada"], ["mother", "ada", "eve"]],
+            [
+              "rule",
+              ["plain", "?p"],
+              ["person", "?p"],
+              ["not", ["and", ["mother", "?p", "?m"], ["tall", "?m"]]]
+            ],
+            ["why", ["plain", "ada"]]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"mother\", [\"child\", \"mother\"]],\n  [\"relation\", \"tall\", [\"name\"]],\n  [\"relation\", \"plain\", [\"name\"]],\n  [\"fact\", [\"person\", \"ada\"], [\"mother\", \"ada\", \"eve\"]],\n  [\"rule\", [\"plain\", \"?p\"],\n    [\"person\", \"?p\"],\n    [\"not\", [\"and\", [\"mother\", \"?p\", \"?m\"], [\"tall\", \"?m\"]]]],\n  [\"why\", [\"plain\", \"ada\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      21,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>See what is only assumed</h2>\n<p>Lion is closed-world: what is not known does not hold. Most of what is absent stays absent whatever is learned later about an <a href=\"#say-something-exists\">unknown</a>, but not all of it. Ben's unknown mother is not known to be eve, and she may be. <code>why</code> marks such a goal with <code>\"assumed\": true</code>: it could come to hold once an unknown is known.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      22,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Why with an unknown",
+          "program": [
+            "begin",
+            ["relation", "person", ["name"]],
+            ["relation", "mother", ["child", "mother"]],
+            ["relation", "stranger", ["name"]],
+            [
+              "fact",
+              ["person", "ada"],
+              ["person", "ben"],
+              ["mother", "ada", "eve"]
+            ],
+            [
+              "rule",
+              ["exists", ["?m"], ["mother", "?c", "?m"]],
+              ["person", "?c"]
+            ],
+            [
+              "rule",
+              ["stranger", "?c"],
+              ["mother", "?c", "?m"],
+              ["not", ["=", "?m", "eve"]]
+            ],
+            {
+              "ben is a stranger": ["why", ["stranger", "ben"]],
+              "ada is not": ["why", ["stranger", "ada"]],
+              "ben's mother is not eve": ["why", ["mother", "ben", "eve"]],
+              "ada's mother is not fay": ["why", ["mother", "ada", "fay"]]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"mother\", [\"child\", \"mother\"]],\n  [\"relation\", \"stranger\", [\"name\"]],\n  [\"fact\", [\"person\", \"ada\"], [\"person\", \"ben\"], [\"mother\", \"ada\", \"eve\"]],\n  [\"rule\", [\"exists\", [\"?m\"], [\"mother\", \"?c\", \"?m\"]], [\"person\", \"?c\"]],\n  [\"rule\", [\"stranger\", \"?c\"], [\"mother\", \"?c\", \"?m\"], [\"not\", [\"=\", \"?m\", \"eve\"]]],\n  {\"ben is a stranger\": [\"why\", [\"stranger\", \"ben\"]],\n   \"ada is not\": [\"why\", [\"stranger\", \"ada\"]],\n   \"ben's mother is not eve\": [\"why\", [\"mother\", \"ben\", \"eve\"]],\n   \"ada's mother is not fay\": [\"why\", [\"mother\", \"ada\", \"fay\"]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "explain-results",
+      23,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Ben is a stranger only as far as is known: the <code>absent</code> his row rests on is assumed. Ada is not a stranger whatever ben's mother turns out to be, so nothing there is marked. Read the mark on the goal it stands on:</p>\n<ul>\n  <li>An absent goal that is not marked stays absent whatever the unknowns are. What stands under its <code>because</code> says what stood in the way, and a mark there is about that goal, not about this one.</li>\n  <li>A fact holds whatever the unknowns are when nothing it rests on is marked: no premise under its <code>because</code> or <code>matches</code>, however deep, other than under the <code>because</code> of an absent goal.</li>\n  <li>A <code>check</code> is marked when it computes with an unknown, as <code>[\"value/unknown?\", \"?m\"]</code> does. An <code>=</code> or <code>in</code> between values holds whatever an unknown is. A row that combines matches, such as a count, is marked when a match holds an unknown or its rule's body could gain one.</li>\n</ul>\n<p>The mark is safe rather than exact. Lion follows each rule that could give the goal, and marks the goal when a row that holds an unknown could match one of the goals on the way. A goal that is not marked cannot change. One that is marked may still not change, for a reason Lion does not look for. \"Saying what an unknown is\" means adding the fact its <code>some</code> form describes with a value in place of its variable, such as <code>[\"fact\", [\"mother\", \"ben\", \"eve\"]]</code>.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#form-why\"><code>why</code></a> in the reference.</li>\n</ul>"
+        }
+      ]
+    ]
+  ]
+]

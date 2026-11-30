@@ -1,0 +1,102 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "proof-kernel-and-solvers",
+      "explanation",
+      6,
+      "How Lion's proof kernel and solvers fit together",
+      "Why Lion separates untrusted search procedures (DPLL(T), LRAT SAT, IC3/PDR, Büchi LTL, symbolic refinement) from a small trusted proof kernel (proof/valid?) that replays self-certifying JSON proofs."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "proof-kernel-and-solvers",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Formal verification tools usually force a choice: either trust a large, fast automated solver (like an SMT solver or explicit-state model checker) with no independently checkable output, or write detailed interactive proof scripts checked by a tiny type-theoretic kernel (like Lean 4).</p>\n<p>Lion follows the <strong>de Bruijn criterion</strong> inside a JSON Lisp: every search procedure — linear Fourier-Motzkin / Pugh's Omega, CDCL SAT, DPLL(T), EUF congruence closure, IC3/PDR with Farkas interpolation, Generalized Büchi LTL, term rewriting, and symbolic refinement — is treated as <em>untrusted</em>. Its job is to search for either a concrete counterexample or a compact, self-contained JSON certificate. Only <a href=\"#module-proof\"><code>proof/valid?</code></a> is trusted.</p>\n\n<h2>Why certificates are plain JSON</h2>\n<p>Because every Lion program and value is valid JSON, a proof certificate is an ordinary data value that can be stored in a database, transmitted over HTTP, signed with Ed25519 (<code>ProofEnvelope</code>), inspected interactively with <code>ui/proof</code>, and re-verified in a browser Web Worker without running the solver again.</p>\n<ul>\n<li><strong>Linear &amp; mixed-integer arithmetic</strong> (<code>proof/prove</code>, <code>proof/bounds</code>, <code>proof/optimize</code>): Farkas linear combinations, Chvátal-Gomory integer rounding, and Omega dichotomy split trees checked with exact rational arithmetic.</li>\n<li><strong>Boolean &amp; bit-vector SAT</strong> (<code>proof/sat</code>, <code>proof/smt</code>): 1-UIP CDCL with two-watched-literals, VSIDS, and Luby restarts emits RUP/LRAT-hinted certificates checked by linear-time reverse unit propagation.</li>\n<li><strong>Combined theories</strong> (<code>proof/smt</code>): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, EUF congruence with verified rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, and E-graph-modulo <code>forall</code> E-matching) to an explicit atom table and axiom list.</li>\n<li><strong>Temporal &amp; state-machine proofs</strong> (<code>proof/invariant</code>, <code>proof/bmc</code>, <code>proof/liveness</code>, <code>proof/refines</code>, <code>proof/trace</code>): Inductive invariants, <code>k</code>-induction, IC3/PDR-strengthened invariants, symbolic ranking variants, symbolic/finite stuttering refinement, and Generalized Büchi LTL each emit structured certificates that bind their phases together and reject tampered claims.</li>\n</ul>\n\n<h2>Why symmetry is restricted to safety</h2>\n<p>TLC established a subtle soundness boundary: quotienting reachable states by a symmetry canonicalizer preserves safety invariants (every concrete bad state maps to a canonical bad state), but can collapse distinct states along an infinite cycle and hide a fair lasso counterexample. Lion enforces this rule directly: <code>proof/liveness</code> accepts <code>symmetry</code> for safety-only <code>invariant</code> checks and rejects combining <code>symmetry</code> with temporal liveness (<code>p</code>/<code>q</code> or <code>formula</code>).</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "proof-kernel-and-solvers",
+      2,
+      "ui",
+      [
+        "quote",
+        {
+          "name": "Proof architecture overview",
+          "program": [
+            "ui/stack",
+            {
+              "gap": "md"
+            },
+            [
+              "ui/alert",
+              {
+                "title": "De Bruijn Criterion in JSON",
+                "tone": "info"
+              },
+              "Untrusted solvers search (CDCL, DPLL(T), PDR, Büchi LTL, simp); only the small proof/valid? kernel is trusted to verify certificates."
+            ],
+            [
+              "ui/table",
+              {
+                "columns": [
+                  "quote",
+                  ["Layer", "Engine", "Certificate Kind", "Kernel Check"]
+                ],
+                "rows": [
+                  "quote",
+                  [
+                    [
+                      "Propositional & BV",
+                      "2WL + VSIDS + Luby CDCL",
+                      "rup (LRAT hints)",
+                      "Linear-time hinted RUP replay"
+                    ],
+                    [
+                      "Combined Theories",
+                      "Lazy DPLL(T) + Nelson-Oppen",
+                      "dpll-t + atoms/axioms",
+                      "Atom-bound theory lemma + RUP verification"
+                    ],
+                    [
+                      "Algebraic Rewriting",
+                      "Conditional proof/simp & proof/calc",
+                      "rewrite / rewrite-eq / calc",
+                      "Exact path/substitution + chain continuity replay"
+                    ],
+                    [
+                      "Unbounded Safety",
+                      "proof/invariant + k-induction + IC3/PDR",
+                      "inductive-invariant / k-induction",
+                      "Claim-bound initiation, per-action consecution, safety, actionProperty"
+                    ],
+                    [
+                      "Temporal & Refinement",
+                      "Generalized Büchi LTL, ranking variant, symbolic refines",
+                      "liveness / ltl / symbolic-liveness / refinement / trace",
+                      "Independent SCC fair-cycle, simulation, or SMT replay"
+                    ]
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    ]
+  ]
+]

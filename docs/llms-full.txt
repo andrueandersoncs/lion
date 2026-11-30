@@ -134,6 +134,7 @@ npx skills add andrueandersoncs/lion
 - [How Lion answers logic questions](https://lionlang.dev/docs.html#logic-programming): Why Lion's logic layer is Datalog rather than Prolog, how it computes answers bottom-up, and where its restrictions come from.
 - [Goal-directed evaluation](https://lionlang.dev/docs.html#goal-directed-evaluation): How Lion avoids deriving everything a program implies when a query only needs a little, and why the shape of a recursive rule matters.
 - [One set of rules for every feature](https://lionlang.dev/docs.html#consistent-semantics): Why Lion's features share the same few rules, how that follows from the principle of least astonishment, and how Lion settles the places where JavaScript and JSON disagree.
+- [How Lion's proof kernel and solvers fit together](https://lionlang.dev/docs.html#proof-kernel-and-solvers): Why Lion separates untrusted search procedures (DPLL(T), LRAT SAT, IC3/PDR, Büchi LTL, symbolic refinement) from a small trusted proof kernel (proof/valid?) that replays self-certifying JSON proofs.
 
 ---
 
@@ -148,12 +149,24 @@ Lion is a small Lisp whose programs are JSON. It evaluates on Effect, edits as a
 
 These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are four kinds of documentation, each written for a different need, and they are kept apart so each one can do its own job. Tutorials teach and how-to guides direct; both are practical. Reference and explanation inform; both are theoretical.
 
+- **Tutorials**: 4 (Learning-oriented)
+
+- **How-to guides**: 27 (Task-oriented)
+
+- **Reference**: 10 (Information-oriented)
+
+- **Explanation**: 6 (Understanding-oriented)
+
+- **Live examples**: 314 (Verified on every build)
+
+> **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
+
 ### Where to start
 
 - **New to Lion?** Take the tutorial [Your first Lion program](https://lionlang.dev/docs.html#first-program). It takes about ten minutes, and every step runs in your browser.
 - **Have a job to do?** Pick a how-to guide, such as [Run Lion from TypeScript](https://lionlang.dev/docs.html#run-from-typescript), [Check the shape of data](https://lionlang.dev/docs.html#check-data), or [Enforce rules on your data](https://lionlang.dev/docs.html#enforce-rules).
 - **Need an exact answer?** The reference describes every [special form](https://lionlang.dev/docs.html#special-forms), [logic form](https://lionlang.dev/docs.html#logic-forms), [standard library function](https://lionlang.dev/docs.html#standard-library), and [command](https://lionlang.dev/docs.html#cli).
-- **Wondering why Lion works the way it does?** Start with [Why programs are JSON](https://lionlang.dev/docs.html#why-json).
+- **Wondering why Lion works the way it does?** Start with [Why programs are JSON](https://lionlang.dev/docs.html#why-json) or [How Lion's proof kernel and solvers fit together](https://lionlang.dev/docs.html#proof-kernel-and-solvers).
 
 ### Every example is live
 
@@ -4964,6 +4977,124 @@ Result:
 }
 ```
 
+### Unbounded symbolic refinement and ranking-function liveness
+
+Pass `concrete.vars` to `proof/refines` to verify stuttering refinement over infinite state spaces via SMT rather than finite-state exploration, and pass `variant` (plus `deadlockFree`) to `proof/liveness` to prove unbounded termination:
+
+**Example: Symbolic unbounded refinement and ranking variant liveness**
+
+```json
+["begin",
+  ["define", "symRef",
+    ["proof/refines", {
+      "concrete": {
+        "vars": {"c": "value/integer?", "buf": "value/integer?"},
+        "init": ["lambda", ["s"], ["and", ["=", ["object/get", "s", "c"], 0], ["=", ["object/get", "s", "buf"], 0]]],
+        "invariant": ["lambda", ["s"], ["and", ["number/greaterThanOrEqualTo", ["object/get", "s", "c"], 0], ["number/greaterThanOrEqualTo", ["object/get", "s", "buf"], 0]]],
+        "next": ["lambda", ["s", "s2"],
+          ["or",
+            ["and", ["=", ["object/get", "s2", "c"], ["object/get", "s", "c"]], ["=", ["object/get", "s2", "buf"], ["number/add", ["object/get", "s", "buf"], 1]]],
+            ["and", ["number/greaterThan", ["object/get", "s", "buf"], 0], ["=", ["object/get", "s2", "c"], ["number/add", ["object/get", "s", "c"], 1]], ["=", ["object/get", "s2", "buf"], ["number/subtract", ["object/get", "s", "buf"], 1]]]]]
+      },
+      "abstract": {
+        "init": ["lambda", ["a"], ["=", ["object/get", "a", "c"], 0]],
+        "next": ["lambda", ["a", "a2"], ["=", ["object/get", "a2", "c"], ["number/add", ["object/get", "a", "c"], 1]]]
+      },
+      "map": ["lambda", ["s"], {"c": ["object/get", "s", "c"]}]
+    }]],
+  ["define", "symLive",
+    ["proof/liveness", {
+      "vars": {"n": "value/integer?"},
+      "init": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "n"], 0]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "n"], 0]],
+      "next": ["lambda", ["s", "s2"], ["and", ["number/greaterThan", ["object/get", "s", "n"], 0], ["=", ["object/get", "s2", "n"], ["number/subtract", ["object/get", "s", "n"], 1]]]],
+      "q": ["lambda", ["s"], ["=", ["object/get", "s", "n"], 0]],
+      "variant": ["lambda", ["s"], ["object/get", "s", "n"]],
+      "deadlockFree": true
+    }]],
+  {"refines": ["object/get", "symRef", "refines"],
+   "refinesValid": ["proof/valid?", "symRef"],
+   "liveHolds": ["object/get", "symLive", "holds"],
+   "liveValid": ["proof/valid?", "symLive"]}]
+```
+
+Result:
+
+```json
+{
+  "refines": true,
+  "refinesValid": true,
+  "liveHolds": true,
+  "liveValid": true
+}
+```
+
+### Named actions, action properties, and conditional rewriting
+
+`proof/invariant` accepts named `actions`, named `invariant` conjuncts, and TLA+-style `actionProperty` constraints; `proof/simp` supports guarded conditional rules `[lhs, rhs, when]` under `assumptions`; and `proof/smt` handles McCarthy array extensionality and E-graph-modulo `forall` E-matching:
+
+**Example: Named actions, conditional proof/simp, and SMT array extensionality**
+
+```json
+["begin",
+  ["define", "inv",
+    ["proof/invariant", {
+      "vars": {"epoch": "value/integer?"},
+      "init": ["lambda", ["s"], ["=", ["object/get", "s", "epoch"], 0]],
+      "invariant": {"nonNegative": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], 0]]},
+      "actions": {"bump": ["lambda", ["s", "s2"], ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s", "epoch"], 1]]]},
+      "actionProperty": ["lambda", ["s", "s2"], ["number/greaterThanOrEqualTo", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]]]
+    }]],
+  ["define", "condSimp",
+    ["proof/simp", {
+      "assumptions": ["quote", [[">=", "x", 0]]],
+      "rules": ["quote", [[["abs", "?a"], "?a", [">=", "?a", 0]]]],
+      "term": ["quote", ["abs", "x"]],
+      "target": "x"
+    }]],
+  ["define", "ext",
+    ["proof/smt",
+      ["quote", ["and", ["!=", "a", "b"], ["=", ["select", "a", 0], 7], ["forall", ["i"], ["=", ["select", "a", "i"], ["select", "b", "i"]]]]]]],
+  ["define", "ematch",
+    ["proof/smt",
+      ["quote", ["and", ["=", "a", "b"], ["=", ["f", "a"], "c"], ["forall", ["x"], ["=", ["g", ["f", "x"]], "x"]], ["not", ["=", ["g", "c"], "b"]]]]]],
+  {"invProved": ["object/get", "inv", "proved"],
+   "invValid": ["proof/valid?", ["object/get", "inv", "proof"]],
+   "simpProved": ["object/get", "condSimp", "proved"],
+   "simpValid": ["proof/valid?", "condSimp"],
+   "extUnsat": ["boolean/not", ["object/get", "ext", "satisfiable"]],
+   "extValid": ["proof/valid?", "ext"],
+   "ematchUnsat": ["boolean/not", ["object/get", "ematch", "satisfiable"]],
+   "ematchValid": ["proof/valid?", "ematch"]}]
+```
+
+Result:
+
+```json
+{
+  "invProved": true,
+  "invValid": true,
+  "simpProved": true,
+  "simpValid": true,
+  "extUnsat": true,
+  "extValid": true,
+  "ematchUnsat": true,
+  "ematchValid": true
+}
+```
+
+### Live rendered proof certificates (`@lionlang/ui`)
+
+Because Lion documentation itself is a Lion program, pages can run solvers at build time and render interactive-grade `ui/proof` cards directly into the document:
+
+#### proof/calc — Transitive Chain
+
+- **x < (x + 2) + 1**: verified
+
+#### proof/smt — 8-bit Bit-Vector XOR
+
+- **(x ^ 42) ^ 42 = x (bv8)**: verified
+
 ---
 
 ## Govern ontologies, prevent join fanout, and enforce workflow policies
@@ -7220,6 +7351,7 @@ Result:
 
 ```json
 ["define", name, expression]
+["define", name, expression, {"persist": true}]
 ```
 
 - Evaluates `expression`, binds `name` to the result in the body the form stands in, a lambda's or the program's, and returns the result.
@@ -7227,6 +7359,7 @@ Result:
 - A `define` inside a lambda binds in the lambda's call, and never changes a name outside it. To change one, use [`set!`](https://lionlang.dev/docs.html#form-set).
 - Binding a name again replaces its value. Functions that use the name see the new value when they next run.
 - `name` can be any non-empty string but `__proto__`, a form's name among them: see [Names of forms](https://lionlang.dev/docs.html#rule-reserved).
+- At top level, an optional fourth argument `{"persist": true}` saves the binding in the logic database so later programs and snapshots inherit it.
 
 **Example: define**
 
@@ -8099,6 +8232,7 @@ Result:
 
 ```json
 ["retract", goal, ...]
+["retract", pattern, {"where": goal}]
 ```
 
 - Removes each fact, and returns the facts that were present and removed. A fact can be `exists`, as in `fact`.
@@ -8106,6 +8240,7 @@ Result:
 - A row of a keyed relation is removed only when every column matches.
 - Facts derived by rules cannot be retracted. What rules derived from a removed fact changes with it.
 - Like `fact`, the form is one all-or-nothing change.
+- With a pattern and options record `{"where": goal}`, retracts every matching base fact whose variables satisfy `goal`.
 
 **Example: retract**
 
@@ -11528,3 +11663,39 @@ Lion runs on JavaScript, but its values are JSON, and the two disagree in a few 
 - **Keys belong to objects; methods belong to any value.** Reading a key needs an object, so `object/get` and paths pass only through objects. But a string has methods, as JavaScript's `"lion".toUpperCase()` shows, so every method function works on any value except `null`.
 
 One difference remains by design: without the `"order"` query option, the order of a query's answers is deterministic for a given program and version of Lion, but not part of the language. Sort when order matters. A `find` returns a value that rules can store, so its list is always sorted.
+
+---
+
+## How Lion's proof kernel and solvers fit together
+
+URL: https://lionlang.dev/docs.html#proof-kernel-and-solvers
+Section: Explanation (Explanation)
+
+> Why Lion separates untrusted search procedures (DPLL(T), LRAT SAT, IC3/PDR, Büchi LTL, symbolic refinement) from a small trusted proof kernel (proof/valid?) that replays self-certifying JSON proofs.
+
+Formal verification tools usually force a choice: either trust a large, fast automated solver (like an SMT solver or explicit-state model checker) with no independently checkable output, or write detailed interactive proof scripts checked by a tiny type-theoretic kernel (like Lean 4).
+
+Lion follows the **de Bruijn criterion** inside a JSON Lisp: every search procedure — linear Fourier-Motzkin / Pugh's Omega, CDCL SAT, DPLL(T), EUF congruence closure, IC3/PDR with Farkas interpolation, Generalized Büchi LTL, term rewriting, and symbolic refinement — is treated as *untrusted*. Its job is to search for either a concrete counterexample or a compact, self-contained JSON certificate. Only [`proof/valid?`](https://lionlang.dev/docs.html#module-proof) is trusted.
+
+### Why certificates are plain JSON
+
+Because every Lion program and value is valid JSON, a proof certificate is an ordinary data value that can be stored in a database, transmitted over HTTP, signed with Ed25519 (`ProofEnvelope`), inspected interactively with `ui/proof`, and re-verified in a browser Web Worker without running the solver again.
+
+- **Linear & mixed-integer arithmetic** (`proof/prove`, `proof/bounds`, `proof/optimize`): Farkas linear combinations, Chvátal-Gomory integer rounding, and Omega dichotomy split trees checked with exact rational arithmetic.
+- **Boolean & bit-vector SAT** (`proof/sat`, `proof/smt`): 1-UIP CDCL with two-watched-literals, VSIDS, and Luby restarts emits RUP/LRAT-hinted certificates checked by linear-time reverse unit propagation.
+- **Combined theories** (`proof/smt`): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, EUF congruence with verified rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, and E-graph-modulo `forall` E-matching) to an explicit atom table and axiom list.
+- **Temporal & state-machine proofs** (`proof/invariant`, `proof/bmc`, `proof/liveness`, `proof/refines`, `proof/trace`): Inductive invariants, `k`-induction, IC3/PDR-strengthened invariants, symbolic ranking variants, symbolic/finite stuttering refinement, and Generalized Büchi LTL each emit structured certificates that bind their phases together and reject tampered claims.
+
+### Why symmetry is restricted to safety
+
+TLC established a subtle soundness boundary: quotienting reachable states by a symmetry canonicalizer preserves safety invariants (every concrete bad state maps to a canonical bad state), but can collapse distinct states along an infinite cycle and hide a fair lasso counterexample. Lion enforces this rule directly: `proof/liveness` accepts `symmetry` for safety-only `invariant` checks and rejects combining `symmetry` with temporal liveness (`p`/`q` or `formula`).
+
+> **De Bruijn Criterion in JSON**: Untrusted solvers search (CDCL, DPLL(T), PDR, Büchi LTL, simp); only the small proof/valid? kernel is trusted to verify certificates.
+
+| Layer | Engine | Certificate Kind | Kernel Check |
+| --- | --- | --- | --- |
+| Propositional & BV | 2WL + VSIDS + Luby CDCL | rup (LRAT hints) | Linear-time hinted RUP replay |
+| Combined Theories | Lazy DPLL(T) + Nelson-Oppen | dpll-t + atoms/axioms | Atom-bound theory lemma + RUP verification |
+| Algebraic Rewriting | Conditional proof/simp & proof/calc | rewrite / rewrite-eq / calc | Exact path/substitution + chain continuity replay |
+| Unbounded Safety | proof/invariant + k-induction + IC3/PDR | inductive-invariant / k-induction | Claim-bound initiation, per-action consecution, safety, actionProperty |
+| Temporal & Refinement | Generalized Büchi LTL, ranking variant, symbolic refines | liveness / ltl / symbolic-liveness / refinement / trace | Independent SCC fair-cycle, simulation, or SMT replay |

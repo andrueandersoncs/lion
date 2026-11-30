@@ -4,9 +4,19 @@
 
 ## Unreleased
 
+### Added
+
+- docs-model/schema.json defines the Diátaxis ontology and Datalog violation rules (doc_violation) enforcing non-empty pages, example coverage for special forms, stdlib functions, and form options, Reference coverage for all symbols, CLI commands, MCP tools, and HTTP routes, and release coverage. (`lion-diataxis-docs-model` added)
+- docs-model/render-repo.json computes README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md from Lion facts, while bun run docs evaluates every live example and @lionlang/ui widget block to emit docs/docs.html, docs/llms.txt, docs/llms-full.txt, README.md, packages/core/README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md. (`lion-ui-docs-blocks` added)
+
+### Documentation
+
+- Running docs-model Datalog checks immediately surfaced two previously undocumented Reference form options (define persist and retract where) and verified Wave 2 proof docs and a new proof-kernel-and-solvers Explanation page. (`proof-kernel-and-solvers-explanation` added)
+
 ### Decided
 
 - added frame-based IC3/PDR with Farkas interpolation (pdr.ts), symbolic ranking liveness and symbolic unbounded refinement (symbolic-temporal.ts), Lean-style proof/calc (calc.ts), conditional/certified proof/simp (simp.ts), SMT bit-vectors/ADTs/extensionality/Skolemization/E-graph E-matching (smt-theories.ts), general LTL Büchi model checking (ltl.ts), and runtime/WAL trace validation proof/trace (trace.ts). (`lean-tla-wave2-verification-engine`: `in-memory-kernel-checked-lean-tla-wave2` over `external-z3-or-tlc-binaries`, `unchecked-heuristic-verifiers`)
+- All Lion documentation is authored as Lion programs in docs-model/ organized under the Diátaxis framework (Tutorials, How-to guides, Reference, Explanation). (`docs-source-format`: `lion-programs-diataxis` over `hand-edited-html-and-markdown`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 
@@ -1137,7 +1147,7 @@ Figures that can be checked: numbers read from the text they came from, records 
 - A missing example fails the build instead of waiting for someone to notice (`docs-build-function-without-example` is `fails`)
 - The build checks only special forms and library functions; a skill's examples rest on the rule alone. (`docs-build-skill-example-check` is `none`)
 - The eight functions it found have examples in their modules' reference (`docs-functions-without-example` is `none`, was `eight`)
-- Where the playground cannot show it working, such as `object/new`, which needs a class from host code, show what it does without one, and the host case as a `<code-block>`. (`docs-example-object-new` is `error-example`)
+- and four older ones (func/callback, object/get-method-path, object/new, value/symbol?). (`docs-example-object-new` is `error-example`)
 - Every special form and library function is used in a live example on [lionlang.dev](https://lionlang.dev/docs.html), and the docs build fails when one is not. The new functions are in their modules' examples, `func/callback`, `object/get-method-path`, `object/new`, and `value/symbol?` now have examples too, and "Explain a result" shows how a computed figure was worked out. (`docs-explain-result-computed-figure` is `worked-out-shown`)
 
 ### Decided
@@ -2670,7 +2680,7 @@ The first release of `@lionlang/core` on npm. There was no changelog yet: this s
 - it("should perform operation", () => { (rule `example-based-tests`)
 - Every other commit, a commit where there is no reach map, and a commit made with `LION_FULL_TESTS=1` runs every test with `bun run test`, as before. (rule `quality-gates`)
 - Every package's test script runs `vitest run` (rule `tests-use-vitest-effect`)
-- Update this AGENTS.md if development practices change (rule `update-agents-md`)
+- This document should be updated whenever development practices, tooling, or code standards change in the Lion project. (rule `update-agents-md`)
 - Validate all inputs using Effect Schemas (rule `validate-inputs-with-schemas`)
 - There can only be EXACTLY one operation_completed entry for a given operation_started entry (rule `one-completion-per-operation`)
 - When continuing an evaluation, all non-effectful expressions are re-evaluated, all effectful operations are hydrated from the oplog. (rule `resumable-evaluation`)
