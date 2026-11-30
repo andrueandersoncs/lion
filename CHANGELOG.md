@@ -2,6 +2,12 @@
 
 # Changelog
 
+## Unreleased
+
+### Decided
+
+- added frame-based IC3/PDR with Farkas interpolation (pdr.ts), symbolic ranking liveness and symbolic unbounded refinement (symbolic-temporal.ts), Lean-style proof/calc (calc.ts), conditional/certified proof/simp (simp.ts), SMT bit-vectors/ADTs/extensionality/Skolemization/E-graph E-matching (smt-theories.ts), general LTL Büchi model checking (ltl.ts), and runtime/WAL trace validation proof/trace (trace.ts). (`lean-tla-wave2-verification-engine`: `in-memory-kernel-checked-lean-tla-wave2` over `external-z3-or-tlc-binaries`, `unchecked-heuristic-verifiers`)
+
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 
 Ships `@lionlang/core` 0.25.0, `@lionlang/cli` 0.24.0, and `@lionlang/ui` 0.2.0: adds universally quantified `forall` E-matching (`forall-inst` certificates) to `proof/smt`, CTI-guided PDR-lite invariant strengthening (`strengthen: true`) to `proof/invariant`, and kernel-verified linear & mixed-integer symbolic optimization (`proof/optimize`) with `__bound__` Farkas/Chvátal-Gomory/split tamper-binding verified by `proof/valid?`; lowers `@lionlang/core` complexity ceiling from 17 to 14 (182 stdlib functions, 0 unread message rules); expands `@lionlang/ui` to 36 pure JSON primitives with non-overlapping dynamic `ui/graph` layout, editorial instrument design system (Obsidian Dark & Editorial Paper), standalone single-file public HTML export (`buildPublicArtifactHtml`, `mountLionArtifact`, and `lion artifact`), and an upgraded `ui/proof` inspector rendering live SMT counterexample models, optimization witnesses, liveness lassos, and expandable DPLL(T)/PDR theory lemma cards; and publishes 14 live interactive public HTML artifacts (including 6 flagship Lion-only business-value proof apps) plus the gallery-first Studio on `lionlang.dev`.

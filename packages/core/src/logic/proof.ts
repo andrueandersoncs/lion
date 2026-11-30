@@ -14,6 +14,7 @@
  */
 import { Effect, Result } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
+import { checkCalcCertificate } from "@/logic/calc";
 import {
   checksProof,
   contradictionCertificate,
@@ -32,6 +33,7 @@ import { checkCongruenceCertificate } from "@/logic/euf";
 import { whyGoal } from "@/logic/explain";
 import { fits } from "@/logic/fit";
 import { includes } from "@/logic/inclusion";
+import { checkLtlCertificate } from "@/logic/ltl";
 import {
   certificateOf,
   each,
@@ -48,10 +50,12 @@ import { checkRupCertificate } from "@/logic/sat";
 import { checkRewriteCertificate } from "@/logic/simp";
 import {
   checkArrayAxiomCertificate,
+  checkArrayExtCertificate,
   checkDpllTCertificate,
   checkForallInstCertificate,
   checkSosCertificate,
 } from "@/logic/smt";
+import { checkAdtAxiomCertificate } from "@/logic/smt-theories";
 import {
   type Bounds,
   type Constraint,
@@ -79,6 +83,7 @@ import {
   term as symbolicTerm,
   withDefinitions,
 } from "@/logic/symbolic";
+import { checkSymbolicLivenessCertificate } from "@/logic/symbolic-temporal";
 import {
   ANY_REST_SCHEMA,
   and,
@@ -121,6 +126,7 @@ import {
   show,
   valueKey,
 } from "@/logic/terms";
+import { checkTraceCertificate } from "@/logic/trace";
 import { module as valueModule } from "@/modules/value";
 import {
   add,
@@ -422,6 +428,29 @@ const verifyBoundsResult = (rec: Record<string, unknown>): boolean => {
   );
 };
 
+const verifyBmcStep = (
+  step: unknown,
+  idx: number,
+  claim: Record<string, unknown> | undefined
+): boolean => {
+  if (!isRecord(step) || step.depth !== idx || !verifyProofValue(step.proof)) {
+    return false;
+  }
+  return (
+    verifyOptionalField(
+      step,
+      "actionProperty",
+      claim?.hasActionProperty === true && idx > 0
+    ) &&
+    verifyOptionalField(
+      step,
+      "traceInvariant",
+      claim?.hasTraceInvariant === true
+    ) &&
+    verifyOptionalField(step, "deadlock", claim?.hasDeadlock === true)
+  );
+};
+
 const verifyBmcCertificate = (proof: Record<string, unknown>): boolean => {
   if (
     typeof proof.depth !== "number" ||
@@ -432,9 +461,58 @@ const verifyBmcCertificate = (proof: Record<string, unknown>): boolean => {
   ) {
     return false;
   }
-  return proof.steps.every(
-    (step, idx) =>
-      isRecord(step) && step.depth === idx && verifyProofValue(step.proof)
+  const claim = isRecord(proof.claim) ? proof.claim : undefined;
+  if (claim !== undefined && claim.depth !== proof.depth) {
+    return false;
+  }
+  return proof.steps.every((step, idx) => verifyBmcStep(step, idx, claim));
+};
+
+const verifyActionProofsMap = (
+  actionProofs: unknown,
+  claim: Record<string, unknown> | undefined
+): boolean => {
+  if (actionProofs === undefined) {
+    return true;
+  }
+  if (!isRecord(actionProofs)) {
+    return false;
+  }
+  const vals = Object.values(actionProofs);
+  if (vals.length === 0 || !vals.every((p) => verifyProofValue(p))) {
+    return false;
+  }
+  if (claim === undefined || !Array.isArray(claim.actions)) {
+    return true;
+  }
+  return claim.actions.every(
+    (a) => typeof a === "string" && Object.hasOwn(actionProofs, a)
+  );
+};
+
+const verifyOptionalField = (
+  proof: Record<string, unknown>,
+  key: string,
+  required: boolean
+): boolean => {
+  const val = proof[key];
+  if (val === undefined) {
+    return !required;
+  }
+  return verifyProofValue(val);
+};
+
+const verifyInvariantExtras = (proof: Record<string, unknown>): boolean => {
+  const claim = isRecord(proof.claim) ? proof.claim : undefined;
+  return (
+    verifyOptionalField(proof, "safety", claim?.hasProperty === true) &&
+    verifyOptionalField(
+      proof,
+      "actionProperty",
+      claim?.hasActionProperty === true
+    ) &&
+    verifyOptionalField(proof, "deadlock", claim?.hasDeadlock === true) &&
+    verifyActionProofsMap(proof.actionProofs, claim)
   );
 };
 
@@ -443,7 +521,7 @@ const verifyInductiveInvariantCertificate = (
 ): boolean =>
   verifyProofValue(proof.initiation) &&
   verifyProofValue(proof.consecution) &&
-  (proof.safety === undefined || verifyProofValue(proof.safety));
+  verifyInvariantExtras(proof);
 
 const verifyKInductionCertificate = (
   proof: Record<string, unknown>
@@ -457,13 +535,17 @@ const verifyKInductionCertificate = (
   ) {
     return false;
   }
+  const claim = isRecord(proof.claim) ? proof.claim : undefined;
+  if (claim !== undefined && claim.k !== proof.k) {
+    return false;
+  }
   return (
     proof.base.every(
       (step, idx) =>
         isRecord(step) && step.depth === idx && verifyProofValue(step.proof)
     ) &&
     verifyProofValue(proof.consecution) &&
-    (proof.safety === undefined || verifyProofValue(proof.safety))
+    verifyInvariantExtras(proof)
   );
 };
 
@@ -490,8 +572,11 @@ const verifyOptimizeCertificate = (proof: Record<string, unknown>): boolean => {
 const KINDED_PROOF_VERIFIERS: Readonly<
   Record<string, (proof: Record<string, unknown>) => boolean>
 > = {
+  "adt-axiom": checkAdtAxiomCertificate,
   "array-axiom": checkArrayAxiomCertificate,
+  "array-ext": checkArrayExtCertificate,
   bmc: verifyBmcCertificate,
+  calc: (proof) => checkCalcCertificate(proof, verifyProofValue),
   cases: (proof) =>
     Array.isArray(proof.cases) &&
     proof.cases.length > 0 &&
@@ -504,17 +589,24 @@ const KINDED_PROOF_VERIFIERS: Readonly<
   "k-induction": verifyKInductionCertificate,
   lemma: (proof) =>
     "claim" in proof &&
+    proof.claim !== null &&
+    proof.claim !== undefined &&
+    proof.claim !== "" &&
     verifyProofValue(proof.proof) &&
     verifyProofValue(proof.in),
   linear: checksProof,
   liveness: checkLivenessCertificate,
+  ltl: checkLtlCertificate,
   optimize: verifyOptimizeCertificate,
-  refinement: checkRefinementCertificate,
+  refinement: (proof) => checkRefinementCertificate(proof, verifyProofValue),
   rewrite: checkRewriteCertificate,
   "rewrite-eq": checkRewriteCertificate,
   rup: checkRupCertificate,
   sos: checkSosCertificate,
   split: checksProof,
+  "symbolic-liveness": (proof) =>
+    checkSymbolicLivenessCertificate(proof, verifyProofValue),
+  trace: checkTraceCertificate,
   trivial: (proof) => proof.value === true && Object.keys(proof).length === 2,
 };
 
@@ -671,10 +763,37 @@ const verifyOptimizeClaim = (
   return verifyBoundsClaim(adapted, claim);
 };
 
+const unwrapInnerProof = (
+  proof: unknown
+): Record<string, unknown> | undefined => {
+  if (!isRecord(proof)) {
+    return undefined;
+  }
+  if (proof.proved === true && isRecord(proof.proof)) {
+    return proof.proof;
+  }
+  return proof;
+};
+
+const verifyCalcClaim = (
+  inner: Record<string, unknown>,
+  claim: Record<string, unknown>
+): boolean =>
+  (!("start" in claim) || sameValue(inner.start, claim.start)) &&
+  (!("op" in claim) || inner.op === claim.op) &&
+  (!("end" in claim) || sameValue(inner.end, claim.end));
+
 const verifyClaimBinding = (proof: unknown, claim: unknown): boolean => {
+  const inner = unwrapInnerProof(proof);
   if (isRecord(claim)) {
     if (!isRecord(proof)) {
       return false;
+    }
+    if (inner?.kind === "calc") {
+      return verifyCalcClaim(inner, claim);
+    }
+    if (inner?.kind === "dpll-t" && "formula" in claim) {
+      return sameValue(inner.formula, claim.formula);
     }
     return proof.kind === "optimize"
       ? verifyOptimizeClaim(proof, claim)
@@ -683,7 +802,13 @@ const verifyClaimBinding = (proof: unknown, claim: unknown): boolean => {
   if (typeof claim === "string") {
     return verifyStringClaimBinding(proof, claim);
   }
-  return Array.isArray(claim) ? verifyArrayClaimBinding(proof, claim) : false;
+  if (Array.isArray(claim)) {
+    if (inner?.kind === "dpll-t") {
+      return sameValue(inner.formula, claim);
+    }
+    return verifyArrayClaimBinding(proof, claim);
+  }
+  return false;
 };
 
 export const verifyProof = (proof: unknown, claim?: unknown): boolean => {

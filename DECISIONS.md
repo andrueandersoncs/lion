@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 255 questions have been decided, 126 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 421 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 256 questions have been decided, 127 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 422 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -261,6 +261,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-29 | [`dpllt-smt-strict-typecheck-docs-gates-disk-spine`](#dpllt-smt-strict-typecheck-docs-gates-disk-spine) | `native-dpllt-smt-precommit-typecheck-and-static-docs-coverage-gates` | [Native DPLL(T) SMT solver, nonlinear inductive invariants, pre-commit typecheck/docs gates, and persistent on-disk LsmSpine reach map](#dpllt-smt-strict-typecheck-docs-gates-disk-spine) |
 | 2026-11-29 | [`smt-arrays-kinduction-proof-inspector-policy-ceiling`](#smt-arrays-kinduction-proof-inspector-policy-ceiling) | `kernel-checked-arrays-kinduction-proof-inspector-and-complexity-policy-gate` | [Theory of Arrays & Records in DPLL(T), automated k-induction, SMT-COMP/ontology suites, REPL Proof Inspector, and complexity/message-rule policy gates](#smt-arrays-kinduction-proof-inspector-policy-ceiling) |
 | 2026-11-29 | [`smt-forall-pdr-complexity-14-and-public-ui-artifacts`](#smt-forall-pdr-complexity-14-and-public-ui-artifacts) | `forall-ematching-pdr-strengthening-ceiling-14-and-standalone-lion-ui-artifacts` | [SMT forall E-matching, CTI-guided PDR-lite invariant strengthening, complexity ceiling 14, and standalone public Lion UI artifacts](#smt-forall-pdr-complexity-14-and-public-ui-artifacts) |
+| 2026-11-30 | [`lean-tla-wave2-verification-engine`](#lean-tla-wave2-verification-engine) | `in-memory-kernel-checked-lean-tla-wave2` | [Lean 4 & TLA+ Wave 2: kernel claim binding, LRAT SAT, SMT bit-vectors/ADTs/extensionality, IC3/PDR with Farkas interpolation, symbolic ranking liveness, general LTL, proof/calc, and proof/trace](#lean-tla-wave2) |
 
 <a id="program-representation"></a>
 
@@ -5985,3 +5986,31 @@ Recorded 2026-11-29 in `history/notes/smt-forall-pdr-complexity-14-and-public-ui
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `smt-forall-pdr-complexity-14-and-public-ui-artifacts`: `forall-ematching-pdr-strengthening-ceiling-14-and-standalone-lion-ui-artifacts`. "Implemented five coordinated upgrades: (1) added trigger-guided forall E-matching with kernel-verified forall-inst certificates in packages/core/src/logic/smt.ts and proof.ts, plus CTI-guided PDR-lite automatic invariant strengthening (strengthen: true) in packages/core/src/logic/bmc.ts; (2) refactored all 31 functions over complexity 14 across @lionlang/core and tightened complexity_ceiling in policy/repo-invariants.json from 17 to 14; (3) expanded @lionlang/ui from 25 to 35 elements (adding accordion, checkbox, graph, hero, kv, link, list, split, tabs, textarea) with record-row table unpacking and XSS-safe rendering, plus pure buildPublicArtifactHtml (@lionlang/ui/artifact) and mountLionArtifact (@lionlang/ui/browser-runtime); (4) added the lion artifact CLI subcommand to package any Lion JSON program into an offline single-file public HTML artifact; and (5) shipped three flagship Omnigraph/Graph-as-Code examples in packages/examples/, pre-built public artifacts in docs/artifacts/*.html, an interactive Lion Playground & Artifact Studio in docs/playground.html, and updated runnable docs guides."
+
+<a id="lean-tla-wave2-verification-engine"></a>
+
+## lean-tla-wave2-verification-engine
+
+Now: `in-memory-kernel-checked-lean-tla-wave2`.
+
+- 2026-11-30 `lean-tla-wave2-verification-engine`: `in-memory-kernel-checked-lean-tla-wave2` over `external-z3-or-tlc-binaries`, `unchecked-heuristic-verifiers`: "added frame-based IC3/PDR with Farkas interpolation (pdr.ts), symbolic ranking liveness and symbolic unbounded refinement (symbolic-temporal.ts), Lean-style proof/calc (calc.ts), conditional/certified proof/simp (simp.ts), SMT bit-vectors/ADTs/extensionality/Skolemization/E-graph E-matching (smt-theories.ts), general LTL Büchi model checking (ltl.ts), and runtime/WAL trace validation proof/trace (trace.ts)." (`lean-tla-wave2.json`)
+
+<a id="lean-tla-wave2"></a>
+
+### Lean 4 & TLA+ Wave 2: kernel claim binding, LRAT SAT, SMT bit-vectors/ADTs/extensionality, IC3/PDR with Farkas interpolation, symbolic ranking liveness, general LTL, proof/calc, and proof/trace
+
+Recorded 2026-11-30 in `history/notes/lean-tla-wave2.json`.
+
+**Context.** Following Lion's initial Lean 4 and TLA+ waves (v0.22-v0.25), an audit of the proof engine identified five remaining frontiers: (1) soundness and end-to-end claim-binding gaps in proof/sat (decision-limit returning sat: true), EUF rewrite replay, DPLL(T) atom/axiom binding, composite invariant/BMC/refinement certificates, and TLC's symmetry+liveness soundness rule; (2) missing named action/invariant attribution, two-state action properties, trace invariants, and deadlock freedom in proof/invariant and proof/bmc; (3) upgrading 4-round template strengthening to frame-based IC3/PDR with Farkas interpolation, adding unbounded symbolic ranking liveness (variant) and Lean-style proof/calc chains; (4) conditional and certified proof/simp rules plus SMT bit-vectors, ADTs, array extensionality, Skolemization, and E-graph-modulo forall E-matching; and (5) general LTL model checking (<>[], []<>, U, W) and concrete/WAL trace validation (proof/trace).
+
+**Decision.** Implemented all five waves across @lionlang/core while keeping every function at or below the cyclomatic complexity ceiling of 14: upgraded sat.ts to two-watched-literals, VSIDS, phase saving, Luby restarts, LRAT-hinted RUP certificates, and sound unknown results on decision-limit; hardened EUF rewrite replay, DPLL(T) atom/axiom binding, composite invariant/BMC/refinement claim verification, and rejected symmetry+liveness in proof/liveness; added named actions/invariant attribution, actionProperty, traceInvariant, and enabled/deadlockFree checks to bmc.ts and temporal.ts; added frame-based IC3/PDR with Farkas interpolation (pdr.ts), symbolic ranking liveness and symbolic unbounded refinement (symbolic-temporal.ts), Lean-style proof/calc (calc.ts), conditional/certified proof/simp (simp.ts), SMT bit-vectors/ADTs/extensionality/Skolemization/E-graph E-matching (smt-theories.ts), general LTL Büchi model checking (ltl.ts), and runtime/WAL trace validation proof/trace (trace.ts).
+
+**Consequences.** Lion closes the remaining practical gap with Lean 4 and TLA+ (TLC, Apalache, TLAPS) inside its zero-I/O JSON Lisp and tiny proof kernel, adding proof/calc and proof/trace to the standard library, enforcing TLC's safety-only symmetry soundness rule, and verifying bit-vector, ADT, array-extensionality, LTL, symbolic-refinement, ranking-liveness, PDR, and trace certificates through proof/valid?.
+
+**Alternatives considered.**
+
+- Shell out to external Lean 4, Z3, or TLC binaries. Violates Lion's core requirement that every program evaluate entirely in memory (including browser Web Workers) with zero external solver dependencies and a small self-contained proof kernel.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lean-tla-wave2-verification-engine`: `in-memory-kernel-checked-lean-tla-wave2`. "added frame-based IC3/PDR with Farkas interpolation (pdr.ts), symbolic ranking liveness and symbolic unbounded refinement (symbolic-temporal.ts), Lean-style proof/calc (calc.ts), conditional/certified proof/simp (simp.ts), SMT bit-vectors/ADTs/extensionality/Skolemization/E-graph E-matching (smt-theories.ts), general LTL Büchi model checking (ltl.ts), and runtime/WAL trace validation proof/trace (trace.ts)."

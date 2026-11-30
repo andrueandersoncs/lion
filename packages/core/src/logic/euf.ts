@@ -43,12 +43,14 @@ export type CongruenceStep =
       readonly left: string;
       readonly right: string;
       readonly rule: string;
+      readonly subst: Readonly<Record<string, string>>;
     };
 
 export interface CongruenceCertificate {
   readonly disequality: readonly [string, string];
   readonly equalities: readonly (readonly [string, string])[];
   readonly kind: "congruence";
+  readonly ruleDefs?: readonly RewriteRule[];
   readonly rules?: readonly string[];
   readonly steps: readonly CongruenceStep[];
 }
@@ -76,7 +78,11 @@ type MergeReason =
       readonly leftArgs: readonly string[];
       readonly rightArgs: readonly string[];
     }
-  | { readonly kind: "rewrite"; readonly rule: string };
+  | {
+      readonly kind: "rewrite";
+      readonly rule: string;
+      readonly subst: Readonly<Record<string, string>>;
+    };
 
 interface ProofEdge {
   readonly from: string;
@@ -136,6 +142,18 @@ export class EGraph {
 
   areEqual(a: string, b: string): boolean {
     return this.find(a) === this.find(b);
+  }
+
+  getRoots(): readonly string[] {
+    return [...this.members.keys()];
+  }
+
+  getClassMembers(root: string): readonly string[] {
+    return [...(this.members.get(this.find(root)) ?? [])];
+  }
+
+  getApp(id: string): EufAppNode | undefined {
+    return this.apps.get(id);
   }
 
   merge(
@@ -265,8 +283,18 @@ export class EGraph {
   private collectRuleMatches(
     rule: RewriteRule,
     roots: readonly string[]
-  ): { left: string; right: string; rule: string }[] {
-    const out: { left: string; right: string; rule: string }[] = [];
+  ): {
+    left: string;
+    right: string;
+    rule: string;
+    subst: Readonly<Record<string, string>>;
+  }[] {
+    const out: {
+      left: string;
+      right: string;
+      rule: string;
+      subst: Readonly<Record<string, string>>;
+    }[] = [];
     for (const root of roots) {
       for (const subst of this.matchPattern(rule.lhs, root, new Map())) {
         const left = this.instantiatePattern(rule.lhs, subst);
@@ -276,7 +304,12 @@ export class EGraph {
           right !== undefined &&
           !this.areEqual(left, right)
         ) {
-          out.push({ left, right, rule: rule.name });
+          out.push({
+            left,
+            right,
+            rule: rule.name,
+            subst: Object.fromEntries(subst),
+          });
         }
       }
     }
@@ -304,6 +337,7 @@ export class EGraph {
           this.merge(item.left, item.right, {
             kind: "rewrite",
             rule: item.rule,
+            subst: item.subst,
           })
         ) {
           mergedAny = true;
@@ -377,7 +411,13 @@ export class EGraph {
       if (edge.reason.kind === "given") {
         out.push({ kind: "given", left, right });
       } else if (edge.reason.kind === "rewrite") {
-        out.push({ kind: "rewrite", left, right, rule: edge.reason.rule });
+        out.push({
+          kind: "rewrite",
+          left,
+          right,
+          rule: edge.reason.rule,
+          subst: edge.reason.subst,
+        });
       } else {
         for (let i = 0; i < edge.reason.leftArgs.length; i += 1) {
           this.emitExplanation(
@@ -427,7 +467,9 @@ export class EGraph {
           disequality: [lhs, rhs],
           equalities: equalities.map(([a, b]) => [a, b] as const),
           kind: "congruence",
-          ...(rules.length > 0 ? { rules: rules.map((r) => r.name) } : {}),
+          ...(rules.length > 0
+            ? { ruleDefs: rules, rules: rules.map((r) => r.name) }
+            : {}),
           steps,
         };
       }
@@ -460,11 +502,107 @@ const checkCongruenceStep = (
   return true;
 };
 
+const renderPattern = (
+  pattern: PatternTerm,
+  subst: Readonly<Record<string, string>>
+): string | undefined => {
+  if (pattern.kind === "pvar") {
+    return Object.hasOwn(subst, pattern.name) ? subst[pattern.name] : undefined;
+  }
+  if (pattern.kind === "pconst") {
+    return pattern.id;
+  }
+  const rendered: string[] = [];
+  for (const arg of pattern.args) {
+    const part = renderPattern(arg, subst);
+    if (part === undefined) {
+      return undefined;
+    }
+    rendered.push(part);
+  }
+  return appTermId(pattern.fn, rendered);
+};
+
+const isStringRecord = (v: unknown): v is Readonly<Record<string, string>> =>
+  typeof v === "object" &&
+  v !== null &&
+  !Array.isArray(v) &&
+  Object.values(v).every((item) => typeof item === "string");
+
+const isValidPatternTerm = (v: unknown): v is PatternTerm => {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) {
+    return false;
+  }
+  const p = v as Record<string, unknown>;
+  if (p.kind === "pvar") {
+    return typeof p.name === "string";
+  }
+  if (p.kind === "pconst") {
+    return typeof p.id === "string";
+  }
+  return (
+    p.kind === "papp" &&
+    typeof p.fn === "string" &&
+    Array.isArray(p.args) &&
+    p.args.every(isValidPatternTerm)
+  );
+};
+
+const parseRuleDefs = (
+  raw: unknown
+): ReadonlyMap<string, RewriteRule> | undefined => {
+  const map = new Map<string, RewriteRule>();
+  if (raw === undefined) {
+    return map;
+  }
+  if (!Array.isArray(raw)) {
+    return undefined;
+  }
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      return undefined;
+    }
+    const r = item as Record<string, unknown>;
+    if (
+      typeof r.name !== "string" ||
+      !isValidPatternTerm(r.lhs) ||
+      !isValidPatternTerm(r.rhs)
+    ) {
+      return undefined;
+    }
+    map.set(r.name, { lhs: r.lhs, name: r.name, rhs: r.rhs });
+  }
+  return map;
+};
+
+const checkRewriteStep = (
+  step: Extract<CongruenceStep, { readonly kind: "rewrite" }>,
+  proved: Set<string>,
+  allowedRules: Set<string>,
+  ruleDefs: ReadonlyMap<string, RewriteRule>
+): boolean => {
+  if (!(allowedRules.has(step.rule) && isStringRecord(step.subst))) {
+    return false;
+  }
+  const def = ruleDefs.get(step.rule);
+  if (def === undefined) {
+    return false;
+  }
+  const lhs = renderPattern(def.lhs, step.subst);
+  const rhs = renderPattern(def.rhs, step.subst);
+  if (lhs !== step.left || rhs !== step.right) {
+    return false;
+  }
+  proved.add(eqKey(step.left, step.right));
+  return true;
+};
+
 const checkSingleStep = (
   step: CongruenceStep,
   proved: Set<string>,
   givens: Set<string>,
-  allowedRules: Set<string>
+  allowedRules: Set<string>,
+  ruleDefs: ReadonlyMap<string, RewriteRule>
 ): boolean => {
   switch (step.kind) {
     case "refl":
@@ -496,11 +634,7 @@ const checkSingleStep = (
     case "congruence":
       return checkCongruenceStep(step, proved);
     case "rewrite":
-      if (!allowedRules.has(step.rule)) {
-        return false;
-      }
-      proved.add(eqKey(step.left, step.right));
-      return true;
+      return checkRewriteStep(step, proved, allowedRules, ruleDefs);
     default:
       return false;
   }
@@ -546,6 +680,10 @@ export const checkCongruenceCertificate = (cert: unknown): boolean => {
   if (givens === undefined) {
     return false;
   }
+  const ruleDefs = parseRuleDefs(c.ruleDefs);
+  if (ruleDefs === undefined) {
+    return false;
+  }
   const proved = new Set<string>();
   const allowedRules = new Set<string>(
     Array.isArray(c.rules)
@@ -553,7 +691,7 @@ export const checkCongruenceCertificate = (cert: unknown): boolean => {
       : []
   );
   for (const step of c.steps) {
-    if (!checkSingleStep(step, proved, givens, allowedRules)) {
+    if (!checkSingleStep(step, proved, givens, allowedRules, ruleDefs)) {
       return false;
     }
   }

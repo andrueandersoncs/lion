@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect";
 import { logicError, takes } from "@/errors/evaluation";
 import { answer, isWriting } from "@/evaluation/asking";
 import { proveBoundedModelCheck, proveInductiveInvariant } from "@/logic/bmc";
+import { runCalcProof } from "@/logic/calc";
 import {
   extractExplanationAssumptions,
   extractExplanationFacts,
@@ -13,6 +14,7 @@ import { runSimplifier } from "@/logic/simp";
 import { solveSmt } from "@/logic/smt";
 import { proveLiveness, proveRefinement } from "@/logic/temporal";
 import { isGoal, LogicForm, logicFunction, show } from "@/logic/terms";
+import { validateTrace } from "@/logic/trace";
 import { over } from "@/modules/lib/shared";
 import { LionDatabaseService } from "@/services/database";
 
@@ -251,13 +253,35 @@ export const module = {
 
   /**
    * Native DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic,
-   * polynomial cancellation & sum-of-squares, and EUF congruence closure with
-   * Nelson-Oppen equality sharing and kernel-verifiable `dpll-t` certificates.
+   * polynomial cancellation & sum-of-squares, EUF congruence closure, arrays
+   * with extensionality, bit-vectors, ADTs, and iterative `forall` E-matching.
    */
   smt: takes(
     1,
     (spec: unknown) => solveSmt(spec),
     "an SMT formula or options object"
+  ),
+
+  /**
+   * Lean-style structured equational and inequality reasoning chain
+   * (`start op_1 t_1 op_2 ... op_n end`), verifying every step via SMT or
+   * `proof/simp` and emitting a kernel-verifiable `calc` certificate.
+   */
+  calc: takes(
+    1,
+    (spec: unknown) => runCalcProof(spec),
+    "a calc proof specification object"
+  ),
+
+  /**
+   * Validates a concrete execution or WAL trace against a TLA+-style transition
+   * spec (`init`, `next` or named `actions`, optional `invariant`,
+   * `actionProperty`, and abstraction `map`), reconstructing firing actions.
+   */
+  trace: takes(
+    1,
+    (spec: unknown) => validateTrace(spec),
+    "a trace validation specification object"
   ),
 
   /**

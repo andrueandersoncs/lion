@@ -4895,6 +4895,75 @@ Result:
 }
 ```
 
+### Structured chains (`proof/calc`), SMT bit-vectors & ADTs, general LTL, and WAL trace validation (`proof/trace`)
+
+`proof/calc` verifies transitive equational and inequality chains step by step; `proof/smt` extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo `forall` E-matching; `proof/liveness` checks general LTL formulas (`<>[]`, `[]<>`, `U`) and unbounded `variant` ranking functions; and `proof/trace` validates live concrete or WAL state logs against abstract specs:
+
+**Example: Calc chains, SMT bit-vectors/ADTs, LTL stabilization, and trace validation**
+
+```json
+["begin",
+  ["define", "chain",
+    ["proof/calc", {
+      "assumptions": ["quote", [[">=", "x", 0]]],
+      "start": "x",
+      "steps": ["array/make",
+        {"op": "<=", "to": ["quote", ["+", "x", 2]]},
+        {"op": "<", "to": ["quote", ["+", ["+", "x", 2], 1]]}]
+    }]],
+  ["define", "bv",
+    ["proof/smt", {
+      "vars": {"x": "bv8"},
+      "formula": ["quote", ["not", ["bv/eq", ["bv/xor", ["bv/xor", "x", ["bv/const", 42, 8]], ["bv/const", 42, 8]], "x"]]]
+    }]],
+  ["define", "adt",
+    ["proof/smt", ["quote", ["=", ["nil"], ["cons", 1, "xs"]]]]],
+  ["define", "ltl",
+    ["proof/liveness", {
+      "actions": ["array/make", "dec", "stutter"],
+      "init": ["array/make", 2],
+      "step": ["lambda", ["s", "act"],
+        ["cond",
+          [["=", "act", "stutter"], "s"],
+          [["number/greaterThan", "s", 0], ["number/subtract", "s", 1]],
+          ["else", 0]]],
+      "wf": ["array/make", "dec"],
+      "formula": ["quote", ["eventually", ["always", 0]]]
+    }]],
+  ["define", "tr",
+    ["proof/trace", {
+      "init": ["lambda", ["s"], ["=", ["object/get", "s", "epoch"], 0]],
+      "actions": {
+        "advance": ["lambda", ["s1", "s2"], ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s1", "epoch"], 1]]]
+      },
+      "actionProperty": ["lambda", ["s1", "s2"], ["number/greaterThanOrEqualTo", ["object/get", "s2", "epoch"], ["object/get", "s1", "epoch"]]],
+      "trace": ["quote", [{"epoch": 0}, {"epoch": 1}, {"epoch": 1}, {"epoch": 2}]]
+    }]],
+  {"calcOp": ["object/get", "chain", "op"],
+   "calcValid": ["proof/valid?", "chain"],
+   "bvValid": ["proof/valid?", "bv"],
+   "adtValid": ["proof/valid?", "adt"],
+   "ltlHolds": ["object/get", "ltl", "holds"],
+   "ltlValid": ["proof/valid?", "ltl"],
+   "traceActions": ["object/get", "tr", "matchedActions"],
+   "traceValid": ["proof/valid?", "tr"]}]
+```
+
+Result:
+
+```json
+{
+  "calcOp": "<",
+  "calcValid": true,
+  "bvValid": true,
+  "adtValid": true,
+  "ltlHolds": true,
+  "ltlValid": true,
+  "traceActions": ["advance","stutter","advance"],
+  "traceValid": true
+}
+```
+
 ---
 
 ## Govern ontologies, prevent join fanout, and enforce workflow policies
@@ -9865,31 +9934,39 @@ Returns the sorted, deduplicated list of leaf absent goals (closed-world negativ
 
 #### `proof/liveness`
 
-Checks TLA+-style leads-to liveness (p ~> q) under weak (wf) and strong (sf) fairness, returning a kernel-verifiable ranking/SCC certificate or a lasso counterexample.
+Checks TLA+-style temporal liveness over finite or unbounded state systems: p ~> q under weak (wf) and strong (sf) fairness, general LTL formulas (always, eventually, until, weak-until, leads-to, next), deadlockFree checks, safety-only symmetry reduction, and unbounded symbolic variant ranking proofs.
 
 #### `proof/refines`
 
-Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, returning a kernel-verifiable refinement certificate.
+Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (concrete.vars).
 
 #### `proof/invariant`
 
-Proves TLAPS-style inductive invariants (initiation, consecution, and optional safety) over unbounded symbolic state spaces, including nonlinear sum-of-squares invariants via DPLL(T).
+Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state actionProperty, and enabled deadlock freedom) over unbounded symbolic state spaces, with named actions/invariant attribution, automated k-induction, and frame-based IC3/PDR + Farkas interpolation (strengthen: true).
 
 #### `proof/bmc`
 
-Apalache-style symbolic bounded model checking up to depth bound, returning a kernel-verifiable bmc certificate or a minimal symbolic counterexample trace.
+Apalache-style symbolic bounded model checking up to depth, checking property, two-state actionProperty, traceInvariant, and enabled deadlock freedom, returning a kernel-verifiable bmc certificate or a minimal symbolic counterexample trace.
 
 #### `proof/simp`
 
-Normalizes terms or proves equivalence under directed rewrite rules with a kernel-replayable rewrite / rewrite-eq certificate.
+Normalizes terms or proves equivalence under directed, conditional ([lhs, rhs, when]), or certified (using) rewrite rules with a kernel-replayable rewrite / rewrite-eq certificate.
 
 #### `proof/sat`
 
-1-UIP CDCL SAT solver over DIMACS CNF or propositional formulas, returning a satisfying model or a kernel-verifiable RUP UNSAT proof.
+CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP clause learning over DIMACS CNF or propositional formulas, returning a satisfying model, a kernel-verifiable RUP/LRAT UNSAT proof, or unknown on decision limit.
 
 #### `proof/smt`
 
-Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, multivariate polynomial cancellation and sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing and kernel-checked dpll-t certificates.
+Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, EUF congruence closure, McCarthy arrays with extensionality, bit-vectors, ADTs, Skolemization, and iterative E-graph forall E-matching with claim-bound dpll-t certificates.
+
+#### `proof/calc`
+
+Lean-style structured equational and inequality reasoning chains (=, =, >), verifying every step via SMT or proof/simp and emitting a kernel-verifiable calc certificate.
+
+#### `proof/trace`
+
+Validates concrete execution or WAL traces against a TLA+-style transition spec (init, next or named actions, optional invariant, actionProperty, and abstraction map), reconstructing firing actions and emitting a kernel-checked trace certificate.
 
 **Example: proof**
 

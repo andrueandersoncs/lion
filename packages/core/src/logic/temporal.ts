@@ -21,7 +21,19 @@ import { logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
 import { compileQuery } from "@/logic/compile";
 import { type LogicDatabase, queryDatabase } from "@/logic/database";
+import {
+  checkGeneralLtl,
+  isLtlSpec,
+  type LtlCheckResult,
+  parseNegatedLtl,
+} from "@/logic/ltl";
 import { stronglyConnected } from "@/logic/strata";
+import {
+  proveSymbolicLiveness,
+  proveSymbolicRefinement,
+  type SymbolicLivenessResult,
+  type SymbolicRefinementResult,
+} from "@/logic/symbolic-temporal";
 import {
   Atom,
   isPlainObject,
@@ -69,7 +81,7 @@ export interface LivenessCertificate {
 export interface LivenessCounterexample {
   readonly cycle: readonly unknown[];
   readonly cycleActions: readonly string[];
-  readonly kind: "invariant" | "lasso";
+  readonly kind: "deadlock" | "invariant" | "lasso";
   readonly prefix: readonly unknown[];
   readonly prefixActions: readonly string[];
 }
@@ -90,11 +102,16 @@ export type LivenessResult =
     };
 
 export interface RefinementCertificate {
+  readonly abstractEdgeKeys?: readonly string[];
+  readonly abstractInitKeys?: readonly string[];
   readonly abstractSteps: number;
   readonly checkedStates: number;
   readonly checkedTransitions: number;
+  readonly edges?: readonly (readonly [number, number])[];
   readonly initialChecked: number;
+  readonly initialIndices?: readonly number[];
   readonly kind: "refinement";
+  readonly mappedKeys?: readonly string[];
   readonly proved: true;
   readonly refines: true;
   readonly stutteringSteps: number;
@@ -665,22 +682,120 @@ export const checkLivenessCertificate = (
   ).proved;
 };
 
+const checkRefinementInitials = (
+  indices: readonly unknown[],
+  mapped: readonly string[],
+  absInit: ReadonlySet<string>
+): boolean =>
+  indices.every(
+    (idx) =>
+      typeof idx === "number" &&
+      idx >= 0 &&
+      idx < mapped.length &&
+      absInit.has(mapped[idx] as string)
+  );
+
+const countRefinementEdges = (
+  edges: readonly unknown[],
+  mapped: readonly string[],
+  absEdges: ReadonlySet<string>
+): { readonly abs: number; readonly stutter: number } | undefined => {
+  let stutter = 0;
+  let abs = 0;
+  for (const pair of edges) {
+    if (!Array.isArray(pair) || pair.length !== 2) {
+      return undefined;
+    }
+    const [fromIdx, toIdx] = pair;
+    if (
+      typeof fromIdx !== "number" ||
+      typeof toIdx !== "number" ||
+      fromIdx < 0 ||
+      fromIdx >= mapped.length ||
+      toIdx < 0 ||
+      toIdx >= mapped.length
+    ) {
+      return undefined;
+    }
+    const fromKey = mapped[fromIdx] as string;
+    const toKey = mapped[toIdx] as string;
+    if (fromKey === toKey) {
+      stutter += 1;
+    } else if (absEdges.has(`${fromKey}=>${toKey}`)) {
+      abs += 1;
+    } else {
+      return undefined;
+    }
+  }
+  return { abs, stutter };
+};
+
+const replayFiniteRefinement = (cert: Record<string, unknown>): boolean => {
+  if (
+    !(
+      Array.isArray(cert.mappedKeys) &&
+      Array.isArray(cert.initialIndices) &&
+      Array.isArray(cert.edges) &&
+      Array.isArray(cert.abstractInitKeys) &&
+      Array.isArray(cert.abstractEdgeKeys)
+    )
+  ) {
+    return true;
+  }
+  const mapped = cert.mappedKeys.filter(
+    (k): k is string => typeof k === "string"
+  );
+  if (mapped.length !== cert.checkedStates) {
+    return false;
+  }
+  const absInit = new Set(
+    cert.abstractInitKeys.filter((k): k is string => typeof k === "string")
+  );
+  if (!checkRefinementInitials(cert.initialIndices, mapped, absInit)) {
+    return false;
+  }
+  const absEdges = new Set(
+    cert.abstractEdgeKeys.filter((k): k is string => typeof k === "string")
+  );
+  const counts = countRefinementEdges(cert.edges, mapped, absEdges);
+  return (
+    counts !== undefined &&
+    counts.stutter === cert.stutteringSteps &&
+    counts.abs === cert.abstractSteps
+  );
+};
+
 /**
- * Trusted proof-kernel verifier for `kind: "refinement"` certificates.
+ * Trusted proof-kernel verifier for `kind: "refinement"` certificates
+ * (both finite replayable simulation graphs and symbolic SMT certificates).
  */
 export const checkRefinementCertificate = (
-  cert: Record<string, unknown>
-): boolean =>
-  cert.kind === "refinement" &&
-  cert.proved === true &&
-  cert.refines === true &&
-  isNonNegInt(cert.checkedStates) &&
-  isNonNegInt(cert.checkedTransitions) &&
-  isNonNegInt(cert.initialChecked) &&
-  isNonNegInt(cert.stutteringSteps) &&
-  isNonNegInt(cert.abstractSteps) &&
-  cert.checkedStates >= cert.initialChecked &&
-  cert.stutteringSteps + cert.abstractSteps === cert.checkedTransitions;
+  cert: Record<string, unknown>,
+  verifySub?: (sub: unknown) => boolean
+): boolean => {
+  if (
+    cert.kind !== "refinement" ||
+    cert.proved !== true ||
+    cert.refines !== true
+  ) {
+    return false;
+  }
+  if (cert.mode === "symbolic") {
+    return Boolean(
+      verifySub?.(cert.initiation) && verifySub?.(cert.consecution)
+    );
+  }
+  return (
+    isNonNegInt(cert.checkedStates) &&
+    isNonNegInt(cert.checkedTransitions) &&
+    isNonNegInt(cert.initialChecked) &&
+    isNonNegInt(cert.stutteringSteps) &&
+    isNonNegInt(cert.abstractSteps) &&
+    cert.checkedStates >= cert.initialChecked &&
+    cert.stutteringSteps + cert.abstractSteps === cert.checkedTransitions &&
+    replayFiniteRefinement(cert)
+  );
+};
 
 /** Resolves a relation argument (either a `RelationInfo` function or relation name string). */
 const resolveRelation = (
@@ -1038,19 +1153,169 @@ const collectMatchingIndices = (
     return out;
   });
 
+const checkDeadlockFree = (
+  explored: ExploredGraph,
+  symmetryReduced: boolean
+): LivenessResult | undefined => {
+  const hasOut = new Set<number>();
+  for (const edge of explored.edges) {
+    if (edge.from !== edge.to) {
+      hasOut.add(edge.from);
+    }
+  }
+  for (let i = 0; i < explored.states.length; i += 1) {
+    if (!hasOut.has(i)) {
+      const path = reconstructPath(explored.parents, i);
+      return {
+        checkedStates: explored.states.length,
+        checkedTransitions: explored.edges.length,
+        counterexample: {
+          cycle: [],
+          cycleActions: [],
+          kind: "deadlock",
+          prefix: path.nodes.map((idx) => explored.states[idx]),
+          prefixActions: path.actions,
+        },
+        holds: false,
+        kind: "liveness",
+        proved: false,
+        ...(symmetryReduced ? { symmetryReduced: true } : {}),
+      };
+    }
+  }
+  return undefined;
+};
+
+const evaluateLtlProperty = (
+  database: LogicDatabase,
+  explored: ExploredGraph,
+  formula: unknown,
+  wf: readonly string[],
+  sf: readonly string[],
+  stuttering: boolean
+): Effect.Effect<LtlCheckResult, EvaluationError, LionEnvironmentService> =>
+  Effect.gen(function* () {
+    const parsed = yield* parseNegatedLtl(formula);
+    const atomMatches: ReadonlySet<number>[] = [];
+    for (const atom of parsed.atoms) {
+      const matched = yield* collectMatchingIndices(
+        database,
+        explored.states,
+        atom,
+        "proof/liveness formula",
+        false
+      );
+      atomMatches.push(new Set(matched));
+    }
+    return checkGeneralLtl({
+      atomMatches,
+      edges: explored.edges,
+      initial: explored.initial,
+      nnfNegated: parsed.nnfNegated,
+      sf,
+      states: explored.states,
+      stuttering,
+      wf,
+    });
+  });
+
+const runFiniteLivenessCheck = (
+  database: LogicDatabase,
+  spec: Record<string, unknown>,
+  explored: ExploredGraph,
+  wf: readonly string[],
+  sf: readonly string[],
+  stuttering: boolean,
+  symmetryReduced: boolean
+): Effect.Effect<
+  LivenessResult | LtlCheckResult,
+  EvaluationError,
+  LionEnvironmentService
+> =>
+  Effect.gen(function* () {
+    const invFailure = yield* checkSafetyInvariant(
+      database,
+      spec.invariant,
+      explored,
+      symmetryReduced
+    );
+    if (invFailure !== undefined) {
+      return invFailure;
+    }
+    if (spec.deadlockFree === true) {
+      const dlFailure = checkDeadlockFree(explored, symmetryReduced);
+      if (dlFailure !== undefined) {
+        return dlFailure;
+      }
+    }
+    if (isLtlSpec(spec)) {
+      return yield* evaluateLtlProperty(
+        database,
+        explored,
+        spec.formula,
+        wf,
+        sf,
+        stuttering
+      );
+    }
+    const pIndices = yield* collectMatchingIndices(
+      database,
+      explored.states,
+      spec.p,
+      "proof/liveness p",
+      false
+    );
+    const qIndices = yield* collectMatchingIndices(
+      database,
+      explored.states,
+      spec.q,
+      "proof/liveness q",
+      true
+    );
+    const result = checkIndexedLeadsTo(
+      {
+        edges: explored.edges,
+        initial: explored.initial,
+        pIndices,
+        qIndices,
+        states: explored.states,
+      },
+      { sf, stuttering, wf }
+    );
+    return symmetryReduced ? { ...result, symmetryReduced: true } : result;
+  });
+
 /**
- * Evaluates `proof/liveness` in Lion: explores the transition system (with
- * optional TLC-style `symmetry` canonicalization), checks an optional safety
- * `invariant`, and verifies `p ~> q` under Weak Fairness (`wf`) and Strong
- * Fairness (`sf`).
+ * Evaluates `proof/liveness` in Lion:
+ * - Symbolic mode (`vars` + `variant`): unbounded `P ~> Q` via well-founded ranking functions.
+ * - General LTL mode (`formula`): arbitrary LTL (`always`, `eventually`, `until`, `weak-until`, `leads-to`, `next`).
+ * - Leads-to mode (`p`, `q`, `wf`, `sf`): Tarjan/Emerson-Lei fair-SCC checking.
+ * - Safety-only mode (`invariant`, optional `symmetry`, optional `deadlockFree`).
+ *
+ * Enforces TLC's soundness rule: rejects combining `symmetry` with liveness checking.
  */
 export const proveLiveness = (
   database: LogicDatabase,
   spec: unknown
-): Effect.Effect<LivenessResult, EvaluationError, LionEnvironmentService> =>
+): Effect.Effect<
+  LivenessResult | LtlCheckResult | SymbolicLivenessResult,
+  EvaluationError,
+  LionEnvironmentService
+> =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
       return yield* optionsObjectError("proof/liveness", spec);
+    }
+    if (spec.vars !== undefined && spec.variant !== undefined) {
+      return yield* proveSymbolicLiveness(database, spec);
+    }
+    const symmetryReduced = typeof spec.symmetry === "function";
+    const checksLiveness =
+      spec.p !== undefined || spec.q !== undefined || isLtlSpec(spec);
+    if (symmetryReduced && checksLiveness) {
+      return yield* logicError(
+        "proof/liveness cannot combine symmetry reduction with temporal liveness checking (symmetry is sound for safety invariants only)."
+      );
     }
     const actions = yield* readStringArrayOption(
       spec,
@@ -1063,8 +1328,6 @@ export const proveLiveness = (
       (yield* readStringArrayOption(spec, "sf", "proof/liveness")) ?? [];
     const stuttering =
       typeof spec.stuttering === "boolean" ? spec.stuttering : true;
-    const symmetryReduced = typeof spec.symmetry === "function";
-
     const initialStates = yield* readInitialStates(
       database,
       spec.init,
@@ -1083,43 +1346,15 @@ export const proveLiveness = (
       parseMaxStates(spec),
       "proof/liveness"
     );
-
-    const invFailure = yield* checkSafetyInvariant(
+    return yield* runFiniteLivenessCheck(
       database,
-      spec.invariant,
+      spec,
       explored,
+      wf,
+      sf,
+      stuttering,
       symmetryReduced
     );
-    if (invFailure !== undefined) {
-      return invFailure;
-    }
-
-    const pIndices = yield* collectMatchingIndices(
-      database,
-      explored.states,
-      spec.p,
-      "proof/liveness p",
-      false
-    );
-    const qIndices = yield* collectMatchingIndices(
-      database,
-      explored.states,
-      spec.q,
-      "proof/liveness q",
-      true
-    );
-
-    const result = checkIndexedLeadsTo(
-      {
-        edges: explored.edges,
-        initial: explored.initial,
-        pIndices,
-        qIndices,
-        states: explored.states,
-      },
-      { sf, stuttering, wf }
-    );
-    return symmetryReduced ? { ...result, symmetryReduced: true } : result;
   });
 
 /** Builds an abstract transition validator `(aFrom, aTo) -> boolean`. */
@@ -1266,10 +1501,13 @@ const internRefinementState = (
 const verifyConcreteTransitions = (
   state: RefinementState,
   ctx: RefinementContext,
-  initialChecked: number
+  initialIndices: readonly number[],
+  abstractInitKeys: readonly string[]
 ): Effect.Effect<RefinementResult, EvaluationError> =>
   Effect.gen(function* () {
     const seenEdges = new Set<string>();
+    const edges: (readonly [number, number])[] = [];
+    const abstractEdgeKeys = new Set<string>();
     let stutteringSteps = 0;
     let abstractSteps = 0;
 
@@ -1293,10 +1531,13 @@ const verifyConcreteTransitions = (
         const aTo = state.mapped[toIdx];
         if (sameValue(aFrom, aTo)) {
           stutteringSteps += 1;
+          edges.push([fromIdx, toIdx]);
           continue;
         }
         if (yield* ctx.checkAbstractStep(aFrom, aTo)) {
           abstractSteps += 1;
+          edges.push([fromIdx, toIdx]);
+          abstractEdgeKeys.add(`${valueKey(aFrom)}=>${valueKey(aTo)}`);
           continue;
         }
         const path = reconstructPath(state.parents, fromIdx);
@@ -1323,11 +1564,16 @@ const verifyConcreteTransitions = (
     }
 
     return {
+      abstractEdgeKeys: [...abstractEdgeKeys],
+      abstractInitKeys,
       abstractSteps,
       checkedStates: state.states.length,
       checkedTransitions: stutteringSteps + abstractSteps,
-      initialChecked,
+      edges,
+      initialChecked: initialIndices.length,
+      initialIndices,
       kind: "refinement",
+      mappedKeys: state.mapped.map((m) => valueKey(m)),
       proved: true,
       refines: true,
       stutteringSteps,
@@ -1347,11 +1593,12 @@ const runRefinementBfs = (
       queue: [],
       states: [],
     };
-    let initialChecked = 0;
+    const initialIndices: number[] = [];
+    const abstractInitKeys = new Set<string>();
 
     for (const rawInit of concreteInit) {
       const idx = yield* internRefinementState(state, ctx, rawInit);
-      initialChecked += 1;
+      initialIndices.push(idx);
       const aInit = state.mapped[idx];
       if (!(yield* ctx.checkAbstractInit(aInit))) {
         return {
@@ -1368,21 +1615,28 @@ const runRefinementBfs = (
           refines: false,
         };
       }
+      abstractInitKeys.add(valueKey(aInit));
     }
 
-    return yield* verifyConcreteTransitions(state, ctx, initialChecked);
+    return yield* verifyConcreteTransitions(state, ctx, initialIndices, [
+      ...abstractInitKeys,
+    ]);
   });
 
 /**
  * Evaluates `proof/refines` in Lion: verifies TLA+ stuttering-invariant
- * refinement `concrete => abstract` under refinement mapping `map(c) -> a`.
- * Checks initial states and transitions on the fly during BFS so violations
- * are caught immediately with a shortest counterexample trace.
+ * refinement `concrete => abstract` under refinement mapping `map(c) -> a`,
+ * supporting both explicit finite-state BFS (with replayable certificates)
+ * and unbounded symbolic SMT mode (`concrete.vars`).
  */
 export const proveRefinement = (
   database: LogicDatabase,
   spec: unknown
-): Effect.Effect<RefinementResult, EvaluationError, LionEnvironmentService> =>
+): Effect.Effect<
+  RefinementResult | SymbolicRefinementResult,
+  EvaluationError,
+  LionEnvironmentService
+> =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
       return yield* optionsObjectError("proof/refines", spec);
@@ -1395,6 +1649,14 @@ export const proveRefinement = (
     if (typeof spec.map !== "function") {
       return yield* logicError(
         `proof/refines expects "map" to be a refinement mapping function, but found ${show(spec.map)}.`
+      );
+    }
+    if ("vars" in spec.concrete && spec.concrete.vars !== undefined) {
+      return yield* proveSymbolicRefinement(
+        database,
+        spec.concrete,
+        spec.abstract,
+        spec.map
       );
     }
 

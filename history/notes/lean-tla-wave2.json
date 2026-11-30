@@ -1,0 +1,27 @@
+{
+  "title": "Lean 4 & TLA+ Wave 2: kernel claim binding, LRAT SAT, SMT bit-vectors/ADTs/extensionality, IC3/PDR with Farkas interpolation, symbolic ranking liveness, general LTL, proof/calc, and proof/trace",
+  "context": "Following Lion's initial Lean 4 and TLA+ waves (v0.22-v0.25), an audit of the proof engine identified five remaining frontiers: (1) soundness and end-to-end claim-binding gaps in proof/sat (decision-limit returning sat: true), EUF rewrite replay, DPLL(T) atom/axiom binding, composite invariant/BMC/refinement certificates, and TLC's symmetry+liveness soundness rule; (2) missing named action/invariant attribution, two-state action properties, trace invariants, and deadlock freedom in proof/invariant and proof/bmc; (3) upgrading 4-round template strengthening to frame-based IC3/PDR with Farkas interpolation, adding unbounded symbolic ranking liveness (variant) and Lean-style proof/calc chains; (4) conditional and certified proof/simp rules plus SMT bit-vectors, ADTs, array extensionality, Skolemization, and E-graph-modulo forall E-matching; and (5) general LTL model checking (<>[], []<>, U, W) and concrete/WAL trace validation (proof/trace).",
+  "decision": "Implemented all five waves across @lionlang/core while keeping every function at or below the cyclomatic complexity ceiling of 14: upgraded sat.ts to two-watched-literals, VSIDS, phase saving, Luby restarts, LRAT-hinted RUP certificates, and sound unknown results on decision-limit; hardened EUF rewrite replay, DPLL(T) atom/axiom binding, composite invariant/BMC/refinement claim verification, and rejected symmetry+liveness in proof/liveness; added named actions/invariant attribution, actionProperty, traceInvariant, and enabled/deadlockFree checks to bmc.ts and temporal.ts; added frame-based IC3/PDR with Farkas interpolation (pdr.ts), symbolic ranking liveness and symbolic unbounded refinement (symbolic-temporal.ts), Lean-style proof/calc (calc.ts), conditional/certified proof/simp (simp.ts), SMT bit-vectors/ADTs/extensionality/Skolemization/E-graph E-matching (smt-theories.ts), general LTL Büchi model checking (ltl.ts), and runtime/WAL trace validation proof/trace (trace.ts).",
+  "consequences": "Lion closes the remaining practical gap with Lean 4 and TLA+ (TLC, Apalache, TLAPS) inside its zero-I/O JSON Lisp and tiny proof kernel, adding proof/calc and proof/trace to the standard library, enforcing TLC's safety-only symmetry soundness rule, and verifying bit-vector, ADT, array-extensionality, LTL, symbolic-refinement, ranking-liveness, PDR, and trace certificates through proof/valid?.",
+  "alternatives": [
+    {
+      "option": "Shell out to external Lean 4, Z3, or TLC binaries",
+      "rejected": "Violates Lion's core requirement that every program evaluate entirely in memory (including browser Web Workers) with zero external solver dependencies and a small self-contained proof kernel."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "added frame-based IC3/PDR with Farkas interpolation (pdr.ts), symbolic ranking liveness and symbolic unbounded refinement (symbolic-temporal.ts), Lean-style proof/calc (calc.ts), conditional/certified proof/simp (simp.ts), SMT bit-vectors/ADTs/extensionality/Skolemization/E-graph E-matching (smt-theories.ts), general LTL Büchi model checking (ltl.ts), and runtime/WAL trace validation proof/trace (trace.ts).",
+      "says": {
+        "decision": "lean-tla-wave2-verification-engine",
+        "chose": "in-memory-kernel-checked-lean-tla-wave2",
+        "over": [
+          "external-z3-or-tlc-binaries",
+          "unchecked-heuristic-verifiers"
+        ],
+        "because": "keeping SAT/SMT/PDR/LTL/refinement/calc/trace entirely in memory with claim-bound certificates preserves browser portability and lets proof/valid? verify every result without trusting the search procedure",
+        "area": "logic"
+      }
+    }
+  ]
+}

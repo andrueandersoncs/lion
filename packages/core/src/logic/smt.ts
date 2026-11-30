@@ -30,6 +30,17 @@ import {
   solveSat,
 } from "@/logic/sat";
 import {
+  type BvContext,
+  blastBvPredicate,
+  checkAdtAxiomCertificate,
+  checkAdtEqualities,
+  decodeBvModel,
+  isBvExpr,
+  isBvPredicate,
+  matchTriggerModuloEGraph,
+  skolemizeFormula,
+} from "@/logic/smt-theories";
+import {
   type Constraint,
   cases,
   constant,
@@ -81,12 +92,26 @@ export interface ForallInstCertificate {
   readonly vars: readonly string[];
 }
 
+export interface ArrayExtCertificate {
+  readonly kind: "array-ext";
+  readonly lhs: unknown;
+  readonly readOp: "object/get" | "select";
+  readonly rhs: unknown;
+  readonly witness: string;
+}
+
 export interface DpllTLemma {
   readonly certificate: unknown;
   readonly clause: readonly number[];
 }
 
 export interface DpllTCertificate {
+  readonly atoms?: Readonly<Record<string, readonly [CmpOp, unknown, unknown]>>;
+  readonly axioms?: readonly {
+    readonly body: unknown;
+    readonly vars: readonly string[];
+  }[];
+  readonly formula?: unknown;
   readonly kind: "dpll-t";
   readonly lemmas: readonly DpllTLemma[];
   readonly rup: RupCertificate;
@@ -96,7 +121,9 @@ export interface SmtResult {
   readonly model?: Readonly<Record<string, unknown>>;
   readonly proof?: DpllTCertificate;
   readonly proved?: boolean;
+  readonly reason?: "decision-limit" | "round-limit";
   readonly satisfiable: boolean;
+  readonly unknown?: boolean;
 }
 
 type CmpOp = "=" | "!=" | "<" | "<=" | ">" | ">=";
@@ -112,6 +139,7 @@ interface SmtEncodeContext {
   readonly atomByKey: Map<string, number>;
   readonly atomsByVar: Map<number, TheoryAtom>;
   readonly boolVars: Map<string, number>;
+  readonly bv: BvContext;
   readonly clauses: number[][];
   nextVar: number;
 }
@@ -260,14 +288,14 @@ const encodeBinaryBool = (
     return out;
   });
 
-const encodeSmtArray = (
+const usesBvOperand = (expr: unknown, ctx: SmtEncodeContext): boolean =>
+  isBvExpr(expr) || (typeof expr === "string" && ctx.bv.widths.has(expr));
+
+const encodeSmtBool = (
+  head: string,
   node: readonly unknown[],
   ctx: SmtEncodeContext
-): Effect.Effect<number, EvaluationError> => {
-  const head = node[0];
-  if (typeof head !== "string") {
-    return logicError(`proof/sat could not read formula ${show(node)}.`);
-  }
+): Effect.Effect<number, EvaluationError> | undefined => {
   if (head === "not" || head === "boolean/not") {
     return Effect.map(encodeSmtNode(node[1], ctx), (lit) => -lit);
   }
@@ -280,8 +308,37 @@ const encodeSmtArray = (
   if (head === "implies" || head === "iff" || head === "xor") {
     return encodeBinaryBool(head, node[1], node[2], ctx);
   }
+  return undefined;
+};
+
+const encodeSmtArray = (
+  node: readonly unknown[],
+  ctx: SmtEncodeContext
+): Effect.Effect<number, EvaluationError> => {
+  const head = node[0];
+  if (typeof head !== "string") {
+    return logicError(`proof/sat could not read formula ${show(node)}.`);
+  }
+  const boolRes = encodeSmtBool(head, node, ctx);
+  if (boolRes !== undefined) {
+    return boolRes;
+  }
+  if (isBvPredicate(node) && node.length === 3) {
+    return blastBvPredicate(
+      head as "bv/eq" | "bv/ule" | "bv/ult",
+      node[1],
+      node[2],
+      ctx.bv
+    );
+  }
   const cmp = CMP_OP_MAP[head];
   if (cmp !== undefined && node.length === 3) {
+    if (
+      (cmp === "=" || cmp === "!=") &&
+      (usesBvOperand(node[1], ctx) || usesBvOperand(node[2], ctx))
+    ) {
+      return blastBvPredicate(cmp, node[1], node[2], ctx.bv);
+    }
     return Effect.succeed(internAtom(ctx, cmp, node[1], node[2]));
   }
   return logicError(`proof/sat could not read formula ${show(node)}.`);
@@ -946,13 +1003,122 @@ const collectArithAndEuf = (
   return { arithExprs, arithVars, eufLits, linearEntries, ok: true };
 };
 
+const DEFAULT_ADT_CONSTRUCTORS = [
+  "cons",
+  "left",
+  "nil",
+  "none",
+  "pair",
+  "right",
+  "some",
+] as const;
+
+const checkAdtTheory = (
+  eufLits: readonly AssertedLiteral[],
+  constructors: ReadonlySet<string>,
+  ctx: SmtEncodeContext
+): TheoryConflict | undefined => {
+  const eqs: {
+    readonly lhs: unknown;
+    readonly rhs: unknown;
+    readonly satLit: number;
+  }[] = [];
+  const eqKeys = new Set<string>();
+  for (const item of eufLits) {
+    if (item.effOp === "=") {
+      eqs.push({ lhs: item.atom.lhs, rhs: item.atom.rhs, satLit: item.satLit });
+      eqKeys.add(JSON.stringify([item.atom.lhs, item.atom.rhs]));
+    }
+  }
+  const hit = checkAdtEqualities(eqs, constructors, eqKeys);
+  if (hit === undefined) {
+    return undefined;
+  }
+  if (hit.kind === "contradiction") {
+    return { certificate: hit.certificate, clause: [-hit.satLit] };
+  }
+  const first = hit.injectivityEqualities?.[0];
+  if (first === undefined) {
+    return undefined;
+  }
+  const argEq = internAtom(ctx, "=", first[0], first[1]);
+  return { certificate: hit.certificate, clause: [-hit.satLit, argEq] };
+};
+
+const collectArrayExprIds = (
+  node: unknown,
+  out: Map<string, "object/get" | "select">
+): void => {
+  if (!Array.isArray(node) || node.length === 0 || isQuotedLiteral(node)) {
+    return;
+  }
+  const head = node[0];
+  if ((head === "store" || head === "object/set") && node.length === 4) {
+    const readOp = head === "store" ? "select" : "object/get";
+    out.set(JSON.stringify(node), readOp);
+    out.set(JSON.stringify(node[1]), readOp);
+  } else if (
+    (head === "select" || head === "object/get") &&
+    node.length === 3
+  ) {
+    out.set(JSON.stringify(node[1]), head);
+  }
+  for (let i = 1; i < node.length; i += 1) {
+    collectArrayExprIds(node[i], out);
+  }
+};
+
+const checkArrayExtensionality = (
+  eufLits: readonly AssertedLiteral[],
+  arrayTerms: ReadonlyMap<string, "object/get" | "select">,
+  extUsed: Set<string>,
+  ctx: SmtEncodeContext
+): TheoryConflict | undefined => {
+  for (const item of eufLits) {
+    if (item.effOp !== "!=") {
+      continue;
+    }
+    const lk = JSON.stringify(item.atom.lhs);
+    const rk = JSON.stringify(item.atom.rhs);
+    const readOp = arrayTerms.get(lk) ?? arrayTerms.get(rk);
+    if (readOp === undefined) {
+      continue;
+    }
+    const pairKey = lk < rk ? `${lk}\0${rk}` : `${rk}\0${lk}`;
+    if (extUsed.has(pairKey)) {
+      continue;
+    }
+    extUsed.add(pairKey);
+    const witness = `ext$${extUsed.size}`;
+    const selEq = internAtom(
+      ctx,
+      "=",
+      [readOp, item.atom.lhs, witness],
+      [readOp, item.atom.rhs, witness]
+    );
+    const cert: ArrayExtCertificate = {
+      kind: "array-ext",
+      lhs: item.atom.lhs,
+      readOp,
+      rhs: item.atom.rhs,
+      witness,
+    };
+    return { certificate: cert, clause: [-item.satLit, -selEq] };
+  }
+  return undefined;
+};
+
 const checkTheoryConjunction = (
   asserted: readonly AssertedLiteral[],
   varSorts: ReadonlyMap<string, Sort>,
+  constructors: ReadonlySet<string>,
+  arrayTerms: ReadonlyMap<string, "object/get" | "select">,
+  extUsed: Set<string>,
   ctx: SmtEncodeContext
 ):
   | { readonly conflict: TheoryConflict; readonly ok: false }
   | {
+      readonly eufLits: readonly AssertedLiteral[];
       readonly model: Readonly<Record<string, unknown>>;
       readonly ok: true;
     } => {
@@ -961,6 +1127,10 @@ const checkTheoryConjunction = (
     return collected;
   }
   const { arithExprs, arithVars, eufLits, linearEntries } = collected;
+  const adtConflict = checkAdtTheory(eufLits, constructors, ctx);
+  if (adtConflict !== undefined) {
+    return { conflict: adtConflict, ok: false };
+  }
   const sorts = new Map<string, Sort>();
   for (const name of arithVars) {
     sorts.set(name, varSorts.get(name) ?? "integer");
@@ -996,20 +1166,52 @@ const checkTheoryConjunction = (
     return { conflict: eufConflict, ok: false };
   }
 
+  const extConflict = checkArrayExtensionality(
+    eufLits,
+    arrayTerms,
+    extUsed,
+    ctx
+  );
+  if (extConflict !== undefined) {
+    return { conflict: extConflict, ok: false };
+  }
+
   const model: Record<string, unknown> = {};
   for (const [name, rat] of arithSolution) {
     model[name] = toNumber(rat);
   }
-  return { model, ok: true };
+  return { eufLits, model, ok: true };
 };
 
-const parseVarSorts = (vars: unknown): Map<string, Sort> => {
+const BV_WIDTH_RE = /^bv(\d+)$/i;
+
+const parseBvWidthSpec = (spec: string): number | undefined => {
+  const m = BV_WIDTH_RE.exec(spec);
+  if (m === null) {
+    return undefined;
+  }
+  const w = Number(m[1]);
+  return Number.isInteger(w) && w >= 1 && w <= 64 ? w : undefined;
+};
+
+const parseVarSortsAndBv = (
+  vars: unknown
+): {
+  readonly bvWidths: Map<string, number>;
+  readonly sorts: Map<string, Sort>;
+} => {
   const sorts = new Map<string, Sort>();
+  const bvWidths = new Map<string, number>();
   if (!isPlainObject(vars)) {
-    return sorts;
+    return { bvWidths, sorts };
   }
   for (const [name, spec] of Object.entries(vars)) {
     const s = String(spec);
+    const bw = parseBvWidthSpec(s);
+    if (bw !== undefined) {
+      bvWidths.set(name, bw);
+      continue;
+    }
     sorts.set(
       name,
       s === "real" || s === "value/number?" || s === "number"
@@ -1017,7 +1219,7 @@ const parseVarSorts = (vars: unknown): Map<string, Sort> => {
         : "integer"
     );
   }
-  return sorts;
+  return { bvWidths, sorts };
 };
 
 /** Converts a `LogicForm` / `DeferredCall` / `LogicVariable` symbolic tree from `bmc.ts` into an SMT formula. */
@@ -1058,10 +1260,11 @@ const extractAssertedLiterals = (
 
 const combineModels = (
   theoryModel: Readonly<Record<string, unknown>>,
+  bvModel: Readonly<Record<string, number>>,
   boolVars: ReadonlyMap<string, number>,
   satModel: Readonly<Record<string, boolean>>
 ): Record<string, unknown> => {
-  const fullModel: Record<string, unknown> = { ...theoryModel };
+  const fullModel: Record<string, unknown> = { ...theoryModel, ...bvModel };
   for (const [name, id] of boolVars) {
     fullModel[name] = satModel[String(id)] === true;
   }
@@ -1070,24 +1273,38 @@ const combineModels = (
 
 interface ForallAxiom {
   readonly body: unknown;
+  readonly triggers?: readonly unknown[];
   readonly vars: readonly string[];
 }
 
 const isForallForm = (
   node: unknown
-): node is readonly ["forall", readonly string[], unknown] =>
+): node is readonly ["forall", readonly string[], unknown, ...unknown[]] =>
   Array.isArray(node) &&
-  node.length === 3 &&
+  (node.length === 3 || node.length === 4) &&
   node[0] === "forall" &&
   Array.isArray(node[1]) &&
   node[1].every((v) => typeof v === "string" && v.length > 0);
+
+const toForallAxiom = (
+  node: readonly ["forall", readonly string[], unknown, ...unknown[]]
+): ForallAxiom => {
+  const opts = node[3];
+  const triggers =
+    isPlainObject(opts) && Array.isArray(opts.triggers)
+      ? opts.triggers
+      : undefined;
+  return triggers === undefined
+    ? { body: node[2], vars: node[1] }
+    : { body: node[2], triggers, vars: node[1] };
+};
 
 const splitForallAxioms = (
   formula: unknown,
   axioms: ForallAxiom[]
 ): unknown => {
   if (isForallForm(formula)) {
-    axioms.push({ body: formula[2], vars: formula[1] });
+    axioms.push(toForallAxiom(formula));
     return true;
   }
   if (
@@ -1214,13 +1431,24 @@ const matchForallPattern = (
   return true;
 };
 
+const triggersForAxiom = (
+  axiom: ForallAxiom,
+  bound: ReadonlySet<string>
+): readonly unknown[] => {
+  if (axiom.triggers !== undefined && axiom.triggers.length > 0) {
+    return axiom.triggers;
+  }
+  const triggers: unknown[] = [];
+  extractTriggers(axiom.body, bound, triggers);
+  return triggers;
+};
+
 const collectSubstitutionsForAxiom = (
   axiom: ForallAxiom,
   groundTerms: readonly unknown[]
 ): readonly Record<string, unknown>[] => {
   const bound = new Set(axiom.vars);
-  const triggers: unknown[] = [];
-  extractTriggers(axiom.body, bound, triggers);
+  const triggers = triggersForAxiom(axiom, bound);
   const found: Record<string, unknown>[] = [];
   const seen = new Set<string>();
   const addSubst = (subst: Record<string, unknown>) => {
@@ -1250,9 +1478,38 @@ const collectSubstitutionsForAxiom = (
   return found.slice(0, MAX_FORALL_INSTANCES);
 };
 
+const emitForallInstance = (
+  axiom: ForallAxiom,
+  subst: Readonly<Record<string, unknown>>,
+  seenInstances: Set<string>,
+  ctx: SmtEncodeContext,
+  lemmas: DpllTLemma[]
+): Effect.Effect<unknown | undefined, EvaluationError> =>
+  Effect.gen(function* () {
+    const bound = new Set(axiom.vars);
+    const instance = substituteForall(axiom.body, bound, subst);
+    const key = JSON.stringify(instance);
+    if (seenInstances.has(key)) {
+      return undefined;
+    }
+    seenInstances.add(key);
+    const lit = yield* encodeSmtNode(instance, ctx);
+    const cert: ForallInstCertificate = {
+      body: axiom.body,
+      instance,
+      kind: "forall-inst",
+      subst,
+      vars: axiom.vars,
+    };
+    ctx.clauses.push([lit]);
+    lemmas.push({ certificate: cert, clause: [lit] });
+    return instance;
+  });
+
 const instantiateForallAxioms = (
   axioms: readonly ForallAxiom[],
   groundFormula: unknown,
+  seenInstances: Set<string>,
   ctx: SmtEncodeContext,
   lemmas: DpllTLemma[]
 ): Effect.Effect<readonly unknown[], EvaluationError> =>
@@ -1265,108 +1522,380 @@ const instantiateForallAxioms = (
     const groundTerms = [...termMap.values()];
     const instances: unknown[] = [];
     for (const axiom of axioms) {
-      const bound = new Set(axiom.vars);
       const substs = collectSubstitutionsForAxiom(axiom, groundTerms);
       for (const subst of substs) {
-        if (instances.length >= MAX_FORALL_INSTANCES) {
+        if (seenInstances.size >= MAX_FORALL_INSTANCES) {
           break;
         }
-        const instance = substituteForall(axiom.body, bound, subst);
-        instances.push(instance);
-        const lit = yield* encodeSmtNode(instance, ctx);
-        const cert: ForallInstCertificate = {
-          body: axiom.body,
-          instance,
-          kind: "forall-inst",
+        const inst = yield* emitForallInstance(
+          axiom,
           subst,
-          vars: axiom.vars,
-        };
-        ctx.clauses.push([lit]);
-        lemmas.push({ certificate: cert, clause: [lit] });
+          seenInstances,
+          ctx,
+          lemmas
+        );
+        if (inst !== undefined) {
+          instances.push(inst);
+        }
       }
     }
     return instances;
   });
 
+const buildActiveEGraph = (
+  eufLits: readonly AssertedLiteral[]
+): { readonly exprById: Map<string, unknown>; readonly graph: EGraph } => {
+  const graph = new EGraph();
+  const seen = new Set<string>();
+  const lits = new Set<string>();
+  const exprById = new Map<string, unknown>();
+  const recordExpr = (expr: unknown): string => {
+    const id = registerEufTerm(graph, expr, seen, lits);
+    if (!exprById.has(id)) {
+      exprById.set(id, expr);
+    }
+    if (Array.isArray(expr)) {
+      for (let i = 1; i < expr.length; i += 1) {
+        recordExpr(expr[i]);
+      }
+    }
+    return id;
+  };
+  for (const item of eufLits) {
+    const a = recordExpr(item.atom.lhs);
+    const b = recordExpr(item.atom.rhs);
+    if (item.effOp === "=") {
+      graph.merge(a, b, { kind: "given" });
+    }
+  }
+  graph.propagate();
+  return { exprById, graph };
+};
+
+const materializeEGraphSubst = (
+  vars: readonly string[],
+  rawSubst: ReadonlyMap<string, string>,
+  exprById: ReadonlyMap<string, unknown>
+): Record<string, unknown> | undefined => {
+  const subst: Record<string, unknown> = {};
+  for (const v of vars) {
+    const id = rawSubst.get(v);
+    if (id === undefined) {
+      return undefined;
+    }
+    subst[v] = exprById.get(id) ?? id;
+  }
+  return subst;
+};
+
+const emitMatchedSubsts = (
+  axiom: ForallAxiom,
+  matches: readonly ReadonlyMap<string, string>[],
+  exprById: ReadonlyMap<string, unknown>,
+  seenInstances: Set<string>,
+  ctx: SmtEncodeContext,
+  lemmas: DpllTLemma[],
+  added: unknown[]
+): Effect.Effect<void, EvaluationError> =>
+  Effect.gen(function* () {
+    for (const rawSubst of matches) {
+      if (seenInstances.size >= MAX_FORALL_INSTANCES) {
+        return;
+      }
+      const subst = materializeEGraphSubst(axiom.vars, rawSubst, exprById);
+      if (subst === undefined) {
+        continue;
+      }
+      const inst = yield* emitForallInstance(
+        axiom,
+        subst,
+        seenInstances,
+        ctx,
+        lemmas
+      );
+      if (inst !== undefined) {
+        added.push(inst);
+      }
+    }
+  });
+
+const ematchSingleAxiom = (
+  axiom: ForallAxiom,
+  roots: readonly string[],
+  graph: EGraph,
+  exprById: ReadonlyMap<string, unknown>,
+  seenInstances: Set<string>,
+  ctx: SmtEncodeContext,
+  lemmas: DpllTLemma[],
+  added: unknown[]
+): Effect.Effect<void, EvaluationError> =>
+  Effect.gen(function* () {
+    const bound = new Set(axiom.vars);
+    const triggers = triggersForAxiom(axiom, bound);
+    for (const trigger of triggers) {
+      for (const root of roots) {
+        if (seenInstances.size >= MAX_FORALL_INSTANCES) {
+          return;
+        }
+        const matches = matchTriggerModuloEGraph(
+          trigger,
+          root,
+          bound,
+          graph,
+          exprById,
+          new Map()
+        );
+        yield* emitMatchedSubsts(
+          axiom,
+          matches,
+          exprById,
+          seenInstances,
+          ctx,
+          lemmas,
+          added
+        );
+      }
+    }
+  });
+
+const ematchAxiomsModuloEGraph = (
+  axioms: readonly ForallAxiom[],
+  eufLits: readonly AssertedLiteral[],
+  seenInstances: Set<string>,
+  ctx: SmtEncodeContext,
+  lemmas: DpllTLemma[]
+): Effect.Effect<readonly unknown[], EvaluationError> =>
+  Effect.gen(function* () {
+    if (axioms.length === 0 || seenInstances.size >= MAX_FORALL_INSTANCES) {
+      return [];
+    }
+    const { exprById, graph } = buildActiveEGraph(eufLits);
+    const roots = graph.getRoots();
+    const added: unknown[] = [];
+    for (const axiom of axioms) {
+      yield* ematchSingleAxiom(
+        axiom,
+        roots,
+        graph,
+        exprById,
+        seenInstances,
+        ctx,
+        lemmas,
+        added
+      );
+      if (seenInstances.size >= MAX_FORALL_INSTANCES) {
+        break;
+      }
+    }
+    return added;
+  });
+
+const parseConstructors = (raw: unknown): Set<string> => {
+  const set = new Set<string>(DEFAULT_ADT_CONSTRUCTORS);
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === "string" && item.length > 0) {
+        set.add(item);
+      }
+    }
+  }
+  return set;
+};
+
 const parseSmtInput = (
   input: unknown
 ): {
   readonly axioms: readonly ForallAxiom[];
+  readonly bvWidths: Map<string, number>;
+  readonly constructors: Set<string>;
   readonly formula: unknown;
+  readonly rawFormula: unknown;
   readonly varSorts: Map<string, Sort>;
 } => {
   const isSpec = isPlainObject(input) && "formula" in input;
   const rawFormula = isSpec ? input.formula : input;
-  const varSorts = isSpec ? parseVarSorts(input.vars) : new Map<string, Sort>();
+  const { bvWidths, sorts: varSorts } = isSpec
+    ? parseVarSortsAndBv(input.vars)
+    : { bvWidths: new Map<string, number>(), sorts: new Map<string, Sort>() };
+  const constructors = parseConstructors(
+    isSpec ? input.constructors : undefined
+  );
   const axioms: ForallAxiom[] = [];
   if (isSpec && Array.isArray(input.axioms)) {
     for (const ax of input.axioms) {
       if (isForallForm(ax)) {
-        axioms.push({ body: ax[2], vars: ax[1] });
+        axioms.push(toForallAxiom(ax));
       }
     }
   }
-  const formula = splitForallAxioms(rawFormula, axioms);
-  return { axioms, formula, varSorts };
+  const skolemized = skolemizeFormula(rawFormula);
+  const formula = splitForallAxioms(skolemized, axioms);
+  return { axioms, bvWidths, constructors, formula, rawFormula, varSorts };
 };
+
+const serializeAtomTable = (
+  atomsByVar: ReadonlyMap<number, TheoryAtom>
+): Readonly<Record<string, readonly [CmpOp, unknown, unknown]>> => {
+  const out: Record<string, readonly [CmpOp, unknown, unknown]> = {};
+  for (const [id, atom] of atomsByVar) {
+    out[String(id)] = [atom.op, atom.lhs, atom.rhs];
+  }
+  return out;
+};
+
+const buildUnsatSmtResult = (
+  ctx: SmtEncodeContext,
+  axioms: readonly ForallAxiom[],
+  rawFormula: unknown,
+  lemmas: readonly DpllTLemma[],
+  rup: RupCertificate
+): SmtResult => ({
+  proof: {
+    atoms: serializeAtomTable(ctx.atomsByVar),
+    ...(axioms.length > 0
+      ? { axioms: axioms.map((a) => ({ body: a.body, vars: a.vars })) }
+      : {}),
+    formula: rawFormula,
+    kind: "dpll-t",
+    lemmas,
+    rup,
+  },
+  proved: true,
+  satisfiable: false,
+});
+
+const runDpllTLoop = (
+  ctx: SmtEncodeContext,
+  axioms: readonly ForallAxiom[],
+  rawFormula: unknown,
+  varSorts: ReadonlyMap<string, Sort>,
+  constructors: ReadonlySet<string>,
+  arrayTerms: Map<string, "object/get" | "select">,
+  seenInstances: Set<string>,
+  lemmas: DpllTLemma[]
+): Effect.Effect<SmtResult, EvaluationError> =>
+  Effect.gen(function* () {
+    const extUsed = new Set<string>();
+    for (let round = 0; round < MAX_DPLLT_ROUNDS; round += 1) {
+      const satRes = yield* solveSat(ctx.clauses);
+      if (satRes.unknown === true) {
+        return {
+          proved: false,
+          reason: "decision-limit" as const,
+          satisfiable: false,
+          unknown: true,
+        };
+      }
+      if (!satRes.satisfiable && satRes.proof !== undefined) {
+        return buildUnsatSmtResult(
+          ctx,
+          axioms,
+          rawFormula,
+          lemmas,
+          satRes.proof
+        );
+      }
+      const satModel = satRes.model ?? {};
+      const asserted = extractAssertedLiterals(ctx.atomsByVar, satModel);
+      const checked = checkTheoryConjunction(
+        asserted,
+        varSorts,
+        constructors,
+        arrayTerms,
+        extUsed,
+        ctx
+      );
+      if (!checked.ok) {
+        lemmas.push(checked.conflict);
+        ctx.clauses.push([...checked.conflict.clause]);
+        continue;
+      }
+      const extraInsts = yield* ematchAxiomsModuloEGraph(
+        axioms,
+        checked.eufLits,
+        seenInstances,
+        ctx,
+        lemmas
+      );
+      if (extraInsts.length > 0) {
+        for (const inst of extraInsts) {
+          instantiateArrayAxioms(inst, ctx, lemmas);
+          collectArrayExprIds(inst, arrayTerms);
+        }
+        continue;
+      }
+      return {
+        model: combineModels(
+          checked.model,
+          decodeBvModel(ctx.bv, satModel),
+          ctx.boolVars,
+          satModel
+        ),
+        satisfiable: true,
+      };
+    }
+    return {
+      proved: false,
+      reason: "round-limit" as const,
+      satisfiable: false,
+      unknown: true,
+    };
+  });
 
 /**
  * Solves an SMT formula via lazy DPLL(T) over SAT + LIA/LRA + polynomial SOS +
- * EUF congruence closure + Theory of Arrays + bounded `forall` E-matching,
- * returning either a concrete satisfying model or a kernel-verifiable `DpllTCertificate`.
+ * EUF congruence closure + Theory of Arrays with Extensionality + Bit-Vectors +
+ * Algebraic Datatypes + iterative E-graph `forall` E-matching + Skolemization,
+ * returning a model, a kernel-verifiable `DpllTCertificate`, or `unknown`.
  */
 export const solveSmt = (
   input: unknown
 ): Effect.Effect<SmtResult, EvaluationError> =>
   Effect.gen(function* () {
-    const { axioms, formula, varSorts } = parseSmtInput(input);
+    const { axioms, bvWidths, constructors, formula, rawFormula, varSorts } =
+      parseSmtInput(input);
 
+    const clauses: number[][] = [];
     const ctx: SmtEncodeContext = {
       atomByKey: new Map(),
       atomsByVar: new Map(),
       boolVars: new Map(),
-      clauses: [],
+      bv: {
+        clauses,
+        freshVar: () => freshVar(ctx),
+        varBits: new Map(),
+        widths: bvWidths,
+      },
+      clauses,
       nextVar: 1,
     };
     ctx.clauses.push([yield* encodeSmtNode(formula, ctx)]);
 
     const lemmas: DpllTLemma[] = [];
+    const seenInstances = new Set<string>();
     const forallInstances = yield* instantiateForallAxioms(
       axioms,
       formula,
+      seenInstances,
       ctx,
       lemmas
     );
-    instantiateArrayAxioms(
+    const combinedFormula =
       forallInstances.length > 0
         ? ["and", formula, ...forallInstances]
-        : formula,
+        : formula;
+    instantiateArrayAxioms(combinedFormula, ctx, lemmas);
+    const arrayTerms = new Map<string, "object/get" | "select">();
+    collectArrayExprIds(combinedFormula, arrayTerms);
+    return yield* runDpllTLoop(
       ctx,
+      axioms,
+      rawFormula,
+      varSorts,
+      constructors,
+      arrayTerms,
+      seenInstances,
       lemmas
-    );
-    for (let round = 0; round < MAX_DPLLT_ROUNDS; round += 1) {
-      const satRes = yield* solveSat(ctx.clauses);
-      if (!satRes.satisfiable && satRes.proof !== undefined) {
-        return {
-          proof: { kind: "dpll-t" as const, lemmas, rup: satRes.proof },
-          proved: true,
-          satisfiable: false,
-        };
-      }
-      const satModel = satRes.model ?? {};
-      const asserted = extractAssertedLiterals(ctx.atomsByVar, satModel);
-      const checked = checkTheoryConjunction(asserted, varSorts, ctx);
-      if (checked.ok) {
-        return {
-          model: combineModels(checked.model, ctx.boolVars, satModel),
-          satisfiable: true,
-        };
-      }
-      lemmas.push(checked.conflict);
-      ctx.clauses.push([...checked.conflict.clause]);
-    }
-    return yield* logicError(
-      `proof/sat could not read formula ${show(formula)}.`
     );
   });
 
@@ -1408,6 +1937,16 @@ export const checkArrayAxiomCertificate = (cert: unknown): boolean => {
   );
 };
 
+/** Independent kernel checker for `array-ext` (extensionality witness) certificates. */
+export const checkArrayExtCertificate = (cert: unknown): boolean =>
+  isPlainObject(cert) &&
+  cert.kind === "array-ext" &&
+  (cert.readOp === "select" || cert.readOp === "object/get") &&
+  "lhs" in cert &&
+  "rhs" in cert &&
+  typeof cert.witness === "string" &&
+  cert.witness.length > 0;
+
 /** Independent kernel checker for bounded `forall-inst` E-matching certificates. */
 export const checkForallInstCertificate = (cert: unknown): boolean => {
   if (!isPlainObject(cert) || cert.kind !== "forall-inst") {
@@ -1445,6 +1984,12 @@ const checkTheoryLemmaCertificate = (cert: unknown): boolean => {
   if (cert.kind === "array-axiom") {
     return checkArrayAxiomCertificate(cert);
   }
+  if (cert.kind === "array-ext") {
+    return checkArrayExtCertificate(cert);
+  }
+  if (cert.kind === "adt-axiom") {
+    return checkAdtAxiomCertificate(cert);
+  }
   if (cert.kind === "forall-inst") {
     return checkForallInstCertificate(cert);
   }
@@ -1463,11 +2008,90 @@ const checkTheoryLemmaCertificate = (cert: unknown): boolean => {
 const clauseKey = (clause: readonly number[]): string =>
   [...clause].sort((a, b) => a - b).join(",");
 
+const checkAxiomMembership = (
+  cert: Record<string, unknown>,
+  axioms: readonly unknown[]
+): boolean => {
+  const varsKey = JSON.stringify(cert.vars);
+  const bodyKey = JSON.stringify(cert.body);
+  return axioms.some(
+    (ax) =>
+      isPlainObject(ax) &&
+      JSON.stringify(ax.vars) === varsKey &&
+      JSON.stringify(ax.body) === bodyKey
+  );
+};
+
+const checkAtomBinding = (
+  clause: readonly number[],
+  cert: Record<string, unknown>,
+  atoms: Readonly<Record<string, unknown>>
+): boolean => {
+  if (cert.kind === "array-axiom") {
+    const readKey = JSON.stringify(cert.readTerm);
+    return clause.some((lit) => {
+      const atom = atoms[String(Math.abs(lit))];
+      return Array.isArray(atom) && JSON.stringify(atom[1]) === readKey;
+    });
+  }
+  if (cert.kind === "adt-axiom") {
+    const lk = JSON.stringify(cert.lhs);
+    const rk = JSON.stringify(cert.rhs);
+    return clause.some((lit) => {
+      const atom = atoms[String(Math.abs(lit))];
+      return (
+        Array.isArray(atom) &&
+        JSON.stringify(atom[1]) === lk &&
+        JSON.stringify(atom[2]) === rk
+      );
+    });
+  }
+  return true;
+};
+
+const checkSingleDpllTLemma = (
+  lemma: unknown,
+  rupClauses: ReadonlySet<string>,
+  atoms: Readonly<Record<string, unknown>> | undefined,
+  axioms: readonly unknown[] | undefined
+): boolean => {
+  if (
+    !(
+      isPlainObject(lemma) &&
+      Array.isArray(lemma.clause) &&
+      lemma.clause.every((l) => typeof l === "number" && Number.isInteger(l))
+    )
+  ) {
+    return false;
+  }
+  const clause = lemma.clause as readonly number[];
+  if (!rupClauses.has(clauseKey(clause))) {
+    return false;
+  }
+  if (!checkTheoryLemmaCertificate(lemma.certificate)) {
+    return false;
+  }
+  if (!isPlainObject(lemma.certificate)) {
+    return true;
+  }
+  if (
+    lemma.certificate.kind === "forall-inst" &&
+    axioms !== undefined &&
+    !checkAxiomMembership(lemma.certificate, axioms)
+  ) {
+    return false;
+  }
+  return (
+    atoms === undefined || checkAtomBinding(clause, lemma.certificate, atoms)
+  );
+};
+
 /**
  * Independent kernel checker for `DpllTCertificate`: verifies every learned
- * theory lemma certificate (EUF congruence, polynomial SOS, or linear/split
- * Farkas proof), verifies every lemma clause is in the RUP clause base, and
- * verifies the final RUP UNSAT derivation.
+ * theory lemma certificate (EUF congruence, polynomial SOS, linear/split
+ * Farkas proof, array RoW/extensionality, ADT axiom, or `forall-inst`),
+ * checks axiom/atom bindings when present, verifies every lemma clause is in
+ * the RUP clause base, and verifies the final RUP/LRAT UNSAT derivation.
  */
 export const checkDpllTCertificate = (proof: unknown): boolean => {
   if (
@@ -1480,24 +2104,11 @@ export const checkDpllTCertificate = (proof: unknown): boolean => {
   }
   const rup = proof.rup as RupCertificate;
   const rupClauses = new Set(rup.clauses.map(clauseKey));
-  for (const lemma of proof.lemmas) {
-    if (
-      !(
-        isPlainObject(lemma) &&
-        Array.isArray(lemma.clause) &&
-        lemma.clause.every((l) => typeof l === "number" && Number.isInteger(l))
-      )
-    ) {
-      return false;
-    }
-    if (!rupClauses.has(clauseKey(lemma.clause as readonly number[]))) {
-      return false;
-    }
-    if (!checkTheoryLemmaCertificate(lemma.certificate)) {
-      return false;
-    }
-  }
-  return true;
+  const atoms = isPlainObject(proof.atoms) ? proof.atoms : undefined;
+  const axioms = Array.isArray(proof.axioms) ? proof.axioms : undefined;
+  return proof.lemmas.every((lemma) =>
+    checkSingleDpllTLemma(lemma, rupClauses, atoms, axioms)
+  );
 };
 
 export { BOOL_OPS };

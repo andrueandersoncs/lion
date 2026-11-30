@@ -1,42 +1,54 @@
 /**
- * Terminating directed term rewriting (`proof/simp`) with kernel-verifiable
- * step-by-step rewrite certificates (`kind: "rewrite"` and `kind: "rewrite-eq"`).
+ * Terminating directed & conditional term rewriting (`proof/simp`) with
+ * kernel-verifiable step-by-step rewrite certificates (`kind: "rewrite"` and
+ * `kind: "rewrite-eq"`).
  *
- * Rules are `[lhs, rhs]` JSON term patterns where strings starting with `"?"`
- * are pattern variables. Every step records `{ rule, path, bindings }` so the
- * small proof kernel (`checkRewriteCertificate`) can independently replay and
- * verify the exact transformation without searching.
+ * Rules may be:
+ * - Unconditional `[lhs, rhs]` pairs
+ * - Conditional `[lhs, rhs, when]` triples or `{ lhs, rhs, when }` objects,
+ *   whose instantiated `when` guard is discharged under `assumptions` by `solveSmt`
+ *   and attached as `conditionProof` in the certificate
+ * - Certified equalities passed via `using: [provedEq1, ...]` from `proof/simp`
+ *   (`rewrite-eq`) or `proof/calc` (`=`).
  */
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
+import { checkDpllTCertificate, solveSmt } from "@/logic/smt";
 import { isPlainObject, sameValue, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 const DEFAULT_MAX_STEPS = 256;
 const MAX_ALLOWED_STEPS = 4096;
 
+export type SimpRule =
+  | readonly [unknown, unknown]
+  | readonly [unknown, unknown, unknown];
+
 export interface RewriteStep {
   readonly bindings: Readonly<Record<string, unknown>>;
+  readonly conditionProof?: unknown;
   readonly path: readonly (number | string)[];
   readonly rule: number;
 }
 
 export interface RewriteCertificate {
+  readonly assumptions?: readonly unknown[];
   readonly from: unknown;
   readonly kind: "rewrite";
-  readonly rules: readonly (readonly [unknown, unknown])[];
+  readonly rules: readonly SimpRule[];
   readonly steps: readonly RewriteStep[];
   readonly to: unknown;
 }
 
 export interface RewriteEqCertificate {
+  readonly assumptions?: readonly unknown[];
   readonly kind: "rewrite-eq";
   readonly left: unknown;
   readonly leftSteps: readonly RewriteStep[];
   readonly normalForm: unknown;
   readonly right: unknown;
   readonly rightSteps: readonly RewriteStep[];
-  readonly rules: readonly (readonly [unknown, unknown])[];
+  readonly rules: readonly SimpRule[];
 }
 
 export interface SimpResult {
@@ -150,83 +162,195 @@ const replaceAtPath = (
   return term;
 };
 
+const dischargeCondition = (
+  cond: unknown,
+  assumptions: readonly unknown[]
+): Effect.Effect<
+  { readonly ok: boolean; readonly proof?: unknown },
+  EvaluationError
+> =>
+  Effect.gen(function* () {
+    if (cond === true) {
+      return { ok: true, proof: { kind: "trivial", value: true } };
+    }
+    if (assumptions.some((a) => sameValue(a, cond))) {
+      return { ok: true, proof: { kind: "trivial", value: true } };
+    }
+    const negated = ["not", cond];
+    const formula =
+      assumptions.length > 0 ? ["and", ...assumptions, negated] : negated;
+    const smtRes = yield* solveSmt(formula).pipe(
+      Effect.catch(() => Effect.succeed(undefined))
+    );
+    if (
+      smtRes !== undefined &&
+      !smtRes.satisfiable &&
+      smtRes.proof !== undefined
+    ) {
+      return { ok: true, proof: smtRes.proof };
+    }
+    return { ok: false };
+  });
+
 const tryRulesAtRoot = (
   term: unknown,
-  rules: readonly (readonly [unknown, unknown])[],
+  rules: readonly SimpRule[],
+  assumptions: readonly unknown[],
   path: readonly (number | string)[]
-): { readonly next: unknown; readonly step: RewriteStep } | undefined => {
-  for (let i = 0; i < rules.length; i += 1) {
-    const rule = rules[i];
-    if (rule === undefined) {
-      continue;
-    }
-    const bindings: Record<string, unknown> = {};
-    if (matchPattern(rule[0], term, bindings)) {
+): Effect.Effect<
+  { readonly next: unknown; readonly step: RewriteStep } | undefined,
+  EvaluationError
+> =>
+  Effect.gen(function* () {
+    for (let i = 0; i < rules.length; i += 1) {
+      const rule = rules[i];
+      if (rule === undefined) {
+        continue;
+      }
+      const bindings: Record<string, unknown> = {};
+      if (!matchPattern(rule[0], term, bindings)) {
+        continue;
+      }
       const next = instantiatePattern(rule[1], bindings);
-      if (!sameValue(next, term)) {
-        return { next, step: { bindings, path, rule: i } };
+      if (sameValue(next, term)) {
+        continue;
+      }
+      if (rule.length === 3 && rule[2] !== undefined) {
+        const guard = instantiatePattern(rule[2], bindings);
+        const check = yield* dischargeCondition(guard, assumptions);
+        if (!check.ok) {
+          continue;
+        }
+        return {
+          next,
+          step: {
+            bindings,
+            conditionProof: check.proof,
+            path,
+            rule: i,
+          },
+        };
+      }
+      return { next, step: { bindings, path, rule: i } };
+    }
+    return undefined;
+  });
+
+const stepInnermost = (
+  term: unknown,
+  rules: readonly SimpRule[],
+  assumptions: readonly unknown[],
+  path: readonly (number | string)[] = []
+): Effect.Effect<
+  { readonly next: unknown; readonly step: RewriteStep } | undefined,
+  EvaluationError
+> =>
+  Effect.gen(function* () {
+    if (Array.isArray(term)) {
+      for (let i = 0; i < term.length; i += 1) {
+        const child = yield* stepInnermost(term[i], rules, assumptions, [
+          ...path,
+          i,
+        ]);
+        if (child !== undefined) {
+          const next = term.map((item, idx) => (idx === i ? child.next : item));
+          return { next, step: child.step };
+        }
+      }
+    } else if (isPlainObject(term)) {
+      for (const [k, v] of Object.entries(term)) {
+        const child = yield* stepInnermost(v, rules, assumptions, [...path, k]);
+        if (child !== undefined) {
+          return { next: { ...term, [k]: child.next }, step: child.step };
+        }
       }
     }
+    return yield* tryRulesAtRoot(term, rules, assumptions, path);
+  });
+
+const normalizeTerm = (
+  term: unknown,
+  rules: readonly SimpRule[],
+  assumptions: readonly unknown[],
+  maxSteps: number
+): Effect.Effect<
+  { readonly normalForm: unknown; readonly steps: readonly RewriteStep[] },
+  EvaluationError
+> =>
+  Effect.gen(function* () {
+    let current = term;
+    const steps: RewriteStep[] = [];
+    for (let i = 0; i < maxSteps; i += 1) {
+      const applied = yield* stepInnermost(current, rules, assumptions);
+      if (applied === undefined) {
+        break;
+      }
+      current = applied.next;
+      steps.push(applied.step);
+    }
+    return { normalForm: current, steps };
+  });
+
+const parseSingleRule = (item: unknown): SimpRule | undefined => {
+  if (Array.isArray(item) && (item.length === 2 || item.length === 3)) {
+    return item.length === 2 ? [item[0], item[1]] : [item[0], item[1], item[2]];
+  }
+  if (isPlainObject(item) && "lhs" in item && "rhs" in item) {
+    return "when" in item && item.when !== undefined
+      ? [item.lhs, item.rhs, item.when]
+      : [item.lhs, item.rhs];
   }
   return undefined;
 };
 
-const stepInnermost = (
-  term: unknown,
-  rules: readonly (readonly [unknown, unknown])[],
-  path: readonly (number | string)[] = []
-): { readonly next: unknown; readonly step: RewriteStep } | undefined => {
-  if (Array.isArray(term)) {
-    for (let i = 0; i < term.length; i += 1) {
-      const child = stepInnermost(term[i], rules, [...path, i]);
-      if (child !== undefined) {
-        const next = term.map((item, idx) => (idx === i ? child.next : item));
-        return { next, step: child.step };
-      }
+const extractCertifiedRules = (rawUsing: unknown): readonly SimpRule[] => {
+  if (!Array.isArray(rawUsing)) {
+    return [];
+  }
+  const out: SimpRule[] = [];
+  for (const entry of rawUsing) {
+    if (!isPlainObject(entry) || entry.proved !== true) {
+      continue;
     }
-  } else if (isPlainObject(term)) {
-    for (const [k, v] of Object.entries(term)) {
-      const child = stepInnermost(v, rules, [...path, k]);
-      if (child !== undefined) {
-        return { next: { ...term, [k]: child.next }, step: child.step };
-      }
+    const cert = isPlainObject(entry.proof) ? entry.proof : entry;
+    if (cert.kind === "rewrite-eq" && "left" in cert && "right" in cert) {
+      out.push([cert.left, cert.right]);
+    } else if (
+      cert.kind === "calc" &&
+      cert.op === "=" &&
+      "start" in cert &&
+      "end" in cert
+    ) {
+      out.push([cert.start, cert.end]);
     }
   }
-  return tryRulesAtRoot(term, rules, path);
-};
-
-const normalizeTerm = (
-  term: unknown,
-  rules: readonly (readonly [unknown, unknown])[],
-  maxSteps: number
-): { readonly normalForm: unknown; readonly steps: readonly RewriteStep[] } => {
-  let current = term;
-  const steps: RewriteStep[] = [];
-  for (let i = 0; i < maxSteps; i += 1) {
-    const applied = stepInnermost(current, rules);
-    if (applied === undefined) {
-      break;
-    }
-    current = applied.next;
-    steps.push(applied.step);
-  }
-  return { normalForm: current, steps };
+  return out;
 };
 
 const parseRules = (
-  raw: unknown
-): Effect.Effect<readonly (readonly [unknown, unknown])[], EvaluationError> => {
-  if (
-    !(
-      Array.isArray(raw) &&
-      raw.every((pair) => Array.isArray(pair) && pair.length === 2)
-    )
-  ) {
+  raw: unknown,
+  rawUsing: unknown
+): Effect.Effect<readonly SimpRule[], EvaluationError> => {
+  const certified = extractCertifiedRules(rawUsing);
+  if (raw === undefined && certified.length > 0) {
+    return Effect.succeed(certified);
+  }
+  if (!Array.isArray(raw)) {
     return logicError(
       `proof/simp expects "rules" to be an array of [lhs, rhs] pairs, but found ${show(raw)}.`
     );
   }
-  return Effect.succeed(raw as readonly (readonly [unknown, unknown])[]);
+  const parsed: SimpRule[] = [];
+  for (const item of raw) {
+    const rule = parseSingleRule(item);
+    if (rule === undefined) {
+      return logicError(
+        `proof/simp expects "rules" to be an array of [lhs, rhs] pairs, but found ${show(raw)}.`
+      );
+    }
+    parsed.push(rule);
+  }
+  return Effect.succeed([...parsed, ...certified]);
 };
 
 const parseMaxSteps = (
@@ -253,7 +377,8 @@ const optionsObjectError = (caller: string, value: unknown) =>
 
 /**
  * Simplifies `term` (and optionally checks equality against `target`) under
- * directed rewrite `rules`, returning a kernel-verifiable rewrite certificate.
+ * directed, conditional, or certified rewrite `rules`, returning a
+ * kernel-verifiable rewrite certificate.
  */
 export const runSimplifier = (
   spec: unknown
@@ -267,14 +392,17 @@ export const runSimplifier = (
         'proof/simp expects a "term" field to simplify.'
       );
     }
-    const rules = yield* parseRules(spec.rules);
+    const rules = yield* parseRules(spec.rules, spec.using);
     const maxSteps = yield* parseMaxSteps(spec.maxSteps);
-    const left = normalizeTerm(spec.term, rules, maxSteps);
+    const assumptions = Array.isArray(spec.assumptions) ? spec.assumptions : [];
+    const left = yield* normalizeTerm(spec.term, rules, assumptions, maxSteps);
+    const assumField = assumptions.length > 0 ? { assumptions } : {};
 
     if (!("target" in spec) || spec.target === undefined) {
       return {
         normalForm: left.normalForm,
         proof: {
+          ...assumField,
           from: spec.term,
           kind: "rewrite" as const,
           rules,
@@ -286,7 +414,12 @@ export const runSimplifier = (
       };
     }
 
-    const right = normalizeTerm(spec.target, rules, maxSteps);
+    const right = yield* normalizeTerm(
+      spec.target,
+      rules,
+      assumptions,
+      maxSteps
+    );
     const equal = sameValue(left.normalForm, right.normalForm);
     if (!equal) {
       return {
@@ -301,6 +434,7 @@ export const runSimplifier = (
       equal: true,
       normalForm: left.normalForm,
       proof: {
+        ...assumField,
         kind: "rewrite-eq" as const,
         left: spec.term,
         leftSteps: left.steps,
@@ -314,77 +448,131 @@ export const runSimplifier = (
     };
   });
 
+const checkConditionProof = (
+  guard: unknown,
+  condProof: unknown,
+  assumptions: readonly unknown[]
+): boolean => {
+  if (!isPlainObject(condProof)) {
+    return false;
+  }
+  if (condProof.kind === "trivial" && condProof.value === true) {
+    return guard === true || assumptions.some((a) => sameValue(a, guard));
+  }
+  return checkDpllTCertificate(condProof);
+};
+
+const parseStepRecord = (
+  rawStep: unknown,
+  ruleCount: number
+):
+  | {
+      readonly bindings: Readonly<Record<string, unknown>>;
+      readonly conditionProof: unknown;
+      readonly path: readonly (number | string)[];
+      readonly ruleIdx: number;
+    }
+  | undefined => {
+  if (!isPlainObject(rawStep)) {
+    return undefined;
+  }
+  const { bindings, conditionProof, path, rule: ruleIdx } = rawStep;
+  if (
+    typeof ruleIdx !== "number" ||
+    !Number.isInteger(ruleIdx) ||
+    ruleIdx < 0 ||
+    ruleIdx >= ruleCount ||
+    !Array.isArray(path) ||
+    !path.every((s) => typeof s === "number" || typeof s === "string") ||
+    !isPlainObject(bindings)
+  ) {
+    return undefined;
+  }
+  return { bindings, conditionProof, path, ruleIdx };
+};
+
 const replayRewriteChain = (
   start: unknown,
   expectedEnd: unknown,
-  rules: readonly (readonly [unknown, unknown])[],
-  steps: readonly unknown[]
+  rules: readonly SimpRule[],
+  steps: readonly unknown[],
+  assumptions: readonly unknown[]
 ): boolean => {
   let current = start;
   for (const rawStep of steps) {
-    if (!isPlainObject(rawStep)) {
+    const parsed = parseStepRecord(rawStep, rules.length);
+    if (parsed === undefined) {
       return false;
     }
-    const ruleIdx = rawStep.rule;
-    const path = rawStep.path;
-    const bindings = rawStep.bindings;
-    if (
-      typeof ruleIdx !== "number" ||
-      !Number.isInteger(ruleIdx) ||
-      ruleIdx < 0 ||
-      ruleIdx >= rules.length ||
-      !Array.isArray(path) ||
-      !path.every((s) => typeof s === "number" || typeof s === "string") ||
-      !isPlainObject(bindings)
-    ) {
-      return false;
-    }
-    const rule = rules[ruleIdx] as readonly [unknown, unknown];
-    const target = getAtPath(current, path);
+    const rule = rules[parsed.ruleIdx] as SimpRule;
+    const target = getAtPath(current, parsed.path);
     if (!target.found) {
       return false;
     }
-    const expectedLhs = instantiatePattern(rule[0], bindings);
+    const expectedLhs = instantiatePattern(rule[0], parsed.bindings);
     if (!sameValue(target.value, expectedLhs)) {
       return false;
     }
-    const nextSubterm = instantiatePattern(rule[1], bindings);
-    current = replaceAtPath(current, path, nextSubterm);
+    if (rule.length === 3 && rule[2] !== undefined) {
+      const guard = instantiatePattern(rule[2], parsed.bindings);
+      if (!checkConditionProof(guard, parsed.conditionProof, assumptions)) {
+        return false;
+      }
+    }
+    const nextSubterm = instantiatePattern(rule[1], parsed.bindings);
+    current = replaceAtPath(current, parsed.path, nextSubterm);
   }
   return sameValue(current, expectedEnd);
 };
 
 const checkRewriteEqCertificate = (
   proof: Record<string, unknown>,
-  rules: readonly (readonly [unknown, unknown])[]
+  rules: readonly SimpRule[],
+  assumptions: readonly unknown[]
 ): boolean =>
   "left" in proof &&
   "right" in proof &&
   "normalForm" in proof &&
   Array.isArray(proof.leftSteps) &&
   Array.isArray(proof.rightSteps) &&
-  replayRewriteChain(proof.left, proof.normalForm, rules, proof.leftSteps) &&
-  replayRewriteChain(proof.right, proof.normalForm, rules, proof.rightSteps);
+  replayRewriteChain(
+    proof.left,
+    proof.normalForm,
+    rules,
+    proof.leftSteps,
+    assumptions
+  ) &&
+  replayRewriteChain(
+    proof.right,
+    proof.normalForm,
+    rules,
+    proof.rightSteps,
+    assumptions
+  );
 
 /** Small trusted kernel checker for `rewrite` and `rewrite-eq` certificates. */
 export const checkRewriteCertificate = (proof: unknown): boolean => {
   if (!(isPlainObject(proof) && Array.isArray(proof.rules))) {
     return false;
   }
-  const rawRules = proof.rules;
-  if (!rawRules.every((r) => Array.isArray(r) && r.length === 2)) {
-    return false;
+  const rules: SimpRule[] = [];
+  for (const raw of proof.rules) {
+    const parsed = parseSingleRule(raw);
+    if (parsed === undefined) {
+      return false;
+    }
+    rules.push(parsed);
   }
-  const rules = rawRules as readonly (readonly [unknown, unknown])[];
+  const assumptions = Array.isArray(proof.assumptions) ? proof.assumptions : [];
   if (proof.kind === "rewrite") {
     return (
       "from" in proof &&
       "to" in proof &&
       Array.isArray(proof.steps) &&
-      replayRewriteChain(proof.from, proof.to, rules, proof.steps)
+      replayRewriteChain(proof.from, proof.to, rules, proof.steps, assumptions)
     );
   }
   return proof.kind === "rewrite-eq"
-    ? checkRewriteEqCertificate(proof, rules)
+    ? checkRewriteEqCertificate(proof, rules, assumptions)
     : false;
 };

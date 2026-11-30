@@ -566,19 +566,23 @@
   <dt><code>proof/assumptions</code></dt>
   <dd>Returns the sorted, deduplicated list of leaf absent goals (closed-world negative premises or missing facts) that a <code>why</code> explanation rests on.</dd>
   <dt><code>proof/liveness</code></dt>
-  <dd>Checks TLA+-style leads-to liveness (<code>p ~&gt; q</code>) under weak (<code>wf</code>) and strong (<code>sf</code>) fairness, returning a kernel-verifiable ranking/SCC certificate or a lasso counterexample.</dd>
+  <dd>Checks TLA+-style temporal liveness over finite or unbounded state systems: <code>p ~&gt; q</code> under weak (<code>wf</code>) and strong (<code>sf</code>) fairness, general LTL formulas (<code>always</code>, <code>eventually</code>, <code>until</code>, <code>weak-until</code>, <code>leads-to</code>, <code>next</code>), <code>deadlockFree</code> checks, safety-only <code>symmetry</code> reduction, and unbounded symbolic <code>variant</code> ranking proofs.</dd>
   <dt><code>proof/refines</code></dt>
-  <dd>Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, returning a kernel-verifiable <code>refinement</code> certificate.</dd>
+  <dd>Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (<code>concrete.vars</code>).</dd>
   <dt><code>proof/invariant</code></dt>
-  <dd>Proves TLAPS-style inductive invariants (initiation, consecution, and optional safety) over unbounded symbolic state spaces, including nonlinear sum-of-squares invariants via DPLL(T).</dd>
+  <dd>Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state <code>actionProperty</code>, and <code>enabled</code> deadlock freedom) over unbounded symbolic state spaces, with named <code>actions</code>/<code>invariant</code> attribution, automated <code>k</code>-induction, and frame-based IC3/PDR + Farkas interpolation (<code>strengthen: true</code>).</dd>
   <dt><code>proof/bmc</code></dt>
-  <dd>Apalache-style symbolic bounded model checking up to depth <code>bound</code>, returning a kernel-verifiable <code>bmc</code> certificate or a minimal symbolic counterexample trace.</dd>
+  <dd>Apalache-style symbolic bounded model checking up to <code>depth</code>, checking <code>property</code>, two-state <code>actionProperty</code>, <code>traceInvariant</code>, and <code>enabled</code> deadlock freedom, returning a kernel-verifiable <code>bmc</code> certificate or a minimal symbolic counterexample trace.</dd>
   <dt><code>proof/simp</code></dt>
-  <dd>Normalizes terms or proves equivalence under directed rewrite rules with a kernel-replayable <code>rewrite</code> / <code>rewrite-eq</code> certificate.</dd>
+  <dd>Normalizes terms or proves equivalence under directed, conditional (<code>[lhs, rhs, when]</code>), or certified (<code>using</code>) rewrite rules with a kernel-replayable <code>rewrite</code> / <code>rewrite-eq</code> certificate.</dd>
   <dt><code>proof/sat</code></dt>
-  <dd>1-UIP CDCL SAT solver over DIMACS CNF or propositional formulas, returning a satisfying model or a kernel-verifiable RUP UNSAT proof.</dd>
+  <dd>CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP clause learning over DIMACS CNF or propositional formulas, returning a satisfying model, a kernel-verifiable RUP/LRAT UNSAT proof, or <code>unknown</code> on decision limit.</dd>
   <dt><code>proof/smt</code></dt>
-  <dd>Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, multivariate polynomial cancellation and sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing and kernel-checked <code>dpll-t</code> certificates.</dd>
+  <dd>Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, EUF congruence closure, McCarthy arrays with extensionality, bit-vectors, ADTs, Skolemization, and iterative E-graph <code>forall</code> E-matching with claim-bound <code>dpll-t</code> certificates.</dd>
+  <dt><code>proof/calc</code></dt>
+  <dd>Lean-style structured equational and inequality reasoning chains (<code>=</code>, <code>&lt;=</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&gt;</code>), verifying every step via SMT or <code>proof/simp</code> and emitting a kernel-verifiable <code>calc</code> certificate.</dd>
+  <dt><code>proof/trace</code></dt>
+  <dd>Validates concrete execution or WAL traces against a TLA+-style transition spec (<code>init</code>, <code>next</code> or named <code>actions</code>, optional <code>invariant</code>, <code>actionProperty</code>, and abstraction <code>map</code>), reconstructing firing actions and emitting a kernel-checked <code>trace</code> certificate.</dd>
 </dl>
 <lion-example name="proof">
 ["begin",

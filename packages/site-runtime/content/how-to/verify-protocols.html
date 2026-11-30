@@ -193,4 +193,54 @@
    "kernelValid": ["proof/valid?", "fleet"],
    "atLeast2240": ["proof/valid?", "fleet", {"atLeast": 2240}]}]
 </lion-example>
+
+<h2>Structured chains (<code>proof/calc</code>), SMT bit-vectors &amp; ADTs, general LTL, and WAL trace validation (<code>proof/trace</code>)</h2>
+<p><code>proof/calc</code> verifies transitive equational and inequality chains step by step; <code>proof/smt</code> extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo <code>forall</code> E-matching; <code>proof/liveness</code> checks general LTL formulas (<code>&lt;&gt;[]</code>, <code>[]&lt;&gt;</code>, <code>U</code>) and unbounded <code>variant</code> ranking functions; and <code>proof/trace</code> validates live concrete or WAL state logs against abstract specs:</p>
+<lion-example name="Calc chains, SMT bit-vectors/ADTs, LTL stabilization, and trace validation">
+["begin",
+  ["define", "chain",
+    ["proof/calc", {
+      "assumptions": ["quote", [[">=", "x", 0]]],
+      "start": "x",
+      "steps": ["array/make",
+        {"op": "<=", "to": ["quote", ["+", "x", 2]]},
+        {"op": "<", "to": ["quote", ["+", ["+", "x", 2], 1]]}]
+    }]],
+  ["define", "bv",
+    ["proof/smt", {
+      "vars": {"x": "bv8"},
+      "formula": ["quote", ["not", ["bv/eq", ["bv/xor", ["bv/xor", "x", ["bv/const", 42, 8]], ["bv/const", 42, 8]], "x"]]]
+    }]],
+  ["define", "adt",
+    ["proof/smt", ["quote", ["=", ["nil"], ["cons", 1, "xs"]]]]],
+  ["define", "ltl",
+    ["proof/liveness", {
+      "actions": ["array/make", "dec", "stutter"],
+      "init": ["array/make", 2],
+      "step": ["lambda", ["s", "act"],
+        ["cond",
+          [["=", "act", "stutter"], "s"],
+          [["number/greaterThan", "s", 0], ["number/subtract", "s", 1]],
+          ["else", 0]]],
+      "wf": ["array/make", "dec"],
+      "formula": ["quote", ["eventually", ["always", 0]]]
+    }]],
+  ["define", "tr",
+    ["proof/trace", {
+      "init": ["lambda", ["s"], ["=", ["object/get", "s", "epoch"], 0]],
+      "actions": {
+        "advance": ["lambda", ["s1", "s2"], ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s1", "epoch"], 1]]]
+      },
+      "actionProperty": ["lambda", ["s1", "s2"], ["number/greaterThanOrEqualTo", ["object/get", "s2", "epoch"], ["object/get", "s1", "epoch"]]],
+      "trace": ["quote", [{"epoch": 0}, {"epoch": 1}, {"epoch": 1}, {"epoch": 2}]]
+    }]],
+  {"calcOp": ["object/get", "chain", "op"],
+   "calcValid": ["proof/valid?", "chain"],
+   "bvValid": ["proof/valid?", "bv"],
+   "adtValid": ["proof/valid?", "adt"],
+   "ltlHolds": ["object/get", "ltl", "holds"],
+   "ltlValid": ["proof/valid?", "ltl"],
+   "traceActions": ["object/get", "tr", "matchedActions"],
+   "traceValid": ["proof/valid?", "tr"]}]
+</lion-example>
 </article>
