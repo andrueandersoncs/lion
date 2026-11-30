@@ -44,9 +44,22 @@ const SHELL_CSS = `
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--lion-ui-bg, #14151b);
-  color: var(--lion-ui-fg, #fafafa);
+  background-color: var(--lion-ui-bg, #0b0c10);
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(245, 158, 11, 0.13),
+    transparent 70%
+  );
+  color: var(--lion-ui-fg, #f8f7f4);
   font-family: var(--lion-ui-font-sans, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+[data-lion-theme="light"] body {
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(194, 101, 12, 0.08),
+    transparent 70%
+  );
 }
 .lion-artifact-shell {
   max-width: 1120px;
@@ -149,6 +162,9 @@ export const buildPublicArtifactHtml = (
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(options.title)}</title>
   ${options.description ? `<meta name="description" content="${escapeHtml(options.description)}">` : ""}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>${options.css ?? ""}\n${SHELL_CSS}</style>
 </head>
 <body>

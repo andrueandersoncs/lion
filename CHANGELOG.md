@@ -11,6 +11,7 @@
 ### Documentation
 
 - Expanded the public Lion UI showcase to all 8 Omnigraph/Graph-as-Code blueprints (adding Company Brain, Engineering Dev Graph, Hardware Program, Research Evidence Graph, and Beads-style Agent Work Queue alongside Agent Knowledge Graph, Verified Escrow, and Governed Ontology), added ui/section visual chapters, ego-network highlighting in ui/graph, clickable linked rows in ui/table, metric captions, progress bar styling, and a gallery-first Playground Studio with a collapsible Lion JSON code drawer. (`public-lion-ui-artifact-gallery` is `eight-linked-blueprints-with-visual-hierarchy`)
+- Redesigned @lionlang/ui, all 8 standalone public HTML artifacts, and the Artifact Gallery Studio with editorial Instrument Serif + Inter + JetBrains Mono typography, obsidian-dark and warm editorial-paper themes, open-air heroes, hairline-accented sculptural metrics, dot-grid SVG drafting canvases with status dots and animated warning arcs, pill-segmented tabs, and glassmorphic Lion [ ] Studio chrome. (`editorial-craft-ui-design-system` is `distinctive-editorial-obsidian-and-paper-themes`)
 
 ### Decided
 

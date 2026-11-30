@@ -136,17 +136,37 @@ const buildPlaygroundHtml = (
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lion Artifact Gallery &amp; Live Studio</title>
   <meta name="description" content="Explore 8 interactive Lion Graph-as-Code apps running live in the browser, edit their JSON source, share URLs, or export standalone offline HTML artifacts.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style id="lion-ui-base-css">${css}</style>
   <style>
     * { box-sizing: border-box; }
+    @keyframes pg-fade-up {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     body {
       margin: 0;
       min-height: 100vh;
-      background: var(--lion-ui-bg, #14151b);
-      color: var(--lion-ui-fg, #fafafa);
+      background-color: var(--lion-ui-bg, #0b0c10);
+      background-image: radial-gradient(
+        ellipse 74% 38% at 62% -8%,
+        rgba(245, 158, 11, 0.13),
+        transparent 70%
+      );
+      color: var(--lion-ui-fg, #f8f7f4);
       font-family: var(--lion-ui-font-sans, system-ui, sans-serif);
+      -webkit-font-smoothing: antialiased;
       display: flex;
       flex-direction: column;
+    }
+    [data-lion-theme="light"] body {
+      background-image: radial-gradient(
+        ellipse 74% 38% at 62% -8%,
+        rgba(194, 101, 12, 0.08),
+        transparent 70%
+      );
     }
     .pg-header {
       position: sticky;
@@ -157,126 +177,190 @@ const buildPlaygroundHtml = (
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      padding: 0.7rem 1.25rem;
-      border-bottom: 1px solid var(--lion-ui-border, #27272a);
-      background: var(--lion-ui-surface-elevated, #181920);
+      padding: 0.7rem 1.35rem;
+      border-bottom: 1px solid var(--lion-ui-border, rgba(255,255,255,0.085));
+      background: color-mix(in srgb, var(--lion-ui-bg, #0b0c10) 82%, transparent);
+      backdrop-filter: blur(14px);
     }
     .pg-brand {
       display: flex;
       align-items: center;
-      gap: 0.85rem;
-      font-weight: 700;
-      font-size: 0.96rem;
+      gap: 0.9rem;
+      font-weight: 600;
+      font-size: 0.92rem;
       letter-spacing: -0.01em;
     }
-    .pg-brand a {
-      color: var(--lion-ui-muted, #a1a1aa);
+    .pg-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--lion-ui-fg, #f8f7f4);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .pg-logo-mark {
+      font-family: var(--lion-ui-font-mono, monospace);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--lion-ui-accent, #f59e0b);
+      padding: 0.12rem 0.38rem;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.09);
+    }
+    .pg-brand-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--lion-ui-border-strong, rgba(255,255,255,0.16));
+    }
+    .pg-brand-sub {
+      color: var(--lion-ui-muted, #9e9ca6);
+      font-weight: 500;
+      font-size: 0.84rem;
+    }
+    .pg-brand nav {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-left: 0.25rem;
+    }
+    .pg-brand nav a {
+      color: var(--lion-ui-muted, #9e9ca6);
       text-decoration: none;
       font-weight: 500;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
+      transition: color 0.15s ease;
     }
-    .pg-brand a:hover { color: var(--lion-ui-fg, #fafafa); }
+    .pg-brand nav a:hover { color: var(--lion-ui-fg, #f8f7f4); }
     .pg-toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.45rem;
     }
     .pg-select, .pg-btn {
       font: inherit;
-      font-size: 0.8rem;
-      border-radius: 7px;
-      padding: 0.38rem 0.7rem;
-      border: 1px solid var(--lion-ui-border-strong, #3f3f46);
-      background: var(--lion-ui-surface-inset, rgba(6,6,8,0.78));
-      color: var(--lion-ui-fg, #fafafa);
+      font-size: 0.79rem;
+      font-weight: 500;
+      border-radius: 8px;
+      padding: 0.4rem 0.75rem;
+      border: 1px solid var(--lion-ui-border, rgba(255,255,255,0.1));
+      background: var(--lion-ui-surface-elevated, #14161f);
+      color: var(--lion-ui-fg, #f8f7f4);
       cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
     }
     .pg-btn-primary {
-      background: var(--lion-ui-accent, #f59e0b);
-      border-color: transparent;
-      color: #0b0d16;
+      background: linear-gradient(180deg, #fbbf24, #f59e0b);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #0b0c10;
       font-weight: 600;
+      box-shadow: 0 4px 16px -4px rgba(245, 158, 11, 0.5);
     }
     .pg-btn[aria-pressed="true"] {
       border-color: var(--lion-ui-accent, #f59e0b);
-      color: var(--lion-ui-accent, #f59e0b);
+      color: var(--lion-ui-accent-bright, #fbbf24);
+      background: rgba(245, 158, 11, 0.1);
     }
-    .pg-btn:hover { opacity: 0.92; }
+    .pg-btn:hover {
+      border-color: var(--lion-ui-border-strong, rgba(255,255,255,0.22));
+      transform: translateY(-0.5px);
+    }
     .pg-shell {
       flex: 1;
       display: grid;
-      grid-template-columns: 270px minmax(0, 1fr);
+      grid-template-columns: 282px minmax(0, 1fr);
       min-height: calc(100vh - 54px);
     }
     .pg-shell.is-code-open {
-      grid-template-columns: 250px minmax(340px, 0.85fr) minmax(420px, 1.35fr);
+      grid-template-columns: 260px minmax(340px, 0.85fr) minmax(420px, 1.35fr);
     }
     @media (max-width: 1080px) {
       .pg-shell, .pg-shell.is-code-open { grid-template-columns: 1fr; }
-      .pg-gallery { border-right: 0; border-bottom: 1px solid var(--lion-ui-border, #27272a); }
+      .pg-gallery { border-right: 0; border-bottom: 1px solid var(--lion-ui-border, rgba(255,255,255,0.085)); }
     }
     .pg-gallery {
-      border-right: 1px solid var(--lion-ui-border, #27272a);
-      background: var(--lion-ui-surface, rgba(255,255,255,0.02));
-      padding: 1rem 0.85rem;
+      border-right: 1px solid var(--lion-ui-border, rgba(255,255,255,0.085));
+      background: color-mix(in srgb, var(--lion-ui-surface-inset, #0e1017) 75%, transparent);
+      padding: 1.15rem 0.9rem;
       display: flex;
       flex-direction: column;
-      gap: 0.45rem;
+      gap: 0.4rem;
       overflow-y: auto;
     }
     .pg-gallery-heading {
-      font-size: 0.72rem;
-      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--lion-ui-font-mono, monospace);
+      font-size: 0.69rem;
+      font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--lion-ui-muted, #a1a1aa);
-      padding: 0 0.45rem 0.35rem;
+      letter-spacing: 0.08em;
+      color: var(--lion-ui-muted-strong, #73717d);
+      padding: 0 0.5rem 0.45rem;
     }
     .pg-card {
       text-align: left;
       display: flex;
       flex-direction: column;
-      gap: 0.2rem;
+      gap: 0.22rem;
       width: 100%;
-      padding: 0.65rem 0.75rem;
-      border-radius: 9px;
+      padding: 0.72rem 0.82rem;
+      border-radius: 10px;
       border: 1px solid transparent;
       background: transparent;
-      color: var(--lion-ui-fg, #fafafa);
+      color: var(--lion-ui-fg, #f8f7f4);
       cursor: pointer;
-      transition: background-color 0.12s ease, border-color 0.12s ease;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
     }
     .pg-card:hover {
-      background: var(--lion-ui-surface-elevated, #181920);
-      border-color: var(--lion-ui-border, #27272a);
+      background: var(--lion-ui-surface-elevated, #14161f);
+      border-color: var(--lion-ui-border, rgba(255,255,255,0.085));
     }
     .pg-card.is-active {
-      background: var(--lion-ui-surface-elevated, #181920);
-      border-color: var(--lion-ui-accent, #f59e0b);
-      box-shadow: inset 3px 0 0 var(--lion-ui-accent, #f59e0b);
+      background: var(--lion-ui-surface-elevated, #14161f);
+      border-color: rgba(245, 158, 11, 0.45);
+      box-shadow: inset 3px 0 0 var(--lion-ui-accent, #f59e0b), 0 8px 20px -14px rgba(0, 0, 0, 0.7);
+    }
+    .pg-card-head {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .pg-card-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
     }
     .pg-card-cat {
-      font-size: 0.68rem;
-      font-weight: 700;
+      font-family: var(--lion-ui-font-mono, monospace);
+      font-size: 0.67rem;
+      font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--lion-ui-accent, #f59e0b);
+      letter-spacing: 0.06em;
+      color: var(--lion-ui-muted, #9e9ca6);
+    }
+    .pg-card.is-active .pg-card-cat {
+      color: var(--lion-ui-accent-bright, #fbbf24);
     }
     .pg-card-title {
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       font-weight: 600;
-      color: var(--lion-ui-fg, #fafafa);
+      color: var(--lion-ui-fg, #f8f7f4);
+      letter-spacing: -0.01em;
     }
     .pg-card-sum {
       font-size: 0.75rem;
-      line-height: 1.38;
-      color: var(--lion-ui-muted, #a1a1aa);
+      line-height: 1.42;
+      color: var(--lion-ui-muted, #9e9ca6);
     }
     .pg-editor-pane {
       display: none;
       flex-direction: column;
-      border-right: 1px solid var(--lion-ui-border, #27272a);
+      border-right: 1px solid var(--lion-ui-border, rgba(255,255,255,0.085));
+      background: var(--lion-ui-surface-inset, #0e1017);
       min-height: 460px;
     }
     .pg-shell.is-code-open .pg-editor-pane {
@@ -287,11 +371,11 @@ const buildPlaygroundHtml = (
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      padding: 0.5rem 1rem;
-      font-size: 0.78rem;
-      color: var(--lion-ui-muted, #a1a1aa);
-      border-bottom: 1px solid var(--lion-ui-border, #27272a);
-      background: var(--lion-ui-surface, rgba(255,255,255,0.025));
+      padding: 0.55rem 1.25rem;
+      font-family: var(--lion-ui-font-mono, monospace);
+      font-size: 0.74rem;
+      color: var(--lion-ui-muted, #9e9ca6);
+      border-bottom: 1px solid var(--lion-ui-border, rgba(255,255,255,0.085));
     }
     .pg-editor {
       flex: 1;
@@ -299,12 +383,12 @@ const buildPlaygroundHtml = (
       border: 0;
       outline: none;
       resize: none;
-      padding: 0.9rem 1rem;
+      padding: 1rem 1.15rem;
       background: transparent;
-      color: var(--lion-ui-fg, #fafafa);
+      color: var(--lion-ui-fg, #f8f7f4);
       font-family: var(--lion-ui-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
       font-size: 0.78rem;
-      line-height: 1.5;
+      line-height: 1.55;
       tab-size: 2;
     }
     .pg-preview-pane {
@@ -313,21 +397,34 @@ const buildPlaygroundHtml = (
       overflow: auto;
     }
     .pg-preview {
-      max-width: 1080px;
+      max-width: 1060px;
       width: 100%;
       margin: 0 auto;
-      padding: 1.5rem 1.5rem 3rem;
+      padding: 1.75rem 2rem 3.5rem;
       flex: 1;
     }
+    .pg-preview.is-entering {
+      animation: pg-fade-up 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
     .pg-status {
-      font-size: 0.78rem;
-      color: var(--lion-ui-ok-fg, #34d399);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.74rem;
+      color: var(--lion-ui-ok, #34d399);
+    }
+    .pg-status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
     }
     .pg-status[data-error="true"] {
-      color: var(--lion-ui-error-fg, #f87171);
+      color: var(--lion-ui-error, #fda4af);
     }
     .pg-standalone-link {
-      color: var(--lion-ui-accent, #f59e0b);
+      color: var(--lion-ui-accent-bright, #fbbf24);
       text-decoration: none;
       font-weight: 500;
     }
@@ -345,34 +442,47 @@ const buildPlaygroundHtml = (
 <body>
   <header class="pg-header">
     <div class="pg-brand">
-      <span>Lion Artifact Gallery &amp; Live Studio</span>
-      <a href="./docs.html">Docs</a>
-      <a href="./index.html">Home</a>
+      <a class="pg-logo" href="./index.html"><span class="pg-logo-mark">[ ]</span><span>Lion</span></a>
+      <span class="pg-brand-sep" aria-hidden="true"></span>
+      <span class="pg-brand-sub">Artifact Gallery &amp; Live Studio</span>
+      <nav aria-label="Site navigation">
+        <a href="./docs.html">Docs</a>
+        <a href="./changelog.html">Changelog</a>
+      </nav>
     </div>
     <div class="pg-toolbar">
       <select id="pg-preset" class="pg-select pg-sr-only" aria-label="Choose example preset">
         ${presets.map((p) => `<option value="${p.id}">${escapeHtml(p.title)}</option>`).join("\n        ")}
       </select>
-      <button id="pg-toggle-code" class="pg-btn" type="button" aria-pressed="false">&lt;/&gt; View / Edit Lion JSON</button>
-      <button id="pg-run" class="pg-btn pg-btn-primary" type="button">Run (Cmd+Enter)</button>
+      <button id="pg-toggle-code" class="pg-btn" type="button" aria-pressed="false">&lt;/&gt; View / Edit JSON</button>
+      <button id="pg-run" class="pg-btn pg-btn-primary" type="button">Run &#8984;&#8629;</button>
       <button id="pg-share" class="pg-btn" type="button">Share URL</button>
-      <button id="pg-export" class="pg-btn" type="button">Export Public HTML</button>
-      <button id="pg-theme" class="pg-btn" type="button">Light Theme</button>
+      <button id="pg-export" class="pg-btn" type="button">Export Offline HTML</button>
+      <button id="pg-theme" class="pg-btn" type="button">Editorial Paper</button>
     </div>
   </header>
   <main id="pg-shell" class="pg-shell">
     <aside class="pg-gallery" aria-label="Lion Graph-as-Code Artifact Gallery">
-      <div class="pg-gallery-heading">8 Live Lion Blueprints</div>
+      <div class="pg-gallery-heading"><span>8 Live Blueprints</span><span>0 Backend</span></div>
       ${presets
-        .map(
-          (
-            p
-          ) => `<button type="button" class="pg-card" data-preset-id="${p.id}">
-        <span class="pg-card-cat">${escapeHtml(p.category)}</span>
+        .map((p, idx) => {
+          const dots = [
+            "#f59e0b",
+            "#34d399",
+            "#38bdf8",
+            "#a78bfa",
+            "#fb7185",
+            "#2dd4bf",
+            "#fbbf24",
+            "#818cf8",
+          ];
+          const dotColor = dots[idx % dots.length] ?? "#f59e0b";
+          return `<button type="button" class="pg-card" data-preset-id="${p.id}">
+        <span class="pg-card-head"><span class="pg-card-dot" style="background:${dotColor}"></span><span class="pg-card-cat">${escapeHtml(p.category)}</span></span>
         <span class="pg-card-title">${escapeHtml(p.shortTitle)}</span>
         <span class="pg-card-sum">${escapeHtml(p.summary)}</span>
-      </button>`
-        )
+      </button>`;
+        })
         .join("\n      ")}
     </aside>
     <section class="pg-editor-pane">
@@ -462,6 +572,9 @@ const buildPlaygroundHtml = (
       editor.value = JSON.stringify(found.program, null, 2);
       window.scrollTo({ top: 0, behavior: "instant" });
       document.querySelector(".pg-preview-pane")?.scrollTo({ top: 0, behavior: "instant" });
+      preview.classList.remove("is-entering");
+      void preview.offsetWidth;
+      preview.classList.add("is-entering");
       runSource();
     };
 
@@ -492,7 +605,7 @@ const buildPlaygroundHtml = (
       currentTheme = currentTheme === "dark" ? "light" : "dark";
       document.documentElement.dataset.lionTheme = currentTheme;
       preview.dataset.lionTheme = currentTheme;
-      themeBtn.textContent = currentTheme === "dark" ? "Light Theme" : "Dark Theme";
+      themeBtn.textContent = currentTheme === "dark" ? "Editorial Paper" : "Obsidian Dark";
       runSource();
     });
 

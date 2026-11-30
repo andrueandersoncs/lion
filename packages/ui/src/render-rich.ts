@@ -717,6 +717,9 @@ const edgeFocusClass = (
   edge: GraphEdgeSpec,
   selected: string
 ): string => {
+  if (edge.tone === "warn" || edge.tone === "error") {
+    return "is-related";
+  }
   if (!hasFocus) {
     return "";
   }
@@ -850,10 +853,18 @@ const appendGraphNodes = (
       makeSvg(doc, "rect", {
         class: "lion-ui-graph-rect",
         height: p.h,
-        rx: 9,
+        rx: 10,
         width: p.w,
         x: -p.w / 2,
         y: -p.h / 2,
+      })
+    );
+    g.append(
+      makeSvg(doc, "circle", {
+        class: `lion-ui-graph-dot ${toneClass(n.tone)}`.trim(),
+        cx: -p.w / 2 + 12,
+        cy: -p.h / 2 + 12,
+        r: 3.2,
       })
     );
     const title = makeSvg(doc, "text", {
