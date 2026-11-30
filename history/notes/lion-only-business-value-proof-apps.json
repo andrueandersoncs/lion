@@ -1,0 +1,12 @@
+{
+  "claims": [
+    {
+      "quote": "Added 4 flagship Lion-only business-value proof applications to packages/examples/, docs/artifacts/, and the top of docs/playground.html: Autonomous Promo & Margin Guardrail Prover (unbounded SMT over stackable pricing rules), Zero-Trust IAM & Single-Point-of-Failure Auditor (graph/dominators + transitive IAM why() + CDCL SAT RUP seal), Treasury & Double-Entry Conservation Verifier (exact rationals, unbounded proof/invariant, QF_AUFLIA array frame isolation, and live proof/bmc fault injection), and Multi-Jurisdiction Compliance & Policy Deadlock Prover (GDPR/HIPAA/AI Act Datalog + SAT Catch-22 deadlock prover).",
+      "says": {
+        "area": "site",
+        "behavior": "lion-only-business-value-proof-apps",
+        "is": "four-flagship-formal-proof-and-datalog-artifacts"
+      }
+    }
+  ]
+}

@@ -1,0 +1,3713 @@
+<!doctype html>
+<html lang="en" data-lion-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-Jurisdiction Compliance &amp; Policy Deadlock Prover (Lion)</title>
+  <meta name="description" content="Executable GDPR, HIPAA, and EU AI Act rules in stratified Datalog with live fine exposure, why() audit trails, and SAT Catch-22 deadlock detection.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>/*
+ * Default themeable stylesheet for `@lionlang/ui/dom`.
+ *
+ * Customize any visual token by overriding `--lion-ui-*` custom properties on
+ * `:root` or your mount container, switch to the built-in light preset with
+ * `data-lion-theme="light"`, or skip this stylesheet entirely and pass
+ * `classes` to `renderUi()`.
+ */
+:root {
+  --lion-ui-bg: #0b0c10;
+  --lion-ui-surface: rgba(255, 255, 255, 0.028);
+  --lion-ui-surface-inset: #0e1017;
+  --lion-ui-surface-elevated: #14161f;
+  --lion-ui-border: rgba(255, 255, 255, 0.085);
+  --lion-ui-border-strong: rgba(255, 255, 255, 0.16);
+  --lion-ui-dot: rgba(255, 255, 255, 0.075);
+  --lion-ui-fg: #f8f7f4;
+  --lion-ui-fg-subtle: #e4e2dc;
+  --lion-ui-muted: #9e9ca6;
+  --lion-ui-muted-strong: #73717d;
+  --lion-ui-accent: #f59e0b;
+  --lion-ui-accent-bright: #fbbf24;
+  --lion-ui-ok: #34d399;
+  --lion-ui-ok-border: #10b981;
+  --lion-ui-error: #fda4af;
+  --lion-ui-error-border: #f43f5e;
+  --lion-ui-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.055),
+    0 10px 28px -18px rgba(0, 0, 0, 0.8);
+  --lion-ui-radius: 12px;
+  --lion-ui-radius-sm: 7px;
+  --lion-ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --lion-ui-font-display:
+    "Instrument Serif", "Newsreader", Georgia, "Iowan Old Style", serif;
+  --lion-ui-font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --lion-ui-font-mono: "JetBrains Mono", "Fira Code", monospace;
+}
+
+[data-lion-theme="light"] {
+  --lion-ui-bg: #faf8f4;
+  --lion-ui-surface: #ffffff;
+  --lion-ui-surface-inset: #f3efe8;
+  --lion-ui-surface-elevated: #ffffff;
+  --lion-ui-border: rgba(28, 25, 23, 0.1);
+  --lion-ui-border-strong: rgba(28, 25, 23, 0.2);
+  --lion-ui-dot: rgba(28, 25, 23, 0.09);
+  --lion-ui-fg: #1c1917;
+  --lion-ui-fg-subtle: #292524;
+  --lion-ui-muted: #57534e;
+  --lion-ui-muted-strong: #78716c;
+  --lion-ui-accent: #c2650c;
+  --lion-ui-accent-bright: #9a4a06;
+  --lion-ui-ok: #047857;
+  --lion-ui-ok-border: #059669;
+  --lion-ui-error: #be123c;
+  --lion-ui-error-border: #e11d48;
+  --lion-ui-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 24px -16px rgba(28, 25, 23, 0.16);
+}
+
+.lion-ui-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.lion-ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.lion-ui-row.align-center {
+  align-items: center;
+}
+
+.lion-ui-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-cols, 2), minmax(0, 1fr));
+}
+
+.gap-sm {
+  gap: 0.55rem;
+}
+
+.gap-md {
+  gap: 0.9rem;
+}
+
+.gap-lg {
+  gap: 1.25rem;
+}
+
+.lion-ui-card {
+  padding: 1.15rem 1.25rem;
+  font-family: var(--lion-ui-font-sans);
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+}
+
+.lion-ui-card-head {
+  margin-bottom: 1rem;
+}
+
+.lion-ui-card-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-card-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-text.is-muted {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 100px;
+}
+
+.lion-ui-badge.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.lion-ui-badge.is-warn {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.lion-ui-badge.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.lion-ui-metric {
+  position: relative;
+  display: flex;
+  flex: 1 1 130px;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.95rem 1.1rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-top: 2px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+  transition:
+    transform 0.2s var(--lion-ui-ease),
+    border-color 0.2s var(--lion-ui-ease);
+}
+.lion-ui-metric:hover {
+  border-color: var(--lion-ui-border-strong);
+  transform: translateY(-1px);
+}
+.lion-ui-metric.is-ok {
+  border-top-color: var(--lion-ui-ok-border);
+}
+.lion-ui-metric.is-accent,
+.lion-ui-metric.is-warn {
+  border-top-color: var(--lion-ui-accent);
+}
+.lion-ui-metric.is-error {
+  border-top-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-metric-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-metric-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-metric.is-ok .lion-ui-metric-value {
+  color: var(--lion-ui-ok);
+}
+
+.lion-ui-metric.is-warn .lion-ui-metric-value {
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-metric.is-error .lion-ui-metric-value {
+  color: var(--lion-ui-error);
+}
+
+.lion-ui-metric-delta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  color: var(--lion-ui-muted-strong);
+}
+
+.lion-ui-alert {
+  padding: 0.8rem 1rem;
+  font-size: 0.86rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-left: 3px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+}
+
+.lion-ui-alert.is-ok {
+  background: rgba(34, 197, 94, 0.08);
+  border-left-color: var(--lion-ui-ok-border);
+}
+
+.lion-ui-alert.is-warn {
+  background: rgba(245, 158, 11, 0.09);
+  border-left-color: var(--lion-ui-accent);
+}
+
+.lion-ui-alert.is-error {
+  background: rgba(239, 68, 68, 0.09);
+  border-left-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-alert-title {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.86rem;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-alert-body {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.lion-ui-field-label {
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-field-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+/* Custom accessible dropdown (no native OS white popup) */
+.lion-ui-select-root {
+  position: relative;
+}
+
+.lion-ui-select-trigger {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  cursor: pointer;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.lion-ui-select-trigger:hover {
+  border-color: var(--lion-ui-muted);
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-trigger {
+  border-color: var(--lion-ui-accent);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-select-chevron {
+  flex-shrink: 0;
+  color: var(--lion-ui-muted);
+  transition: transform 0.15s;
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-chevron {
+  transform: rotate(180deg);
+}
+
+.lion-ui-select-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75);
+}
+
+.lion-ui-select-menu[hidden] {
+  display: none;
+}
+
+.lion-ui-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-fg-subtle);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.lion-ui-select-option:hover {
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-select-option.is-selected {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.lion-ui-select-check {
+  font-size: 0.78rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-slider {
+  width: 100%;
+  accent-color: var(--lion-ui-accent);
+  cursor: pointer;
+}
+
+.lion-ui-toggle {
+  display: inline-flex;
+  gap: 0.65rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.lion-ui-toggle-input {
+  position: absolute;
+  opacity: 0;
+}
+
+.lion-ui-toggle-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  background: var(--lion-ui-border-strong);
+  border-radius: 100px;
+  transition: background-color 0.15s;
+}
+
+.lion-ui-toggle-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  content: "";
+  background: var(--lion-ui-fg);
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track {
+  background: var(--lion-ui-accent);
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track::after {
+  transform: translateX(16px);
+}
+
+.lion-ui-toggle-label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-button {
+  align-self: flex-start;
+  padding: 0.5rem 0.9rem;
+  font-family: var(--lion-ui-font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition: background-color 0.15s;
+}
+
+.lion-ui-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.lion-ui-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-table {
+  width: 100%;
+  font-size: 0.82rem;
+  border-collapse: collapse;
+}
+
+.lion-ui-table th {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-table td {
+  padding: 0.5rem 0.75rem;
+  color: var(--lion-ui-fg-subtle);
+  border-top: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why {
+  padding: 0.75rem 0.9rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-why-title {
+  margin-bottom: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lion-ui-why-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.lion-ui-why-tag {
+  padding: 0.08rem 0.45rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.lion-ui-why-tag.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-why-tag.is-accent {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-why-tag.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-why-tag.is-muted {
+  color: var(--lion-ui-muted);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-why-atom {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  color: var(--lion-ui-fg-subtle);
+  word-break: break-word;
+}
+
+.lion-ui-why-children,
+.lion-ui-why-but {
+  padding-left: 0.9rem;
+  margin-top: 0.45rem;
+  border-left: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  color: var(--lion-ui-error);
+  text-transform: uppercase;
+}
+
+.lion-ui-proof {
+  padding: 1.15rem 1.25rem;
+  background: linear-gradient(
+    160deg,
+    var(--lion-ui-surface-elevated),
+    var(--lion-ui-surface-inset)
+  );
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+}
+
+.lion-ui-proof-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lion-ui-proof-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-proof-bounds {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.lion-ui-proof-stat {
+  padding: 0.25rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-note {
+  margin-top: 0.55rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-note.is-error {
+  color: var(--lion-ui-error);
+}
+
+/* Deliverable components: chart, timeline, diff, source */
+.lion-ui-chart,
+.lion-ui-timeline,
+.lion-ui-diff,
+.lion-ui-source {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lion-ui-chart-title,
+.lion-ui-timeline-title,
+.lion-ui-diff-title,
+.lion-ui-source-header {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-chart-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-chart-row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) 3fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.lion-ui-chart-track {
+  height: 0.55rem;
+  overflow: hidden;
+  background: var(--lion-ui-track, rgba(148, 163, 184, 0.25));
+  border-radius: 999px;
+}
+
+.lion-ui-chart-fill {
+  height: 100%;
+  background: var(--lion-ui-accent, #2563eb);
+  border-radius: 999px;
+}
+
+.lion-ui-timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0 0 0 0.85rem;
+  margin: 0;
+  list-style: none;
+  border-left: 2px solid var(--lion-ui-border, rgba(148, 163, 184, 0.35));
+}
+
+.lion-ui-timeline-time {
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-timeline-heading {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.lion-ui-timeline-detail {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+}
+
+.lion-ui-diff-line {
+  padding: 0.2rem 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  border-radius: 0.25rem;
+}
+
+.lion-ui-diff-line.is-added {
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-diff-line.is-removed {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-source {
+  padding: 0.65rem 0.85rem;
+  margin: 0;
+  background: var(--lion-ui-surface-subtle, rgba(148, 163, 184, 0.08));
+  border-left: 3px solid var(--lion-ui-accent, #2563eb);
+  border-radius: 0.35rem;
+}
+
+.lion-ui-source-body {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.lion-ui-source-quote {
+  padding: 0 0.15rem;
+  color: inherit;
+  background: rgba(250, 204, 21, 0.35);
+  border-radius: 0.2rem;
+}
+
+/* --- Rich UI primitives (hero, split, tabs, accordion, kv, list, link, graph, textarea, checkbox) --- */
+@keyframes lion-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes lion-dash-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+.lion-ui-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.35rem 0 1.45rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--lion-ui-border);
+  border-radius: 0;
+}
+.lion-ui-hero-eyebrow {
+  display: inline-flex;
+  gap: 0.48rem;
+  align-items: center;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-accent-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.lion-ui-hero-eyebrow::before {
+  width: 6px;
+  height: 6px;
+  content: "";
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  box-shadow: 0 0 10px var(--lion-ui-accent);
+  animation: lion-pulse-dot 2.6s ease-in-out infinite;
+}
+.lion-ui-hero-title {
+  margin: 0;
+  font-family: var(--lion-ui-font-display);
+  font-size: clamp(2.15rem, 3.3vw, 2.85rem);
+  font-weight: 400;
+  line-height: 1.06;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.015em;
+}
+.lion-ui-hero-subtitle {
+  max-width: 64ch;
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-badges,
+.lion-ui-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.lion-ui-split {
+  display: grid;
+  grid-template-columns: var(--ui-split, 1fr 1fr);
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .lion-ui-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lion-ui-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.lion-ui-tabs-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-self: flex-start;
+  padding: 0.28rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 10px;
+}
+.lion-ui-tab {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  transition:
+    color 0.16s var(--lion-ui-ease),
+    background-color 0.16s var(--lion-ui-ease),
+    border-color 0.16s var(--lion-ui-ease);
+}
+.lion-ui-tab:hover {
+  color: var(--lion-ui-fg);
+}
+.lion-ui-tab.is-active {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+}
+.lion-ui-tab-badge {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.72rem;
+  color: var(--lion-ui-fg-subtle);
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+
+.lion-ui-accordion {
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-accordion-summary {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lion-ui-accordion-subtitle {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.lion-ui-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.lion-ui-kv-title,
+.lion-ui-list-title,
+.lion-ui-graph-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-kv-cols, 2), minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.lion-ui-kv-item {
+  padding: 0.6rem 0.75rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+.lion-ui-kv-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-kv-value {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-kv-value.is-mono {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+}
+
+.lion-ui-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lion-ui-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.lion-ui-list-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font: inherit;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+button.lion-ui-list-row {
+  cursor: pointer;
+}
+button.lion-ui-list-row:hover {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+}
+.lion-ui-list-row.is-selected {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-accent);
+}
+.lion-ui-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.lion-ui-list-heading {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.lion-ui-list-sub {
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-list-side {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.lion-ui-list-meta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-link {
+  font-size: 0.88rem;
+  color: var(--lion-ui-accent-bright);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lion-ui-graph {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.05rem 1.15rem 0.9rem;
+  background-color: var(--lion-ui-surface-inset);
+  background-image: radial-gradient(var(--lion-ui-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: inset 0 2px 16px -8px rgba(0, 0, 0, 0.55);
+}
+.lion-ui-graph-svg {
+  width: 100%;
+  height: auto;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge {
+  opacity: 0.85;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.lion-ui-graph-edge.is-arc {
+  stroke-dasharray: 5 4;
+  animation: lion-dash-flow 1.1s linear infinite;
+}
+.lion-ui-graph-edge.is-ok {
+  color: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-edge.is-accent {
+  color: var(--lion-ui-accent);
+}
+.lion-ui-graph-edge.is-warn {
+  color: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge.is-error {
+  color: var(--lion-ui-error-border);
+}
+.lion-ui-graph-arrow-fill {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-arrow-fill.is-ok {
+  fill: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-arrow-fill.is-accent {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-arrow-fill.is-warn {
+  fill: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-arrow-fill.is-error {
+  fill: var(--lion-ui-error-border);
+}
+.lion-ui-graph-edge-pill {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border);
+  stroke-width: 1;
+}
+.lion-ui-graph-edge-pill.is-warn {
+  stroke: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge-label {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10.5px;
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge-label.is-warn {
+  font-weight: 600;
+  fill: var(--lion-ui-warn-fg, #fbbf24);
+}
+.lion-ui-graph-node[role="button"] {
+  cursor: pointer;
+}
+.lion-ui-graph-rect {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border-strong);
+  stroke-width: 1.5;
+  transition:
+    stroke-width 0.12s ease,
+    filter 0.12s ease;
+}
+.lion-ui-graph-node.is-ok .lion-ui-graph-rect {
+  stroke: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-node.is-accent .lion-ui-graph-rect {
+  stroke: var(--lion-ui-accent);
+}
+.lion-ui-graph-node.is-selected .lion-ui-graph-rect {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.35));
+  stroke: var(--lion-ui-accent);
+  stroke-width: 2.8;
+}
+.lion-ui-graph-node.is-error .lion-ui-graph-rect {
+  stroke: var(--lion-ui-error-border);
+}
+.lion-ui-graph-node[role="button"]:hover .lion-ui-graph-rect {
+  filter: brightness(1.12);
+}
+.lion-ui-graph-label {
+  font-family: var(--lion-ui-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--lion-ui-fg);
+}
+.lion-ui-graph-sub {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10px;
+  fill: var(--lion-ui-muted);
+}
+.lion-ui-graph-dot {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-dot.is-ok {
+  fill: var(--lion-ui-ok);
+}
+.lion-ui-graph-dot.is-accent,
+.lion-ui-graph-dot.is-warn {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-dot.is-error {
+  fill: var(--lion-ui-error-border);
+}
+
+.lion-ui-textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  resize: vertical;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-checkbox {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+}
+.lion-ui-checkbox-input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--lion-ui-accent);
+}
+
+/* Visual hierarchy, relational highlighting, and cognitive readability */
+.lion-ui-metric-value,
+.lion-ui-table td {
+  font-variant-numeric: tabular-nums;
+}
+.lion-ui-metric-caption {
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-subtitle,
+.lion-ui-section-subtitle,
+.lion-ui-card-subtitle {
+  max-width: 66ch;
+  line-height: 1.5;
+}
+
+.lion-ui-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+.lion-ui-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lion-ui-section-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.lion-ui-section-title-group {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.lion-ui-section-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding: 0 0.4rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-radius: 999px;
+}
+.lion-ui-section-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.01em;
+}
+.lion-ui-section-subtitle {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lion-ui-graph-edge-group {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-edge-group.is-dimmed {
+  opacity: 0.22;
+}
+.lion-ui-graph-edge.is-related {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+.lion-ui-graph-node {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-node.is-dimmed {
+  opacity: 0.42;
+}
+.lion-ui-graph-node.is-neighbor .lion-ui-graph-rect {
+  stroke-width: 2;
+}
+.lion-ui-graph-hint {
+  padding-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+  border-top: 1px dashed var(--lion-ui-border);
+}
+
+.lion-ui-table-title {
+  padding: 0.65rem 0.85rem 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.lion-ui-table tbody tr.is-clickable:hover {
+  background: rgba(245, 158, 11, 0.07);
+}
+.lion-ui-table tbody tr.is-selected {
+  background: rgba(245, 158, 11, 0.14);
+}
+.lion-ui-table tbody tr.is-selected td:first-child {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--lion-ui-accent);
+}
+
+.lion-ui-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.lion-ui-progress-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+.lion-ui-progress-label {
+  font-weight: 500;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-progress-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-progress-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+.lion-ui-progress-fill {
+  height: 100%;
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.lion-ui-progress.is-ok .lion-ui-progress-fill {
+  background: var(--lion-ui-ok-border);
+}
+.lion-ui-progress.is-warn .lion-ui-progress-fill {
+  background: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-progress.is-error .lion-ui-progress-fill {
+  background: var(--lion-ui-error-border);
+}
+
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--lion-ui-bg, #0b0c10);
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(245, 158, 11, 0.13),
+    transparent 70%
+  );
+  color: var(--lion-ui-fg, #f8f7f4);
+  font-family: var(--lion-ui-font-sans, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+[data-lion-theme="light"] body {
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(194, 101, 12, 0.08),
+    transparent 70%
+  );
+}
+.lion-artifact-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.lion-artifact-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav a {
+  color: var(--lion-ui-muted, #a1a1aa);
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--lion-ui-border, #27272a);
+}
+.lion-artifact-nav a:hover {
+  color: var(--lion-ui-fg, #fafafa);
+  border-color: var(--lion-ui-border-strong, #3f3f46);
+}
+.lion-artifact-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--lion-ui-border, #27272a);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-source {
+  margin-top: 0.5rem;
+  border: 1px solid var(--lion-ui-border, #27272a);
+  border-radius: var(--lion-ui-radius, 10px);
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface, rgba(255,255,255,0.025));
+}
+.lion-artifact-source summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.lion-artifact-source pre {
+  margin: 0.75rem 0 0;
+  max-height: 360px;
+  overflow: auto;
+  font-family: var(--lion-ui-font-mono, monospace);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lion-artifact-copy {
+  cursor: pointer;
+  border: 1px solid var(--lion-ui-border-strong, #3f3f46);
+  background: transparent;
+  color: var(--lion-ui-fg, #fafafa);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+}
+</style>
+</head>
+<body>
+  <main class="lion-artifact-shell">
+    <nav class="lion-artifact-nav">
+      <a href="../playground.html">&larr; All Lion Artifacts</a>
+      <a href="../playground.html#preset=regulatory-compliance-prover">Open in Live Studio &rarr;</a>
+    </nav>
+    <div id="lion-artifact-root" data-lion-theme="dark">Loading Lion artifact…</div>
+    <details class="lion-artifact-source">
+      <summary>Inspect Lion Program Source (JSON)</summary>
+      <pre>[
+  &quot;begin&quot;,
+  [
+    &quot;relation&quot;,
+    &quot;pipeline&quot;,
+    [
+      &quot;id&quot;,
+      &quot;name&quot;,
+      &quot;data_class&quot;,
+      &quot;region&quot;,
+      &quot;encrypted&quot;,
+      &quot;has_baa&quot;,
+      &quot;human_review&quot;
+    ],
+    {
+      &quot;certified&quot;: true,
+      &quot;description&quot;: &quot;Enterprise data &amp; AI pipelines subject to GDPR, HIPAA, and EU AI Act&quot;,
+      &quot;key&quot;: [
+        &quot;id&quot;
+      ]
+    }
+  ],
+  [
+    &quot;relation&quot;,
+    &quot;ctrl&quot;,
+    [
+      &quot;k&quot;,
+      &quot;v&quot;
+    ],
+    {
+      &quot;key&quot;: [
+        &quot;k&quot;
+      ]
+    }
+  ],
+  [
+    &quot;fact&quot;,
+    [
+      &quot;pipeline&quot;,
+      &quot;eu_crm&quot;,
+      &quot;EU Customer Sync&quot;,
+      &quot;eu_pii&quot;,
+      &quot;us-east&quot;,
+      true,
+      true,
+      true
+    ],
+    [
+      &quot;pipeline&quot;,
+      &quot;med_triage&quot;,
+      &quot;Clinical Triage LLM&quot;,
+      &quot;phi_health&quot;,
+      &quot;us-east&quot;,
+      true,
+      false,
+      false
+    ],
+    [
+      &quot;pipeline&quot;,
+      &quot;credit_ai&quot;,
+      &quot;Auto Credit Scorer&quot;,
+      &quot;high_risk_ai&quot;,
+      &quot;eu-central&quot;,
+      true,
+      true,
+      false
+    ],
+    [
+      &quot;pipeline&quot;,
+      &quot;ledger_eu&quot;,
+      &quot;EU Billing Vault&quot;,
+      &quot;eu_pii&quot;,
+      &quot;eu-central&quot;,
+      true,
+      true,
+      true
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;fix_eu_region&quot;,
+      false
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;sign_baa&quot;,
+      false
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;add_hitl&quot;,
+      false
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;inject_deadlock&quot;,
+      false
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;selected&quot;,
+      &quot;med_triage&quot;
+    ]
+  ],
+  [
+    &quot;relation&quot;,
+    &quot;violation&quot;,
+    [
+      &quot;pipe_id&quot;,
+      &quot;law&quot;,
+      &quot;fine_m&quot;,
+      &quot;reason&quot;
+    ]
+  ],
+  [
+    &quot;rule&quot;,
+    [
+      &quot;violation&quot;,
+      &quot;?id&quot;,
+      &quot;GDPR Art. 44&quot;,
+      2,
+      &quot;EU PII stored outside eu-central without residency routing&quot;
+    ],
+    [
+      &quot;pipeline&quot;,
+      &quot;?id&quot;,
+      &quot;?_n&quot;,
+      &quot;eu_pii&quot;,
+      &quot;?reg&quot;,
+      &quot;?_e&quot;,
+      &quot;?_b&quot;,
+      &quot;?_h&quot;
+    ],
+    [
+      &quot;not&quot;,
+      [
+        &quot;=&quot;,
+        &quot;?reg&quot;,
+        &quot;eu-central&quot;
+      ]
+    ]
+  ],
+  [
+    &quot;rule&quot;,
+    [
+      &quot;violation&quot;,
+      &quot;?id&quot;,
+      &quot;HIPAA 164.502&quot;,
+      1,
+      &quot;PHI processed by vendor pipeline without signed Business Associate Agreement&quot;
+    ],
+    [
+      &quot;pipeline&quot;,
+      &quot;?id&quot;,
+      &quot;?_n&quot;,
+      &quot;phi_health&quot;,
+      &quot;?_r&quot;,
+      &quot;?_e&quot;,
+      false,
+      &quot;?_h&quot;
+    ]
+  ],
+  [
+    &quot;rule&quot;,
+    [
+      &quot;violation&quot;,
+      &quot;?id&quot;,
+      &quot;EU AI Act Art. 14&quot;,
+      1,
+      &quot;High-risk AI / clinical decision pipeline lacks mandatory human oversight&quot;
+    ],
+    [
+      &quot;pipeline&quot;,
+      &quot;?id&quot;,
+      &quot;?_n&quot;,
+      &quot;?dc&quot;,
+      &quot;?_r&quot;,
+      &quot;?_e&quot;,
+      &quot;?_b&quot;,
+      false
+    ],
+    [
+      &quot;or&quot;,
+      [
+        &quot;=&quot;,
+        &quot;?dc&quot;,
+        &quot;high_risk_ai&quot;
+      ],
+      [
+        &quot;=&quot;,
+        &quot;?dc&quot;,
+        &quot;phi_health&quot;
+      ]
+    ]
+  ],
+  [
+    &quot;define&quot;,
+    &quot;view&quot;,
+    [
+      &quot;lambda&quot;,
+      [],
+      [
+        &quot;begin&quot;,
+        [
+          &quot;define&quot;,
+          &quot;fix_eu&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                &quot;fix_eu_region&quot;,
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;sign_baa&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;sign_baa&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;add_hitl&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;add_hitl&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;deadlock&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                &quot;inject_deadlock&quot;,
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;sel&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                &quot;selected&quot;,
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;eu_reg&quot;,
+          [
+            &quot;cond&quot;,
+            [
+              &quot;fix_eu&quot;,
+              &quot;eu-central&quot;
+            ],
+            [
+              &quot;else&quot;,
+              &quot;us-east&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;viol_rows&quot;,
+          [
+            &quot;assuming&quot;,
+            [
+              &quot;fact&quot;,
+              [
+                &quot;pipeline&quot;,
+                &quot;eu_crm&quot;,
+                &quot;EU Customer Sync&quot;,
+                &quot;eu_pii&quot;,
+                &quot;eu_reg&quot;,
+                true,
+                true,
+                true
+              ],
+              [
+                &quot;pipeline&quot;,
+                &quot;med_triage&quot;,
+                &quot;Clinical Triage LLM&quot;,
+                &quot;phi_health&quot;,
+                &quot;us-east&quot;,
+                true,
+                &quot;sign_baa&quot;,
+                &quot;add_hitl&quot;
+              ],
+              [
+                &quot;pipeline&quot;,
+                &quot;credit_ai&quot;,
+                &quot;Auto Credit Scorer&quot;,
+                &quot;high_risk_ai&quot;,
+                &quot;eu-central&quot;,
+                true,
+                true,
+                &quot;add_hitl&quot;
+              ]
+            ],
+            [
+              &quot;find&quot;,
+              {
+                &quot;fine&quot;: [
+                  &quot;string/join&quot;,
+                  [
+                    &quot;array/make&quot;,
+                    &quot;$&quot;,
+                    [
+                      &quot;number/toString&quot;,
+                      &quot;?f&quot;
+                    ],
+                    &quot;M&quot;
+                  ],
+                  &quot;&quot;
+                ],
+                &quot;fine_num&quot;: &quot;?f&quot;,
+                &quot;id&quot;: &quot;?id&quot;,
+                &quot;law&quot;: &quot;?law&quot;,
+                &quot;pipeline&quot;: &quot;?name&quot;,
+                &quot;reason&quot;: &quot;?rsn&quot;
+              },
+              [
+                &quot;and&quot;,
+                [
+                  &quot;violation&quot;,
+                  &quot;?id&quot;,
+                  &quot;?law&quot;,
+                  &quot;?f&quot;,
+                  &quot;?rsn&quot;
+                ],
+                [
+                  &quot;pipeline&quot;,
+                  &quot;?id&quot;,
+                  &quot;?name&quot;,
+                  &quot;?_dc&quot;,
+                  &quot;?_r&quot;,
+                  &quot;?_e&quot;,
+                  &quot;?_b&quot;,
+                  &quot;?_h&quot;
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;total_fine_m&quot;,
+          [
+            &quot;array/reduce&quot;,
+            &quot;viol_rows&quot;,
+            0,
+            [
+              &quot;lambda&quot;,
+              [
+                &quot;acc&quot;,
+                &quot;r&quot;
+              ],
+              [
+                &quot;number/add&quot;,
+                &quot;acc&quot;,
+                [
+                  &quot;object/get&quot;,
+                  &quot;r&quot;,
+                  &quot;fine_num&quot;
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;policy_sat&quot;,
+          [
+            &quot;proof/sat&quot;,
+            [
+              &quot;cond&quot;,
+              [
+                &quot;deadlock&quot;,
+                [
+                  &quot;quote&quot;,
+                  [
+                    &quot;and&quot;,
+                    &quot;eu_pii&quot;,
+                    [
+                      &quot;implies&quot;,
+                      &quot;eu_pii&quot;,
+                      &quot;store_in_eu&quot;
+                    ],
+                    [
+                      &quot;implies&quot;,
+                      &quot;eu_pii&quot;,
+                      &quot;us_only_vendor&quot;
+                    ],
+                    [
+                      &quot;implies&quot;,
+                      &quot;us_only_vendor&quot;,
+                      [
+                        &quot;not&quot;,
+                        &quot;store_in_eu&quot;
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                &quot;else&quot;,
+                [
+                  &quot;quote&quot;,
+                  [
+                    &quot;and&quot;,
+                    &quot;eu_pii&quot;,
+                    [
+                      &quot;implies&quot;,
+                      &quot;eu_pii&quot;,
+                      &quot;store_in_eu&quot;
+                    ],
+                    [
+                      &quot;implies&quot;,
+                      &quot;store_in_eu&quot;,
+                      &quot;kms_encrypted&quot;
+                    ],
+                    &quot;human_override&quot;
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;policy_ok&quot;,
+          [
+            &quot;object/get&quot;,
+            &quot;policy_sat&quot;,
+            &quot;satisfiable&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;zero_viols&quot;,
+          [
+            &quot;=&quot;,
+            [
+              &quot;array/length&quot;,
+              &quot;viol_rows&quot;
+            ],
+            0
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;nodes&quot;,
+          [
+            &quot;array/make&quot;,
+            {
+              &quot;group&quot;: &quot;pipeline&quot;,
+              &quot;id&quot;: &quot;eu_crm&quot;,
+              &quot;label&quot;: &quot;EU Customer Sync&quot;,
+              &quot;subtitle&quot;: &quot;eu_reg&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;fix_eu&quot;,
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;error&quot;
+                ]
+              ]
+            },
+            {
+              &quot;group&quot;: &quot;pipeline&quot;,
+              &quot;id&quot;: &quot;med_triage&quot;,
+              &quot;label&quot;: &quot;Clinical Triage LLM&quot;,
+              &quot;subtitle&quot;: &quot;HIPAA + AI Act&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;boolean/and&quot;,
+                    &quot;sign_baa&quot;,
+                    &quot;add_hitl&quot;
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;error&quot;
+                ]
+              ]
+            },
+            {
+              &quot;group&quot;: &quot;pipeline&quot;,
+              &quot;id&quot;: &quot;credit_ai&quot;,
+              &quot;label&quot;: &quot;Auto Credit Scorer&quot;,
+              &quot;subtitle&quot;: &quot;EU AI Act&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;add_hitl&quot;,
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;warn&quot;
+                ]
+              ]
+            },
+            {
+              &quot;group&quot;: &quot;gate&quot;,
+              &quot;id&quot;: &quot;gdpr_gate&quot;,
+              &quot;label&quot;: &quot;GDPR + HIPAA + AI Act&quot;,
+              &quot;subtitle&quot;: &quot;executable legal rules&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;zero_viols&quot;,
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;accent&quot;
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;edges&quot;,
+          [
+            &quot;array/make&quot;,
+            {
+              &quot;from&quot;: &quot;eu_crm&quot;,
+              &quot;label&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;fix_eu&quot;,
+                  &quot;compliant&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;GDPR Art. 44&quot;
+                ]
+              ],
+              &quot;to&quot;: &quot;gdpr_gate&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;fix_eu&quot;,
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;error&quot;
+                ]
+              ]
+            },
+            {
+              &quot;from&quot;: &quot;med_triage&quot;,
+              &quot;label&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;boolean/and&quot;,
+                    &quot;sign_baa&quot;,
+                    &quot;add_hitl&quot;
+                  ],
+                  &quot;compliant&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;HIPAA / AI Act&quot;
+                ]
+              ],
+              &quot;to&quot;: &quot;gdpr_gate&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;boolean/and&quot;,
+                    &quot;sign_baa&quot;,
+                    &quot;add_hitl&quot;
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;error&quot;
+                ]
+              ]
+            },
+            {
+              &quot;from&quot;: &quot;credit_ai&quot;,
+              &quot;label&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;add_hitl&quot;,
+                  &quot;compliant&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;AI Act Art. 14&quot;
+                ]
+              ],
+              &quot;to&quot;: &quot;gdpr_gate&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;add_hitl&quot;,
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;warn&quot;
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;why_gdpr&quot;,
+          [
+            &quot;why&quot;,
+            [
+              &quot;violation&quot;,
+              &quot;eu_crm&quot;,
+              &quot;GDPR Art. 44&quot;,
+              2,
+              &quot;EU PII stored outside eu-central without residency routing&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;ui/stack&quot;,
+          {
+            &quot;gap&quot;: &quot;lg&quot;
+          },
+          [
+            &quot;ui/hero&quot;,
+            {
+              &quot;badges&quot;: [
+                &quot;quote&quot;,
+                [
+                  {
+                    &quot;label&quot;: &quot;Executable Compliance&quot;,
+                    &quot;tone&quot;: &quot;accent&quot;
+                  },
+                  {
+                    &quot;label&quot;: &quot;SAT Deadlock Detector&quot;,
+                    &quot;tone&quot;: &quot;ok&quot;
+                  },
+                  {
+                    &quot;label&quot;: &quot;Auditor why() Proof&quot;,
+                    &quot;tone&quot;: &quot;ok&quot;
+                  }
+                ]
+              ],
+              &quot;eyebrow&quot;: &quot;Lion-Only Proof 04 · Regulatory &amp; Legal Tech&quot;,
+              &quot;subtitle&quot;: &quot;Turn static GDPR, HIPAA, and EU AI Act PDFs into executable Datalog rules with real-time fine exposure, auditor-ready why() traces, and a CDCL SAT checker that catches Catch-22 policy deadlocks.&quot;,
+              &quot;title&quot;: &quot;Multi-Jurisdiction Compliance &amp; Policy Deadlock Prover&quot;
+            }
+          ],
+          [
+            &quot;ui/grid&quot;,
+            {
+              &quot;cols&quot;: 4,
+              &quot;gap&quot;: &quot;md&quot;
+            },
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;Active statutory violations derived live&quot;,
+                &quot;label&quot;: &quot;Open Violations&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;zero_viols&quot;,
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;error&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;array/length&quot;,
+                  &quot;viol_rows&quot;
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;Estimated statutory penalty exposure&quot;,
+                &quot;label&quot;: &quot;Fine Exposure&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;zero_viols&quot;,
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;error&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;string/join&quot;,
+                  [
+                    &quot;array/make&quot;,
+                    &quot;$&quot;,
+                    [
+                      &quot;number/toString&quot;,
+                      &quot;total_fine_m&quot;
+                    ],
+                    &quot;M&quot;
+                  ],
+                  &quot;&quot;
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;policy_ok&quot;,
+                    &quot;All statutes jointly satisfiable&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;Catch-22 contradiction proven UNSAT!&quot;
+                  ]
+                ],
+                &quot;label&quot;: &quot;SAT Policy Consistency&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;policy_ok&quot;,
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;error&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;policy_ok&quot;,
+                    &quot;CONSISTENT&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;DEADLOCK (UNSAT)&quot;
+                  ]
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;Ready for automated SOC2 / GDPR sign-off&quot;,
+                &quot;label&quot;: &quot;Launch Readiness&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    [
+                      &quot;boolean/and&quot;,
+                      &quot;zero_viols&quot;,
+                      &quot;policy_ok&quot;
+                    ],
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;warn&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    [
+                      &quot;boolean/and&quot;,
+                      &quot;zero_viols&quot;,
+                      &quot;policy_ok&quot;
+                    ],
+                    &quot;APPROVED&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;BLOCKED&quot;
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;badge&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;boolean/and&quot;,
+                    &quot;zero_viols&quot;,
+                    &quot;policy_ok&quot;
+                  ],
+                  &quot;Audit Ready&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;Remediation Needed&quot;
+                ]
+              ],
+              &quot;step&quot;: &quot;01&quot;,
+              &quot;subtitle&quot;: &quot;Toggle real technical &amp; legal controls to watch violations and statutory fine exposure drop to $0 — or inject a Catch-22 vendor conflict to see CDCL SAT prove an impossible policy deadlock.&quot;,
+              &quot;title&quot;: &quot;Interactive Compliance Controls &amp; Catch-22 Test&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;boolean/and&quot;,
+                    &quot;zero_viols&quot;,
+                    &quot;policy_ok&quot;
+                  ],
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;error&quot;
+                ]
+              ]
+            },
+            [
+              &quot;ui/card&quot;,
+              [
+                &quot;ui/grid&quot;,
+                {
+                  &quot;cols&quot;: 2,
+                  &quot;gap&quot;: &quot;md&quot;
+                },
+                [
+                  &quot;ui/toggle&quot;,
+                  {
+                    &quot;checked&quot;: &quot;fix_eu&quot;,
+                    &quot;label&quot;: &quot;Route EU Customer Sync to eu-central (satisfies GDPR Art. 44)&quot;,
+                    &quot;onChange&quot;: [
+                      &quot;quote&quot;,
+                      [
+                        &quot;fact&quot;,
+                        [
+                          &quot;ctrl&quot;,
+                          &quot;fix_eu_region&quot;,
+                          &quot;value&quot;
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  &quot;ui/toggle&quot;,
+                  {
+                    &quot;checked&quot;: &quot;sign_baa&quot;,
+                    &quot;label&quot;: &quot;Execute Vendor BAA on Clinical Triage LLM (satisfies HIPAA 164.502)&quot;,
+                    &quot;onChange&quot;: [
+                      &quot;quote&quot;,
+                      [
+                        &quot;fact&quot;,
+                        [
+                          &quot;ctrl&quot;,
+                          &quot;sign_baa&quot;,
+                          &quot;value&quot;
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  &quot;ui/toggle&quot;,
+                  {
+                    &quot;checked&quot;: &quot;add_hitl&quot;,
+                    &quot;label&quot;: &quot;Enable Human-in-the-Loop Override (satisfies EU AI Act Art. 14)&quot;,
+                    &quot;onChange&quot;: [
+                      &quot;quote&quot;,
+                      [
+                        &quot;fact&quot;,
+                        [
+                          &quot;ctrl&quot;,
+                          &quot;add_hitl&quot;,
+                          &quot;value&quot;
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  &quot;ui/toggle&quot;,
+                  {
+                    &quot;checked&quot;: &quot;deadlock&quot;,
+                    &quot;label&quot;: &quot;Simulate Catch-22: Mandate US-only LLM vendor for EU PII (proves SAT Deadlock)&quot;,
+                    &quot;onChange&quot;: [
+                      &quot;quote&quot;,
+                      [
+                        &quot;fact&quot;,
+                        [
+                          &quot;ctrl&quot;,
+                          &quot;inject_deadlock&quot;,
+                          &quot;value&quot;
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              &quot;cond&quot;,
+              [
+                [
+                  &quot;boolean/not&quot;,
+                  &quot;policy_ok&quot;
+                ],
+                [
+                  &quot;ui/alert&quot;,
+                  {
+                    &quot;title&quot;: &quot;Catch-22 Policy Deadlock Proven UNSAT by CDCL SAT&quot;,
+                    &quot;tone&quot;: &quot;error&quot;
+                  },
+                  &quot;No architecture can simultaneously satisfy EU residency (store_in_eu) and a US-only vendor mandate (not store_in_eu). Lion emitted a kernel-verified RUP refutation below.&quot;
+                ]
+              ]
+            ],
+            [
+              &quot;ui/graph&quot;,
+              {
+                &quot;edges&quot;: &quot;edges&quot;,
+                &quot;height&quot;: 230,
+                &quot;layout&quot;: &quot;layered&quot;,
+                &quot;nodes&quot;: &quot;nodes&quot;,
+                &quot;onSelect&quot;: [
+                  &quot;quote&quot;,
+                  [
+                    &quot;fact&quot;,
+                    [
+                      &quot;ctrl&quot;,
+                      &quot;selected&quot;,
+                      &quot;value&quot;
+                    ]
+                  ]
+                ],
+                &quot;selected&quot;: &quot;sel&quot;,
+                &quot;title&quot;: &quot;Data Pipeline -&gt; Regulatory Compliance Gate&quot;
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;step&quot;: &quot;02&quot;,
+              &quot;subtitle&quot;: &quot;Audit every active violation with statutory citation and fine exposure alongside the CDCL SAT policy consistency certificate.&quot;,
+              &quot;title&quot;: &quot;Active Violations &amp; SAT Policy Certificate&quot;
+            },
+            [
+              &quot;ui/split&quot;,
+              {
+                &quot;gap&quot;: &quot;md&quot;,
+                &quot;ratio&quot;: &quot;3:2&quot;
+              },
+              [
+                &quot;cond&quot;,
+                [
+                  &quot;zero_viols&quot;,
+                  [
+                    &quot;ui/alert&quot;,
+                    {
+                      &quot;title&quot;: &quot;Zero Active Regulatory Violations&quot;,
+                      &quot;tone&quot;: &quot;ok&quot;
+                    },
+                    &quot;All 4 enterprise data &amp; AI pipelines satisfy GDPR Art. 44, HIPAA 164.502, and EU AI Act Art. 14.&quot;
+                  ]
+                ],
+                [
+                  &quot;else&quot;,
+                  [
+                    &quot;ui/table&quot;,
+                    {
+                      &quot;columns&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          {
+                            &quot;key&quot;: &quot;pipeline&quot;,
+                            &quot;label&quot;: &quot;Pipeline&quot;
+                          },
+                          {
+                            &quot;key&quot;: &quot;law&quot;,
+                            &quot;label&quot;: &quot;Statute&quot;
+                          },
+                          {
+                            &quot;key&quot;: &quot;fine&quot;,
+                            &quot;label&quot;: &quot;Exposure&quot;
+                          },
+                          {
+                            &quot;key&quot;: &quot;reason&quot;,
+                            &quot;label&quot;: &quot;Finding&quot;
+                          }
+                        ]
+                      ],
+                      &quot;onSelect&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            &quot;selected&quot;,
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ],
+                      &quot;rowKey&quot;: &quot;id&quot;,
+                      &quot;rows&quot;: &quot;viol_rows&quot;,
+                      &quot;selected&quot;: &quot;sel&quot;,
+                      &quot;title&quot;: &quot;Derived Regulatory Violations (click row to focus pipeline)&quot;
+                    }
+                  ]
+                ]
+              ],
+              [
+                &quot;ui/proof&quot;,
+                {
+                  &quot;summary&quot;: [
+                    &quot;cond&quot;,
+                    [
+                      &quot;policy_ok&quot;,
+                      &quot;SAT proved a valid compliant deployment exists satisfying all active jurisdiction statutes simultaneously.&quot;
+                    ],
+                    [
+                      &quot;else&quot;,
+                      &quot;Kernel-verified RUP UNSAT proof certifying a Catch-22 contradiction between EU residency and US-only vendor mandate.&quot;
+                    ]
+                  ],
+                  &quot;title&quot;: &quot;Policy Satisfiability Check (proof/sat)&quot;,
+                  &quot;valid&quot;: [
+                    &quot;cond&quot;,
+                    [
+                      &quot;policy_ok&quot;,
+                      true
+                    ],
+                    [
+                      &quot;else&quot;,
+                      [
+                        &quot;proof/valid?&quot;,
+                        [
+                          &quot;object/get&quot;,
+                          &quot;policy_sat&quot;,
+                          &quot;proof&quot;
+                        ]
+                      ]
+                    ]
+                  ]
+                },
+                &quot;policy_sat&quot;
+              ]
+            ],
+            [
+              &quot;ui/accordion&quot;,
+              {
+                &quot;badge&quot;: &quot;why(GDPR)&quot;,
+                &quot;open&quot;: false,
+                &quot;subtitle&quot;: &quot;Exact Datalog proof explaining why EU Customer Sync triggered GDPR Art. 44&quot;,
+                &quot;title&quot;: &quot;Inspect Auditor-Ready Provenance Trace&quot;
+              },
+              [
+                &quot;ui/why&quot;,
+                {
+                  &quot;title&quot;: &quot;GDPR Art. 44 Derivation&quot;
+                },
+                &quot;why_gdpr&quot;
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      &quot;persist&quot;: true
+    }
+  ],
+  [
+    &quot;view&quot;
+  ]
+]</pre>
+    </details>
+    <footer class="lion-artifact-footer">
+      <span>Generated &amp; executed live in-browser by <strong>Lion</strong> (Graph-as-Code + Declarative UI)</span>
+      <button id="lion-artifact-copy" class="lion-artifact-copy" type="button">Copy Lion JSON</button>
+    </footer>
+  </main>
+  <script id="lion-artifact-program" type="application/json">[
+  "begin",
+  [
+    "relation",
+    "pipeline",
+    [
+      "id",
+      "name",
+      "data_class",
+      "region",
+      "encrypted",
+      "has_baa",
+      "human_review"
+    ],
+    {
+      "certified": true,
+      "description": "Enterprise data & AI pipelines subject to GDPR, HIPAA, and EU AI Act",
+      "key": [
+        "id"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "ctrl",
+    [
+      "k",
+      "v"
+    ],
+    {
+      "key": [
+        "k"
+      ]
+    }
+  ],
+  [
+    "fact",
+    [
+      "pipeline",
+      "eu_crm",
+      "EU Customer Sync",
+      "eu_pii",
+      "us-east",
+      true,
+      true,
+      true
+    ],
+    [
+      "pipeline",
+      "med_triage",
+      "Clinical Triage LLM",
+      "phi_health",
+      "us-east",
+      true,
+      false,
+      false
+    ],
+    [
+      "pipeline",
+      "credit_ai",
+      "Auto Credit Scorer",
+      "high_risk_ai",
+      "eu-central",
+      true,
+      true,
+      false
+    ],
+    [
+      "pipeline",
+      "ledger_eu",
+      "EU Billing Vault",
+      "eu_pii",
+      "eu-central",
+      true,
+      true,
+      true
+    ],
+    [
+      "ctrl",
+      "fix_eu_region",
+      false
+    ],
+    [
+      "ctrl",
+      "sign_baa",
+      false
+    ],
+    [
+      "ctrl",
+      "add_hitl",
+      false
+    ],
+    [
+      "ctrl",
+      "inject_deadlock",
+      false
+    ],
+    [
+      "ctrl",
+      "selected",
+      "med_triage"
+    ]
+  ],
+  [
+    "relation",
+    "violation",
+    [
+      "pipe_id",
+      "law",
+      "fine_m",
+      "reason"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "violation",
+      "?id",
+      "GDPR Art. 44",
+      2,
+      "EU PII stored outside eu-central without residency routing"
+    ],
+    [
+      "pipeline",
+      "?id",
+      "?_n",
+      "eu_pii",
+      "?reg",
+      "?_e",
+      "?_b",
+      "?_h"
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?reg",
+        "eu-central"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "violation",
+      "?id",
+      "HIPAA 164.502",
+      1,
+      "PHI processed by vendor pipeline without signed Business Associate Agreement"
+    ],
+    [
+      "pipeline",
+      "?id",
+      "?_n",
+      "phi_health",
+      "?_r",
+      "?_e",
+      false,
+      "?_h"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "violation",
+      "?id",
+      "EU AI Act Art. 14",
+      1,
+      "High-risk AI / clinical decision pipeline lacks mandatory human oversight"
+    ],
+    [
+      "pipeline",
+      "?id",
+      "?_n",
+      "?dc",
+      "?_r",
+      "?_e",
+      "?_b",
+      false
+    ],
+    [
+      "or",
+      [
+        "=",
+        "?dc",
+        "high_risk_ai"
+      ],
+      [
+        "=",
+        "?dc",
+        "phi_health"
+      ]
+    ]
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        [
+          "define",
+          "fix_eu",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                "fix_eu_region",
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sign_baa",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "sign_baa"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "add_hitl",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "add_hitl"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "deadlock",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                "inject_deadlock",
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sel",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                "selected",
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "eu_reg",
+          [
+            "cond",
+            [
+              "fix_eu",
+              "eu-central"
+            ],
+            [
+              "else",
+              "us-east"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "viol_rows",
+          [
+            "assuming",
+            [
+              "fact",
+              [
+                "pipeline",
+                "eu_crm",
+                "EU Customer Sync",
+                "eu_pii",
+                "eu_reg",
+                true,
+                true,
+                true
+              ],
+              [
+                "pipeline",
+                "med_triage",
+                "Clinical Triage LLM",
+                "phi_health",
+                "us-east",
+                true,
+                "sign_baa",
+                "add_hitl"
+              ],
+              [
+                "pipeline",
+                "credit_ai",
+                "Auto Credit Scorer",
+                "high_risk_ai",
+                "eu-central",
+                true,
+                true,
+                "add_hitl"
+              ]
+            ],
+            [
+              "find",
+              {
+                "fine": [
+                  "string/join",
+                  [
+                    "array/make",
+                    "$",
+                    [
+                      "number/toString",
+                      "?f"
+                    ],
+                    "M"
+                  ],
+                  ""
+                ],
+                "fine_num": "?f",
+                "id": "?id",
+                "law": "?law",
+                "pipeline": "?name",
+                "reason": "?rsn"
+              },
+              [
+                "and",
+                [
+                  "violation",
+                  "?id",
+                  "?law",
+                  "?f",
+                  "?rsn"
+                ],
+                [
+                  "pipeline",
+                  "?id",
+                  "?name",
+                  "?_dc",
+                  "?_r",
+                  "?_e",
+                  "?_b",
+                  "?_h"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "total_fine_m",
+          [
+            "array/reduce",
+            "viol_rows",
+            0,
+            [
+              "lambda",
+              [
+                "acc",
+                "r"
+              ],
+              [
+                "number/add",
+                "acc",
+                [
+                  "object/get",
+                  "r",
+                  "fine_num"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "policy_sat",
+          [
+            "proof/sat",
+            [
+              "cond",
+              [
+                "deadlock",
+                [
+                  "quote",
+                  [
+                    "and",
+                    "eu_pii",
+                    [
+                      "implies",
+                      "eu_pii",
+                      "store_in_eu"
+                    ],
+                    [
+                      "implies",
+                      "eu_pii",
+                      "us_only_vendor"
+                    ],
+                    [
+                      "implies",
+                      "us_only_vendor",
+                      [
+                        "not",
+                        "store_in_eu"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "quote",
+                  [
+                    "and",
+                    "eu_pii",
+                    [
+                      "implies",
+                      "eu_pii",
+                      "store_in_eu"
+                    ],
+                    [
+                      "implies",
+                      "store_in_eu",
+                      "kms_encrypted"
+                    ],
+                    "human_override"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "policy_ok",
+          [
+            "object/get",
+            "policy_sat",
+            "satisfiable"
+          ]
+        ],
+        [
+          "define",
+          "zero_viols",
+          [
+            "=",
+            [
+              "array/length",
+              "viol_rows"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "nodes",
+          [
+            "array/make",
+            {
+              "group": "pipeline",
+              "id": "eu_crm",
+              "label": "EU Customer Sync",
+              "subtitle": "eu_reg",
+              "tone": [
+                "cond",
+                [
+                  "fix_eu",
+                  "ok"
+                ],
+                [
+                  "else",
+                  "error"
+                ]
+              ]
+            },
+            {
+              "group": "pipeline",
+              "id": "med_triage",
+              "label": "Clinical Triage LLM",
+              "subtitle": "HIPAA + AI Act",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "boolean/and",
+                    "sign_baa",
+                    "add_hitl"
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "error"
+                ]
+              ]
+            },
+            {
+              "group": "pipeline",
+              "id": "credit_ai",
+              "label": "Auto Credit Scorer",
+              "subtitle": "EU AI Act",
+              "tone": [
+                "cond",
+                [
+                  "add_hitl",
+                  "ok"
+                ],
+                [
+                  "else",
+                  "warn"
+                ]
+              ]
+            },
+            {
+              "group": "gate",
+              "id": "gdpr_gate",
+              "label": "GDPR + HIPAA + AI Act",
+              "subtitle": "executable legal rules",
+              "tone": [
+                "cond",
+                [
+                  "zero_viols",
+                  "ok"
+                ],
+                [
+                  "else",
+                  "accent"
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "edges",
+          [
+            "array/make",
+            {
+              "from": "eu_crm",
+              "label": [
+                "cond",
+                [
+                  "fix_eu",
+                  "compliant"
+                ],
+                [
+                  "else",
+                  "GDPR Art. 44"
+                ]
+              ],
+              "to": "gdpr_gate",
+              "tone": [
+                "cond",
+                [
+                  "fix_eu",
+                  "ok"
+                ],
+                [
+                  "else",
+                  "error"
+                ]
+              ]
+            },
+            {
+              "from": "med_triage",
+              "label": [
+                "cond",
+                [
+                  [
+                    "boolean/and",
+                    "sign_baa",
+                    "add_hitl"
+                  ],
+                  "compliant"
+                ],
+                [
+                  "else",
+                  "HIPAA / AI Act"
+                ]
+              ],
+              "to": "gdpr_gate",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "boolean/and",
+                    "sign_baa",
+                    "add_hitl"
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "error"
+                ]
+              ]
+            },
+            {
+              "from": "credit_ai",
+              "label": [
+                "cond",
+                [
+                  "add_hitl",
+                  "compliant"
+                ],
+                [
+                  "else",
+                  "AI Act Art. 14"
+                ]
+              ],
+              "to": "gdpr_gate",
+              "tone": [
+                "cond",
+                [
+                  "add_hitl",
+                  "ok"
+                ],
+                [
+                  "else",
+                  "warn"
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "why_gdpr",
+          [
+            "why",
+            [
+              "violation",
+              "eu_crm",
+              "GDPR Art. 44",
+              2,
+              "EU PII stored outside eu-central without residency routing"
+            ]
+          ]
+        ],
+        [
+          "ui/stack",
+          {
+            "gap": "lg"
+          },
+          [
+            "ui/hero",
+            {
+              "badges": [
+                "quote",
+                [
+                  {
+                    "label": "Executable Compliance",
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "SAT Deadlock Detector",
+                    "tone": "ok"
+                  },
+                  {
+                    "label": "Auditor why() Proof",
+                    "tone": "ok"
+                  }
+                ]
+              ],
+              "eyebrow": "Lion-Only Proof 04 · Regulatory & Legal Tech",
+              "subtitle": "Turn static GDPR, HIPAA, and EU AI Act PDFs into executable Datalog rules with real-time fine exposure, auditor-ready why() traces, and a CDCL SAT checker that catches Catch-22 policy deadlocks.",
+              "title": "Multi-Jurisdiction Compliance & Policy Deadlock Prover"
+            }
+          ],
+          [
+            "ui/grid",
+            {
+              "cols": 4,
+              "gap": "md"
+            },
+            [
+              "ui/metric",
+              {
+                "caption": "Active statutory violations derived live",
+                "label": "Open Violations",
+                "tone": [
+                  "cond",
+                  [
+                    "zero_viols",
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "error"
+                  ]
+                ],
+                "value": [
+                  "array/length",
+                  "viol_rows"
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "Estimated statutory penalty exposure",
+                "label": "Fine Exposure",
+                "tone": [
+                  "cond",
+                  [
+                    "zero_viols",
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "error"
+                  ]
+                ],
+                "value": [
+                  "string/join",
+                  [
+                    "array/make",
+                    "$",
+                    [
+                      "number/toString",
+                      "total_fine_m"
+                    ],
+                    "M"
+                  ],
+                  ""
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": [
+                  "cond",
+                  [
+                    "policy_ok",
+                    "All statutes jointly satisfiable"
+                  ],
+                  [
+                    "else",
+                    "Catch-22 contradiction proven UNSAT!"
+                  ]
+                ],
+                "label": "SAT Policy Consistency",
+                "tone": [
+                  "cond",
+                  [
+                    "policy_ok",
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "error"
+                  ]
+                ],
+                "value": [
+                  "cond",
+                  [
+                    "policy_ok",
+                    "CONSISTENT"
+                  ],
+                  [
+                    "else",
+                    "DEADLOCK (UNSAT)"
+                  ]
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "Ready for automated SOC2 / GDPR sign-off",
+                "label": "Launch Readiness",
+                "tone": [
+                  "cond",
+                  [
+                    [
+                      "boolean/and",
+                      "zero_viols",
+                      "policy_ok"
+                    ],
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "warn"
+                  ]
+                ],
+                "value": [
+                  "cond",
+                  [
+                    [
+                      "boolean/and",
+                      "zero_viols",
+                      "policy_ok"
+                    ],
+                    "APPROVED"
+                  ],
+                  [
+                    "else",
+                    "BLOCKED"
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "badge": [
+                "cond",
+                [
+                  [
+                    "boolean/and",
+                    "zero_viols",
+                    "policy_ok"
+                  ],
+                  "Audit Ready"
+                ],
+                [
+                  "else",
+                  "Remediation Needed"
+                ]
+              ],
+              "step": "01",
+              "subtitle": "Toggle real technical & legal controls to watch violations and statutory fine exposure drop to $0 — or inject a Catch-22 vendor conflict to see CDCL SAT prove an impossible policy deadlock.",
+              "title": "Interactive Compliance Controls & Catch-22 Test",
+              "tone": [
+                "cond",
+                [
+                  [
+                    "boolean/and",
+                    "zero_viols",
+                    "policy_ok"
+                  ],
+                  "ok"
+                ],
+                [
+                  "else",
+                  "error"
+                ]
+              ]
+            },
+            [
+              "ui/card",
+              [
+                "ui/grid",
+                {
+                  "cols": 2,
+                  "gap": "md"
+                },
+                [
+                  "ui/toggle",
+                  {
+                    "checked": "fix_eu",
+                    "label": "Route EU Customer Sync to eu-central (satisfies GDPR Art. 44)",
+                    "onChange": [
+                      "quote",
+                      [
+                        "fact",
+                        [
+                          "ctrl",
+                          "fix_eu_region",
+                          "value"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/toggle",
+                  {
+                    "checked": "sign_baa",
+                    "label": "Execute Vendor BAA on Clinical Triage LLM (satisfies HIPAA 164.502)",
+                    "onChange": [
+                      "quote",
+                      [
+                        "fact",
+                        [
+                          "ctrl",
+                          "sign_baa",
+                          "value"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/toggle",
+                  {
+                    "checked": "add_hitl",
+                    "label": "Enable Human-in-the-Loop Override (satisfies EU AI Act Art. 14)",
+                    "onChange": [
+                      "quote",
+                      [
+                        "fact",
+                        [
+                          "ctrl",
+                          "add_hitl",
+                          "value"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/toggle",
+                  {
+                    "checked": "deadlock",
+                    "label": "Simulate Catch-22: Mandate US-only LLM vendor for EU PII (proves SAT Deadlock)",
+                    "onChange": [
+                      "quote",
+                      [
+                        "fact",
+                        [
+                          "ctrl",
+                          "inject_deadlock",
+                          "value"
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "boolean/not",
+                  "policy_ok"
+                ],
+                [
+                  "ui/alert",
+                  {
+                    "title": "Catch-22 Policy Deadlock Proven UNSAT by CDCL SAT",
+                    "tone": "error"
+                  },
+                  "No architecture can simultaneously satisfy EU residency (store_in_eu) and a US-only vendor mandate (not store_in_eu). Lion emitted a kernel-verified RUP refutation below."
+                ]
+              ]
+            ],
+            [
+              "ui/graph",
+              {
+                "edges": "edges",
+                "height": 230,
+                "layout": "layered",
+                "nodes": "nodes",
+                "onSelect": [
+                  "quote",
+                  [
+                    "fact",
+                    [
+                      "ctrl",
+                      "selected",
+                      "value"
+                    ]
+                  ]
+                ],
+                "selected": "sel",
+                "title": "Data Pipeline -\u003e Regulatory Compliance Gate"
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "02",
+              "subtitle": "Audit every active violation with statutory citation and fine exposure alongside the CDCL SAT policy consistency certificate.",
+              "title": "Active Violations & SAT Policy Certificate"
+            },
+            [
+              "ui/split",
+              {
+                "gap": "md",
+                "ratio": "3:2"
+              },
+              [
+                "cond",
+                [
+                  "zero_viols",
+                  [
+                    "ui/alert",
+                    {
+                      "title": "Zero Active Regulatory Violations",
+                      "tone": "ok"
+                    },
+                    "All 4 enterprise data & AI pipelines satisfy GDPR Art. 44, HIPAA 164.502, and EU AI Act Art. 14."
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "ui/table",
+                    {
+                      "columns": [
+                        "quote",
+                        [
+                          {
+                            "key": "pipeline",
+                            "label": "Pipeline"
+                          },
+                          {
+                            "key": "law",
+                            "label": "Statute"
+                          },
+                          {
+                            "key": "fine",
+                            "label": "Exposure"
+                          },
+                          {
+                            "key": "reason",
+                            "label": "Finding"
+                          }
+                        ]
+                      ],
+                      "onSelect": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            "selected",
+                            "value"
+                          ]
+                        ]
+                      ],
+                      "rowKey": "id",
+                      "rows": "viol_rows",
+                      "selected": "sel",
+                      "title": "Derived Regulatory Violations (click row to focus pipeline)"
+                    }
+                  ]
+                ]
+              ],
+              [
+                "ui/proof",
+                {
+                  "summary": [
+                    "cond",
+                    [
+                      "policy_ok",
+                      "SAT proved a valid compliant deployment exists satisfying all active jurisdiction statutes simultaneously."
+                    ],
+                    [
+                      "else",
+                      "Kernel-verified RUP UNSAT proof certifying a Catch-22 contradiction between EU residency and US-only vendor mandate."
+                    ]
+                  ],
+                  "title": "Policy Satisfiability Check (proof/sat)",
+                  "valid": [
+                    "cond",
+                    [
+                      "policy_ok",
+                      true
+                    ],
+                    [
+                      "else",
+                      [
+                        "proof/valid?",
+                        [
+                          "object/get",
+                          "policy_sat",
+                          "proof"
+                        ]
+                      ]
+                    ]
+                  ]
+                },
+                "policy_sat"
+              ]
+            ],
+            [
+              "ui/accordion",
+              {
+                "badge": "why(GDPR)",
+                "open": false,
+                "subtitle": "Exact Datalog proof explaining why EU Customer Sync triggered GDPR Art. 44",
+                "title": "Inspect Auditor-Ready Provenance Trace"
+              },
+              [
+                "ui/why",
+                {
+                  "title": "GDPR Art. 44 Derivation"
+                },
+                "why_gdpr"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      "persist": true
+    }
+  ],
+  [
+    "view"
+  ]
+]</script>
+  <script type="module" src="../lion-artifact-runtime.js"></script>
+</body>
+</html>

@@ -4973,10 +4973,14 @@ Section: How-to guides (How-to guide)
 
 With `@lionlang/ui`, a single Lion JSON program can declare its governed data schema, recursive Datalog rules, counterfactual `assuming` branches, kernel-verified SMT/PDR proofs, and its entire interactive user interface — then compile into a standalone public HTML page with zero backend required.
 
-### Explore all 8 live public artifacts and the Studio
+### Explore all 12 live public artifacts and the Studio
 
-Open the [Lion Artifact Gallery & Live Studio](./playground.html) to browse all 8 blueprints in a calm gallery view, toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages directly from the browser:
+Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 4 signature **Lion-only business-value proof apps** alongside 8 Graph-as-Code & verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:
 
+- [Autonomous Promo & Margin Guardrail Prover](./artifacts/pricing-margin-guardrail.html) — unbounded `proof/smt` across every possible cart ($100–$5k) catching stackable promo margin leaks before launch or certifying zero revenue bleed.
+- [Zero-Trust IAM & Single-Point-of-Failure Auditor](./artifacts/cloud-iam-spof-auditor.html) — `graph/dominators` SPOF detection, transitive IAM privilege escalation with `why()`, and kernel-verified `proof/sat` RUP isolation seals.
+- [Treasury & Double-Entry Conservation Verifier](./artifacts/treasury-ledger-conservation.html) — exact rational splits (zero cent drift), unbounded `proof/invariant` conservation, QF_AUFLIA array frame isolation, and live `proof/bmc` fault injection.
+- [Multi-Jurisdiction Compliance & Policy Deadlock Prover](./artifacts/regulatory-compliance-prover.html) — executable GDPR, HIPAA, and EU AI Act rules with live fine exposure, `why()` audit trails, and `proof/sat` Catch-22 deadlock detection.
 - [Agent Operational Knowledge Graph](./artifacts/graph-as-code.html) — schema as code, clickable ego-network `ui/graph`, counterfactual `assuming` branch toggle with `ui/diff`, `proof/smt` (`forall` E-matching + arrays + Nelson-Oppen), PDR strengthening, and `ui/why` provenance.
 - [Company Brain & Decision Alignment](./artifacts/company-brain.html) — people, initiatives, ADRs, and cited commitments with automatic Datalog contradiction detection and `ui/why` provenance.
 - [Engineering Dev Graph](./artifacts/engineering-dev-graph.html) — specs, PRs, migrations, services, and release gates with transitive blast-radius queries and counterfactual release blocking.

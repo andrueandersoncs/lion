@@ -1,0 +1,3647 @@
+<!doctype html>
+<html lang="en" data-lion-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Autonomous Promo &amp; Margin Guardrail Prover (Lion SMT)</title>
+  <meta name="description" content="Unbounded DPLL(T) proof across every possible order ($100-$5k) exposing stackable promo-margin loopholes or certifying zero revenue leakage.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>/*
+ * Default themeable stylesheet for `@lionlang/ui/dom`.
+ *
+ * Customize any visual token by overriding `--lion-ui-*` custom properties on
+ * `:root` or your mount container, switch to the built-in light preset with
+ * `data-lion-theme="light"`, or skip this stylesheet entirely and pass
+ * `classes` to `renderUi()`.
+ */
+:root {
+  --lion-ui-bg: #0b0c10;
+  --lion-ui-surface: rgba(255, 255, 255, 0.028);
+  --lion-ui-surface-inset: #0e1017;
+  --lion-ui-surface-elevated: #14161f;
+  --lion-ui-border: rgba(255, 255, 255, 0.085);
+  --lion-ui-border-strong: rgba(255, 255, 255, 0.16);
+  --lion-ui-dot: rgba(255, 255, 255, 0.075);
+  --lion-ui-fg: #f8f7f4;
+  --lion-ui-fg-subtle: #e4e2dc;
+  --lion-ui-muted: #9e9ca6;
+  --lion-ui-muted-strong: #73717d;
+  --lion-ui-accent: #f59e0b;
+  --lion-ui-accent-bright: #fbbf24;
+  --lion-ui-ok: #34d399;
+  --lion-ui-ok-border: #10b981;
+  --lion-ui-error: #fda4af;
+  --lion-ui-error-border: #f43f5e;
+  --lion-ui-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.055),
+    0 10px 28px -18px rgba(0, 0, 0, 0.8);
+  --lion-ui-radius: 12px;
+  --lion-ui-radius-sm: 7px;
+  --lion-ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --lion-ui-font-display:
+    "Instrument Serif", "Newsreader", Georgia, "Iowan Old Style", serif;
+  --lion-ui-font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --lion-ui-font-mono: "JetBrains Mono", "Fira Code", monospace;
+}
+
+[data-lion-theme="light"] {
+  --lion-ui-bg: #faf8f4;
+  --lion-ui-surface: #ffffff;
+  --lion-ui-surface-inset: #f3efe8;
+  --lion-ui-surface-elevated: #ffffff;
+  --lion-ui-border: rgba(28, 25, 23, 0.1);
+  --lion-ui-border-strong: rgba(28, 25, 23, 0.2);
+  --lion-ui-dot: rgba(28, 25, 23, 0.09);
+  --lion-ui-fg: #1c1917;
+  --lion-ui-fg-subtle: #292524;
+  --lion-ui-muted: #57534e;
+  --lion-ui-muted-strong: #78716c;
+  --lion-ui-accent: #c2650c;
+  --lion-ui-accent-bright: #9a4a06;
+  --lion-ui-ok: #047857;
+  --lion-ui-ok-border: #059669;
+  --lion-ui-error: #be123c;
+  --lion-ui-error-border: #e11d48;
+  --lion-ui-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 24px -16px rgba(28, 25, 23, 0.16);
+}
+
+.lion-ui-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.lion-ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.lion-ui-row.align-center {
+  align-items: center;
+}
+
+.lion-ui-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-cols, 2), minmax(0, 1fr));
+}
+
+.gap-sm {
+  gap: 0.55rem;
+}
+
+.gap-md {
+  gap: 0.9rem;
+}
+
+.gap-lg {
+  gap: 1.25rem;
+}
+
+.lion-ui-card {
+  padding: 1.15rem 1.25rem;
+  font-family: var(--lion-ui-font-sans);
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+}
+
+.lion-ui-card-head {
+  margin-bottom: 1rem;
+}
+
+.lion-ui-card-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-card-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-text.is-muted {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 100px;
+}
+
+.lion-ui-badge.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.lion-ui-badge.is-warn {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.lion-ui-badge.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.lion-ui-metric {
+  position: relative;
+  display: flex;
+  flex: 1 1 130px;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.95rem 1.1rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-top: 2px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+  transition:
+    transform 0.2s var(--lion-ui-ease),
+    border-color 0.2s var(--lion-ui-ease);
+}
+.lion-ui-metric:hover {
+  border-color: var(--lion-ui-border-strong);
+  transform: translateY(-1px);
+}
+.lion-ui-metric.is-ok {
+  border-top-color: var(--lion-ui-ok-border);
+}
+.lion-ui-metric.is-accent,
+.lion-ui-metric.is-warn {
+  border-top-color: var(--lion-ui-accent);
+}
+.lion-ui-metric.is-error {
+  border-top-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-metric-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-metric-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-metric.is-ok .lion-ui-metric-value {
+  color: var(--lion-ui-ok);
+}
+
+.lion-ui-metric.is-warn .lion-ui-metric-value {
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-metric.is-error .lion-ui-metric-value {
+  color: var(--lion-ui-error);
+}
+
+.lion-ui-metric-delta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  color: var(--lion-ui-muted-strong);
+}
+
+.lion-ui-alert {
+  padding: 0.8rem 1rem;
+  font-size: 0.86rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-left: 3px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+}
+
+.lion-ui-alert.is-ok {
+  background: rgba(34, 197, 94, 0.08);
+  border-left-color: var(--lion-ui-ok-border);
+}
+
+.lion-ui-alert.is-warn {
+  background: rgba(245, 158, 11, 0.09);
+  border-left-color: var(--lion-ui-accent);
+}
+
+.lion-ui-alert.is-error {
+  background: rgba(239, 68, 68, 0.09);
+  border-left-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-alert-title {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.86rem;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-alert-body {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.lion-ui-field-label {
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-field-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+/* Custom accessible dropdown (no native OS white popup) */
+.lion-ui-select-root {
+  position: relative;
+}
+
+.lion-ui-select-trigger {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  cursor: pointer;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.lion-ui-select-trigger:hover {
+  border-color: var(--lion-ui-muted);
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-trigger {
+  border-color: var(--lion-ui-accent);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-select-chevron {
+  flex-shrink: 0;
+  color: var(--lion-ui-muted);
+  transition: transform 0.15s;
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-chevron {
+  transform: rotate(180deg);
+}
+
+.lion-ui-select-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75);
+}
+
+.lion-ui-select-menu[hidden] {
+  display: none;
+}
+
+.lion-ui-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-fg-subtle);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.lion-ui-select-option:hover {
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-select-option.is-selected {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.lion-ui-select-check {
+  font-size: 0.78rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-slider {
+  width: 100%;
+  accent-color: var(--lion-ui-accent);
+  cursor: pointer;
+}
+
+.lion-ui-toggle {
+  display: inline-flex;
+  gap: 0.65rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.lion-ui-toggle-input {
+  position: absolute;
+  opacity: 0;
+}
+
+.lion-ui-toggle-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  background: var(--lion-ui-border-strong);
+  border-radius: 100px;
+  transition: background-color 0.15s;
+}
+
+.lion-ui-toggle-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  content: "";
+  background: var(--lion-ui-fg);
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track {
+  background: var(--lion-ui-accent);
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track::after {
+  transform: translateX(16px);
+}
+
+.lion-ui-toggle-label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-button {
+  align-self: flex-start;
+  padding: 0.5rem 0.9rem;
+  font-family: var(--lion-ui-font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition: background-color 0.15s;
+}
+
+.lion-ui-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.lion-ui-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-table {
+  width: 100%;
+  font-size: 0.82rem;
+  border-collapse: collapse;
+}
+
+.lion-ui-table th {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-table td {
+  padding: 0.5rem 0.75rem;
+  color: var(--lion-ui-fg-subtle);
+  border-top: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why {
+  padding: 0.75rem 0.9rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-why-title {
+  margin-bottom: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lion-ui-why-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.lion-ui-why-tag {
+  padding: 0.08rem 0.45rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.lion-ui-why-tag.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-why-tag.is-accent {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-why-tag.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-why-tag.is-muted {
+  color: var(--lion-ui-muted);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-why-atom {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  color: var(--lion-ui-fg-subtle);
+  word-break: break-word;
+}
+
+.lion-ui-why-children,
+.lion-ui-why-but {
+  padding-left: 0.9rem;
+  margin-top: 0.45rem;
+  border-left: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  color: var(--lion-ui-error);
+  text-transform: uppercase;
+}
+
+.lion-ui-proof {
+  padding: 1.15rem 1.25rem;
+  background: linear-gradient(
+    160deg,
+    var(--lion-ui-surface-elevated),
+    var(--lion-ui-surface-inset)
+  );
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+}
+
+.lion-ui-proof-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lion-ui-proof-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-proof-bounds {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.lion-ui-proof-stat {
+  padding: 0.25rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-note {
+  margin-top: 0.55rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-note.is-error {
+  color: var(--lion-ui-error);
+}
+
+/* Deliverable components: chart, timeline, diff, source */
+.lion-ui-chart,
+.lion-ui-timeline,
+.lion-ui-diff,
+.lion-ui-source {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lion-ui-chart-title,
+.lion-ui-timeline-title,
+.lion-ui-diff-title,
+.lion-ui-source-header {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-chart-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-chart-row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) 3fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.lion-ui-chart-track {
+  height: 0.55rem;
+  overflow: hidden;
+  background: var(--lion-ui-track, rgba(148, 163, 184, 0.25));
+  border-radius: 999px;
+}
+
+.lion-ui-chart-fill {
+  height: 100%;
+  background: var(--lion-ui-accent, #2563eb);
+  border-radius: 999px;
+}
+
+.lion-ui-timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0 0 0 0.85rem;
+  margin: 0;
+  list-style: none;
+  border-left: 2px solid var(--lion-ui-border, rgba(148, 163, 184, 0.35));
+}
+
+.lion-ui-timeline-time {
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-timeline-heading {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.lion-ui-timeline-detail {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+}
+
+.lion-ui-diff-line {
+  padding: 0.2rem 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  border-radius: 0.25rem;
+}
+
+.lion-ui-diff-line.is-added {
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-diff-line.is-removed {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-source {
+  padding: 0.65rem 0.85rem;
+  margin: 0;
+  background: var(--lion-ui-surface-subtle, rgba(148, 163, 184, 0.08));
+  border-left: 3px solid var(--lion-ui-accent, #2563eb);
+  border-radius: 0.35rem;
+}
+
+.lion-ui-source-body {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.lion-ui-source-quote {
+  padding: 0 0.15rem;
+  color: inherit;
+  background: rgba(250, 204, 21, 0.35);
+  border-radius: 0.2rem;
+}
+
+/* --- Rich UI primitives (hero, split, tabs, accordion, kv, list, link, graph, textarea, checkbox) --- */
+@keyframes lion-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes lion-dash-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+.lion-ui-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.35rem 0 1.45rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--lion-ui-border);
+  border-radius: 0;
+}
+.lion-ui-hero-eyebrow {
+  display: inline-flex;
+  gap: 0.48rem;
+  align-items: center;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-accent-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.lion-ui-hero-eyebrow::before {
+  width: 6px;
+  height: 6px;
+  content: "";
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  box-shadow: 0 0 10px var(--lion-ui-accent);
+  animation: lion-pulse-dot 2.6s ease-in-out infinite;
+}
+.lion-ui-hero-title {
+  margin: 0;
+  font-family: var(--lion-ui-font-display);
+  font-size: clamp(2.15rem, 3.3vw, 2.85rem);
+  font-weight: 400;
+  line-height: 1.06;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.015em;
+}
+.lion-ui-hero-subtitle {
+  max-width: 64ch;
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-badges,
+.lion-ui-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.lion-ui-split {
+  display: grid;
+  grid-template-columns: var(--ui-split, 1fr 1fr);
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .lion-ui-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lion-ui-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.lion-ui-tabs-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-self: flex-start;
+  padding: 0.28rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 10px;
+}
+.lion-ui-tab {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  transition:
+    color 0.16s var(--lion-ui-ease),
+    background-color 0.16s var(--lion-ui-ease),
+    border-color 0.16s var(--lion-ui-ease);
+}
+.lion-ui-tab:hover {
+  color: var(--lion-ui-fg);
+}
+.lion-ui-tab.is-active {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+}
+.lion-ui-tab-badge {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.72rem;
+  color: var(--lion-ui-fg-subtle);
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+
+.lion-ui-accordion {
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-accordion-summary {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lion-ui-accordion-subtitle {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.lion-ui-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.lion-ui-kv-title,
+.lion-ui-list-title,
+.lion-ui-graph-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-kv-cols, 2), minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.lion-ui-kv-item {
+  padding: 0.6rem 0.75rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+.lion-ui-kv-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-kv-value {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-kv-value.is-mono {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+}
+
+.lion-ui-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lion-ui-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.lion-ui-list-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font: inherit;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+button.lion-ui-list-row {
+  cursor: pointer;
+}
+button.lion-ui-list-row:hover {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+}
+.lion-ui-list-row.is-selected {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-accent);
+}
+.lion-ui-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.lion-ui-list-heading {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.lion-ui-list-sub {
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-list-side {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.lion-ui-list-meta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-link {
+  font-size: 0.88rem;
+  color: var(--lion-ui-accent-bright);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lion-ui-graph {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.05rem 1.15rem 0.9rem;
+  background-color: var(--lion-ui-surface-inset);
+  background-image: radial-gradient(var(--lion-ui-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: inset 0 2px 16px -8px rgba(0, 0, 0, 0.55);
+}
+.lion-ui-graph-svg {
+  width: 100%;
+  height: auto;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge {
+  opacity: 0.85;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.lion-ui-graph-edge.is-arc {
+  stroke-dasharray: 5 4;
+  animation: lion-dash-flow 1.1s linear infinite;
+}
+.lion-ui-graph-edge.is-ok {
+  color: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-edge.is-accent {
+  color: var(--lion-ui-accent);
+}
+.lion-ui-graph-edge.is-warn {
+  color: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge.is-error {
+  color: var(--lion-ui-error-border);
+}
+.lion-ui-graph-arrow-fill {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-arrow-fill.is-ok {
+  fill: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-arrow-fill.is-accent {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-arrow-fill.is-warn {
+  fill: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-arrow-fill.is-error {
+  fill: var(--lion-ui-error-border);
+}
+.lion-ui-graph-edge-pill {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border);
+  stroke-width: 1;
+}
+.lion-ui-graph-edge-pill.is-warn {
+  stroke: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge-label {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10.5px;
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge-label.is-warn {
+  font-weight: 600;
+  fill: var(--lion-ui-warn-fg, #fbbf24);
+}
+.lion-ui-graph-node[role="button"] {
+  cursor: pointer;
+}
+.lion-ui-graph-rect {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border-strong);
+  stroke-width: 1.5;
+  transition:
+    stroke-width 0.12s ease,
+    filter 0.12s ease;
+}
+.lion-ui-graph-node.is-ok .lion-ui-graph-rect {
+  stroke: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-node.is-accent .lion-ui-graph-rect {
+  stroke: var(--lion-ui-accent);
+}
+.lion-ui-graph-node.is-selected .lion-ui-graph-rect {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.35));
+  stroke: var(--lion-ui-accent);
+  stroke-width: 2.8;
+}
+.lion-ui-graph-node.is-error .lion-ui-graph-rect {
+  stroke: var(--lion-ui-error-border);
+}
+.lion-ui-graph-node[role="button"]:hover .lion-ui-graph-rect {
+  filter: brightness(1.12);
+}
+.lion-ui-graph-label {
+  font-family: var(--lion-ui-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--lion-ui-fg);
+}
+.lion-ui-graph-sub {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10px;
+  fill: var(--lion-ui-muted);
+}
+.lion-ui-graph-dot {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-dot.is-ok {
+  fill: var(--lion-ui-ok);
+}
+.lion-ui-graph-dot.is-accent,
+.lion-ui-graph-dot.is-warn {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-dot.is-error {
+  fill: var(--lion-ui-error-border);
+}
+
+.lion-ui-textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  resize: vertical;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-checkbox {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+}
+.lion-ui-checkbox-input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--lion-ui-accent);
+}
+
+/* Visual hierarchy, relational highlighting, and cognitive readability */
+.lion-ui-metric-value,
+.lion-ui-table td {
+  font-variant-numeric: tabular-nums;
+}
+.lion-ui-metric-caption {
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-subtitle,
+.lion-ui-section-subtitle,
+.lion-ui-card-subtitle {
+  max-width: 66ch;
+  line-height: 1.5;
+}
+
+.lion-ui-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+.lion-ui-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lion-ui-section-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.lion-ui-section-title-group {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.lion-ui-section-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding: 0 0.4rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-radius: 999px;
+}
+.lion-ui-section-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.01em;
+}
+.lion-ui-section-subtitle {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lion-ui-graph-edge-group {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-edge-group.is-dimmed {
+  opacity: 0.22;
+}
+.lion-ui-graph-edge.is-related {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+.lion-ui-graph-node {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-node.is-dimmed {
+  opacity: 0.42;
+}
+.lion-ui-graph-node.is-neighbor .lion-ui-graph-rect {
+  stroke-width: 2;
+}
+.lion-ui-graph-hint {
+  padding-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+  border-top: 1px dashed var(--lion-ui-border);
+}
+
+.lion-ui-table-title {
+  padding: 0.65rem 0.85rem 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.lion-ui-table tbody tr.is-clickable:hover {
+  background: rgba(245, 158, 11, 0.07);
+}
+.lion-ui-table tbody tr.is-selected {
+  background: rgba(245, 158, 11, 0.14);
+}
+.lion-ui-table tbody tr.is-selected td:first-child {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--lion-ui-accent);
+}
+
+.lion-ui-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.lion-ui-progress-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+.lion-ui-progress-label {
+  font-weight: 500;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-progress-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-progress-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+.lion-ui-progress-fill {
+  height: 100%;
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.lion-ui-progress.is-ok .lion-ui-progress-fill {
+  background: var(--lion-ui-ok-border);
+}
+.lion-ui-progress.is-warn .lion-ui-progress-fill {
+  background: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-progress.is-error .lion-ui-progress-fill {
+  background: var(--lion-ui-error-border);
+}
+
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--lion-ui-bg, #0b0c10);
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(245, 158, 11, 0.13),
+    transparent 70%
+  );
+  color: var(--lion-ui-fg, #f8f7f4);
+  font-family: var(--lion-ui-font-sans, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+[data-lion-theme="light"] body {
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(194, 101, 12, 0.08),
+    transparent 70%
+  );
+}
+.lion-artifact-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.lion-artifact-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav a {
+  color: var(--lion-ui-muted, #a1a1aa);
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--lion-ui-border, #27272a);
+}
+.lion-artifact-nav a:hover {
+  color: var(--lion-ui-fg, #fafafa);
+  border-color: var(--lion-ui-border-strong, #3f3f46);
+}
+.lion-artifact-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--lion-ui-border, #27272a);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-source {
+  margin-top: 0.5rem;
+  border: 1px solid var(--lion-ui-border, #27272a);
+  border-radius: var(--lion-ui-radius, 10px);
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface, rgba(255,255,255,0.025));
+}
+.lion-artifact-source summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.lion-artifact-source pre {
+  margin: 0.75rem 0 0;
+  max-height: 360px;
+  overflow: auto;
+  font-family: var(--lion-ui-font-mono, monospace);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lion-artifact-copy {
+  cursor: pointer;
+  border: 1px solid var(--lion-ui-border-strong, #3f3f46);
+  background: transparent;
+  color: var(--lion-ui-fg, #fafafa);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+}
+</style>
+</head>
+<body>
+  <main class="lion-artifact-shell">
+    <nav class="lion-artifact-nav">
+      <a href="../playground.html">&larr; All Lion Artifacts</a>
+      <a href="../playground.html#preset=pricing-margin-guardrail">Open in Live Studio &rarr;</a>
+    </nav>
+    <div id="lion-artifact-root" data-lion-theme="dark">Loading Lion artifact…</div>
+    <details class="lion-artifact-source">
+      <summary>Inspect Lion Program Source (JSON)</summary>
+      <pre>[
+  &quot;begin&quot;,
+  [
+    &quot;relation&quot;,
+    &quot;plan_cohort&quot;,
+    [
+      &quot;id&quot;,
+      &quot;segment&quot;,
+      &quot;list_price&quot;,
+      &quot;monthly_orders&quot;,
+      &quot;uses_promo&quot;
+    ],
+    {
+      &quot;certified&quot;: true,
+      &quot;description&quot;: &quot;Active SaaS customer cohorts exposed to pricing discount policies&quot;,
+      &quot;key&quot;: [
+        &quot;id&quot;
+      ]
+    }
+  ],
+  [
+    &quot;relation&quot;,
+    &quot;ctrl&quot;,
+    [
+      &quot;k&quot;,
+      &quot;v&quot;
+    ],
+    {
+      &quot;key&quot;: [
+        &quot;k&quot;
+      ]
+    }
+  ],
+  [
+    &quot;fact&quot;,
+    [
+      &quot;plan_cohort&quot;,
+      &quot;starter&quot;,
+      &quot;Starter Self-Serve&quot;,
+      100,
+      1800,
+      true
+    ],
+    [
+      &quot;plan_cohort&quot;,
+      &quot;growth&quot;,
+      &quot;Growth Team&quot;,
+      250,
+      900,
+      true
+    ],
+    [
+      &quot;plan_cohort&quot;,
+      &quot;business&quot;,
+      &quot;Business Annual&quot;,
+      600,
+      320,
+      true
+    ],
+    [
+      &quot;plan_cohort&quot;,
+      &quot;enterprise&quot;,
+      &quot;Enterprise Custom&quot;,
+      1500,
+      95,
+      false
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;partner_pct&quot;,
+      25
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;promo_pct&quot;,
+      20
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;credit_usd&quot;,
+      25
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;cogs_usd&quot;,
+      45
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;mutex_cap&quot;,
+      false
+    ],
+    [
+      &quot;ctrl&quot;,
+      &quot;selected&quot;,
+      &quot;starter&quot;
+    ]
+  ],
+  [
+    &quot;define&quot;,
+    &quot;view&quot;,
+    [
+      &quot;lambda&quot;,
+      [],
+      [
+        &quot;begin&quot;,
+        [
+          &quot;define&quot;,
+          &quot;partner_pct&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;partner_pct&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;promo_pct&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;promo_pct&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;credit_usd&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;credit_usd&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;cogs_usd&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;cogs_usd&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;mutex_cap&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;mutex_cap&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;sel&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                &quot;selected&quot;,
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;eff_pct&quot;,
+          [
+            &quot;cond&quot;,
+            [
+              &quot;mutex_cap&quot;,
+              [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;number/greaterThan&quot;,
+                    &quot;partner_pct&quot;,
+                    &quot;promo_pct&quot;
+                  ],
+                  &quot;partner_pct&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;promo_pct&quot;
+                ]
+              ]
+            ],
+            [
+              &quot;else&quot;,
+              [
+                &quot;number/add&quot;,
+                &quot;partner_pct&quot;,
+                &quot;promo_pct&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;keep_pct&quot;,
+          [
+            &quot;number/subtract&quot;,
+            100,
+            &quot;eff_pct&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;smt_check&quot;,
+          [
+            &quot;proof/smt&quot;,
+            [
+              &quot;array/make&quot;,
+              &quot;and&quot;,
+              [
+                &quot;quote&quot;,
+                [
+                  &quot;&gt;=&quot;,
+                  &quot;price&quot;,
+                  100
+                ]
+              ],
+              [
+                &quot;quote&quot;,
+                [
+                  &quot;&lt;=&quot;,
+                  &quot;price&quot;,
+                  5000
+                ]
+              ],
+              [
+                &quot;array/make&quot;,
+                &quot;=&quot;,
+                &quot;net100&quot;,
+                [
+                  &quot;array/make&quot;,
+                  &quot;-&quot;,
+                  [
+                    &quot;array/make&quot;,
+                    &quot;*&quot;,
+                    &quot;keep_pct&quot;,
+                    &quot;price&quot;
+                  ],
+                  [
+                    &quot;number/multiply&quot;,
+                    &quot;credit_usd&quot;,
+                    100
+                  ]
+                ]
+              ],
+              [
+                &quot;array/make&quot;,
+                &quot;&lt;&quot;,
+                &quot;net100&quot;,
+                [
+                  &quot;number/multiply&quot;,
+                  &quot;cogs_usd&quot;,
+                  100
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;has_loophole&quot;,
+          [
+            &quot;object/get&quot;,
+            &quot;smt_check&quot;,
+            &quot;satisfiable&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;min_net_starter&quot;,
+          [
+            &quot;number/subtract&quot;,
+            [
+              &quot;number/divide&quot;,
+              [
+                &quot;number/multiply&quot;,
+                &quot;keep_pct&quot;,
+                100
+              ],
+              100
+            ],
+            &quot;credit_usd&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;unit_gap&quot;,
+          [
+            &quot;number/subtract&quot;,
+            &quot;cogs_usd&quot;,
+            &quot;min_net_starter&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;annual_leak_k&quot;,
+          [
+            &quot;cond&quot;,
+            [
+              [
+                &quot;number/greaterThan&quot;,
+                &quot;unit_gap&quot;,
+                0
+              ],
+              [
+                &quot;number/round&quot;,
+                [
+                  &quot;number/divide&quot;,
+                  [
+                    &quot;number/multiply&quot;,
+                    [
+                      &quot;number/multiply&quot;,
+                      &quot;unit_gap&quot;,
+                      1800
+                    ],
+                    12
+                  ],
+                  1000
+                ]
+              ]
+            ],
+            [
+              &quot;else&quot;,
+              0
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;cohort_rows&quot;,
+          [
+            &quot;find&quot;,
+            {
+              &quot;id&quot;: &quot;?id&quot;,
+              &quot;list_price&quot;: &quot;?p&quot;,
+              &quot;margin_usd&quot;: [
+                &quot;number/subtract&quot;,
+                [
+                  &quot;cond&quot;,
+                  [
+                    &quot;?up&quot;,
+                    [
+                      &quot;number/subtract&quot;,
+                      [
+                        &quot;number/divide&quot;,
+                        [
+                          &quot;number/multiply&quot;,
+                          &quot;keep_pct&quot;,
+                          &quot;?p&quot;
+                        ],
+                        100
+                      ],
+                      &quot;credit_usd&quot;
+                    ]
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;?p&quot;
+                  ]
+                ],
+                &quot;cogs_usd&quot;
+              ],
+              &quot;net_price&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;?up&quot;,
+                  [
+                    &quot;number/subtract&quot;,
+                    [
+                      &quot;number/divide&quot;,
+                      [
+                        &quot;number/multiply&quot;,
+                        &quot;keep_pct&quot;,
+                        &quot;?p&quot;
+                      ],
+                      100
+                    ],
+                    &quot;credit_usd&quot;
+                  ]
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;?p&quot;
+                ]
+              ],
+              &quot;orders_mo&quot;: &quot;?ord&quot;,
+              &quot;segment&quot;: &quot;?seg&quot;,
+              &quot;status&quot;: [
+                &quot;cond&quot;,
+                [
+                  [
+                    &quot;number/lessThan&quot;,
+                    [
+                      &quot;cond&quot;,
+                      [
+                        &quot;?up&quot;,
+                        [
+                          &quot;number/subtract&quot;,
+                          [
+                            &quot;number/divide&quot;,
+                            [
+                              &quot;number/multiply&quot;,
+                              &quot;keep_pct&quot;,
+                              &quot;?p&quot;
+                            ],
+                            100
+                          ],
+                          &quot;credit_usd&quot;
+                        ]
+                      ],
+                      [
+                        &quot;else&quot;,
+                        &quot;?p&quot;
+                      ]
+                    ],
+                    &quot;cogs_usd&quot;
+                  ],
+                  &quot;BLEEDING MARGIN&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;PROFITABLE&quot;
+                ]
+              ]
+            },
+            [
+              &quot;plan_cohort&quot;,
+              &quot;?id&quot;,
+              &quot;?seg&quot;,
+              &quot;?p&quot;,
+              &quot;?ord&quot;,
+              &quot;?up&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;nodes&quot;,
+          [
+            &quot;array/make&quot;,
+            {
+              &quot;group&quot;: &quot;input&quot;,
+              &quot;id&quot;: &quot;cart&quot;,
+              &quot;label&quot;: &quot;Any Cart ($100-$5k)&quot;,
+              &quot;subtitle&quot;: &quot;unbounded price&quot;,
+              &quot;tone&quot;: &quot;ok&quot;
+            },
+            {
+              &quot;group&quot;: &quot;rule&quot;,
+              &quot;id&quot;: &quot;partner&quot;,
+              &quot;label&quot;: &quot;Partner Tier&quot;,
+              &quot;subtitle&quot;: [
+                &quot;string/join&quot;,
+                [
+                  &quot;array/make&quot;,
+                  [
+                    &quot;number/toString&quot;,
+                    &quot;partner_pct&quot;
+                  ],
+                  &quot;% off&quot;
+                ],
+                &quot;&quot;
+              ],
+              &quot;tone&quot;: &quot;accent&quot;
+            },
+            {
+              &quot;group&quot;: &quot;rule&quot;,
+              &quot;id&quot;: &quot;promo&quot;,
+              &quot;label&quot;: &quot;Campaign Promo&quot;,
+              &quot;subtitle&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;mutex_cap&quot;,
+                  &quot;blocked by mutex&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  [
+                    &quot;string/join&quot;,
+                    [
+                      &quot;array/make&quot;,
+                      [
+                        &quot;number/toString&quot;,
+                        &quot;promo_pct&quot;
+                      ],
+                      &quot;% stacked&quot;
+                    ],
+                    &quot;&quot;
+                  ]
+                ]
+              ],
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;mutex_cap&quot;,
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;warn&quot;
+                ]
+              ]
+            },
+            {
+              &quot;group&quot;: &quot;rule&quot;,
+              &quot;id&quot;: &quot;credit&quot;,
+              &quot;label&quot;: &quot;Loyalty Credit&quot;,
+              &quot;subtitle&quot;: [
+                &quot;string/join&quot;,
+                [
+                  &quot;array/make&quot;,
+                  &quot;-$&quot;,
+                  [
+                    &quot;number/toString&quot;,
+                    &quot;credit_usd&quot;
+                  ]
+                ],
+                &quot;&quot;
+              ],
+              &quot;tone&quot;: &quot;accent&quot;
+            },
+            {
+              &quot;group&quot;: &quot;gate&quot;,
+              &quot;id&quot;: &quot;floor&quot;,
+              &quot;label&quot;: &quot;COGS Floor Gate&quot;,
+              &quot;subtitle&quot;: [
+                &quot;string/join&quot;,
+                [
+                  &quot;array/make&quot;,
+                  &quot;min $&quot;,
+                  [
+                    &quot;number/toString&quot;,
+                    &quot;cogs_usd&quot;
+                  ]
+                ],
+                &quot;&quot;
+              ],
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;has_loophole&quot;,
+                  &quot;error&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;ok&quot;
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;edges&quot;,
+          [
+            &quot;array/make&quot;,
+            {
+              &quot;from&quot;: &quot;cart&quot;,
+              &quot;label&quot;: &quot;applies&quot;,
+              &quot;to&quot;: &quot;partner&quot;,
+              &quot;tone&quot;: &quot;ok&quot;
+            },
+            {
+              &quot;from&quot;: &quot;partner&quot;,
+              &quot;label&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;mutex_cap&quot;,
+                  &quot;max-of-1&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;stacks +&quot;
+                ]
+              ],
+              &quot;to&quot;: &quot;promo&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;mutex_cap&quot;,
+                  &quot;ok&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;warn&quot;
+                ]
+              ]
+            },
+            {
+              &quot;from&quot;: &quot;promo&quot;,
+              &quot;label&quot;: &quot;deducts&quot;,
+              &quot;to&quot;: &quot;credit&quot;,
+              &quot;tone&quot;: &quot;ok&quot;
+            },
+            {
+              &quot;from&quot;: &quot;credit&quot;,
+              &quot;label&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;has_loophole&quot;,
+                  &quot;BREACHES COGS&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;proven &gt;= COGS&quot;
+                ]
+              ],
+              &quot;to&quot;: &quot;floor&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;has_loophole&quot;,
+                  &quot;error&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;ok&quot;
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          &quot;ui/stack&quot;,
+          {
+            &quot;gap&quot;: &quot;lg&quot;
+          },
+          [
+            &quot;ui/hero&quot;,
+            {
+              &quot;badges&quot;: [
+                &quot;quote&quot;,
+                [
+                  {
+                    &quot;label&quot;: &quot;Unbounded SMT Proof&quot;,
+                    &quot;tone&quot;: &quot;accent&quot;
+                  },
+                  {
+                    &quot;label&quot;: &quot;Exact Arithmetic&quot;,
+                    &quot;tone&quot;: &quot;ok&quot;
+                  },
+                  {
+                    &quot;label&quot;: &quot;Zero QA Blind Spots&quot;,
+                    &quot;tone&quot;: &quot;ok&quot;
+                  }
+                ]
+              ],
+              &quot;eyebrow&quot;: &quot;Lion-Only Proof 01 · Pricing &amp; Revenue Protection&quot;,
+              &quot;subtitle&quot;: &quot;Unit tests check 10 carts; customers exploit the 11th. Lion mathematically proves across every possible cart ($100-$5,000) whether stackable promos can ever sell below COGS — or synthesizes the exact money-losing cart live.&quot;,
+              &quot;title&quot;: &quot;Autonomous Promo &amp; Margin Guardrail Prover&quot;
+            }
+          ],
+          [
+            &quot;ui/grid&quot;,
+            {
+              &quot;cols&quot;: 4,
+              &quot;gap&quot;: &quot;md&quot;
+            },
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;has_loophole&quot;,
+                    &quot;Adversarial cart found by SMT&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;Proven safe for all carts $100-$5k&quot;
+                  ]
+                ],
+                &quot;label&quot;: &quot;Universal Margin Proof&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;has_loophole&quot;,
+                    &quot;error&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;ok&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;has_loophole&quot;,
+                    &quot;LOOPHOLE FOUND&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;CERTIFIED SAFE&quot;
+                  ]
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;Worst-case net revenue on Starter ($100)&quot;,
+                &quot;label&quot;: &quot;Worst-Case Net ($)&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;has_loophole&quot;,
+                    &quot;error&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;ok&quot;
+                  ]
+                ],
+                &quot;value&quot;: &quot;min_net_starter&quot;
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;Effective stacked discount rate&quot;,
+                &quot;label&quot;: &quot;Combined Discount&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;mutex_cap&quot;,
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;warn&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;string/join&quot;,
+                  [
+                    &quot;array/make&quot;,
+                    [
+                      &quot;number/toString&quot;,
+                      &quot;eff_pct&quot;
+                    ],
+                    &quot;%&quot;
+                  ],
+                  &quot;&quot;
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;caption&quot;: &quot;Projected annual loss on Starter cohort&quot;,
+                &quot;label&quot;: &quot;Annual Exposure ($k)&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;has_loophole&quot;,
+                    &quot;error&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;ok&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;string/join&quot;,
+                  [
+                    &quot;array/make&quot;,
+                    &quot;$&quot;,
+                    [
+                      &quot;number/toString&quot;,
+                      &quot;annual_leak_k&quot;
+                    ],
+                    &quot;k&quot;
+                  ],
+                  &quot;&quot;
+                ]
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;badge&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;has_loophole&quot;,
+                  &quot;Revenue Leak Exposed&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;Kernel-Verified Safe&quot;
+                ]
+              ],
+              &quot;step&quot;: &quot;01&quot;,
+              &quot;subtitle&quot;: &quot;Adjust your live discount policy sliders or toggle the Mutual-Exclusion Cap. Lion re-runs its exact DPLL(T) solver in real time across every valid order price.&quot;,
+              &quot;title&quot;: &quot;Live Pricing Rules &amp; Counterfactual Guardrail&quot;,
+              &quot;tone&quot;: [
+                &quot;cond&quot;,
+                [
+                  &quot;has_loophole&quot;,
+                  &quot;error&quot;
+                ],
+                [
+                  &quot;else&quot;,
+                  &quot;ok&quot;
+                ]
+              ]
+            },
+            [
+              &quot;ui/card&quot;,
+              [
+                &quot;ui/stack&quot;,
+                {
+                  &quot;gap&quot;: &quot;md&quot;
+                },
+                [
+                  &quot;ui/toggle&quot;,
+                  {
+                    &quot;checked&quot;: &quot;mutex_cap&quot;,
+                    &quot;label&quot;: &quot;Enforce Mutual-Exclusion Policy: allow only the highest percentage discount (no Partner + Promo stacking)&quot;,
+                    &quot;onChange&quot;: [
+                      &quot;quote&quot;,
+                      [
+                        &quot;fact&quot;,
+                        [
+                          &quot;ctrl&quot;,
+                          &quot;mutex_cap&quot;,
+                          &quot;value&quot;
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  &quot;ui/grid&quot;,
+                  {
+                    &quot;cols&quot;: 3,
+                    &quot;gap&quot;: &quot;md&quot;
+                  },
+                  [
+                    &quot;ui/slider&quot;,
+                    {
+                      &quot;label&quot;: &quot;Partner Tier Discount (%)&quot;,
+                      &quot;max&quot;: 45,
+                      &quot;min&quot;: 0,
+                      &quot;onChange&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            &quot;partner_pct&quot;,
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ],
+                      &quot;step&quot;: 5,
+                      &quot;value&quot;: &quot;partner_pct&quot;
+                    }
+                  ],
+                  [
+                    &quot;ui/slider&quot;,
+                    {
+                      &quot;label&quot;: &quot;Campaign Promo Discount (%)&quot;,
+                      &quot;max&quot;: 45,
+                      &quot;min&quot;: 0,
+                      &quot;onChange&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            &quot;promo_pct&quot;,
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ],
+                      &quot;step&quot;: 5,
+                      &quot;value&quot;: &quot;promo_pct&quot;
+                    }
+                  ],
+                  [
+                    &quot;ui/slider&quot;,
+                    {
+                      &quot;label&quot;: &quot;Stackable Loyalty Credit ($)&quot;,
+                      &quot;max&quot;: 60,
+                      &quot;min&quot;: 0,
+                      &quot;onChange&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            &quot;credit_usd&quot;,
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ],
+                      &quot;step&quot;: 5,
+                      &quot;value&quot;: &quot;credit_usd&quot;
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              &quot;cond&quot;,
+              [
+                &quot;has_loophole&quot;,
+                [
+                  &quot;ui/alert&quot;,
+                  {
+                    &quot;title&quot;: &quot;Adversarial Margin Loophole Synthesized by SMT&quot;,
+                    &quot;tone&quot;: &quot;error&quot;
+                  },
+                  &quot;Under current rules, a $100 Starter cart stacks discounts + credit down below your $45 COGS floor — exposing projected annual margin bleed. Flip the Mutual-Exclusion toggle above or lower discounts to get a kernel-verified proof.&quot;
+                ]
+              ],
+              [
+                &quot;else&quot;,
+                [
+                  &quot;ui/alert&quot;,
+                  {
+                    &quot;title&quot;: &quot;Mathematically Certified: Zero Margin Loopholes Across All Carts&quot;,
+                    &quot;tone&quot;: &quot;ok&quot;
+                  },
+                  &quot;Lion&#39;s DPLL(T) solver proved UNSAT for net_revenue &lt; COGS across every order from $100 to $5,000 — independently verified by proof/valid?.&quot;
+                ]
+              ]
+            ],
+            [
+              &quot;ui/graph&quot;,
+              {
+                &quot;edges&quot;: &quot;edges&quot;,
+                &quot;height&quot;: 220,
+                &quot;layout&quot;: &quot;layered&quot;,
+                &quot;nodes&quot;: &quot;nodes&quot;,
+                &quot;title&quot;: &quot;Discount Stacking Pipeline -&gt; COGS Margin Gate&quot;
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;step&quot;: &quot;02&quot;,
+              &quot;subtitle&quot;: &quot;See exact per-order unit economics across every live customer segment alongside the independently verified SMT certificate.&quot;,
+              &quot;title&quot;: &quot;Cohort Unit Economics &amp; Formal Certificate&quot;
+            },
+            [
+              &quot;ui/split&quot;,
+              {
+                &quot;gap&quot;: &quot;md&quot;,
+                &quot;ratio&quot;: &quot;3:2&quot;
+              },
+              [
+                &quot;ui/table&quot;,
+                {
+                  &quot;columns&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      {
+                        &quot;key&quot;: &quot;segment&quot;,
+                        &quot;label&quot;: &quot;Customer Segment&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;list_price&quot;,
+                        &quot;label&quot;: &quot;List ($)&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;net_price&quot;,
+                        &quot;label&quot;: &quot;Worst Net ($)&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;margin_usd&quot;,
+                        &quot;label&quot;: &quot;Gross Margin ($)&quot;
+                      },
+                      {
+                        &quot;key&quot;: &quot;status&quot;,
+                        &quot;label&quot;: &quot;Guardrail&quot;
+                      }
+                    ]
+                  ],
+                  &quot;onSelect&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      &quot;fact&quot;,
+                      [
+                        &quot;ctrl&quot;,
+                        &quot;selected&quot;,
+                        &quot;value&quot;
+                      ]
+                    ]
+                  ],
+                  &quot;rowKey&quot;: &quot;id&quot;,
+                  &quot;rows&quot;: &quot;cohort_rows&quot;,
+                  &quot;selected&quot;: &quot;sel&quot;,
+                  &quot;title&quot;: &quot;Live Customer Cohort Exposure&quot;
+                }
+              ],
+              [
+                &quot;ui/proof&quot;,
+                {
+                  &quot;summary&quot;: [
+                    &quot;cond&quot;,
+                    [
+                      &quot;has_loophole&quot;,
+                      &quot;Solver found a concrete cart violating net_price &gt;= COGS (check model values below).&quot;
+                    ],
+                    [
+                      &quot;else&quot;,
+                      &quot;Kernel-verified DPLL(T) UNSAT certificate proving NO cart in [$100, $5000] can breach the $45 COGS floor.&quot;
+                    ]
+                  ],
+                  &quot;title&quot;: &quot;Unbounded Margin Proof (proof/smt)&quot;,
+                  &quot;valid&quot;: [
+                    &quot;cond&quot;,
+                    [
+                      &quot;has_loophole&quot;,
+                      false
+                    ],
+                    [
+                      &quot;else&quot;,
+                      [
+                        &quot;proof/valid?&quot;,
+                        [
+                          &quot;object/get&quot;,
+                          &quot;smt_check&quot;,
+                          &quot;proof&quot;
+                        ]
+                      ]
+                    ]
+                  ]
+                },
+                &quot;smt_check&quot;
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      &quot;persist&quot;: true
+    }
+  ],
+  [
+    &quot;view&quot;
+  ]
+]</pre>
+    </details>
+    <footer class="lion-artifact-footer">
+      <span>Generated &amp; executed live in-browser by <strong>Lion</strong> (Graph-as-Code + Declarative UI)</span>
+      <button id="lion-artifact-copy" class="lion-artifact-copy" type="button">Copy Lion JSON</button>
+    </footer>
+  </main>
+  <script id="lion-artifact-program" type="application/json">[
+  "begin",
+  [
+    "relation",
+    "plan_cohort",
+    [
+      "id",
+      "segment",
+      "list_price",
+      "monthly_orders",
+      "uses_promo"
+    ],
+    {
+      "certified": true,
+      "description": "Active SaaS customer cohorts exposed to pricing discount policies",
+      "key": [
+        "id"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "ctrl",
+    [
+      "k",
+      "v"
+    ],
+    {
+      "key": [
+        "k"
+      ]
+    }
+  ],
+  [
+    "fact",
+    [
+      "plan_cohort",
+      "starter",
+      "Starter Self-Serve",
+      100,
+      1800,
+      true
+    ],
+    [
+      "plan_cohort",
+      "growth",
+      "Growth Team",
+      250,
+      900,
+      true
+    ],
+    [
+      "plan_cohort",
+      "business",
+      "Business Annual",
+      600,
+      320,
+      true
+    ],
+    [
+      "plan_cohort",
+      "enterprise",
+      "Enterprise Custom",
+      1500,
+      95,
+      false
+    ],
+    [
+      "ctrl",
+      "partner_pct",
+      25
+    ],
+    [
+      "ctrl",
+      "promo_pct",
+      20
+    ],
+    [
+      "ctrl",
+      "credit_usd",
+      25
+    ],
+    [
+      "ctrl",
+      "cogs_usd",
+      45
+    ],
+    [
+      "ctrl",
+      "mutex_cap",
+      false
+    ],
+    [
+      "ctrl",
+      "selected",
+      "starter"
+    ]
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        [
+          "define",
+          "partner_pct",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "partner_pct"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "promo_pct",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "promo_pct"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "credit_usd",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "credit_usd"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cogs_usd",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "cogs_usd"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "mutex_cap",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "mutex_cap"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sel",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                "selected",
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "eff_pct",
+          [
+            "cond",
+            [
+              "mutex_cap",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "partner_pct",
+                    "promo_pct"
+                  ],
+                  "partner_pct"
+                ],
+                [
+                  "else",
+                  "promo_pct"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "number/add",
+                "partner_pct",
+                "promo_pct"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "keep_pct",
+          [
+            "number/subtract",
+            100,
+            "eff_pct"
+          ]
+        ],
+        [
+          "define",
+          "smt_check",
+          [
+            "proof/smt",
+            [
+              "array/make",
+              "and",
+              [
+                "quote",
+                [
+                  "\u003e=",
+                  "price",
+                  100
+                ]
+              ],
+              [
+                "quote",
+                [
+                  "\u003c=",
+                  "price",
+                  5000
+                ]
+              ],
+              [
+                "array/make",
+                "=",
+                "net100",
+                [
+                  "array/make",
+                  "-",
+                  [
+                    "array/make",
+                    "*",
+                    "keep_pct",
+                    "price"
+                  ],
+                  [
+                    "number/multiply",
+                    "credit_usd",
+                    100
+                  ]
+                ]
+              ],
+              [
+                "array/make",
+                "\u003c",
+                "net100",
+                [
+                  "number/multiply",
+                  "cogs_usd",
+                  100
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "has_loophole",
+          [
+            "object/get",
+            "smt_check",
+            "satisfiable"
+          ]
+        ],
+        [
+          "define",
+          "min_net_starter",
+          [
+            "number/subtract",
+            [
+              "number/divide",
+              [
+                "number/multiply",
+                "keep_pct",
+                100
+              ],
+              100
+            ],
+            "credit_usd"
+          ]
+        ],
+        [
+          "define",
+          "unit_gap",
+          [
+            "number/subtract",
+            "cogs_usd",
+            "min_net_starter"
+          ]
+        ],
+        [
+          "define",
+          "annual_leak_k",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "unit_gap",
+                0
+              ],
+              [
+                "number/round",
+                [
+                  "number/divide",
+                  [
+                    "number/multiply",
+                    [
+                      "number/multiply",
+                      "unit_gap",
+                      1800
+                    ],
+                    12
+                  ],
+                  1000
+                ]
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cohort_rows",
+          [
+            "find",
+            {
+              "id": "?id",
+              "list_price": "?p",
+              "margin_usd": [
+                "number/subtract",
+                [
+                  "cond",
+                  [
+                    "?up",
+                    [
+                      "number/subtract",
+                      [
+                        "number/divide",
+                        [
+                          "number/multiply",
+                          "keep_pct",
+                          "?p"
+                        ],
+                        100
+                      ],
+                      "credit_usd"
+                    ]
+                  ],
+                  [
+                    "else",
+                    "?p"
+                  ]
+                ],
+                "cogs_usd"
+              ],
+              "net_price": [
+                "cond",
+                [
+                  "?up",
+                  [
+                    "number/subtract",
+                    [
+                      "number/divide",
+                      [
+                        "number/multiply",
+                        "keep_pct",
+                        "?p"
+                      ],
+                      100
+                    ],
+                    "credit_usd"
+                  ]
+                ],
+                [
+                  "else",
+                  "?p"
+                ]
+              ],
+              "orders_mo": "?ord",
+              "segment": "?seg",
+              "status": [
+                "cond",
+                [
+                  [
+                    "number/lessThan",
+                    [
+                      "cond",
+                      [
+                        "?up",
+                        [
+                          "number/subtract",
+                          [
+                            "number/divide",
+                            [
+                              "number/multiply",
+                              "keep_pct",
+                              "?p"
+                            ],
+                            100
+                          ],
+                          "credit_usd"
+                        ]
+                      ],
+                      [
+                        "else",
+                        "?p"
+                      ]
+                    ],
+                    "cogs_usd"
+                  ],
+                  "BLEEDING MARGIN"
+                ],
+                [
+                  "else",
+                  "PROFITABLE"
+                ]
+              ]
+            },
+            [
+              "plan_cohort",
+              "?id",
+              "?seg",
+              "?p",
+              "?ord",
+              "?up"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nodes",
+          [
+            "array/make",
+            {
+              "group": "input",
+              "id": "cart",
+              "label": "Any Cart ($100-$5k)",
+              "subtitle": "unbounded price",
+              "tone": "ok"
+            },
+            {
+              "group": "rule",
+              "id": "partner",
+              "label": "Partner Tier",
+              "subtitle": [
+                "string/join",
+                [
+                  "array/make",
+                  [
+                    "number/toString",
+                    "partner_pct"
+                  ],
+                  "% off"
+                ],
+                ""
+              ],
+              "tone": "accent"
+            },
+            {
+              "group": "rule",
+              "id": "promo",
+              "label": "Campaign Promo",
+              "subtitle": [
+                "cond",
+                [
+                  "mutex_cap",
+                  "blocked by mutex"
+                ],
+                [
+                  "else",
+                  [
+                    "string/join",
+                    [
+                      "array/make",
+                      [
+                        "number/toString",
+                        "promo_pct"
+                      ],
+                      "% stacked"
+                    ],
+                    ""
+                  ]
+                ]
+              ],
+              "tone": [
+                "cond",
+                [
+                  "mutex_cap",
+                  "ok"
+                ],
+                [
+                  "else",
+                  "warn"
+                ]
+              ]
+            },
+            {
+              "group": "rule",
+              "id": "credit",
+              "label": "Loyalty Credit",
+              "subtitle": [
+                "string/join",
+                [
+                  "array/make",
+                  "-$",
+                  [
+                    "number/toString",
+                    "credit_usd"
+                  ]
+                ],
+                ""
+              ],
+              "tone": "accent"
+            },
+            {
+              "group": "gate",
+              "id": "floor",
+              "label": "COGS Floor Gate",
+              "subtitle": [
+                "string/join",
+                [
+                  "array/make",
+                  "min $",
+                  [
+                    "number/toString",
+                    "cogs_usd"
+                  ]
+                ],
+                ""
+              ],
+              "tone": [
+                "cond",
+                [
+                  "has_loophole",
+                  "error"
+                ],
+                [
+                  "else",
+                  "ok"
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "edges",
+          [
+            "array/make",
+            {
+              "from": "cart",
+              "label": "applies",
+              "to": "partner",
+              "tone": "ok"
+            },
+            {
+              "from": "partner",
+              "label": [
+                "cond",
+                [
+                  "mutex_cap",
+                  "max-of-1"
+                ],
+                [
+                  "else",
+                  "stacks +"
+                ]
+              ],
+              "to": "promo",
+              "tone": [
+                "cond",
+                [
+                  "mutex_cap",
+                  "ok"
+                ],
+                [
+                  "else",
+                  "warn"
+                ]
+              ]
+            },
+            {
+              "from": "promo",
+              "label": "deducts",
+              "to": "credit",
+              "tone": "ok"
+            },
+            {
+              "from": "credit",
+              "label": [
+                "cond",
+                [
+                  "has_loophole",
+                  "BREACHES COGS"
+                ],
+                [
+                  "else",
+                  "proven \u003e= COGS"
+                ]
+              ],
+              "to": "floor",
+              "tone": [
+                "cond",
+                [
+                  "has_loophole",
+                  "error"
+                ],
+                [
+                  "else",
+                  "ok"
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "ui/stack",
+          {
+            "gap": "lg"
+          },
+          [
+            "ui/hero",
+            {
+              "badges": [
+                "quote",
+                [
+                  {
+                    "label": "Unbounded SMT Proof",
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Exact Arithmetic",
+                    "tone": "ok"
+                  },
+                  {
+                    "label": "Zero QA Blind Spots",
+                    "tone": "ok"
+                  }
+                ]
+              ],
+              "eyebrow": "Lion-Only Proof 01 · Pricing & Revenue Protection",
+              "subtitle": "Unit tests check 10 carts; customers exploit the 11th. Lion mathematically proves across every possible cart ($100-$5,000) whether stackable promos can ever sell below COGS — or synthesizes the exact money-losing cart live.",
+              "title": "Autonomous Promo & Margin Guardrail Prover"
+            }
+          ],
+          [
+            "ui/grid",
+            {
+              "cols": 4,
+              "gap": "md"
+            },
+            [
+              "ui/metric",
+              {
+                "caption": [
+                  "cond",
+                  [
+                    "has_loophole",
+                    "Adversarial cart found by SMT"
+                  ],
+                  [
+                    "else",
+                    "Proven safe for all carts $100-$5k"
+                  ]
+                ],
+                "label": "Universal Margin Proof",
+                "tone": [
+                  "cond",
+                  [
+                    "has_loophole",
+                    "error"
+                  ],
+                  [
+                    "else",
+                    "ok"
+                  ]
+                ],
+                "value": [
+                  "cond",
+                  [
+                    "has_loophole",
+                    "LOOPHOLE FOUND"
+                  ],
+                  [
+                    "else",
+                    "CERTIFIED SAFE"
+                  ]
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "Worst-case net revenue on Starter ($100)",
+                "label": "Worst-Case Net ($)",
+                "tone": [
+                  "cond",
+                  [
+                    "has_loophole",
+                    "error"
+                  ],
+                  [
+                    "else",
+                    "ok"
+                  ]
+                ],
+                "value": "min_net_starter"
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "Effective stacked discount rate",
+                "label": "Combined Discount",
+                "tone": [
+                  "cond",
+                  [
+                    "mutex_cap",
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "warn"
+                  ]
+                ],
+                "value": [
+                  "string/join",
+                  [
+                    "array/make",
+                    [
+                      "number/toString",
+                      "eff_pct"
+                    ],
+                    "%"
+                  ],
+                  ""
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "Projected annual loss on Starter cohort",
+                "label": "Annual Exposure ($k)",
+                "tone": [
+                  "cond",
+                  [
+                    "has_loophole",
+                    "error"
+                  ],
+                  [
+                    "else",
+                    "ok"
+                  ]
+                ],
+                "value": [
+                  "string/join",
+                  [
+                    "array/make",
+                    "$",
+                    [
+                      "number/toString",
+                      "annual_leak_k"
+                    ],
+                    "k"
+                  ],
+                  ""
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "badge": [
+                "cond",
+                [
+                  "has_loophole",
+                  "Revenue Leak Exposed"
+                ],
+                [
+                  "else",
+                  "Kernel-Verified Safe"
+                ]
+              ],
+              "step": "01",
+              "subtitle": "Adjust your live discount policy sliders or toggle the Mutual-Exclusion Cap. Lion re-runs its exact DPLL(T) solver in real time across every valid order price.",
+              "title": "Live Pricing Rules & Counterfactual Guardrail",
+              "tone": [
+                "cond",
+                [
+                  "has_loophole",
+                  "error"
+                ],
+                [
+                  "else",
+                  "ok"
+                ]
+              ]
+            },
+            [
+              "ui/card",
+              [
+                "ui/stack",
+                {
+                  "gap": "md"
+                },
+                [
+                  "ui/toggle",
+                  {
+                    "checked": "mutex_cap",
+                    "label": "Enforce Mutual-Exclusion Policy: allow only the highest percentage discount (no Partner + Promo stacking)",
+                    "onChange": [
+                      "quote",
+                      [
+                        "fact",
+                        [
+                          "ctrl",
+                          "mutex_cap",
+                          "value"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/grid",
+                  {
+                    "cols": 3,
+                    "gap": "md"
+                  },
+                  [
+                    "ui/slider",
+                    {
+                      "label": "Partner Tier Discount (%)",
+                      "max": 45,
+                      "min": 0,
+                      "onChange": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            "partner_pct",
+                            "value"
+                          ]
+                        ]
+                      ],
+                      "step": 5,
+                      "value": "partner_pct"
+                    }
+                  ],
+                  [
+                    "ui/slider",
+                    {
+                      "label": "Campaign Promo Discount (%)",
+                      "max": 45,
+                      "min": 0,
+                      "onChange": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            "promo_pct",
+                            "value"
+                          ]
+                        ]
+                      ],
+                      "step": 5,
+                      "value": "promo_pct"
+                    }
+                  ],
+                  [
+                    "ui/slider",
+                    {
+                      "label": "Stackable Loyalty Credit ($)",
+                      "max": 60,
+                      "min": 0,
+                      "onChange": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            "credit_usd",
+                            "value"
+                          ]
+                        ]
+                      ],
+                      "step": 5,
+                      "value": "credit_usd"
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                "has_loophole",
+                [
+                  "ui/alert",
+                  {
+                    "title": "Adversarial Margin Loophole Synthesized by SMT",
+                    "tone": "error"
+                  },
+                  "Under current rules, a $100 Starter cart stacks discounts + credit down below your $45 COGS floor — exposing projected annual margin bleed. Flip the Mutual-Exclusion toggle above or lower discounts to get a kernel-verified proof."
+                ]
+              ],
+              [
+                "else",
+                [
+                  "ui/alert",
+                  {
+                    "title": "Mathematically Certified: Zero Margin Loopholes Across All Carts",
+                    "tone": "ok"
+                  },
+                  "Lion's DPLL(T) solver proved UNSAT for net_revenue \u003c COGS across every order from $100 to $5,000 — independently verified by proof/valid?."
+                ]
+              ]
+            ],
+            [
+              "ui/graph",
+              {
+                "edges": "edges",
+                "height": 220,
+                "layout": "layered",
+                "nodes": "nodes",
+                "title": "Discount Stacking Pipeline -\u003e COGS Margin Gate"
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "step": "02",
+              "subtitle": "See exact per-order unit economics across every live customer segment alongside the independently verified SMT certificate.",
+              "title": "Cohort Unit Economics & Formal Certificate"
+            },
+            [
+              "ui/split",
+              {
+                "gap": "md",
+                "ratio": "3:2"
+              },
+              [
+                "ui/table",
+                {
+                  "columns": [
+                    "quote",
+                    [
+                      {
+                        "key": "segment",
+                        "label": "Customer Segment"
+                      },
+                      {
+                        "key": "list_price",
+                        "label": "List ($)"
+                      },
+                      {
+                        "key": "net_price",
+                        "label": "Worst Net ($)"
+                      },
+                      {
+                        "key": "margin_usd",
+                        "label": "Gross Margin ($)"
+                      },
+                      {
+                        "key": "status",
+                        "label": "Guardrail"
+                      }
+                    ]
+                  ],
+                  "onSelect": [
+                    "quote",
+                    [
+                      "fact",
+                      [
+                        "ctrl",
+                        "selected",
+                        "value"
+                      ]
+                    ]
+                  ],
+                  "rowKey": "id",
+                  "rows": "cohort_rows",
+                  "selected": "sel",
+                  "title": "Live Customer Cohort Exposure"
+                }
+              ],
+              [
+                "ui/proof",
+                {
+                  "summary": [
+                    "cond",
+                    [
+                      "has_loophole",
+                      "Solver found a concrete cart violating net_price \u003e= COGS (check model values below)."
+                    ],
+                    [
+                      "else",
+                      "Kernel-verified DPLL(T) UNSAT certificate proving NO cart in [$100, $5000] can breach the $45 COGS floor."
+                    ]
+                  ],
+                  "title": "Unbounded Margin Proof (proof/smt)",
+                  "valid": [
+                    "cond",
+                    [
+                      "has_loophole",
+                      false
+                    ],
+                    [
+                      "else",
+                      [
+                        "proof/valid?",
+                        [
+                          "object/get",
+                          "smt_check",
+                          "proof"
+                        ]
+                      ]
+                    ]
+                  ]
+                },
+                "smt_check"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      "persist": true
+    }
+  ],
+  [
+    "view"
+  ]
+]</script>
+  <script type="module" src="../lion-artifact-runtime.js"></script>
+</body>
+</html>

@@ -18,6 +18,7 @@ interface ArtifactSpec {
   readonly category: string;
   readonly description: string;
   readonly exampleFile: string;
+  readonly group: "blueprints" | "demos" | "flagship";
   readonly id: string;
   readonly shortTitle: string;
   readonly slug: string;
@@ -27,10 +28,59 @@ interface ArtifactSpec {
 
 const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
   {
+    category: "SMT Pricing Proof",
+    description:
+      "Unbounded DPLL(T) proof across every possible order ($100-$5k) exposing stackable promo-margin loopholes or certifying zero revenue leakage.",
+    exampleFile: "pricing-margin-guardrail.json",
+    group: "flagship",
+    id: "pricing-margin-guardrail",
+    shortTitle: "Promo & Margin Guardrail",
+    slug: "pricing-margin-guardrail.html",
+    summary: "Unbounded SMT proof blocking promo-stacking margin leaks",
+    title: "Autonomous Promo & Margin Guardrail Prover (Lion SMT)",
+  },
+  {
+    category: "IAM + Dominators",
+    description:
+      "Detects hidden Single Points of Failure with graph/dominators, traces transitive IAM privilege escalation with why(), and certifies fixes with CDCL SAT.",
+    exampleFile: "cloud-iam-spof-auditor.json",
+    group: "flagship",
+    id: "cloud-iam-spof-auditor",
+    shortTitle: "Zero-Trust IAM & SPOF",
+    slug: "cloud-iam-spof-auditor.html",
+    summary: "graph/dominators SPOF + transitive IAM + RUP SAT seal",
+    title: "Zero-Trust IAM & Single-Point-of-Failure Auditor (Lion SAT)",
+  },
+  {
+    category: "Fintech Conservation",
+    description:
+      "Proves double-entry money conservation across unbounded transactions with exact rationals, QF_AUFLIA array frame isolation, and BMC exploit synthesis.",
+    exampleFile: "treasury-ledger-conservation.json",
+    group: "flagship",
+    id: "treasury-ledger-conservation",
+    shortTitle: "Treasury Conservation",
+    slug: "treasury-ledger-conservation.html",
+    summary: "Exact rationals, unbounded induction & BMC fault traces",
+    title: "Treasury & Double-Entry Conservation Verifier (Lion Proofs)",
+  },
+  {
+    category: "Regulatory + SAT",
+    description:
+      "Executable GDPR, HIPAA, and EU AI Act rules in stratified Datalog with live fine exposure, why() audit trails, and SAT Catch-22 deadlock detection.",
+    exampleFile: "regulatory-compliance-prover.json",
+    group: "flagship",
+    id: "regulatory-compliance-prover",
+    shortTitle: "Compliance & Deadlock",
+    slug: "regulatory-compliance-prover.html",
+    summary: "GDPR/HIPAA/AI Act Datalog + SAT Catch-22 deadlock prover",
+    title: "Multi-Jurisdiction Compliance & Policy Deadlock Prover (Lion)",
+  },
+  {
     category: "Graph-as-Code",
     description:
       "Operational agent knowledge graph: schema as code, assuming counterfactual branch diffs, SMT forall + arrays, PDR strengthening, and interactive Lion UI.",
     exampleFile: "graph-as-code-agent-memory.json",
+    group: "blueprints",
     id: "graph-as-code",
     shortTitle: "Agent Knowledge Graph",
     slug: "graph-as-code.html",
@@ -42,6 +92,7 @@ const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
     description:
       "Unify people, initiatives, ADRs, and cited commitments in one graph with live Datalog contradiction detection and evidence provenance.",
     exampleFile: "company-brain.json",
+    group: "blueprints",
     id: "company-brain",
     shortTitle: "Company Brain",
     slug: "company-brain.html",
@@ -53,6 +104,7 @@ const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
     description:
       "Specs, PRs, migrations, services, and release gates with transitive blast-radius queries and counterfactual release simulation.",
     exampleFile: "engineering-dev-graph.json",
+    group: "blueprints",
     id: "engineering-dev-graph",
     shortTitle: "Engineering Dev Graph",
     slug: "engineering-dev-graph.html",
@@ -64,6 +116,7 @@ const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
     description:
       "Flight hardware subsystems, power/mass buses, interactive payload mass stress-test slider, and live SMT margin certification.",
     exampleFile: "hardware-program.json",
+    group: "blueprints",
     id: "hardware-program",
     shortTitle: "Hardware Program",
     slug: "hardware-program.html",
@@ -75,6 +128,7 @@ const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
     description:
       "Hypotheses, empirical probes, and verbatim citations with automatic dispute derivation and human-in-the-loop review sign-off.",
     exampleFile: "research-graph.json",
+    group: "blueprints",
     id: "research-graph",
     shortTitle: "Research Evidence Graph",
     slug: "research-graph.html",
@@ -86,6 +140,7 @@ const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
     description:
       "Beads-style dependency-aware agent work queue where Datalog derives ready vs blocked tasks and unlocks downstream work live.",
     exampleFile: "agent-work-queue.json",
+    group: "blueprints",
     id: "agent-work-queue",
     shortTitle: "Agent Work Queue",
     slug: "agent-work-queue.html",
@@ -97,6 +152,7 @@ const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
     description:
       "Interactive formal verification studio in Lion: live QF_AUFLIA array proofs, k-induction invariants, and bounded model checking counterexamples.",
     exampleFile: "verified-escrow-protocol.json",
+    group: "demos",
     id: "verified-escrow",
     shortTitle: "Verified Escrow Protocol",
     slug: "verified-escrow.html",
@@ -108,6 +164,7 @@ const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
     description:
       "Foreign-key governed enterprise supply-chain ontology with fanout-safe pre-aggregation, interactive region filtering, and schema lineage graph.",
     exampleFile: "governed-enterprise-ontology.json",
+    group: "demos",
     id: "governed-ontology",
     shortTitle: "Governed Ontology",
     slug: "governed-ontology.html",
@@ -463,25 +520,36 @@ const buildPlaygroundHtml = (
   </header>
   <main id="pg-shell" class="pg-shell">
     <aside class="pg-gallery" aria-label="Lion Graph-as-Code Artifact Gallery">
-      <div class="pg-gallery-heading"><span>8 Live Blueprints</span><span>0 Backend</span></div>
-      ${presets
-        .map((p, idx) => {
+      ${(
+        [
+          ["flagship", "Lion-Only Proofs", "4 Apps"],
+          ["blueprints", "Graph-as-Code", "6 Apps"],
+          ["demos", "Protocol & Ontology", "2 Apps"],
+        ] as const
+      )
+        .map(([groupKey, heading, countLabel]) => {
           const dots = [
             "#f59e0b",
+            "#fb7185",
             "#34d399",
             "#38bdf8",
             "#a78bfa",
-            "#fb7185",
             "#2dd4bf",
             "#fbbf24",
             "#818cf8",
           ];
+          const groupItems = presets.filter((p) => p.group === groupKey);
+          return `<div class="pg-gallery-heading" style="margin-top:${groupKey === "flagship" ? "0" : "0.85rem"}"><span>${heading}</span><span>${countLabel}</span></div>
+      ${groupItems
+        .map((p, idx) => {
           const dotColor = dots[idx % dots.length] ?? "#f59e0b";
           return `<button type="button" class="pg-card" data-preset-id="${p.id}">
         <span class="pg-card-head"><span class="pg-card-dot" style="background:${dotColor}"></span><span class="pg-card-cat">${escapeHtml(p.category)}</span></span>
         <span class="pg-card-title">${escapeHtml(p.shortTitle)}</span>
         <span class="pg-card-sum">${escapeHtml(p.summary)}</span>
       </button>`;
+        })
+        .join("\n      ")}`;
         })
         .join("\n      ")}
     </aside>
