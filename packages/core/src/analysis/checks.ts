@@ -11,6 +11,7 @@ import type {
   StructuralPath,
 } from "@/analysis/analyze";
 import { nearestName } from "@/evaluation/base-forms/primitive";
+import { bareSuggestionMaxEdits } from "@/evaluation/edit-distance-kernel";
 import { boundNames, type Scope } from "@/evaluation/environment";
 import { anonymousRuleHead, unsafeFind, unsafeRuleHead } from "@/logic/compile";
 import { factNotDataMessage } from "@/logic/database";
@@ -46,7 +47,7 @@ export const suggestBareCallHead = (
   if (isNamespacedName(name) || name.length < 2) {
     return undefined;
   }
-  const maxEdits = name.length >= 5 ? 2 : 1;
+  const maxEdits = bareSuggestionMaxEdits(name.length);
   const candidates = [
     ...SPECIAL_FORM_NAMES,
     ...[...boundNames(scope)].filter(
@@ -290,14 +291,9 @@ const goalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
 };
 
 const isRelationCall = (node: SemanticNode) => {
-  if (node.kind !== "call") {
-    return false;
-  }
-  const callee = node.children[0]?.node;
-  return (
-    callee?.meaning?.kind === "name" &&
-    callee.meaning.binding.kind === "relation"
-  );
+  const meaning =
+    node.kind === "call" ? node.children[0]?.node.meaning : undefined;
+  return meaning?.kind === "name" && meaning.binding.kind === "relation";
 };
 
 /** Top-level atom arguments of a rule head (unwrapping `and`). */
@@ -474,19 +470,14 @@ const guaranteedLogicVar = (node: SemanticNode): boolean => {
   if (node.kind === "record") {
     return node.children.some((child) => guaranteedLogicVar(child.node));
   }
-  if (node.kind === "call") {
-    const callee = node.children[0]?.node;
-    if (
-      callee?.meaning?.kind === "name" &&
-      callee.meaning.binding.kind === "environment" &&
-      callee.meaning.binding.name === "array/make"
-    ) {
-      return node.children
-        .slice(1)
-        .some((child) => guaranteedLogicVar(child.node));
-    }
-  }
-  return false;
+  const callee =
+    node.kind === "call" ? node.children[0]?.node.meaning : undefined;
+  return (
+    callee?.kind === "name" &&
+    callee.binding.kind === "environment" &&
+    callee.binding.name === "array/make" &&
+    node.children.slice(1).some((child) => guaranteedLogicVar(child.node))
+  );
 };
 
 const asStaticTerm = (
@@ -553,40 +544,46 @@ const factDiagnostic = (
   return undefined;
 };
 
+interface FormDiagnosticOptions {
+  readonly environment: Readonly<Record<string, unknown>>;
+  readonly inAssuming: boolean;
+  readonly inScope: boolean;
+  readonly relationColumns: ReadonlyMap<string, readonly string[]>;
+}
+
+const FORM_DIAGNOSTICS: Readonly<
+  Record<
+    string,
+    (
+      node: SemanticNode,
+      expression: LionExpressionType,
+      options: FormDiagnosticOptions
+    ) => string | undefined
+  >
+> = {
+  fact: (node, expression, options) =>
+    factDiagnostic(
+      node,
+      expression,
+      options.inAssuming,
+      options.relationColumns,
+      options.environment
+    ),
+  find: (node, expression, options) =>
+    findDiagnostic(node, expression, options.inScope),
+  invariant: invariantDiagnostic,
+  query: queryDiagnostic,
+  relation: relationDiagnostic,
+  rule: (node, expression, options) =>
+    ruleDiagnostic(node, expression, options.inAssuming),
+};
+
 /** Static diagnostic for a special-form node, sharing the runtime's exact messages. */
 export const formDiagnostic = (
   node: SemanticNode,
   expression: LionExpressionType,
-  options: {
-    readonly environment: Readonly<Record<string, unknown>>;
-    readonly inAssuming: boolean;
-    readonly inScope: boolean;
-    readonly relationColumns: ReadonlyMap<string, readonly string[]>;
-  }
-): string | undefined => {
-  if (node.quoted || node.diagnostic !== undefined) {
-    return undefined;
-  }
-  switch (node.specialForm) {
-    case "relation":
-      return relationDiagnostic(node, expression);
-    case "invariant":
-      return invariantDiagnostic(node, expression);
-    case "query":
-      return queryDiagnostic(node, expression);
-    case "rule":
-      return ruleDiagnostic(node, expression, options.inAssuming);
-    case "find":
-      return findDiagnostic(node, expression, options.inScope);
-    case "fact":
-      return factDiagnostic(
-        node,
-        expression,
-        options.inAssuming,
-        options.relationColumns,
-        options.environment
-      );
-    default:
-      return undefined;
-  }
-};
+  options: FormDiagnosticOptions
+): string | undefined =>
+  node.quoted || node.diagnostic !== undefined || node.specialForm === undefined
+    ? undefined
+    : FORM_DIAGNOSTICS[node.specialForm]?.(node, expression, options);

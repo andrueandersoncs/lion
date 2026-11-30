@@ -51,7 +51,7 @@ const updateArrayAt = (
   if (tail.length > 0) {
     return [
       ...prefix,
-      ...[setAtPointer(items.at(index), tail, op, val)],
+      setAtPointer(items.at(index), tail, op, val),
       ...items.slice(index + 1),
     ];
   }
@@ -59,9 +59,9 @@ const updateArrayAt = (
     return [...prefix, ...items.slice(index + 1)];
   }
   if (op === "add") {
-    return [...prefix, ...[val], ...items.slice(index)];
+    return [...prefix, val, ...items.slice(index)];
   }
-  return [...prefix, ...[val], ...items.slice(index + 1)];
+  return [...prefix, val, ...items.slice(index + 1)];
 };
 
 /** Immutably applies an RFC 6902 patch operation inside a record. */

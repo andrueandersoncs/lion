@@ -165,14 +165,14 @@ const bindParams = (
         ...(env as unknown as Record<string, unknown>),
       } as unknown as MetaEnv;
     }
-    const __next_env = {
-      ...(env as unknown as Record<string, unknown>),
-      [((params as unknown as readonly unknown[]).at(idx) ??
-        "") as unknown as string]: vals.at(idx) ?? null,
-    };
-    const __next_idx = idx + 1;
-    env = __next_env;
-    idx = __next_idx;
+    [env, idx] = [
+      {
+        ...(env as unknown as Record<string, unknown>),
+        [((params as unknown as readonly unknown[]).at(idx) ??
+          "") as unknown as string]: vals.at(idx) ?? null,
+      },
+      idx + 1,
+    ];
   }
 };
 
@@ -203,13 +203,13 @@ const evalBeginForms = (
       if (isLast) {
         return defVal;
       }
-      const __next_idx = idx + 1;
-      const __next_env = {
-        ...(env as unknown as Record<string, unknown>),
-        [defName as unknown as string]: defVal,
-      };
-      idx = __next_idx;
-      env = __next_env;
+      [idx, env] = [
+        idx + 1,
+        {
+          ...(env as unknown as Record<string, unknown>),
+          [defName as unknown as string]: defVal,
+        },
+      ];
       continue;
     }
     if (isLast) {

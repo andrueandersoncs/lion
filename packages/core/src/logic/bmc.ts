@@ -24,6 +24,7 @@ import {
   runPdrStrengthening,
 } from "@/logic/pdr";
 import { proveGoal } from "@/logic/proof";
+import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import { logicFormToSmtExpr, solveSmt } from "@/logic/smt";
 import {
   buildOf,
@@ -175,6 +176,16 @@ export const decodeWitnessState = (
   }
   return readWitnessKey(witness, prefix);
 };
+
+export const decodeWitnessPair = (
+  witness: unknown,
+  fromPrefix: string,
+  toPrefix: string,
+  varsSpec: unknown
+) => ({
+  from: decodeWitnessState(witness, fromPrefix, varsSpec),
+  to: decodeWitnessState(witness, toPrefix, varsSpec),
+});
 
 export const evalSymbolicFormula = (
   fn: unknown,
@@ -416,10 +427,7 @@ export const dischargeObligation = (
       )
     );
     if (res.proved === true) {
-      return {
-        ...(res.proof === undefined ? {} : { proof: res.proof }),
-        proved: true,
-      };
+      return { ...optionalField("proof", res.proof), proved: true };
     }
     const smtFormula = logicFormToSmtExpr(body);
     const smtInput =
@@ -436,10 +444,9 @@ export const dischargeObligation = (
     ) {
       return { proof: smtRes.proof, proved: true };
     }
-    const counterexample = res.counterexample ?? smtRes?.model;
     return {
-      ...(counterexample === undefined ? {} : { counterexample }),
-      ...(res.proof === undefined ? {} : { proof: res.proof }),
+      ...optionalField("counterexample", res.counterexample ?? smtRes?.model),
+      ...optionalField("proof", res.proof),
       proved: false,
     };
   });
@@ -457,12 +464,7 @@ const readBoundedInt = (
   if (raw === undefined) {
     return Effect.succeed(fallback);
   }
-  if (
-    typeof raw !== "number" ||
-    !Number.isInteger(raw) ||
-    raw < min ||
-    raw > max
-  ) {
+  if (!isNonNegativeInt(raw) || raw < min || raw > max) {
     return logicError(
       `${caller} expects "${field}" to be an integer between ${min} and ${max}, but found ${show(raw)}.`
     );
@@ -571,12 +573,14 @@ const checkNamedActionsConsecution = (
           s1.state
         );
         return {
-          counterexample: {
-            from: decodeWitnessState(res.counterexample, "s", env.varsSpec),
-            to: decodeWitnessState(res.counterexample, "s_next", env.varsSpec),
-          },
+          counterexample: decodeWitnessPair(
+            res.counterexample,
+            "s",
+            "s_next",
+            env.varsSpec
+          ),
           failedAction: actionName,
-          ...(failedInvariant === undefined ? {} : { failedInvariant }),
+          ...optionalField("failedInvariant", failedInvariant),
           proved: false,
         };
       }
@@ -647,10 +651,7 @@ const checkKConsecution = (
     );
     const ce =
       k === 1
-        ? {
-            from: decodeWitnessState(res.counterexample, "s", env.varsSpec),
-            to: decodeWitnessState(res.counterexample, "s_next", env.varsSpec),
-          }
+        ? decodeWitnessPair(res.counterexample, "s", "s_next", env.varsSpec)
         : {
             states: states.map((_, idx) =>
               decodeWitnessState(res.counterexample, `k${idx}`, env.varsSpec)
@@ -658,7 +659,7 @@ const checkKConsecution = (
           };
     return {
       counterexample: ce,
-      ...(failedInvariant === undefined ? {} : { failedInvariant }),
+      ...optionalField("failedInvariant", failedInvariant),
       proved: false,
     };
   });
@@ -698,30 +699,31 @@ const checkExtraInvariantObligations = (
       safety?: unknown;
     } = {};
 
-    if (fns.propFn !== undefined) {
-      const prop0 = yield* evalSymbolicFormula(
-        fns.propFn,
-        [s0.state],
-        "proof/invariant property"
-      );
-      const safety = yield* dischargeObligation(
-        model,
-        s0.varNames,
-        [...s0.guards, inv0],
-        prop0
-      );
-      if (!safety.proved) {
-        return {
-          counterexample: decodeWitnessState(
-            safety.counterexample,
-            "s",
-            varsSpec
-          ),
-          ok: false,
-          phase: "safety" as const,
-        };
+    for (const [fn, label, phase, field] of [
+      [fns.propFn, "proof/invariant property", "safety", "safety"],
+      [fns.enabledFn, "proof/invariant enabled", "deadlock", "deadlock"],
+    ] as const) {
+      if (fn !== undefined) {
+        const formula = yield* evalSymbolicFormula(fn, [s0.state], label);
+        const res = yield* dischargeObligation(
+          model,
+          s0.varNames,
+          [...s0.guards, inv0],
+          formula
+        );
+        if (!res.proved) {
+          return {
+            counterexample: decodeWitnessState(
+              res.counterexample,
+              "s",
+              varsSpec
+            ),
+            ok: false,
+            phase,
+          };
+        }
+        extras[field] = res.proof;
       }
-      extras.safety = safety.proof;
     }
 
     if (fns.actionPropFn !== undefined) {
@@ -745,37 +747,17 @@ const checkExtraInvariantObligations = (
       );
       if (!res.proved) {
         return {
-          counterexample: {
-            from: decodeWitnessState(res.counterexample, "s", varsSpec),
-            to: decodeWitnessState(res.counterexample, "s_next", varsSpec),
-          },
+          counterexample: decodeWitnessPair(
+            res.counterexample,
+            "s",
+            "s_next",
+            varsSpec
+          ),
           ok: false,
           phase: "action-property" as const,
         };
       }
       extras.actionProperty = res.proof;
-    }
-
-    if (fns.enabledFn !== undefined) {
-      const en0 = yield* evalSymbolicFormula(
-        fns.enabledFn,
-        [s0.state],
-        "proof/invariant enabled"
-      );
-      const dl = yield* dischargeObligation(
-        model,
-        s0.varNames,
-        [...s0.guards, inv0],
-        en0
-      );
-      if (!dl.proved) {
-        return {
-          counterexample: decodeWitnessState(dl.counterexample, "s", varsSpec),
-          ok: false,
-          phase: "deadlock" as const,
-        };
-      }
-      extras.deadlock = dl.proof;
     }
 
     return { extras, ok: true };
@@ -884,18 +866,14 @@ const buildInvariantProofResult = (
   claim: InvariantClaimSummary
 ): InductiveInvariantResult => {
   const extraFields = {
-    ...(extras.actionProperty === undefined
-      ? {}
-      : { actionProperty: extras.actionProperty }),
-    ...(extras.deadlock === undefined ? {} : { deadlock: extras.deadlock }),
-    ...(extras.safety === undefined ? {} : { safety: extras.safety }),
+    ...optionalField("actionProperty", extras.actionProperty),
+    ...optionalField("deadlock", extras.deadlock),
+    ...optionalField("safety", extras.safety),
   };
   if (step === 1) {
     return {
       proof: {
-        ...(cons.actionProofs === undefined
-          ? {}
-          : { actionProofs: cons.actionProofs }),
+        ...optionalField("actionProofs", cons.actionProofs),
         claim,
         consecution: cons.proof,
         initiation: (baseProofs[0] as BmcStepProof).proof,
@@ -1031,14 +1009,10 @@ const finalizeStrengthenedProof = (
     }
     return {
       proof: {
-        ...(extraCheck.extras.actionProperty === undefined
-          ? {}
-          : { actionProperty: extraCheck.extras.actionProperty }),
+        ...optionalField("actionProperty", extraCheck.extras.actionProperty),
         claim: makeClaimSummary(env, 1),
         consecution: consecutionProof,
-        ...(extraCheck.extras.deadlock === undefined
-          ? {}
-          : { deadlock: extraCheck.extras.deadlock }),
+        ...optionalField("deadlock", extraCheck.extras.deadlock),
         initiation: initRes.proof,
         kind: "inductive-invariant" as const,
         safety: safetyProof,
@@ -1216,61 +1190,61 @@ const checkBmcExtraStep = (
       traceInvariant?: unknown;
     } = {};
     const { model, premises, states, varNames, varsSpec } = env;
-    const decodeTrace = (ce: unknown) =>
-      states.map((_, idx) => decodeWitnessState(ce, `s${idx}`, varsSpec));
-
-    if (k > 0 && env.actionPropFn !== undefined) {
-      const ap = yield* evalSymbolicFormula(
-        env.actionPropFn,
-        [
-          (states[k - 1] as SymbolicState).state,
-          (states[k] as SymbolicState).state,
-        ],
-        "proof/bmc actionProperty"
-      );
-      const checked = yield* dischargeObligation(model, varNames, premises, ap);
-      if (!checked.proved) {
-        return {
-          ok: false,
-          phase: "action-property" as const,
-          trace: decodeTrace(checked.counterexample),
-        };
-      }
-      out.actionProperty = checked.proof;
-    }
-
-    if (env.traceInvFn !== undefined) {
-      const ti = yield* evalSymbolicFormula(
+    const checks: readonly (readonly [
+      unknown,
+      readonly unknown[],
+      string,
+      "action-property" | "deadlock" | "trace-invariant",
+      "actionProperty" | "deadlock" | "traceInvariant",
+    ])[] = [
+      [
+        k > 0 ? env.actionPropFn : undefined,
+        k > 0
+          ? [
+              (states[k - 1] as SymbolicState).state,
+              (states[k] as SymbolicState).state,
+            ]
+          : [],
+        "proof/bmc actionProperty",
+        "action-property",
+        "actionProperty",
+      ],
+      [
         env.traceInvFn,
         [states.map((s) => s.state)],
-        "proof/bmc traceInvariant"
-      );
-      const checked = yield* dischargeObligation(model, varNames, premises, ti);
-      if (!checked.proved) {
-        return {
-          ok: false,
-          phase: "trace-invariant" as const,
-          trace: decodeTrace(checked.counterexample),
-        };
-      }
-      out.traceInvariant = checked.proof;
-    }
-
-    if (env.enabledFn !== undefined) {
-      const en = yield* evalSymbolicFormula(
+        "proof/bmc traceInvariant",
+        "trace-invariant",
+        "traceInvariant",
+      ],
+      [
         env.enabledFn,
         [(states[k] as SymbolicState).state],
-        "proof/bmc enabled"
+        "proof/bmc enabled",
+        "deadlock",
+        "deadlock",
+      ],
+    ];
+    for (const [fn, args, label, phase, field] of checks) {
+      if (fn === undefined) {
+        continue;
+      }
+      const formula = yield* evalSymbolicFormula(fn, args, label);
+      const checked = yield* dischargeObligation(
+        model,
+        varNames,
+        premises,
+        formula
       );
-      const checked = yield* dischargeObligation(model, varNames, premises, en);
       if (!checked.proved) {
         return {
           ok: false,
-          phase: "deadlock" as const,
-          trace: decodeTrace(checked.counterexample),
+          phase,
+          trace: states.map((_, idx) =>
+            decodeWitnessState(checked.counterexample, `s${idx}`, varsSpec)
+          ),
         };
       }
-      out.deadlock = checked.proof;
+      out[field] = checked.proof;
     }
 
     return { ...out, ok: true };
@@ -1387,15 +1361,11 @@ export const proveBoundedModelCheck = (
         };
       }
       stepProofs.push({
-        ...(extra.actionProperty === undefined
-          ? {}
-          : { actionProperty: extra.actionProperty }),
-        ...(extra.deadlock === undefined ? {} : { deadlock: extra.deadlock }),
+        ...optionalField("actionProperty", extra.actionProperty),
+        ...optionalField("deadlock", extra.deadlock),
         depth: k,
         proof: checked.proof,
-        ...(extra.traceInvariant === undefined
-          ? {}
-          : { traceInvariant: extra.traceInvariant }),
+        ...optionalField("traceInvariant", extra.traceInvariant),
       });
     }
 

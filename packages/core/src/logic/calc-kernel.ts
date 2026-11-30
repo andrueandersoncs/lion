@@ -48,12 +48,7 @@ const checkCalcSteps = (
     if (nextOp === undefined || !verifySubProof(raw.proof)) {
       return false;
     }
-    const __next_idx = idx + 1;
-    const __next_cur = raw.to;
-    const __next_combined = nextOp;
-    idx = __next_idx;
-    cur = __next_cur;
-    combined = __next_combined;
+    [idx, cur, combined] = [idx + 1, raw.to, nextOp];
   }
 };
 

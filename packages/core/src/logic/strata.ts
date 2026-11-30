@@ -18,6 +18,7 @@ import {
   isPlainObject,
   LogicValue,
   lambdaInfo,
+  pushMap,
   type RelationInfo,
   relationOf,
   schemaOf,
@@ -303,7 +304,7 @@ const inventorsReaching = (
   const next = new Map<string, string[]>();
   for (const rule of rules) {
     for (const { from, to } of rule.equates ? [] : flowsOf(rule)) {
-      next.set(from, [...(next.get(from) ?? []), to]);
+      pushMap(next, from, to);
     }
   }
   const reaches = (start: string) => {

@@ -39,15 +39,10 @@ export const shouldSplitChunk = (
   minChunk: number,
   target: number,
   keyHash: number
-): boolean => {
-  if (chunkLen < minChunk) {
-    return false;
-  }
-  if (chunkLen >= target * MAX_CHUNK_MULTIPLIER) {
-    return true;
-  }
-  return keyHash < Math.floor(HASH_MOD / target);
-};
+): boolean =>
+  !(chunkLen < minChunk) &&
+  (chunkLen >= target * MAX_CHUNK_MULTIPLIER ||
+    keyHash < Math.floor(HASH_MOD / target));
 
 /** Lexicographic total order (-1, 0, +1) on Prolly tree string keys. */
 export const compareKeys = (a: string, b: string): number => {

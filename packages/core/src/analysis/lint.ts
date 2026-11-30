@@ -21,6 +21,7 @@
  */
 import { Effect } from "effect";
 import { pathToPointer, type StructuralPath } from "@/analysis/analyze";
+import { valueAtPointer } from "@/analysis/autofix-patch";
 import { run } from "@/evaluation/evaluate";
 import { listWrittenAsCall } from "@/logic/compile";
 import type { LogicDatabase } from "@/logic/database";
@@ -637,20 +638,6 @@ export const lintProgram = (
   ];
 };
 
-/** The term a JSON pointer names in a program. */
-const termAt = (program: unknown, pointer: string): unknown =>
-  pointer
-    .split("/")
-    .slice(1)
-    .map((part) => part.replaceAll("~1", "/").replaceAll("~0", "~"))
-    .reduce<unknown>(
-      (term, key) =>
-        typeof term === "object" && term !== null
-          ? (term as Record<string, unknown>)[key]
-          : undefined,
-      program
-    );
-
 type FanoutRow = readonly [
   at: string,
   aggAt: string,
@@ -720,7 +707,7 @@ export const lint = (
       };
       const out: Linted[] = [];
       for (const [at, variable] of new Map(found.listAsCall)) {
-        const items = termAt(program, at) as unknown[];
+        const items = valueAtPointer(program, at) as unknown[];
         out.push({
           at,
           warning: listWrittenAsCall(

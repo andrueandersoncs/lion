@@ -19,6 +19,14 @@ import type {
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { copyOf, LogicDatabase } from "@/logic/database";
 import {
+  entryInRange,
+  forkedCheckpointCap,
+  forkedOverlayAfter,
+  forkedParentReadCap,
+  hasRevisionConflict,
+  shouldReadOverlay,
+} from "@/logic/journal-kernel";
+import {
   type BlockStore,
   loadDatabaseFromProlly,
   MemoryBlockStore,
@@ -110,10 +118,8 @@ export class MemoryJournalStore implements JournalStore {
     upToRevision?: number
   ): Effect.Effect<readonly JournalEntry[], LogicError> {
     return Effect.sync(() =>
-      this.entries.filter(
-        (entry) =>
-          entry.revision > afterRevision &&
-          (upToRevision === undefined || entry.revision <= upToRevision)
+      this.entries.filter((entry) =>
+        entryInRange(entry.revision, afterRevision, upToRevision)
       )
     );
   }
@@ -194,11 +200,9 @@ class ForkedJournalStore implements JournalStore {
       if (overlayCp !== undefined) {
         return overlayCp;
       }
-      const cap =
-        atOrBeforeRevision === undefined
-          ? self.baseRevision
-          : Math.min(atOrBeforeRevision, self.baseRevision);
-      return yield* self.parent.latestCheckpoint(cap);
+      return yield* self.parent.latestCheckpoint(
+        forkedCheckpointCap(self.baseRevision, atOrBeforeRevision)
+      );
     });
   }
 
@@ -208,20 +212,21 @@ class ForkedJournalStore implements JournalStore {
   ): Effect.Effect<readonly JournalEntry[], LogicError> {
     const self = this;
     return Effect.gen(function* () {
+      const parentCap = forkedParentReadCap(
+        afterRevision,
+        self.baseRevision,
+        upToRevision
+      );
       const parentEntries =
-        afterRevision < self.baseRevision
-          ? yield* self.parent.readRange(
-              afterRevision,
-              upToRevision === undefined
-                ? self.baseRevision
-                : Math.min(upToRevision, self.baseRevision)
-            )
+        parentCap >= 0
+          ? yield* self.parent.readRange(afterRevision, parentCap)
           : [];
-      const overlayAfter = Math.max(afterRevision, self.baseRevision);
-      const overlayEntries =
-        upToRevision === undefined || upToRevision > self.baseRevision
-          ? yield* self.overlay.readRange(overlayAfter, upToRevision)
-          : [];
+      const overlayEntries = shouldReadOverlay(self.baseRevision, upToRevision)
+        ? yield* self.overlay.readRange(
+            forkedOverlayAfter(afterRevision, self.baseRevision),
+            upToRevision
+          )
+        : [];
       return [...parentEntries, ...overlayEntries];
     });
   }
@@ -314,20 +319,13 @@ class MerkleTracker {
   }
 }
 
-/**
- * A `LogicDatabase` backed by an append-only `JournalStore` with:
- * - whole-transaction atomicity (multi-form `begin` rolls back on failure),
- * - optimistic concurrency (`expectedRevision`),
- * - checkpoint compaction (`compact()`),
- * - time-travel reads (`checkout(revision)`),
- * - persistent copy-on-write branching (`fork()`) and merging (`merge()`).
- */
-export class JournaledDatabase {
-  private _database: LogicDatabase;
-  private _revision: number;
-  private readonly _merkle = new MerkleTracker();
+/** Shared read-only view, Merkle root cache, and revision state for journaled DBs and replicas. */
+class JournalView {
+  protected _database: LogicDatabase;
+  protected _revision: number;
+  protected readonly _merkle = new MerkleTracker();
   readonly store: JournalStore;
-  private readonly environment: Record<string, unknown>;
+  protected readonly environment: Record<string, unknown>;
 
   constructor(
     store: JournalStore,
@@ -370,6 +368,32 @@ export class JournaledDatabase {
   }
 
   /**
+   * Evaluates a read-only expression against the current database state
+   * (queries, `find`, `why`, `proof/*`, `assuming`). Persistent mutations are
+   * blocked automatically.
+   */
+  read(
+    expression: unknown,
+    options: Pick<RunOptions, "limits" | "onMetrics"> = {}
+  ): Effect.Effect<unknown, EvaluationError> {
+    return run(expression, this.environment, {
+      ...options,
+      database: this._database,
+      permissions: { readOnly: true },
+    });
+  }
+}
+
+/**
+ * A `LogicDatabase` backed by an append-only `JournalStore` with:
+ * - whole-transaction atomicity (multi-form `begin` rolls back on failure),
+ * - optimistic concurrency (`expectedRevision`),
+ * - checkpoint compaction (`compact()`),
+ * - time-travel reads (`checkout(revision)`),
+ * - persistent copy-on-write branching (`fork()`) and merging (`merge()`).
+ */
+export class JournaledDatabase extends JournalView {
+  /**
    * Replaces the live database state from a verified Prolly Merkle snapshot
    * (used by Raft `InstallSnapshot` catch-up and crash recovery), persisting
    * a compacted checkpoint into `this.store` so subsequent reopens start from
@@ -401,22 +425,6 @@ export class JournaledDatabase {
   }
 
   /**
-   * Evaluates a read-only expression against the current database state
-   * (queries, `find`, `why`, `proof/*`, `assuming`). Persistent mutations are
-   * blocked automatically.
-   */
-  read(
-    expression: unknown,
-    options: Pick<RunOptions, "limits" | "onMetrics"> = {}
-  ): Effect.Effect<unknown, EvaluationError> {
-    return run(expression, this.environment, {
-      ...options,
-      database: this._database,
-      permissions: { readOnly: true },
-    });
-  }
-
-  /**
    * Evaluates `program` as an atomic transaction.
    * - Checks `expectedRevision` before mutating.
    * - If `program` fails mid-way (even in a multi-form `begin`), rolls back to
@@ -430,76 +438,20 @@ export class JournaledDatabase {
   ): Effect.Effect<CommitResult, EvaluationError> {
     const self = this;
     return Effect.gen(function* () {
-      if (
-        options.expectedRevision !== undefined &&
-        options.expectedRevision !== self._revision
-      ) {
-        return yield* Effect.fail(
-          new ConflictError({
-            actual: self._revision,
-            expected: options.expectedRevision,
-            message: `Expected revision ${options.expectedRevision}, but database is at revision ${self._revision}.`,
-          })
-        );
-      }
-
-      const dbRevisionBefore = self._database.revision;
-      const runOptions: Omit<RunOptions, "onMetrics"> = {
-        database: self._database,
-        ...(options.limits === undefined ? {} : { limits: options.limits }),
-        ...(options.permissions === undefined
-          ? {}
-          : { permissions: options.permissions }),
-      };
-
-      const outcome = yield* Effect.exit(
-        runWithMetrics(program, self.environment, runOptions)
+      const { entry, exit } = yield* self.executeTx(
+        program,
+        options,
+        self._revision,
+        []
       );
-
-      if (Exit.isFailure(outcome)) {
-        // Only pay rollback cost on the rare failure path where an earlier form
-        // inside a multi-form `begin` mutated the database before a later error.
-        if (self._database.revision !== dbRevisionBefore) {
-          const restored = yield* replayIntoDatabase(
-            self.store,
-            self.environment,
-            self._revision
-          );
-          self._database = restored.database;
-        }
-        return yield* Effect.failCause(outcome.cause);
+      if (Exit.isFailure(exit)) {
+        return yield* Effect.failCause(exit.cause);
       }
-
-      const { metrics, value } = outcome.value;
-      const changed = self._database.revision !== dbRevisionBefore;
-      if (!changed) {
-        return {
-          changed: false,
-          entry: undefined,
-          metrics,
-          revision: self._revision,
-          value,
-        };
+      if (entry !== undefined) {
+        yield* self.store.append(entry);
+        self._revision = entry.revision;
       }
-
-      const nextRevision = self._revision + 1;
-      const entry: JournalEntry = {
-        baseRevision: self._revision,
-        ...(options.meta === undefined ? {} : { meta: options.meta }),
-        program: encodeWire(program),
-        revision: nextRevision,
-        timestampMs: Date.now(),
-      };
-      yield* self.store.append(entry);
-      self._revision = nextRevision;
-
-      return {
-        changed: true,
-        entry,
-        metrics,
-        revision: nextRevision,
-        value,
-      };
+      return exit.value;
     });
   }
 
@@ -521,9 +473,10 @@ export class JournaledDatabase {
     });
   }
 
-  private runBatchItem(
-    item: { readonly options?: CommitOptions; readonly program: unknown },
-    nextRev: number,
+  private executeTx(
+    program: unknown,
+    opts: CommitOptions,
+    baseRev: number,
     pendingEntries: readonly JournalEntry[]
   ): Effect.Effect<
     {
@@ -534,17 +487,13 @@ export class JournaledDatabase {
   > {
     const self = this;
     return Effect.gen(function* () {
-      const opts = item.options ?? {};
-      if (
-        opts.expectedRevision !== undefined &&
-        opts.expectedRevision !== nextRev
-      ) {
+      if (hasRevisionConflict(opts.expectedRevision, baseRev)) {
         return {
           exit: Exit.fail(
             new ConflictError({
-              actual: nextRev,
-              expected: opts.expectedRevision,
-              message: `Expected revision ${opts.expectedRevision}, but database is at revision ${nextRev}.`,
+              actual: baseRev,
+              expected: opts.expectedRevision as number,
+              message: `Expected revision ${opts.expectedRevision}, but database is at revision ${baseRev}.`,
             })
           ),
         };
@@ -558,7 +507,7 @@ export class JournaledDatabase {
           : { permissions: opts.permissions }),
       };
       const outcome = yield* Effect.exit(
-        runWithMetrics(item.program, self.environment, runOptions)
+        runWithMetrics(program, self.environment, runOptions)
       );
       if (Exit.isFailure(outcome)) {
         if (self._database.revision !== dbRevBefore) {
@@ -573,16 +522,16 @@ export class JournaledDatabase {
             changed: false,
             entry: undefined,
             metrics,
-            revision: nextRev,
+            revision: baseRev,
             value,
           }),
         };
       }
       const entry: JournalEntry = {
-        baseRevision: nextRev,
+        baseRevision: baseRev,
         ...(opts.meta === undefined ? {} : { meta: opts.meta }),
-        program: encodeWire(item.program),
-        revision: nextRev + 1,
+        program: encodeWire(program),
+        revision: baseRev + 1,
         timestampMs: Date.now(),
       };
       return {
@@ -619,7 +568,12 @@ export class JournaledDatabase {
       let nextRev = self._revision;
 
       for (const item of items) {
-        const res = yield* self.runBatchItem(item, nextRev, pendingEntries);
+        const res = yield* self.executeTx(
+          item.program,
+          item.options ?? {},
+          nextRev,
+          pendingEntries
+        );
         outcomes.push(res.exit);
         if (res.entry !== undefined) {
           pendingEntries.push(res.entry);
@@ -794,65 +748,7 @@ export interface ReplicaSyncResult {
  * memory with zero writer contention, and tails only new WAL entries via
  * `sync()` into the incremental `weights.ts` engine.
  */
-export class ReadReplica {
-  private readonly _database: LogicDatabase;
-  private _revision: number;
-  private readonly _merkle = new MerkleTracker();
-  readonly store: JournalStore;
-  private readonly environment: Record<string, unknown>;
-
-  constructor(
-    store: JournalStore,
-    environment: Record<string, unknown>,
-    database: LogicDatabase,
-    revision: number
-  ) {
-    this.store = store;
-    this.environment = environment;
-    this._database = database;
-    this._revision = revision;
-  }
-
-  get database(): LogicDatabase {
-    return this._database;
-  }
-
-  get revision(): number {
-    return this._revision;
-  }
-
-  get prollyBlockStore(): BlockStore {
-    return this._merkle.blockStore;
-  }
-
-  /**
-   * Returns the order-independent Prolly Merkle root of the current database
-   * state, cached per database revision for O(1) repeated `ProofEnvelope`
-   * hashing and sync comparisons.
-   */
-  merkleRoot(): Effect.Effect<ProllyRoot, LogicError> {
-    return this._merkle.rootOf(this._database);
-  }
-
-  /** Fetches content-addressed Prolly nodes by hash for Merkle range sync. */
-  getProllyBlocks(
-    hashes: readonly string[]
-  ): Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError> {
-    return this._merkle.getBlocks(this._database, hashes);
-  }
-
-  /** Evaluates a read-only expression locally without contacting the writer. */
-  read(
-    expression: unknown,
-    options: Pick<RunOptions, "limits" | "onMetrics"> = {}
-  ): Effect.Effect<unknown, EvaluationError> {
-    return run(expression, this.environment, {
-      ...options,
-      database: this._database,
-      permissions: { readOnly: true },
-    });
-  }
-
+export class ReadReplica extends JournalView {
   /**
    * Incrementally pulls newly committed WAL entries past `revision` and
    * applies them to the local `LogicDatabase`.

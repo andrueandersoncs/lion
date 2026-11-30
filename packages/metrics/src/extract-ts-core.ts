@@ -279,12 +279,12 @@ const compileCondExpr = (
     inferExprType(first[0], env) === "boolean"
   ) {
     if (first[1] === true) {
-      return `(${rawTest} || ${elseTs})`;
+      return elseTs === "false" ? rawTest : `(${rawTest} || ${elseTs})`;
     }
     const negTest = rawTest.startsWith("!")
       ? rawTest.slice(1)
       : `!(${stripOuterParens(rawTest)})`;
-    return `(${negTest} && ${elseTs})`;
+    return elseTs === "true" ? negTest : `(${negTest} && ${elseTs})`;
   }
   const testTs = stripOuterParens(rawTest);
   const thenTs = compileExpr(first[1], env);
@@ -593,7 +593,15 @@ const SPECIAL_CALLS: Readonly<
   "array/concat": (args, env) =>
     args.length === 0
       ? "[]"
-      : `[${args.map((a) => `...(${asDyn(compileExpr(a, env), "readonly unknown[]", env)})`).join(", ")}]`,
+      : `[${args
+          .flatMap((a) =>
+            Array.isArray(a) && a[0] === "array/make"
+              ? a.slice(1).map((item) => compileExpr(item, env))
+              : [
+                  `...(${asDyn(compileExpr(a, env), "readonly unknown[]", env)})`,
+                ]
+          )
+          .join(", ")}]`,
   "array/every?": (args, env) =>
     `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).every(${compileExpr(args[1], env)})`,
   "array/filter": (args, env) =>
@@ -653,11 +661,23 @@ const SPECIAL_CALLS: Readonly<
   "number/max": (args, env) =>
     env.numericMode === "bigint"
       ? compileBigintMinMax(">", args, env)
-      : `Math.max(${args.map((a) => compileExpr(a, env)).join(", ")})`,
+      : `Math.max(${args
+          .map((a) =>
+            inferExprType(a, env) === "number"
+              ? compileExpr(a, env)
+              : asDyn(compileExpr(a, env), "number", env)
+          )
+          .join(", ")})`,
   "number/min": (args, env) =>
     env.numericMode === "bigint"
       ? compileBigintMinMax("<", args, env)
-      : `Math.min(${args.map((a) => compileExpr(a, env)).join(", ")})`,
+      : `Math.min(${args
+          .map((a) =>
+            inferExprType(a, env) === "number"
+              ? compileExpr(a, env)
+              : asDyn(compileExpr(a, env), "number", env)
+          )
+          .join(", ")})`,
   "number/multiply": (args, env) =>
     compileVariadicArith(
       "*",
@@ -1060,13 +1080,9 @@ const emitStatementReturn = (
       }
       return `${indent}${assign}\n${indent}continue;`;
     }
-    const tmps = changed.map(
-      ({ expr: e, param: p }) => `${indent}const __next_${p} = ${e};`
-    );
-    const assigns = changed.map(
-      ({ param: p }) => `${indent}${p} = __next_${p};`
-    );
-    return [...tmps, ...assigns, `${indent}continue;`].join("\n");
+    const lhs = changed.map(({ param: p }) => p).join(", ");
+    const rhs = changed.map(({ expr: e }) => e).join(", ");
+    return `${indent}[${lhs}] = [${rhs}];\n${indent}continue;`;
   }
   const valueTs = coerceReturnExpr(
     expr,
@@ -1359,6 +1375,33 @@ const hasNestedControl = (clauses: readonly unknown[]): boolean =>
       (c[1][0] === "begin" || c[1][0] === "cond")
   );
 
+const isFlatBoolCond = (
+  clauses: readonly unknown[],
+  env: CompileEnv
+): boolean => {
+  if (clauses.length < 2 || hasNestedControl(clauses)) {
+    return false;
+  }
+  for (let i = 0; i < clauses.length; i += 1) {
+    const clause = clauses[i];
+    if (!Array.isArray(clause) || clause.length !== 2) {
+      return false;
+    }
+    if (clause[0] === "else") {
+      return (
+        i === clauses.length - 1 && inferExprType(clause[1], env) === "boolean"
+      );
+    }
+    if (
+      (clause[1] !== true && clause[1] !== false) ||
+      inferExprType(clause[0], env) !== "boolean"
+    ) {
+      return false;
+    }
+  }
+  return false;
+};
+
 const emitFunction = (
   fn: LionFunctionSpec,
   siblings: ReadonlySet<string>,
@@ -1404,7 +1447,10 @@ const emitFunction = (
     if (matched !== undefined) {
       return emitTableFunction(fn, matched, header, env);
     }
-    if (fn.body.length >= 4 || hasNestedControl(clauses)) {
+    if (
+      (fn.body.length >= 4 || hasNestedControl(clauses)) &&
+      !isFlatBoolCond(clauses, env)
+    ) {
       return `${header} {\n${emitCondStatements(clauses, env, "  ")}\n};`;
     }
   }

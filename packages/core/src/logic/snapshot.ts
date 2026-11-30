@@ -9,7 +9,7 @@
  * program, as the database they were taken from was checked.
  */
 import { Effect } from "effect";
-import { LogicError } from "@/errors/evaluation";
+import { errorMessage, LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
 import {
   LogicDatabase,
@@ -166,7 +166,7 @@ export const saveDatabase = (
     },
     catch: (error) =>
       new LogicError({
-        message: `Cannot snapshot the database: ${error instanceof Unwritable ? error.message : String(error)}.`,
+        message: `Cannot snapshot the database: ${errorMessage(error)}.`,
       }),
   });
 

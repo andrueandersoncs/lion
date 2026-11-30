@@ -115,10 +115,7 @@ const stripOuterParensLoop = (
     if (nextDepth === 0) {
       return false;
     }
-    const __next_idx = (idx as unknown as number) + 1;
-    const __next_depth = nextDepth;
-    idx = __next_idx;
-    depth = __next_depth;
+    [idx, depth] = [(idx as unknown as number) + 1, nextDepth];
   }
 };
 
@@ -539,6 +536,9 @@ const compileCondExpr = (clauses: unknown, env: unknown): string => {
     inferExprType((first as unknown as readonly unknown[]).at(0), env) ===
       "boolean"
   ) {
+    if (elseTs === "false") {
+      return rawTest;
+    }
     return `${"("}${rawTest}${" || "}${elseTs}${")"}`;
   }
   if (
@@ -547,7 +547,13 @@ const compileCondExpr = (clauses: unknown, env: unknown): string => {
     inferExprType((first as unknown as readonly unknown[]).at(0), env) ===
       "boolean"
   ) {
-    return `${"("}${rawTest.startsWith("!") ? rawTest.slice(1) : `${"!("}${stripOuterParens(rawTest)}${")"}`}${" && "}${elseTs}${")"}`;
+    const negTest = rawTest.startsWith("!")
+      ? rawTest.slice(1)
+      : `${"!("}${stripOuterParens(rawTest)}${")"}`;
+    if (elseTs === "true") {
+      return negTest;
+    }
+    return `${"("}${negTest}${" && "}${elseTs}${")"}`;
   }
   return `${"("}${stripOuterParens(rawTest)}${" ? "}${compileExpr(thenExpr, env)}${" : "}${elseTs}${")"}`;
 };
@@ -725,7 +731,7 @@ const compileArraySpecial = (
     if ((args as unknown as readonly unknown[]).length === 0) {
       return "[]";
     }
-    return `${"["}${((args as unknown as readonly unknown[]).map((a: unknown) => `${"...("}${asDyn(compileExpr(a, env), "readonly unknown[]", env)}${")"}`) as unknown as readonly unknown[]).join(", ")}${"]"}`;
+    return `${"["}${((args as unknown as readonly unknown[]).flatMap((a: unknown) => (Array.isArray(a) && (a as unknown as readonly unknown[]).at(0) === "array/make" ? ((a as unknown as readonly unknown[]).slice(1) as unknown as readonly unknown[]).map((item: unknown) => compileExpr(item, env)) : [`${"...("}${asDyn(compileExpr(a, env), "readonly unknown[]", env)}${")"}`])) as unknown as readonly unknown[]).join(", ")}${"]"}`;
   }
   if (head === "array/slice") {
     const arr = asDyn(
@@ -904,7 +910,7 @@ const compileMinMax = (
 ): string =>
   isBig
     ? `${"((__a, __b) => (__a "}${cmp}${" __b ? __a : __b))("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${", "}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${")"}`
-    : `${"Math."}${fnName}${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}`;
+    : `${"Math."}${fnName}${"("}${((args as unknown as readonly unknown[]).map((a: unknown) => (inferExprType(a, env) === "number" ? compileExpr(a, env) : asDyn(compileExpr(a, env), "number", env))) as unknown as readonly unknown[]).join(", ")}${")"}`;
 
 /** Compiles variadic number/add, number/multiply, number/min, number/max, and number/power. */
 const compileMathSpecial = (
@@ -1043,10 +1049,10 @@ const emitDirectArgsLoop = (
     if (idx >= (args as unknown as readonly unknown[]).length) {
       return acc as unknown as readonly string[];
     }
-    const __next_idx = idx + 1;
-    const __next_acc = [
-      ...(acc as unknown as readonly unknown[]),
-      ...([
+    [idx, acc] = [
+      idx + 1,
+      [
+        ...(acc as unknown as readonly unknown[]),
         coerceDirectArg(
           (args as unknown as readonly unknown[]).at(idx),
           Array.isArray(expectedTys)
@@ -1054,10 +1060,8 @@ const emitDirectArgsLoop = (
             : null,
           env
         ),
-      ] as unknown as readonly unknown[]),
+      ],
     ];
-    idx = __next_idx;
-    acc = __next_acc;
   }
 };
 
@@ -1489,21 +1493,17 @@ const emitTailStep = (
     );
     return `${indent}${assign}${"\n"}${indent}${"continue;"}`;
   }
-  const tmps = pairs.map(
-    (p: unknown) =>
-      `${indent}${"const __next_"}${__get(p, "param", "")}${" = "}${__get(p, "exprTs", "")}${";"}`
-  );
-  const assigns = pairs.map(
-    (p: unknown) =>
-      `${indent}${__get(p, "param", "")}${" = __next_"}${__get(p, "param", "")}${";"}`
-  );
-  return (
-    [
-      ...tmps,
-      ...assigns,
-      ...([`${indent}${"continue;"}`] as unknown as readonly unknown[]),
-    ] as unknown as readonly unknown[]
-  ).join("\n");
+  const lhs = (
+    pairs.map((p: unknown) =>
+      __get(p, "param", "")
+    ) as unknown as readonly unknown[]
+  ).join(", ");
+  const rhs = (
+    pairs.map((p: unknown) =>
+      __get(p, "exprTs", "")
+    ) as unknown as readonly unknown[]
+  ).join(", ");
+  return `${indent}${"["}${lhs}${"] = ["}${rhs}${"];\n"}${indent}${"continue;"}`;
 };
 
 /** Emits a statement-position return (or tail-call loop step). */
@@ -1582,15 +1582,13 @@ const collectMergedTests = (
       (next as unknown as readonly unknown[]).at(0) !== "else" &&
       (next as unknown as readonly unknown[]).at(1) === rhs
     ) {
-      const __next_j = j + 1;
-      const __next_acc = [
-        ...(acc as unknown as readonly unknown[]),
-        ...([
+      [j, acc] = [
+        j + 1,
+        [
+          ...(acc as unknown as readonly unknown[]),
           compileExpr((next as unknown as readonly unknown[]).at(0), env),
-        ] as unknown as readonly unknown[]),
+        ],
       ];
-      j = __next_j;
-      acc = __next_acc;
       continue;
     }
     return { nextIdx: j, tests: acc } as unknown as Record<string, unknown>;
@@ -1610,9 +1608,7 @@ const flushNegRun = (neg: unknown, out: unknown): readonly unknown[] => {
   }
   return [
     ...(out as unknown as readonly unknown[]),
-    ...([
-      `${"!("}${((neg as unknown as readonly unknown[]).map((t: unknown) => stripOuterParens(stripOuterParens((t as unknown as string).slice(1)))) as unknown as readonly unknown[]).join(" && ")}${")"}`,
-    ] as unknown as readonly unknown[]),
+    `${"!("}${((neg as unknown as readonly unknown[]).map((t: unknown) => stripOuterParens(stripOuterParens((t as unknown as string).slice(1)))) as unknown as readonly unknown[]).join(" && ")}${")"}`,
   ];
 };
 
@@ -1629,19 +1625,13 @@ const joinMergedCond = (tests: unknown): string => {
       const out = __get(st, "out", []);
       if ((t as unknown as string).startsWith("!")) {
         return {
-          neg: [
-            ...(neg as unknown as readonly unknown[]),
-            ...([t] as unknown as readonly unknown[]),
-          ],
+          neg: [...(neg as unknown as readonly unknown[]), t],
           out,
         } as unknown as string;
       }
       return {
         neg: [],
-        out: [
-          ...(flushNegRun(neg, out) as unknown as readonly unknown[]),
-          ...([t] as unknown as readonly unknown[]),
-        ],
+        out: [...(flushNegRun(neg, out) as unknown as readonly unknown[]), t],
       } as unknown as string;
     },
     { neg: [], out: [] }
@@ -1678,15 +1668,13 @@ const emitCondLoop = (
     const testExpr = (clause as unknown as readonly unknown[]).at(0);
     const rhsExpr = (clause as unknown as readonly unknown[]).at(1);
     if (testExpr === "else") {
-      const __next_idx = (idx as unknown as number) + 1;
-      const __next_acc = [
-        ...(acc as unknown as readonly unknown[]),
-        ...([
+      [idx, acc] = [
+        (idx as unknown as number) + 1,
+        [
+          ...(acc as unknown as readonly unknown[]),
           emitStatementReturn(rhsExpr, env, indent, tailTarget),
-        ] as unknown as readonly unknown[]),
+        ],
       ];
-      idx = __next_idx;
-      acc = __next_acc;
       continue;
     }
     const merged = collectMergedTests(
@@ -1699,13 +1687,10 @@ const emitCondLoop = (
     const tests = __get(merged, "tests", []);
     const condTs = joinMergedCond(tests);
     const stmt = `${indent}${"if ("}${condTs}${") {\n"}${emitStatementReturn(rhsExpr, env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
-    const __next_idx = __get(merged, "nextIdx", (idx as unknown as number) + 1);
-    const __next_acc = [
-      ...(acc as unknown as readonly unknown[]),
-      ...([stmt] as unknown as readonly unknown[]),
+    [idx, acc] = [
+      __get(merged, "nextIdx", (idx as unknown as number) + 1),
+      [...(acc as unknown as readonly unknown[]), stmt],
     ];
-    idx = __next_idx;
-    acc = __next_acc;
   }
 };
 
@@ -1759,7 +1744,7 @@ const emitBlockBody = (
         },
         lines: [
           ...(__get(st, "lines", []) as unknown as readonly unknown[]),
-          ...([line] as unknown as readonly unknown[]),
+          line,
         ],
       } as unknown as string;
     },
@@ -1774,7 +1759,7 @@ const emitBlockBody = (
   return (
     [
       ...(__get(folded, "lines", []) as unknown as readonly unknown[]),
-      ...([retLine] as unknown as readonly unknown[]),
+      retLine,
     ] as unknown as readonly unknown[]
   ).join("\n");
 };
@@ -2126,14 +2111,12 @@ const emitTailRecursiveFunction = (fn: unknown, env: unknown): string => {
     : rawBody;
   return (
     [
-      ...([`${header}${" {"}`] as unknown as readonly unknown[]),
+      `${header}${" {"}`,
       ...initLets,
-      ...([
-        "  while (true) {",
-        loopBody,
-        "  }",
-        "};",
-      ] as unknown as readonly unknown[]),
+      "  while (true) {",
+      loopBody,
+      "  }",
+      "};",
     ] as unknown as readonly unknown[]
   ).join("\n");
 };
@@ -2159,6 +2142,50 @@ const emitFunctionHeader = (fn: unknown, fnParams: unknown): string => {
   return `${docStr}${exp}${"const "}${__get(fn, "name", "")}${" = "}${tpStr}${"("}${paramsTs}${"): "}${__get(fn, "returns", "unknown")}${" =>"}`;
 };
 
+/** Checks whether remaining cond clauses form a flat boolean expression. */
+const isFlatBoolCondLoop = (
+  clauses: unknown,
+  __init_idx: number,
+  env: unknown
+): boolean => {
+  let idx = __init_idx;
+  while (true) {
+    if (idx >= (clauses as unknown as readonly unknown[]).length) {
+      return false;
+    }
+    const clause = (clauses as unknown as readonly unknown[]).at(idx);
+    if (
+      !Array.isArray(clause) ||
+      (clause as unknown as readonly unknown[]).length !== 2
+    ) {
+      return false;
+    }
+    if ((clause as unknown as readonly unknown[]).at(0) === "else") {
+      return (
+        idx === (clauses as unknown as readonly unknown[]).length - 1 &&
+        inferExprType((clause as unknown as readonly unknown[]).at(1), env) ===
+          "boolean"
+      );
+    }
+    if (
+      ((clause as unknown as readonly unknown[]).at(1) !== true &&
+        (clause as unknown as readonly unknown[]).at(1) !== false) ||
+      inferExprType((clause as unknown as readonly unknown[]).at(0), env) !==
+        "boolean"
+    ) {
+      return false;
+    }
+    idx += 1;
+  }
+};
+
+/** True when a cond has >= 2 flat clauses whose non-else results are boolean literals and else result is boolean. */
+const isFlatBoolCond = (clauses: unknown, env: unknown): boolean =>
+  !(
+    (clauses as unknown as readonly unknown[]).length < 2 ||
+    hasNestedControl(clauses)
+  ) && isFlatBoolCondLoop(clauses, 0, env);
+
 /** Emits a top-level `cond` function as O(1) lookup table, `if`-chain, or ternary. */
 const emitCondFunction = (
   fn: unknown,
@@ -2172,8 +2199,9 @@ const emitCondFunction = (
     return emitTableFunction(fn, matched, header, env);
   }
   if (
-    (fnBody as unknown as readonly unknown[]).length >= 4 ||
-    hasNestedControl(clauses)
+    ((fnBody as unknown as readonly unknown[]).length >= 4 ||
+      hasNestedControl(clauses)) &&
+    !isFlatBoolCond(clauses, env)
   ) {
     return `${header}${" {\n"}${emitCondStatements(clauses, env, "  ", undefined)}${"\n};"}`;
   }
@@ -2375,15 +2403,13 @@ export const emitModuleRaw = (
   );
   const header = (
     [
-      ...([
-        `${"// Generated from "}${specRelPath}${" by `bun run extract`. Do not edit by hand."}`,
-        "/**",
-        `${" * "}${__get(spec, "description", "")}`,
-        " *",
-        " * Formally verified in Lion (`proof/valid?` = true):",
-      ] as unknown as readonly unknown[]),
+      `${"// Generated from "}${specRelPath}${" by `bun run extract`. Do not edit by hand."}`,
+      "/**",
+      `${" * "}${__get(spec, "description", "")}`,
+      " *",
+      " * Formally verified in Lion (`proof/valid?` = true):",
       ...thmLines,
-      ...([" */"] as unknown as readonly unknown[]),
+      " */",
     ] as unknown as readonly unknown[]
   ).join("\n");
   const impBlocks =
@@ -2454,5 +2480,5 @@ export const emitModuleRaw = (
           "const __get = (o: unknown, k: string, fb: unknown): unknown =>\n  Object.hasOwn(o as Record<string, unknown>, k)\n    ? (o as Record<string, unknown>)[k]\n    : fb;",
         ]
       : [];
-  return `${([...([header] as unknown as readonly unknown[]), ...impBlocks, ...ifaceBlocks, ...typeBlocks, ...constBlocks, ...helperBlocks, ...fnBlocks] as unknown as readonly unknown[]).join("\n\n")}${"\n"}`;
+  return `${([header, ...impBlocks, ...ifaceBlocks, ...typeBlocks, ...constBlocks, ...helperBlocks, ...fnBlocks] as unknown as readonly unknown[]).join("\n\n")}${"\n"}`;
 };

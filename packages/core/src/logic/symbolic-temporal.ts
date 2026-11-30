@@ -23,6 +23,7 @@ import { lookup } from "@/evaluation/environment";
 import { apply } from "@/evaluation/special-forms/function";
 import {
   buildSymbolicState,
+  decodeWitnessPair,
   decodeWitnessState,
   dischargeObligation,
   evalSymbolicFormula,
@@ -112,42 +113,39 @@ const evalVariantTerms = (
     return out;
   });
 
+const combineForm = (op: "and" | "or", parts: readonly unknown[]): unknown =>
+  parts.length === 1 ? parts[0] : new LogicForm(op, parts);
+
 const lexCompare = (
   nextVals: readonly unknown[],
   curVals: readonly unknown[],
   strict: boolean,
   ops: CompareOps
-): unknown => {
-  const n = nextVals.length;
-  const branches: unknown[] = [];
-  for (let i = 0; i < n; i += 1) {
-    const eqPrefix: unknown[] = [];
-    for (let j = 0; j < i; j += 1) {
-      eqPrefix.push(new LogicForm("=", [nextVals[j], curVals[j]]));
-    }
-    const isLast = i === n - 1;
-    const cmpCall =
-      !strict && isLast
-        ? new DeferredCall(ops.lte, "number/lessThanOrEqualTo", [
-            nextVals[i],
-            curVals[i],
-          ])
-        : new DeferredCall(ops.lt, "number/lessThan", [
-            nextVals[i],
-            curVals[i],
-          ]);
-    const parts = [...eqPrefix, cmpCall];
-    branches.push(parts.length === 1 ? parts[0] : new LogicForm("and", parts));
-  }
-  return branches.length === 1 ? branches[0] : new LogicForm("or", branches);
-};
-
-const nonNegFormula = (vals: readonly unknown[], ops: CompareOps): unknown => {
-  const parts = vals.map(
-    (v) => new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [v, 0])
+): unknown =>
+  combineForm(
+    "or",
+    nextVals.map((nextVal, i) => {
+      const eqPrefix = nextVals
+        .slice(0, i)
+        .map((v, j) => new LogicForm("=", [v, curVals[j]]));
+      const cmpCall =
+        !strict && i === nextVals.length - 1
+          ? new DeferredCall(ops.lte, "number/lessThanOrEqualTo", [
+              nextVal,
+              curVals[i],
+            ])
+          : new DeferredCall(ops.lt, "number/lessThan", [nextVal, curVals[i]]);
+      return combineForm("and", [...eqPrefix, cmpCall]);
+    })
   );
-  return parts.length === 1 ? parts[0] : new LogicForm("and", parts);
-};
+
+const nonNegFormula = (vals: readonly unknown[], ops: CompareOps): unknown =>
+  combineForm(
+    "and",
+    vals.map(
+      (v) => new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [v, 0])
+    )
+  );
 
 interface ParsedSymbolicLiveness {
   readonly enabledFn: unknown | undefined;
@@ -192,16 +190,6 @@ const livenessFail = (
   kind: "symbolic-liveness",
   phase,
   proved: false,
-});
-
-const decodePair = (
-  ce: unknown,
-  fromPrefix: string,
-  toPrefix: string,
-  varsSpec: unknown
-) => ({
-  from: decodeWitnessState(ce, fromPrefix, varsSpec),
-  to: decodeWitnessState(ce, toPrefix, varsSpec),
 });
 
 const evalOptionalStateFormula = (
@@ -278,7 +266,12 @@ export const proveSymbolicLiveness = (
     if (!nonIncRes.proved) {
       return livenessFail(
         "non-increase",
-        decodePair(nonIncRes.counterexample, "s", "s_next", parsed.varsSpec)
+        decodeWitnessPair(
+          nonIncRes.counterexample,
+          "s",
+          "s_next",
+          parsed.varsSpec
+        )
       );
     }
 
@@ -299,7 +292,7 @@ export const proveSymbolicLiveness = (
     if (!decRes.proved) {
       return livenessFail(
         "decrease",
-        decodePair(decRes.counterexample, "s", "s_next", parsed.varsSpec)
+        decodeWitnessPair(decRes.counterexample, "s", "s_next", parsed.varsSpec)
       );
     }
 
@@ -347,8 +340,10 @@ const symbolicEqual = (a: unknown, b: unknown): unknown => {
     ) {
       return false;
     }
-    const eqs = keysA.map((k) => symbolicEqual(a[k], b[k]));
-    return eqs.length === 1 ? eqs[0] : new LogicForm("and", eqs);
+    return combineForm(
+      "and",
+      keysA.map((k) => symbolicEqual(a[k], b[k]))
+    );
   }
   return new LogicForm("=", [a, b]);
 };
@@ -466,7 +461,7 @@ export const proveSymbolicRefinement = (
     if (!consRes.proved) {
       return failRefinement(
         "consecution",
-        decodePair(consRes.counterexample, "c", "c_next", varsSpec)
+        decodeWitnessPair(consRes.counterexample, "c", "c_next", varsSpec)
       );
     }
 

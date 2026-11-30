@@ -1,6 +1,7 @@
 import { Effect, Exit } from "effect";
 import { UnboundNameError, UndefinedYetError } from "@/errors/evaluation";
 import { type Compiled, Pending } from "@/evaluation/compiled";
+import { nearestNameInSorted } from "@/evaluation/edit-distance-kernel";
 import {
   boundNames,
   declares,
@@ -16,23 +17,6 @@ import {
 } from "@/logic/terms";
 import type { JsonPrimitiveType } from "@/schemas/json-primitive";
 
-/** How many single-letter edits turn one name into another, up to `limit`. */
-const distance = (a: string, b: string, limit: number) => {
-  if (Math.abs(a.length - b.length) > limit) {
-    return limit + 1;
-  }
-  let row = Array.from({ length: b.length + 1 }, (_, at) => at);
-  for (let i = 1; i <= a.length; i += 1) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      const swap = (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
-      next.push(Math.min(swap, (row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1));
-    }
-    row = next;
-  }
-  return row[b.length] ?? limit + 1;
-};
-
 const MAX_EDITS = 2;
 
 /** The closest name in `candidates` within `maxEdits`, or null if none is close. */
@@ -40,18 +24,7 @@ export const nearestName = (
   name: string,
   candidates: Iterable<string>,
   maxEdits = MAX_EDITS
-): string | null => {
-  let nearest: string | null = null;
-  let fewest = maxEdits + 1;
-  for (const candidate of [...candidates].sort()) {
-    const edits = distance(name, candidate, maxEdits);
-    if (edits < fewest) {
-      fewest = edits;
-      nearest = candidate;
-    }
-  }
-  return nearest;
-};
+): string | null => nearestNameInSorted(name, [...candidates].sort(), maxEdits);
 
 /**
  * What an unbound string of the form `module/name` is. It is a misspelled

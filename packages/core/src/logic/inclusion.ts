@@ -51,15 +51,19 @@ const sameSchema = (inner: unknown, outer: unknown) =>
 
 const MAX_INDUCTIVE_PAIRS = 32;
 
+const assignId = (ids: Map<unknown, number>, key: unknown): number => {
+  let id = ids.get(key);
+  if (id === undefined) {
+    id = ids.size;
+    ids.set(key, id);
+  }
+  return id;
+};
+
 const schemaKey = (schema: unknown, ids: Map<unknown, number>): string => {
   const named = schemaOf(schema);
   if (named !== undefined) {
-    let id = ids.get(named);
-    if (id === undefined) {
-      id = ids.size;
-      ids.set(named, id);
-    }
-    return `n:${id}`;
+    return `n:${assignId(ids, named)}`;
   }
   if (schema === EMPTY_SCHEMA) {
     return "s:empty";
@@ -70,12 +74,7 @@ const schemaKey = (schema: unknown, ids: Map<unknown, number>): string => {
   try {
     return `w:${show(schema)}`;
   } catch {
-    let id = ids.get(schema);
-    if (id === undefined) {
-      id = ids.size;
-      ids.set(schema, id);
-    }
-    return `o:${id}`;
+    return `o:${assignId(ids, schema)}`;
   }
 };
 
@@ -118,9 +117,7 @@ const includesAt = (
     );
   }
   const nextAssumed = new Map(assumed);
-  if (addedAt === undefined) {
-    nextAssumed.set(key, baseDepth);
-  }
+  nextAssumed.set(key, baseDepth);
   return decided(inner, outer, nextAssumed, baseDepth, ids);
 };
 
@@ -217,28 +214,16 @@ const expandList = (
       extras.push((yield* shapeFor(`${tag}#${at}`, sym.rest, context)).cases);
     }
     const out: { when: Cases[number]["when"]; sym: Sym }[] = [];
-    for (let extra = 0; extra < needed; extra += 1) {
+    for (let extra = 0; extra <= needed; extra += 1) {
+      const rest = extra === needed ? { rest: sym.rest } : {};
       for (const { syms, when: extraWhen } of product(extras.slice(0, extra))) {
         const both = and(when, extraWhen);
         if (both.length > 0) {
           out.push({
-            sym: { items: [...sym.items, ...syms], kind: "list" },
+            sym: { items: [...sym.items, ...syms], kind: "list", ...rest },
             when: both,
           });
         }
-      }
-    }
-    for (const { syms, when: extraWhen } of product(extras)) {
-      const both = and(when, extraWhen);
-      if (both.length > 0) {
-        out.push({
-          sym: {
-            items: [...sym.items, ...syms],
-            kind: "list",
-            rest: sym.rest,
-          },
-          when: both,
-        });
       }
     }
     return out;
@@ -295,8 +280,12 @@ const decided = (
   assumed: ReadonlyMap<string, number>,
   baseDepth: number,
   ids: Map<unknown, number>
-): Effect.Effect<boolean, LogicError> =>
-  Effect.gen(function* () {
+): Effect.Effect<boolean, LogicError> => {
+  const cannotDecide = (error: unknown) =>
+    new LogicError({
+      message: `schema/includes? cannot say whether every value ${show(inner)} allows fits ${show(outer)}: ${asLogicFailure(error).message}`,
+    });
+  return Effect.gen(function* () {
     if (
       inner !== ANY_REST_SCHEMA &&
       inner !== EMPTY_SCHEMA &&
@@ -322,17 +311,7 @@ const decided = (
     }
     return true;
   }).pipe(
-    Effect.mapError(
-      (error) =>
-        new LogicError({
-          message: `schema/includes? cannot say whether every value ${show(inner)} allows fits ${show(outer)}: ${asLogicFailure(error).message}`,
-        })
-    ),
-    Effect.catchDefect((defect) =>
-      Effect.fail(
-        new LogicError({
-          message: `schema/includes? cannot say whether every value ${show(inner)} allows fits ${show(outer)}: ${asLogicFailure(defect).message}`,
-        })
-      )
-    )
+    Effect.mapError(cannotDecide),
+    Effect.catchDefect((defect) => Effect.fail(cannotDecide(defect)))
   );
+};

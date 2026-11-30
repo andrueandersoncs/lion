@@ -6,7 +6,18 @@
  */
 import type { LogicDatabase } from "@/logic/database";
 import type { TupleSet } from "@/logic/model";
-import { type RelationInfo, render, valueKey } from "@/logic/terms";
+import {
+  answerabilityCoverage,
+  containmentRatio,
+  distinctRatio,
+  fkConfidence,
+  flipFilterOp,
+  isColumnUnique,
+  isSmallDenseValue,
+  scoreRelationParts,
+  shouldSkipSelfRef,
+} from "@/logic/ontology-kernel";
+import { pushMap, type RelationInfo, render, valueKey } from "@/logic/terms";
 
 export interface ColumnUniqueness {
   readonly column: string;
@@ -191,18 +202,8 @@ export const tokenizeIdentifier = (text: string): readonly string[] => {
   return spaced.length === 0 ? [] : spaced.split(WHITESPACE_RE);
 };
 
-const isSmallDenseDomain = (values: readonly unknown[]): boolean => {
-  if (values.length === 0) {
-    return false;
-  }
-  return values.every(
-    (value) =>
-      typeof value === "number" &&
-      Number.isInteger(value) &&
-      value >= 0 &&
-      value <= 16
-  );
-};
+const isSmallDenseDomain = (values: readonly unknown[]): boolean =>
+  values.length > 0 && values.every(isSmallDenseValue);
 
 const columnNamesTarget = (column: string, targetRelation: string): boolean => {
   const colTokens = new Set(tokenizeIdentifier(column));
@@ -243,15 +244,18 @@ export const profileRelationUniqueness = (
     }
     const nonNull = rowCount - nullCount;
     const distinctCount = distinct.size;
-    const distinctRatio = nonNull === 0 ? 0 : distinctCount / nonNull;
+    const isKey = keySet.has(index);
     return {
       column,
       distinctCount,
-      distinctRatio,
-      isKey: keySet.has(index),
-      isUnique:
-        (relation.key?.length === 1 && keySet.has(index)) ||
-        (nonNull >= 2 && distinctCount === nonNull),
+      distinctRatio: distinctRatio(distinctCount, nonNull),
+      isKey,
+      isUnique: isColumnUnique(
+        relation.key?.length ?? 0,
+        isKey,
+        nonNull,
+        distinctCount
+      ),
       nullCount,
     };
   });
@@ -299,7 +303,11 @@ const measureContainment = (
     }
   }
   return {
-    containment: matched / source.distinctKeys.size,
+    containment: containmentRatio(
+      matched,
+      source.distinctKeys.size,
+      target.distinctKeys.size
+    ),
     joinMatches: matched,
   };
 };
@@ -317,11 +325,8 @@ const buildColumnCache = (
   for (const [name, relation] of database.relations) {
     const rows = rowsOf(database, name);
     const byColumn = new Map<string, ColumnValues>();
-    for (let i = 0; i < relation.columns.length; i += 1) {
-      const col = relation.columns[i];
-      if (col !== undefined) {
-        byColumn.set(col, collectColumnValues(rows, i));
-      }
+    for (const [i, col] of relation.columns.entries()) {
+      byColumn.set(col, collectColumnValues(rows, i));
     }
     cache.set(name, byColumn);
   }
@@ -372,8 +377,13 @@ const inferForeignKeysForColumn = (
       continue;
     }
     if (
-      target.relation === sourceRelation &&
-      (target.column === sourceColumn || !looksSelfReferential(sourceColumn))
+      shouldSkipSelfRef(
+        sourceRelation,
+        sourceColumn,
+        target.relation,
+        target.column,
+        looksSelfReferential(sourceColumn)
+      )
     ) {
       continue;
     }
@@ -386,7 +396,7 @@ const inferForeignKeysForColumn = (
       target.values
     );
     if (joinMatches >= 1 && containment >= minContainment) {
-      const confidence = Math.min(1, containment * (namedTarget ? 1 : 0.9));
+      const confidence = fkConfidence(containment, namedTarget);
       inferred.push({
         confidence,
         containment,
@@ -523,11 +533,7 @@ export const findJoinPath = (
   }
   const edges = discoverForeignKeys(database, options);
   const adjacency = new Map<string, JoinHop[]>();
-  const pushHop = (hop: JoinHop) => {
-    const list = adjacency.get(hop.from) ?? [];
-    list.push(hop);
-    adjacency.set(hop.from, list);
-  };
+  const pushHop = (hop: JoinHop) => pushMap(adjacency, hop.from, hop);
   for (const edge of edges) {
     pushHop({
       direction: "forward",
@@ -590,35 +596,22 @@ const scoreRelation = (
   queryLower: string,
   queryTokens: readonly string[]
 ): { readonly matchedFields: readonly string[]; readonly score: number } => {
-  let score = 0;
   const matchedFields: string[] = [];
-
-  if (relation.name.toLowerCase() === queryLower) {
-    score += 12;
+  const exactName = relation.name.toLowerCase() === queryLower;
+  const nameHits = exactName
+    ? 0
+    : tokenOverlap(queryTokens, tokenizeIdentifier(relation.name));
+  if (exactName || nameHits > 0) {
     matchedFields.push("name");
-  } else {
-    const nameHits = tokenOverlap(
-      queryTokens,
-      tokenizeIdentifier(relation.name)
-    );
-    if (nameHits > 0) {
-      score += nameHits * 5;
-      matchedFields.push("name");
-    }
   }
 
   const synonyms = relation.synonyms ?? [];
   const exactSynonym = synonyms.some((syn) => syn.toLowerCase() === queryLower);
-  if (exactSynonym) {
-    score += 10;
+  const synHits = exactSynonym
+    ? 0
+    : tokenOverlap(queryTokens, synonyms.flatMap(tokenizeIdentifier));
+  if (exactSynonym || synHits > 0) {
     matchedFields.push("synonyms");
-  } else {
-    const synTokens = synonyms.flatMap(tokenizeIdentifier);
-    const synHits = tokenOverlap(queryTokens, synTokens);
-    if (synHits > 0) {
-      score += synHits * 5;
-      matchedFields.push("synonyms");
-    }
   }
 
   const colHits = tokenOverlap(
@@ -626,26 +619,29 @@ const scoreRelation = (
     relation.columns.flatMap(tokenizeIdentifier)
   );
   if (colHits > 0) {
-    score += colHits * 3;
     matchedFields.push("columns");
   }
 
-  if (relation.description !== undefined) {
-    const descHits = tokenOverlap(
-      queryTokens,
-      tokenizeIdentifier(relation.description)
-    );
-    if (descHits > 0) {
-      score += descHits * 2;
-      matchedFields.push("description");
-    }
+  const descHits =
+    relation.description === undefined
+      ? 0
+      : tokenOverlap(queryTokens, tokenizeIdentifier(relation.description));
+  if (descHits > 0) {
+    matchedFields.push("description");
   }
 
-  if (score > 0 && relation.certified === true) {
-    score += 2;
-  }
-
-  return { matchedFields, score };
+  return {
+    matchedFields,
+    score: scoreRelationParts(
+      exactName,
+      nameHits,
+      exactSynonym,
+      synHits,
+      colHits,
+      descHits,
+      relation.certified === true
+    ),
+  };
 };
 
 const derivedRelationNames = (database: LogicDatabase): ReadonlySet<string> => {
@@ -777,7 +773,7 @@ export const checkAnswerable = (
     }
   }
 
-  const coverage = concepts.length === 0 ? 1 : covered.length / concepts.length;
+  const coverage = answerabilityCoverage(covered.length, concepts.length);
   return {
     answerable: missing.length === 0,
     coverage,
@@ -847,23 +843,10 @@ const COMPARISON_OPS: Readonly<Record<string, FilterOp>> = {
   "value/equals?": "=",
 };
 
-const FLIP_OP: Readonly<Record<FilterOp, FilterOp>> = {
-  "<": ">",
-  "<=": ">=",
-  "=": "=",
-  ">": "<",
-  ">=": "<=",
-};
-
 const collectVariableConstraints = (
   goals: readonly unknown[]
 ): Map<string, VarConstraint[]> => {
   const map = new Map<string, VarConstraint[]>();
-  const add = (variable: string, operator: FilterOp, value: unknown) => {
-    const list = map.get(variable) ?? [];
-    list.push({ operator, value });
-    map.set(variable, list);
-  };
   for (const goal of goals) {
     if (
       !Array.isArray(goal) ||
@@ -877,9 +860,9 @@ const collectVariableConstraints = (
       continue;
     }
     if (isVariableToken(goal[1]) && isGroundLiteral(goal[2])) {
-      add(goal[1], op, goal[2]);
+      pushMap(map, goal[1], { operator: op, value: goal[2] });
     } else if (isGroundLiteral(goal[1]) && isVariableToken(goal[2])) {
-      add(goal[2], FLIP_OP[op], goal[1]);
+      pushMap(map, goal[2], { operator: flipFilterOp(op), value: goal[1] });
     }
   }
   return map;
@@ -938,6 +921,15 @@ const extractFiltersFromQuery = (
   return filters;
 };
 
+const NUM_CMP: Readonly<
+  Record<Exclude<FilterOp, "=">, (a: number, b: number) => boolean>
+> = {
+  "<": (a, b) => a < b,
+  "<=": (a, b) => a <= b,
+  ">": (a, b) => a > b,
+  ">=": (a, b) => a >= b,
+};
+
 const matchesOperator = (
   actual: unknown,
   operator: FilterOp,
@@ -946,19 +938,11 @@ const matchesOperator = (
   if (operator === "=") {
     return valueKey(actual) === valueKey(expected);
   }
-  if (typeof actual !== "number" || typeof expected !== "number") {
-    return false;
-  }
-  switch (operator) {
-    case "<":
-      return actual < expected;
-    case "<=":
-      return actual <= expected;
-    case ">":
-      return actual > expected;
-    default:
-      return actual >= expected;
-  }
+  return (
+    typeof actual === "number" &&
+    typeof expected === "number" &&
+    NUM_CMP[operator](actual, expected)
+  );
 };
 
 interface FilterSummary {
@@ -990,24 +974,6 @@ const buildFilterHint = (
     : `${base} (relation has no rows).`;
 };
 
-const isTypeMismatch = (expected: unknown, cell: unknown): boolean =>
-  (typeof expected === "number" &&
-    typeof cell === "string" &&
-    cell === String(expected)) ||
-  (typeof expected === "string" &&
-    typeof cell === "number" &&
-    String(cell) === expected);
-
-const isCaseMismatch = (
-  expected: unknown,
-  expectedLower: string | undefined,
-  cell: unknown
-): cell is string =>
-  expectedLower !== undefined &&
-  typeof cell === "string" &&
-  cell.toLowerCase() === expectedLower &&
-  cell !== expected;
-
 const recordDistinct = (
   cell: unknown,
   expected: unknown,
@@ -1017,10 +983,22 @@ const recordDistinct = (
   if (summary.sampleValues.length < 8) {
     summary.sampleValues.push(render(cell));
   }
-  if (isCaseMismatch(expected, expectedLower, cell)) {
+  if (
+    expectedLower !== undefined &&
+    typeof cell === "string" &&
+    cell.toLowerCase() === expectedLower &&
+    cell !== expected
+  ) {
     summary.caseMatches.push(cell);
   }
-  if (isTypeMismatch(expected, cell)) {
+  if (
+    (typeof expected === "number" &&
+      typeof cell === "string" &&
+      cell === String(expected)) ||
+    (typeof expected === "string" &&
+      typeof cell === "number" &&
+      String(cell) === expected)
+  ) {
     summary.typeMismatches.push(cell);
   }
 };

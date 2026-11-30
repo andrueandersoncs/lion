@@ -11,6 +11,7 @@ import { countBaseFacts, type ExecutionMetrics } from "@/evaluation/sandbox";
 import { LogicDatabase, mergeOption } from "@/logic/database";
 import { keyColumns } from "@/logic/model";
 import { dependencyEdges, stronglyConnected } from "@/logic/strata";
+import { isCyclicScc } from "@/modules/graph-kernel";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface RelationPlanInfo {
@@ -80,9 +81,10 @@ export const explainPlan = (database: LogicDatabase): DatabasePlan => {
   ]);
   const strata: StratumPlanInfo[] = sccs.map((group) => {
     const names = [...group].sort();
-    const recursive =
-      names.length > 1 ||
-      names.some((name) => edges.get(name)?.has(name) === true);
+    const recursive = isCyclicScc(
+      names.length,
+      names.some((name) => edges.get(name)?.has(name) === true)
+    );
     return { recursive, relations: names };
   });
 

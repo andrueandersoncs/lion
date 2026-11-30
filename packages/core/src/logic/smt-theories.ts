@@ -11,6 +11,7 @@
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import type { EGraph } from "@/logic/euf";
+import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import {
   checkAdtAxiomCertificate as checkAdtAxiomKernel,
   occursStrictlyInside,
@@ -49,15 +50,17 @@ const BV_VALUE_OPS = new Set([
 
 const BV_PRED_OPS = new Set(["bv/eq", "bv/ule", "bv/ult"]);
 
+const isTaggedArray = (
+  node: unknown,
+  ops: ReadonlySet<string>
+): node is readonly [string, ...unknown[]] =>
+  Array.isArray(node) && typeof node[0] === "string" && ops.has(node[0]);
+
 export const isBvPredicate = (node: unknown): node is readonly unknown[] =>
-  Array.isArray(node) &&
-  typeof node[0] === "string" &&
-  BV_PRED_OPS.has(node[0]);
+  isTaggedArray(node, BV_PRED_OPS);
 
 export const isBvExpr = (node: unknown): boolean =>
-  Array.isArray(node) &&
-  typeof node[0] === "string" &&
-  BV_VALUE_OPS.has(node[0]);
+  isTaggedArray(node, BV_VALUE_OPS);
 
 const constBit = (ctx: BvContext, bit: boolean): number => {
   const v = ctx.freshVar();
@@ -171,30 +174,32 @@ const inferBvWidth = (expr: unknown, ctx: BvContext): number => {
   return DEFAULT_BV_WIDTH;
 };
 
+const BITWISE_GATES: Readonly<
+  Record<string, (ctx: BvContext, a: number, b: number) => number>
+> = {
+  "bv/and": gateAnd,
+  "bv/or": gateOr,
+  "bv/xor": gateXor,
+};
+
 const blastBvBinary = (
   op: string,
   a: readonly number[],
   b: readonly number[],
   ctx: BvContext
 ): readonly number[] => {
-  if (op === "bv/and") {
-    return a.map((ai, i) => gateAnd(ctx, ai, b[i] as number));
+  const gate = BITWISE_GATES[op];
+  if (gate !== undefined) {
+    return a.map((ai, i) => gate(ctx, ai, b[i] as number));
   }
-  if (op === "bv/or") {
-    return a.map((ai, i) => gateOr(ctx, ai, b[i] as number));
-  }
-  if (op === "bv/xor") {
-    return a.map((ai, i) => gateXor(ctx, ai, b[i] as number));
-  }
-  if (op === "bv/add") {
-    return bvRippleAdd(ctx, a, b, constBit(ctx, false));
-  }
-  return bvRippleAdd(
-    ctx,
-    a,
-    b.map((bi) => -bi),
-    constBit(ctx, true)
-  );
+  return op === "bv/add"
+    ? bvRippleAdd(ctx, a, b, constBit(ctx, false))
+    : bvRippleAdd(
+        ctx,
+        a,
+        b.map((bi) => -bi),
+        constBit(ctx, true)
+      );
 };
 
 const blastBvShift = (
@@ -222,9 +227,7 @@ const BV_BINARY_OPS = new Set([
 const isValidShift = (op: string, expr: readonly unknown[]): boolean =>
   (op === "bv/shl" || op === "bv/lshr") &&
   expr.length === 3 &&
-  typeof expr[2] === "number" &&
-  Number.isInteger(expr[2]) &&
-  expr[2] >= 0;
+  isNonNegativeInt(expr[2]);
 
 const blastBvCompound = (
   op: string,
@@ -339,13 +342,7 @@ export const decodeBvModel = (
 };
 
 /** Checks whether an expression is an application of one of the declared ADT constructors. */
-const isCtorApp = (
-  expr: unknown,
-  constructors: ReadonlySet<string>
-): expr is readonly [string, ...unknown[]] =>
-  Array.isArray(expr) &&
-  typeof expr[0] === "string" &&
-  constructors.has(expr[0]);
+const isCtorApp = isTaggedArray;
 
 export interface AdtConflict {
   readonly certificate: AdtAxiomCertificate;

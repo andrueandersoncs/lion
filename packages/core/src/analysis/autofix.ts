@@ -15,6 +15,7 @@ import {
   valueAtPointer,
 } from "@/analysis/autofix-patch";
 import { lint } from "@/analysis/lint";
+import { isPlainObject } from "@/logic/terms";
 import { stdlib } from "@/modules";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 
@@ -51,8 +52,7 @@ const replaceFix = (
 const wrapMultiGoals = (target: readonly unknown[]): unknown => {
   if (target[0] === "query" && target.length >= 3) {
     const last = target.at(-1);
-    const hasOptions =
-      typeof last === "object" && last !== null && !Array.isArray(last);
+    const hasOptions = isPlainObject(last);
     const goals = hasOptions ? target.slice(1, -1) : target.slice(1);
     return hasOptions
       ? ["query", ["and", ...goals], last]
@@ -100,25 +100,14 @@ const fixFromNode = (
     return [];
   }
   const out: AutoFix[] = [];
-  const errMatch =
-    node.diagnostic === undefined ? null : DID_YOU_MEAN.exec(node.diagnostic);
-  if (errMatch?.[1] !== undefined && node.diagnostic !== undefined) {
-    out.push({
-      at: node.pointer,
-      message: node.diagnostic,
-      patch: [{ op: "replace", path: node.pointer, value: errMatch[1] }],
-      severity: "error",
-    });
-  }
-  const warnMatch =
-    node.warning === undefined ? null : BARE_CALL_SUGGESTION.exec(node.warning);
-  if (warnMatch?.[1] !== undefined && node.warning !== undefined) {
-    out.push({
-      at: node.pointer,
-      message: node.warning,
-      patch: [{ op: "replace", path: node.pointer, value: warnMatch[1] }],
-      severity: "warning",
-    });
+  for (const [text, re, severity] of [
+    [node.diagnostic, DID_YOU_MEAN, "error"],
+    [node.warning, BARE_CALL_SUGGESTION, "warning"],
+  ] as const) {
+    const match = text === undefined ? null : re.exec(text);
+    if (match?.[1] !== undefined && text !== undefined) {
+      out.push(replaceFix(node.pointer, text, match[1], severity));
+    }
   }
   return out;
 };

@@ -120,6 +120,15 @@ import {
   valueKey,
 } from "@/logic/terms";
 import {
+  candidateLevel,
+  endOf,
+  intersectFrom,
+  intersectUntil,
+  isHiddenRelation,
+  nextStageStart,
+  stageOf,
+} from "@/logic/weights-kernel";
+import {
   isNumber,
   type LionNumber,
   product,
@@ -132,14 +141,6 @@ export const NEVER = Number.POSITIVE_INFINITY;
 
 /** Marks an entry a level is taking up to settle. */
 const TAKEN = -1;
-
-/** How many levels a stage has room for. */
-const STAGE = 2 ** 32;
-
-const stageOf = (level: number) => Math.floor(level / STAGE);
-
-/** The last level of a stage, where the rules that invent are asked. */
-const endOf = (stage: number) => stage * STAGE + STAGE - 1;
 
 /**
  * The names an answer keeps two levels under: the highest level a row its
@@ -164,10 +165,7 @@ const MATCH = "\u0000match^";
 /** The name the rows a search found go by while their answers are counted. */
 const REACHED = "\u0000reached";
 
-const isHidden = (relation: string) =>
-  relation === EDGE ||
-  relation.startsWith(TRIGGER) ||
-  relation.startsWith(MATCH);
+const isHidden = isHiddenRelation;
 
 /** A row of a group whose rows have levels, and the candidates that give it. */
 export interface Entry {
@@ -413,10 +411,7 @@ const runOf = (
         const positions = head.args.flatMap((arg, at) =>
           holdsSome(arg) ? [] : [at]
         );
-        inventors.set(name, [
-          ...(inventors.get(name) ?? []),
-          { call, order, positions },
-        ]);
+        pushMap(inventors, name, { call, order, positions });
       }
     }
   }
@@ -732,8 +727,8 @@ const during = (
 ): Vars | undefined => {
   const since = (vars.get(FROM) as number | undefined) ?? -1;
   const before = (vars.get(UNTIL) as number | undefined) ?? NEVER;
-  const first = Math.max(since, seen);
-  const last = Math.min(before, until);
+  const first = intersectFrom(since, seen);
+  const last = intersectUntil(before, until);
   if (first >= last) {
     return;
   }
@@ -747,10 +742,8 @@ const during = (
 };
 
 /** The level of the candidate an answer is: above the rows it used. */
-const levelOf = (vars: Vars) => {
-  const from = vars.get(FROM) as number | undefined;
-  return from === undefined ? 0 : from + 1;
-};
+const levelOf = (vars: Vars) =>
+  candidateLevel(vars.get(FROM) as number | undefined);
 
 /** An answer without the levels kept on it. */
 const bare = (vars: Vars): Vars =>
@@ -769,11 +762,7 @@ const moved = (
   if (run.fresh || isHidden(relation)) {
     return;
   }
-  let rows = run.net.get(relation);
-  if (rows === undefined) {
-    rows = new Map();
-    run.net.set(relation, rows);
-  }
+  const rows = getMapMap(run.net, relation);
   const [, had] = rows.get(key) ?? [tuple, 0];
   rows.set(key, [tuple, had + by]);
 };
@@ -1614,7 +1603,7 @@ const endsOf = (entry: Entry) =>
   entry.tuple.map((value) => [valueKey(value), value] as const);
 
 /** The first level of the stage after the one an answer is held in. */
-const afterStage = (asking: Entry) => (stageOf(asking.from) + 1) * STAGE;
+const afterStage = (asking: Entry) => nextStageStart(asking.from);
 
 const setEdgePlaced = (run: Run, entry: Entry, placed: boolean) => {
   const chase = run.support.chase;

@@ -32,10 +32,7 @@ export const gcd = (__init_a: bigint, __init_b: bigint): bigint => {
     if (b === 0n) {
       return a < 0n ? -a : a;
     }
-    const __next_a = b;
-    const __next_b = a % b;
-    a = __next_a;
-    b = __next_b;
+    [a, b] = [b, a % b];
   }
 };
 

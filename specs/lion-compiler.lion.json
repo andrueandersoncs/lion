@@ -1061,7 +1061,21 @@
                           "boolean"
                         ]
                       ],
-                      ["string/concat", "(", "rawTest", " || ", "elseTs", ")"]
+                      [
+                        "cond",
+                        [["value/equals?", "elseTs", "false"], "rawTest"],
+                        [
+                          "else",
+                          [
+                            "string/concat",
+                            "(",
+                            "rawTest",
+                            " || ",
+                            "elseTs",
+                            ")"
+                          ]
+                        ]
+                      ]
                     ],
                     [
                       [
@@ -1075,27 +1089,42 @@
                         ]
                       ],
                       [
-                        "string/concat",
-                        "(",
+                        "begin",
+                        [
+                          "define",
+                          "negTest",
+                          [
+                            "cond",
+                            [
+                              ["string/startsWith", "rawTest", "!"],
+                              ["string/slice", "rawTest", 1]
+                            ],
+                            [
+                              "else",
+                              [
+                                "string/concat",
+                                "!(",
+                                ["stripOuterParens", "rawTest"],
+                                ")"
+                              ]
+                            ]
+                          ]
+                        ],
                         [
                           "cond",
-                          [
-                            ["string/startsWith", "rawTest", "!"],
-                            ["string/slice", "rawTest", 1]
-                          ],
+                          [["value/equals?", "elseTs", "true"], "negTest"],
                           [
                             "else",
                             [
                               "string/concat",
-                              "!(",
-                              ["stripOuterParens", "rawTest"],
+                              "(",
+                              "negTest",
+                              " && ",
+                              "elseTs",
                               ")"
                             ]
                           ]
-                        ],
-                        " && ",
-                        "elseTs",
-                        ")"
+                        ]
                       ]
                     ],
                     [
@@ -1603,21 +1632,46 @@
                 [
                   "string/join",
                   [
-                    "array/map",
+                    "array/flat-map",
                     "args",
                     [
                       "lambda",
                       ["a"],
                       [
-                        "string/concat",
-                        "...(",
+                        "cond",
                         [
-                          "asDyn",
-                          ["compileExpr", "a", "env"],
-                          "readonly unknown[]",
-                          "env"
+                          [
+                            "and",
+                            ["value/array?", "a"],
+                            [
+                              "value/equals?",
+                              ["array/at", "a", 0],
+                              ["quote", "array/make"]
+                            ]
+                          ],
+                          [
+                            "array/map",
+                            ["array/slice", "a", 1],
+                            ["lambda", ["item"], ["compileExpr", "item", "env"]]
+                          ]
                         ],
-                        ")"
+                        [
+                          "else",
+                          [
+                            "array/make",
+                            [
+                              "string/concat",
+                              "...(",
+                              [
+                                "asDyn",
+                                ["compileExpr", "a", "env"],
+                                "readonly unknown[]",
+                                "env"
+                              ],
+                              ")"
+                            ]
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -2214,7 +2268,25 @@
               [
                 "array/map",
                 "args",
-                ["lambda", ["a"], ["compileExpr", "a", "env"]]
+                [
+                  "lambda",
+                  ["a"],
+                  [
+                    "cond",
+                    [
+                      [
+                        "value/equals?",
+                        ["inferExprType", "a", "env"],
+                        "number"
+                      ],
+                      ["compileExpr", "a", "env"]
+                    ],
+                    [
+                      "else",
+                      ["asDyn", ["compileExpr", "a", "env"], "number", "env"]
+                    ]
+                  ]
+                ]
               ],
               ", "
             ],
@@ -3461,54 +3533,40 @@
               "begin",
               [
                 "define",
-                "tmps",
+                "lhs",
                 [
-                  "array/map",
-                  "pairs",
+                  "string/join",
                   [
-                    "lambda",
-                    ["p"],
-                    [
-                      "string/concat",
-                      "indent",
-                      "const __next_",
-                      ["object/get", "p", "param", ""],
-                      " = ",
-                      ["object/get", "p", "exprTs", ""],
-                      ";"
-                    ]
-                  ]
+                    "array/map",
+                    "pairs",
+                    ["lambda", ["p"], ["object/get", "p", "param", ""]]
+                  ],
+                  ", "
                 ]
               ],
               [
                 "define",
-                "assigns",
+                "rhs",
                 [
-                  "array/map",
-                  "pairs",
+                  "string/join",
                   [
-                    "lambda",
-                    ["p"],
-                    [
-                      "string/concat",
-                      "indent",
-                      ["object/get", "p", "param", ""],
-                      " = __next_",
-                      ["object/get", "p", "param", ""],
-                      ";"
-                    ]
-                  ]
+                    "array/map",
+                    "pairs",
+                    ["lambda", ["p"], ["object/get", "p", "exprTs", ""]]
+                  ],
+                  ", "
                 ]
               ],
               [
-                "string/join",
-                [
-                  "array/concat",
-                  "tmps",
-                  "assigns",
-                  ["array/make", ["string/concat", "indent", "continue;"]]
-                ],
-                "\n"
+                "string/concat",
+                "indent",
+                "[",
+                "lhs",
+                "] = [",
+                "rhs",
+                "];\n",
+                "indent",
+                "continue;"
               ]
             ]
           ]
@@ -4970,6 +5028,101 @@
       ]
     },
     {
+      "name": "isFlatBoolCondLoop",
+      "doc": "Checks whether remaining cond clauses form a flat boolean expression.",
+      "export": false,
+      "params": [["clauses", "unknown"], ["idx", "number"], ["env", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "clauses"]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "clause", ["array/at", "clauses", "idx"]],
+            [
+              "cond",
+              [
+                [
+                  "or",
+                  ["not", ["value/array?", "clause"]],
+                  ["not", ["=", ["array/length", "clause"], 2]]
+                ],
+                false
+              ],
+              [
+                ["value/equals?", ["array/at", "clause", 0], ["quote", "else"]],
+                [
+                  "and",
+                  [
+                    "=",
+                    "idx",
+                    ["number/subtract", ["array/length", "clauses"], 1]
+                  ],
+                  [
+                    "value/equals?",
+                    ["inferExprType", ["array/at", "clause", 1], "env"],
+                    "boolean"
+                  ]
+                ]
+              ],
+              [
+                [
+                  "or",
+                  [
+                    "and",
+                    ["not", ["value/equals?", ["array/at", "clause", 1], true]],
+                    ["not", ["value/equals?", ["array/at", "clause", 1], false]]
+                  ],
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      ["inferExprType", ["array/at", "clause", 0], "env"],
+                      "boolean"
+                    ]
+                  ]
+                ],
+                false
+              ],
+              [
+                "else",
+                [
+                  "isFlatBoolCondLoop",
+                  "clauses",
+                  ["number/add", "idx", 1],
+                  "env"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isFlatBoolCond",
+      "doc": "True when a cond has >= 2 flat clauses whose non-else results are boolean literals and else result is boolean.",
+      "export": false,
+      "params": [["clauses", "unknown"], ["env", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThan", ["array/length", "clauses"], 2],
+            ["hasNestedControl", "clauses"]
+          ],
+          false
+        ],
+        ["else", ["isFlatBoolCondLoop", "clauses", 0, "env"]]
+      ]
+    },
+    {
       "name": "emitCondFunction",
       "doc": "Emits a top-level `cond` function as O(1) lookup table, `if`-chain, or ternary.",
       "export": false,
@@ -4993,9 +5146,13 @@
           ],
           [
             [
-              "or",
-              ["number/greaterThanOrEqualTo", ["array/length", "fnBody"], 4],
-              ["hasNestedControl", "clauses"]
+              "and",
+              [
+                "or",
+                ["number/greaterThanOrEqualTo", ["array/length", "fnBody"], 4],
+                ["hasNestedControl", "clauses"]
+              ],
+              ["not", ["isFlatBoolCond", "clauses", "env"]]
             ],
             [
               "string/concat",

@@ -78,12 +78,11 @@ const getAtPathLoop = (
       (seg as unknown as number) >= 0 &&
       (seg as unknown as number) < (cur as unknown as readonly unknown[]).length
     ) {
-      const __next_cur =
+      [cur, idx] = [
         (cur as unknown as readonly unknown[]).at(seg as unknown as number) ??
-        null;
-      const __next_idx = (idx as unknown as number) + 1;
-      cur = __next_cur;
-      idx = __next_idx;
+          null,
+        (idx as unknown as number) + 1,
+      ];
       continue;
     }
     if (
@@ -94,10 +93,10 @@ const getAtPathLoop = (
         seg as unknown as string
       )
     ) {
-      const __next_cur = ownGet(cur, seg as unknown as string, null);
-      const __next_idx = (idx as unknown as number) + 1;
-      cur = __next_cur;
-      idx = __next_idx;
+      [cur, idx] = [
+        ownGet(cur, seg as unknown as string, null),
+        (idx as unknown as number) + 1,
+      ];
       continue;
     }
     return { found: false } as unknown as {
@@ -137,15 +136,12 @@ const replaceAtPathLoop = (
         0,
         seg as unknown as number
       ) as unknown as readonly unknown[]),
-      ...([
-        replaceAtPathLoop(
-          (term as unknown as readonly unknown[]).at(
-            seg as unknown as number
-          ) ?? null,
-          rest,
-          replacement
-        ),
-      ] as unknown as readonly unknown[]),
+      replaceAtPathLoop(
+        (term as unknown as readonly unknown[]).at(seg as unknown as number) ??
+          null,
+        rest,
+        replacement
+      ),
       ...((term as unknown as readonly unknown[]).slice(
         ((seg as unknown as number) + 1) as unknown as number
       ) as unknown as readonly unknown[]),

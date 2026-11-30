@@ -100,17 +100,9 @@ const compileTupleSchema = (
   rest: boolean | JsonSchema
 ): JsonSchema => {
   const prefixItems = items.map((item) => compileSchema(item, ctx));
-  if (rest === false) {
-    return {
-      items: false,
-      maxItems: items.length,
-      minItems: items.length,
-      ...(prefixItems.length > 0 ? { prefixItems } : {}),
-      type: "array",
-    };
-  }
   return {
     items: rest,
+    ...(rest === false ? { maxItems: items.length } : {}),
     minItems: items.length,
     ...(prefixItems.length > 0 ? { prefixItems } : {}),
     type: "array",
@@ -335,15 +327,14 @@ const STRING_OR_ARRAY: JsonSchema = {
   anyOf: [{ type: "string" }, { items: { type: "string" }, type: "array" }],
 };
 
-const formDefName = (name: string): string => {
-  if (name === "=") {
-    return "FormUnify";
-  }
-  if (name === "set!") {
-    return "FormSet";
-  }
-  return `Form${name.slice(0, 1).toUpperCase()}${name.slice(1)}`;
+const SPECIAL_FORM_DEF_NAMES: Readonly<Record<string, string>> = {
+  "=": "FormUnify",
+  "set!": "FormSet",
 };
+
+const formDefName = (name: string): string =>
+  SPECIAL_FORM_DEF_NAMES[name] ??
+  `Form${name.slice(0, 1).toUpperCase()}${name.slice(1)}`;
 
 const READ_ONLY_FORMS: readonly string[] = [
   "begin",
@@ -393,7 +384,7 @@ const MUTATION_FORMS: readonly string[] = [
   "in",
 ];
 
-const buildSpecialFormDefs = (): Record<string, JsonSchema> => ({
+const SPECIAL_FORM_DEFS: Readonly<Record<string, JsonSchema>> = {
   FormAnd: tupleForm("and", [], EXPR_REF),
   FormAssuming: tupleForm("assuming", [EXPR_REF, EXPR_REF], EXPR_REF),
   FormBegin: tupleForm("begin", [], EXPR_REF),
@@ -475,7 +466,7 @@ const buildSpecialFormDefs = (): Record<string, JsonSchema> => ({
   FormUnify: tupleForm("=", [EXPR_REF, EXPR_REF]),
   FormWas: tupleForm("was", [EXPR_REF]),
   FormWhy: tupleForm("why", [EXPR_REF]),
-});
+};
 
 const buildDynamicCallDef = (
   reservedNames: readonly string[],
@@ -542,13 +533,10 @@ const appendDatabaseDefs = (
   }
 };
 
-const formsForMode = (
-  mode: "full" | "mutation" | "query"
-): readonly string[] => {
-  if (mode === "query") {
-    return READ_ONLY_FORMS;
-  }
-  return mode === "mutation" ? MUTATION_FORMS : SPECIAL_FORM_NAMES;
+const FORMS_BY_MODE: Readonly<Record<ProgramSchemaMode, readonly string[]>> = {
+  full: SPECIAL_FORM_NAMES,
+  mutation: MUTATION_FORMS,
+  query: READ_ONLY_FORMS,
 };
 
 export const lionProgramJsonSchema = (
@@ -595,10 +583,10 @@ export const lionProgramJsonSchema = (
       },
       type: "object",
     },
-    ...buildSpecialFormDefs(),
+    ...SPECIAL_FORM_DEFS,
   };
 
-  const allowedFormNames = formsForMode(mode);
+  const allowedFormNames = FORMS_BY_MODE[mode];
 
   const callBranches: JsonSchema[] = allowedFormNames.map((name) => ({
     $ref: `#/$defs/${formDefName(name)}`,
