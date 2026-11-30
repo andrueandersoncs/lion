@@ -935,9 +935,12 @@ button.lion-ui-list-row:hover {
   color: var(--lion-ui-muted-strong);
 }
 .lion-ui-graph-edge {
-  opacity: 0.75;
+  opacity: 0.85;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.75;
+}
+.lion-ui-graph-edge.is-arc {
+  stroke-dasharray: 5 4;
 }
 .lion-ui-graph-edge.is-ok {
   color: var(--lion-ui-ok-border);
@@ -945,13 +948,43 @@ button.lion-ui-list-row:hover {
 .lion-ui-graph-edge.is-accent {
   color: var(--lion-ui-accent);
 }
+.lion-ui-graph-edge.is-warn {
+  color: var(--lion-ui-warn-border, #f59e0b);
+}
 .lion-ui-graph-edge.is-error {
   color: var(--lion-ui-error-border);
+}
+.lion-ui-graph-arrow-fill {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-arrow-fill.is-ok {
+  fill: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-arrow-fill.is-accent {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-arrow-fill.is-warn {
+  fill: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-arrow-fill.is-error {
+  fill: var(--lion-ui-error-border);
+}
+.lion-ui-graph-edge-pill {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border);
+  stroke-width: 1;
+}
+.lion-ui-graph-edge-pill.is-warn {
+  stroke: var(--lion-ui-warn-border, #f59e0b);
 }
 .lion-ui-graph-edge-label {
   font-family: var(--lion-ui-font-mono);
   font-size: 10.5px;
-  fill: var(--lion-ui-muted);
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge-label.is-warn {
+  font-weight: 600;
+  fill: var(--lion-ui-warn-fg, #fbbf24);
 }
 .lion-ui-graph-node[role="button"] {
   cursor: pointer;
@@ -960,17 +993,26 @@ button.lion-ui-list-row:hover {
   fill: var(--lion-ui-surface-elevated);
   stroke: var(--lion-ui-border-strong);
   stroke-width: 1.5;
+  transition:
+    stroke-width 0.12s ease,
+    filter 0.12s ease;
 }
 .lion-ui-graph-node.is-ok .lion-ui-graph-rect {
   stroke: var(--lion-ui-ok-border);
 }
-.lion-ui-graph-node.is-accent .lion-ui-graph-rect,
-.lion-ui-graph-node.is-selected .lion-ui-graph-rect {
+.lion-ui-graph-node.is-accent .lion-ui-graph-rect {
   stroke: var(--lion-ui-accent);
-  stroke-width: 2.4;
+}
+.lion-ui-graph-node.is-selected .lion-ui-graph-rect {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.35));
+  stroke: var(--lion-ui-accent);
+  stroke-width: 2.8;
 }
 .lion-ui-graph-node.is-error .lion-ui-graph-rect {
   stroke: var(--lion-ui-error-border);
+}
+.lion-ui-graph-node[role="button"]:hover .lion-ui-graph-rect {
+  filter: brightness(1.12);
 }
 .lion-ui-graph-label {
   font-family: var(--lion-ui-font-sans);

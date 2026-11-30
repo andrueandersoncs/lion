@@ -308,7 +308,7 @@ export const renderKv: RichRenderer = (node, ctx) => {
   if (node.props.title) {
     appendText(doc, wrap, "div", str(node.props.title), "lion-ui-kv-title");
   }
-  const cols = Math.max(1, Math.min(4, Math.round(num(node.props.columns, 2))));
+  const cols = Math.max(1, Math.min(6, Math.round(num(node.props.columns, 2))));
   const dl = makeEl(doc, "dl", "lion-ui-kv-grid");
   dl.style.setProperty("--ui-kv-cols", String(cols));
   const items = Array.isArray(node.props.items)
@@ -427,61 +427,195 @@ interface GraphEdgeSpec {
   readonly tone: string;
 }
 
-const computeGraphPositions = (
+export interface GraphNodeBox {
+  readonly h: number;
+  readonly id: string;
+  readonly rank: number;
+  readonly w: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface GraphLayoutResult {
+  readonly height: number;
+  readonly positions: ReadonlyMap<string, GraphNodeBox>;
+  readonly width: number;
+}
+
+const measureNodeBox = (
+  n: GraphNodeSpec
+): { readonly h: number; readonly w: number } => {
+  const subText = n.subtitle || n.group || n.metric;
+  const titleW = n.label.length * 8.4;
+  const subW = subText.length * 6.8;
+  const w = Math.max(
+    128,
+    Math.min(232, Math.ceil(Math.max(titleW, subW) + 36))
+  );
+  const h = subText ? 54 : 38;
+  return { h, w };
+};
+
+const computeNodeRanks = (
+  nodes: readonly GraphNodeSpec[],
+  edges: readonly GraphEdgeSpec[]
+): Map<string, number> => {
+  const rank = new Map<string, number>();
+  for (const n of nodes) {
+    rank.set(n.id, 0);
+  }
+  for (const _pass of nodes) {
+    for (const e of edges) {
+      const rFrom = rank.get(e.from);
+      const rTo = rank.get(e.to);
+      if (rFrom !== undefined && rTo !== undefined && rFrom + 1 > rTo) {
+        rank.set(e.to, Math.min(nodes.length - 1, rFrom + 1));
+      }
+    }
+  }
+  return rank;
+};
+
+const hasSkipOrBackEdge = (
+  edges: readonly GraphEdgeSpec[],
+  ranks: ReadonlyMap<string, number>
+): boolean =>
+  edges.some((e) => {
+    const r1 = ranks.get(e.from);
+    const r2 = ranks.get(e.to);
+    return (
+      r1 !== undefined &&
+      r2 !== undefined &&
+      (r2 <= r1 || Math.abs(r2 - r1) > 1)
+    );
+  });
+
+const layoutLayeredGraph = (
+  nodes: readonly GraphNodeSpec[],
+  edges: readonly GraphEdgeSpec[],
+  minWidth: number,
+  minHeight: number
+): GraphLayoutResult => {
+  const ranks = computeNodeRanks(nodes, edges);
+  const layers = new Map<number, GraphNodeSpec[]>();
+  const sizes = new Map<string, { readonly h: number; readonly w: number }>();
+  for (const n of nodes) {
+    sizes.set(n.id, measureNodeBox(n));
+    const r = ranks.get(n.id) ?? 0;
+    const bucket = layers.get(r) ?? [];
+    bucket.push(n);
+    layers.set(r, bucket);
+  }
+  const sortedRanks = [...layers.keys()].sort((a, b) => a - b);
+  const colWidths = sortedRanks.map((r) =>
+    Math.max(...(layers.get(r) ?? []).map((n) => sizes.get(n.id)?.w ?? 140))
+  );
+  const maxAdjLabel = Math.max(
+    0,
+    ...edges
+      .filter((e) => {
+        const r1 = ranks.get(e.from) ?? 0;
+        const r2 = ranks.get(e.to) ?? 0;
+        return r2 === r1 + 1;
+      })
+      .map((e) => e.label.length * 6.8 + 28)
+  );
+  const colGap = Math.max(76, Math.min(148, Math.ceil(maxAdjLabel)));
+  const rowGap = 36;
+  const padX = 36;
+  const topArcPad = hasSkipOrBackEdge(edges, ranks) ? 84 : 36;
+  const padBottom = 36;
+
+  const contentW =
+    colWidths.reduce((sum, w) => sum + w, 0) +
+    Math.max(0, sortedRanks.length - 1) * colGap;
+  const maxLayerH = Math.max(
+    54,
+    ...sortedRanks.map((r) => {
+      const bucket = layers.get(r) ?? [];
+      const sumH = bucket.reduce(
+        (acc, n) => acc + (sizes.get(n.id)?.h ?? 54),
+        0
+      );
+      return sumH + Math.max(0, bucket.length - 1) * rowGap;
+    })
+  );
+
+  const width = Math.max(minWidth, contentW + padX * 2);
+  const height = Math.max(minHeight, maxLayerH + topArcPad + padBottom);
+  const startX = (width - contentW) / 2;
+  const centerY = topArcPad + (height - topArcPad - padBottom) / 2;
+
+  const positions = new Map<string, GraphNodeBox>();
+  let cursorX = startX;
+  sortedRanks.forEach((r, ci) => {
+    const bucket = layers.get(r) ?? [];
+    const colW = colWidths[ci] ?? 140;
+    const layerH =
+      bucket.reduce((acc, n) => acc + (sizes.get(n.id)?.h ?? 54), 0) +
+      Math.max(0, bucket.length - 1) * rowGap;
+    let cursorY = centerY - layerH / 2;
+    for (const n of bucket) {
+      const box = sizes.get(n.id) ?? { h: 54, w: 140 };
+      positions.set(n.id, {
+        h: box.h,
+        id: n.id,
+        rank: r,
+        w: box.w,
+        x: cursorX + colW / 2,
+        y: cursorY + box.h / 2,
+      });
+      cursorY += box.h + rowGap;
+    }
+    cursorX += colW + colGap;
+  });
+  return { height, positions, width };
+};
+
+export const computeGraphLayout = (
   nodes: readonly GraphNodeSpec[],
   edges: readonly GraphEdgeSpec[],
   layout: string,
-  width: number,
-  height: number
-): Map<string, { readonly x: number; readonly y: number }> => {
-  const pos = new Map<string, { readonly x: number; readonly y: number }>();
+  minWidth: number,
+  minHeight: number
+): GraphLayoutResult => {
   if (nodes.length === 0) {
-    return pos;
+    return { height: minHeight, positions: new Map(), width: minWidth };
   }
   if (layout === "layered") {
-    const rank = new Map<string, number>();
-    for (const n of nodes) {
-      rank.set(n.id, 0);
-    }
-    for (const _pass of nodes) {
-      for (const e of edges) {
-        const rFrom = rank.get(e.from);
-        const rTo = rank.get(e.to);
-        if (rFrom !== undefined && rTo !== undefined && rFrom + 1 > rTo) {
-          rank.set(e.to, Math.min(nodes.length - 1, rFrom + 1));
-        }
-      }
-    }
-    const layers = new Map<number, GraphNodeSpec[]>();
-    for (const n of nodes) {
-      const r = rank.get(n.id) ?? 0;
-      const bucket = layers.get(r) ?? [];
-      bucket.push(n);
-      layers.set(r, bucket);
-    }
-    const sortedRanks = [...layers.keys()].sort((a, b) => a - b);
-    const colStep = width / (sortedRanks.length + 1);
-    sortedRanks.forEach((r, ci) => {
-      const bucket = layers.get(r) ?? [];
-      const rowStep = height / (bucket.length + 1);
-      bucket.forEach((n, ri) => {
-        pos.set(n.id, { x: colStep * (ci + 1), y: rowStep * (ri + 1) });
-      });
-    });
-    return pos;
+    return layoutLayeredGraph(nodes, edges, minWidth, minHeight);
   }
+  const sizes = nodes.map((n) => ({ box: measureNodeBox(n), n }));
+  const maxW = Math.max(...sizes.map((s) => s.box.w));
+  const maxH = Math.max(...sizes.map((s) => s.box.h));
+  const sinHalf = Math.max(0.01, Math.sin(Math.PI / Math.max(2, nodes.length)));
+  const rx = Math.max(
+    120,
+    Math.ceil((maxW + 28) / (Math.SQRT2 * sinHalf)),
+    minWidth / 2 - maxW / 2 - 40
+  );
+  const ry = Math.max(
+    90,
+    Math.ceil((maxH + 28) / (Math.SQRT2 * sinHalf)),
+    minHeight / 2 - maxH / 2 - 40
+  );
+  const width = Math.max(minWidth, Math.ceil(rx * 2 + maxW + 80));
+  const height = Math.max(minHeight, Math.ceil(ry * 2 + maxH + 80));
   const cx = width / 2;
   const cy = height / 2;
-  const rx = Math.max(80, width / 2 - 96);
-  const ry = Math.max(70, height / 2 - 52);
-  nodes.forEach((n, idx) => {
+  const positions = new Map<string, GraphNodeBox>();
+  sizes.forEach(({ box, n }, idx) => {
     const angle = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
-    pos.set(n.id, {
+    positions.set(n.id, {
+      h: box.h,
+      id: n.id,
+      rank: idx,
+      w: box.w,
       x: cx + rx * Math.cos(angle),
       y: cy + ry * Math.sin(angle),
     });
   });
-  return pos;
+  return { height, positions, width };
 };
 
 const parseGraphNodes = (raw: unknown): readonly GraphNodeSpec[] =>
@@ -516,11 +650,73 @@ const parseGraphEdges = (raw: unknown): readonly GraphEdgeSpec[] =>
         }))
     : [];
 
+const clipRayToBox = (
+  box: GraphNodeBox,
+  targetX: number,
+  targetY: number,
+  pad = 0
+): { readonly x: number; readonly y: number } => {
+  const dx = targetX - box.x;
+  const dy = targetY - box.y;
+  if (dx === 0 && dy === 0) {
+    return { x: box.x, y: box.y };
+  }
+  const hw = box.w / 2 + pad;
+  const hh = box.h / 2 + pad;
+  const sx = dx === 0 ? Number.POSITIVE_INFINITY : hw / Math.abs(dx);
+  const sy = dy === 0 ? Number.POSITIVE_INFINITY : hh / Math.abs(dy);
+  const t = Math.min(sx, sy);
+  return { x: box.x + dx * t, y: box.y + dy * t };
+};
+
+const appendEdgeLabel = (
+  doc: Document,
+  svg: SVGElement,
+  text: string,
+  x: number,
+  y: number,
+  tone: string
+): void => {
+  const pillW = Math.ceil(text.length * 6.5 + 14);
+  const pillH = 18;
+  svg.append(
+    makeSvg(doc, "rect", {
+      class: `lion-ui-graph-edge-pill ${toneClass(tone)}`.trim(),
+      height: pillH,
+      rx: 5,
+      width: pillW,
+      x: x - pillW / 2,
+      y: y - pillH / 2,
+    })
+  );
+  const label = makeSvg(doc, "text", {
+    class: `lion-ui-graph-edge-label ${toneClass(tone)}`.trim(),
+    "dominant-baseline": "central",
+    "text-anchor": "middle",
+    x,
+    y,
+  });
+  label.textContent = text;
+  svg.append(label);
+};
+
+const edgeMarkerId = (tone: string): string => {
+  if (
+    tone === "ok" ||
+    tone === "accent" ||
+    tone === "warn" ||
+    tone === "error"
+  ) {
+    return `lion-graph-arrow-${tone}`;
+  }
+  return "lion-graph-arrow";
+};
+
 const appendGraphEdges = (
   doc: Document,
   svg: SVGElement,
   edges: readonly GraphEdgeSpec[],
-  positions: ReadonlyMap<string, { readonly x: number; readonly y: number }>
+  positions: ReadonlyMap<string, GraphNodeBox>
 ): void => {
   for (const edge of edges) {
     const p1 = positions.get(edge.from);
@@ -528,25 +724,41 @@ const appendGraphEdges = (
     if (!(p1 && p2)) {
       continue;
     }
-    const mx = (p1.x + p2.x) / 2;
-    const my = (p1.y + p2.y) / 2 - 14;
+    const isSkipOrBack = p2.rank <= p1.rank || Math.abs(p2.rank - p1.rank) > 1;
+    let d: string;
+    let labelX: number;
+    let labelY: number;
+    if (isSkipOrBack) {
+      const startX = p1.x;
+      const startY = p1.y - p1.h / 2;
+      const endX = p2.x;
+      const endY = p2.y - p2.h / 2 - 4;
+      const archLift = Math.min(92, 48 + Math.abs(p2.rank - p1.rank) * 12);
+      const ctrlX = (startX + endX) / 2;
+      const ctrlY = Math.min(startY, endY) - archLift;
+      d = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
+      labelX = ctrlX;
+      labelY = (startY + 2 * ctrlY + endY) / 4;
+    } else {
+      const start = clipRayToBox(p1, p2.x, p2.y, 1);
+      const end = clipRayToBox(p2, p1.x, p1.y, 4);
+      const mx = (start.x + end.x) / 2;
+      const my = (start.y + end.y) / 2;
+      d = `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
+      labelX = mx;
+      labelY = my - 15;
+    }
     svg.append(
       makeSvg(doc, "path", {
-        class: `lion-ui-graph-edge ${toneClass(edge.tone)}`.trim(),
-        d: `M ${p1.x} ${p1.y} Q ${mx} ${my} ${p2.x} ${p2.y}`,
+        class:
+          `lion-ui-graph-edge ${toneClass(edge.tone)} ${isSkipOrBack ? "is-arc" : ""}`.trim(),
+        d,
         fill: "none",
-        "marker-end": "url(#lion-graph-arrow)",
+        "marker-end": `url(#${edgeMarkerId(edge.tone)})`,
       })
     );
     if (edge.label) {
-      const label = makeSvg(doc, "text", {
-        class: "lion-ui-graph-edge-label",
-        "text-anchor": "middle",
-        x: mx,
-        y: my - 4,
-      });
-      label.textContent = edge.label;
-      svg.append(label);
+      appendEdgeLabel(doc, svg, edge.label, labelX, labelY, edge.tone);
     }
   }
 };
@@ -555,7 +767,7 @@ const appendGraphNodes = (
   doc: Document,
   svg: SVGElement,
   nodes: readonly GraphNodeSpec[],
-  positions: ReadonlyMap<string, { readonly x: number; readonly y: number }>,
+  positions: ReadonlyMap<string, GraphNodeBox>,
   selected: string,
   action: unknown,
   onAction: ((action: unknown, value?: unknown) => void) | undefined
@@ -577,23 +789,21 @@ const appendGraphNodes = (
       g.setAttribute("role", "button");
       g.addEventListener("click", () => onAction(action, n.id));
     }
-    const boxW = Math.max(108, Math.min(168, n.label.length * 8 + 28));
     const hasSub = Boolean(n.subtitle || n.group || n.metric);
-    const boxH = hasSub ? 48 : 34;
     g.append(
       makeSvg(doc, "rect", {
         class: "lion-ui-graph-rect",
-        height: boxH,
-        rx: 8,
-        width: boxW,
-        x: -boxW / 2,
-        y: -boxH / 2,
+        height: p.h,
+        rx: 9,
+        width: p.w,
+        x: -p.w / 2,
+        y: -p.h / 2,
       })
     );
     const title = makeSvg(doc, "text", {
       class: "lion-ui-graph-label",
       "text-anchor": "middle",
-      y: hasSub ? -3 : 4,
+      y: hasSub ? -4 : 4,
     });
     title.textContent = n.label;
     g.append(title);
@@ -611,6 +821,28 @@ const appendGraphNodes = (
   }
 };
 
+const appendArrowMarkers = (doc: Document, defs: SVGElement): void => {
+  const variants: readonly (readonly [string, string])[] = [
+    ["lion-graph-arrow", "lion-ui-graph-arrow-fill"],
+    ["lion-graph-arrow-ok", "lion-ui-graph-arrow-fill is-ok"],
+    ["lion-graph-arrow-accent", "lion-ui-graph-arrow-fill is-accent"],
+    ["lion-graph-arrow-warn", "lion-ui-graph-arrow-fill is-warn"],
+    ["lion-graph-arrow-error", "lion-ui-graph-arrow-fill is-error"],
+  ];
+  for (const [id, cls] of variants) {
+    const marker = makeSvg(doc, "marker", {
+      id,
+      markerHeight: 8,
+      markerWidth: 8,
+      orient: "auto-start-reverse",
+      refX: 6.5,
+      refY: 4,
+    });
+    marker.append(makeSvg(doc, "path", { class: cls, d: "M0,1 L7,4 L0,7 z" }));
+    defs.append(marker);
+  }
+};
+
 export const renderGraph: RichRenderer = (node, ctx) => {
   const { doc } = ctx;
   const wrap = makeEl(
@@ -625,34 +857,38 @@ export const renderGraph: RichRenderer = (node, ctx) => {
   }
   const nodes = parseGraphNodes(node.props.nodes);
   const edges = parseGraphEdges(node.props.edges);
-  const width = num(node.props.width, 720);
-  const height = num(node.props.height, 320);
-  const layout = str(node.props.layout, "layered");
+  const minWidth = num(node.props.width, 720);
+  const minHeight = num(node.props.height, 220);
+  const layoutMode = str(node.props.layout, "layered");
   const selected = str(node.props.selected);
   const action = node.props.onSelect ?? node.props.action;
-  const positions = computeGraphPositions(nodes, edges, layout, width, height);
+  const laid = computeGraphLayout(
+    nodes,
+    edges,
+    layoutMode,
+    minWidth,
+    minHeight
+  );
 
   const svg = makeSvg(doc, "svg", {
     class: "lion-ui-graph-svg",
+    preserveAspectRatio: "xMidYMid meet",
     role: "img",
-    viewBox: `0 0 ${width} ${height}`,
+    viewBox: `0 0 ${laid.width} ${laid.height}`,
   });
   const defs = makeSvg(doc, "defs", {});
-  const marker = makeSvg(doc, "marker", {
-    id: "lion-graph-arrow",
-    markerHeight: 7,
-    markerWidth: 7,
-    orient: "auto-start-reverse",
-    refX: 8,
-    refY: 3.5,
-  });
-  marker.append(
-    makeSvg(doc, "path", { d: "M0,0 L7,3.5 L0,7 z", fill: "currentColor" })
-  );
-  defs.append(marker);
+  appendArrowMarkers(doc, defs);
   svg.append(defs);
-  appendGraphEdges(doc, svg, edges, positions);
-  appendGraphNodes(doc, svg, nodes, positions, selected, action, ctx.onAction);
+  appendGraphEdges(doc, svg, edges, laid.positions);
+  appendGraphNodes(
+    doc,
+    svg,
+    nodes,
+    laid.positions,
+    selected,
+    action,
+    ctx.onAction
+  );
   wrap.append(svg);
   return wrap;
 };

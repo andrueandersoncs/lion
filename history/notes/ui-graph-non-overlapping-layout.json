@@ -1,0 +1,13 @@
+{
+  "claims": [
+    {
+      "quote": "Fixed ui/graph SVG layout to dynamically size node bounding boxes and viewBox dimensions, clip arrows to node perimeters with tone-colored arrowheads, draw pill-backed edge labels, and arch skip-layer/counterfactual edges cleanly above intermediate layers — backed by a property test proving zero node overlap for arbitrary layered and radial graphs.",
+      "says": {
+        "area": "site",
+        "behavior": "ui-graph-non-overlapping-layout",
+        "fixes": true,
+        "is": "never-overlaps-nodes-or-clips-arrows"
+      }
+    }
+  ]
+}

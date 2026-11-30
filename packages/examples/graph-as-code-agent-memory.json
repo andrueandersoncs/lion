@@ -164,7 +164,16 @@
                 ],
                 [
                   "find",
-                  { "from": "?a", "label": "?r", "to": "?b" },
+                  {
+                    "from": "?a",
+                    "label": "?r",
+                    "to": "?b",
+                    "tone": [
+                      "cond",
+                      [["=", "?r", "direct_write (UNREVIEWED)"], "warn"],
+                      ["else", "ok"]
+                    ]
+                  },
                   ["link", "?a", "?b", "?r"]
                 ]
               ]
@@ -173,7 +182,7 @@
               "else",
               [
                 "find",
-                { "from": "?a", "label": "?r", "to": "?b" },
+                { "from": "?a", "label": "?r", "to": "?b", "tone": "ok" },
                 ["link", "?a", "?b", "?r"]
               ]
             ]
@@ -317,56 +326,52 @@
                     ]
                   ],
                   [
-                    "ui/split",
-                    { "gap": "md", "ratio": "2:1" },
+                    "ui/graph",
+                    {
+                      "edges": "edges",
+                      "height": 220,
+                      "layout": "layered",
+                      "nodes": "nodes",
+                      "onSelect": [
+                        "quote",
+                        ["fact", ["ui_state", "selected", "value"]]
+                      ],
+                      "selected": "sel",
+                      "title": "Click any entity node to inspect"
+                    }
+                  ],
+                  [
+                    "ui/card",
+                    { "title": "Selected Entity Inspector" },
                     [
-                      "ui/graph",
+                      "ui/kv",
                       {
-                        "edges": "edges",
-                        "height": 300,
-                        "layout": "layered",
-                        "nodes": "nodes",
-                        "onSelect": [
-                          "quote",
-                          ["fact", ["ui_state", "selected", "value"]]
-                        ],
-                        "selected": "sel",
-                        "title": "Click any entity node to inspect"
+                        "columns": 5,
+                        "items": [
+                          "array/make",
+                          {
+                            "label": "Entity ID",
+                            "mono": true,
+                            "value": "sel"
+                          },
+                          {
+                            "label": "Label",
+                            "value": ["object/get", "sel_row", "label"]
+                          },
+                          {
+                            "label": "Type",
+                            "value": ["object/get", "sel_row", "kind"]
+                          },
+                          {
+                            "label": "Owner",
+                            "value": ["object/get", "sel_row", "owner"]
+                          },
+                          {
+                            "label": "Reachable Downstream",
+                            "value": ["array/length", "downstream"]
+                          }
+                        ]
                       }
-                    ],
-                    [
-                      "ui/card",
-                      { "title": "Selected Entity Inspector" },
-                      [
-                        "ui/kv",
-                        {
-                          "columns": 1,
-                          "items": [
-                            "array/make",
-                            {
-                              "label": "Entity ID",
-                              "mono": true,
-                              "value": "sel"
-                            },
-                            {
-                              "label": "Label",
-                              "value": ["object/get", "sel_row", "label"]
-                            },
-                            {
-                              "label": "Type",
-                              "value": ["object/get", "sel_row", "kind"]
-                            },
-                            {
-                              "label": "Owner",
-                              "value": ["object/get", "sel_row", "owner"]
-                            },
-                            {
-                              "label": "Reachable Downstream",
-                              "value": ["array/length", "downstream"]
-                            }
-                          ]
-                        }
-                      ]
                     ]
                   ],
                   [

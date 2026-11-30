@@ -10,7 +10,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { buildPublicArtifactHtml } from "../artifact.ts";
 import { createUiSession, makeUiBindings } from "../index.ts";
-import { sanitizeHref } from "../render-rich.ts";
+import { computeGraphLayout, sanitizeHref } from "../render-rich.ts";
 import { isUiNode, UI_KINDS, type UiNode } from "../types.ts";
 
 const OPTIONS = { arbitrary: { runs: 100 } };
@@ -253,6 +253,53 @@ describe("@lionlang/ui rich elements & public artifact builder", () => {
       const scriptCloses = html.match(/<\/script>/gi) ?? [];
       expect(scriptCloses.length).toBe(2);
       expect(html).not.toContain("<script>alert(1)</script>");
+    }
+  );
+
+  it.prop(
+    "computeGraphLayout never overlaps node bounding boxes for layered or radial graphs",
+    {
+      count: int(2, 8),
+      layout: element(["layered", "radial"] as const),
+      labelLen: int(6, 22),
+    },
+    ({ count, layout, labelLen }) => {
+      const nodes = Array.from({ length: count }, (_, i) => ({
+        group: "node",
+        id: `n${i}`,
+        label: `Node ${i} ${"x".repeat(labelLen)}`,
+        metric: "",
+        subtitle: "entity",
+        tone: "ok",
+      }));
+      const edges = Array.from({ length: count - 1 }, (_, i) => ({
+        from: `n${i}`,
+        label: `rel_${i}`,
+        to: `n${i + 1}`,
+        tone: "ok",
+      }));
+      const res = computeGraphLayout(nodes, edges, layout, 640, 220);
+      const boxes = [...res.positions.values()];
+      expect(boxes.length).toBe(count);
+      for (let i = 0; i < boxes.length; i += 1) {
+        const a = boxes[i];
+        if (!a) {
+          continue;
+        }
+        expect(a.x - a.w / 2).toBeGreaterThanOrEqual(0);
+        expect(a.x + a.w / 2).toBeLessThanOrEqual(res.width);
+        expect(a.y - a.h / 2).toBeGreaterThanOrEqual(0);
+        expect(a.y + a.h / 2).toBeLessThanOrEqual(res.height);
+        for (let j = i + 1; j < boxes.length; j += 1) {
+          const b = boxes[j];
+          if (!b) {
+            continue;
+          }
+          const overlapX = Math.abs(a.x - b.x) < (a.w + b.w) / 2;
+          const overlapY = Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+          expect(overlapX && overlapY).toBe(false);
+        }
+      }
     }
   );
 });

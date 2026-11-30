@@ -942,9 +942,12 @@ button.lion-ui-list-row:hover {
   color: var(--lion-ui-muted-strong);
 }
 .lion-ui-graph-edge {
-  opacity: 0.75;
+  opacity: 0.85;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.75;
+}
+.lion-ui-graph-edge.is-arc {
+  stroke-dasharray: 5 4;
 }
 .lion-ui-graph-edge.is-ok {
   color: var(--lion-ui-ok-border);
@@ -952,13 +955,43 @@ button.lion-ui-list-row:hover {
 .lion-ui-graph-edge.is-accent {
   color: var(--lion-ui-accent);
 }
+.lion-ui-graph-edge.is-warn {
+  color: var(--lion-ui-warn-border, #f59e0b);
+}
 .lion-ui-graph-edge.is-error {
   color: var(--lion-ui-error-border);
+}
+.lion-ui-graph-arrow-fill {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-arrow-fill.is-ok {
+  fill: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-arrow-fill.is-accent {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-arrow-fill.is-warn {
+  fill: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-arrow-fill.is-error {
+  fill: var(--lion-ui-error-border);
+}
+.lion-ui-graph-edge-pill {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border);
+  stroke-width: 1;
+}
+.lion-ui-graph-edge-pill.is-warn {
+  stroke: var(--lion-ui-warn-border, #f59e0b);
 }
 .lion-ui-graph-edge-label {
   font-family: var(--lion-ui-font-mono);
   font-size: 10.5px;
-  fill: var(--lion-ui-muted);
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge-label.is-warn {
+  font-weight: 600;
+  fill: var(--lion-ui-warn-fg, #fbbf24);
 }
 .lion-ui-graph-node[role="button"] {
   cursor: pointer;
@@ -967,17 +1000,26 @@ button.lion-ui-list-row:hover {
   fill: var(--lion-ui-surface-elevated);
   stroke: var(--lion-ui-border-strong);
   stroke-width: 1.5;
+  transition:
+    stroke-width 0.12s ease,
+    filter 0.12s ease;
 }
 .lion-ui-graph-node.is-ok .lion-ui-graph-rect {
   stroke: var(--lion-ui-ok-border);
 }
-.lion-ui-graph-node.is-accent .lion-ui-graph-rect,
-.lion-ui-graph-node.is-selected .lion-ui-graph-rect {
+.lion-ui-graph-node.is-accent .lion-ui-graph-rect {
   stroke: var(--lion-ui-accent);
-  stroke-width: 2.4;
+}
+.lion-ui-graph-node.is-selected .lion-ui-graph-rect {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.35));
+  stroke: var(--lion-ui-accent);
+  stroke-width: 2.8;
 }
 .lion-ui-graph-node.is-error .lion-ui-graph-rect {
   stroke: var(--lion-ui-error-border);
+}
+.lion-ui-graph-node[role="button"]:hover .lion-ui-graph-rect {
+  filter: brightness(1.12);
 }
 .lion-ui-graph-label {
   font-family: var(--lion-ui-font-sans);
@@ -1546,7 +1588,22 @@ body {
                   {
                     &quot;from&quot;: &quot;?a&quot;,
                     &quot;label&quot;: &quot;?r&quot;,
-                    &quot;to&quot;: &quot;?b&quot;
+                    &quot;to&quot;: &quot;?b&quot;,
+                    &quot;tone&quot;: [
+                      &quot;cond&quot;,
+                      [
+                        [
+                          &quot;=&quot;,
+                          &quot;?r&quot;,
+                          &quot;direct_write (UNREVIEWED)&quot;
+                        ],
+                        &quot;warn&quot;
+                      ],
+                      [
+                        &quot;else&quot;,
+                        &quot;ok&quot;
+                      ]
+                    ]
                   },
                   [
                     &quot;link&quot;,
@@ -1564,7 +1621,8 @@ body {
                 {
                   &quot;from&quot;: &quot;?a&quot;,
                   &quot;label&quot;: &quot;?r&quot;,
-                  &quot;to&quot;: &quot;?b&quot;
+                  &quot;to&quot;: &quot;?b&quot;,
+                  &quot;tone&quot;: &quot;ok&quot;
                 },
                 [
                   &quot;link&quot;,
@@ -1819,83 +1877,76 @@ body {
                     ]
                   ],
                   [
-                    &quot;ui/split&quot;,
+                    &quot;ui/graph&quot;,
                     {
-                      &quot;gap&quot;: &quot;md&quot;,
-                      &quot;ratio&quot;: &quot;2:1&quot;
+                      &quot;edges&quot;: &quot;edges&quot;,
+                      &quot;height&quot;: 220,
+                      &quot;layout&quot;: &quot;layered&quot;,
+                      &quot;nodes&quot;: &quot;nodes&quot;,
+                      &quot;onSelect&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ui_state&quot;,
+                            &quot;selected&quot;,
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ],
+                      &quot;selected&quot;: &quot;sel&quot;,
+                      &quot;title&quot;: &quot;Click any entity node to inspect&quot;
+                    }
+                  ],
+                  [
+                    &quot;ui/card&quot;,
+                    {
+                      &quot;title&quot;: &quot;Selected Entity Inspector&quot;
                     },
                     [
-                      &quot;ui/graph&quot;,
+                      &quot;ui/kv&quot;,
                       {
-                        &quot;edges&quot;: &quot;edges&quot;,
-                        &quot;height&quot;: 300,
-                        &quot;layout&quot;: &quot;layered&quot;,
-                        &quot;nodes&quot;: &quot;nodes&quot;,
-                        &quot;onSelect&quot;: [
-                          &quot;quote&quot;,
-                          [
-                            &quot;fact&quot;,
-                            [
-                              &quot;ui_state&quot;,
-                              &quot;selected&quot;,
-                              &quot;value&quot;
+                        &quot;columns&quot;: 5,
+                        &quot;items&quot;: [
+                          &quot;array/make&quot;,
+                          {
+                            &quot;label&quot;: &quot;Entity ID&quot;,
+                            &quot;mono&quot;: true,
+                            &quot;value&quot;: &quot;sel&quot;
+                          },
+                          {
+                            &quot;label&quot;: &quot;Label&quot;,
+                            &quot;value&quot;: [
+                              &quot;object/get&quot;,
+                              &quot;sel_row&quot;,
+                              &quot;label&quot;
                             ]
-                          ]
-                        ],
-                        &quot;selected&quot;: &quot;sel&quot;,
-                        &quot;title&quot;: &quot;Click any entity node to inspect&quot;
+                          },
+                          {
+                            &quot;label&quot;: &quot;Type&quot;,
+                            &quot;value&quot;: [
+                              &quot;object/get&quot;,
+                              &quot;sel_row&quot;,
+                              &quot;kind&quot;
+                            ]
+                          },
+                          {
+                            &quot;label&quot;: &quot;Owner&quot;,
+                            &quot;value&quot;: [
+                              &quot;object/get&quot;,
+                              &quot;sel_row&quot;,
+                              &quot;owner&quot;
+                            ]
+                          },
+                          {
+                            &quot;label&quot;: &quot;Reachable Downstream&quot;,
+                            &quot;value&quot;: [
+                              &quot;array/length&quot;,
+                              &quot;downstream&quot;
+                            ]
+                          }
+                        ]
                       }
-                    ],
-                    [
-                      &quot;ui/card&quot;,
-                      {
-                        &quot;title&quot;: &quot;Selected Entity Inspector&quot;
-                      },
-                      [
-                        &quot;ui/kv&quot;,
-                        {
-                          &quot;columns&quot;: 1,
-                          &quot;items&quot;: [
-                            &quot;array/make&quot;,
-                            {
-                              &quot;label&quot;: &quot;Entity ID&quot;,
-                              &quot;mono&quot;: true,
-                              &quot;value&quot;: &quot;sel&quot;
-                            },
-                            {
-                              &quot;label&quot;: &quot;Label&quot;,
-                              &quot;value&quot;: [
-                                &quot;object/get&quot;,
-                                &quot;sel_row&quot;,
-                                &quot;label&quot;
-                              ]
-                            },
-                            {
-                              &quot;label&quot;: &quot;Type&quot;,
-                              &quot;value&quot;: [
-                                &quot;object/get&quot;,
-                                &quot;sel_row&quot;,
-                                &quot;kind&quot;
-                              ]
-                            },
-                            {
-                              &quot;label&quot;: &quot;Owner&quot;,
-                              &quot;value&quot;: [
-                                &quot;object/get&quot;,
-                                &quot;sel_row&quot;,
-                                &quot;owner&quot;
-                              ]
-                            },
-                            {
-                              &quot;label&quot;: &quot;Reachable Downstream&quot;,
-                              &quot;value&quot;: [
-                                &quot;array/length&quot;,
-                                &quot;downstream&quot;
-                              ]
-                            }
-                          ]
-                        }
-                      ]
                     ]
                   ],
                   [
@@ -2465,7 +2516,22 @@ body {
                   {
                     "from": "?a",
                     "label": "?r",
-                    "to": "?b"
+                    "to": "?b",
+                    "tone": [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "?r",
+                          "direct_write (UNREVIEWED)"
+                        ],
+                        "warn"
+                      ],
+                      [
+                        "else",
+                        "ok"
+                      ]
+                    ]
                   },
                   [
                     "link",
@@ -2483,7 +2549,8 @@ body {
                 {
                   "from": "?a",
                   "label": "?r",
-                  "to": "?b"
+                  "to": "?b",
+                  "tone": "ok"
                 },
                 [
                   "link",
@@ -2738,83 +2805,76 @@ body {
                     ]
                   ],
                   [
-                    "ui/split",
+                    "ui/graph",
                     {
-                      "gap": "md",
-                      "ratio": "2:1"
+                      "edges": "edges",
+                      "height": 220,
+                      "layout": "layered",
+                      "nodes": "nodes",
+                      "onSelect": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ui_state",
+                            "selected",
+                            "value"
+                          ]
+                        ]
+                      ],
+                      "selected": "sel",
+                      "title": "Click any entity node to inspect"
+                    }
+                  ],
+                  [
+                    "ui/card",
+                    {
+                      "title": "Selected Entity Inspector"
                     },
                     [
-                      "ui/graph",
+                      "ui/kv",
                       {
-                        "edges": "edges",
-                        "height": 300,
-                        "layout": "layered",
-                        "nodes": "nodes",
-                        "onSelect": [
-                          "quote",
-                          [
-                            "fact",
-                            [
-                              "ui_state",
-                              "selected",
-                              "value"
+                        "columns": 5,
+                        "items": [
+                          "array/make",
+                          {
+                            "label": "Entity ID",
+                            "mono": true,
+                            "value": "sel"
+                          },
+                          {
+                            "label": "Label",
+                            "value": [
+                              "object/get",
+                              "sel_row",
+                              "label"
                             ]
-                          ]
-                        ],
-                        "selected": "sel",
-                        "title": "Click any entity node to inspect"
+                          },
+                          {
+                            "label": "Type",
+                            "value": [
+                              "object/get",
+                              "sel_row",
+                              "kind"
+                            ]
+                          },
+                          {
+                            "label": "Owner",
+                            "value": [
+                              "object/get",
+                              "sel_row",
+                              "owner"
+                            ]
+                          },
+                          {
+                            "label": "Reachable Downstream",
+                            "value": [
+                              "array/length",
+                              "downstream"
+                            ]
+                          }
+                        ]
                       }
-                    ],
-                    [
-                      "ui/card",
-                      {
-                        "title": "Selected Entity Inspector"
-                      },
-                      [
-                        "ui/kv",
-                        {
-                          "columns": 1,
-                          "items": [
-                            "array/make",
-                            {
-                              "label": "Entity ID",
-                              "mono": true,
-                              "value": "sel"
-                            },
-                            {
-                              "label": "Label",
-                              "value": [
-                                "object/get",
-                                "sel_row",
-                                "label"
-                              ]
-                            },
-                            {
-                              "label": "Type",
-                              "value": [
-                                "object/get",
-                                "sel_row",
-                                "kind"
-                              ]
-                            },
-                            {
-                              "label": "Owner",
-                              "value": [
-                                "object/get",
-                                "sel_row",
-                                "owner"
-                              ]
-                            },
-                            {
-                              "label": "Reachable Downstream",
-                              "value": [
-                                "array/length",
-                                "downstream"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
                     ]
                   ],
                   [
