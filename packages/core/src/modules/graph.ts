@@ -137,6 +137,24 @@ const adjacency = (edges: readonly Edge[]) => {
   return out;
 };
 
+const targetSets = (edges: readonly Edge[], bothWays = false) => {
+  const out = new Map<string, Set<string>>();
+  const add = (a: string, b: string) => {
+    const set = out.get(a) ?? new Set<string>();
+    set.add(b);
+    out.set(a, set);
+  };
+  for (const { from, to } of edges) {
+    const u = valueKey(from);
+    const v = valueKey(to);
+    add(u, v);
+    if (bothWays) {
+      add(v, u);
+    }
+  }
+  return out;
+};
+
 interface Route {
   readonly cost: LionNumber;
   readonly node: unknown;
@@ -149,11 +167,7 @@ const shorter = (a: Route, b: Route) => {
 };
 
 /** Dijkstra's algorithm from one start node, in order of cost. */
-const shortestPath = (tuples: readonly Row[], start: unknown) => {
-  const edges = readEdges("graph/shortestPath", tuples, true);
-  if (typeof edges === "string") {
-    return edges;
-  }
+const shortestPath = (edges: readonly Edge[], start: unknown) => {
   const out = adjacency(edges);
   const best = new Map<string, Route>();
   const settled = new Set<string>();
@@ -196,11 +210,7 @@ const TOLERANCE = 1e-12;
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
 
 /** PageRank with damping 0.85; dangling nodes share their rank evenly. */
-const pageRank = (tuples: readonly Row[]) => {
-  const edges = readEdges("graph/pageRank", tuples, false);
-  if (typeof edges === "string") {
-    return edges;
-  }
+const pageRank = (edges: readonly Edge[]) => {
   const nodes = nodesOf(edges);
   const index = new Map(nodes.map((node, at) => [valueKey(node), at]));
   const links = nodes.map(() => new Set<number>());
@@ -238,48 +248,28 @@ const pageRank = (tuples: readonly Row[]) => {
  * smallest member. With `bothWays` every edge can be followed backwards too,
  * which makes the groups the connected components.
  */
-const groups =
-  (name: string, bothWays: boolean) => (tuples: readonly Row[]) => {
-    const edges = readEdges(name, tuples, false);
-    if (typeof edges === "string") {
-      return edges;
+const groups = (bothWays: boolean) => (edges: readonly Edge[]) => {
+  const targets = targetSets(edges, bothWays);
+  const nodes = nodesOf(edges);
+  const group = new Map<string, number>();
+  const found = stronglyConnectedGroups(nodes.map(valueKey), (key) => [
+    ...(targets.get(key) ?? []),
+  ]);
+  for (const [index, members] of found.entries()) {
+    for (const member of members) {
+      group.set(member, index);
     }
-    const targets = new Map<string, string[]>();
-    const link = (from: unknown, to: unknown) => {
-      const list = targets.get(valueKey(from)) ?? [];
-      list.push(valueKey(to));
-      targets.set(valueKey(from), list);
-    };
-    for (const { from, to } of edges) {
-      link(from, to);
-      if (bothWays) {
-        link(to, from);
-      }
+  }
+  // Nodes are sorted, so the first node seen of a group is its smallest.
+  const smallest = new Map<number | undefined, unknown>();
+  for (const node of nodes) {
+    const index = group.get(valueKey(node));
+    if (!smallest.has(index)) {
+      smallest.set(index, node);
     }
-    const nodes = nodesOf(edges);
-    const group = new Map<string, number>();
-    const found = stronglyConnectedGroups(
-      nodes.map(valueKey),
-      (key) => targets.get(key) ?? []
-    );
-    for (const [index, members] of found.entries()) {
-      for (const member of members) {
-        group.set(member, index);
-      }
-    }
-    // Nodes are sorted, so the first node seen of a group is its smallest.
-    const smallest = new Map<number | undefined, unknown>();
-    for (const node of nodes) {
-      const index = group.get(valueKey(node));
-      if (!smallest.has(index)) {
-        smallest.set(index, node);
-      }
-    }
-    return nodes.map((node) => [node, smallest.get(group.get(valueKey(node)))]);
-  };
-
-const components = groups("graph/components", true);
-const stronglyConnected = groups("graph/stronglyConnected", false);
+  }
+  return nodes.map((node) => [node, smallest.get(group.get(valueKey(node)))]);
+};
 
 /** Kahn's algorithm; among nodes that are ready, the smaller comes first. */
 const topologicalNodes = (name: string, edges: readonly Edge[]) => {
@@ -317,11 +307,7 @@ const topologicalNodes = (name: string, edges: readonly Edge[]) => {
   return ordered;
 };
 
-const topologicalOrder = (tuples: readonly Row[]) => {
-  const edges = readEdges("graph/topologicalOrder", tuples, false);
-  if (typeof edges === "string") {
-    return edges;
-  }
+const topologicalOrder = (edges: readonly Edge[]) => {
   const ordered = topologicalNodes("graph/topologicalOrder", edges);
   return typeof ordered === "string"
     ? ordered
@@ -366,32 +352,21 @@ const shortestCycleFrom = (
  * component (including self-loops), named after the component's smallest node.
  * Returns no rows on an acyclic graph.
  */
-const cycles = (tuples: readonly Row[]) => {
-  const edges = readEdges("graph/cycles", tuples, false);
-  if (typeof edges === "string") {
-    return edges;
-  }
+const cycles = (edges: readonly Edge[]) => {
   const nodes = nodesOf(edges);
   const byKey = new Map(nodes.map((node) => [valueKey(node), node]));
   const out = adjacency(edges);
-  const targets = new Map<string, string[]>();
-  for (const { from, to } of edges) {
-    const key = valueKey(from);
-    const list = targets.get(key) ?? [];
-    list.push(valueKey(to));
-    targets.set(key, list);
-  }
-  const sccs = stronglyConnectedGroups(
-    nodes.map(valueKey),
-    (key) => targets.get(key) ?? []
-  );
+  const targets = targetSets(edges);
+  const sccs = stronglyConnectedGroups(nodes.map(valueKey), (key) => [
+    ...(targets.get(key) ?? []),
+  ]);
   const rows: Row[] = [];
   for (const memberKeys of sccs) {
     const hasCycle =
       memberKeys.length > 1 ||
       (memberKeys.length === 1 &&
-        (targets.get(memberKeys[0] as string) ?? []).includes(
-          memberKeys[0] as string
+        Boolean(
+          targets.get(memberKeys[0] as string)?.has(memberKeys[0] as string)
         ));
     if (!hasCycle) {
       continue;
@@ -443,23 +418,13 @@ const isRedundantEdge = (
  * The unique minimal edge set of a DAG with the same reachability: keeps each
  * distinct edge (u, v) that has no directed path of length >= 2 from u to v.
  */
-const transitiveReduction = (tuples: readonly Row[]) => {
-  const edges = readEdges("graph/transitiveReduction", tuples, false);
-  if (typeof edges === "string") {
-    return edges;
-  }
+const transitiveReduction = (edges: readonly Edge[]) => {
   const ordered = topologicalNodes("graph/transitiveReduction", edges);
   if (typeof ordered === "string") {
     return ordered;
   }
   const byKey = new Map(ordered.map((node) => [valueKey(node), node]));
-  const uniqueOut = new Map<string, Set<string>>();
-  for (const { from, to } of edges) {
-    const u = valueKey(from);
-    const set = uniqueOut.get(u) ?? new Set<string>();
-    set.add(valueKey(to));
-    uniqueOut.set(u, set);
-  }
+  const uniqueOut = targetSets(edges);
   const reach = dagReach(ordered, uniqueOut);
   const rows: Row[] = [];
   for (const [u, neighbors] of uniqueOut) {
@@ -553,11 +518,7 @@ const brandesSearch = (
  * Directed betweenness centrality by Brandes's algorithm. A third edge column
  * is the non-negative weight; without one each edge costs 1.
  */
-const betweenness = (tuples: readonly Row[]) => {
-  const edges = readEdges("graph/betweenness", tuples, true);
-  if (typeof edges === "string") {
-    return edges;
-  }
+const betweenness = (edges: readonly Edge[]) => {
   const nodes = nodesOf(edges);
   const count = nodes.length;
   const out = weightedAdjacency(nodes, edges);
@@ -608,11 +569,7 @@ const bfsDistances = (
  * Lowest (most specific) common ancestors of `a` and `b` in a DAG, following
  * edges from child to parent, with shortest hop distances from `a` and `b`.
  */
-const lca = (tuples: readonly Row[], a: unknown, b: unknown) => {
-  const edges = readEdges("graph/lca", tuples, false);
-  if (typeof edges === "string") {
-    return edges;
-  }
+const lca = (edges: readonly Edge[], a: unknown, b: unknown) => {
   const ordered = topologicalNodes("graph/lca", edges);
   if (typeof ordered === "string") {
     return ordered;
@@ -626,14 +583,7 @@ const lca = (tuples: readonly Row[], a: unknown, b: unknown) => {
   if (commonKeys.length === 0) {
     return [];
   }
-  const uniqueOut = new Map<string, Set<string>>();
-  for (const { from, to } of edges) {
-    const u = valueKey(from);
-    const set = uniqueOut.get(u) ?? new Set<string>();
-    set.add(valueKey(to));
-    uniqueOut.set(u, set);
-  }
-  const reach = dagReach(ordered, uniqueOut);
+  const reach = dagReach(ordered, targetSets(edges));
   const rows: Row[] = [];
   for (const candidate of commonKeys) {
     const dominated = commonKeys.some(
@@ -695,15 +645,11 @@ const minOutgoing = (edges: readonly Edge[]) => {
  * edges, with optional non-negative 3rd-column edge weights.
  */
 const simplePaths = (
-  tuples: readonly Row[],
+  edges: readonly Edge[],
   start: unknown,
   end: unknown,
   maxHops: unknown
 ) => {
-  const edges = readEdges("graph/simplePaths", tuples, true);
-  if (typeof edges === "string") {
-    return edges;
-  }
   if (
     typeof maxHops !== "number" ||
     !Number.isInteger(maxHops) ||
@@ -831,11 +777,7 @@ const stepIdom = (
  * `start` itself, so the output edges form a rooted tree DAG).
  * Uses the Cooper–Harvey–Kennedy iterative algorithm on deterministic RPO.
  */
-const dominators = (tuples: readonly Row[], start: unknown) => {
-  const edges = readEdges("graph/dominators", tuples, false);
-  if (typeof edges === "string") {
-    return edges;
-  }
+const dominators = (edges: readonly Edge[], start: unknown) => {
   const { byKey, preds, rpo } = reachableRpo(
     valueKey(start),
     start,
@@ -1009,11 +951,7 @@ const influenceCyclic = (
  * Uses O(V + E) exact rational DP on acyclic reachable subgraphs and exact
  * cycle-avoiding simple-path summation when cycles exist.
  */
-const influence = (tuples: readonly Row[], start: unknown): Row[] | string => {
-  const edges = readEdges("graph/influence", tuples, true);
-  if (typeof edges === "string") {
-    return edges;
-  }
+const influence = (edges: readonly Edge[], start: unknown): Row[] | string => {
   const out = adjacency(edges);
   const startKey = valueKey(start);
   const startOut = out.get(startKey);
@@ -1042,96 +980,111 @@ const influence = (tuples: readonly Row[], start: unknown): Row[] | string => {
 
 const EDGES = { kind: "relation", name: "edges" } as const;
 
+const graphAlgorithm = (
+  name: string,
+  weighted: boolean,
+  extraInputs: readonly string[],
+  columns: readonly string[],
+  compute: (edges: readonly Edge[], ...rest: unknown[]) => Row[] | string
+) =>
+  defineAlgorithm({
+    columns,
+    inputs: [
+      EDGES,
+      ...extraInputs.map((input) => ({ kind: "value" as const, name: input })),
+    ],
+    name,
+    run: ([tuples, ...rest]) => {
+      const edges = readEdges(name, tuples as readonly Row[], weighted);
+      return typeof edges === "string" ? edges : compute(edges, ...rest);
+    },
+  });
+
 export const module = {
   symbol: Symbol("graph"),
 
-  shortestPath: defineAlgorithm({
-    name: "graph/shortestPath",
-    inputs: [EDGES, { kind: "value", name: "start" }],
-    columns: ["to", "cost", "path"],
-    run: ([tuples, start]) => shortestPath(tuples as readonly Row[], start),
-  }),
-
-  simplePaths: defineAlgorithm({
-    name: "graph/simplePaths",
-    inputs: [
-      EDGES,
-      { kind: "value", name: "start" },
-      { kind: "value", name: "end" },
-      { kind: "value", name: "maxHops" },
-    ],
-    columns: ["cost", "path"],
-    run: ([tuples, start, end, maxHops]) =>
-      simplePaths(tuples as readonly Row[], start, end, maxHops),
-  }),
-
-  lca: defineAlgorithm({
-    name: "graph/lca",
-    inputs: [EDGES, { kind: "value", name: "a" }, { kind: "value", name: "b" }],
-    columns: ["lca", "distA", "distB"],
-    run: ([tuples, a, b]) => lca(tuples as readonly Row[], a, b),
-  }),
-
-  dominators: defineAlgorithm({
-    name: "graph/dominators",
-    inputs: [EDGES, { kind: "value", name: "start" }],
-    columns: ["node", "dominator"],
-    run: ([tuples, start]) => dominators(tuples as readonly Row[], start),
-  }),
-
-  influence: defineAlgorithm({
-    name: "graph/influence",
-    inputs: [EDGES, { kind: "value", name: "start" }],
-    columns: ["to", "weight"],
-    run: ([tuples, start]) => influence(tuples as readonly Row[], start),
-  }),
-
-  pageRank: defineAlgorithm({
-    name: "graph/pageRank",
-    inputs: [EDGES],
-    columns: ["node", "rank"],
-    run: ([tuples]) => pageRank(tuples as readonly Row[]),
-  }),
-
-  betweenness: defineAlgorithm({
-    name: "graph/betweenness",
-    inputs: [EDGES],
-    columns: ["node", "score"],
-    run: ([tuples]) => betweenness(tuples as readonly Row[]),
-  }),
-
-  components: defineAlgorithm({
-    name: "graph/components",
-    inputs: [EDGES],
-    columns: ["node", "component"],
-    run: ([tuples]) => components(tuples as readonly Row[]),
-  }),
-
-  stronglyConnected: defineAlgorithm({
-    name: "graph/stronglyConnected",
-    inputs: [EDGES],
-    columns: ["node", "component"],
-    run: ([tuples]) => stronglyConnected(tuples as readonly Row[]),
-  }),
-
-  cycles: defineAlgorithm({
-    name: "graph/cycles",
-    inputs: [EDGES],
-    columns: ["component", "cycle"],
-    run: ([tuples]) => cycles(tuples as readonly Row[]),
-  }),
-
-  transitiveReduction: defineAlgorithm({
-    name: "graph/transitiveReduction",
-    inputs: [EDGES],
-    columns: ["from", "to"],
-    run: ([tuples]) => transitiveReduction(tuples as readonly Row[]),
-  }),
-
-  topologicalOrder: defineAlgorithm({
-    name: "graph/topologicalOrder",
-    inputs: [EDGES],
-    columns: ["node", "position"],
-    run: ([tuples]) => topologicalOrder(tuples as readonly Row[]),
-  }),
+  betweenness: graphAlgorithm(
+    "graph/betweenness",
+    true,
+    [],
+    ["node", "score"],
+    betweenness
+  ),
+  components: graphAlgorithm(
+    "graph/components",
+    false,
+    [],
+    ["node", "component"],
+    groups(true)
+  ),
+  cycles: graphAlgorithm(
+    "graph/cycles",
+    false,
+    [],
+    ["component", "cycle"],
+    cycles
+  ),
+  dominators: graphAlgorithm(
+    "graph/dominators",
+    false,
+    ["start"],
+    ["node", "dominator"],
+    dominators
+  ),
+  influence: graphAlgorithm(
+    "graph/influence",
+    true,
+    ["start"],
+    ["to", "weight"],
+    influence
+  ),
+  lca: graphAlgorithm(
+    "graph/lca",
+    false,
+    ["a", "b"],
+    ["lca", "distA", "distB"],
+    lca
+  ),
+  pageRank: graphAlgorithm(
+    "graph/pageRank",
+    false,
+    [],
+    ["node", "rank"],
+    pageRank
+  ),
+  shortestPath: graphAlgorithm(
+    "graph/shortestPath",
+    true,
+    ["start"],
+    ["to", "cost", "path"],
+    shortestPath
+  ),
+  simplePaths: graphAlgorithm(
+    "graph/simplePaths",
+    true,
+    ["start", "end", "maxHops"],
+    ["cost", "path"],
+    simplePaths
+  ),
+  stronglyConnected: graphAlgorithm(
+    "graph/stronglyConnected",
+    false,
+    [],
+    ["node", "component"],
+    groups(false)
+  ),
+  topologicalOrder: graphAlgorithm(
+    "graph/topologicalOrder",
+    false,
+    [],
+    ["node", "position"],
+    topologicalOrder
+  ),
+  transitiveReduction: graphAlgorithm(
+    "graph/transitiveReduction",
+    false,
+    [],
+    ["from", "to"],
+    transitiveReduction
+  ),
 };

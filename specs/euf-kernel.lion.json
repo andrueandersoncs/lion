@@ -1,0 +1,64 @@
+{
+  "module": "euf-kernel",
+  "target": "packages/core/src/logic/euf-kernel.ts",
+  "description": "Verified canonical term-ID formatting, equality key encoding, and congruence certificate structural predicates.",
+  "functions": [
+    {
+      "name": "appTermId",
+      "doc": "Canonical string identifier for an uninterpreted function application `fn(a1, a2, ...)`.",
+      "params": [["fn", "string"], ["args", "readonly string[]"]],
+      "returns": "string",
+      "body": ["string/concat", "fn", "(", ["string/join", "args", ","], ")"]
+    },
+    {
+      "name": "eqKey",
+      "doc": "Canonical pair key for an equality `a = b` in congruence proof replay.",
+      "params": [["a", "string"], ["b", "string"]],
+      "returns": "string",
+      "body": ["string/concat", "a", "\u0000", "b"]
+    },
+    {
+      "name": "isStringPair",
+      "doc": "Whether a value is a 2-element tuple of strings.",
+      "params": [["v", "unknown"]],
+      "returns": "v is readonly [string, string]",
+      "body": [
+        "and",
+        ["value/array?", "v"],
+        ["=", ["array/length", "v"], 2],
+        ["value/string?", ["array/at", "v", 0]],
+        ["value/string?", ["array/at", "v", 1]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "appTermId produces canonical fn(args) strings for 0, 1, and 2 arguments",
+      "goal": [
+        "and",
+        ["=", ["appTermId", "f", ["array/make"]], "f()"],
+        ["=", ["appTermId", "f", ["array/make", "x"]], "f(x)"],
+        ["=", ["appTermId", "add", ["array/make", "x", "y"]], "add(x,y)"]
+      ]
+    },
+    {
+      "name": "eqKey is reflexive-deterministic and preserves order distinction between (a, b) and (b, a)",
+      "goal": [
+        "and",
+        ["=", ["eqKey", "x", "x"], ["eqKey", "x", "x"]],
+        ["not", ["=", ["eqKey", "x", "y"], ["eqKey", "y", "x"]]]
+      ]
+    },
+    {
+      "name": "isStringPair accepts valid 2-string tuples and rejects wrong arity or non-string entries",
+      "goal": [
+        "and",
+        ["=", ["isStringPair", ["array/make", "a", "b"]], true],
+        ["=", ["isStringPair", ["array/make", "a"]], false],
+        ["=", ["isStringPair", ["array/make", "a", 1]], false],
+        ["=", ["isStringPair", ["array/make", "a", "b", "c"]], false],
+        ["=", ["isStringPair", "ab"], false]
+      ]
+    }
+  ]
+}

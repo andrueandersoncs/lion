@@ -50,6 +50,7 @@ import {
   plus,
   type Sort,
   satisfiable,
+  sortsFor as sortsForConstraints,
   times,
   variable,
 } from "@/logic/solver";
@@ -401,10 +402,6 @@ const equalSym = (
     const diff = polySub(pa, pb);
     if (diff.nonlinear === undefined) {
       return Effect.succeed(atom({ linear: diff.linear, relation: "=" }));
-    }
-    const captured = context.inductive?.polyEqual?.(pa, pb);
-    if (captured !== undefined) {
-      return Effect.succeed(captured);
     }
     const quad = quadraticFormula(diff, "=", context.sorts);
     if (quad !== undefined) {
@@ -2459,10 +2456,7 @@ export const members = (name: string, lists: Cases, context: Context) => {
 
 /** Whether a sum is whole whenever its variables are: whole variables, whole coefficients. */
 const integral = (linear: Linear, sorts: ReadonlyMap<string, Sort>) =>
-  linear.constant.d === 1n &&
-  [...linear.coefficients].every(
-    ([name, c]) => c.d === 1n && sorts.get(name) === "integer"
-  );
+  polyIntegral(numberSym(linear), sorts);
 
 const extremumGuard = (
   polys: readonly NumberSym[],
@@ -2784,16 +2778,6 @@ interface Where {
   readonly guard: Formula;
   readonly scope: ReadonlyMap<string, Cases>;
 }
-
-const sortsForConstraints = (
-  constraints: readonly Constraint[],
-  sorts: ReadonlyMap<string, Sort>
-) =>
-  new Map(
-    constraints
-      .flatMap((c) => [...c.linear.coefficients.keys()])
-      .map((name) => [name, sorts.get(name) ?? "real"] as const)
-  );
 
 /** Drops conjunctions whose linear constraints are unsatisfiable together. */
 const pruneFormula = (formula: Formula, context: Context): Formula => {

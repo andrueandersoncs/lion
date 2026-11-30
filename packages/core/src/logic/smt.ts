@@ -11,11 +11,7 @@
  */
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
-import {
-  checksProof,
-  contradictionCertificate,
-  refuteWithSplits,
-} from "@/logic/certificate";
+import { checksProof, refuteWithSplits } from "@/logic/certificate";
 import { appTermId, checkCongruenceCertificate, EGraph } from "@/logic/euf";
 import {
   type NumberSym,
@@ -24,8 +20,11 @@ import {
   polyMul,
   polySub,
 } from "@/logic/polynomial";
+import { evaluateCmp } from "@/logic/polynomial-ops";
 import {
   checkRupCertificate,
+  emitAndOrClauses,
+  emitBinaryBoolClauses,
   type RupCertificate,
   solveSat,
 } from "@/logic/sat";
@@ -121,7 +120,7 @@ export interface SmtResult {
   readonly model?: Readonly<Record<string, unknown>>;
   readonly proof?: DpllTCertificate;
   readonly proved?: boolean;
-  readonly reason?: "decision-limit" | "round-limit";
+  readonly reason?: "decision-limit" | "round-limit" | "uncertified";
   readonly satisfiable: boolean;
   readonly unknown?: boolean;
 }
@@ -243,19 +242,7 @@ const encodeAndOr = (
     for (const arg of args) {
       lits.push(yield* encodeSmtNode(arg, ctx));
     }
-    const out = freshVar(ctx);
-    if (op === "and") {
-      for (const lit of lits) {
-        ctx.clauses.push([-out, lit]);
-      }
-      ctx.clauses.push([out, ...lits.map((l) => -l)]);
-    } else {
-      for (const lit of lits) {
-        ctx.clauses.push([out, -lit]);
-      }
-      ctx.clauses.push([-out, ...lits]);
-    }
-    return out;
+    return emitAndOrClauses(op, lits, ctx.clauses, freshVar(ctx));
   });
 
 const encodeBinaryBool = (
@@ -267,25 +254,7 @@ const encodeBinaryBool = (
   Effect.gen(function* () {
     const a = yield* encodeSmtNode(left, ctx);
     const b = yield* encodeSmtNode(right, ctx);
-    const out = freshVar(ctx);
-    if (op === "implies") {
-      ctx.clauses.push([-out, -a, b], [out, a], [out, -b]);
-    } else if (op === "iff") {
-      ctx.clauses.push(
-        [-out, -a, b],
-        [-out, a, -b],
-        [out, a, b],
-        [out, -a, -b]
-      );
-    } else {
-      ctx.clauses.push(
-        [-out, a, b],
-        [-out, -a, -b],
-        [out, -a, b],
-        [out, a, -b]
-      );
-    }
-    return out;
+    return emitBinaryBoolClauses(op, a, b, ctx.clauses, freshVar(ctx));
   });
 
 const usesBvOperand = (expr: unknown, ctx: SmtEncodeContext): boolean =>
@@ -612,11 +581,16 @@ const polyToConstraint = (
 const certifyUnsatLinear = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>
-): unknown => {
+): unknown | undefined => {
   const splitCases = cases(constraints);
-  const certs = splitCases.map(
-    (branch) => refuteWithSplits(branch, sorts) ?? contradictionCertificate()
-  );
+  const certs: unknown[] = [];
+  for (const branch of splitCases) {
+    const cert = refuteWithSplits(branch, sorts);
+    if (cert === undefined) {
+      return undefined;
+    }
+    certs.push(cert);
+  }
   return certs.length === 1 ? certs[0] : { cases: certs, kind: "cases" };
 };
 
@@ -1764,6 +1738,27 @@ const buildUnsatSmtResult = (
   satisfiable: false,
 });
 
+const unknownSmtResult = (
+  reason: "decision-limit" | "round-limit" | "uncertified"
+): SmtResult => ({
+  proved: false,
+  reason,
+  satisfiable: false,
+  unknown: true,
+});
+
+const registerExtraInstances = (
+  extraInsts: readonly unknown[],
+  ctx: SmtEncodeContext,
+  lemmas: DpllTLemma[],
+  arrayTerms: Map<string, "object/get" | "select">
+): void => {
+  for (const inst of extraInsts) {
+    instantiateArrayAxioms(inst, ctx, lemmas);
+    collectArrayExprIds(inst, arrayTerms);
+  }
+};
+
 const runDpllTLoop = (
   ctx: SmtEncodeContext,
   axioms: readonly ForallAxiom[],
@@ -1779,12 +1774,7 @@ const runDpllTLoop = (
     for (let round = 0; round < MAX_DPLLT_ROUNDS; round += 1) {
       const satRes = yield* solveSat(ctx.clauses);
       if (satRes.unknown === true) {
-        return {
-          proved: false,
-          reason: "decision-limit" as const,
-          satisfiable: false,
-          unknown: true,
-        };
+        return unknownSmtResult("decision-limit");
       }
       if (!satRes.satisfiable && satRes.proof !== undefined) {
         return buildUnsatSmtResult(
@@ -1796,9 +1786,8 @@ const runDpllTLoop = (
         );
       }
       const satModel = satRes.model ?? {};
-      const asserted = extractAssertedLiterals(ctx.atomsByVar, satModel);
       const checked = checkTheoryConjunction(
-        asserted,
+        extractAssertedLiterals(ctx.atomsByVar, satModel),
         varSorts,
         constructors,
         arrayTerms,
@@ -1806,6 +1795,9 @@ const runDpllTLoop = (
         ctx
       );
       if (!checked.ok) {
+        if (checked.conflict.certificate === undefined) {
+          return unknownSmtResult("uncertified");
+        }
         lemmas.push(checked.conflict);
         ctx.clauses.push([...checked.conflict.clause]);
         continue;
@@ -1818,10 +1810,7 @@ const runDpllTLoop = (
         lemmas
       );
       if (extraInsts.length > 0) {
-        for (const inst of extraInsts) {
-          instantiateArrayAxioms(inst, ctx, lemmas);
-          collectArrayExprIds(inst, arrayTerms);
-        }
+        registerExtraInstances(extraInsts, ctx, lemmas, arrayTerms);
         continue;
       }
       return {
@@ -1834,12 +1823,7 @@ const runDpllTLoop = (
         satisfiable: true,
       };
     }
-    return {
-      proved: false,
-      reason: "round-limit" as const,
-      satisfiable: false,
-      unknown: true,
-    };
+    return unknownSmtResult("round-limit");
   });
 
 /**
@@ -2022,6 +2006,96 @@ const checkAxiomMembership = (
   );
 };
 
+const isFalseConstantConstraint = (line: unknown): boolean => {
+  if (!(isPlainObject(line) && isPlainObject(line.sum))) {
+    return false;
+  }
+  if (Object.keys(line.sum).length > 0) {
+    return false;
+  }
+  const c = typeof line.constant === "number" ? line.constant : undefined;
+  if (c === undefined) {
+    return false;
+  }
+  return (
+    (line.relation === ">" && c <= 0) ||
+    (line.relation === ">=" && c < 0) ||
+    (line.relation === "=" && c !== 0)
+  );
+};
+
+const negatedAtomIsConstantFalse = (
+  lit: number,
+  atoms: Readonly<Record<string, unknown>>
+): boolean => {
+  const atom = atoms[String(Math.abs(lit))];
+  if (!Array.isArray(atom) || typeof atom[0] !== "string") {
+    return false;
+  }
+  const op = (lit < 0 ? atom[0] : NEGATE_CMP[atom[0] as CmpOp]) as CmpOp;
+  const vars = new Set<string>();
+  const exprs = new Map<string, unknown>();
+  const lhs = toPoly(atom[1], vars, exprs);
+  const rhs = toPoly(atom[2], vars, exprs);
+  if (lhs === undefined || rhs === undefined) {
+    return false;
+  }
+  const diff = polySub(lhs, rhs);
+  if (
+    diff.nonlinear !== undefined ||
+    diff.denominator !== undefined ||
+    diff.linear.coefficients.size > 0
+  ) {
+    return false;
+  }
+  return !evaluateCmp(op, compare(diff.linear.constant, ZERO));
+};
+
+const lineMatchesClauseSymbols = (
+  line: unknown,
+  clauseSymbols: ReadonlySet<string>,
+  hasConstantFalseAtom: boolean
+): boolean => {
+  if (isFalseConstantConstraint(line) && !hasConstantFalseAtom) {
+    return false;
+  }
+  if (isPlainObject(line) && isPlainObject(line.sum)) {
+    return Object.keys(line.sum).every((name) => clauseSymbols.has(name));
+  }
+  return true;
+};
+
+const checkLinearCertAtomBinding = (
+  clause: readonly number[],
+  cert: Record<string, unknown>,
+  atoms: Readonly<Record<string, unknown>>
+): boolean => {
+  if (cert.kind === "cases" && Array.isArray(cert.cases)) {
+    return cert.cases.every(
+      (c) => isPlainObject(c) && checkLinearCertAtomBinding(clause, c, atoms)
+    );
+  }
+  if (!Array.isArray(cert.constraints)) {
+    return true;
+  }
+  const clauseSymbols = new Set<string>();
+  const exprs = new Map<string, unknown>();
+  let hasConstantFalseAtom = false;
+  for (const lit of clause) {
+    const atom = atoms[String(Math.abs(lit))];
+    if (Array.isArray(atom)) {
+      toPoly(atom[1], clauseSymbols, exprs);
+      toPoly(atom[2], clauseSymbols, exprs);
+    }
+    if (negatedAtomIsConstantFalse(lit, atoms)) {
+      hasConstantFalseAtom = true;
+    }
+  }
+  return cert.constraints.every((line) =>
+    lineMatchesClauseSymbols(line, clauseSymbols, hasConstantFalseAtom)
+  );
+};
+
 const checkAtomBinding = (
   clause: readonly number[],
   cert: Record<string, unknown>,
@@ -2045,6 +2119,13 @@ const checkAtomBinding = (
         JSON.stringify(atom[2]) === rk
       );
     });
+  }
+  if (
+    cert.kind === "cases" ||
+    cert.kind === "split" ||
+    ("constraints" in cert && "steps" in cert)
+  ) {
+    return checkLinearCertAtomBinding(clause, cert, atoms);
   }
   return true;
 };

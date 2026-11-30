@@ -518,41 +518,6 @@ export const argumentList = (args: readonly unknown[]): unknown =>
  * function would hide it. Data, and anything else that holds no lambda, is
  * kept as it is.
  */
-const closeHolder = (value: unknown, closed: Map<unknown, unknown>) => {
-  const built = buildOf(value);
-  const record = isPlainObject(value) ? value : undefined;
-  const parts =
-    built?.args ??
-    (Array.isArray(value) ? (value as readonly unknown[]) : undefined) ??
-    (record === undefined ? undefined : Object.values(record));
-  if (parts === undefined) {
-    return Effect.succeed(value);
-  }
-  return Effect.map(
-    Effect.forEach(parts, (part) => close(part, closed)),
-    (copies): unknown => {
-      const waits = built?.args.some((part) => part instanceof LogicValue);
-      if (!waits && copies.every((copy, at) => copy === parts[at])) {
-        return value;
-      }
-      if (built !== undefined) {
-        return new DeferredCall(built.by, undefined, copies);
-      }
-      return record === undefined
-        ? new DeferredCall(makeList, "array/make", copies)
-        : new DeferredCall(recordMaker(Object.keys(record)), undefined, copies);
-    }
-  );
-};
-
-const lambdaFormOf = (info: LambdaInfo): LionExpressionType =>
-  [
-    "lambda",
-    info.written ?? info.parameters,
-    info.body,
-    ...(info.returns === undefined ? [] : [info.returns]),
-  ] as LionExpressionType;
-
 /** Direct sub-values of a compound holder that may carry a lambda. */
 const holderParts = (value: unknown): readonly unknown[] | undefined => {
   const built = buildOf(value);
@@ -564,6 +529,41 @@ const holderParts = (value: unknown): readonly unknown[] | undefined => {
   }
   return isPlainObject(value) ? Object.values(value) : undefined;
 };
+
+const closeHolder = (value: unknown, closed: Map<unknown, unknown>) => {
+  const parts = holderParts(value);
+  if (parts === undefined) {
+    return Effect.succeed(value);
+  }
+  const built = buildOf(value);
+  return Effect.map(
+    Effect.forEach(parts, (part) => close(part, closed)),
+    (copies): unknown => {
+      const waits = built?.args.some((part) => part instanceof LogicValue);
+      if (!waits && copies.every((copy, at) => copy === parts[at])) {
+        return value;
+      }
+      if (built !== undefined) {
+        return new DeferredCall(built.by, undefined, copies);
+      }
+      return Array.isArray(value)
+        ? new DeferredCall(makeList, "array/make", copies)
+        : new DeferredCall(
+            recordMaker(Object.keys(value as Record<string, unknown>)),
+            undefined,
+            copies
+          );
+    }
+  );
+};
+
+const lambdaFormOf = (info: LambdaInfo): LionExpressionType =>
+  [
+    "lambda",
+    info.written ?? info.parameters,
+    info.body,
+    ...(info.returns === undefined ? [] : [info.returns]),
+  ] as LionExpressionType;
 
 /** Collects lambdas with live scopes reachable from `value` without entering them. */
 const directLambdas = (

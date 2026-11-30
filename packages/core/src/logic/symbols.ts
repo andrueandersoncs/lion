@@ -14,7 +14,6 @@
 import { LogicError } from "@/errors/evaluation";
 import { Delayed } from "@/evaluation/special-forms/delay";
 import {
-  flipOp,
   type NumberSym,
   numberSym,
   numeratorOf,
@@ -24,6 +23,7 @@ import {
   sameLinear,
   solveUnivariateQuadratic,
 } from "@/logic/polynomial";
+import { flipOp } from "@/logic/polynomial-ops";
 import {
   isPredicate,
   listWithoutMost,
@@ -537,7 +537,11 @@ export const fromValue = (value: unknown): Sym => {
   return { kind: "value", value };
 };
 
-const concreteNumber = (sym: NumberSym, values: Values): unknown => {
+/** Evaluates a `NumberSym` (linear, polynomial, or ratio) at concrete variable values. */
+export const evalNumberSym = (
+  sym: NumberSym,
+  values: Values
+): Rational | undefined => {
   let total = valueAt(sym.linear, values);
   if (total === undefined) {
     return undefined;
@@ -560,9 +564,14 @@ const concreteNumber = (sym: NumberSym, values: Values): unknown => {
     if (den === undefined || compare(den, ZERO) === 0) {
       return undefined;
     }
-    return toNumber(divide(total, den));
+    return divide(total, den);
   }
-  return toNumber(total);
+  return total;
+};
+
+const concreteNumber = (sym: NumberSym, values: Values): unknown => {
+  const rat = evalNumberSym(sym, values);
+  return rat === undefined ? undefined : toNumber(rat);
 };
 
 /** The value a symbolic value has once its variables have values; undefined when one has none. */

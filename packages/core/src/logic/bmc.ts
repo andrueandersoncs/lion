@@ -26,10 +26,13 @@ import {
 import { proveGoal } from "@/logic/proof";
 import { logicFormToSmtExpr, solveSmt } from "@/logic/smt";
 import {
+  buildOf,
   isGoal,
   isPlainObject,
   LogicForm,
   LogicVariable,
+  nameOf,
+  schemaOf,
   show,
 } from "@/logic/terms";
 import type { LionEnvironmentService } from "@/services/evaluation";
@@ -333,6 +336,55 @@ const evalInvariantFormula = (
     return parts.length === 1 ? parts[0] : new LogicForm("and", parts);
   });
 
+const isIntegerSchema = (
+  schema: unknown,
+  seen: Set<unknown> = new Set()
+): boolean => {
+  if (seen.has(schema)) {
+    return false;
+  }
+  if (nameOf(schema) === "value/integer?") {
+    return true;
+  }
+  seen.add(schema);
+  const built = buildOf(schema);
+  if (built !== undefined && nameOf(built.by) === "schema/allOf") {
+    return built.args.some((part) => isIntegerSchema(part, seen));
+  }
+  const named = schemaOf(schema);
+  return named !== undefined && isIntegerSchema(named.definition, seen);
+};
+
+const collectGuardSorts = (
+  node: unknown,
+  out: Record<string, "integer" | "real">
+): void => {
+  if (!(node instanceof LogicForm)) {
+    return;
+  }
+  if (node.form === "and") {
+    for (const part of node.parts) {
+      collectGuardSorts(part, out);
+    }
+    return;
+  }
+  if (node.form === "schema/fits?" && node.parts[0] instanceof LogicVariable) {
+    out[node.parts[0].name] = isIntegerSchema(node.parts[1])
+      ? "integer"
+      : "real";
+  }
+};
+
+const extractSmtVarSorts = (
+  premises: readonly unknown[]
+): Record<string, "integer" | "real"> => {
+  const out: Record<string, "integer" | "real"> = {};
+  for (const premise of premises) {
+    collectGuardSorts(premise, out);
+  }
+  return out;
+};
+
 export const dischargeObligation = (
   model: Model,
   varNames: readonly string[],
@@ -352,6 +404,7 @@ export const dischargeObligation = (
   const goal = new LogicForm("not", [
     new LogicForm("exists", [varNames, body]),
   ]);
+  const smtVars = extractSmtVarSorts(premises);
   return Effect.gen(function* () {
     const res = yield* proveGoal(model, goal).pipe(
       Effect.catch(() =>
@@ -369,7 +422,11 @@ export const dischargeObligation = (
       };
     }
     const smtFormula = logicFormToSmtExpr(body);
-    const smtRes = yield* solveSmt(smtFormula).pipe(
+    const smtInput =
+      Object.keys(smtVars).length > 0
+        ? { formula: smtFormula, vars: smtVars }
+        : smtFormula;
+    const smtRes = yield* solveSmt(smtInput).pipe(
       Effect.catch(() => Effect.succeed(undefined))
     );
     if (

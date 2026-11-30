@@ -2096,39 +2096,70 @@ const tryInduction = (
  * each combination of values of the variables it keeps gives an answer,
  * and a variable with infinitely many fails.
  */
-const inductionToAnswers = (
+const witnessFromInduction = (
+  vars: Vars,
+  witness: Readonly<Record<string, unknown>> | undefined
+): Vars => {
+  const out = new Map(vars);
+  for (const [k, v] of Object.entries(witness ?? {})) {
+    out.set(k.startsWith("?") ? k.slice(1) : k, v);
+  }
+  return out;
+};
+
+const runInduction = <A>(
   model: Model,
   step: Solved,
-  vars: Vars
-): LogicEffect<readonly Vars[]> =>
+  vars: Vars,
+  onDisproved: (witness: Readonly<Record<string, unknown>> | undefined) => A,
+  onProved: A,
+  fallbackError?: unknown
+): LogicEffect<A> =>
   Effect.flatMap(tryInduction(model, step, vars), (ind) => {
     if (ind.status === "proved") {
-      return Effect.succeed([]);
+      return Effect.succeed(onProved);
     }
     if (ind.status === "disproved") {
-      return Effect.succeed([vars]);
+      return Effect.succeed(onDisproved(ind.witness));
     }
-    return Effect.fail(new LogicError({ message: ind.reason }));
+    return Effect.fail(
+      (fallbackError ?? new LogicError({ message: ind.reason })) as never
+    ) as LogicEffect<A>;
   });
 
-const inductionToWitness = (
+const fallbackInduction = <A>(
   model: Model,
   step: Solved,
-  vars: Vars
-): LogicEffect<Vars | undefined> =>
-  Effect.flatMap(tryInduction(model, step, vars), (ind) => {
-    if (ind.status === "proved") {
-      return Effect.succeed(undefined);
-    }
-    if (ind.status === "disproved") {
-      const out = new Map(vars);
-      for (const [k, v] of Object.entries(ind.witness ?? {})) {
-        out.set(k.startsWith("?") ? k.slice(1) : k, v);
-      }
-      return Effect.succeed(out);
-    }
-    return Effect.fail(new LogicError({ message: ind.reason }));
-  });
+  vars: Vars,
+  enabled: boolean,
+  failure: unknown,
+  onDisproved: (witness: Readonly<Record<string, unknown>> | undefined) => A,
+  onProved: A
+): LogicEffect<A> => {
+  if (!enabled) {
+    return Effect.fail(failure) as LogicEffect<A>;
+  }
+  const message = failure instanceof Error ? failure.message : String(failure);
+  if (message.includes("a function that calls itself")) {
+    return runInduction(model, step, vars, onDisproved, onProved);
+  }
+  if (message.includes("number/remainder by an unknown")) {
+    return runInduction(model, step, vars, onDisproved, onProved, failure);
+  }
+  return Effect.fail(failure) as LogicEffect<A>;
+};
+
+const wrapSolverErrors = <A>(effect: LogicEffect<A>): LogicEffect<A> =>
+  effect.pipe(
+    Effect.mapError((error) =>
+      error instanceof LogicError
+        ? error
+        : new LogicError({ message: String(error) })
+    ),
+    Effect.catchDefect((defect) =>
+      defect instanceof LogicError ? Effect.fail(defect) : Effect.die(defect)
+    )
+  ) as LogicEffect<A>;
 
 const directSolvedAnswers = (
   model: Model,
@@ -2178,108 +2209,48 @@ const directSolvedAnswers = (
     return [...out.values()];
   });
 
-const fallbackInductionAnswers = (
-  model: Model,
-  step: Solved,
-  vars: Vars,
-  first: boolean,
-  failure: unknown
-): LogicEffect<readonly Vars[]> => {
-  const message = failure instanceof Error ? failure.message : String(failure);
-  if (first && message.includes("a function that calls itself")) {
-    return inductionToAnswers(model, step, vars);
-  }
-  if (first && message.includes("number/remainder by an unknown")) {
-    return Effect.flatMap(tryInduction(model, step, vars), (ind) => {
-      if (ind.status === "proved") {
-        return Effect.succeed([]);
-      }
-      if (ind.status === "disproved") {
-        return Effect.succeed([vars]);
-      }
-      return Effect.fail(failure) as LogicEffect<readonly Vars[]>;
-    });
-  }
-  return Effect.fail(failure) as LogicEffect<readonly Vars[]>;
-};
-
-const fallbackInductionWitness = (
-  model: Model,
-  step: Solved,
-  vars: Vars,
-  failure: unknown
-): LogicEffect<Vars | undefined> => {
-  const message = failure instanceof Error ? failure.message : String(failure);
-  if (message.includes("a function that calls itself")) {
-    return inductionToWitness(model, step, vars);
-  }
-  if (message.includes("number/remainder by an unknown")) {
-    return Effect.flatMap(tryInduction(model, step, vars), (ind) => {
-      if (ind.status === "proved") {
-        return Effect.succeed(undefined);
-      }
-      if (ind.status === "disproved") {
-        const out = new Map(vars);
-        for (const [k, v] of Object.entries(ind.witness ?? {})) {
-          out.set(k.startsWith("?") ? k.slice(1) : k, v);
-        }
-        return Effect.succeed(out);
-      }
-      return Effect.fail(failure) as LogicEffect<Vars | undefined>;
-    });
-  }
-  return Effect.fail(failure) as LogicEffect<Vars | undefined>;
-};
-
 const solvedAnswers = (
   model: Model,
   asked: Solved,
   vars: Vars
 ): LogicEffect<readonly Vars[]> =>
-  Effect.gen(function* () {
-    const step = withKnown(asked, vars);
-    const listing = yield* listedTyping(model, step, vars);
-    if (listing !== undefined) {
-      // The variable takes each value its schema lists, as a listing does,
-      // and the rest of the step is solved with it known.
-      const out: Vars[] = [];
-      for (const each of yield* listed(
-        model,
-        listing.parts[0],
-        listing.parts[1],
-        vars
-      )) {
-        out.push(...(yield* solvedAnswers(model, step, each)));
+  wrapSolverErrors(
+    Effect.gen(function* () {
+      const step = withKnown(asked, vars);
+      const listing = yield* listedTyping(model, step, vars);
+      if (listing !== undefined) {
+        const out: Vars[] = [];
+        for (const each of yield* listed(
+          model,
+          listing.parts[0],
+          listing.parts[1],
+          vars
+        )) {
+          out.push(...(yield* solvedAnswers(model, step, each)));
+        }
+        return out;
       }
-      return out;
-    }
-    const first = step.keeps.length === 0;
-    if (first && (yield* hasInductiveTyping(model, step, vars))) {
-      return yield* inductionToAnswers(model, step, vars);
-    }
-    const direct = yield* Effect.result(
-      directSolvedAnswers(model, step, vars, first)
-    );
-    if (Result.isSuccess(direct)) {
-      return direct.success;
-    }
-    return yield* fallbackInductionAnswers(
-      model,
-      step,
-      vars,
-      first,
-      direct.failure
-    );
-  }).pipe(
-    Effect.mapError((error) =>
-      error instanceof LogicError
-        ? error
-        : new LogicError({ message: String(error) })
-    ),
-    Effect.catchDefect((defect) =>
-      defect instanceof LogicError ? Effect.fail(defect) : Effect.die(defect)
-    )
-  ) as LogicEffect<readonly Vars[]>;
+      const first = step.keeps.length === 0;
+      const onDisproved = (): readonly Vars[] => [vars];
+      if (first && (yield* hasInductiveTyping(model, step, vars))) {
+        return yield* runInduction(model, step, vars, onDisproved, []);
+      }
+      const direct = yield* Effect.result(
+        directSolvedAnswers(model, step, vars, first)
+      );
+      return Result.isSuccess(direct)
+        ? direct.success
+        : yield* fallbackInduction(
+            model,
+            step,
+            vars,
+            first,
+            direct.failure,
+            onDisproved,
+            []
+          );
+    })
+  );
 
 /**
  * Values that meet a solver step's goals for an answer, for every variable
@@ -2326,41 +2297,44 @@ const firstAnswer = (
   asked: Solved,
   vars: Vars
 ): LogicEffect<Vars | undefined> =>
-  Effect.gen(function* () {
-    const step = withKnown(asked, vars);
-    const listing = yield* listedTyping(model, step, vars);
-    if (listing !== undefined) {
-      for (const each of yield* listed(
-        model,
-        listing.parts[0],
-        listing.parts[1],
-        vars
-      )) {
-        const answer = yield* firstAnswer(model, step, each);
-        if (answer !== undefined) {
-          return answer;
+  wrapSolverErrors(
+    Effect.gen(function* () {
+      const step = withKnown(asked, vars);
+      const listing = yield* listedTyping(model, step, vars);
+      if (listing !== undefined) {
+        for (const each of yield* listed(
+          model,
+          listing.parts[0],
+          listing.parts[1],
+          vars
+        )) {
+          const answer = yield* firstAnswer(model, step, each);
+          if (answer !== undefined) {
+            return answer;
+          }
         }
+        return undefined;
       }
-      return undefined;
-    }
-    if (yield* hasInductiveTyping(model, step, vars)) {
-      return yield* inductionToWitness(model, step, vars);
-    }
-    const direct = yield* Effect.result(directFirstAnswer(model, step, vars));
-    if (Result.isSuccess(direct)) {
-      return direct.success;
-    }
-    return yield* fallbackInductionWitness(model, step, vars, direct.failure);
-  }).pipe(
-    Effect.mapError((error) =>
-      error instanceof LogicError
-        ? error
-        : new LogicError({ message: String(error) })
-    ),
-    Effect.catchDefect((defect) =>
-      defect instanceof LogicError ? Effect.fail(defect) : Effect.die(defect)
-    )
-  ) as LogicEffect<Vars | undefined>;
+      const onDisproved = (
+        w: Readonly<Record<string, unknown>> | undefined
+      ): Vars | undefined => witnessFromInduction(vars, w);
+      if (yield* hasInductiveTyping(model, step, vars)) {
+        return yield* runInduction(model, step, vars, onDisproved, undefined);
+      }
+      const direct = yield* Effect.result(directFirstAnswer(model, step, vars));
+      return Result.isSuccess(direct)
+        ? direct.success
+        : yield* fallbackInduction(
+            model,
+            step,
+            vars,
+            true,
+            direct.failure,
+            onDisproved,
+            undefined
+          );
+    })
+  );
 
 /** Induction proof object when a solver step was refuted by structural or numeric induction. */
 export const inductionOf = (model: Model, asked: Solved, vars: Vars) =>

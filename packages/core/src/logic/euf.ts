@@ -14,6 +14,12 @@
  *   without ever invoking the solver.
  */
 
+import {
+  eqKey,
+  appTermId as eufAppTermId,
+  isStringPair,
+} from "@/logic/euf-kernel";
+
 export interface EufAppNode {
   readonly args: readonly string[];
   readonly fn: string;
@@ -93,8 +99,7 @@ interface ProofEdge {
 const MAX_EMATCH_ROUNDS = 4;
 const MAX_TERMS = 2048;
 
-export const appTermId = (fn: string, args: readonly string[]): string =>
-  `${fn}(${args.join(",")})`;
+export const appTermId = eufAppTermId;
 
 /** Proof-producing E-graph with congruence closure and bounded E-matching. */
 export class EGraph {
@@ -478,8 +483,6 @@ export class EGraph {
   }
 }
 
-const eqKey = (a: string, b: string): string => `${a}\0${b}`;
-
 const checkCongruenceStep = (
   step: Extract<CongruenceStep, { readonly kind: "congruence" }>,
   proved: Set<string>
@@ -639,12 +642,6 @@ const checkSingleStep = (
       return false;
   }
 };
-
-const isStringPair = (v: unknown): v is readonly [string, string] =>
-  Array.isArray(v) &&
-  v.length === 2 &&
-  typeof v[0] === "string" &&
-  typeof v[1] === "string";
 
 const parseEqualityGivens = (
   equalities: readonly unknown[]

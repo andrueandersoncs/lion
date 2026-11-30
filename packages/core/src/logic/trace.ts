@@ -13,6 +13,7 @@ import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
 import { isPlainObject, sameValue, show } from "@/logic/terms";
+import { checkTraceCertificate as checkTraceKernel } from "@/logic/trace-kernel";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface TraceStepRecord {
@@ -373,27 +374,5 @@ export const validateTrace = (
     };
   });
 
-const isNonNegInt = (v: unknown): v is number =>
-  typeof v === "number" && Number.isInteger(v) && v >= 0;
-
-/** Trusted kernel verifier for `kind: "trace"` certificates. */
-export const checkTraceCertificate = (cert: unknown): boolean => {
-  if (
-    !isPlainObject(cert) ||
-    cert.kind !== "trace" ||
-    cert.proved !== true ||
-    !isNonNegInt(cert.length) ||
-    cert.length < 1 ||
-    !isNonNegInt(cert.abstractSteps) ||
-    !isNonNegInt(cert.stutteringSteps) ||
-    !Array.isArray(cert.matchedActions) ||
-    !cert.matchedActions.every((a) => typeof a === "string")
-  ) {
-    return false;
-  }
-  const totalSteps = cert.length - 1;
-  return (
-    cert.matchedActions.length === totalSteps &&
-    cert.abstractSteps + cert.stutteringSteps === totalSteps
-  );
-};
+/** Trusted kernel verifier for `kind: "trace"` certificates (verified & extracted from specs/trace-kernel.lion.json). */
+export const checkTraceCertificate = checkTraceKernel;

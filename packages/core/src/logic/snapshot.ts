@@ -36,9 +36,10 @@ export interface SnapshotOptions {
 
 // Strings that evaluate to something else are quoted: besides variable and
 // namespaced names, the relations' names and names bound in the environment.
-const writer = (
+export const snapshotWriter = (
   database: LogicDatabase,
-  { isBound = () => false }: SnapshotOptions
+  { isBound = () => false }: SnapshotOptions = {},
+  onOpaque?: (item: unknown, callee?: unknown) => never
 ): Writer => ({
   data: quoted(
     (text) =>
@@ -47,48 +48,57 @@ const writer = (
       database.definitions.has(text) ||
       isBound(text)
   ),
-  opaque: (item, callee) => {
-    throw new Unwritable(
-      typeof item === "function"
-        ? `${show(callee ?? item)} is a function a snapshot cannot write. It can write the functions the environment names, and lambdas`
-        : `${show(item)} is not data`
-    );
-  },
+  opaque:
+    onOpaque ??
+    ((item, callee) => {
+      throw new Unwritable(
+        typeof item === "function"
+          ? `${show(callee ?? item)} is a function a snapshot cannot write. It can write the functions the environment names, and lambdas`
+          : `${show(item)} is not data`
+      );
+    }),
 });
 
 /** The `relation` form that declares a relation again: its key, merge, and metadata. */
-const relationForm = (
+export const relationForm = (
   relation: RelationInfo,
   goal: (item: unknown) => unknown
 ) => relationDeclarationForm(relation, (kind) => goal(kind.closed ?? kind.fn));
 
 /**
- * A `schema` form for the schemas of each form that declared them. A shape
- * can name relations, the schemas declared before it, and the schemas
- * declared with it, so those are written together.
+ * A `schema` form for each mutually recursive schema group in declaration order.
  */
-const schemaForms = (
+export const schemaGroupForms = (
   database: LogicDatabase,
   goal: (item: unknown) => unknown
-) => {
+): { readonly form: unknown[]; readonly group: readonly string[] }[] => {
   const written = new Set<string>();
-  const forms: unknown[] = [];
+  const forms: {
+    readonly form: unknown[];
+    readonly group: readonly string[];
+  }[] = [];
   for (const schema of database.schemas.values()) {
     const group = schemaOf(schema)?.group ?? [];
-    if (!group.some((name) => written.has(name))) {
-      forms.push([
-        "schema",
-        ...group.flatMap((name) => {
-          written.add(name);
-          return [name, goal(schemaOf(database.schemas.get(name))?.definition)];
-        }),
-      ]);
+    if (group.length > 0 && !group.some((name) => written.has(name))) {
+      forms.push({
+        form: [
+          "schema",
+          ...group.flatMap((name) => {
+            written.add(name);
+            return [
+              name,
+              goal(schemaOf(database.schemas.get(name))?.definition),
+            ];
+          }),
+        ],
+        group,
+      });
     }
   }
   return forms;
 };
 
-const hasCustomMerge = (relation: RelationInfo) =>
+export const hasCustomMerge = (relation: RelationInfo) =>
   relation.merge?.some(([, kind]) => typeof kind !== "string") ?? false;
 
 const relationForms = (
@@ -111,11 +121,11 @@ export const saveDatabase = (
 ): Effect.Effect<unknown[], LogicError> =>
   Effect.try({
     try: () => {
-      const written = writer(database, options);
+      const written = snapshotWriter(database, options);
       const goal = (item: unknown) => write(item, written);
       const forms: unknown[] = [
         ...relationForms(database, goal, false),
-        ...schemaForms(database, goal),
+        ...schemaGroupForms(database, goal).map((entry) => entry.form),
         ...[...database.definitions].map(([name, entry]) => [
           "define",
           name,

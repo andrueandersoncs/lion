@@ -9,16 +9,18 @@
  */
 import { Effect } from "effect";
 import { analyze, flattenAnalysis } from "@/analysis/analyze";
+import {
+  type JsonPatchOp as AutofixJsonPatchOp,
+  applyJsonPatches as applyJsonPatchesKernel,
+  valueAtPointer,
+} from "@/analysis/autofix-patch";
 import { lint } from "@/analysis/lint";
 import { stdlib } from "@/modules";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 
-/** A single RFC 6902 JSON Patch operation. */
-export interface JsonPatchOp {
-  readonly op: "replace" | "add" | "remove";
-  readonly path: string;
-  readonly value?: unknown;
-}
+export type { JsonPatchOp } from "@/analysis/autofix-patch";
+
+type JsonPatchOp = AutofixJsonPatchOp;
 
 /** A suggested auto-fix alongside the diagnostic that motivated it. */
 export interface AutoFix {
@@ -31,103 +33,8 @@ export interface AutoFix {
 const DID_YOU_MEAN = /Did you mean "([^"]+)"\?/;
 const BARE_CALL_SUGGESTION = /Did you mean "([^"]+)"/;
 
-const decodePointer = (pointer: string): readonly string[] =>
-  pointer === ""
-    ? []
-    : pointer
-        .split("/")
-        .slice(1)
-        .map((segment) => segment.replaceAll("~1", "/").replaceAll("~0", "~"));
-
-const valueAtPointer = (root: unknown, pointer: string): unknown =>
-  decodePointer(pointer).reduce<unknown>((current, key) => {
-    if (Array.isArray(current)) {
-      return current[Number(key)];
-    }
-    if (typeof current === "object" && current !== null) {
-      return (current as Record<string, unknown>)[key];
-    }
-    return undefined;
-  }, root);
-
-const updateArrayAt = (
-  items: readonly unknown[],
-  head: string,
-  tail: readonly string[],
-  op: "replace" | "add" | "remove",
-  value: unknown
-): unknown[] => {
-  const index = head === "-" ? items.length : Number(head);
-  const copy = [...items];
-  if (tail.length > 0) {
-    copy[index] = setAtPointer(copy[index], tail, op, value);
-    return copy;
-  }
-  if (op === "remove") {
-    copy.splice(index, 1);
-  } else if (op === "add") {
-    copy.splice(index, 0, value);
-  } else {
-    copy[index] = value;
-  }
-  return copy;
-};
-
-const updateRecordAt = (
-  obj: Record<string, unknown>,
-  head: string,
-  tail: readonly string[],
-  op: "replace" | "add" | "remove",
-  value: unknown
-): Record<string, unknown> => {
-  const record = { ...obj };
-  if (tail.length > 0) {
-    record[head] = setAtPointer(record[head], tail, op, value);
-    return record;
-  }
-  if (op === "remove") {
-    delete record[head];
-  } else {
-    record[head] = value;
-  }
-  return record;
-};
-
-const setAtPointer = (
-  root: unknown,
-  segments: readonly string[],
-  op: "replace" | "add" | "remove",
-  value: unknown
-): unknown => {
-  if (segments.length === 0) {
-    return op === "remove" ? undefined : value;
-  }
-  const [head, ...tail] = segments as [string, ...string[]];
-  if (Array.isArray(root)) {
-    return updateArrayAt(root, head, tail, op, value);
-  }
-  if (typeof root === "object" && root !== null) {
-    return updateRecordAt(
-      root as Record<string, unknown>,
-      head,
-      tail,
-      op,
-      value
-    );
-  }
-  return root;
-};
-
-/** Pure immutable RFC 6902 patch applier for Lion JSON programs. */
-export const applyJsonPatches = (
-  program: unknown,
-  patches: readonly JsonPatchOp[]
-): unknown =>
-  patches.reduce(
-    (current, patch) =>
-      setAtPointer(current, decodePointer(patch.path), patch.op, patch.value),
-    program
-  );
+/** Pure immutable RFC 6902 patch applier for Lion JSON programs (verified & extracted from specs/autofix-patch.lion.json). */
+export const applyJsonPatches = applyJsonPatchesKernel;
 
 const replaceFix = (
   at: string,

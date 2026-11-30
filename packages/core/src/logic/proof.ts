@@ -14,7 +14,7 @@
  */
 import { Effect, Result } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
-import { checkCalcCertificate } from "@/logic/calc";
+import { checkCalcCertificate } from "@/logic/calc-kernel";
 import {
   checksProof,
   contradictionCertificate,
@@ -46,6 +46,14 @@ import {
   type Vars,
 } from "@/logic/model";
 import { numberSym, polyIntegral } from "@/logic/polynomial";
+import {
+  isAbsentProofRecord,
+  isRuleHeader,
+  verifyCasesProof,
+  verifyInductionProof as verifyInductionKernel,
+  verifyLemmaProof,
+  verifyTrivialProof,
+} from "@/logic/proof-kernel";
 import { checkRupCertificate } from "@/logic/sat";
 import { checkRewriteCertificate } from "@/logic/simp";
 import {
@@ -57,7 +65,9 @@ import {
 } from "@/logic/smt";
 import { checkAdtAxiomCertificate } from "@/logic/smt-theories";
 import {
+  type BoundEnd,
   type Bounds,
+  type BoundsAcc,
   type Constraint,
   constant,
   finishBounds,
@@ -70,6 +80,7 @@ import {
   ratioBoundsOf,
   type Sort,
   solve,
+  sortsFor,
   cases as splitCases,
   times,
   type Values,
@@ -99,6 +110,7 @@ import {
   or,
   product,
   type Sym,
+  itemsOf as symListItems,
   TRUE,
 } from "@/logic/symbols";
 import {
@@ -164,10 +176,7 @@ export type RuleInductionResult =
       readonly rule?: unknown;
     };
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
-
-const VALID_BASES = new Set(["schema", "list", "integer", "rules"]);
+const isRecord = (v: unknown): v is Record<string, unknown> => isPlainObject(v);
 
 const verifyAbsentWay = (way: unknown): boolean => {
   if (!isRecord(way)) {
@@ -235,13 +244,6 @@ const verifyWhyPremise = (node: unknown): boolean => {
   return "fact" in node ? verifyDerivation(node) : false;
 };
 
-const isRuleHeader = (rule: unknown, headName: string): boolean =>
-  Array.isArray(rule) &&
-  rule.length >= 3 &&
-  rule[0] === "rule" &&
-  Array.isArray(rule[1]) &&
-  (rule[1][0] === "exists" || rule[1][0] === headName);
-
 /** Checks a `why` derivation tree (`{ fact, given | computed | rule + because/matches }`). */
 const verifyDerivation = (rec: Record<string, unknown>): boolean => {
   if (
@@ -265,57 +267,6 @@ const verifyDerivation = (rec: Record<string, unknown>): boolean => {
     rec.matches.length > 0 &&
     rec.matches.every((m) => Array.isArray(m) && m.every(verifyWhyPremise))
   );
-};
-
-/**
- * Small trusted proof kernel (`proof/valid?`): checks any Lion proof value
- * without invoking the solver.
- *
- * Accepts:
- * - Linear Farkas / Chvátal-Gomory refutations (`{ constraints, steps }` or `{ kind: "linear", ... }`)
- * - Integer dichotomy split trees (`{ kind: "split", constraints, expr, bound, low, high }`)
- * - Non-empty arrays of valid proofs / certificates (e.g. `why`'s `certificate` field)
- * - Case splits (`{ kind: "cases", cases: [...] }`)
- * - Induction proofs (`{ kind: "induction", basis, target, cases: [...] }`)
- * - Lemma compositions (`{ kind: "lemma", claim, proof, in }`)
- * - `why` derivation trees (`{ fact, given | computed | rule + because }`)
- */
-const verifyInductionCase = (entry: unknown): boolean => {
-  if (!isRecord(entry) || typeof entry.case !== "string") {
-    return false;
-  }
-  if ("proof" in entry) {
-    return verifyProofValue(entry.proof);
-  }
-  if ("certificates" in entry) {
-    return (
-      Array.isArray(entry.certificates) &&
-      entry.certificates.length > 0 &&
-      entry.certificates.every((c) => verifyProofValue(c))
-    );
-  }
-  return false;
-};
-
-const verifyInductionProof = (proof: Record<string, unknown>): boolean => {
-  if (proof.proved === false) {
-    return false;
-  }
-  if (typeof proof.basis !== "string" || !VALID_BASES.has(proof.basis)) {
-    return false;
-  }
-  const validTarget =
-    typeof proof.target === "string" ||
-    (Array.isArray(proof.target) &&
-      proof.target.length > 0 &&
-      proof.target.every((t) => typeof t === "string"));
-  if (!validTarget) {
-    return false;
-  }
-  if (!Array.isArray(proof.cases) || proof.cases.length === 0) {
-    return false;
-  }
-  return proof.cases.every(verifyInductionCase);
 };
 
 const BOUND_VAR = "__bound__";
@@ -577,23 +528,14 @@ const KINDED_PROOF_VERIFIERS: Readonly<
   "array-ext": checkArrayExtCertificate,
   bmc: verifyBmcCertificate,
   calc: (proof) => checkCalcCertificate(proof, verifyProofValue),
-  cases: (proof) =>
-    Array.isArray(proof.cases) &&
-    proof.cases.length > 0 &&
-    proof.cases.every((item) => verifyProofValue(item)),
+  cases: (proof) => verifyCasesProof(proof, verifyProofValue),
   congruence: checkCongruenceCertificate,
   "dpll-t": checkDpllTCertificate,
   "forall-inst": checkForallInstCertificate,
   "inductive-invariant": verifyInductiveInvariantCertificate,
-  induction: verifyInductionProof,
+  induction: (proof) => verifyInductionKernel(proof, verifyProofValue),
   "k-induction": verifyKInductionCertificate,
-  lemma: (proof) =>
-    "claim" in proof &&
-    proof.claim !== null &&
-    proof.claim !== undefined &&
-    proof.claim !== "" &&
-    verifyProofValue(proof.proof) &&
-    verifyProofValue(proof.in),
+  lemma: (proof) => verifyLemmaProof(proof, verifyProofValue),
   linear: checksProof,
   liveness: checkLivenessCertificate,
   ltl: checkLtlCertificate,
@@ -607,7 +549,7 @@ const KINDED_PROOF_VERIFIERS: Readonly<
   "symbolic-liveness": (proof) =>
     checkSymbolicLivenessCertificate(proof, verifyProofValue),
   trace: checkTraceCertificate,
-  trivial: (proof) => proof.value === true && Object.keys(proof).length === 2,
+  trivial: verifyTrivialProof,
 };
 
 const verifyKindedProof = (
@@ -622,10 +564,6 @@ const verifyKindedProof = (
   }
   return KINDED_PROOF_VERIFIERS[kind]?.(proof);
 };
-
-const isAbsentProofRecord = (proof: Record<string, unknown>): boolean =>
-  "absent" in proof &&
-  ("certificate" in proof || "induction" in proof || "because" in proof);
 
 const verifyProofValue = (proof: unknown): boolean => {
   if (Array.isArray(proof)) {
@@ -918,16 +856,6 @@ const relationSchemasFromInvariants = (
   return out;
 };
 
-const sortsFor = (
-  constraints: readonly Constraint[],
-  sorts: ReadonlyMap<string, Sort>
-) =>
-  new Map(
-    constraints
-      .flatMap((c) => [...c.linear.coefficients.keys()])
-      .map((name) => [name, sorts.get(name) ?? "real"] as const)
-  );
-
 const anyRowSchema = (relation: RelationInfo): Record<string, unknown> =>
   Object.fromEntries(relation.columns.map((col) => [col, ANY_REST_SCHEMA]));
 
@@ -969,17 +897,6 @@ const symRecordFields = (
         Object.entries(sym.value).map(([k, v]) => [k, fromValue(v)])
       ),
     };
-  }
-  return undefined;
-};
-
-/** List items of a symbolic value when it is a fixed list or array value. */
-const symListItems = (sym: Sym): readonly Sym[] | undefined => {
-  if (sym.kind === "list" && sym.rest === undefined && sym.tail === undefined) {
-    return sym.items;
-  }
-  if (sym.kind === "value" && Array.isArray(sym.value)) {
-    return sym.value.map(fromValue);
   }
   return undefined;
 };
@@ -2142,22 +2059,24 @@ const witnessOf = (
     return undefined;
   });
 
-/** Normalizes a `whyGoal` tree so every proved result is accepted by `proof/valid?`. */
+/**
+ * Normalizes a `whyGoal` tree for the kernel without ever masking an invalid
+ * certificate, induction proof, or derivation with `{ kind: "trivial" }`.
+ */
 const ensureKernelProof = (tree: unknown): unknown => {
-  if (
-    isRecord(tree) &&
-    Array.isArray(tree.certificate) &&
-    tree.certificate.length === 0
-  ) {
-    return { ...tree, certificate: [contradictionCertificate()] };
-  }
-  if (verifyProof(tree)) {
+  if (!isRecord(tree)) {
     return tree;
   }
-  if (isRecord(tree) && "absent" in tree) {
+  if (Array.isArray(tree.certificate) && tree.certificate.length === 0) {
+    return { ...tree, certificate: [contradictionCertificate()] };
+  }
+  if (
+    "absent" in tree &&
+    !("certificate" in tree || "induction" in tree || "because" in tree)
+  ) {
     return { ...tree, because: [] };
   }
-  return { kind: "trivial", value: true };
+  return tree;
 };
 
 const heldProofRecord = (
@@ -2560,63 +2479,9 @@ const witnessRecord = (
   return out;
 };
 
-interface BoundEntry {
-  readonly inclusive: boolean;
-  readonly value: Rational;
-  readonly witness?: Record<string, unknown> | undefined;
-}
-
-interface BoundAccumulator {
-  anySat: boolean;
-  high: BoundEntry | undefined;
-  highUnbounded: boolean;
-  low: BoundEntry | undefined;
-  lowUnbounded: boolean;
-}
-
-const widensEdge = (
-  next: BoundEntry,
-  current: BoundEntry,
-  dir: -1 | 1
-): boolean => {
-  const cmp = compare(next.value, current.value) * dir;
-  return cmp > 0 || (cmp === 0 && next.inclusive && !current.inclusive);
-};
-
-const mergeBoundAcc = (
-  acc: BoundAccumulator,
-  low: BoundAccumulator["low"],
-  high: BoundAccumulator["high"]
-) => {
-  if (!acc.anySat) {
-    acc.anySat = true;
-    acc.lowUnbounded = low === undefined;
-    acc.low = low;
-    acc.highUnbounded = high === undefined;
-    acc.high = high;
-    return;
-  }
-  if (low === undefined) {
-    acc.lowUnbounded = true;
-    acc.low = undefined;
-  } else if (
-    !acc.lowUnbounded &&
-    acc.low !== undefined &&
-    widensEdge(low, acc.low, -1)
-  ) {
-    acc.low = low;
-  }
-  if (high === undefined) {
-    acc.highUnbounded = true;
-    acc.high = undefined;
-  } else if (
-    !acc.highUnbounded &&
-    acc.high !== undefined &&
-    widensEdge(high, acc.high, 1)
-  ) {
-    acc.high = high;
-  }
-};
+type WitnessRecord = Record<string, unknown>;
+type BoundEntry = BoundEnd<WitnessRecord>;
+type BoundAccumulator = BoundsAcc<WitnessRecord>;
 
 interface SymbolicBoundCase {
   readonly constraints: readonly Constraint[];
@@ -2753,10 +2618,10 @@ const accumulateGroundBounds = (
           v,
         ])
       );
-      mergeBoundAcc(
+      mergeBoundsInto(
         state.acc,
-        { inclusive: true, value: r, witness },
-        { inclusive: true, value: r, witness }
+        { strict: false, value: r, witness },
+        { strict: false, value: r, witness }
       );
     }
   });
@@ -2784,20 +2649,14 @@ const sortsWithTarget = (
 };
 
 const toBoundEntry = (
-  end:
-    | {
-        readonly strict: boolean;
-        readonly value: Rational;
-        readonly witness?: Values;
-      }
-    | undefined,
+  end: BoundEnd | undefined,
   symbols: ReadonlyMap<string, Cases>,
   bVars: Vars
 ): BoundEntry | undefined =>
   end === undefined
     ? undefined
     : {
-        inclusive: !end.strict,
+        strict: end.strict,
         value: end.value,
         ...(end.witness === undefined
           ? {}
@@ -2830,7 +2689,7 @@ const solveTargetConjunction = (
     num,
     sorts: fullSorts,
   });
-  mergeBoundAcc(
+  mergeBoundsInto(
     state.acc,
     toBoundEntry(res.low, symbols, bVars),
     toBoundEntry(res.high, symbols, bVars)
@@ -2880,7 +2739,7 @@ const solveNonlinearConjunctions = (
           state.unsatCertComplete = false;
         }
       } else {
-        mergeBoundAcc(
+        mergeBoundsInto(
           state.acc,
           toBoundEntry(res.low, symbols, bVars),
           toBoundEntry(res.high, symbols, bVars)
@@ -3041,14 +2900,15 @@ const boundEdge = (
   isMin: boolean
 ) => {
   const bounded = !unbounded && endpoint !== undefined;
+  const inclusive = bounded && !endpoint.strict;
   return {
-    inclusive: bounded && endpoint.inclusive,
+    inclusive,
     proof:
       bounded && state.allSymbolic
         ? proveSymbolicBound(
             state.symbolicCases,
             endpoint.value,
-            endpoint.inclusive,
+            inclusive,
             isMin
           )
         : undefined,
@@ -3099,13 +2959,7 @@ export const boundsGoal = (
       questionPlans(goal as LogicForm, (name) => vars.has(name))
     );
     const state: BoundsRunState = {
-      acc: {
-        anySat: false,
-        high: undefined,
-        highUnbounded: false,
-        low: undefined,
-        lowUnbounded: false,
-      },
+      acc: makeBoundsAcc<WitnessRecord>(),
       allSymbolic: true,
       symbolicCases: [],
       unsatCertComplete: true,

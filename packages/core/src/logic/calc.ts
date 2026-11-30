@@ -8,12 +8,19 @@
  */
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
+import { checkCalcCertificate as checkCalcKernel } from "@/logic/calc-kernel";
+import {
+  type CalcOp,
+  composeCalcOp,
+  isValidCalcOp,
+  negateCalcOp,
+} from "@/logic/calc-ops";
 import { runSimplifier } from "@/logic/simp";
 import { solveSmt } from "@/logic/smt";
-import { isPlainObject, sameValue, show } from "@/logic/terms";
+import { isPlainObject, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
-export type CalcOp = "<" | "<=" | "=" | ">" | ">=";
+export type { CalcOp } from "@/logic/calc-ops";
 
 export interface CalcStepCertificate {
   readonly from: unknown;
@@ -42,38 +49,6 @@ export interface CalcResult {
   readonly to?: unknown;
 }
 
-const VALID_OPS = new Set<string>(["=", "<=", "<", ">=", ">"]);
-
-const NEGATE_CALC_OP: Readonly<Record<CalcOp, string>> = {
-  "<": ">=",
-  "<=": ">",
-  "=": "!=",
-  ">": "<=",
-  ">=": "<",
-};
-
-const CALC_COMPOSE_TABLE: Readonly<Record<string, CalcOp>> = {
-  "<=:<": "<",
-  "<=:<=": "<=",
-  "<:<": "<",
-  "<:<=": "<",
-  ">=:>": ">",
-  ">=:>=": ">=",
-  ">:>": ">",
-  ">:>=": ">",
-};
-
-/** Composes two transitive relations, or returns `undefined` if directions clash. */
-export const composeCalcOp = (a: CalcOp, b: CalcOp): CalcOp | undefined => {
-  if (a === "=") {
-    return b;
-  }
-  if (b === "=") {
-    return a;
-  }
-  return CALC_COMPOSE_TABLE[`${a}:${b}`];
-};
-
 interface ParsedStep {
   readonly by: unknown;
   readonly op: CalcOp;
@@ -96,10 +71,10 @@ const parseCalcSteps = (
       );
     }
     const op = item.op === undefined ? "=" : item.op;
-    if (typeof op !== "string" || !VALID_OPS.has(op)) {
+    if (!isValidCalcOp(op)) {
       return logicError(`proof/calc unsupported step operator ${show(op)}.`);
     }
-    out.push({ by: item.by, op: op as CalcOp, to: item.to });
+    out.push({ by: item.by, op, to: item.to });
   }
   return Effect.succeed(out);
 };
@@ -147,7 +122,7 @@ const verifyCalcStep = (
   if (isPlainObject(step.by) && "simp" in step.by) {
     return verifyCalcSimpStep(from, step, assumptions, step.by);
   }
-  const negated = [NEGATE_CALC_OP[step.op], from, step.to];
+  const negated = [negateCalcOp(step.op), from, step.to];
   const formula =
     assumptions.length > 0 ? ["and", ...assumptions, negated] : negated;
   const smtInput = vars === undefined ? formula : { formula, vars };
@@ -231,59 +206,5 @@ export const runCalcProof = (
     };
   });
 
-const isCalcHeader = (cert: unknown): cert is Record<string, unknown> =>
-  isPlainObject(cert) &&
-  cert.kind === "calc" &&
-  typeof cert.op === "string" &&
-  VALID_OPS.has(cert.op) &&
-  "start" in cert &&
-  "end" in cert &&
-  Array.isArray(cert.steps) &&
-  cert.steps.length > 0;
-
-const checkSingleCalcStep = (
-  raw: unknown,
-  cur: unknown,
-  combined: CalcOp,
-  verifySubProof: (sub: unknown) => boolean
-): { readonly combined: CalcOp; readonly next: unknown } | undefined => {
-  if (
-    !isPlainObject(raw) ||
-    typeof raw.op !== "string" ||
-    !VALID_OPS.has(raw.op) ||
-    !("from" in raw) ||
-    !("to" in raw) ||
-    !("proof" in raw)
-  ) {
-    return undefined;
-  }
-  if (!sameValue(raw.from, cur)) {
-    return undefined;
-  }
-  const nextOp = composeCalcOp(combined, raw.op as CalcOp);
-  if (nextOp === undefined || !verifySubProof(raw.proof)) {
-    return undefined;
-  }
-  return { combined: nextOp, next: raw.to };
-};
-
-/** Small trusted kernel checker for `calc` proof certificates. */
-export const checkCalcCertificate = (
-  cert: unknown,
-  verifySubProof: (sub: unknown) => boolean
-): boolean => {
-  if (!isCalcHeader(cert)) {
-    return false;
-  }
-  let cur = cert.start;
-  let combined: CalcOp = "=";
-  for (const raw of cert.steps as readonly unknown[]) {
-    const res = checkSingleCalcStep(raw, cur, combined, verifySubProof);
-    if (res === undefined) {
-      return false;
-    }
-    cur = res.next;
-    combined = res.combined;
-  }
-  return sameValue(cur, cert.end) && combined === cert.op;
-};
+/** Small trusted kernel checker for `calc` proof certificates (verified & extracted from specs/calc-kernel.lion.json). */
+export const checkCalcCertificate = checkCalcKernel;

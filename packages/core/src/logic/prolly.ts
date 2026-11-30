@@ -12,14 +12,17 @@
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
-import {
-  type LogicDatabase,
-  relationDeclarationForm,
-  writtenRules,
-} from "@/logic/database";
+import { type LogicDatabase, writtenRules } from "@/logic/database";
 import { canonicalJson, sha256Hex } from "@/logic/envelope";
-import { loadDatabase, type SnapshotOptions } from "@/logic/snapshot";
-import { quoted, schemaOf, valueKey, type Writer, write } from "@/logic/terms";
+import {
+  hasCustomMerge,
+  loadDatabase,
+  relationForm,
+  type SnapshotOptions,
+  schemaGroupForms,
+  snapshotWriter,
+} from "@/logic/snapshot";
+import { valueKey, write } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface ProllyEntry {
@@ -871,50 +874,24 @@ export const diffProllyTrees = (
     return diffCollectedEntries(beforeLeaves, afterLeaves);
   });
 
-const dbWriter = (
-  database: LogicDatabase,
-  options: SnapshotOptions = {}
-): Writer => ({
-  data: quoted(
-    (text) =>
-      database.relations.has(text) ||
-      database.schemas.has(text) ||
-      database.definitions.has(text) ||
-      (options.isBound?.(text) ?? false)
-  ),
-  opaque: () => {
-    throw new Error("Opaque value cannot be snapshotted into a Prolly tree");
-  },
-});
-
 const encodeDatabaseMetadata = (
   database: LogicDatabase,
   goal: (item: unknown) => unknown,
   out: ProllyEntry[]
 ): void => {
   for (const relation of database.relations.values()) {
-    const form = relationDeclarationForm(relation);
+    const form = relationForm(relation, goal);
+    const prefix = hasCustomMerge(relation) ? "2z:rel:" : "0:rel:";
     out.push({
-      key: `0:rel:${relation.name}`,
+      key: `${prefix}${relation.name}`,
       value: canonicalJson(encodeWire(form)),
     });
   }
-  const writtenSchemas = new Set<string>();
-  for (const schema of database.schemas.values()) {
-    const group = schemaOf(schema)?.group ?? [];
-    if (group.length > 0 && !group.some((name) => writtenSchemas.has(name))) {
-      const form = [
-        "schema",
-        ...group.flatMap((name) => {
-          writtenSchemas.add(name);
-          return [name, goal(schemaOf(database.schemas.get(name))?.definition)];
-        }),
-      ];
-      out.push({
-        key: `1:schema:${group.join(",")}`,
-        value: canonicalJson(encodeWire(form)),
-      });
-    }
+  for (const { form, group } of schemaGroupForms(database, goal)) {
+    out.push({
+      key: `1:schema:${group.join(",")}`,
+      value: canonicalJson(encodeWire(form)),
+    });
   }
   for (const [name, entry] of database.definitions) {
     out.push({
@@ -995,7 +972,9 @@ export const snapshotDatabaseToProlly = (
   options: ProllyOptions & SnapshotOptions = {}
 ): Effect.Effect<ProllyRoot, LogicError> =>
   Effect.gen(function* () {
-    const written = dbWriter(database, options);
+    const written = snapshotWriter(database, options, () => {
+      throw new Error("Opaque value cannot be snapshotted into a Prolly tree");
+    });
     const goal = (item: unknown) => write(item, written);
     const out: ProllyEntry[] = [];
     yield* Effect.try({

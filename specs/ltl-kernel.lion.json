@@ -1,0 +1,137 @@
+{
+  "module": "ltl-kernel",
+  "target": "packages/core/src/logic/ltl-kernel.ts",
+  "description": "Verified LTL De Morgan / temporal duality laws and product-graph certificate bounds checker.",
+  "types": {
+    "BoolConnective": "\"and\" | \"or\"",
+    "TemporalBinaryOp": "\"release\" | \"until\""
+  },
+  "functions": [
+    {
+      "name": "dualOp",
+      "doc": "Applies De Morgan duality to a boolean connective when negated.",
+      "params": [["op", "BoolConnective"], ["neg", "boolean"]],
+      "returns": "BoolConnective",
+      "body": [
+        "cond",
+        [["not", "neg"], "op"],
+        [["value/equals?", "op", "and"], "or"],
+        ["else", "and"]
+      ]
+    },
+    {
+      "name": "dualTemporalOp",
+      "doc": "Applies LTL temporal duality (Until <-> Release) when negated.",
+      "params": [["op", "TemporalBinaryOp"], ["neg", "boolean"]],
+      "returns": "TemporalBinaryOp",
+      "body": [
+        "cond",
+        [["not", "neg"], "op"],
+        [["value/equals?", "op", "until"], "release"],
+        ["else", "until"]
+      ]
+    },
+    {
+      "name": "isValidProductEdgeIndices",
+      "doc": "Checks that a product-graph edge (from, actIdx, to) lies within valid state and action bounds.",
+      "params": [
+        ["fromIdx", "number"],
+        ["actIdx", "number"],
+        ["toIdx", "number"],
+        ["stateCount", "number"],
+        ["actionCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "fromIdx", 0],
+        ["number/lessThan", "fromIdx", "stateCount"],
+        ["number/greaterThanOrEqualTo", "toIdx", 0],
+        ["number/lessThan", "toIdx", "stateCount"],
+        ["number/greaterThanOrEqualTo", "actIdx", 0],
+        ["number/lessThan", "actIdx", "actionCount"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "De Morgan duality is an involution: dualOp(dualOp(op, true), true) = op and dualOp(op, false) = op",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?op"],
+          [
+            "and",
+            ["in", "?op", ["quote", ["and", "or"]]],
+            [
+              "or",
+              ["not", ["=", ["dualOp", ["dualOp", "?op", true], true], "?op"]],
+              ["not", ["=", ["dualOp", "?op", false], "?op"]],
+              ["=", ["dualOp", "?op", true], "?op"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "LTL temporal duality (U <-> R) is an involution and flips operator under negation",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?op"],
+          [
+            "and",
+            ["in", "?op", ["quote", ["until", "release"]]],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  ["dualTemporalOp", ["dualTemporalOp", "?op", true], true],
+                  "?op"
+                ]
+              ],
+              ["not", ["=", ["dualTemporalOp", "?op", false], "?op"]],
+              ["=", ["dualTemporalOp", "?op", true], "?op"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidProductEdgeIndices enforces 0 <= from, to < stateCount and 0 <= actIdx < actionCount for all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?f", "?a", "?t", "?n", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?f", "value/integer?"],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "=",
+              ["isValidProductEdgeIndices", "?f", "?a", "?t", "?n", "?m"],
+              true
+            ],
+            [
+              "or",
+              ["number/lessThan", "?f", 0],
+              ["number/greaterThanOrEqualTo", "?f", "?n"],
+              ["number/lessThan", "?t", 0],
+              ["number/greaterThanOrEqualTo", "?t", "?n"],
+              ["number/lessThan", "?a", 0],
+              ["number/greaterThanOrEqualTo", "?a", "?m"]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

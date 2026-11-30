@@ -1908,7 +1908,11 @@ export const retractWhere = (
  * assumed. So an invariant that asks with `assuming` does not ask itself
  * again, and holds of the same facts in whatever order they came.
  */
-const copyOf = (database: LogicDatabase, changing: Iterable<string>) => {
+export const copyOf = (
+  database: LogicDatabase,
+  changing: Iterable<string>,
+  fullClone = false
+) => {
   const copy = new LogicDatabase({ goalDirected: database.goalDirected });
   for (const [name, relation] of database.relations) {
     copy.relations.set(name, relation);
@@ -1920,15 +1924,21 @@ const copyOf = (database: LogicDatabase, changing: Iterable<string>) => {
     copy.definitions.set(name, def);
   }
   for (const [name, facts] of database.facts) {
-    copy.facts.set(name, facts);
+    copy.facts.set(name, fullClone ? facts.clone() : facts);
   }
-  for (const name of changing) {
-    const facts = database.facts.get(name);
-    if (facts !== undefined) {
-      copy.facts.set(name, facts.clone());
+  if (!fullClone) {
+    for (const name of changing) {
+      const facts = database.facts.get(name);
+      if (facts !== undefined) {
+        copy.facts.set(name, facts.clone());
+      }
     }
   }
-  copy.rules = database.rules;
+  copy.rules = fullClone ? [...database.rules] : database.rules;
+  if (fullClone) {
+    copy.invariants = [...database.invariants];
+    copy.revision = database.revision;
+  }
   return copy;
 };
 

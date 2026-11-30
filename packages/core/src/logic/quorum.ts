@@ -22,12 +22,13 @@ import type {
   CommitResult,
   JournaledDatabase,
 } from "@/logic/journal";
-import type { ObjectStore } from "@/logic/object-store";
+import { decodeJson, encodeJson, type ObjectStore } from "@/logic/object-store";
 import {
   collectProllyBlockHashes,
   type ProllyNode,
   type ProllyRoot,
 } from "@/logic/prolly";
+import { canGrantVote, quorumSizeOf } from "@/logic/quorum-core";
 import type { EvaluationError } from "@/types/evaluation";
 
 export type QuorumRole = "candidate" | "follower" | "leader";
@@ -124,9 +125,6 @@ export class MemoryQuorumStateStore implements QuorumStateStore {
   }
 }
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
 /**
  * Persists `QuorumNode` Raft state (`term`, `votedFor`, `log`, `commitIndex`,
  * and Prolly snapshot pointers) into any `ObjectStore` (such as
@@ -153,19 +151,19 @@ export class ObjectStoreQuorumStateStore implements QuorumStateStore {
       if (bytes === undefined) {
         return undefined;
       }
-      return yield* Effect.try({
-        catch: (error) =>
+      return yield* decodeJson<PersistedQuorumState>(
+        bytes,
+        self.path,
+        (detail) =>
           new LogicError({
-            message: `Invalid persisted quorum state at "${self.path}": ${error instanceof Error ? error.message : String(error)}.`,
-          }),
-        try: () => JSON.parse(decoder.decode(bytes)) as PersistedQuorumState,
-      });
+            message: `Invalid persisted quorum state at "${self.path}": ${detail}.`,
+          })
+      );
     });
   }
 
   save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
-    const bytes = encoder.encode(JSON.stringify(state));
-    return this.store.put(this.path, bytes);
+    return this.store.put(this.path, encodeJson(state));
   }
 }
 
@@ -233,15 +231,6 @@ const uniquePeers = (
   peers: readonly string[]
 ): readonly string[] => [...new Set([nodeId, ...peers])].sort();
 
-const isLogAtLeastAsUpToDate = (
-  candidateTerm: number,
-  candidateIndex: number,
-  localTerm: number,
-  localIndex: number
-): boolean =>
-  candidateTerm > localTerm ||
-  (candidateTerm === localTerm && candidateIndex >= localIndex);
-
 /**
  * One consensus replica wrapping a `JournaledDatabase`.
  *
@@ -281,7 +270,7 @@ export class QuorumNode {
     this.nodeId = options.nodeId;
     this.peers = uniquePeers(options.nodeId, options.peers);
     this.remotePeers = this.peers.filter((peer) => peer !== options.nodeId);
-    this.quorumSize = Math.floor(this.peers.length / 2) + 1;
+    this.quorumSize = quorumSizeOf(this.peers.length);
     this.journal = options.journal;
     this.transport = options.transport;
     this.stateStore = options.stateStore;
@@ -452,18 +441,20 @@ export class QuorumNode {
     if (request.term < this._term) {
       return { term: this._term, voteGranted: false };
     }
-    if (request.term > this._term) {
-      this.stepDown(request.term);
-    }
-    const canVote =
-      this._votedFor === undefined || this._votedFor === request.candidateId;
-    const upToDate = isLogAtLeastAsUpToDate(
+    const granted = canGrantVote(
+      this._term,
+      this._votedFor,
+      request.term,
+      request.candidateId,
       request.lastLogTerm,
       request.lastLogIndex,
       this.lastLogTerm(),
       this.lastLogIndex()
     );
-    if (canVote && upToDate) {
+    if (request.term > this._term) {
+      this.stepDown(request.term);
+    }
+    if (granted) {
       this._votedFor = request.candidateId;
       return { term: this._term, voteGranted: true };
     }

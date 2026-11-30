@@ -29,11 +29,13 @@ import {
   compare,
   divide,
   floor,
+  floorDiv,
   fromRational,
   gcd,
   isNumber,
   isZero,
   type LionNumber,
+  lcm,
   multiply,
   negate,
   ONE,
@@ -219,10 +221,16 @@ const coefficientGcd = (w: Whole) => {
   return g;
 };
 
-const floorDiv = (a: bigint, b: bigint) => {
-  const q = a / b;
-  return a % b !== 0n && a < 0n !== b < 0n ? q - 1n : q;
-};
+/** Extracts the variable-sort map for all variables mentioned in `constraints`. */
+export const sortsFor = (
+  constraints: readonly Constraint[],
+  sorts: ReadonlyMap<string, Sort>
+): Map<string, Sort> =>
+  new Map(
+    constraints
+      .flatMap((c) => [...c.linear.coefficients.keys()])
+      .map((name) => [name, sorts.get(name) ?? "real"] as const)
+  );
 
 /**
  * An inequality with its coefficients divided by their gcd, the constant
@@ -690,8 +698,6 @@ const replace = (linear: Linear, name: string, by: Linear): Linear => {
   return plus(minus(linear, times(variable(name), c)), times(by, c));
 };
 
-const lcm = (a: bigint, b: bigint) => (a / (gcd(a, b) || 1n)) * b;
-
 /** A constraint over whole variables as whole numbers, a strict one made at least one. */
 const toWhole = (c: Constraint): Whole => {
   let scale = c.linear.constant.d;
@@ -1084,16 +1090,16 @@ export const enumerate = (
 };
 
 /** One endpoint of an exact symbolic interval, with a witness when attained. */
-export interface BoundEnd {
+export interface BoundEnd<W = Values> {
   readonly strict: boolean;
   readonly value: Rational;
-  readonly witness?: Values;
+  readonly witness?: W | undefined;
 }
 
 /** Exact lower and upper bounds of a linear or linear-fractional target. */
-export interface Bounds {
-  readonly high?: BoundEnd;
-  readonly low?: BoundEnd;
+export interface Bounds<W = Values> {
+  readonly high?: BoundEnd<W>;
+  readonly low?: BoundEnd<W>;
 }
 
 const stripVar = (
@@ -1117,9 +1123,6 @@ const freshName = (sorts: ReadonlyMap<string, Sort>, base: string): string => {
   }
   return name;
 };
-
-const lcmBig = (a: bigint, b: bigint): bigint =>
-  a === 0n || b === 0n ? 0n : (abs(a) / gcd(a, b)) * abs(b);
 
 const exactIntegerBound = (
   branch: readonly Constraint[],
@@ -1198,50 +1201,31 @@ const realEndWithWitness = (
     : { strict: false, value: end.value, witness };
 };
 
-const mergeLow = (
-  current: BoundEnd | undefined,
-  next: BoundEnd | undefined
-): BoundEnd | undefined => {
+const mergeEnd = <W>(
+  current: BoundEnd<W> | undefined,
+  next: BoundEnd<W> | undefined,
+  dir: -1 | 1
+): BoundEnd<W> | undefined => {
   if (current === undefined || next === undefined) {
     return undefined;
   }
-  const cmp = compare(next.value, current.value);
-  if (cmp < 0) {
-    return next;
-  }
-  if (cmp === 0 && current.strict && !next.strict) {
-    return next;
-  }
-  return current;
-};
-
-const mergeHigh = (
-  current: BoundEnd | undefined,
-  next: BoundEnd | undefined
-): BoundEnd | undefined => {
-  if (current === undefined || next === undefined) {
-    return undefined;
-  }
-  const cmp = compare(next.value, current.value);
-  if (cmp > 0) {
-    return next;
-  }
-  if (cmp === 0 && current.strict && !next.strict) {
+  const cmp = compare(next.value, current.value) * dir;
+  if (cmp > 0 || (cmp === 0 && current.strict && !next.strict)) {
     return next;
   }
   return current;
 };
 
 /** Accumulator for merging exact lower/upper bounds across disjunctive branches. */
-export interface BoundsAcc {
+export interface BoundsAcc<W = Values> {
   anySat: boolean;
-  high: BoundEnd | undefined;
+  high: BoundEnd<W> | undefined;
   highUnbounded: boolean;
-  low: BoundEnd | undefined;
+  low: BoundEnd<W> | undefined;
   lowUnbounded: boolean;
 }
 
-export const makeBoundsAcc = (): BoundsAcc => ({
+export const makeBoundsAcc = <W = Values>(): BoundsAcc<W> => ({
   anySat: false,
   high: undefined,
   highUnbounded: false,
@@ -1249,10 +1233,10 @@ export const makeBoundsAcc = (): BoundsAcc => ({
   lowUnbounded: false,
 });
 
-export const mergeBoundsInto = (
-  acc: BoundsAcc,
-  branchLow: BoundEnd | undefined,
-  branchHigh: BoundEnd | undefined
+export const mergeBoundsInto = <W = Values>(
+  acc: BoundsAcc<W>,
+  branchLow: BoundEnd<W> | undefined,
+  branchHigh: BoundEnd<W> | undefined
 ): void => {
   if (!acc.anySat) {
     acc.anySat = true;
@@ -1266,20 +1250,20 @@ export const mergeBoundsInto = (
     acc.lowUnbounded = true;
     acc.low = undefined;
   } else if (!acc.lowUnbounded) {
-    acc.low = mergeLow(acc.low, branchLow);
+    acc.low = mergeEnd(acc.low, branchLow, -1);
   }
   if (branchHigh === undefined) {
     acc.highUnbounded = true;
     acc.high = undefined;
   } else if (!acc.highUnbounded) {
-    acc.high = mergeHigh(acc.high, branchHigh);
+    acc.high = mergeEnd(acc.high, branchHigh, 1);
   }
 };
 
-export const finishBounds = (
-  acc: BoundsAcc,
-  mapEnd: (end: BoundEnd | undefined) => BoundEnd | undefined = (e) => e
-): Bounds | undefined => {
+export const finishBounds = <W = Values>(
+  acc: BoundsAcc<W>,
+  mapEnd: (end: BoundEnd<W> | undefined) => BoundEnd<W> | undefined = (e) => e
+): Bounds<W> | undefined => {
   if (!acc.anySat) {
     return undefined;
   }
@@ -1535,7 +1519,7 @@ export const linearBoundsOf = (
   );
   const scaleDen = allTargetVarsInt
     ? [...target.coefficients.values(), target.constant].reduce(
-        (acc, r) => lcmBig(acc, r.d),
+        (acc, r) => lcm(acc, r.d),
         1n
       )
     : 1n;

@@ -10,7 +10,7 @@ import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { fits } from "@/logic/fit";
 import { candidatesOf, unlisted } from "@/logic/listing";
-import { type Constraint, type Sort, satisfiable } from "@/logic/solver";
+import { type Sort, satisfiable, sortsFor as sortsOf } from "@/logic/solver";
 import {
   type Context,
   EMPTY_SCHEMA,
@@ -51,16 +51,6 @@ const sameWritten = (a: unknown, b: unknown) => {
     return false;
   }
 };
-
-const sortsOf = (
-  constraints: readonly Constraint[],
-  sorts: ReadonlyMap<string, Sort>
-) =>
-  new Map(
-    constraints
-      .flatMap((c) => [...c.linear.coefficients.keys()])
-      .map((name) => [name, sorts.get(name) ?? "real"] as const)
-  );
 
 const sameSchema = (inner: unknown, outer: unknown) =>
   inner === outer || sameWritten(inner, outer);

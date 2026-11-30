@@ -7,6 +7,7 @@
  * `a*x^2 + b*x + c op 0` is reduced into exact linear bounds via rational roots
  * and exact BigInt integer-root bracketing.
  */
+import { flipOp, type PolyComparison } from "@/logic/polynomial-ops";
 import {
   type Constraint,
   constant,
@@ -20,6 +21,7 @@ import {
   add,
   compare,
   divide,
+  floorDiv,
   isZero,
   multiply,
   negate,
@@ -353,11 +355,6 @@ export const isqrt = (n: bigint): bigint => {
   }
 };
 
-const floorDiv = (a: bigint, b: bigint): bigint => {
-  const q = a / b;
-  return a < 0n && q * b !== a ? q - 1n : q;
-};
-
 const exactSqrt = (r: Rational): Rational | undefined => {
   if (r.n < 0n) {
     return undefined;
@@ -367,22 +364,7 @@ const exactSqrt = (r: Rational): Rational | undefined => {
   return sn * sn === r.n && sd * sd === r.d ? ratio(sn, sd) : undefined;
 };
 
-export type PolyComparison = "=" | ">" | ">=" | "<" | "<=";
-
-export const flipOp = (op: PolyComparison): PolyComparison => {
-  switch (op) {
-    case ">":
-      return "<";
-    case ">=":
-      return "<=";
-    case "<":
-      return ">";
-    case "<=":
-      return ">=";
-    default:
-      return "=";
-  }
-};
+export type { PolyComparison } from "@/logic/polynomial-ops";
 
 const bound = (
   x: string,

@@ -17,8 +17,7 @@ import type {
   ExecutionMetrics,
 } from "@/evaluation/sandbox";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
-import { LogicDatabase } from "@/logic/database";
-import { TupleSet } from "@/logic/model";
+import { copyOf, LogicDatabase } from "@/logic/database";
 import {
   type BlockStore,
   loadDatabaseFromProlly,
@@ -148,29 +147,8 @@ export interface Branch {
  * Shallow-clones a `LogicDatabase`'s base relations, schemas, persisted
  * definitions, facts, rules, and invariants without snapshot serialization.
  */
-const cloneDatabase = (source: LogicDatabase): LogicDatabase => {
-  const copy = new LogicDatabase({ goalDirected: source.goalDirected });
-  for (const [key, value] of source.relations) {
-    copy.relations.set(key, value);
-  }
-  for (const [key, value] of source.schemas) {
-    copy.schemas.set(key, value);
-  }
-  for (const [key, value] of source.definitions) {
-    copy.definitions.set(key, value);
-  }
-  for (const [name, rows] of source.facts) {
-    const cloned = new TupleSet();
-    for (const tuple of rows.values()) {
-      cloned.add(tuple);
-    }
-    copy.facts.set(name, cloned);
-  }
-  copy.rules = [...source.rules];
-  copy.invariants = [...source.invariants];
-  copy.revision = source.revision;
-  return copy;
-};
+const cloneDatabase = (source: LogicDatabase): LogicDatabase =>
+  copyOf(source, [], true);
 
 /**
  * Copy-on-write `JournalStore` overlay for forked branches: reads parent

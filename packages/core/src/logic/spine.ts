@@ -15,7 +15,12 @@ import { LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import type { LogicDatabase } from "@/logic/database";
 import { type Tuple, TupleSet } from "@/logic/model";
-import { type ObjectStore, ObjectStoreBlockStore } from "@/logic/object-store";
+import {
+  decodeJson,
+  encodeJson,
+  type ObjectStore,
+  ObjectStoreBlockStore,
+} from "@/logic/object-store";
 import {
   type BlockCacheStats,
   type BlockStore,
@@ -569,14 +574,6 @@ export const hydrateRelationSlice = (
     return added;
   });
 
-const spineEncoder = new TextEncoder();
-const spineDecoder = new TextDecoder();
-
-/**
- * Flushes `spine` and persists its tiny `SpineManifest` into `objectStore`
- * (e.g. `"spines/edges.json"`). Paired with `ObjectStoreBlockStore(objectStore, "blocks/")`,
- * its Prolly blocks are automatically protected by `sweepUnreferencedBlocks`.
- */
 export const saveSpineToObjectStore = (
   spine: LsmSpine,
   objectStore: ObjectStore,
@@ -584,7 +581,7 @@ export const saveSpineToObjectStore = (
 ): Effect.Effect<SpineManifest, LogicError> =>
   Effect.gen(function* () {
     const manifest = yield* spine.saveManifest();
-    yield* objectStore.put(path, spineEncoder.encode(JSON.stringify(manifest)));
+    yield* objectStore.put(path, encodeJson(manifest));
     return manifest;
   });
 
@@ -602,11 +599,11 @@ export const loadSpineFromObjectStore = (
     if (bytes === undefined) {
       return undefined;
     }
-    const manifest = yield* Effect.try({
-      catch: (error) =>
-        corruptSpineRow(error instanceof Error ? error.message : String(error)),
-      try: () => JSON.parse(spineDecoder.decode(bytes)) as SpineManifest,
-    });
+    const manifest = yield* decodeJson<SpineManifest>(
+      bytes,
+      path,
+      corruptSpineRow
+    );
     const blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
     return LsmSpine.loadManifest(manifest, blockStore, options);
   });

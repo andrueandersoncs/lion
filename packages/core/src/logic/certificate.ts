@@ -19,6 +19,15 @@
  */
 
 import {
+  type CertRelation,
+  combineRelation,
+  isFalseConstant,
+  isValidMultiplier,
+  splitHighBound,
+  splitLowBound,
+  tightenConstant,
+} from "@/logic/certificate-kernel";
+import {
   type Constraint,
   constant,
   minus,
@@ -27,12 +36,12 @@ import {
   variable,
 } from "@/logic/solver";
 import {
-  compareNumbers,
   floor as floorRat,
   fromRational,
   gcd,
   isNumber,
   type LionNumber,
+  lcm,
   ratio,
   toRational,
 } from "@/numbers/exact";
@@ -53,6 +62,7 @@ export interface Step {
 /** A proof that some constraints have no solution, line by line. */
 export interface Certificate {
   readonly constraints: readonly Line[];
+  readonly sorts?: Readonly<Record<string, Sort>>;
   readonly steps: readonly Step[];
 }
 
@@ -68,6 +78,7 @@ export interface SplitCertificate {
   readonly high: ProofCertificate;
   readonly kind: "split";
   readonly low: ProofCertificate;
+  readonly sorts?: Readonly<Record<string, Sort>>;
 }
 
 export type ProofCertificate = Certificate | SplitCertificate;
@@ -80,8 +91,6 @@ interface Whole {
   readonly constant: bigint;
   readonly relation: ">=" | ">" | "=";
 }
-
-const lcm = (a: bigint, b: bigint) => (a / (gcd(a, b) || 1n)) * b;
 
 /** A constraint as whole numbers: multiplied by a positive whole number. */
 const wholeOf = (c: Constraint): Whole => {
@@ -109,8 +118,7 @@ export const combine = <W extends Whole>(
 ): Whole => {
   const coefficients = new Map<string, bigint>();
   let constant = 0n;
-  let inequality = false;
-  let strict = false;
+  let relation: CertRelation = "=";
   for (const [at, m] of from) {
     const line = lines[at] as W;
     if (m === 0n) {
@@ -120,26 +128,14 @@ export const combine = <W extends Whole>(
       coefficients.set(name, (coefficients.get(name) ?? 0n) + m * k);
     }
     constant += m * line.constant;
-    if (line.relation !== "=") {
-      inequality = true;
-      strict ||= line.relation === ">";
-    }
+    relation = combineRelation(relation, line.relation);
   }
   for (const [name, k] of [...coefficients]) {
     if (k === 0n) {
       coefficients.delete(name);
     }
   }
-  let relation: Whole["relation"] = "=";
-  if (inequality) {
-    relation = strict ? ">" : ">=";
-  }
   return { coefficients, constant, relation };
-};
-
-const floorDiv = (a: bigint, b: bigint) => {
-  const q = a / b;
-  return a % b !== 0n && a < 0n !== b < 0n ? q - 1n : q;
 };
 
 /**
@@ -149,27 +145,29 @@ const floorDiv = (a: bigint, b: bigint) => {
  * false. Undefined for that false equation.
  */
 export const tighten = (line: Whole): Whole | undefined => {
-  let { constant } = line;
-  let relation = line.relation;
-  if (relation === ">") {
-    constant -= 1n;
-    relation = ">=";
-  }
+  const relation: CertRelation = line.relation === ">" ? ">=" : line.relation;
   const g = [...line.coefficients.values()].reduce(
     (a, k) => gcd(a, k < 0n ? -k : k),
     0n
   );
   if (g <= 1n) {
-    return { coefficients: line.coefficients, constant, relation };
+    return {
+      coefficients: line.coefficients,
+      constant: tightenConstant(line.relation, line.constant, g),
+      relation,
+    };
   }
-  if (relation === "=" && constant % g !== 0n) {
+  if (relation === "=" && line.constant % g !== 0n) {
     return undefined;
   }
   return {
     coefficients: new Map(
       [...line.coefficients].map(([name, k]) => [name, k / g])
     ),
-    constant: relation === "=" ? constant / g : floorDiv(constant, g),
+    constant:
+      relation === "="
+        ? line.constant / g
+        : tightenConstant(line.relation, line.constant, g),
     relation,
   };
 };
@@ -182,14 +180,7 @@ export const isFalse = (line: Whole | undefined) => {
   if (line.coefficients.size > 0) {
     return false;
   }
-  switch (line.relation) {
-    case ">=":
-      return line.constant < 0n;
-    case ">":
-      return line.constant <= 0n;
-    default:
-      return line.constant !== 0n;
-  }
+  return isFalseConstant(line.relation, line.constant);
 };
 
 interface Made extends Whole {
@@ -231,7 +222,7 @@ export const refute = (
   let current: Made[] = [];
   for (const [at, line] of lines.slice(0, constraints.length).entries()) {
     if (isFalse(line)) {
-      return finish(constraints.length, lines, steps, at);
+      return finish(constraints.length, lines, steps, at, sorts);
     }
     // A strict constraint, or one whose coefficients share a divisor, over
     // whole numbers is tightened before anything is made from it.
@@ -245,7 +236,7 @@ export const refute = (
     }
     const made = make([[at, 1n]]);
     if (made === "false") {
-      return finish(constraints.length, lines, steps, lines.length - 1);
+      return finish(constraints.length, lines, steps, lines.length - 1, sorts);
     }
     current.push(made);
   }
@@ -263,7 +254,7 @@ export const refute = (
     }
     const next = eliminate(current, name, make);
     if (next === "false") {
-      return finish(constraints.length, lines, steps, lines.length - 1);
+      return finish(constraints.length, lines, steps, lines.length - 1, sorts);
     }
     if (next === undefined || lines.length > MOST_LINES) {
       return undefined;
@@ -335,13 +326,16 @@ const finish = (
     from: readonly (readonly [number, bigint])[];
     tightened: boolean;
   }[],
-  last: number
+  last: number,
+  sorts: ReadonlyMap<string, Sort>
 ): Certificate | undefined => {
   if (last < given) {
     // A constraint that is false by itself: one step that takes it.
-    return written(lines.slice(0, given), [
-      { from: [[last, 1n]], tightened: false },
-    ]);
+    return written(
+      lines.slice(0, given),
+      [{ from: [[last, 1n]], tightened: false }],
+      sorts
+    );
   }
   // Keep the steps the last line rests on, numbered anew.
   const needed = new Set<number>();
@@ -369,7 +363,8 @@ const finish = (
         from: step.from.map(([f, m]) => [at(f), m] as const),
         tightened: step.tightened,
       };
-    })
+    }),
+    sorts
   );
 };
 
@@ -381,15 +376,24 @@ const toWholeLine = (l: Whole): Line => ({
   ),
 });
 
+const serializeSorts = (
+  sorts: ReadonlyMap<string, Sort>
+): Readonly<Record<string, Sort>> | undefined =>
+  sorts.size === 0 ? undefined : Object.fromEntries(sorts);
+
 const written = (
   constraints: readonly Whole[],
   steps: readonly {
     from: readonly (readonly [number, bigint])[];
     tightened: boolean;
-  }[]
+  }[],
+  sorts: ReadonlyMap<string, Sort>
 ): Certificate | undefined => {
+  const needsSorts = steps.some((s) => s.tightened);
+  const sortMap = needsSorts ? serializeSorts(sorts) : undefined;
   return {
     constraints: constraints.map(toWholeLine),
+    ...(sortMap === undefined ? {} : { sorts: sortMap }),
     steps: steps.map((s) => ({
       from: s.from.map(([f, m]) => [f, whole(m)] as const),
       tightened: s.tightened,
@@ -464,6 +468,7 @@ export const refuteWithSplits = (
   if (high === undefined) {
     return undefined;
   }
+  const sortMap = serializeSorts(sorts);
   return {
     bound: whole(bound),
     constraints: constraints.map((c) => toWholeLine(wholeOf(c))),
@@ -471,6 +476,7 @@ export const refuteWithSplits = (
     high,
     kind: "split",
     low,
+    ...(sortMap === undefined ? {} : { sorts: sortMap }),
   };
 };
 
@@ -570,7 +576,7 @@ const parseStepPair = (
   if (
     line === undefined ||
     m === undefined ||
-    (compareNumbers(rawM as LionNumber, 0) < 0 && line.relation !== "=")
+    !isValidMultiplier(line.relation, m)
   ) {
     return undefined;
   }
@@ -606,6 +612,31 @@ const parseStepFrom = (
   return { from: parsedFrom, tightened };
 };
 
+const parseCertSorts = (
+  raw: unknown
+): ReadonlyMap<string, Sort> | null | undefined => {
+  if (raw === undefined) {
+    return undefined;
+  }
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+  const map = new Map<string, Sort>();
+  for (const [name, sort] of Object.entries(raw as Record<string, unknown>)) {
+    if (sort !== "integer" && sort !== "real") {
+      return null;
+    }
+    map.set(name, sort);
+  }
+  return map;
+};
+
+const allVarsInteger = (
+  coeffs: ReadonlyMap<string, bigint>,
+  sorts: ReadonlyMap<string, Sort> | undefined
+): boolean =>
+  [...coeffs.keys()].every((name) => sorts?.get(name) === "integer");
+
 /** Whether a linear certificate proves its constraints have no solution, checked with whole numbers alone. */
 export const checks = (certificate: Certificate): boolean => {
   if (
@@ -616,8 +647,9 @@ export const checks = (certificate: Certificate): boolean => {
   ) {
     return false;
   }
+  const sorts = parseCertSorts(certificate.sorts);
   const lines = parseLines(certificate.constraints);
-  if (lines === undefined) {
+  if (sorts === null || lines === undefined) {
     return false;
   }
   for (let at = 0; at < certificate.steps.length; at += 1) {
@@ -626,6 +658,9 @@ export const checks = (certificate: Certificate): boolean => {
       return false;
     }
     const combined = combine(lines, parsed.from);
+    if (parsed.tightened && !allVarsInteger(combined.coefficients, sorts)) {
+      return false;
+    }
     const next = parsed.tightened ? tighten(combined) : combined;
     if (next === undefined) {
       return at === certificate.steps.length - 1;
@@ -679,17 +714,24 @@ const checkSplitCertificate = (rec: Record<string, unknown>): boolean => {
   const bound = parseIntBig(rec.bound);
   const baseLines = parseLines(rec.constraints);
   const coeffs = parseExprCoeffs(rec.expr);
-  if (bound === undefined || baseLines === undefined || coeffs === undefined) {
+  const sorts = parseCertSorts(rec.sorts);
+  if (
+    bound === undefined ||
+    baseLines === undefined ||
+    coeffs === undefined ||
+    sorts === null ||
+    !allVarsInteger(coeffs.pos, sorts)
+  ) {
     return false;
   }
   const lowExtra: Whole = {
     coefficients: coeffs.neg,
-    constant: bound,
+    constant: splitLowBound(bound),
     relation: ">=",
   };
   const highExtra: Whole = {
     coefficients: coeffs.pos,
-    constant: -(bound + 1n),
+    constant: splitHighBound(bound),
     relation: ">=",
   };
   const lowLines = parseBranchLines(rec.low, baseLines.length + 1);

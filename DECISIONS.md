@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 257 questions have been decided, 128 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 426 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 258 questions have been decided, 129 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 427 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -263,6 +263,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-29 | [`smt-forall-pdr-complexity-14-and-public-ui-artifacts`](#smt-forall-pdr-complexity-14-and-public-ui-artifacts) | `forall-ematching-pdr-strengthening-ceiling-14-and-standalone-lion-ui-artifacts` | [SMT forall E-matching, CTI-guided PDR-lite invariant strengthening, complexity ceiling 14, and standalone public Lion UI artifacts](#smt-forall-pdr-complexity-14-and-public-ui-artifacts) |
 | 2026-11-30 | [`lean-tla-wave2-verification-engine`](#lean-tla-wave2-verification-engine) | `in-memory-kernel-checked-lean-tla-wave2` | [Lean 4 & TLA+ Wave 2: kernel claim binding, LRAT SAT, SMT bit-vectors/ADTs/extensionality, IC3/PDR with Farkas interpolation, symbolic ranking liveness, general LTL, proof/calc, and proof/trace](#lean-tla-wave2) |
 | 2026-11-30 | [`docs-source-format`](#docs-source-format) | `lion-programs-diataxis` | [Author all Lion documentation as Lion programs under Diátaxis in docs-model/](#lion-diataxis-docs) |
+| 2026-11-30 | [`verified-lion-to-typescript-self-hosting`](#verified-lion-to-typescript-self-hosting) | `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler` | [Proof-kernel soundness hardening, verified Lion-to-TypeScript extraction, and self-hosted compiler bootstrap](#self-hosting-verified-kernel) |
 
 <a id="program-representation"></a>
 
@@ -6047,3 +6048,31 @@ Recorded 2026-11-30 in `history/notes/lion-diataxis-docs.json`.
 - Stated, not checked by running Lion: `lion-diataxis-docs-model` exists. "docs-model/schema.json defines the Diátaxis ontology and Datalog violation rules (doc_violation) enforcing non-empty pages, example coverage for special forms, stdlib functions, and form options, Reference coverage for all symbols, CLI commands, MCP tools, and HTTP routes, and release coverage."
 - Stated, not checked by running Lion: `lion-ui-docs-blocks` exists. "docs-model/render-repo.json computes README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md from Lion facts, while bun run docs evaluates every live example and @lionlang/ui widget block to emit docs/docs.html, docs/llms.txt, docs/llms-full.txt, README.md, packages/core/README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md."
 - Stated, not checked by running Lion: `proof-kernel-and-solvers-explanation` exists. "Running docs-model Datalog checks immediately surfaced two previously undocumented Reference form options (define persist and retract where) and verified Wave 2 proof docs and a new proof-kernel-and-solvers Explanation page."
+
+<a id="verified-lion-to-typescript-self-hosting"></a>
+
+## verified-lion-to-typescript-self-hosting
+
+Now: `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler`.
+
+- 2026-11-30 `verified-lion-to-typescript-self-hosting`: `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler` over `hand-written-unverified-kernel-typescript`, `reverse-extracting-semantics-from-typescript`: "Fixed all five kernel/Prolly soundness gaps with property tests, enforced a pure-kernel-boundary rule in policy/repo-invariants.json, built a verified Lion-to-TypeScript compiler (`bun run extract`) that refuses codegen unless every declared theorem proves and passes `proof/valid?`, migrated 13 core modules (`exact-math`, `certificate-kernel`, `calc-ops`, `calc-kernel`, `proof-kernel`, `trace-kernel`, `ltl-kernel`, `euf-kernel`, `polynomial-ops`, `quorum-core`, `autofix-patch`, `lion-meta-eval`, and `lion-compiler`, 61 kernel-checked theorems total) into `specs/*.lion.json`, and self-hosted the compiler itself with an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (`bun run extract --bootstrap`)." (`self-hosting-verified-kernel.json`)
+
+<a id="self-hosting-verified-kernel"></a>
+
+### Proof-kernel soundness hardening, verified Lion-to-TypeScript extraction, and self-hosted compiler bootstrap
+
+Recorded 2026-11-30 in `history/notes/self-hosting-verified-kernel.json`.
+
+**Context.** Formal auditing of Lion's proof kernel and solver pipeline revealed five soundness gaps (BMC SMT fallback defaulting reals to integer sort, tightened/split certificates omitting variable sorts, forged 0 > 0 DPLL(T) theory conflict certificates and unbound lemma certificates, ensureKernelProof masking invalid proofs, and Prolly snapshot closure drift on custom-merge relations). At the same time, formally verifying Lion's own implementation requires inverting the arrow: specifying core kernels in Lion, proving their invariants with proof/valid?, and compiling verified specs into TypeScript.
+
+**Decision.** Fixed all five kernel/Prolly soundness gaps with property tests, enforced a pure-kernel-boundary rule in policy/repo-invariants.json, built a verified Lion-to-TypeScript compiler (`bun run extract`) that refuses codegen unless every declared theorem proves and passes `proof/valid?`, migrated 13 core modules (`exact-math`, `certificate-kernel`, `calc-ops`, `calc-kernel`, `proof-kernel`, `trace-kernel`, `ltl-kernel`, `euf-kernel`, `polynomial-ops`, `quorum-core`, `autofix-patch`, `lion-meta-eval`, and `lion-compiler`, 61 kernel-checked theorems total) into `specs/*.lion.json`, and self-hosted the compiler itself with an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (`bun run extract --bootstrap`).
+
+**Consequences.** Every proof accepted by Lion's trusted kernel now enforces integer sorts on Chvatal-Gomory tightening and dichotomy splits, rejects forged DPLL(T) theory conflict certificates and masked kernel proofs, and checks calc, trace, induction, lemma, cases, exact rational arithmetic, and RFC 6902 patch kernels generated directly from verified Lion specifications. The self-hosted `lion-compiler.ts` reproduces itself identically (86,641 bytes) and matches Stage 0 across all 13 specs.
+
+**Alternatives considered.**
+
+- Attempt to extract Lion semantics backwards from 61,871 lines of hand-written TypeScript and Effect v4. Extracting sound semantics from arbitrary Effect v4 TypeScript is brittle and unverified; authoring core kernels directly in Lion, proving their theorems with `proof/valid?`, and generating strict zero-I/O TypeScript guarantees spec-to-implementation correspondence by construction.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `verified-lion-to-typescript-self-hosting`: `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler`. "Fixed all five kernel/Prolly soundness gaps with property tests, enforced a pure-kernel-boundary rule in policy/repo-invariants.json, built a verified Lion-to-TypeScript compiler (`bun run extract`) that refuses codegen unless every declared theorem proves and passes `proof/valid?`, migrated 13 core modules (`exact-math`, `certificate-kernel`, `calc-ops`, `calc-kernel`, `proof-kernel`, `trace-kernel`, `ltl-kernel`, `euf-kernel`, `polynomial-ops`, `quorum-core`, `autofix-patch`, `lion-meta-eval`, and `lion-compiler`, 61 kernel-checked theorems total) into `specs/*.lion.json`, and self-hosted the compiler itself with an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (`bun run extract --bootstrap`)."

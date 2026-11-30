@@ -89,6 +89,45 @@ const encodeFormula = (
     return yield* encodeCompoundFormula(formula, ctx);
   });
 
+/** Emits Tseitin CNF clauses defining `out <=> (lits[0] op lits[1] op ...)`. */
+export const emitAndOrClauses = (
+  op: "and" | "or",
+  lits: readonly number[],
+  clauses: number[][],
+  out: number
+): number => {
+  if (op === "and") {
+    for (const lit of lits) {
+      clauses.push([-out, lit]);
+    }
+    clauses.push([out, ...lits.map((l) => -l)]);
+  } else {
+    for (const lit of lits) {
+      clauses.push([out, -lit]);
+    }
+    clauses.push([-out, ...lits]);
+  }
+  return out;
+};
+
+/** Emits Tseitin CNF clauses defining `out <=> (a op b)` for `implies`, `iff`, or `xor`. */
+export const emitBinaryBoolClauses = (
+  op: "iff" | "implies" | "xor",
+  a: number,
+  b: number,
+  clauses: number[][],
+  out: number
+): number => {
+  if (op === "implies") {
+    clauses.push([-out, -a, b], [out, a], [out, -b]);
+  } else if (op === "iff") {
+    clauses.push([-out, -a, b], [-out, a, -b], [out, a, b], [out, -a, -b]);
+  } else {
+    clauses.push([-out, a, b], [-out, -a, -b], [out, -a, b], [out, a, -b]);
+  }
+  return out;
+};
+
 const encodeAndOr = (
   op: "and" | "or",
   args: readonly unknown[],
@@ -99,19 +138,7 @@ const encodeAndOr = (
     for (const arg of args) {
       lits.push(yield* encodeFormula(arg, ctx));
     }
-    const out = freshVar(ctx);
-    if (op === "and") {
-      for (const lit of lits) {
-        ctx.clauses.push([-out, lit]);
-      }
-      ctx.clauses.push([out, ...lits.map((l) => -l)]);
-    } else {
-      for (const lit of lits) {
-        ctx.clauses.push([out, -lit]);
-      }
-      ctx.clauses.push([-out, ...lits]);
-    }
-    return out;
+    return emitAndOrClauses(op, lits, ctx.clauses, freshVar(ctx));
   });
 
 const encodeBinaryOp = (
@@ -123,25 +150,7 @@ const encodeBinaryOp = (
   Effect.gen(function* () {
     const a = yield* encodeFormula(left, ctx);
     const b = yield* encodeFormula(right, ctx);
-    const out = freshVar(ctx);
-    if (op === "implies") {
-      ctx.clauses.push([-out, -a, b], [out, a], [out, -b]);
-    } else if (op === "iff") {
-      ctx.clauses.push(
-        [-out, -a, b],
-        [-out, a, -b],
-        [out, a, b],
-        [out, -a, -b]
-      );
-    } else {
-      ctx.clauses.push(
-        [-out, a, b],
-        [-out, -a, -b],
-        [out, -a, b],
-        [out, a, -b]
-      );
-    }
-    return out;
+    return emitBinaryBoolClauses(op, a, b, ctx.clauses, freshVar(ctx));
   });
 
 const encodeCompoundFormula = (

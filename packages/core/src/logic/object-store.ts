@@ -140,18 +140,21 @@ const decoder = new TextDecoder();
 
 const padSeq = (n: number): string => String(n).padStart(20, "0");
 
-const encodeJson = (value: unknown): Uint8Array =>
+export const encodeJson = (value: unknown): Uint8Array =>
   encoder.encode(JSON.stringify(value));
 
-const decodeJson = <T>(
+export const decodeJson = <T>(
   bytes: Uint8Array,
-  label: string
+  label: string,
+  formatError?: (detail: string) => LogicError
 ): Effect.Effect<T, LogicError> =>
   Effect.try({
-    catch: (error) =>
-      new LogicError({
-        message: `Corrupt ${label}: ${error instanceof Error ? error.message : String(error)}.`,
-      }),
+    catch: (error) => {
+      const detail = error instanceof Error ? error.message : String(error);
+      return formatError === undefined
+        ? new LogicError({ message: `Corrupt ${label}: ${detail}.` })
+        : formatError(detail);
+    },
     try: () => JSON.parse(decoder.decode(bytes)) as T,
   });
 

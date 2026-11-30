@@ -1,0 +1,312 @@
+{
+  "module": "certificate-kernel",
+  "target": "packages/core/src/logic/certificate-kernel.ts",
+  "numericMode": "bigint",
+  "description": "Verified Farkas, Chvatal-Gomory tightening, and integer dichotomy soundness kernel.",
+  "imports": [
+    {
+      "from": "@/numbers/exact-math",
+      "fromSpec": "specs/exact-math.lion.json",
+      "names": ["floorDiv"]
+    }
+  ],
+  "types": {
+    "CertRelation": "\">=\" | \">\" | \"=\""
+  },
+  "functions": [
+    {
+      "name": "isFalseConstant",
+      "doc": "Whether a variable-free constraint `0 + constant <relation> 0` is false.",
+      "params": [["relation", "CertRelation"], ["constant", "bigint"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "relation", ">="],
+          ["number/lessThan", "constant", 0]
+        ],
+        [
+          ["value/equals?", "relation", ">"],
+          ["number/lessThanOrEqualTo", "constant", 0]
+        ],
+        ["else", ["not", ["=", "constant", 0]]]
+      ]
+    },
+    {
+      "name": "isValidMultiplier",
+      "doc": "Farkas soundness rule: inequalities only admit non-negative multipliers; equations admit any integer.",
+      "params": [["relation", "CertRelation"], ["multiplier", "bigint"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "relation", "="],
+        ["number/greaterThanOrEqualTo", "multiplier", 0]
+      ]
+    },
+    {
+      "name": "combineRelation",
+      "doc": "Combines two constraint relations in a non-negative linear combination.",
+      "params": [["a", "CertRelation"], ["b", "CertRelation"]],
+      "returns": "CertRelation",
+      "body": [
+        "cond",
+        [["or", ["value/equals?", "a", ">"], ["value/equals?", "b", ">"]], ">"],
+        [
+          ["or", ["value/equals?", "a", ">="], ["value/equals?", "b", ">="]],
+          ">="
+        ],
+        ["else", "="]
+      ]
+    },
+    {
+      "name": "tightenConstant",
+      "doc": "Chvatal-Gomory constant tightening for integer variables with positive coefficient GCD g >= 1.",
+      "params": [
+        ["relation", "CertRelation"],
+        ["constant", "bigint"],
+        ["g", "bigint"]
+      ],
+      "returns": "bigint",
+      "body": [
+        "begin",
+        [
+          "define",
+          "adjusted",
+          [
+            "cond",
+            [
+              ["value/equals?", "relation", ">"],
+              ["number/subtract", "constant", 1]
+            ],
+            ["else", "constant"]
+          ]
+        ],
+        [
+          "cond",
+          [["number/lessThanOrEqualTo", "g", 1], "adjusted"],
+          ["else", ["floorDiv", "adjusted", "g"]]
+        ]
+      ]
+    },
+    {
+      "name": "splitLowBound",
+      "doc": "Constant term for the low dichotomy branch `-expr + bound >= 0` (i.e., expr <= bound).",
+      "params": [["bound", "bigint"]],
+      "returns": "bigint",
+      "body": "bound"
+    },
+    {
+      "name": "splitHighBound",
+      "doc": "Constant term for the high dichotomy branch `expr + -(bound + 1) >= 0` (i.e., expr >= bound + 1).",
+      "params": [["bound", "bigint"]],
+      "returns": "bigint",
+      "body": ["number/subtract", 0, ["number/add", "bound", 1]]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isFalseConstant soundness: 0 > 0 is false, 0 >= 0 and 0 = 0 are satisfiable, and negative constants falsify >= and >",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?c", 0],
+                ["=", ["isFalseConstant", ">=", "?c"], true]
+              ],
+              [
+                "and",
+                ["number/lessThan", "?c", 0],
+                ["=", ["isFalseConstant", ">=", "?c"], false]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?c", 0],
+                ["=", ["isFalseConstant", ">", "?c"], true]
+              ],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?c", 0],
+                ["=", ["isFalseConstant", ">", "?c"], false]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Farkas multiplier soundness: negative multipliers are rejected for >= and > and accepted for =",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?m"],
+          [
+            "and",
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/lessThan", "?m", 0],
+                ["=", ["isValidMultiplier", ">=", "?m"], true]
+              ],
+              [
+                "and",
+                ["number/lessThan", "?m", 0],
+                ["=", ["isValidMultiplier", ">", "?m"], true]
+              ],
+              ["=", ["isValidMultiplier", "=", "?m"], false]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "combineRelation is commutative, associative, with = as identity and > absorbing",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b", "?c"],
+          [
+            "and",
+            ["in", "?a", ["quote", ["=", ">=", ">"]]],
+            ["in", "?b", ["quote", ["=", ">=", ">"]]],
+            ["in", "?c", ["quote", ["=", ">=", ">"]]],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  ["combineRelation", "?a", "?b"],
+                  ["combineRelation", "?b", "?a"]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  ["combineRelation", ["combineRelation", "?a", "?b"], "?c"],
+                  ["combineRelation", "?a", ["combineRelation", "?b", "?c"]]
+                ]
+              ],
+              ["not", ["=", ["combineRelation", "=", "?a"], "?a"]],
+              ["not", ["=", ["combineRelation", ">", "?a"], ">"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Chvatal-Gomory soundness for g = 2: 2*x + c >= 0 implies x + tightenConstant('>=', c, 2) >= 0 for all integers x, c",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?x", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "number/greaterThanOrEqualTo",
+              ["number/add", ["number/multiply", 2, "?x"], "?c"],
+              0
+            ],
+            [
+              "number/lessThan",
+              ["number/add", "?x", ["tightenConstant", ">=", "?c", 2]],
+              0
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Chvatal-Gomory strict-inequality soundness for g = 3: 3*x + c > 0 implies x + tightenConstant('>', c, 3) >= 0 for all integers x, c",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?x", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "number/greaterThan",
+              ["number/add", ["number/multiply", 3, "?x"], "?c"],
+              0
+            ],
+            [
+              "number/lessThan",
+              ["number/add", "?x", ["tightenConstant", ">", "?c", 3]],
+              0
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Integer dichotomy completeness and disjointness: every integer x satisfies exactly one of low (-x + splitLowBound(b) >= 0) or high (x + splitHighBound(b) >= 0)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?x", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "number/lessThan",
+                  [
+                    "number/add",
+                    ["number/subtract", 0, "?x"],
+                    ["splitLowBound", "?b"]
+                  ],
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  ["number/add", "?x", ["splitHighBound", "?b"]],
+                  0
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "number/add",
+                    ["number/subtract", 0, "?x"],
+                    ["splitLowBound", "?b"]
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  ["number/add", "?x", ["splitHighBound", "?b"]],
+                  0
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -19,6 +19,11 @@
  */
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
+import {
+  dualOp,
+  dualTemporalOp,
+  isValidProductEdgeIndices,
+} from "@/logic/ltl-kernel";
 import { stronglyConnected } from "@/logic/strata";
 import { isPlainObject, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
@@ -86,13 +91,6 @@ const foldBinary = (
       items[0] as NnfFormula
     );
 
-const dualOp = (op: "and" | "or", neg: boolean): "and" | "or" => {
-  if (!neg) {
-    return op;
-  }
-  return op === "and" ? "or" : "and";
-};
-
 const parseListConnective = (
   op: "and" | "or",
   items: readonly unknown[],
@@ -154,9 +152,7 @@ const parseTemporalBinary = (
     }
     const left = yield* parseNnf(a, neg, atoms);
     const right = yield* parseNnf(b, neg, atoms);
-    return neg
-      ? { kind: "release", left, right }
-      : { kind: "until", left, right };
+    return { kind: dualTemporalOp("until", neg), left, right };
   });
 
 const UNARY_LTL_OPS = new Set(["always", "eventually", "next", "not"]);
@@ -942,12 +938,7 @@ const parseLtlCertEdge = (
     typeof from !== "number" ||
     typeof actIdx !== "number" ||
     typeof to !== "number" ||
-    from < 0 ||
-    from >= n ||
-    to < 0 ||
-    to >= n ||
-    actIdx < 0 ||
-    actIdx >= actions.length
+    !isValidProductEdgeIndices(from, actIdx, to, n, actions.length)
   ) {
     return undefined;
   }

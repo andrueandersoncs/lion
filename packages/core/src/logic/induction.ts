@@ -24,6 +24,7 @@ import type { Literal, Solved } from "@/logic/compile";
 import {
   type NumberSym,
   numberSym,
+  polyIntegral,
   polyScale,
   polySub,
   polySubstitute,
@@ -37,6 +38,7 @@ import {
   type Sort,
   satisfiable,
   solve,
+  sortsFor,
   cases as splitCases,
   times,
   toNumber,
@@ -56,6 +58,7 @@ import {
   and,
   atom,
   type Cases,
+  evalNumberSym,
   FALSE,
   type Formula,
   isInductiveSchema,
@@ -270,37 +273,12 @@ const isPureExpr = (
 export const isPureLambda = (fn: unknown, info: LambdaInfo): boolean =>
   isPureExpr(info.body, info.environment, new Set([info.body]), scopeOf(fn));
 
-type ReturnSort = "integer" | "real" | "truth" | "list";
-
-const sortsFor = (
-  constraints: readonly Constraint[],
-  sorts: ReadonlyMap<string, Sort>
-) =>
-  new Map(
-    constraints
-      .flatMap((c) => [...c.linear.coefficients.keys()])
-      .map((name) => [name, sorts.get(name) ?? "real"] as const)
-  );
-
 const isIntegralLinear = (
   linear: Linear,
   sorts: ReadonlyMap<string, Sort>
-): boolean =>
-  linear.constant.d === 1n &&
-  [...linear.coefficients].every(
-    ([name, k]) => k.d === 1n && sorts.get(name) === "integer"
-  );
+): boolean => polyIntegral(numberSym(linear), sorts);
 
-const isIntegralPoly = (
-  sym: NumberSym,
-  sorts: ReadonlyMap<string, Sort>
-): boolean =>
-  isIntegralLinear(sym.linear, sorts) &&
-  (sym.nonlinear === undefined ||
-    [...sym.nonlinear].every(
-      ([key, k]) =>
-        k.d === 1n && key.split("*").every((v) => sorts.get(v) === "integer")
-    ));
+type ReturnSort = "integer" | "real" | "truth" | "list";
 
 const sortOfSym = (
   sym: Sym,
@@ -310,7 +288,7 @@ const sortOfSym = (
     return "truth";
   }
   if (sym.kind === "number") {
-    return isIntegralPoly(sym, sorts) ? "integer" : "real";
+    return polyIntegral(sym, sorts) ? "integer" : "real";
   }
   if (
     sym.kind === "list" ||
@@ -2304,7 +2282,12 @@ const proveStructural = (
       return {
         proof: {
           basis: "schema",
-          cases: [{ case: "uninhabited" }],
+          cases: [
+            {
+              case: "uninhabited",
+              certificates: [contradictionCertificate()],
+            },
+          ],
           guards: [],
           kind: "induction",
           target: cleanVar(varName),
@@ -3495,30 +3478,7 @@ const evaluateStepUnderBranch = (
 const evalPolyAt = (
   poly: NumberSym,
   values: ReadonlyMap<string, Rational>
-): Rational | undefined => {
-  let total = poly.linear.constant;
-  for (const [name, k] of poly.linear.coefficients) {
-    const v = values.get(name);
-    if (v === undefined) {
-      return undefined;
-    }
-    total = plus(constant(total), times(constant(v), k)).constant;
-  }
-  if (poly.nonlinear !== undefined) {
-    for (const [key, k] of poly.nonlinear) {
-      let term = k;
-      for (const factor of key.split("*")) {
-        const v = values.get(factor);
-        if (v === undefined) {
-          return undefined;
-        }
-        term = times(constant(term), v).constant;
-      }
-      total = plus(constant(total), constant(term)).constant;
-    }
-  }
-  return total;
-};
+): Rational | undefined => evalNumberSym(poly, values);
 
 const shapeOtherVars = (
   typedSchemas: readonly { readonly name: string; readonly schema: unknown }[],

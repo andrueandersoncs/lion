@@ -24,7 +24,7 @@ import { isNamespacedName, LogicVariable, relationOf } from "@/logic/terms";
 import { SPECIAL_FORM_NAMES } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 
-const partAt = (expression: unknown, path: StructuralPath): unknown =>
+export const partAt = (expression: unknown, path: StructuralPath): unknown =>
   path.reduce(
     (part: unknown, step) =>
       (part as Record<string | number, unknown> | undefined)?.[step],

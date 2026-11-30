@@ -11,6 +11,7 @@ import { Effect, Exit, Option } from "effect";
 import {
   collectRelationColumns,
   formDiagnostic,
+  partAt,
   suggestBareCallHead,
   warnDuplicateParams,
   warnUnreachableCond,
@@ -763,14 +764,6 @@ export const flattenAnalysis = (
   visit(root);
   return nodes;
 };
-
-/** The part of an expression at a path. */
-const partAt = (expression: unknown, path: StructuralPath): unknown =>
-  path.reduce(
-    (part: unknown, step) =>
-      (part as Record<string | number, unknown> | undefined)?.[step],
-    expression
-  );
 
 /**
  * Whether a part has the same value wherever it runs: each name in it is

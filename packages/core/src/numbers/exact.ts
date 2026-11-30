@@ -15,65 +15,56 @@
  * holds of what plain code computes.
  */
 
-/** A rational: a numerator and a positive denominator with no common factor. */
-export interface Rational {
-  readonly d: bigint;
-  readonly n: bigint;
-}
+import {
+  ONE as EXACT_ONE,
+  ZERO as EXACT_ZERO,
+  type Rational as ExactRational,
+  add as exactAdd,
+  ceiling as exactCeiling,
+  compare as exactCompare,
+  floor as exactFloor,
+  floorDiv as exactFloorDiv,
+  gcd as exactGcd,
+  isWhole as exactIsWhole,
+  isZero as exactIsZero,
+  lcm as exactLcm,
+  multiply as exactMultiply,
+  negate as exactNegate,
+  subtract as exactSubtract,
+  ratioNormalized,
+} from "@/numbers/exact-math";
+
+export type { Rational } from "@/numbers/exact-math";
+
+type Rational = ExactRational;
 
 const abs = (a: bigint) => (a < 0n ? -a : a);
 
-export const gcd = (a: bigint, b: bigint): bigint => {
-  let [x, y] = [abs(a), abs(b)];
-  while (y !== 0n) {
-    [x, y] = [y, x % y];
-  }
-  return x;
-};
+export const gcd = exactGcd;
 
 /** The rational n / d, in lowest terms. */
 export const ratio = (n: bigint, d = 1n): Rational => {
   if (d === 0n) {
     throw new RangeError("A rational's denominator cannot be 0");
   }
-  const g = gcd(n, d) || 1n;
-  const sign = d < 0n ? -1n : 1n;
-  return { d: (sign * d) / g, n: (sign * n) / g };
+  return ratioNormalized(n, d);
 };
 
-export const ZERO = ratio(0n);
-export const ONE = ratio(1n);
-
-export const add = (a: Rational, b: Rational) =>
-  a.d === 1n && b.d === 1n
-    ? { d: 1n, n: a.n + b.n }
-    : ratio(a.n * b.d + b.n * a.d, a.d * b.d);
-export const negate = (a: Rational): Rational => ({ d: a.d, n: -a.n });
-export const subtract = (a: Rational, b: Rational) => add(a, negate(b));
-export const multiply = (a: Rational, b: Rational) =>
-  a.d === 1n && b.d === 1n
-    ? { d: 1n, n: a.n * b.n }
-    : ratio(a.n * b.n, a.d * b.d);
+export const ZERO = EXACT_ZERO;
+export const ONE = EXACT_ONE;
+export const add = exactAdd;
+export const negate = exactNegate;
+export const subtract = exactSubtract;
+export const multiply = exactMultiply;
 export const divide = (a: Rational, b: Rational) => ratio(a.n * b.d, a.d * b.n);
-export const compare = (a: Rational, b: Rational) => {
-  const difference = a.n * b.d - b.n * a.d;
-  if (difference === 0n) {
-    return 0;
-  }
-  return difference < 0n ? -1 : 1;
-};
-export const isZero = (a: Rational) => a.n === 0n;
-export const isWhole = (a: Rational) => a.d === 1n;
+export const compare = exactCompare;
+export const isZero = exactIsZero;
+export const isWhole = exactIsWhole;
 const same = (a: Rational, b: Rational) => a.n === b.n && a.d === b.d;
-
-/** The greatest whole number at most `a`. */
-export const floor = (a: Rational): bigint => {
-  const q = a.n / a.d;
-  return a.n < 0n && q * a.d !== a.n ? q - 1n : q;
-};
-
-/** The least whole number at least `a`. */
-export const ceiling = (a: Rational): bigint => -floor(negate(a));
+export const floor = exactFloor;
+export const floorDiv = exactFloorDiv;
+export const lcm = exactLcm;
+export const ceiling = exactCeiling;
 
 /**
  * The most digits a number read from text may have in its numerator or its
