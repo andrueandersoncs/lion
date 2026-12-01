@@ -1,5 +1,10 @@
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { join as joinPath } from "node:path";
+import {
+  dirname,
+  join as joinPath,
+  relative as relativePath,
+  resolve as resolvePath,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import { lint } from "@lionlang/core/analysis/lint";
@@ -30,6 +35,7 @@ import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 
+import { type IngestionManifest, ingestFromDirectory } from "./ingest.ts";
 import { serveMcpStdio } from "./mcp.ts";
 import {
   exportOssieBundle,
@@ -1716,6 +1722,121 @@ const artifactCommand = Command.make(
   )
 );
 
+const ingestManifestArg = Argument.String("manifest").pipe(
+  Argument.withDescription(
+    "Path to a JSON ingestion manifest declaring target relation, sources, landmarks, and checks"
+  )
+);
+
+const ingestRootFlag = Flag.String("root").pipe(
+  Flag.withDescription(
+    "Directory to scan for ingestion sources (defaults to the manifest file's directory)"
+  ),
+  Flag.optional
+);
+
+const ingestProgramFlag = Flag.Boolean("program").pipe(
+  Flag.withDescription(
+    "Print the generated Lion program (rows + ingest_finding facts) instead of the JSON summary"
+  ),
+  Flag.withDefault(false)
+);
+
+const ingestCommand = Command.make(
+  "ingest",
+  {
+    database: checkDatabase,
+    manifest: ingestManifestArg,
+    printProgram: ingestProgramFlag,
+    root: ingestRootFlag,
+  },
+  Effect.fn(
+    function* ({ database, manifest: manifestPath, printProgram, root }) {
+      const rawManifest = yield* Effect.tryPromise({
+        catch: (cause) => new CliError.UserError({ cause }),
+        try: () => readFile(manifestPath, "utf8"),
+      });
+      const parsedManifest = yield* Effect.try({
+        catch: (cause) => new CliError.UserError({ cause }),
+        try: () => JSON.parse(rawManifest) as IngestionManifest,
+      });
+      const absManifest = resolvePath(manifestPath);
+      const rootDir = resolvePath(
+        Option.getOrElse(root, () => dirname(absManifest))
+      );
+      const manifestRel = relativePath(rootDir, absManifest).replaceAll(
+        "\\",
+        "/"
+      );
+      const excludes =
+        !manifestRel.startsWith("..") && manifestRel.length > 0
+          ? [manifestRel]
+          : [];
+      const report = yield* ingestFromDirectory(
+        parsedManifest,
+        rootDir,
+        excludes
+      );
+
+      const dbPath = Option.getOrUndefined(database);
+      if (dbPath !== undefined) {
+        const { store } = yield* readDatabase(dbPath);
+        yield* run(report.lionProgram, stdlib, { database: store });
+        const saved = yield* saveDatabase(store);
+        yield* Effect.tryPromise({
+          catch: (cause) => new CliError.UserError({ cause }),
+          try: () => writeFile(dbPath, `${writeJson(saved)}\n`, "utf8"),
+        });
+        yield* Console.log(
+          JSON.stringify(
+            {
+              database: dbPath,
+              diagnosticCount: report.diagnosticCount,
+              findings: report.findings,
+              lossCount: report.lossCount,
+              ok: report.ok,
+              quiet: report.quiet,
+              rowsIngested: report.rows.length,
+            },
+            null,
+            2
+          )
+        );
+        return;
+      }
+
+      if (printProgram) {
+        yield* Console.log(JSON.stringify(report.lionProgram, null, 2));
+        return;
+      }
+
+      yield* Console.log(
+        JSON.stringify(
+          {
+            diagnosticCount: report.diagnosticCount,
+            findings: report.findings,
+            lossCount: report.lossCount,
+            ok: report.ok,
+            quiet: report.quiet,
+            rowsIngested: report.rows.length,
+          },
+          null,
+          2
+        )
+      );
+    },
+    Effect.mapError((cause) =>
+      cause instanceof CliError.UserError
+        ? cause
+        : new CliError.UserError({ cause })
+    )
+  )
+).pipe(
+  Command.withDescription(
+    "Ingest JSON/JSONL sources declaratively with non-aborting completeness and diagnostic findings"
+  )
+);
+
 export const command = evaluateCommand.pipe(
   Command.withSubcommands([
     replCommand,
@@ -1725,6 +1846,7 @@ export const command = evaluateCommand.pipe(
     checkCommand,
     schemaCommand,
     ossieCommand,
+    ingestCommand,
     inspectCommand,
     diffCommand,
     serveCommand,

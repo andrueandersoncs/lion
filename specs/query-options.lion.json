@@ -95,6 +95,7 @@
             "key",
             "schema",
             "merge",
+            "backfill",
             "description",
             "synonyms",
             "certified",
@@ -2098,7 +2099,7 @@
           "unknown"
         ]
       ],
-      "returns": "Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError>",
+      "returns": "Effect.Effect<{ readonly backfill: Readonly<Record<string, unknown>> | undefined; readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError>",
       "body": [
         "effect/gen",
         [
@@ -2406,6 +2407,58 @@
         ],
         [
           "define",
+          "backfill",
+          [
+            ".",
+            "raw",
+            "backfill"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "backfill",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "isPlainObject",
+                "backfill"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "yield*",
+              [
+                "fail",
+                [
+                  "template",
+                  "The backfill of \"",
+                  "name",
+                  "\" must be a record from new column name to default value, as in {\"reward\": 0}, but found ",
+                  [
+                    "show",
+                    "backfill"
+                  ],
+                  "."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "metadata",
           [
             "yield*",
@@ -2419,6 +2472,11 @@
         [
           "return",
           {
+            "backfill": [
+              "as",
+              "backfill",
+              "Readonly<Record<string, unknown>> | undefined"
+            ],
             "key": [
               "as",
               "key",
@@ -2453,7 +2511,7 @@
           "unknown"
         ]
       ],
-      "returns": "Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError>",
+      "returns": "Effect.Effect<{ readonly backfill: Readonly<Record<string, unknown>> | undefined; readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError>",
       "body": [
         "effect/flatMap",
         [

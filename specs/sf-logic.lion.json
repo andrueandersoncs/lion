@@ -2157,8 +2157,9 @@
         ],
         [
           "define-destr",
-          "{ key, merge, metadata, schema }",
+          "{ backfill, key, merge, metadata, schema }",
           [
+            "backfill",
             "key",
             "merge",
             "metadata",
@@ -2291,7 +2292,8 @@
               "columns",
               "key",
               "resolvedMerge",
-              "metadata"
+              "metadata",
+              "backfill"
             ]
           ]
         ],

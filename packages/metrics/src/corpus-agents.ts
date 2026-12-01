@@ -8,6 +8,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import type { Task } from "./capability.ts";
+import {
+  analyzeAgentFailures,
+  type CheatingReport,
+  type FailureAnalysisInput,
+  type FailureAnalysisReport,
+  formatFailureAnalysisLines,
+  screenCheating,
+  type TraceCommandRecord,
+} from "./failure-analysis.ts";
 import { evaluate, type Lion } from "./lion.ts";
 
 /** One run of a task's program by `./try`, as the attempts file holds it. */
@@ -184,3 +193,30 @@ export const agentsLines = (summary: AgentsSummary): string[] => [
       `failed tries, ${cause.cause}: ${cause.tries} in ${cause.tasks} task${cause.tasks === 1 ? "" : "s"}`
   ),
 ];
+
+/**
+ * Statistical failure analysis and preflight cheating screen for corpus agent
+ * runs, delegating to the Lion-native rules in `failure-analysis.json`.
+ */
+export const analyzeCorpusFailures = (
+  lion: Lion,
+  input: FailureAnalysisInput
+): Effect.Effect<
+  {
+    readonly lines: readonly string[];
+    readonly report: FailureAnalysisReport;
+  },
+  string
+> =>
+  analyzeAgentFailures(lion, input).pipe(
+    Effect.map((report) => ({
+      lines: formatFailureAnalysisLines(report),
+      report,
+    }))
+  );
+
+/** Preflight eval-gaming and contaminated-pass screen for corpus agent traces. */
+export const screenCorpusCheating = (
+  lion: Lion,
+  commands: readonly TraceCommandRecord[]
+): Effect.Effect<CheatingReport, string> => screenCheating(lion, commands);

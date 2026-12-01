@@ -3177,6 +3177,38 @@
       "regex-flags"
     ],
     ["reads", ["quote", "…: invalid pattern …: …."], "regex-pattern"],
+    ["reads", ["quote", "…: unsafe pattern …: …."], "regex-pattern"],
+    [
+      "reads",
+      [
+        "quote",
+        "nested quantifier in repeated group may cause catastrophic backtracking"
+      ],
+      "regex-pattern"
+    ],
+    [
+      "reads",
+      ["quote", "…: input length … exceeds maxLength …."],
+      "regex-pattern"
+    ],
+    [
+      "reads",
+      ["quote", "…: maxLength must be a non-negative integer, but found …."],
+      "regex-pattern"
+    ],
+    [
+      "reads",
+      ["quote", "…: unknown option …. Options are \"maxLength\"."],
+      "regex-pattern"
+    ],
+    [
+      "kept",
+      "regex-pattern",
+      [
+        "quote",
+        "each names a distinct regex syntax, ReDoS safety, or maxLength budget violation"
+      ]
+    ],
     [
       "stated",
       "proof-prove-goal",
@@ -3401,6 +3433,14 @@
       [
         "quote",
         "… takes one goal, not multiple goals directly; wrap multiple goals in [\"and\", ...]."
+      ],
+      "lint-warning"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proxy-length-rule: rule classifies solely via … on string/length (>= 100) without checking string content; pair with a behavioral content predicate such as string/includes or string/matches?."
       ],
       "lint-warning"
     ],
@@ -4372,6 +4412,76 @@
       [
         "quote",
         "one names an unregistered act kind during reconciliation, the other a failed trajectory safety rule"
+      ]
+    ],
+    [
+      "stated",
+      "relation-evolution",
+      "declarations",
+      [
+        "quote",
+        "A relation evolves monotonically by appending columns with valid data backfills and non-null widened keys"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The backfill of \"…\" must be a record from new column name to default value, as in {\"reward\": 0}, but found …."
+      ],
+      "relation-evolution"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Relation \"…\" can only evolve by appending new columns after …."
+      ],
+      "relation-evolution"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Backfill for \"…\" names column \"…\", which is not among the newly added columns …."
+      ],
+      "relation-evolution"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Relation \"…\" cannot shrink or reorder its existing key when evolving."
+      ],
+      "relation-evolution"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Relation \"…\" cannot widen its key with \"…\" without a non-null backfill value."
+      ],
+      "relation-evolution"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Relation \"…\" already has rules referencing its … columns and cannot evolve its arity."
+      ],
+      "relation-evolution"
+    ],
+    [
+      "reads",
+      ["quote", "Backfill values for \"…\" may only contain data, but found …"],
+      "relation-evolution"
+    ],
+    [
+      "kept",
+      "relation-evolution",
+      [
+        "quote",
+        "each names a distinct monotonic column, key-widening, rule-reference, or backfill data invariant"
       ]
     ]
   ]

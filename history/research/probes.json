@@ -24561,5 +24561,274 @@
         ["else", ["quote", "missing"]]
       ]
     ]
+  },
+  {
+    "case": "autofa-metrics-failure-analysis",
+    "area": "metrics",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          [
+            "=",
+            [
+              "array/length",
+              ["repo/files", "packages/metrics/src/failure-analysis.json"]
+            ],
+            1
+          ],
+          [
+            "=",
+            [
+              "array/length",
+              ["repo/files", "packages/metrics/src/failure-analysis.ts"]
+            ],
+            1
+          ],
+          [
+            "string/includes",
+            ["repo/read", "packages/metrics/src/failure-analysis.json"],
+            "fisher_exact"
+          ],
+          [
+            "string/includes",
+            ["repo/read", "packages/metrics/src/failure-analysis.json"],
+            "ppv_at_pi0"
+          ],
+          [
+            "string/includes",
+            ["repo/read", "packages/metrics/src/failure-analysis.json"],
+            "earliest_unrecovered"
+          ],
+          [
+            "string/includes",
+            ["repo/read", "packages/metrics/src/failure-analysis.json"],
+            "unexposed_match"
+          ]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "autofa-preflight-cheating-screen",
+    "area": "metrics",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          [
+            "=",
+            [
+              "array/length",
+              ["repo/files", "packages/metrics/src/failure-analysis.json"]
+            ],
+            1
+          ],
+          [
+            "string/includes",
+            ["repo/read", "packages/metrics/src/failure-analysis.json"],
+            "contaminated_pass"
+          ],
+          [
+            "string/includes",
+            ["repo/read", "packages/metrics/src/corpus-agents.ts"],
+            "screenCheating"
+          ]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "autofa-regex-redos-guard",
+    "area": "library",
+    "program": [
+      "begin",
+      [
+        "define",
+        "bad",
+        [
+          "func/catch",
+          ["lambda", [], ["string/matches?", "aaaaaaaaaaaaab", "(a+)+b"]],
+          ["lambda", ["e"], ["quote", "rejected"]]
+        ]
+      ],
+      [
+        "define",
+        "too_long",
+        [
+          "func/catch",
+          [
+            "lambda",
+            [],
+            ["string/matches?", "abcdefghijk", "abc", "", { "maxLength": 5 }]
+          ],
+          ["lambda", ["e"], ["quote", "bounded"]]
+        ]
+      ],
+      [
+        "define",
+        "ok",
+        ["string/matches?", "foobar", "(?:foo|bar)+", "", { "maxLength": 20 }]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", "bad", ["quote", "rejected"]],
+            ["=", "too_long", ["quote", "bounded"]],
+            ["=", "ok", true]
+          ],
+          ["quote", "rejected-catastrophic-and-bounded"]
+        ],
+        ["else", ["quote", "unguarded"]]
+      ]
+    ]
+  },
+  {
+    "case": "autofa-proxy-detector-lint",
+    "area": "library",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          [
+            "=",
+            [
+              "array/length",
+              ["repo/files", "specs/regex-safety-kernel.lion.json"]
+            ],
+            1
+          ],
+          [
+            "string/includes",
+            ["repo/read", "specs/analysis-lint.lion.json"],
+            "proxy-length-rule"
+          ]
+        ],
+        ["quote", "warns-on-length-proxy"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "autofa-additive-relation-evolve",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "evolved",
+        [
+          "func/catch",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "relation",
+                "af_attempt",
+                ["task", "try", "message"],
+                { "key": ["task", "try"] }
+              ],
+              ["fact", ["af_attempt", "t1", 1, "ok"]],
+              [
+                "relation",
+                "af_attempt",
+                ["task", "try", "message", "reward"],
+                { "key": ["task", "try"], "backfill": { "reward": 0 } }
+              ],
+              [
+                "find",
+                ["array/make", "?t", "?r"],
+                ["af_attempt", "?t", 1, "ok", "?r"]
+              ]
+            ]
+          ],
+          ["lambda", ["e"], ["quote", "failed"]]
+        ]
+      ],
+      [
+        "define",
+        "null_key_refused",
+        [
+          "func/catch",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["relation", "af_k", ["id", "val"], { "key": "id" }],
+              ["fact", ["af_k", "a", 1]],
+              [
+                "relation",
+                "af_k",
+                ["id", "val", "tenant"],
+                { "key": ["id", "tenant"], "backfill": { "tenant": null } }
+              ],
+              ["quote", "allowed"]
+            ]
+          ],
+          ["lambda", ["e"], ["quote", "refused"]]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", "evolved", ["quote", [["t1", 0]]]],
+            ["=", "null_key_refused", ["quote", "refused"]]
+          ],
+          ["quote", "evolves-with-backfill"]
+        ],
+        ["else", ["quote", "unsupported"]]
+      ]
+    ]
+  },
+  {
+    "case": "autofa-ingestion-findings",
+    "area": "cli",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          [
+            "=",
+            ["array/length", ["repo/files", "packages/cli/src/ingest.ts"]],
+            1
+          ],
+          [
+            "=",
+            [
+              "array/length",
+              ["repo/files", "packages/cli/src/ingest-rules.json"]
+            ],
+            1
+          ],
+          [
+            "string/includes",
+            ["repo/read", "packages/cli/src/ingest-rules.json"],
+            "unchecked"
+          ],
+          [
+            "string/includes",
+            ["repo/read", "packages/cli/src/index.ts"],
+            "ingest"
+          ]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
   }
 ]

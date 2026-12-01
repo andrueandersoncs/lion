@@ -1,0 +1,129 @@
+{
+  "module": "regex-safety-kernel",
+  "target": "packages/core/src/modules/lib/regex-safety-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified regex safety kernel checking nested-quantifier ReDoS risk and explicit input-length budgets.",
+  "functions": [
+    {
+      "name": "isValidMaxLength",
+      "doc": "Whether a maxLength regex input budget is a non-negative integer.",
+      "params": [
+        ["maxLength", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/greaterThanOrEqualTo", "maxLength", 0]
+    },
+    {
+      "name": "checkMaxInputLength",
+      "doc": "Whether an input text length fits within the configured maxLength regex budget.",
+      "params": [
+        ["inputLength", "number"],
+        ["maxLength", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/lessThanOrEqualTo", "inputLength", "maxLength"]
+    },
+    {
+      "name": "hasNestedQuantifierDepth",
+      "doc": "Whether a parenthesized regex group containing an unbounded quantifier is itself repeated by an outer unbounded quantifier (star height >= 2, catastrophic backtracking risk).",
+      "params": [
+        ["innerQuantifiers", "number"],
+        ["outerUnbounded", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "innerQuantifiers", 0],
+        ["value/equals?", "outerUnbounded", true]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isValidMaxLength holds iff maxLength >= 0 for all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?m"],
+          [
+            "and",
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["=", ["isValidMaxLength", "?m"], true],
+                ["number/lessThan", "?m", 0]
+              ],
+              [
+                "and",
+                ["=", ["isValidMaxLength", "?m"], false],
+                ["number/greaterThanOrEqualTo", "?m", 0]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkMaxInputLength holds iff inputLength <= maxLength for all non-negative integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?len", "?max"],
+          [
+            "and",
+            ["schema/fits?", "?len", "value/integer?"],
+            ["schema/fits?", "?max", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?len", 0],
+            ["number/greaterThanOrEqualTo", "?max", 0],
+            [
+              "or",
+              [
+                "and",
+                ["=", ["checkMaxInputLength", "?len", "?max"], true],
+                ["number/greaterThan", "?len", "?max"]
+              ],
+              [
+                "and",
+                ["=", ["checkMaxInputLength", "?len", "?max"], false],
+                ["number/lessThanOrEqualTo", "?len", "?max"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hasNestedQuantifierDepth is true iff innerQuantifiers >= 1 when outerUnbounded is true, and always false when outerUnbounded is false",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?q"],
+          [
+            "and",
+            ["schema/fits?", "?q", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?q", 0],
+            [
+              "or",
+              [
+                "and",
+                ["=", ["hasNestedQuantifierDepth", "?q", true], true],
+                ["=", "?q", 0]
+              ],
+              [
+                "and",
+                ["=", ["hasNestedQuantifierDepth", "?q", true], false],
+                ["number/greaterThan", "?q", 0]
+              ],
+              ["=", ["hasNestedQuantifierDepth", "?q", false], true]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

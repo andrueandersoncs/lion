@@ -147,4 +147,36 @@ describe("the lint of a list written as a call", () => {
         expect(flagged).toBe(!(quoted || bindFn));
       })
   );
+
+  it.effect.prop(
+    "proxy-length-rule warns iff a rule filters on string/length >= 100 without a string content predicate",
+    {
+      hasContentCheck: boolean,
+      threshold: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 500 }))
+      ),
+    },
+    ({ hasContentCheck, threshold }) =>
+      Effect.gen(function* () {
+        const body: unknown[] = [
+          ["rollout", "?r", "?txt"],
+          ["number/greaterThan", ["string/length", "?txt"], threshold],
+        ];
+        if (hasContentCheck) {
+          body.push(["string/includes", "?txt", "error"]);
+        }
+        const program = [
+          "begin",
+          ["relation", "rollout", ["id", "text"]],
+          ["relation", "flagged", ["id"]],
+          ["rule", ["flagged", "?r"], ...body],
+        ];
+        const linted = yield* lint(program);
+        const hasProxy = linted.some((item) =>
+          item.warning.includes("proxy-length-rule")
+        );
+        expect(hasProxy).toBe(threshold >= 100 && !hasContentCheck);
+      }),
+    { arbitrary: { runs: 40 } }
+  );
 });

@@ -1,0 +1,133 @@
+{
+  "title": "Adopt NVIDIA AutoFA mechanisms across metrics, core specs, and CLI ingestion",
+  "context": "The `auto-fa` research run (`research/runs/auto-fa/report.md`, 95 steps, 1,761/1,761 quotes verified at `4206022`) proved that Lion already expresses AutoFA's content-addressed three-valued claim contracts, exact rational association statistics, Pareto dominance, earliest-unrecovered taxonomy attribution, and native passage localisation, while identifying five missing Stage 1 mechanisms: (1) upgrading `@lionlang/metrics` beyond substring-only `agent-errors.json` to statistical passing-vs-failing failure analysis with exact rational Fisher p-values, `ppv@π₀`, model-vs-harness taxonomy, and exposure-tracked confirmation; (2) preflight eval-gaming and contaminated-pass screening; (3) bounded/ReDoS-safe regex matching and behavioral-proxy detector linting in `@lionlang/core` specs; (4) monotonic additive relation evolution with typed backfills (`relation` `backfill` option) in `@lionlang/core` specs; and (5) non-aborting typed ingestion completeness findings (`LOSS` vs diagnostics including `unchecked`) in `@lionlang/cli`.",
+  "decision": "Implement all five mechanisms across three sequential waves while keeping Lion's core minimal and spec-verified: (Wave 1) add a Lion-native failure-analysis and preflight-cheating engine (`packages/metrics/src/failure-analysis.json` and `packages/metrics/src/failure-analysis.ts`) integrated with `corpus-agents.ts` and `skill-eval.ts`; (Wave 2) add a verified pure regex-safety kernel (`specs/regex-safety-kernel.lion.json`), ReDoS guard + optional `{ maxLength }` budget on `string/matches?`/`string/match`/`string/matchAll` (`specs/mod-string.lion.json`), a `proxy-length-rule` lint in `specs/analysis-lint.lion.json`, and monotonic additive `relation` evolution via the `backfill` option (`specs/database.lion.json` + `specs/sf-logic.lion.json`), regenerating core TypeScript with `bun run extract --changed`; and (Wave 3) add non-aborting declarative ingestion completeness findings (`packages/cli/src/ingest.ts`, `packages/cli/src/ingest-rules.json`, and `lion ingest`) separating `loss` (`missing`, `coverage`, `unread`, `unreadable`, `unbacked`) from `diagnostic` (`contested`, `orphan`, `unchecked`).",
+  "consequences": "Agent capability and skill-eval runs gain exact rational statistical failure diagnostics, model-vs-harness attribution, task-exposure separation, and cheating screening written in Lion itself; untrusted or agent-authored regexes cannot trigger catastrophic backtracking hangs and bare length-proxy detector rules are flagged by `lion check`; long-lived Lion databases and journals can add relation columns and widen keys with typed non-null backfills without rewriting history; and declarative CLI imports report data loss and silently skipped `unchecked` constraints as queryable Lion facts without dropping valid rows.",
+  "alternatives": [
+    {
+      "option": "Introduce a new `relation/evolve` special form instead of extending `relation` with a `backfill` option",
+      "rejected": "Reusing Lion's existing `relation` form with an optional `backfill` record avoids adding a new special form, keeps snapshots uniform, and preserves idempotent re-declaration when columns and options match."
+    },
+    {
+      "option": "Port AutoFA's Python regex timeout sandbox using worker threads inside `@lionlang/core`",
+      "rejected": "Lion core must remain pure, synchronous, deterministic, and portable to browser workers; static star-height/nested-quantifier analysis in a verified Lion kernel plus an explicit `{ maxLength }` budget eliminates catastrophic backtracking with zero thread or OS overhead."
+    },
+    {
+      "option": "Rewrite `packages/metrics` failure analysis in TypeScript instead of Lion JSON",
+      "rejected": "Writing the contingency, exact rational Fisher test, taxonomy, exposure-tracking, and cheating rules in Lion (`failure-analysis.json`) dogfoods Lion's exact arithmetic and Datalog engine directly and keeps rules inspectable and queryable."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "add a Lion-native failure-analysis and preflight-cheating engine (`packages/metrics/src/failure-analysis.json` and `packages/metrics/src/failure-analysis.ts`) integrated with `corpus-agents.ts` and `skill-eval.ts`",
+      "says": {
+        "decision": "autofa-metrics-in-lion",
+        "chose": "lion-native-failure-analysis-and-cheating-screen",
+        "over": [
+          "typescript-only-error-counters",
+          "substring-only-agent-errors"
+        ],
+        "area": "metrics",
+        "because": "evaluating statistical association, exact rational Fisher p-values, interaction taxonomy, exposure tracking, and cheating rules in Lion upgrades agent evals with zero core complexity"
+      }
+    },
+    {
+      "quote": "add a verified pure regex-safety kernel (`specs/regex-safety-kernel.lion.json`), ReDoS guard + optional `{ maxLength }` budget on `string/matches?`/`string/match`/`string/matchAll` (`specs/mod-string.lion.json`), a `proxy-length-rule` lint in `specs/analysis-lint.lion.json`",
+      "says": {
+        "decision": "bounded-regex-and-proxy-lint",
+        "chose": "verified-static-redos-kernel-and-maxlength-option",
+        "over": ["worker-thread-regex-timeout"],
+        "area": "library",
+        "because": "a pure verified Lion kernel rejecting catastrophic nested quantifiers plus an explicit maxLength budget keeps @lionlang/core pure, deterministic, and browser-portable"
+      }
+    },
+    {
+      "quote": "monotonic additive `relation` evolution via the `backfill` option (`specs/database.lion.json` + `specs/sf-logic.lion.json`)",
+      "says": {
+        "decision": "additive-relation-evolution-syntax",
+        "chose": "relation-backfill-option",
+        "over": ["separate-relation-evolve-special-form"],
+        "area": "logic",
+        "because": "extending `relation` with a `backfill` option reuses existing Lion syntax, keeps snapshots uniform, and enforces non-null backfills for widened keys"
+      }
+    },
+    {
+      "quote": "add non-aborting declarative ingestion completeness findings (`packages/cli/src/ingest.ts`, `packages/cli/src/ingest-rules.json`, and `lion ingest`) separating `loss` (`missing`, `coverage`, `unread`, `unreadable`, `unbacked`) from `diagnostic` (`contested`, `orphan`, `unchecked`)",
+      "says": {
+        "decision": "declarative-ingestion-findings",
+        "chose": "non-aborting-typed-findings-relation",
+        "over": ["hard-aborting-invariants-only"],
+        "area": "cli",
+        "because": "emitting typed loss and diagnostic findings alongside valid rows prevents silent data loss and surfaces unchecked constraints under absent optional groups"
+      }
+    },
+    {
+      "quote": "add a Lion-native failure-analysis and preflight-cheating engine (`packages/metrics/src/failure-analysis.json` and `packages/metrics/src/failure-analysis.ts`) integrated with `corpus-agents.ts` and `skill-eval.ts`",
+      "says": {
+        "rule": "metrics-statistical-failure-analysis",
+        "holds": true,
+        "statement": "Agent evaluation failure analysis computes passing-vs-failing ppv@pi0, exact rational Fisher p-values, abstention bounds, model-vs-harness earliest-unrecovered attribution, exposure-tracked confirmation, and preflight cheating screens in Lion",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "autofa-metrics-failure-analysis",
+            "is": "supported"
+          },
+          {
+            "behavior": "autofa-preflight-cheating-screen",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "add a verified pure regex-safety kernel (`specs/regex-safety-kernel.lion.json`), ReDoS guard + optional `{ maxLength }` budget on `string/matches?`/`string/match`/`string/matchAll` (`specs/mod-string.lion.json`), a `proxy-length-rule` lint in `specs/analysis-lint.lion.json`",
+      "says": {
+        "rule": "regex-redos-guard-and-proxy-lint",
+        "holds": true,
+        "statement": "Regex primitives reject catastrophic nested-quantifier patterns and enforce optional maxLength budgets while lion check warns on bare length-threshold proxy rules",
+        "area": "library",
+        "predicts": [
+          {
+            "behavior": "autofa-regex-redos-guard",
+            "is": "rejected-catastrophic-and-bounded"
+          },
+          {
+            "behavior": "autofa-proxy-detector-lint",
+            "is": "warns-on-length-proxy"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "monotonic additive `relation` evolution via the `backfill` option (`specs/database.lion.json` + `specs/sf-logic.lion.json`)",
+      "says": {
+        "rule": "monotonic-additive-relation-evolution",
+        "holds": true,
+        "statement": "Re-declaring a relation with appended columns and a backfill option migrates existing facts atomically while rejecting non-prefix changes or null backfills on widened keys",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "autofa-additive-relation-evolve",
+            "is": "evolves-with-backfill"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "add non-aborting declarative ingestion completeness findings (`packages/cli/src/ingest.ts`, `packages/cli/src/ingest-rules.json`, and `lion ingest`) separating `loss` (`missing`, `coverage`, `unread`, `unreadable`, `unbacked`) from `diagnostic` (`contested`, `orphan`, `unchecked`)",
+      "says": {
+        "rule": "declarative-ingestion-completeness-findings",
+        "holds": true,
+        "statement": "Declarative CLI ingestion emits canonical non-aborting finding facts distinguishing loss kinds from diagnostic kinds including unchecked constraints under absent optional groups",
+        "area": "cli",
+        "predicts": [
+          {
+            "behavior": "autofa-ingestion-findings",
+            "is": "supported"
+          }
+        ]
+      }
+    }
+  ]
+}

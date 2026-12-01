@@ -157,4 +157,42 @@ describe("string pattern matching and normalization", () => {
         expect(out).toEqual(unique);
       })
   );
+
+  it.effect.prop(
+    "rejects catastrophic nested-quantifier regexes and enforces optional maxLength budgets across matches?, match, and matchAll",
+    {
+      fnName: Arbitrary.map(
+        int(0, 2),
+        (i) =>
+          ["string/matches?", "string/match", "string/matchAll"][i] ??
+          "string/matches?"
+      ),
+      maxLen: int(2, 12),
+      nestedIdx: int(0, 3),
+      textLen: int(1, 20),
+    },
+    ({ fnName, maxLen, nestedIdx, textLen }) =>
+      Effect.gen(function* () {
+        const unsafePatterns = ["(a+)+b", "(a*)*b", "(a+)*b", "(\\w+)+$"];
+        const unsafe = unsafePatterns[nestedIdx] ?? "(a+)+b";
+        const unsafeErr = yield* Effect.flip(
+          run([fnName, "aaaaab", unsafe], stdlib)
+        );
+        expect(String(unsafeErr)).toContain("unsafe pattern");
+
+        const text = "a".repeat(textLen);
+        if (textLen > maxLen) {
+          const budgetErr = yield* Effect.flip(
+            run([fnName, text, "a+", "", { maxLength: maxLen }], stdlib)
+          );
+          expect(String(budgetErr)).toContain("exceeds maxLength");
+        } else {
+          const ok = yield* run(
+            [fnName, text, "a+", "", { maxLength: maxLen }],
+            stdlib
+          );
+          expect(ok).toBeTruthy();
+        }
+      })
+  );
 });

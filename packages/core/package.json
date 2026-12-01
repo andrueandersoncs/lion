@@ -136,6 +136,7 @@
     "./modules/lib/expected": "./dist/modules/lib/expected.mjs",
     "./modules/lib/guard": "./dist/modules/lib/guard.mjs",
     "./modules/lib/numerals": "./dist/modules/lib/numerals.mjs",
+    "./modules/lib/regex-safety-kernel": "./dist/modules/lib/regex-safety-kernel.mjs",
     "./modules/lib/shared": "./dist/modules/lib/shared.mjs",
     "./modules/number": "./dist/modules/number.mjs",
     "./modules/object": "./dist/modules/object.mjs",

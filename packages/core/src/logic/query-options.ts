@@ -35,7 +35,7 @@ export interface QueryOptions {
 export type Assertion = "some" | "none";
 
 /** The options each form takes, and an options record to show in messages. */
-const FORMS = { "define": { "example": "{\"persist\": true}", "names": ["persist"] }, "invariant": { "example": "{\"assert\": \"none\"}", "names": ["assert"] }, "query": { "example": "{\"order\": \"-points\", \"limit\": 10}", "names": ["order", "limit", "offset", "assert"] }, "relation": { "example": "{\"key\": [\"id\"]}", "names": ["key", "schema", "merge", "description", "synonyms", "certified", "references"] }, "retract": { "example": "{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}", "names": ["where"] } };
+const FORMS = { "define": { "example": "{\"persist\": true}", "names": ["persist"] }, "invariant": { "example": "{\"assert\": \"none\"}", "names": ["assert"] }, "query": { "example": "{\"order\": \"-points\", \"limit\": 10}", "names": ["order", "limit", "offset", "assert"] }, "relation": { "example": "{\"key\": [\"id\"]}", "names": ["key", "schema", "merge", "backfill", "description", "synonyms", "certified", "references"] }, "retract": { "example": "{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}", "names": ["where"] } };
 
 /** Every option key accepted by any Lion form, derived from the canonical `FORMS` table. */
 export const FORM_OPTION_NAMES: readonly string[] = [...(new Set((Object.values(FORMS)).flatMap(((form) => form.names)))).values()];
@@ -225,7 +225,7 @@ export const validateRelationParts = (name: string, columns: readonly string[], 
 };
 
 /** Parses and validates a relation's options record (`key`, `schema`, `merge`, ontology metadata). */
-export const parseRelationOptions = (name: string, options: unknown): Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError> =>
+export const parseRelationOptions = (name: string, options: unknown): Effect.Effect<{ readonly backfill: Readonly<Record<string, unknown>> | undefined; readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError> =>
   Effect.gen(function* () {
   const raw = options === undefined ? {  } : (yield* readOptions("relation", options));
   const given = raw.key;
@@ -246,12 +246,16 @@ export const parseRelationOptions = (name: string, options: unknown): Effect.Eff
 }))))) {
     return yield* fail(`The merge of "${name}" must be a record from a column to the aggregate that joins its values, as in {"price": "aggregate/min"}, but found ${show(merge)}.`);
   }
+  const backfill = raw.backfill;
+  if ((backfill !== undefined) && !(isPlainObject(backfill))) {
+    return yield* fail(`The backfill of "${name}" must be a record from new column name to default value, as in {"reward": 0}, but found ${show(backfill)}.`);
+  }
   const metadata = yield* parseRelationMetadata(name, raw);
-  return { "key": (key as readonly string[] | undefined), "merge": (merges as readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined), metadata, schema };
+  return { "backfill": (backfill as Readonly<Record<string, unknown>> | undefined), "key": (key as readonly string[] | undefined), "merge": (merges as readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined), metadata, schema };
 });
 
 /** Validates a relation declaration's options, columns, key, merge, and references together. */
-export const parseRelationDeclaration = (name: string, columns: readonly string[], options: unknown): Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError> =>
+export const parseRelationDeclaration = (name: string, columns: readonly string[], options: unknown): Effect.Effect<{ readonly backfill: Readonly<Record<string, unknown>> | undefined; readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError> =>
   Effect.flatMap(parseRelationOptions(name, options), ((parsed) => {
   const problem = validateRelationParts(name, columns, parsed.key, parsed.merge, parsed.metadata.references);
   if (problem === undefined) {

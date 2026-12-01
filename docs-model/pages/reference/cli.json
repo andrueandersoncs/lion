@@ -114,7 +114,7 @@
       [
         "quote",
         {
-          "html": "<p>Reads a program without running it and prints a JSON list of diagnostics and warnings, each with its JSON pointer in <code>at</code>: malformed forms, misspelled namespaced names, wrong-arity calls to known functions, relations, schemas, or lambdas, invalid <code>relation</code>/<code>query</code>/<code>invariant</code> options, unsafe rule heads or <code>find</code> templates, logic variables in ground <code>fact</code>s, unreachable or non-exhaustive <code>match</code> cases, unreachable <code>cond</code> branches after <code>else</code>, duplicate lambda parameters, near-miss bare call heads, and Lion lints such as lists written as bare arrays inside rules or queries. Exits with status <code>1</code> when any <code>error</code> is found.</p>\n<table>\n  <thead><tr><th>Argument or flag</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"lion check file\"><td><code>file</code></td><td>Path to a Lion program in JSON, or <code>-</code> to read from standard input. Optional when <code>--eval</code> is passed or stdin is piped.</td></tr>\n    <tr data-entry=\"lion check --eval\"><td><code>--eval &lt;json&gt;</code>, <code>-e &lt;json&gt;</code></td><td>Check a Lion program written directly on the command line.</td></tr>\n    <tr data-entry=\"lion check --bind\"><td><code>--bind &lt;name=json&gt;</code>, <code>-b &lt;name=json&gt;</code></td><td>Declare a top-level binding while checking the program. Repeatable.</td></tr>\n    <tr data-entry=\"lion check --bind-file\"><td><code>--bind-file &lt;name=path&gt;</code></td><td>Declare a top-level binding from a JSON file while checking the program. Repeatable.</td></tr>\n    <tr data-entry=\"lion check --database\"><td><code>--database &lt;path&gt;</code></td><td>Load a saved database read-only before checking, so calls to its declared relations and schemas are recognized and checked for arity without modifying the file.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-repl\"><code>lion repl</code></h2>"
+          "html": "<p>Reads a program without running it and prints a JSON list of diagnostics and warnings, each with its JSON pointer in <code>at</code>: malformed forms, misspelled namespaced names, wrong-arity calls to known functions, relations, schemas, or lambdas, invalid <code>relation</code>/<code>query</code>/<code>invariant</code> options, unsafe rule heads or <code>find</code> templates, logic variables in ground <code>fact</code>s, unreachable or non-exhaustive <code>match</code> cases, unreachable <code>cond</code> branches after <code>else</code>, duplicate lambda parameters, near-miss bare call heads, and Lion lints such as lists written as bare arrays inside rules or queries and <code>proxy-length-rule</code> warnings on rules classifying solely by large <code>string/length</code> thresholds (&ge; 100) without content checks. Exits with status <code>1</code> when any <code>error</code> is found.</p>\n<table>\n  <thead><tr><th>Argument or flag</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"lion check file\"><td><code>file</code></td><td>Path to a Lion program in JSON, or <code>-</code> to read from standard input. Optional when <code>--eval</code> is passed or stdin is piped.</td></tr>\n    <tr data-entry=\"lion check --eval\"><td><code>--eval &lt;json&gt;</code>, <code>-e &lt;json&gt;</code></td><td>Check a Lion program written directly on the command line.</td></tr>\n    <tr data-entry=\"lion check --bind\"><td><code>--bind &lt;name=json&gt;</code>, <code>-b &lt;name=json&gt;</code></td><td>Declare a top-level binding while checking the program. Repeatable.</td></tr>\n    <tr data-entry=\"lion check --bind-file\"><td><code>--bind-file &lt;name=path&gt;</code></td><td>Declare a top-level binding from a JSON file while checking the program. Repeatable.</td></tr>\n    <tr data-entry=\"lion check --database\"><td><code>--database &lt;path&gt;</code></td><td>Load a saved database read-only before checking, so calls to its declared relations and schemas are recognized and checked for arity without modifying the file.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-repl\"><code>lion repl</code></h2>"
         }
       ]
     ]
@@ -393,7 +393,38 @@
       [
         "quote",
         {
-          "html": "<p>A page that carries the script runs the Lion of the command that printed it, so running the page's programs with that command checks the page.</p>\n\n<h2 id=\"cli-global\">Global flags</h2>\n<table>\n  <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"--help\"><td><code>--help</code>, <code>-h</code></td><td>Show help for the command or subcommand.</td></tr>\n    <tr data-entry=\"--version\"><td><code>--version</code>, <code>-v</code></td><td>Show the version.</td></tr>\n    <tr data-entry=\"--wizard\"><td><code>--wizard</code></td><td>Build the command interactively.</td></tr>\n    <tr data-entry=\"--completions\"><td><code>--completions &lt;shell&gt;</code></td><td>Print a completion script for <code>bash</code>, <code>zsh</code>, <code>fish</code>, <code>powershell</code>, <code>sh</code>, or <code>pwsh</code>.</td></tr>\n    <tr data-entry=\"--log-level\"><td><code>--log-level &lt;level&gt;</code></td><td>Minimum log level: <code>all</code>, <code>trace</code>, <code>debug</code>, <code>info</code>, <code>warn</code>, <code>error</code>, <code>fatal</code>, or <code>none</code>.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-exit\">Exit status</h2>\n<p><code>0</code> when the program succeeds. <code>1</code> when the file cannot be read or parsed, the program fails, or the database cannot be loaded or saved; the error is printed.</p>"
+          "html": "<p>A page that carries the script runs the Lion of the command that printed it, so running the page's programs with that command checks the page.</p>\n\n<h2 id=\"cli-ingest\"><code>lion ingest &lt;manifest&gt;</code></h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "cli",
+      26,
+      "code",
+      [
+        "quote",
+        {
+          "code": "lion ingest <manifest> [--root <dir>] [--database <path>] [--program]",
+          "lang": "shell"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "cli",
+      27,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>Ingests JSON and JSONL sources declaratively from a manifest without aborting on malformed rows or missing files, retaining all valid rows while deriving canonical completeness and diagnostic findings in Lion. Loss findings (<code>missing</code>, <code>coverage</code>, <code>unread</code>, <code>unreadable</code>, <code>unbacked</code>) set <code>ok: false</code>; diagnostic findings (<code>contested</code>, <code>orphan</code>, <code>unchecked</code> for declared checks under absent optional landmarks) keep <code>ok: true</code> and set <code>quiet: false</code>. Pass <code>--database</code> to assert both valid rows and <code>ingest_finding</code> facts into a Lion database, or <code>--program</code> to print the generated Lion program.</p>\n\n<h2 id=\"cli-global\">Global flags</h2>\n<table>\n  <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"--help\"><td><code>--help</code>, <code>-h</code></td><td>Show help for the command or subcommand.</td></tr>\n    <tr data-entry=\"--version\"><td><code>--version</code>, <code>-v</code></td><td>Show the version.</td></tr>\n    <tr data-entry=\"--wizard\"><td><code>--wizard</code></td><td>Build the command interactively.</td></tr>\n    <tr data-entry=\"--completions\"><td><code>--completions &lt;shell&gt;</code></td><td>Print a completion script for <code>bash</code>, <code>zsh</code>, <code>fish</code>, <code>powershell</code>, <code>sh</code>, or <code>pwsh</code>.</td></tr>\n    <tr data-entry=\"--log-level\"><td><code>--log-level &lt;level&gt;</code></td><td>Minimum log level: <code>all</code>, <code>trace</code>, <code>debug</code>, <code>info</code>, <code>warn</code>, <code>error</code>, <code>fatal</code>, or <code>none</code>.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-exit\">Exit status</h2>\n<p><code>0</code> when the program succeeds. <code>1</code> when the file cannot be read or parsed, the program fails, or the database cannot be loaded or saved; the error is printed.</p>"
         }
       ]
     ]

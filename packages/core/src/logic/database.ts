@@ -20,7 +20,7 @@ import { boundsGoal, proveGoal, sensitivityGoal } from "@/logic/proof";
 import { type Assertion, assertionProblem, exampleOf, validateRelationParts } from "@/logic/query-options";
 import { tryBuildSpilledPushdownModel } from "@/logic/spine-pushdown";
 import { asked, components, dependencyEdges, equalityHome, type Flow, flowsOf, forbiddenQuestions, isOpaque, mentioned, reachableFrom, stronglyConnected } from "@/logic/strata";
-import { Atom, compareValues, type CustomMerge, type DeferredCall, getOrSet, isForm, isGroundValue, type LionFunction, LogicForm, logicKey, LogicValue, LogicVariable, makeRelationValue, memoWeak, mergeKey, type MergeKind, mergeLabel, nameOf, pushMap, type RelationInfo, type RelationMetadata, relationOf, render, replaceVariables, schemaOf, show, termVariables, valueKey } from "@/logic/terms";
+import { Atom, compareValues, type CustomMerge, type DeferredCall, getOrSet, isData, isForm, isGroundValue, type LionFunction, LogicForm, logicKey, LogicValue, LogicVariable, makeRelationValue, memoWeak, mergeKey, type MergeKind, mergeLabel, nameOf, pushMap, type RelationInfo, type RelationMetadata, relationOf, render, replaceVariables, schemaOf, show, termVariables, valueKey } from "@/logic/terms";
 import { holdsUnknown } from "@/logic/weights";
 import { LionAskerService } from "@/services/asker";
 import type { LionEnvironmentService } from "@/services/evaluation";
@@ -250,7 +250,65 @@ export const factsRule = (relation: RelationInfo): CompiledRule => {
 const buildRelationInfo = (name: string, columns: readonly string[], key?: readonly string[], merge?: readonly (readonly [string, string | CustomMerge])[], metadata?: RelationMetadata): RelationInfo =>
   ({ "columns": [...(columns)], name, ...((key === undefined ? {  } : { "key": key.map(((column) => columns.indexOf(column))) })), ...(((merge === undefined) || (merge.length === 0) ? {  } : { "merge": (merge.map((([column, kind]) => [columns.indexOf(column), ((typeof kind) === "string" ? kind.slice(("aggregate/").length) : kind)] as const))).sort((([a], [b]) => a - b)) })), ...(copyMetadata(metadata, true)) });
 
-export const declareRelation = (database: LogicDatabase, name: string, columns: readonly string[], key?: readonly string[], merge?: readonly (readonly [string, string | CustomMerge])[], metadata?: RelationMetadata): Effect.Effect<RelationInfo, LogicError> => {
+/** Validates monotonic key evolution: existing key columns stay in order, and any widened key column must be newly added with a non-null backfill. */
+const evolutionKeyProblem = (existing: RelationInfo, relation: RelationInfo, backfill: Readonly<Record<string, unknown>>): string | undefined => {
+  const oldKey = existing.key ?? [];
+  const newKey = relation.key ?? [];
+  if ((newKey.length < oldKey.length) || !(oldKey.every(((pos, idx) => newKey[idx] === pos)))) {
+    return `Relation "${existing.name}" cannot shrink or reorder its existing key when evolving.`;
+  }
+  for (const pos of newKey.slice(oldKey.length)) {
+    const colName = relation.columns[pos];
+    if ((pos < existing.columns.length) || (colName === undefined) || (backfill[colName] === undefined) || (backfill[colName] === null)) {
+      return `Relation "${existing.name}" cannot widen its key with "${colName ?? ""}" without a non-null backfill value.`;
+    }
+  }
+  return undefined;
+};
+
+/** True when any user-written rule references the named relation in its head or body. */
+const relationHasRuleRef = (database: LogicDatabase, name: string): boolean =>
+  (writtenRules(database.rules)).some(((r) => (headsOf(r)).some(((h) => h.relation.name === name)) || r.body.some(((lit) => (lit instanceof Atom) && (lit.relation.name === name)))));
+
+/** Monotonically evolves an existing relation by appending columns with typed backfills (requiring non-null backfills for widened keys) and migrating existing facts atomically. */
+const evolveRelation = (database: LogicDatabase, existing: RelationInfo, relation: RelationInfo, backfill: Readonly<Record<string, unknown>>): Effect.Effect<RelationInfo, LogicError> => {
+  const oldCols = existing.columns;
+  const newCols = relation.columns;
+  if ((newCols.length <= oldCols.length) || !(oldCols.every(((col, idx) => newCols[idx] === col)))) {
+    return logicError(`Relation "${existing.name}" can only evolve by appending new columns after ${JSON.stringify(oldCols)}.`);
+  }
+  const addedCols = newCols.slice(oldCols.length);
+  const unknownCol = (Object.keys(backfill)).find(((col) => !(addedCols.includes(col))));
+  if (unknownCol !== undefined) {
+    return logicError(`Backfill for "${existing.name}" names column "${unknownCol}", which is not among the newly added columns ${JSON.stringify(addedCols)}.`);
+  }
+  const keyIssue = evolutionKeyProblem(existing, relation, backfill);
+  if (keyIssue !== undefined) {
+    return logicError(keyIssue);
+  }
+  if (relationHasRuleRef(database, existing.name)) {
+    return logicError(`Relation "${existing.name}" already has rules referencing its ${oldCols.length} columns and cannot evolve its arity.`);
+  }
+  const backfillValues = addedCols.map(((col) => Object.hasOwn(backfill, col) ? backfill[col] : null));
+  const badVal = backfillValues.find(((val) => !(isData(val))));
+  if (badVal !== undefined) {
+    return logicError(`Backfill values for "${existing.name}" may only contain data, but found ${notData(badVal)}`);
+  }
+  const oldFacts = database.facts.get(existing.name);
+  const migrated = new TupleSet();
+  if (oldFacts !== undefined) {
+    for (const row of oldFacts.values()) {
+      migrated.add([...(row), ...(backfillValues)]);
+    }
+  }
+  database.relations.set(existing.name, relation);
+  database.facts.set(existing.name, migrated);
+  touch(database);
+  database.revision += 1;
+  return Effect.succeed(relation);
+};
+
+export const declareRelation = (database: LogicDatabase, name: string, columns: readonly string[], key?: readonly string[], merge?: readonly (readonly [string, string | CustomMerge])[], metadata?: RelationMetadata, backfill?: Readonly<Record<string, unknown>>): Effect.Effect<RelationInfo, LogicError> => {
   const columnProblem = validateRelationParts(name, columns);
   if (columnProblem !== undefined) {
     return logicError(columnProblem);
@@ -269,7 +327,13 @@ export const declareRelation = (database: LogicDatabase, name: string, columns: 
   const relation = buildRelationInfo(name, columns, key, merge, metadata);
   const existing = database.relations.get(name);
   if (existing !== undefined) {
-    return describeRelation(existing) === describeRelation(relation) ? Effect.succeed(existing) : logicError(declaredAlready("Relation", name, describeRelation(existing)));
+    if (describeRelation(existing) === describeRelation(relation)) {
+      return Effect.succeed(existing);
+    }
+    if (backfill === undefined) {
+      return logicError(declaredAlready("Relation", name, describeRelation(existing)));
+    }
+    return evolveRelation(database, existing, relation, backfill);
   }
   database.relations.set(name, relation);
   database.facts.set(name, new TupleSet());

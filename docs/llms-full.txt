@@ -158,7 +158,7 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 315 (Verified on every build)
+- **Live examples**: 316 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -7830,15 +7830,16 @@ Result:
 ["relation", name, [column, ...]]
 ["relation", name, [column, ...], {"key": column-or-columns, "schema": schema-name}]
 ["relation", name, [column, ...], {"key": column-or-columns, "merge": {column: aggregate, ...}}]
+["relation", name, [old-columns..., new-column, ...], {"key": column-or-columns, "backfill": {new-column: default, ...}}]
 ```
 
 - Declares a relation in the current database and binds `name` to it in the global environment. Returns the relation, a function: calling it with one term per column builds a goal. Each term is a schema for its column: a value, a variable, a [pattern](https://lionlang.dev/docs.html#logic-patterns), or a predicate.
-- Column names must be distinct. Options are read as written, not evaluated. They are `"key"`, `"schema"`, `"merge"`, and optional semantic ontology metadata: `"description"` (string), `"synonyms"` (list of non-empty strings), `"certified"` (boolean), and `"references"` (record mapping a column name to `[targetRelation, targetColumn]`).
+- Column names must be distinct. Options are read as written, not evaluated. They are `"key"`, `"schema"`, `"merge"`, `"backfill"` (for monotonic additive schema evolution), and optional semantic ontology metadata: `"description"` (string), `"synonyms"` (list of non-empty strings), `"certified"` (boolean), and `"references"` (record mapping a column name to `[targetRelation, targetColumn]`).
 - With a key, the relation holds at most one row per key: adding a fact whose key is present replaces the old row. A key can name one column or several.
 - With a merge, which needs a key, the rows a key gets combine instead: each column the merge names, outside the key, combines the values of every candidate with its aggregate, such as `"aggregate/min"`, `"aggregate/sum"`, or `"aggregate/count"`. Every fact of the relation and every row its rules give is a candidate, counted once, a fact never replaces another, and a column the merge does not name must agree. A rule's head gives a merged column plainly, or with the same aggregate. The relation is aggregated: it is derived in full before the rules that read it, and with a lattice aggregate, `"aggregate/min"`, `"aggregate/max"`, `"aggregate/shortest"`, or `"aggregate/union"`, it can go through recursion.
 - A relation whose rules aggregate merges the same way, with the aggregates of its rules' heads and the other columns of the head as its key: its facts, and the rows of its rules with plain heads, are candidates too, whatever order they come in.
 - With a schema, the name of a declared [schema](https://lionlang.dev/docs.html#form-schema), every row must fit it, taken as a record of every column, so the schema names every column or is `schema/open`. The option adds the invariant `["invariant", ["and", [name, "?column", ...], ["not", [schema, {"column": "?column", ...}]]], {"assert": "none"}]`, and is nothing more: it must hold for the rows that are there, it is kept and reported like every [invariant](https://lionlang.dev/docs.html#form-invariant), and a snapshot writes it as one.
-- Declaring a relation that already exists with the same columns and key does nothing; declaring it with different ones fails. A relation cannot take the name of a schema.
+- Declaring a relation that already exists with the same columns and key does nothing; declaring it with different ones fails unless `"backfill"` is provided to monotonically evolve the relation by appending new columns after its existing prefix (migrating existing facts atomically with each new column's backfill value, or `null` when omitted; widening the key requires a non-null backfill value, and relations already referenced by user rules cannot change arity). A relation cannot take the name of a schema.
 
 **Example: relation**
 
@@ -7939,6 +7940,24 @@ Result:
 
 ```json
 [{"sh":"sh1","s":"s1","qty":12,"name":"Acme"}]
+```
+
+With `backfill`, an existing relation evolves monotonically by appending new columns and migrating existing rows atomically (widening the key requires a non-null backfill value):
+
+**Example: Monotonic relation evolution with backfill**
+
+```json
+["begin",
+  ["relation", "attempt", ["task", "try", "status"], {"key": ["task", "try"]}],
+  ["fact", ["attempt", "t1", 1, "pass"]],
+  ["relation", "attempt", ["task", "try", "status", "reward"], {"key": ["task", "try"], "backfill": {"reward": 0}}],
+  ["query", ["attempt", "?task", "?try", "?status", "?reward"]]]
+```
+
+Result:
+
+```json
+[{"task":"t1","try":1,"status":"pass","reward":0}]
 ```
 
 ### `schema`
@@ -9308,9 +9327,9 @@ Every argument must be a string. Functions that search take the text first. Leng
 | `["string/toLowerCase", text]` | `text` converted to lowercase |
 | `["string/toUpperCase", text]` | `text` converted to uppercase |
 | `["string/replaceAll", text, search, replacement]` | `text` with every occurrence of `search` replaced literally by `replacement` |
-| `["string/matches?", text, pattern]` `["string/matches?", text, pattern, flags]` | Whether `text` matches the Unicode regular expression `pattern` (optional flags from `"i"`, `"m"`, `"s"`) |
-| `["string/match", text, pattern]` `["string/match", text, pattern, flags]` | The first match as `{"match", "index", "groups", "named"}`, or `null` when nothing matches |
-| `["string/matchAll", text, pattern]` `["string/matchAll", text, pattern, flags]` | Every non-overlapping match in order as a list of match records |
+| `["string/matches?", text, pattern]` `["string/matches?", text, pattern, flags]` `["string/matches?", text, pattern, flags, {"maxLength": n}]` | Whether `text` matches the Unicode regular expression `pattern` (optional flags from `"i"`, `"m"`, `"s"`). Rejects patterns with nested unbounded quantifiers (ReDoS risk) and optionally enforces a maximum input length budget via `{"maxLength": n}` |
+| `["string/match", text, pattern]` `["string/match", text, pattern, flags]` `["string/match", text, pattern, flags, {"maxLength": n}]` | The first match as `{"match", "index", "groups", "named"}`, or `null` when nothing matches (same static ReDoS guard and optional `maxLength` budget) |
+| `["string/matchAll", text, pattern]` `["string/matchAll", text, pattern, flags]` `["string/matchAll", text, pattern, flags, {"maxLength": n}]` | Every non-overlapping match in order as a list of match records (same static ReDoS guard and optional `maxLength` budget) |
 | `["string/normalize", text]` | Canonical text for quote verification and entity matching: NFKC, typographic quotes/dashes/ellipsis normalized to ASCII, whitespace collapsed to single spaces and trimmed |
 | `["string/numbers", text]` `["string/numbers", text, separator]` | Every number written in `text`, in order, each read as `number/fromString` reads it with the same separator. A minus sign counts only where no letter, digit, or point is right before it, so `"2023-24"` holds 2023 and 24. Words for amounts are not read: `"$1.2 billion"` holds 1.2 |
 | `["string/sha256", text]` | Deterministic lowercase 64-character hex SHA-256 digest of UTF-8 `text` |
@@ -9345,6 +9364,7 @@ Every argument must be a string. Functions that search take the text first. Leng
  "toUpperCase": ["string/toUpperCase", "Lion"],
  "replaceAll": ["string/replaceAll", "a-b-c", "-", "_"],
  "matches?": ["string/matches?", "CVE-2026-0091", "^CVE-\\d{4}-\\d{4}$"],
+ "boundedMatch": ["string/matches?", "CVE-2026-0091", "^CVE-\\d{4}-\\d{4}$", "", {"maxLength": 32}],
  "match": ["string/match", "feat(core): add time", "^(?<type>[a-z]+)\\((?<scope>[a-z]+)\\):"],
  "matchAll": ["array/map", ["string/matchAll", "See [1] and [2].", "\\[(\\d+)\\]"], ["lambda", ["m"], ["object/get", "m", "match"]]],
  "normalize": ["string/normalize", " “Acme’s FY25”\n— up 12%… "],
@@ -9382,6 +9402,7 @@ Result:
   "toUpperCase": "LION",
   "replaceAll": "a_b_c",
   "matches?": true,
+  "boundedMatch": true,
   "match": {
     "match": "feat(core):",
     "index": 0,
@@ -10676,7 +10697,7 @@ Loads a saved database read-only and prints a concise JSON summary of its ontolo
 lion check [--database <path>] [--bind <name=json>]... [--bind-file <name=path>]... [--eval <json>] [<file>]
 ```
 
-Reads a program without running it and prints a JSON list of diagnostics and warnings, each with its JSON pointer in `at`: malformed forms, misspelled namespaced names, wrong-arity calls to known functions, relations, schemas, or lambdas, invalid `relation`/`query`/`invariant` options, unsafe rule heads or `find` templates, logic variables in ground `fact`s, unreachable or non-exhaustive `match` cases, unreachable `cond` branches after `else`, duplicate lambda parameters, near-miss bare call heads, and Lion lints such as lists written as bare arrays inside rules or queries. Exits with status `1` when any `error` is found.
+Reads a program without running it and prints a JSON list of diagnostics and warnings, each with its JSON pointer in `at`: malformed forms, misspelled namespaced names, wrong-arity calls to known functions, relations, schemas, or lambdas, invalid `relation`/`query`/`invariant` options, unsafe rule heads or `find` templates, logic variables in ground `fact`s, unreachable or non-exhaustive `match` cases, unreachable `cond` branches after `else`, duplicate lambda parameters, near-miss bare call heads, and Lion lints such as lists written as bare arrays inside rules or queries and `proxy-length-rule` warnings on rules classifying solely by large `string/length` thresholds (&ge; 100) without content checks. Exits with status `1` when any `error` is found.
 
 | Argument or flag | Meaning |
 | --- | --- |
@@ -10799,6 +10820,14 @@ These are the answers the worker gives to a database of edges and the paths they
 ```
 
 A page that carries the script runs the Lion of the command that printed it, so running the page's programs with that command checks the page.
+
+### `lion ingest `
+
+```shell
+lion ingest <manifest> [--root <dir>] [--database <path>] [--program]
+```
+
+Ingests JSON and JSONL sources declaratively from a manifest without aborting on malformed rows or missing files, retaining all valid rows while deriving canonical completeness and diagnostic findings in Lion. Loss findings (`missing`, `coverage`, `unread`, `unreadable`, `unbacked`) set `ok: false`; diagnostic findings (`contested`, `orphan`, `unchecked` for declared checks under absent optional landmarks) keep `ok: true` and set `quiet: false`. Pass `--database` to assert both valid rows and `ingest_finding` facts into a Lion database, or `--program` to print the generated Lion program.
 
 ### Global flags
 

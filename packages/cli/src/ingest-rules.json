@@ -1,0 +1,131 @@
+[
+  "begin",
+  ["relation", "landmark", ["name", "parent", "required_card"]],
+  ["relation", "landmark_site", ["name", "path"]],
+  ["relation", "declared_check", ["name", "under_landmark", "card", "reason"]],
+  ["relation", "file_seen", ["path"]],
+  ["relation", "file_read", ["path", "reader"]],
+  ["relation", "file_ignored", ["path", "reason"]],
+  [
+    "relation",
+    "raw_finding",
+    ["kind", "question", "where", "source", "detail"]
+  ],
+
+  ["relation", "finding_kind_category", ["kind", "category"]],
+  ["relation", "file_handled", ["path"]],
+  ["relation", "unread_file", ["path"]],
+  ["relation", "landmark_has_site", ["name"]],
+  ["relation", "missing_landmark", ["name", "required_card"]],
+  ["relation", "unchecked_constraint", ["check", "landmark", "reason"]],
+  [
+    "relation",
+    "finding",
+    ["kind", "category", "question", "where", "source", "detail"]
+  ],
+  ["relation", "has_loss", ["flag"]],
+  ["relation", "has_finding", ["flag"]],
+  ["relation", "ingest_clean", ["flag"]],
+  ["relation", "ingest_quiet", ["flag"]],
+
+  [
+    "fact",
+    ["finding_kind_category", "missing", "loss"],
+    ["finding_kind_category", "coverage", "loss"],
+    ["finding_kind_category", "unread", "loss"],
+    ["finding_kind_category", "unreadable", "loss"],
+    ["finding_kind_category", "unbacked", "loss"],
+    ["finding_kind_category", "contested", "diagnostic"],
+    ["finding_kind_category", "orphan", "diagnostic"],
+    ["finding_kind_category", "unchecked", "diagnostic"]
+  ],
+
+  ["rule", ["file_handled", "?p"], ["file_read", "?p", "?_"]],
+  ["rule", ["file_handled", "?p"], ["file_ignored", "?p", "?_"]],
+  [
+    "rule",
+    ["unread_file", "?p"],
+    ["file_seen", "?p"],
+    ["not", ["file_handled", "?p"]]
+  ],
+
+  ["rule", ["landmark_has_site", "?name"], ["landmark_site", "?name", "?_"]],
+  [
+    "rule",
+    ["missing_landmark", "?name", "?card"],
+    ["landmark", "?name", "?_", "?card"],
+    ["not", ["=", "?card", "any"]],
+    ["not", ["landmark_has_site", "?name"]]
+  ],
+  [
+    "rule",
+    ["unchecked_constraint", "?check", "?lm", "?reason"],
+    ["declared_check", "?check", "?lm", "?_", "?reason"],
+    ["landmark", "?lm", "?_", "any"],
+    ["not", ["landmark_has_site", "?lm"]]
+  ],
+
+  [
+    "rule",
+    ["finding", "?kind", "?cat", "?question", "?where", "?source", "?detail"],
+    ["raw_finding", "?kind", "?question", "?where", "?source", "?detail"],
+    ["finding_kind_category", "?kind", "?cat"]
+  ],
+  [
+    "rule",
+    [
+      "finding",
+      "unread",
+      "loss",
+      "completeness",
+      "?p",
+      "scanner",
+      "file present in source directory but neither read nor ignored"
+    ],
+    ["unread_file", "?p"]
+  ],
+  [
+    "rule",
+    [
+      "finding",
+      "missing",
+      "loss",
+      "landmark-presence",
+      "?name",
+      "manifest",
+      "?detail"
+    ],
+    ["missing_landmark", "?name", "?card"],
+    [
+      "=",
+      "?detail",
+      ["string/concat", "required landmark absent (", "?card", ")"]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "finding",
+      "unchecked",
+      "diagnostic",
+      "constraint",
+      "?check",
+      "?lm",
+      "?reason"
+    ],
+    ["unchecked_constraint", "?check", "?lm", "?reason"]
+  ],
+
+  [
+    "rule",
+    ["has_loss", "yes"],
+    ["finding", "?_", "loss", "?_", "?_", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["has_finding", "yes"],
+    ["finding", "?_", "?_", "?_", "?_", "?_", "?_"]
+  ],
+  ["rule", ["ingest_clean", "yes"], ["not", ["has_loss", "yes"]]],
+  ["rule", ["ingest_quiet", "yes"], ["not", ["has_finding", "yes"]]]
+]

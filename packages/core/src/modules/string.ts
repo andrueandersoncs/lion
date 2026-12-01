@@ -9,6 +9,7 @@ import { Effect, Schema, String as Str } from "effect";
 import { atLeast, errorMessage, logicError } from "@/errors/evaluation";
 import { base64DecodeUtf8, base64EncodeUtf8, sha256Sync } from "@/modules/lib/encoding";
 import { numbersIn } from "@/modules/lib/numerals";
+import { checkMaxInputLength, hasNestedQuantifierDepth, isValidMaxLength } from "@/modules/lib/regex-safety-kernel";
 import { combining, over, overEffect, slicing } from "@/modules/lib/shared";
 
 const onTwo = <A>(operate: (text: string, other: string) => A) =>
@@ -25,6 +26,10 @@ const compilePattern = (name: string, pattern: string, flags: string, global: bo
   }
   const uniqueFlags = ([...(new Set(flags))]).join("");
   const effective = `${global ? "g" : ""}u${uniqueFlags}`;
+  const safetyIssue = findCatastrophicRegexIssue(pattern);
+  if (safetyIssue !== undefined) {
+    return logicError(`${name}: unsafe pattern ${JSON.stringify(pattern)}: ${safetyIssue}.`);
+  }
   try {
     return Effect.succeed(new RegExp(pattern, effective));
   } catch (error) {
@@ -32,8 +37,76 @@ const compilePattern = (name: string, pattern: string, flags: string, global: bo
   }
 };
 
+/** True for regex tokens that open a potentially unbounded repetition. */
+const isUnboundedQuantifierChar = (ch: string | undefined): boolean =>
+  (ch === "*") || (ch === "+") || (ch === "{");
+
+/** Updates quantifier nesting stack on closing ')' and returns a ReDoS issue message when nested unbounded quantifiers occur. */
+const closeRegexGroup = (stack: number[], next: string | undefined): string | undefined => {
+  const innerQuant = stack.length > 1 ? (stack.pop() ?? 0) : 0;
+  const outerUnbounded = isUnboundedQuantifierChar(next);
+  if (hasNestedQuantifierDepth(innerQuant, outerUnbounded)) {
+    return "nested quantifier in repeated group may cause catastrophic backtracking";
+  }
+  const topIdx = stack.length - 1;
+  stack[topIdx] = (stack[topIdx] ?? 0) + innerQuant + (outerUnbounded ? 1 : 0);
+  return undefined;
+};
+
+/** Linear-time static check rejecting regexes with nested unbounded quantifiers (star height >= 2, catastrophic ReDoS backtracking risk). */
+export const findCatastrophicRegexIssue = (pattern: string): string | undefined => {
+  const stack = [0] as number[];
+  let inClass = false;
+  let escaped = false;
+  let i = 0;
+  while (i < pattern.length) {
+    const ch = pattern[i];
+    if (escaped) {
+      escaped = false;
+    } else if (ch === "\\") {
+      escaped = true;
+    } else if (inClass) {
+      if (ch === "]") {
+        inClass = false;
+      }
+    } else if (ch === "[") {
+      inClass = true;
+    } else if (ch === "(") {
+      stack.push(0);
+    } else if ((ch === ")")) {
+      const issue = closeRegexGroup(stack, pattern[(i + 1)]);
+      if (issue !== undefined) {
+        return issue;
+      }
+    } else if (isUnboundedQuantifierChar(ch)) {
+      const topIdx = stack.length - 1;
+      stack[topIdx] = (stack[topIdx] ?? 0) + 1;
+    }
+    i += 1;
+  }
+  return undefined;
+};
+
 const onPattern = <A>(name: string, global: boolean, run: (text: string, re: RegExp) => A) =>
-  overEffect([Schema.String, Schema.String, Schema.String], ((text, pattern, flags = "") => Effect.map(compilePattern(name, pattern, flags, global), ((re) => run(text, re)))), 2);
+  overEffect([Schema.String, Schema.String, Schema.String, Schema.Record(Schema.String, Schema.Unknown)], ((text, pattern, flags = "", options) => {
+  if (options !== undefined) {
+    for (const key of Object.keys(options)) {
+      if (key !== "maxLength") {
+        return logicError(`${name}: unknown option ${JSON.stringify(key)}. Options are "maxLength".`);
+      }
+    }
+    const maxLength = options.maxLength;
+    if (maxLength !== undefined) {
+      if (((typeof maxLength) !== "number") || !(Number.isInteger(maxLength)) || !(isValidMaxLength(maxLength))) {
+        return logicError(`${name}: maxLength must be a non-negative integer, but found ${JSON.stringify(maxLength)}.`);
+      }
+      if (!(checkMaxInputLength(text.length, maxLength))) {
+        return logicError(`${name}: input length ${text.length} exceeds maxLength ${maxLength}.`);
+      }
+    }
+  }
+  return Effect.map(compilePattern(name, pattern, flags, global), ((re) => run(text, re)));
+}), 2);
 
 /** Converts a RegExp match into pure JSON data (null for unmatched optional groups). */
 const matchRecord = (found: RegExpMatchArray) =>

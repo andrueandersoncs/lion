@@ -174,13 +174,13 @@ export const evaluateRelation = ([_, name, columns, options]: typeof RelationFor
     yield* environment.meter.requirePermission("declare-relation", name);
   }
   const store = yield* database;
-  const { key, merge, metadata, schema } = yield* parseRelationOptions(name, options);
+  const { backfill, key, merge, metadata, schema } = yield* parseRelationOptions(name, options);
   const rowSchema = schema === undefined ? undefined : store.schemas.get(schema);
   if ((schema !== undefined) && (rowSchema === undefined)) {
     return yield* logicError(`Relation "${name}" names the schema "${schema}" for its rows, but no schema is declared under that name. Declare it first, as in ["schema", "${schema}", {...}].`);
   }
   const resolvedMerge = yield* resolveMerges(name, columns, key, merge, rowSchema, part, environment);
-  const relation = yield* declareRelation(store, name, columns, key, resolvedMerge, metadata);
+  const relation = yield* declareRelation(store, name, columns, key, resolvedMerge, metadata, backfill);
   const value = relationValue(relation);
   setGlobalBinding(environment, name, value);
   if ((schema !== undefined) && (rowSchema !== undefined)) {

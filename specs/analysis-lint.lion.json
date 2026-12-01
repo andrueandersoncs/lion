@@ -113,6 +113,36 @@
       ]
     },
     {
+      "name": "LENGTH_CMP_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        "number/greaterThan",
+        "number/greaterThanOrEqualTo",
+        "number/lessThan",
+        "number/lessThanOrEqualTo"
+      ]
+    },
+    {
+      "name": "CONTENT_CHECK_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        "string/includes",
+        "string/matches?",
+        "string/match",
+        "string/matchAll",
+        "string/startsWith",
+        "string/endsWith",
+        "string/equals?",
+        "string/indexOf"
+      ]
+    },
+    {
       "name": "q",
       "export": false,
       "afterFunctions": true,
@@ -2346,6 +2376,172 @@
             "?drel",
             "?col"
           ]
+        ],
+        [
+          "rel",
+          "num",
+          "at",
+          "n"
+        ],
+        [
+          "rel",
+          "rule_content_check",
+          [
+            "quote",
+            "rule"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "rule_content_check",
+            "?r"
+          ],
+          [
+            "array/make",
+            "inside",
+            "?c",
+            "?r"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?c",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "in"
+            ],
+            "?op",
+            [
+              "q",
+              "CONTENT_CHECK_OPS"
+            ]
+          ]
+        ],
+        [
+          "rel",
+          "proxy_length_rule",
+          "at",
+          "op"
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "proxy_length_rule",
+            "?r",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?r",
+            [
+              "q",
+              [
+                "quote",
+                "rule"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?r"
+          ],
+          [
+            "array/make",
+            "body_goal",
+            "?r",
+            "?cmp"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?cmp",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "in"
+            ],
+            "?op",
+            [
+              "q",
+              "LENGTH_CMP_OPS"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?cmp",
+            "?li",
+            "?len"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?len",
+            [
+              "q",
+              "string/length"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?cmp",
+            "?ni",
+            "?num_at"
+          ],
+          [
+            "array/make",
+            "num",
+            "?num_at",
+            "?n"
+          ],
+          [
+            "array/make",
+            "number/greaterThanOrEqualTo",
+            "?n",
+            100
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "not"
+            ],
+            [
+              "array/make",
+              "rule_content_check",
+              "?r"
+            ]
+          ]
         ]
       ]
     }
@@ -2663,6 +2859,41 @@
                         "Object"
                       ],
                       "entries",
+                      "value"
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "value"
+                  ],
+                  "number"
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "rows",
+                    "push",
+                    [
+                      "array/make",
+                      "term",
+                      "at",
+                      "parent",
+                      "other"
+                    ],
+                    [
+                      "array/make",
+                      "num",
+                      "at",
                       "value"
                     ]
                   ],
@@ -3416,6 +3647,26 @@
                     "?f"
                   ]
                 ]
+              ],
+              [
+                "kv",
+                "proxyLength",
+                [
+                  "array/make",
+                  "find",
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?op"
+                  ],
+                  [
+                    "array/make",
+                    "proxy_length_rule",
+                    "?p",
+                    "?op"
+                  ]
+                ]
               ]
             ]
           ]
@@ -3852,7 +4103,7 @@
                 [
                   "as",
                   "raw",
-                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly listAsCall: [string, string][];\n        readonly multiGoal: [string, string][];\n      }"
+                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly listAsCall: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proxyLength: [string, string][];\n      }"
                 ]
               ],
               [
@@ -4085,6 +4336,36 @@
                           ".",
                           "found",
                           "joinFanout"
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [
+                          ".",
+                          "found",
+                          "proxyLength"
+                        ],
+                        [
+                          "lambda",
+                          [
+                            "_at",
+                            "op"
+                          ],
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "proxy-length-rule: rule classifies solely via "
+                            ],
+                            "op",
+                            [
+                              "quote",
+                              " on string/length (>= 100) without checking string content; pair with a behavioral content predicate such as string/includes or string/matches?."
+                            ]
+                          ]
                         ]
                       ]
                     ]
