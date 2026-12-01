@@ -1,13 +1,11 @@
+// Generated from specs/wire.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Lossless JSON wire encoding for Lion values, including exact non-terminating
- * rationals (such as 1/3) and arbitrary-precision integers (such as 2^53 + 1).
+ * Lossless JSON wire encoding and decoding for Lion values, preserving exact non-terminating rationals and arbitrary-precision integers across JSON.
  *
- * Standard JSON values stay plain JSON. Any `Exact` number encodes as
- * `{"$lion/rational": ["n", "d"]}`. A plain user object whose sole key is one
- * of those wire tags is wrapped in `{"$lion/escaped": ...}`, guaranteeing a
- * total bijection over all Lion data values across plain `JSON.stringify` /
- * `JSON.parse` in any language.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isWireRationalOk accepts only status 'ok' and rejects every error status (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { readJson } from "@/evaluation/reading";
@@ -20,19 +18,21 @@ import {
 } from "@/evaluation/wire-kernel";
 import { DIGITS, Exact, fromRational, ratio } from "@/numbers/exact";
 
+/** Whether a wire rational validation status represents a valid rational pair. */
+const isWireRationalOk = (status: string): boolean => status === "ok";
+
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
   !(value instanceof Exact);
 
-/**
- * Converts a Lion value into a plain JSON-safe value where every `Exact`
- * number is represented losslessly as `{"$lion/rational": ["n", "d"]}`.
- */
+/** Converts a Lion value into a plain JSON-safe value where every `Exact` number is represented losslessly as `{"$lion/rational": ["n", "d"]}`. */
 export const encodeWire = (value: unknown): unknown => {
   if (value instanceof Exact) {
-    return { [RATIONAL_TAG]: [value.n.toString(), value.d.toString()] };
+    const tagged: Record<string, unknown> = {};
+    tagged[RATIONAL_TAG] = [value.n.toString(), value.d.toString()];
+    return tagged;
   }
   if (Array.isArray(value)) {
     return value.map(encodeWire);
@@ -51,37 +51,23 @@ const decodeRationalPair = (
   pair: unknown
 ): Effect.Effect<unknown, LogicError> => {
   const status = validateRationalPair(pair, DIGITS);
-  if (status === "bad-pair") {
-    return Effect.fail(
-      new LogicError({
-        message:
-          "Wire rational expects a two-string numerator and denominator pair.",
-      })
-    );
+  if (!isWireRationalOk(status)) {
+    let message = "Wire rational denominator cannot be zero.";
+    if (status === "bad-pair") {
+      message =
+        "Wire rational expects a two-string numerator and denominator pair.";
+    } else if (status === "too-many-digits") {
+      message = `Wire rational exceeds the limit of ${DIGITS} digits.`;
+    }
+    return Effect.fail(new LogicError({ message }));
   }
-  if (status === "too-many-digits") {
-    return Effect.fail(
-      new LogicError({
-        message: `Wire rational exceeds the limit of ${DIGITS} digits.`,
-      })
-    );
-  }
-  if (status === "zero-denominator") {
-    return Effect.fail(
-      new LogicError({
-        message: "Wire rational denominator cannot be zero.",
-      })
-    );
-  }
-  const [nText, dText] = pair as readonly [string, string];
-  return Effect.succeed(fromRational(ratio(BigInt(nText), BigInt(dText))));
+  const tuple = pair as readonly [string, string];
+  return Effect.succeed(
+    fromRational(ratio(BigInt(tuple[0]), BigInt(tuple[1])))
+  );
 };
 
-/**
- * Decodes a wire-encoded JSON value back into a Lion value, restoring
- * `{"$lion/rational": ["n", "d"]}` to exact Lion numbers and unwrapping
- * escaped records.
- */
+/** Decodes a wire-encoded JSON value back into a Lion value, restoring rationals and unwrapping escaped records. */
 export const decodeWire = (
   value: unknown
 ): Effect.Effect<unknown, LogicError> =>
@@ -114,8 +100,11 @@ const decodeRecordEntries = (
   record: Record<string, unknown>
 ): Effect.Effect<Record<string, unknown>, LogicError> =>
   Effect.map(
-    Effect.forEach(Object.entries(record), ([key, item]) =>
-      Effect.map(decodeWire(item), (decoded) => [key, decoded] as const)
+    Effect.forEach(Object.entries(record), (entry) =>
+      Effect.map(
+        decodeWire(entry[1]),
+        (decoded) => [entry[0], decoded] as const
+      )
     ),
     (entries) => Object.fromEntries(entries)
   );

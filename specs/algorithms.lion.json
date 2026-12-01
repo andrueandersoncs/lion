@@ -1,0 +1,286 @@
+{
+  "module": "algorithms",
+  "target": "packages/core/src/logic/algorithms.ts",
+  "description": "Host algorithms that compute relations from other relations (such as Dijkstra or PageRank) as first-class Datalog goals.",
+  "imports": [
+    { "from": "effect", "names": ["Effect"] },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["expectsFor", "logicError", "takes"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "Atom",
+        "isGroundValue",
+        "isWaiting",
+        "logicFunction",
+        "relationOf"
+      ],
+      "typeNames": ["RelationInfo"]
+    }
+  ],
+  "interfaces": {
+    "AlgorithmInput": "{\n  /** A relation, or a value such as a start node. */\n  readonly kind: \"relation\" | \"value\";\n  /** The input's name in error messages and docs. */\n  readonly name: string;\n}",
+    "Algorithm": "{\n  /** Output column names; a call passes one term for each, after the inputs. */\n  readonly columns: readonly string[];\n  readonly inputs: readonly AlgorithmInput[];\n  /** The name the function is bound to, such as `\"graph/pageRank\"`. */\n  readonly name: string;\n  /**\n   * Computes the output rows. A relation input arrives as its tuples and a\n   * value input as itself. Return a string to report a problem instead.\n   */\n  readonly run: (\n    inputs: readonly unknown[]\n  ) => readonly (readonly unknown[])[] | string;\n}"
+  },
+  "functions": [
+    {
+      "name": "signature",
+      "doc": "Formats an algorithm's parameter signature from its inputs and output columns.",
+      "export": false,
+      "params": [["algorithm", "Algorithm"]],
+      "returns": "string",
+      "body": [
+        "string/join",
+        [
+          "array/concat",
+          [
+            "array/map",
+            ["object/get", "algorithm", "inputs"],
+            ["lambda", ["input"], ["object/get", "input", "name"]]
+          ],
+          ["object/get", "algorithm", "columns"]
+        ],
+        ", "
+      ]
+    },
+    {
+      "name": "arrange",
+      "doc": "The inputs in declared order, each taken from the list for its kind.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["algorithm", "Algorithm"],
+        ["relations", "readonly unknown[]"],
+        ["values", "readonly unknown[]"]
+      ],
+      "returns": "readonly unknown[]",
+      "body": [
+        "begin",
+        ["let", "relIdx", 0],
+        ["let", "valIdx", 0],
+        [
+          "return",
+          [
+            "array/map",
+            [".", "algorithm", "inputs"],
+            [
+              "lambda",
+              ["input"],
+              [
+                "begin",
+                [
+                  "if",
+                  ["=", [".", "input", "kind"], "relation"],
+                  [
+                    "begin",
+                    ["define", "v", ["index", "relations", "relIdx"]],
+                    ["set!", "relIdx", ["number/add", "relIdx", 1]],
+                    ["return", "v"]
+                  ]
+                ],
+                ["define", "v", ["index", "values", "valIdx"]],
+                ["set!", "valIdx", ["number/add", "valIdx", 1]],
+                ["return", "v"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "defineAlgorithm",
+      "doc": "Turns an algorithm into a Lion function. Put it in the environment under `algorithm.name` to use it in rules and queries.",
+      "runtimeOnly": true,
+      "params": [["algorithm", "Algorithm"]],
+      "returns": "ReturnType<typeof logicFunction>",
+      "body": [
+        "logicFunction",
+        [
+          "takes",
+          [
+            "number/add",
+            ["array/length", [".", "algorithm", "inputs"]],
+            ["array/length", [".", "algorithm", "columns"]]
+          ],
+          [
+            "lambda",
+            [["...args", "unknown[]"]],
+            [
+              "effect/gen",
+              ["define", "relations", ["array/make"], "string[]"],
+              ["define", "values", ["array/make"], "unknown[]"],
+              [
+                "for-range",
+                "idx",
+                0,
+                ["array/length", [".", "algorithm", "inputs"]],
+                [
+                  "define",
+                  "inp",
+                  [
+                    "as",
+                    ["index", [".", "algorithm", "inputs"], "idx"],
+                    "AlgorithmInput"
+                  ]
+                ],
+                ["define", "arg", ["index", "args", "idx"]],
+                ["define", "rel", ["?.", ["relationOf", "arg"], "name"]],
+                [
+                  "if",
+                  [
+                    "and",
+                    ["=", [".", "inp", "kind"], "relation"],
+                    ["not", ["=", "rel", ["undefined"]]]
+                  ],
+                  ["array/push!", "relations", "rel"],
+                  [
+                    "if",
+                    [
+                      "and",
+                      ["=", [".", "inp", "kind"], "value"],
+                      ["or", ["isWaiting", "arg"], ["isGroundValue", "arg"]]
+                    ],
+                    ["array/push!", "values", "arg"],
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          "logicError",
+                          [
+                            "expectsFor",
+                            [".", "algorithm", "name"],
+                            [".", "inp", "kind"],
+                            [".", "inp", "name"],
+                            "arg"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "relation",
+                {
+                  "columns": [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        "array/flat-map",
+                        [".", "algorithm", "inputs"],
+                        [
+                          "lambda",
+                          ["inp"],
+                          [
+                            "cond",
+                            [
+                              ["=", [".", "inp", "kind"], "value"],
+                              ["array/make", [".", "inp", "name"]]
+                            ],
+                            ["else", ["array/make"]]
+                          ]
+                        ]
+                      ]
+                    ],
+                    ["spread", [".", "algorithm", "columns"]]
+                  ],
+                  "computed": {
+                    "callee": [".", "algorithm", "name"],
+                    "compute": [
+                      "lambda",
+                      ["tuples", "given"],
+                      [
+                        ".call",
+                        "algorithm",
+                        "run",
+                        [
+                          "arrange",
+                          "algorithm",
+                          ["array/map", "relations", "tuples"],
+                          "given"
+                        ]
+                      ]
+                    ],
+                    "dependencies": "relations",
+                    "form": [
+                      "lambda",
+                      ["written"],
+                      [
+                        "array/make",
+                        [".", "algorithm", "name"],
+                        [
+                          "spread",
+                          ["arrange", "algorithm", "relations", "written"]
+                        ],
+                        [
+                          "spread",
+                          ["array/slice", "written", ["array/length", "values"]]
+                        ]
+                      ]
+                    ],
+                    "inputs": ["array/length", "values"]
+                  },
+                  "name": [
+                    "template",
+                    [".", "algorithm", "name"],
+                    "(",
+                    ["string/join", "relations", ", "],
+                    ")"
+                  ]
+                },
+                "RelationInfo"
+              ],
+              [
+                "return",
+                [
+                  "new",
+                  "Atom",
+                  "relation",
+                  [
+                    "array/make",
+                    ["spread", "values"],
+                    [
+                      "spread",
+                      [
+                        "array/slice",
+                        "args",
+                        ["array/length", [".", "algorithm", "inputs"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          ["signature", "algorithm"]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "signature joins declared input names followed by output column names with commas",
+      "goal": [
+        "=",
+        [
+          "signature",
+          {
+            "columns": ["array/make", "to", "cost"],
+            "inputs": [
+              "array/make",
+              { "kind": "relation", "name": "edge" },
+              { "kind": "value", "name": "start" }
+            ],
+            "name": "graph/shortestPath"
+          }
+        ],
+        "edge, start, to, cost"
+      ]
+    }
+  ]
+}

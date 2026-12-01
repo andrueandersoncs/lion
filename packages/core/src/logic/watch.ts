@@ -1,25 +1,22 @@
+// Generated from specs/watch.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Watching a query: host code told when its answers change. A watcher holds
- * a query, as Lion code, the environment to run it in, and the answers it
- * gave last. After each change a `fact`, `retract`, `rule`, or `invariant`
- * form makes, the query is asked again of the database as it now is, with
- * its derived rows already kept up to date, and the watcher is told the
- * answers that came and went, when any did. A change refused, and what
- * `assuming` asks, change nothing, so they tell nothing.
+ * Watching a query: host code told when its answers change after committed database updates.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] normalizeAnswerList preserves arrays and wraps scalar answers in a singleton array (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import type { LogicDatabase } from "@/logic/database";
 import { addMapSet, valueKey } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
-/** What a watcher is told: the answers now, and those that came and went. */
 export interface Watched {
   readonly added: readonly unknown[];
   readonly answers: readonly unknown[];
   readonly removed: readonly unknown[];
 }
 
-/** A query a host watches. */
 interface Watcher {
   readonly ask: () => Effect.Effect<unknown, EvaluationError>;
   last: ReadonlyMap<string, unknown>;
@@ -28,48 +25,50 @@ interface Watcher {
 
 const WATCHERS = new WeakMap<LogicDatabase, Set<Watcher>>();
 
+/** Normalizes a single answer or array of answers into an array. */
+const normalizeAnswerList = (answers: unknown): readonly unknown[] =>
+  Array.isArray(answers) ? answers : [answers];
+
 /** The answers of a query, by their value, in the order given. */
 const keyed = (answers: unknown): ReadonlyMap<string, unknown> =>
   new Map(
-    (Array.isArray(answers) ? answers : [answers]).map((answer) => [
-      valueKey(answer),
-      answer,
-    ])
+    normalizeAnswerList(answers).map((answer) => [valueKey(answer), answer])
   );
 
 /** The answers in `a` that `b` does not have. */
 const without = (
   a: ReadonlyMap<string, unknown>,
   b: ReadonlyMap<string, unknown>
-) => [...a].filter(([key]) => !b.has(key)).map(([, answer]) => answer);
+): readonly unknown[] =>
+  [...a].filter((entry) => !b.has(entry[0])).map((entry) => entry[1]);
 
-/**
- * Watches a query of a database: `ask` runs it, as `run` runs Lion code
- * against the database. Gives the answers now, and a function that stops
- * the watching; `onChange` is called after each change that adds or takes
- * away an answer.
- */
+/** Watches a query of a database and notifies `onChange` whenever committed changes alter its answers. */
 export const watchQuery = (
   database: LogicDatabase,
   ask: () => Effect.Effect<unknown, EvaluationError>,
   onChange: (watched: Watched) => void
-) =>
+): Effect.Effect<
+  { readonly answers: unknown; readonly stop: () => void },
+  EvaluationError
+> =>
   Effect.map(ask(), (answers) => {
     const watcher: Watcher = { ask, last: keyed(answers), onChange };
     addMapSet(WATCHERS, database, watcher);
     return {
       answers,
       stop: () => {
-        WATCHERS.get(database)?.delete(watcher);
+        const set = WATCHERS.get(database);
+        if (set !== undefined) {
+          set.delete(watcher);
+        }
       },
     };
   });
 
-/**
- * Tells each watcher of a database what its query gives now, when its
- * answers changed: run after a change the database kept.
- */
-export const tellWatchers = (database: LogicDatabase) =>
+/** Tells each watcher of a database what its query gives now, when its answers changed. */
+export const tellWatchers = (
+  database: LogicDatabase
+): Effect.Effect<void, EvaluationError> =>
   Effect.suspend(() => {
     const watchers = WATCHERS.get(database);
     if (watchers === undefined || watchers.size === 0) {
@@ -86,7 +85,7 @@ export const tellWatchers = (database: LogicDatabase) =>
           if (added.length > 0 || removed.length > 0) {
             watcher.onChange({
               added,
-              answers: Array.isArray(answers) ? answers : [answers],
+              answers: normalizeAnswerList(answers),
               removed,
             });
           }

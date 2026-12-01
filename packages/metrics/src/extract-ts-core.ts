@@ -20,6 +20,7 @@ export interface LionImportSpec {
 }
 
 export interface LionConstantSpec {
+  readonly afterFunctions?: boolean;
   readonly doc?: string;
   readonly export?: boolean;
   readonly name: string;
@@ -447,7 +448,8 @@ const compileLambda = (args: readonly unknown[], env: CompileEnv): string => {
     ...(env.paramTypes ?? {}),
   };
   for (const p of params) {
-    const name = Array.isArray(p) ? String(p[0]) : String(p);
+    const rawName = Array.isArray(p) ? String(p[0]) : String(p);
+    const name = paramLocalName(rawName);
     const ty = Array.isArray(p) ? String(p[1]) : "unknown";
     nextLocals.add(name);
     nextParamTypes[name] = ty;
@@ -949,6 +951,8 @@ const compileInteropCall = (
       return "undefined";
     case "null":
       return "null";
+    case "global":
+      return String(args[0]);
     case "spread":
       return `...(${compileExpr(args[0], env)})`;
     case "object/spread":
@@ -1450,6 +1454,16 @@ const emitBindingLine = (
   return line;
 };
 
+const emitCompoundAssign = (lhs: string, rhs: string): string => {
+  for (const op of ["+", "-", "*", "||", "&&"]) {
+    const prefix = `${lhs} ${op} `;
+    if (rhs.startsWith(prefix)) {
+      return `${lhs} ${op}= ${rhs.slice(prefix.length)};`;
+    }
+  }
+  return `${lhs} = ${rhs};`;
+};
+
 const emitStmtBlock = (
   form: unknown,
   env: CompileEnv,
@@ -1596,10 +1610,13 @@ const emitTryStmt = (
   const tryTs = emitStmtBlock(form[1], env, `${indent}  `, tailTarget);
   const errVar = String(form[2]);
   const catchLocals = new Set(env.locals);
-  catchLocals.add(errVar);
+  if (errVar.length > 0) {
+    catchLocals.add(errVar);
+  }
   const catchEnv: CompileEnv = { ...env, locals: catchLocals };
   const catchTs = emitStmtBlock(form[3], catchEnv, `${indent}  `, tailTarget);
-  return `${indent}try {\n${tryTs}\n${indent}} catch (${errVar}) {\n${catchTs}\n${indent}}`;
+  const catchHeader = errVar.length > 0 ? `catch (${errVar})` : "catch";
+  return `${indent}try {\n${tryTs}\n${indent}} ${catchHeader} {\n${catchTs}\n${indent}}`;
 };
 
 const emitControlStmt = (
@@ -1645,17 +1662,7 @@ const emitStmt = (
   }
   const head = form[0];
   if (head === "set!" && typeof form[1] === "string" && form.length === 3) {
-    const lhs = form[1];
-    const rhs = stripOuterParens(compileExpr(form[2], env));
-    const addPrefix = `${lhs} + `;
-    const subPrefix = `${lhs} - `;
-    if (rhs.startsWith(addPrefix)) {
-      return `${indent}${lhs} += ${rhs.slice(addPrefix.length)};`;
-    }
-    if (rhs.startsWith(subPrefix)) {
-      return `${indent}${lhs} -= ${rhs.slice(subPrefix.length)};`;
-    }
-    return `${indent}${lhs} = ${rhs};`;
+    return `${indent}${emitCompoundAssign(form[1], stripOuterParens(compileExpr(form[2], env)))}`;
   }
   if (head === "set-prop!" && form.length === 4) {
     return `${indent}(${compileExpr(form[1], env)}).${String(form[2])} = ${stripOuterParens(compileExpr(form[3], env))};`;
@@ -1908,8 +1915,10 @@ const isFlatBoolCond = (
   return false;
 };
 
-const paramLocalName = (raw: string): string =>
-  raw.endsWith("?") ? raw.slice(0, -1) : raw;
+const paramLocalName = (raw: string): string => {
+  const noRest = raw.startsWith("...") ? raw.slice(3) : raw;
+  return noRest.endsWith("?") ? noRest.slice(0, -1) : noRest;
+};
 
 const isInferrableDefault = (type: string, defTs: string): boolean =>
   (type === "boolean" && (defTs === "true" || defTs === "false")) ||
@@ -2093,9 +2102,12 @@ export const emitModuleRaw = (
       ? `type ${name.slice(8)} = ${def};`
       : `export type ${name} = ${def};`
   );
-  const constBlocks = (spec.constants ?? []).map((c) =>
-    emitConstant(c, siblings, imported, moduleNumericMode)
-  );
+  const constBlocks = (spec.constants ?? [])
+    .filter((c) => c.afterFunctions !== true)
+    .map((c) => emitConstant(c, siblings, imported, moduleNumericMode));
+  const lateConstBlocks = (spec.constants ?? [])
+    .filter((c) => c.afterFunctions === true)
+    .map((c) => emitConstant(c, siblings, imported, moduleNumericMode));
   const dynamicTypes = spec.dynamicTypes === true;
   const fnReturns: Record<string, string> = {};
   const fnParamTypes: Record<string, readonly string[]> = {};
@@ -2130,6 +2142,7 @@ export const emitModuleRaw = (
     ...constBlocks,
     ...helperBlocks,
     ...fnBlocks,
+    ...lateConstBlocks,
   ];
   return `${sections.join("\n\n")}\n`;
 };

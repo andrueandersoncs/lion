@@ -1,12 +1,12 @@
+// Generated from specs/polynomial.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Exact multivariate polynomials over Lion's rationals, for the symbolic
- * solver and inductive prover. Multiplying symbolic numbers builds a `NumberSym`
- * with higher-degree monomials in `nonlinear`; when additions or subtractions
- * cancel every nonlinear term (as in `(n + 1)^2 - n^2 = 2n + 1`), `nonlinear`
- * disappears and the result is purely linear. A remaining univariate quadratic
- * `a*x^2 + b*x + c op 0` is reduced into exact linear bounds via rational roots
- * and exact BigInt integer-root bracketing.
+ * Exact multivariate polynomials over Lion's rationals, with cancellation to linear forms and exact univariate quadratic reduction over rationals and integers.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] monomialKey is permutation-invariant over variable factor lists (proved: true, proof/valid?: true)
+ * - [prove] halfBitLength computes exact floor((bits + 1) / 2) for positive bit lengths (proved: true, proof/valid?: true)
  */
+
 import { flipOp, type PolyComparison } from "@/logic/polynomial-ops";
 import {
   type Constraint,
@@ -32,13 +32,25 @@ import {
   ZERO,
 } from "@/numbers/exact";
 
-/** A symbolic number: linear part plus optional higher-degree monomials (`"a*b"` keys) and optional linear denominator. */
+export type { PolyComparison } from "@/logic/polynomial-ops";
+
 export interface NumberSym {
   readonly denominator?: Linear;
   readonly kind: "number";
   readonly linear: Linear;
   readonly nonlinear?: ReadonlyMap<string, Rational>;
 }
+
+const MAX_DEGREE: number = 8;
+
+const MAX_TERMS: number = 64;
+
+/** Canonical sorted `*`-joined monomial key for a product of variable names. */
+const monomialKey = (factors: readonly string[]): string =>
+  [...factors].sort().join("*");
+
+/** Initial Newton sqrt bit shift for an integer of `bits` binary digits. */
+const halfBitLength = (bits: number): number => Math.floor((bits + 1) / 2);
 
 /** True when two linear expressions have identical constants and coefficients. */
 export const sameLinear = (a: Linear, b: Linear): boolean => {
@@ -57,6 +69,7 @@ export const sameLinear = (a: Linear, b: Linear): boolean => {
   return true;
 };
 
+/** Constructs a normalized symbolic number, folding constant denominators into linear scaling. */
 export const numberSym = (
   linear: Linear,
   nonlinear?: ReadonlyMap<string, Rational>,
@@ -66,13 +79,10 @@ export const numberSym = (
   if (denominator !== undefined) {
     if (denominator.coefficients.size === 0 && !isZero(denominator.constant)) {
       const inv = divide(ONE, denominator.constant);
-      const scaled = polyScale(
-        hasNl
-          ? { kind: "number", linear, nonlinear }
-          : { kind: "number", linear },
-        inv
-      );
-      return scaled;
+      const base: NumberSym = hasNl
+        ? { kind: "number", linear, nonlinear }
+        : { kind: "number", linear };
+      return polyScale(base, inv);
     }
     return hasNl
       ? { denominator, kind: "number", linear, nonlinear }
@@ -85,12 +95,6 @@ export const numberSym = (
 
 export const numeratorOf = (sym: NumberSym): NumberSym =>
   numberSym(sym.linear, sym.nonlinear);
-
-const MAX_DEGREE = 8;
-const MAX_TERMS = 64;
-
-const monomialKey = (factors: readonly string[]): string =>
-  [...factors].sort().join("*");
 
 const polyTerms = (sym: NumberSym): [readonly string[], Rational][] => {
   const out: [readonly string[], Rational][] = [];
@@ -172,7 +176,7 @@ export const polySub = (a: NumberSym, b: NumberSym): NumberSym =>
     ? numberSym(minus(a.linear, b.linear))
     : fromPolyTerms([
         ...polyTerms(a),
-        ...polyTerms(b).map(([f, k]) => [f, negate(k)] as const),
+        ...polyTerms(b).map((entry) => [entry[0], negate(entry[1])] as const),
       ]);
 
 export const polyScale = (a: NumberSym, factor: Rational): NumberSym => {
@@ -329,15 +333,15 @@ export const polyIntegral = (
   sorts: ReadonlyMap<string, Sort>
 ): boolean =>
   sym.denominator === undefined &&
-  sym.linear.constant.d === 1n &&
+  sym.linear.constant.d === ONE.d &&
   [...sym.linear.coefficients].every(
-    ([name, c]) => c.d === 1n && sorts.get(name) === "integer"
+    (entry) => entry[1].d === ONE.d && sorts.get(entry[0]) === "integer"
   ) &&
   (sym.nonlinear === undefined ||
     [...sym.nonlinear].every(
-      ([key, c]) =>
-        c.d === 1n &&
-        key.split("*").every((name) => sorts.get(name) === "integer")
+      (entry) =>
+        entry[1].d === ONE.d &&
+        entry[0].split("*").every((name) => sorts.get(name) === "integer")
     ));
 
 /** Exact floor(sqrt(n)) for n >= 0n via Newton's method. */
@@ -345,8 +349,9 @@ export const isqrt = (n: bigint): bigint => {
   if (n < 2n) {
     return n;
   }
-  let x = 2n ** BigInt(Math.floor((n.toString(2).length + 1) / 2));
-  for (;;) {
+  const bits = n.toString(Number(2n)).length;
+  let x = 2n ** BigInt(halfBitLength(bits));
+  while (true) {
     const next = (x + n / x) / 2n;
     if (next >= x) {
       return x;
@@ -363,8 +368,6 @@ const exactSqrt = (r: Rational): Rational | undefined => {
   const sd = isqrt(r.d);
   return sn * sn === r.n && sd * sd === r.d ? ratio(sn, sd) : undefined;
 };
-
-export type { PolyComparison } from "@/logic/polynomial-ops";
 
 const bound = (
   x: string,
@@ -388,18 +391,19 @@ const rationalQuadratic = (
   r2: Rational,
   op: PolyComparison
 ): readonly (readonly Constraint[])[] => {
-  switch (op) {
-    case "=":
-      return [[bound(x, "=", r1)], [bound(x, "=", r2)]];
-    case "<":
-      return [[bound(x, ">", r1), bound(x, "<", r2)]];
-    case "<=":
-      return [[bound(x, ">=", r1), bound(x, "<=", r2)]];
-    case ">":
-      return [[bound(x, "<", r1)], [bound(x, ">", r2)]];
-    default:
-      return [[bound(x, "<=", r1)], [bound(x, ">=", r2)]];
+  if (op === "=") {
+    return [[bound(x, "=", r1)], [bound(x, "=", r2)]];
   }
+  if (op === "<") {
+    return [[bound(x, ">", r1), bound(x, "<", r2)]];
+  }
+  if (op === "<=") {
+    return [[bound(x, ">=", r1), bound(x, "<=", r2)]];
+  }
+  if (op === ">") {
+    return [[bound(x, "<", r1)], [bound(x, ">", r2)]];
+  }
+  return [[bound(x, "<=", r1)], [bound(x, ">=", r2)]];
 };
 
 const integerIrrationalQuadratic = (
@@ -428,7 +432,16 @@ const integerIrrationalQuadratic = (
   return [[bound(x, "<=", ratio(m))], [bound(x, ">=", ratio(k + 1n))]];
 };
 
-const quadraticCoeffs = (sym: NumberSym) => {
+const quadraticCoeffs = (
+  sym: NumberSym
+):
+  | {
+      readonly a: Rational;
+      readonly b: Rational;
+      readonly c: Rational;
+      readonly x: string;
+    }
+  | undefined => {
   if (sym.nonlinear === undefined || sym.nonlinear.size !== 1) {
     return undefined;
   }
@@ -436,7 +449,8 @@ const quadraticCoeffs = (sym: NumberSym) => {
   if (entry === undefined) {
     return undefined;
   }
-  const [key, a] = entry;
+  const key = entry[0];
+  const a = entry[1];
   const factors = key.split("*");
   if (factors.length !== 2 || factors[0] !== factors[1] || isZero(a)) {
     return undefined;
@@ -469,11 +483,7 @@ const doubleRootResult = (
   return op === ">" ? [[bound(x, "!=", root)]] : [[bound(x, "=", root)]];
 };
 
-/**
- * Reduces a univariate quadratic `a*x^2 + b*x + c op 0` into equivalent linear
- * constraints (in DNF), or returns undefined if `sym` is not a univariate
- * quadratic or has irrational real roots on a non-integer variable.
- */
+/** Reduces a univariate quadratic `a*x^2 + b*x + c op 0` into equivalent linear constraints (in DNF). */
 export const solveUnivariateQuadratic = (
   sym: NumberSym,
   rawOp: PolyComparison,
@@ -488,13 +498,16 @@ export const solveUnivariateQuadratic = (
   const b = neg ? negate(coeffs.b) : coeffs.b;
   const c = neg ? negate(coeffs.c) : coeffs.c;
   const op = neg ? flipOp(rawOp) : rawOp;
-  const { x } = coeffs;
-  const delta = subtract(multiply(b, b), multiply(ratio(4n), multiply(a, c)));
+  const x = coeffs.x;
+  const delta = subtract(
+    multiply(b, b),
+    multiply(ratio(BigInt(4)), multiply(a, c))
+  );
   const deltaSign = compare(delta, ZERO);
   if (deltaSign < 0) {
     return op === ">" || op === ">=" ? [[]] : [];
   }
-  const twoA = multiply(ratio(2n), a);
+  const twoA = multiply(ratio(BigInt(2)), a);
   if (deltaSign === 0) {
     return doubleRootResult(x, divide(negate(b), twoA), op);
   }
@@ -504,7 +517,7 @@ export const solveUnivariateQuadratic = (
     const r2 = divide(add(negate(b), s), twoA);
     return rationalQuadratic(x, r1, r2, op);
   }
-  return sorts?.get(x) === "integer"
+  return sorts !== undefined && sorts.get(x) === "integer"
     ? integerIrrationalQuadratic(x, a, b, c, op)
     : undefined;
 };

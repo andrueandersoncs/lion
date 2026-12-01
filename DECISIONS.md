@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 267 questions have been decided, 138 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 436 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 268 questions have been decided, 139 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 437 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -273,6 +273,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-30 | [`verified-kernels-37-specs-bootstrap-and-core-below-main`](#verified-kernels-37-specs-bootstrap-and-core-below-main) | `upgrade-tail-and-concat-codegen-extract-four-kernels-and-consolidate-core` | [37 verified Lion kernels (138 theorems), simultaneous tail-recursion & concat codegen, and deeper core complexity reduction](#verified-kernels-37-specs-bootstrap-and-core-below-main) |
 | 2026-11-30 | [`runtime-conformance-and-core-consolidation`](#runtime-conformance-and-core-consolidation) | `complete-weights-proof-trace-conformance-and-consolidate-core-cleanly` | [Weights proof/trace runtime conformance and behavior-preserving consolidation across @lionlang/core](#runtime-conformance-and-core-consolidation) |
 | 2026-11-30 | [`compiler-v3-and-wave1-whole-modules`](#compiler-v3-and-wave1-whole-modules) | `upgrade-self-hosted-compiler-to-v3-and-generate-whole-core-modules` | [Self-hosted Lion-to-TS compiler v3 lowering and Wave 1 whole-module generation](#compiler-v3-and-wave1-whole-modules) |
+| 2026-11-30 | [`wave2-whole-core-modules`](#wave2-whole-core-modules) | `generate-10-core-algorithmic-and-runtime-modules-from-lion` | [Wave 2 whole-module Lion generation across 10 core logic and evaluation modules](#wave2-whole-core-modules) |
 
 <a id="program-representation"></a>
 
@@ -6337,3 +6338,31 @@ Recorded 2026-11-30 in `history/notes/compiler-v3-and-wave1-whole-modules.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `compiler-v3-and-wave1-whole-modules`: `upgrade-self-hosted-compiler-to-v3-and-generate-whole-core-modules`. "Upgraded both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with v3 lowering for mutable containers (`Map`, `Set`, `WeakMap`, `array/push!`/`pop!`/`set!`/`sort-by`), structured statements (`let`/`set!`/`set-prop!`/`set-index!`, `if`/`else if`, `while`, `for-of`, `for-range`, `try`, `return`, `throw`, `continue`, `break`), `Effect` combinators (`effect/gen`, `yield*`, `succeed`/`fail`/`map`/`flatMap`/`forEach`/`try`/`sync`/`suspend`/`void`), host interop (`as`, `??`, `in-op`, `instanceof`, `typeof`, `new`, `regex`, `.`, `?.`, `.call`, `index`, `spread`, `template`, `object/spread` with `when`/`unless`), typed lambda parameters, optional/default parameters, `private:` interfaces/types, `reExports`, and `runtimeOnly` declarations (allowing pure helpers and kernel-checked theorems in the same spec to verify inside Lion while emitting the full module)."
+
+<a id="wave2-whole-core-modules"></a>
+
+## wave2-whole-core-modules
+
+Now: `generate-10-core-algorithmic-and-runtime-modules-from-lion`.
+
+- 2026-11-30 `wave2-whole-core-modules`: `generate-10-core-algorithmic-and-runtime-modules-from-lion` over `stop-whole-module-generation-after-wave1`: "Extended both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with `afterFunctions` module constants, `global` references, bare `catch` blocks, rest parameter lowering, and compound assignment (`*=`, `||=`, `&&=`) shorthands, then generated 10 complete production `@lionlang/core` modules directly from verified Lion specs: `logic/reasons.ts`, `logic/watch.ts`, `logic/algorithms.ts`, `evaluation/wire.ts`, `logic/snapshot.ts`, `logic/aggregates.ts`, `logic/spine-pushdown.ts`, `logic/inclusion.ts`, `logic/strata.ts`, and `logic/polynomial.ts`." (`wave2-whole-core-modules.json`)
+
+<a id="wave2-whole-core-modules"></a>
+
+### Wave 2 whole-module Lion generation across 10 core logic and evaluation modules
+
+Recorded 2026-11-30 in `history/notes/wave2-whole-core-modules.json`.
+
+**Context.** After upgrading the self-hosted Lion-to-TypeScript compiler to v3 and generating the first 5 complete `@lionlang/core` modules (7.79% generated), core algorithmic and runtime modules including Tarjan SCC stratification, exact multivariate polynomials, schema inclusion, lattice aggregates, semi-join spine pushdown, snapshots, query watchers, algorithms, schema reasons, and wire serialization remained hand-written TypeScript.
+
+**Decision.** Extended both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with `afterFunctions` module constants, `global` references, bare `catch` blocks, rest parameter lowering, and compound assignment (`*=`, `||=`, `&&=`) shorthands, then generated 10 complete production `@lionlang/core` modules directly from verified Lion specs: `logic/reasons.ts`, `logic/watch.ts`, `logic/algorithms.ts`, `evaluation/wire.ts`, `logic/snapshot.ts`, `logic/aggregates.ts`, `logic/spine-pushdown.ts`, `logic/inclusion.ts`, `logic/strata.ts`, and `logic/polynomial.ts`.
+
+**Consequences.** Self-hosted bootstrap reaches exact byte-for-byte fixed point (`Stage 1 (116,866 bytes) === Stage 2 === Stage 0`) across 52 specs and 159 kernel-checked theorems (`proof/valid? = true`). Lion-generated coverage of `packages/core/src` rises from 7.79% to 11.71% (7,685 / 65,626 lines across 51/142 files). Against `af81ffd`, `packages/core/src` code lines changed by +113 (+0.2%, 60,278 -> 60,391; still -1,480 below `main`), functions +10 (5,538 -> 5,548), paths +19 (14,505 -> 14,524), nesting-weighted decisions +19 (11,222 -> 11,241), value-kind tests unchanged (344), messages unchanged (408), benchmarks 0.88x-1.17x (`300 rules` 1.17x, `shortest distances by lattice recursion` 1.12x), repo policy 3,690 facts with 0 violations, and all 128/128 `@lionlang/core` test files (866 tests) pass.
+
+**Alternatives considered.**
+
+- Stop whole-module generation after the Wave 1 proof-tooling modules. Generating `strata.ts`, `polynomial.ts`, `inclusion.ts`, `aggregates.ts`, `spine-pushdown.ts`, `snapshot.ts`, and `wire.ts` proves the self-hosted v3 compiler handles Tarjan's SCC, exact BigInt/rational polynomial arithmetic, Effect pipelines, and WeakMap memoization with zero behavioral or performance regressions.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wave2-whole-core-modules`: `generate-10-core-algorithmic-and-runtime-modules-from-lion`. "Extended both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with `afterFunctions` module constants, `global` references, bare `catch` blocks, rest parameter lowering, and compound assignment (`*=`, `||=`, `&&=`) shorthands, then generated 10 complete production `@lionlang/core` modules directly from verified Lion specs: `logic/reasons.ts`, `logic/watch.ts`, `logic/algorithms.ts`, `evaluation/wire.ts`, `logic/snapshot.ts`, `logic/aggregates.ts`, `logic/spine-pushdown.ts`, `logic/inclusion.ts`, `logic/strata.ts`, and `logic/polynomial.ts`."

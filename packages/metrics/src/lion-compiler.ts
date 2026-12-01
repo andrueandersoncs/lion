@@ -654,9 +654,11 @@ const compileLambda = (args: unknown, env: unknown): string => {
   const nextLocals = (params as unknown as readonly unknown[]).reduce<unknown>(
     (acc: unknown, p: unknown) => ({
       ...(acc as unknown as Record<string, unknown>),
-      [(Array.isArray(p)
-        ? ((p as unknown as readonly unknown[]).at(0) ?? "")
-        : p) as unknown as string]: true,
+      [paramLocalName(
+        Array.isArray(p)
+          ? ((p as unknown as readonly unknown[]).at(0) ?? "")
+          : p
+      ) as unknown as string]: true,
     }),
     __get(env, "locals", {})
   );
@@ -667,13 +669,14 @@ const compileLambda = (args: unknown, env: unknown): string => {
       Array.isArray(p)
         ? {
             ...(acc as unknown as Record<string, unknown>),
-            [((p as unknown as readonly unknown[]).at(0) ??
-              "") as unknown as string]:
+            [paramLocalName(
+              (p as unknown as readonly unknown[]).at(0) ?? ""
+            ) as unknown as string]:
               (p as unknown as readonly unknown[]).at(1) ?? "unknown",
           }
         : {
             ...(acc as unknown as Record<string, unknown>),
-            [p as unknown as string]: "unknown",
+            [paramLocalName(p) as unknown as string]: "unknown",
           },
     __get(env, "paramTypes", {})
   );
@@ -1275,6 +1278,11 @@ const compileExtraInteropCall = (
   if (head === "null") {
     return "null";
   }
+  if (head === "global") {
+    return ((args as unknown as readonly unknown[]).at(0) ?? "") as unknown as
+      | string
+      | undefined;
+  }
   if (head === "spread") {
     return `${"...("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")"}`;
   }
@@ -1793,11 +1801,23 @@ const coerceReturnExpr = (
 const emitSingleAssign = (pName: unknown, eText: unknown): string => {
   const addPre = `${pName}${" + "}`;
   const subPre = `${pName}${" - "}`;
+  const mulPre = `${pName}${" * "}`;
+  const orPre = `${pName}${" || "}`;
+  const andPre = `${pName}${" && "}`;
   if ((eText as unknown as string).startsWith(addPre)) {
     return `${pName}${" += "}${(eText as unknown as string).slice(addPre.length)}${";"}`;
   }
   if ((eText as unknown as string).startsWith(subPre)) {
     return `${pName}${" -= "}${(eText as unknown as string).slice(subPre.length)}${";"}`;
+  }
+  if ((eText as unknown as string).startsWith(mulPre)) {
+    return `${pName}${" *= "}${(eText as unknown as string).slice(mulPre.length)}${";"}`;
+  }
+  if ((eText as unknown as string).startsWith(orPre)) {
+    return `${pName}${" ||= "}${(eText as unknown as string).slice(orPre.length)}${";"}`;
+  }
+  if ((eText as unknown as string).startsWith(andPre)) {
+    return `${pName}${" &&= "}${(eText as unknown as string).slice(andPre.length)}${";"}`;
   }
   return `${pName}${" = "}${eText}${";"}`;
 };
@@ -2293,20 +2313,24 @@ const emitTryStmt = (
     tailTarget
   );
   const errVar = (form as unknown as readonly unknown[]).at(2) ?? "";
-  const catchEnv = {
-    ...(env as unknown as Record<string, unknown>),
-    locals: {
-      ...(__get(env, "locals", {}) as unknown as Record<string, unknown>),
-      [errVar as unknown as string]: true,
-    },
-  };
+  const hasErr = (errVar as unknown as string).length > 0;
+  const catchEnv = hasErr
+    ? {
+        ...(env as unknown as Record<string, unknown>),
+        locals: {
+          ...(__get(env, "locals", {}) as unknown as Record<string, unknown>),
+          [errVar as unknown as string]: true,
+        },
+      }
+    : env;
   const catchTs = emitStmtBlock(
     (form as unknown as readonly unknown[]).at(3),
     catchEnv,
     `${indent}${"  "}`,
     tailTarget
   );
-  return `${indent}${"try {\n"}${tryTs}${"\n"}${indent}${"} catch ("}${errVar}${") {\n"}${catchTs}${"\n"}${indent}${"}"}`;
+  const catchHead = hasErr ? `${"catch ("}${errVar}${")"}` : "catch";
+  return `${indent}${"try {\n"}${tryTs}${"\n"}${indent}${"} "}${catchHead}${" {\n"}${catchTs}${"\n"}${indent}${"}"}`;
 };
 
 /** Emits structured control-flow statements (`if`, `while`, `for-of`, `for-range`, `try`). */
@@ -2778,14 +2802,19 @@ const emitTailRecursiveFunction = (fn: unknown, env: unknown): string => {
   ).join("\n");
 };
 
-/** Strips trailing optional `?` marker from a parameter name. */
-const paramLocalName = (raw: unknown): string =>
-  ((raw as unknown as string).endsWith("?")
-    ? (raw as unknown as string).slice(
-        0,
-        ((raw as unknown as string).length - 1) as unknown as number
-      )
-    : raw) as unknown as string;
+/** Strips leading `...` rest and trailing `?` optional markers from a parameter name. */
+const paramLocalName = (raw: unknown): string => {
+  const noRest = (raw as unknown as string).startsWith("...")
+    ? (raw as unknown as string).slice(3)
+    : raw;
+  if ((noRest as unknown as string).endsWith("?")) {
+    return (noRest as unknown as string).slice(
+      0,
+      ((noRest as unknown as string).length - 1) as unknown as number
+    );
+  }
+  return noRest as unknown as string;
+};
 
 /** Emits a single TypeScript parameter with optional default value. */
 const emitParam = (p: unknown, env: unknown): string => {
@@ -3166,9 +3195,16 @@ export const emitModuleRaw = (
     }
     return `${"export type "}${tName}${" = "}${tDef}${";"}`;
   });
-  const constBlocks = (consts as unknown as readonly unknown[]).map(
-    (c: unknown) => emitConstant(c, siblings, imported, modNumMode)
-  );
+  const constBlocks = (
+    (consts as unknown as readonly unknown[]).filter(
+      (c: unknown) => __get(c, "afterFunctions", false) !== true
+    ) as unknown as readonly unknown[]
+  ).map((c: unknown) => emitConstant(c, siblings, imported, modNumMode));
+  const lateConstBlocks = (
+    (consts as unknown as readonly unknown[]).filter(
+      (c: unknown) => __get(c, "afterFunctions", false) === true
+    ) as unknown as readonly unknown[]
+  ).map((c: unknown) => emitConstant(c, siblings, imported, modNumMode));
   const fnReturns = (fns as unknown as readonly unknown[]).reduce<unknown>(
     (acc: unknown, f: unknown) => {
       const r = __get(f, "returns", "unknown");
@@ -3212,5 +3248,5 @@ export const emitModuleRaw = (
           "const __get = (o: unknown, k: string, fb: unknown): unknown =>\n  Object.hasOwn(o as Record<string, unknown>, k)\n    ? (o as Record<string, unknown>)[k]\n    : fb;",
         ]
       : [];
-  return `${([header, ...impBlocks, ...reExpBlocks, ...ifaceBlocks, ...typeBlocks, ...constBlocks, ...helperBlocks, ...fnBlocks] as unknown as readonly unknown[]).join("\n\n")}${"\n"}`;
+  return `${([header, ...impBlocks, ...reExpBlocks, ...ifaceBlocks, ...typeBlocks, ...constBlocks, ...helperBlocks, ...fnBlocks, ...lateConstBlocks] as unknown as readonly unknown[]).join("\n\n")}${"\n"}`;
 };

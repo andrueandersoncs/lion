@@ -1,15 +1,11 @@
+// Generated from specs/spine-pushdown.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Out-of-core semi-join query pushdown for paged `RelationSpine` relations.
+ * Out-of-core semi-join query pushdown for paged `RelationSpine` relations into `LsmSpine.lookup` without hydrating full relations.
  *
- * Instead of hydrating entire spilled relations into RAM via
- * `ensureSpinesHydrated`, inspects compiled query bodies and pushes:
- *   1. Static ground column filters (`["big", "k1", "?v"]`)
- *   2. Equality / membership filters (`["=", "?k", "k1"]`, `["in", "?k", [...]]`)
- *   3. Join keys flowing from in-memory base relations (`["small", "?k"]`)
- *   4. Multi-hop join keys flowing from earlier pushed-down spilled atoms
- * directly into `LsmSpine.lookup(positions, values)` (O(log N + K) Prolly
- * block reads per probe), keeping `database.hydratedSpines` untouched.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] expandProbes computes the exact Cartesian product of per-column candidate choices (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import type { LogicError } from "@/errors/evaluation";
 import { headsOf, type Literal } from "@/logic/compile";
@@ -26,7 +22,42 @@ import {
   valueKey,
 } from "@/logic/terms";
 
-const MAX_PUSHDOWN_PROBES = 256;
+interface ProbePlan {
+  readonly positions: readonly number[];
+  readonly probes: readonly (readonly unknown[])[];
+}
+
+interface PendingSpilledAtom {
+  readonly atom: Atom;
+  readonly spine: RelationSpine;
+}
+
+const MAX_PUSHDOWN_PROBES: number = 256;
+
+/** Tail-recursive helper computing the Cartesian product of remaining column choices. */
+const expandProbesLoop = (
+  columnChoices: readonly (readonly unknown[])[],
+  __init_idx: number,
+  __init_acc: readonly (readonly unknown[])[]
+): readonly (readonly unknown[])[] => {
+  let idx = __init_idx;
+  let acc = __init_acc;
+  while (true) {
+    if (idx >= columnChoices.length) {
+      return acc;
+    }
+    const choices = columnChoices.at(idx) ?? [];
+    const next = acc.flatMap((prefix) =>
+      choices.map((choice) => [...prefix, choice])
+    );
+    [idx, acc] = [idx + 1, next];
+  }
+};
+
+/** Computes the Cartesian product of per-column candidate choices for spine lookup probes. */
+const expandProbes = (
+  columnChoices: readonly (readonly unknown[])[]
+): readonly (readonly unknown[])[] => expandProbesLoop(columnChoices, 0, [[]]);
 
 const isSpilledSpine = (database: LogicDatabase, name: string): boolean =>
   database.spines.has(name) && !database.hydratedSpines.has(name);
@@ -94,7 +125,8 @@ const seedBindingsFromConstraint = (
   bindings: Map<string, Map<string, unknown>>
 ): void => {
   if (isForm(lit, "=") && lit.parts.length === 2) {
-    const [a, b] = lit.parts;
+    const a = lit.parts[0];
+    const b = lit.parts[1];
     if (a instanceof LogicVariable && isGroundValue(b)) {
       addValueBinding(bindings, a.name, b);
     } else if (b instanceof LogicVariable && isGroundValue(a)) {
@@ -109,17 +141,13 @@ const seedBindingsFromConstraint = (
     Array.isArray(lit.parts[1]) &&
     lit.parts[1].every(isGroundValue)
   ) {
-    getMapMap(bindings, lit.parts[0].name);
+    const v = lit.parts[0];
+    getMapMap(bindings, v.name);
     for (const item of lit.parts[1]) {
-      addValueBinding(bindings, lit.parts[0].name, item);
+      addValueBinding(bindings, v.name, item);
     }
   }
 };
-
-interface ProbePlan {
-  readonly positions: readonly number[];
-  readonly probes: readonly (readonly unknown[])[];
-}
 
 const buildProbePlan = (
   atom: Atom,
@@ -128,14 +156,14 @@ const buildProbePlan = (
   const positions: number[] = [];
   const columnChoices: (readonly unknown[])[] = [];
   let totalProbes = 1;
-
   for (let i = 0; i < atom.args.length; i += 1) {
     const arg = atom.args[i];
     if (isGroundValue(arg)) {
       positions.push(i);
       columnChoices.push([arg]);
     } else if (arg instanceof LogicVariable && bindings.has(arg.name)) {
-      const candidates = [...(bindings.get(arg.name)?.values() ?? [])];
+      const boundMap = bindings.get(arg.name);
+      const candidates = boundMap === undefined ? [] : [...boundMap.values()];
       if (candidates.length === 0) {
         return { positions: [i], probes: [] };
       }
@@ -148,18 +176,10 @@ const buildProbePlan = (
       }
     }
   }
-
   if (positions.length === 0) {
     return undefined;
   }
-
-  let probes: unknown[][] = [[]];
-  for (const choices of columnChoices) {
-    probes = probes.flatMap((prefix) =>
-      choices.map((choice) => [...prefix, choice])
-    );
-  }
-  return { positions, probes };
+  return { positions, probes: expandProbes(columnChoices) };
 };
 
 const recordTuplesIntoFacts = (
@@ -195,13 +215,8 @@ const executeSpilledAtom = (
       }
     }
     recordTuplesIntoFacts(database, facts, atom.relation.name, collected);
-    harvestBindingsFromTuples(atom, collected, bindings);
+    return harvestBindingsFromTuples(atom, collected, bindings);
   });
-
-interface PendingSpilledAtom {
-  readonly atom: Atom;
-  readonly spine: RelationSpine;
-}
 
 const partitionBodyLiterals = (
   database: LogicDatabase,
@@ -278,11 +293,7 @@ const pushdownBody = (
     return true;
   });
 
-/**
- * Attempts to construct a scoped `Model` for `bodies` by pushing ground,
- * equality, and semi-join lookups directly into `RelationSpine` without
- * hydrating full relations. Returns `undefined` if full hydration is needed.
- */
+/** Attempts to construct a scoped `Model` for `bodies` by pushing ground, equality, and semi-join lookups directly into `RelationSpine` without hydrating full relations. */
 export const tryBuildSpilledPushdownModel = (
   database: LogicDatabase,
   bodies: readonly (readonly Literal[])[]

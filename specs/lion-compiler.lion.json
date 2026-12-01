@@ -1432,9 +1432,12 @@
                 "object/set",
                 "acc",
                 [
-                  "cond",
-                  [["value/array?", "p"], ["array/at", "p", 0, ""]],
-                  ["else", "p"]
+                  "paramLocalName",
+                  [
+                    "cond",
+                    [["value/array?", "p"], ["array/at", "p", 0, ""]],
+                    ["else", "p"]
+                  ]
                 ],
                 true
               ]
@@ -1458,11 +1461,14 @@
                   [
                     "object/set",
                     "acc",
-                    ["array/at", "p", 0, ""],
+                    ["paramLocalName", ["array/at", "p", 0, ""]],
                     ["array/at", "p", 1, "unknown"]
                   ]
                 ],
-                ["else", ["object/set", "acc", "p", "unknown"]]
+                [
+                  "else",
+                  ["object/set", "acc", ["paramLocalName", "p"], "unknown"]
+                ]
               ]
             ]
           ]
@@ -3305,6 +3311,10 @@
         [["value/equals?", "head", ["quote", "undefined"]], "undefined"],
         [["value/equals?", "head", ["quote", "null"]], "null"],
         [
+          ["value/equals?", "head", ["quote", "global"]],
+          ["array/at", "args", 0, ""]
+        ],
+        [
           ["value/equals?", "head", ["quote", "spread"]],
           [
             "string/concat",
@@ -4404,6 +4414,9 @@
         "begin",
         ["define", "addPre", ["string/concat", "pName", " + "]],
         ["define", "subPre", ["string/concat", "pName", " - "]],
+        ["define", "mulPre", ["string/concat", "pName", " * "]],
+        ["define", "orPre", ["string/concat", "pName", " || "]],
+        ["define", "andPre", ["string/concat", "pName", " && "]],
         [
           "cond",
           [
@@ -4423,6 +4436,36 @@
               "pName",
               " -= ",
               ["string/slice", "eText", ["string/length", "subPre"]],
+              ";"
+            ]
+          ],
+          [
+            ["string/startsWith", "eText", "mulPre"],
+            [
+              "string/concat",
+              "pName",
+              " *= ",
+              ["string/slice", "eText", ["string/length", "mulPre"]],
+              ";"
+            ]
+          ],
+          [
+            ["string/startsWith", "eText", "orPre"],
+            [
+              "string/concat",
+              "pName",
+              " ||= ",
+              ["string/slice", "eText", ["string/length", "orPre"]],
+              ";"
+            ]
+          ],
+          [
+            ["string/startsWith", "eText", "andPre"],
+            [
+              "string/concat",
+              "pName",
+              " &&= ",
+              ["string/slice", "eText", ["string/length", "andPre"]],
               ";"
             ]
           ],
@@ -5598,12 +5641,29 @@
         ["define", "errVar", ["array/at", "form", 2, ""]],
         [
           "define",
+          "hasErr",
+          ["number/greaterThan", ["string/length", "errVar"], 0]
+        ],
+        [
+          "define",
           "catchEnv",
           [
-            "object/set",
-            "env",
-            "locals",
-            ["object/set", ["object/get", "env", "locals", {}], "errVar", true]
+            "cond",
+            [
+              "hasErr",
+              [
+                "object/set",
+                "env",
+                "locals",
+                [
+                  "object/set",
+                  ["object/get", "env", "locals", {}],
+                  "errVar",
+                  true
+                ]
+              ]
+            ],
+            ["else", "env"]
           ]
         ],
         [
@@ -5618,15 +5678,24 @@
           ]
         ],
         [
+          "define",
+          "catchHead",
+          [
+            "cond",
+            ["hasErr", ["string/concat", "catch (", "errVar", ")"]],
+            ["else", "catch"]
+          ]
+        ],
+        [
           "string/concat",
           "indent",
           "try {\n",
           "tryTs",
           "\n",
           "indent",
-          "} catch (",
-          "errVar",
-          ") {\n",
+          "} ",
+          "catchHead",
+          " {\n",
           "catchTs",
           "\n",
           "indent",
@@ -6747,22 +6816,34 @@
     },
     {
       "name": "paramLocalName",
-      "doc": "Strips trailing optional `?` marker from a parameter name.",
+      "doc": "Strips leading `...` rest and trailing `?` optional markers from a parameter name.",
       "export": false,
       "params": [["raw", "unknown"]],
       "returns": "string",
       "body": [
-        "cond",
+        "begin",
         [
-          ["string/endsWith", "raw", "?"],
+          "define",
+          "noRest",
           [
-            "string/slice",
-            "raw",
-            0,
-            ["number/subtract", ["string/length", "raw"], 1]
+            "cond",
+            [["string/startsWith", "raw", "..."], ["string/slice", "raw", 3]],
+            ["else", "raw"]
           ]
         ],
-        ["else", "raw"]
+        [
+          "cond",
+          [
+            ["string/endsWith", "noRest", "?"],
+            [
+              "string/slice",
+              "noRest",
+              0,
+              ["number/subtract", ["string/length", "noRest"], 1]
+            ]
+          ],
+          ["else", "noRest"]
+        ]
       ]
     },
     {
@@ -7742,7 +7823,47 @@
           "constBlocks",
           [
             "array/map",
-            "consts",
+            [
+              "array/filter",
+              "consts",
+              [
+                "lambda",
+                ["c"],
+                [
+                  "not",
+                  [
+                    "value/equals?",
+                    ["object/get", "c", "afterFunctions", false],
+                    true
+                  ]
+                ]
+              ]
+            ],
+            [
+              "lambda",
+              ["c"],
+              ["emitConstant", "c", "siblings", "imported", "modNumMode"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lateConstBlocks",
+          [
+            "array/map",
+            [
+              "array/filter",
+              "consts",
+              [
+                "lambda",
+                ["c"],
+                [
+                  "value/equals?",
+                  ["object/get", "c", "afterFunctions", false],
+                  true
+                ]
+              ]
+            ],
             [
               "lambda",
               ["c"],
@@ -7858,7 +7979,8 @@
               "typeBlocks",
               "constBlocks",
               "helperBlocks",
-              "fnBlocks"
+              "fnBlocks",
+              "lateConstBlocks"
             ],
             "\n\n"
           ],

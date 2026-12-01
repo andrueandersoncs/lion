@@ -1,0 +1,824 @@
+{
+  "module": "aggregates",
+  "target": "packages/core/src/logic/aggregates.ts",
+  "description": "Aggregates combine values a rule body matches into one value per group (and back the `aggregate` module on plain lists).",
+  "imports": [
+    { "from": "effect", "names": ["Effect", "Exit", "Option"] },
+    { "from": "@/errors/evaluation", "names": ["asLogicFailure"] },
+    {
+      "from": "@/logic/aggregate-kernel",
+      "names": [
+        "medianLowerIndex",
+        "medianUpperIndex",
+        "prefersByKey",
+        "prefersShortest"
+      ]
+    },
+    { "from": "@/logic/calm-kernel", "names": ["isBuiltinLatticeAggregate"] },
+    {
+      "from": "@/logic/terms",
+      "names": ["DeferredCall", "compareValues", "invoke", "show", "valueKey"],
+      "typeNames": ["CustomMerge", "LionFunction", "MergeKind"]
+    },
+    {
+      "from": "@/numbers/exact",
+      "names": ["compareNumbers", "isNumber", "quotient", "sum as add"],
+      "typeNames": ["LionNumber"]
+    }
+  ],
+  "interfaces": {
+    "Aggregator": "{\n  /** Describes why the values cannot be combined, or undefined when they can. */\n  readonly check: (values: readonly unknown[]) => string | undefined;\n  /** Combines the values. Runs only after `check` accepts them. */\n  readonly fold: (values: readonly unknown[]) => unknown;\n  /**\n   * Lattice aggregates combine one more value into a result that only moves\n   * one way, so a recursive rule can aggregate with them and still settle.\n   * `join(fold(values), value)` equals `fold([...values, value])`.\n   */\n  readonly join?: (current: unknown, value: unknown) => unknown;\n  /**\n   * The result is one of the values, so the match that produced it explains\n   * the result on its own.\n   */\n  readonly selects: boolean;\n}"
+  },
+  "constants": [
+    {
+      "name": "ON_LIST",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["map/new", "string, unknown"]
+    },
+    {
+      "name": "AGGREGATORS",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, Aggregator>>",
+      "value": [
+        "object/spread",
+        [
+          "kv",
+          "count",
+          {
+            "check": "anyValues",
+            "fold": ["lambda", ["values"], ["array/length", "values"]],
+            "selects": false
+          }
+        ],
+        [
+          "kv",
+          "countUnique",
+          {
+            "check": "anyValues",
+            "fold": [
+              "lambda",
+              ["values"],
+              ["array/length", ["distinct", "values"]]
+            ],
+            "selects": false
+          }
+        ],
+        [
+          "kv",
+          "sum",
+          { "check": "onlyNumbers", "fold": "sum", "selects": false }
+        ],
+        [
+          "kv",
+          "mean",
+          {
+            "check": "onlyNumbers",
+            "fold": [
+              "lambda",
+              ["values"],
+              [
+                "cond",
+                [["=", ["array/length", "values"], 0], ["null"]],
+                [
+                  "else",
+                  ["quotient", ["sum", "values"], ["array/length", "values"]]
+                ]
+              ]
+            ],
+            "selects": false
+          }
+        ],
+        [
+          "kv",
+          "median",
+          { "check": "onlyNumbers", "fold": "median", "selects": false }
+        ],
+        [
+          "kv",
+          "argMin",
+          { "check": "onlyPairs", "fold": ["byKey", false], "selects": false }
+        ],
+        [
+          "kv",
+          "argMax",
+          { "check": "onlyPairs", "fold": ["byKey", true], "selects": false }
+        ],
+        [
+          "kv",
+          "min",
+          [
+            "selecting",
+            "onlyComparable",
+            [
+              "lambda",
+              ["value", "current"],
+              ["number/lessThan", ["compareValues", "value", "current"], 0]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "max",
+          [
+            "selecting",
+            "onlyComparable",
+            [
+              "lambda",
+              ["value", "current"],
+              ["number/lessThan", 0, ["compareValues", "value", "current"]]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "shortest",
+          [
+            "selecting",
+            "onlyLists",
+            [
+              "lambda",
+              ["value", "current"],
+              [
+                "begin",
+                ["define", "la", ["length", "value"]],
+                ["define", "lb", ["length", "current"]],
+                [
+                  "return",
+                  [
+                    "prefersShortest",
+                    "la",
+                    "lb",
+                    [
+                      "cond",
+                      [
+                        ["=", "la", "lb"],
+                        ["compareValues", "value", "current"]
+                      ],
+                      ["else", 0]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "union",
+          {
+            "check": "onlyArrays",
+            "fold": "union",
+            "join": [
+              "lambda",
+              ["current", "value"],
+              ["union", ["array/make", "current", "value"]]
+            ],
+            "selects": false
+          }
+        ],
+        [
+          "kv",
+          "collect",
+          { "check": "anyValues", "fold": "sorted", "selects": false }
+        ],
+        [
+          "kv",
+          "unique",
+          {
+            "check": "anyValues",
+            "fold": ["lambda", ["values"], ["sorted", ["distinct", "values"]]],
+            "selects": false
+          }
+        ]
+      ]
+    },
+    {
+      "name": "LATTICE_AGGREGATES",
+      "afterFunctions": true,
+      "doc": "Aggregates that can go through recursion.",
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/filter",
+        ["object/keys", "AGGREGATORS"],
+        [
+          "lambda",
+          ["kind"],
+          [
+            "not",
+            [
+              "=",
+              ["?.", ["index", "AGGREGATORS", "kind"], "join"],
+              ["undefined"]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "anyValues",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [],
+      "returns": "undefined",
+      "body": null
+    },
+    {
+      "name": "onlyNumbers",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["values", "readonly unknown[]"]],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "bad",
+          [
+            "array/find",
+            "values",
+            ["lambda", ["value"], ["not", ["isNumber", "value"]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "bad", ["undefined"]], ["undefined"]],
+            [
+              "else",
+              ["template", "expects numbers, but found ", ["show", "bad"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "onlyComparable",
+      "doc": "Numbers and strings both have a natural order; mixing them does not.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["values", "readonly unknown[]"]],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        ["define", "first", ["index", "values", 0]],
+        ["if", ["=", "first", ["undefined"]], ["return"]],
+        ["define", "numbers", ["isNumber", "first"]],
+        [
+          "define",
+          "bad",
+          [
+            "array/find",
+            "values",
+            [
+              "lambda",
+              ["value"],
+              [
+                "cond",
+                ["numbers", ["not", ["isNumber", "value"]]],
+                ["else", ["not", ["=", ["typeof", "value"], "string"]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "bad", ["undefined"]], ["undefined"]],
+            [
+              "else",
+              [
+                "template",
+                "expects all numbers or all strings, but found ",
+                ["show", "first"],
+                " and ",
+                ["show", "bad"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "onlyLists",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["values", "readonly unknown[]"]],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "bad",
+          [
+            "array/find",
+            "values",
+            [
+              "lambda",
+              ["value"],
+              [
+                "not",
+                [
+                  "or",
+                  ["value/array?", "value"],
+                  ["=", ["typeof", "value"], "string"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "bad", ["undefined"]], ["undefined"]],
+            [
+              "else",
+              [
+                "template",
+                "expects lists or strings, but found ",
+                ["show", "bad"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "onlyArrays",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["values", "readonly unknown[]"]],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "bad",
+          [
+            "array/find",
+            "values",
+            ["lambda", ["value"], ["not", ["value/array?", "value"]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "bad", ["undefined"]], ["undefined"]],
+            ["else", ["template", "expects lists, but found ", ["show", "bad"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "onlyPairs",
+      "doc": "`[key, value]` pairs whose keys are all numbers or all strings.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["values", "readonly unknown[]"]],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "bad",
+          [
+            "array/find",
+            "values",
+            [
+              "lambda",
+              ["value"],
+              [
+                "not",
+                [
+                  "and",
+                  ["value/array?", "value"],
+                  ["=", ["array/length", "value"], 2]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "bad", ["undefined"]]],
+          [
+            "return",
+            [
+              "template",
+              "expects [key, value] pairs, but found ",
+              ["show", "bad"]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "onlyComparable",
+            [
+              "array/map",
+              ["as", "values", "readonly [unknown, unknown][]"],
+              ["lambda", ["pair"], ["index", "pair", 0]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "median",
+      "doc": "The exact middle number, or the exact mean of the two middle numbers.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["values", "readonly unknown[]"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        ["if", ["=", ["array/length", "values"], 0], ["return", ["null"]]],
+        [
+          "define",
+          "ordered",
+          [
+            "array/sort-by",
+            ["as", "values", "readonly LionNumber[]"],
+            "compareNumbers"
+          ]
+        ],
+        ["define", "lo", ["medianLowerIndex", ["array/length", "ordered"]]],
+        ["define", "hi", ["medianUpperIndex", ["array/length", "ordered"]]],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "lo", "hi"], ["index", "ordered", "lo"]],
+            [
+              "else",
+              [
+                "quotient",
+                [
+                  "add",
+                  ["as", ["index", "ordered", "lo"], "LionNumber"],
+                  ["as", ["index", "ordered", "hi"], "LionNumber"]
+                ],
+                2
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "byKey",
+      "doc": "The value of the `[key, value]` pair with the least or greatest key; ties go to the smaller value.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["descending", "boolean"]],
+      "returns": "(values: readonly unknown[]) => unknown",
+      "body": [
+        "lambda",
+        [["values", "readonly unknown[]"]],
+        [
+          "begin",
+          ["if", ["=", ["array/length", "values"], 0], ["return", ["null"]]],
+          [
+            "define",
+            "pairs",
+            ["as", "values", "readonly [unknown, unknown][]"]
+          ],
+          ["let", "best", ["as", ["index", "pairs", 0], "[unknown, unknown]"]],
+          [
+            "for-range",
+            "at",
+            1,
+            ["array/length", "pairs"],
+            [
+              "define",
+              "pair",
+              ["as", ["index", "pairs", "at"], "[unknown, unknown]"]
+            ],
+            [
+              "define",
+              "order",
+              ["compareValues", ["index", "pair", 0], ["index", "best", 0]]
+            ],
+            [
+              "if",
+              [
+                "prefersByKey",
+                "descending",
+                "order",
+                [
+                  "cond",
+                  [
+                    ["=", "order", 0],
+                    [
+                      "compareValues",
+                      ["index", "pair", 1],
+                      ["index", "best", 1]
+                    ]
+                  ],
+                  ["else", 0]
+                ]
+              ],
+              ["set!", "best", "pair"]
+            ]
+          ],
+          ["return", ["index", "best", 1]]
+        ]
+      ]
+    },
+    {
+      "name": "sum",
+      "doc": "The exact sum of numbers.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["values", "readonly unknown[]"]],
+      "returns": "LionNumber",
+      "body": [
+        ".call",
+        ["as", "values", "readonly LionNumber[]"],
+        "reduce<LionNumber>",
+        "add",
+        0
+      ]
+    },
+    {
+      "name": "distinct",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["values", "readonly unknown[]"]],
+      "returns": "unknown[]",
+      "body": [
+        "begin",
+        ["define", "unique", ["map/new", "string, unknown"]],
+        [
+          "for-of",
+          "value",
+          "values",
+          ["map/set!", "unique", ["valueKey", "value"], "value"]
+        ],
+        ["return", ["map/values", "unique"]]
+      ]
+    },
+    {
+      "name": "sorted",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["values", "readonly unknown[]"]],
+      "returns": "unknown[]",
+      "body": ["array/sort-by", "values", "compareValues"]
+    },
+    {
+      "name": "selecting",
+      "doc": "A lattice aggregate that keeps whichever value `better` prefers.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["check", "Aggregator[\"check\"]"],
+        ["better", "(value: unknown, current: unknown) => boolean"]
+      ],
+      "returns": "Aggregator",
+      "body": [
+        "begin",
+        [
+          "define",
+          "join",
+          [
+            "lambda",
+            [["current", "unknown"], ["value", "unknown"]],
+            [
+              "cond",
+              [["better", "value", "current"], "value"],
+              ["else", "current"]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "check": "check",
+            "fold": [
+              "lambda",
+              ["values"],
+              [
+                "cond",
+                [["=", ["array/length", "values"], 0], ["null"]],
+                ["else", [".call", "values", "reduce", "join"]]
+              ]
+            ],
+            "join": "join",
+            "selects": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "length",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "number",
+      "body": [".", ["as", "value", "string | unknown[]"], "length"]
+    },
+    {
+      "name": "union",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["values", "readonly unknown[]"]],
+      "returns": "unknown[]",
+      "body": [
+        "sorted",
+        [
+          "distinct",
+          [".call", ["as", "values", "readonly unknown[][]"], "flat"]
+        ]
+      ]
+    },
+    {
+      "name": "registerAggregate",
+      "doc": "Registers the function an aggregate of a kind calls on a list.",
+      "runtimeOnly": true,
+      "params": [["kind", "string"], ["onList", "unknown"]],
+      "returns": "void",
+      "body": ["begin", ["map/set!", "ON_LIST", "kind", "onList"]]
+    },
+    {
+      "name": "aggregateCall",
+      "doc": "An aggregate of a kind over a term, as a rule head holds one.",
+      "runtimeOnly": true,
+      "params": [["kind", "MergeKind"], ["term", "unknown"]],
+      "returns": "DeferredCall",
+      "body": [
+        "cond",
+        [
+          ["=", ["typeof", "kind"], "string"],
+          [
+            "new",
+            "DeferredCall",
+            ["map/get", "ON_LIST", "kind"],
+            ["template", "aggregate/", "kind"],
+            ["array/make", "term"],
+            "kind"
+          ]
+        ],
+        [
+          "else",
+          [
+            "new",
+            "DeferredCall",
+            [".", "kind", "fn"],
+            [".", "kind", "written"],
+            ["array/make", "term"],
+            "kind"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isLatticeMerge",
+      "doc": "True when a built-in aggregate or solver-certified custom merge forms a join-semilattice.",
+      "runtimeOnly": true,
+      "params": [["kind", "MergeKind"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["=", ["typeof", "kind"], "string"],
+          ["isBuiltinLatticeAggregate", "kind"]
+        ],
+        ["else", [".", "kind", "aci"]]
+      ]
+    },
+    {
+      "name": "runCustomJoin",
+      "doc": "Runs a user-defined two-argument merge lambda synchronously inside aggregation.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["custom", "CustomMerge"],
+        ["current", "unknown"],
+        ["value", "unknown"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "define",
+          "exit",
+          [
+            ".call",
+            "Effect",
+            "runSyncExit",
+            [
+              "as",
+              [
+                "invoke",
+                ["as", [".", "custom", "fn"], "LionFunction"],
+                ["array/make", "current", "value"]
+              ],
+              "Effect.Effect<unknown, unknown>"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", "Exit", "isSuccess", "exit"],
+          ["return", [".", "exit", "value"]]
+        ],
+        [
+          "define",
+          "error",
+          [
+            ".call",
+            "Option",
+            "getOrUndefined",
+            [".call", "Exit", "findErrorOption", "exit"]
+          ]
+        ],
+        ["throw", ["asLogicFailure", ["??", "error", "merge failed"]]]
+      ]
+    },
+    {
+      "name": "customAggregator",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["custom", "CustomMerge"]],
+      "returns": "Aggregator",
+      "body": [
+        "begin",
+        [
+          "define",
+          "join",
+          [
+            "lambda",
+            [["current", "unknown"], ["value", "unknown"]],
+            ["runCustomJoin", "custom", "current", "value"]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "check", "anyValues"],
+            [
+              "kv",
+              "fold",
+              [
+                "lambda",
+                ["values"],
+                [
+                  "cond",
+                  [["=", ["array/length", "values"], 0], ["null"]],
+                  ["else", [".call", "values", "reduce", "join"]]
+                ]
+              ]
+            ],
+            ["when", [".", "custom", "aci"], "join", "join"],
+            ["kv", "selects", false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "aggregator",
+      "doc": "Resolves a built-in aggregate name or custom merge descriptor into an `Aggregator`.",
+      "runtimeOnly": true,
+      "params": [["kind", "MergeKind"]],
+      "returns": "Aggregator",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", ["typeof", "kind"], "string"]],
+          ["return", ["customAggregator", "kind"]]
+        ],
+        ["define", "found", ["index", "AGGREGATORS", "kind"]],
+        [
+          "if",
+          ["=", "found", ["undefined"]],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              ["template", "Unknown aggregate \"", "kind", "\"."]
+            ]
+          ]
+        ],
+        ["return", "found"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "anyValues unconditionally accepts any list of values (returning null/undefined)",
+      "goal": ["=", ["anyValues"], null]
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+{
+  "module": "wire",
+  "target": "packages/core/src/evaluation/wire.ts",
+  "description": "Lossless JSON wire encoding and decoding for Lion values, preserving exact non-terminating rationals and arbitrary-precision integers across JSON.",
+  "imports": [
+    { "from": "effect", "names": ["Effect"] },
+    { "from": "@/errors/evaluation", "names": ["LogicError"] },
+    { "from": "@/evaluation/reading", "names": ["readJson"] },
+    {
+      "from": "@/evaluation/wire-kernel",
+      "names": [
+        "ESCAPED_TAG",
+        "RATIONAL_TAG",
+        "classifyWireKeys",
+        "validateRationalPair",
+        "wrapWireRecord"
+      ]
+    },
+    {
+      "from": "@/numbers/exact",
+      "names": ["DIGITS", "Exact", "fromRational", "ratio"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isWireRationalOk",
+      "doc": "Whether a wire rational validation status represents a valid rational pair.",
+      "export": false,
+      "params": [["status", "string"]],
+      "returns": "boolean",
+      "body": ["=", "status", "ok"]
+    },
+    {
+      "name": "isPlainRecord",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "value is Record<string, unknown>",
+      "body": [
+        "and",
+        ["=", ["typeof", "value"], "object"],
+        ["not", ["=", "value", ["null"]]],
+        ["not", ["value/array?", "value"]],
+        ["not", ["instanceof", "value", "Exact"]]
+      ]
+    },
+    {
+      "name": "encodeWire",
+      "doc": "Converts a Lion value into a plain JSON-safe value where every `Exact` number is represented losslessly as `{\"$lion/rational\": [\"n\", \"d\"]}`.",
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "value", "Exact"],
+          [
+            "begin",
+            ["define", "tagged", {}, "Record<string, unknown>"],
+            [
+              "set-index!",
+              "tagged",
+              "RATIONAL_TAG",
+              [
+                "array/make",
+                [".call", [".", "value", "n"], "toString"],
+                [".call", [".", "value", "d"], "toString"]
+              ]
+            ],
+            ["return", "tagged"]
+          ]
+        ],
+        [
+          "if",
+          ["value/array?", "value"],
+          ["return", ["array/map", "value", "encodeWire"]]
+        ],
+        [
+          "if",
+          ["isPlainRecord", "value"],
+          [
+            "begin",
+            ["define", "out", {}, "Record<string, unknown>"],
+            [
+              "for-of",
+              ["key", "item"],
+              ["object/entries", "value"],
+              ["set-index!", "out", "key", ["encodeWire", "item"]]
+            ],
+            ["return", ["wrapWireRecord", "out"]]
+          ]
+        ],
+        ["return", "value"]
+      ]
+    },
+    {
+      "name": "decodeRationalPair",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["pair", "unknown"]],
+      "returns": "Effect.Effect<unknown, LogicError>",
+      "body": [
+        "begin",
+        ["define", "status", ["validateRationalPair", "pair", "DIGITS"]],
+        [
+          "if",
+          ["not", ["isWireRationalOk", "status"]],
+          [
+            "begin",
+            [
+              "let",
+              "message",
+              "Wire rational denominator cannot be zero.",
+              "string"
+            ],
+            [
+              "if",
+              ["=", "status", "bad-pair"],
+              [
+                "set!",
+                "message",
+                "Wire rational expects a two-string numerator and denominator pair."
+              ],
+              [
+                "if",
+                ["=", "status", "too-many-digits"],
+                [
+                  "set!",
+                  "message",
+                  [
+                    "template",
+                    "Wire rational exceeds the limit of ",
+                    "DIGITS",
+                    " digits."
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              ["effect/fail", ["new", "LogicError", { "message": "message" }]]
+            ]
+          ]
+        ],
+        ["define", "tuple", ["as", "pair", "readonly [string, string]"]],
+        [
+          "return",
+          [
+            "effect/succeed",
+            [
+              "fromRational",
+              [
+                "ratio",
+                ["bigint/from", ["index", "tuple", 0]],
+                ["bigint/from", ["index", "tuple", 1]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "decodeWire",
+      "doc": "Decodes a wire-encoded JSON value back into a Lion value, restoring rationals and unwrapping escaped records.",
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "Effect.Effect<unknown, LogicError>",
+      "body": [
+        "effect/suspend",
+        [
+          "lambda",
+          [],
+          [
+            "begin",
+            [
+              "if",
+              ["value/array?", "value"],
+              ["return", ["effect/forEach", "value", "decodeWire"]]
+            ],
+            [
+              "if",
+              ["not", ["isPlainRecord", "value"]],
+              ["return", ["effect/succeed", "value"]]
+            ],
+            ["define", "kind", ["classifyWireKeys", ["object/keys", "value"]]],
+            [
+              "if",
+              ["=", "kind", "rational"],
+              [
+                "return",
+                ["decodeRationalPair", ["index", "value", "RATIONAL_TAG"]]
+              ]
+            ],
+            [
+              "if",
+              ["=", "kind", "escaped"],
+              [
+                "begin",
+                ["define", "inner", ["index", "value", "ESCAPED_TAG"]],
+                [
+                  "if",
+                  ["not", ["isPlainRecord", "inner"]],
+                  [
+                    "return",
+                    [
+                      "effect/fail",
+                      [
+                        "new",
+                        "LogicError",
+                        {
+                          "message": "Wire escaped value must be a JSON record."
+                        }
+                      ]
+                    ]
+                  ]
+                ],
+                ["return", ["decodeRecordEntries", "inner"]]
+              ]
+            ],
+            ["return", ["decodeRecordEntries", "value"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "decodeRecordEntries",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["record", "Record<string, unknown>"]],
+      "returns": "Effect.Effect<Record<string, unknown>, LogicError>",
+      "body": [
+        "effect/map",
+        [
+          "effect/forEach",
+          ["object/entries", "record"],
+          [
+            "lambda",
+            ["entry"],
+            [
+              "effect/map",
+              ["decodeWire", ["index", "entry", 1]],
+              [
+                "lambda",
+                ["decoded"],
+                [
+                  "as",
+                  ["array/make", ["index", "entry", 0], "decoded"],
+                  "const"
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["lambda", ["entries"], ["object/fromEntries", "entries"]]
+      ]
+    },
+    {
+      "name": "stringifyWire",
+      "doc": "Serializes any Lion data value (including non-terminating rationals) to JSON text.",
+      "runtimeOnly": true,
+      "params": [["value", "unknown"], ["space?", "number | string"]],
+      "returns": "string",
+      "body": [
+        ".call",
+        ["global", "JSON"],
+        "stringify",
+        [
+          "encodeWire",
+          ["cond", [["=", "value", ["undefined"]], ["null"]], ["else", "value"]]
+        ],
+        ["null"],
+        "space"
+      ]
+    },
+    {
+      "name": "parseWire",
+      "doc": "Parses wire JSON text back into an exact Lion value.",
+      "runtimeOnly": true,
+      "params": [["text", "string"]],
+      "returns": "Effect.Effect<unknown, LogicError>",
+      "body": ["effect/flatMap", ["readJson", "text"], "decodeWire"]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isWireRationalOk accepts only status 'ok' and rejects every error status",
+      "goal": [
+        "and",
+        ["=", ["isWireRationalOk", "ok"], true],
+        ["=", ["isWireRationalOk", "bad-pair"], false],
+        ["=", ["isWireRationalOk", "too-many-digits"], false],
+        ["=", ["isWireRationalOk", "zero-denominator"], false]
+      ]
+    }
+  ]
+}
