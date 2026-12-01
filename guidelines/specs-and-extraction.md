@@ -1,0 +1,57 @@
+<!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
+
+# Specs and Verified Extraction
+
+Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
+
+> **IMPORTANT**: Most of `@lionlang/core` (132 of 142 non-test files) and `packages/metrics/src/lion-compiler.ts` are generated from declarative Lion specifications in `specs/*.lion.json` by Lion's self-hosted compiler. Never hand-edit a generated `.ts` file: edit its spec in `specs/` and run `bun run extract`.
+
+## What Is Generated vs. Handwritten
+
+- **Generated from `specs/*.lion.json`:** every file carrying the `// Generated from specs/...` header (132 non-test modules in `packages/core/src` plus `packages/metrics/src/lion-compiler.ts`). Generated `.ts` files and `specs/` are excluded from Biome (`biome.jsonc`) because the compiler emits canonical formatting deterministically.
+- **Handwritten TypeScript host boundary (`packages/core/src`):** only the 10 Effect service, error, type, and schema boundary files (`errors/evaluation.ts`, `schemas/*.ts`, `services/*.ts`, `types/evaluation.ts`) and test files (`*.test.ts`).
+- **Other packages:** `@lionlang/cli`, `@lionlang/repl`, `@lionlang/ui`, `@lionlang/site-runtime`, `@lionlang/history`, `@lionlang/metrics` (except `lion-compiler.ts`), and `@lionlang/typesafe-ai` are handwritten TypeScript.
+
+## Commands and Iteration Loop
+
+```bash
+# Fast iteration: verify and regenerate only specs affected by working-tree changes
+bun run extract --changed
+
+# Fast drift check (also enforced automatically by .husky/pre-commit)
+bun run extract --changed --check
+
+# Verify and regenerate a single spec (repeatable)
+bun run extract --spec specs/<name>.lion.json
+
+# Full verification and extraction across all specs/*.lion.json
+bun run extract
+bun run extract --check
+
+# Prove the 3-stage self-hosted compiler fixed point (Stage 1 === Stage 2 === Stage 0)
+bun run extract --bootstrap
+```
+
+`--changed` inspects staged, unstaged, and untracked files: editing a generated `.ts` file directly triggers a `DRIFT` failure, editing a spec re-verifies it plus every transitive `fromSpec` dependent, and editing any compiler file re-verifies all specs.
+
+## Spec Tiers and Policy Ratchets
+
+Every spec declares a `tier` enforced by `policy/repo-invariants.json` (`bun run policy`) and `bun run extract`:
+
+- **`verified-kernel`**: pure, zero-I/O Lion modules. Must contain **zero `runtimeOnly` functions** and **at least one grounded theorem** (`proof/prove`, `proof/invariant`, or `proof/calc`) whose certificate passes `proof/valid?`. Pure kernel functions are automatically differentially property-tested against Lion's evaluator in `packages/metrics/src/tests/kernel-differential.test.ts`.
+- **`compiled-module`**: imperative Effect/I/O/class wrappers compiled deterministically from Lion specs. May mark imperative bodies `runtimeOnly: true` and import pure kernels via `fromSpec`.
+
+Policy rules (`bun run policy`) enforce:
+
+- **No vacuous theorems:** every theorem must reference at least one function or constant defined in the spec or its `fromSpec` imports (no constant-only tautologies).
+- **Monotonic coverage ratchets (`spec_coverage_floor`):** the counts of `verified-kernel` specs, verifiable functions, and universal theorems must never decrease.
+- **Pure kernel layer boundaries (`pure_kernel_file`):** trusted proof-kernel and exact-math modules must never import `evaluation`, `analysis`, or `modules`.
+
+## Changing the Self-Hosted Compiler
+
+When extending the Lion-to-TypeScript compiler:
+
+1. Update Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) in lockstep.
+2. Prefix new compiler interop expression heads with `ts/*` (e.g. `ts/call`, `ts/await`) so they never collide with user function names.
+3. Run `bun run extract` to regenerate `packages/metrics/src/lion-compiler.ts` and any affected targets, then run `bun run extract --bootstrap` to confirm exact byte-for-byte `Stage 1 === Stage 2 === Stage 0` equivalence across all specs.
+4. Run `bun run policy`, `bun run typecheck`, and `bun run test`.

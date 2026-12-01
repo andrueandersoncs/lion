@@ -24,6 +24,10 @@ Measure before you call a change to `@lionlang/core` done: `bun run measure --ag
 
 Keep the principle of least astonishment in mind whenever you consider a new feature or semantic. A feature should do what someone who knows Lion expects, both on its own and combined with every existing feature. Reuse the vocabulary and rules Lion already has. Walk through how the new behavior interacts with each existing feature. Point out existing surprises instead of building on them. See `guidelines/designing-features.md`.
 
+## Specs and extraction
+
+Most of `@lionlang/core` (132 of 142 non-test files) and `packages/metrics/src/lion-compiler.ts` are generated from `specs/*.lion.json` by Lion's self-hosted compiler. Never hand-edit a generated `.ts` file: edit its spec in `specs/` and run `bun run extract --changed` (or `bun run extract --spec specs/<name>.lion.json`). Every spec declares a `tier` (`verified-kernel` with zero `runtimeOnly` functions and grounded theorems, or `compiled-module`) enforced by `bun run policy`, and `.husky/pre-commit` enforces `bun run extract --changed --check`. See `guidelines/specs-and-extraction.md`.
+
 ## Documentation
 
 All Lion documentation is authored as Lion programs in `docs-model/` and organized by the [Diátaxis](https://diataxis.fr/) framework (Tutorials, How-to guides, Reference, Explanation). Never hand-edit `README.md`, `packages/core/README.md`, `AGENTS.md`, `CLAUDE.md`, `guidelines/*.md`, `docs/docs.html`, `docs/llms.txt`, or `docs/llms-full.txt`: edit `docs-model/` and run `bun run docs`. Use every new feature in at least one runnable `doc_block` example (and a Reference entry); `docs-model/schema.json` enforces coverage via Lion Datalog rules. See `guidelines/documentation.md`.

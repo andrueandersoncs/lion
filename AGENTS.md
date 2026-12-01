@@ -7,7 +7,7 @@ This document provides essential information for AI coding agents working on the
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 132 of its 142 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-verified-extraction))
 - **@lionlang/repl**: React-based web application using TanStack Router and Vite
 
 It also holds **@lionlang/metrics**, private tools that measure Lion's complexity, speed, and tests (see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and **@lionlang/history**, the tools of the project record: Lion's changes, releases, and design decisions as a Lion model of its git history (see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)). The others are **@lionlang/cli**, the `lion` command; **@lionlang/site-runtime**, the evaluator behind the website's live examples; **@lionlang/typesafe-ai**, bindings for TypeSafe's Jev; and `packages/agent` and `packages/examples`, Lion programs run by small hosts.
@@ -45,6 +45,7 @@ Every change aims for these:
 - **[Effect and React patterns](guidelines/patterns.md)**: read it before you write Effect or React code, compile a special form, handle an error, or add a UI component. Patterns for Effect services, special forms, errors, and React.
 - **[Improving Lion by experiment](guidelines/improving.md)**: read it before you try to improve a score of Lion's. Record each experiment in `improvement/` as it happens: what you expect before the run, then `bun run loop observe`. The record judges with the published Lion, and an experiment never changes what scores it.
 - **[Researching](guidelines/researching.md)**: read it before any research run. Every run adds to the one research model in `research/`. It starts from what earlier runs established, reuses their vocabulary, and proves its conclusions with Lion programs kept in `research/probes/`. It is committed with its sources.
+- **[Specs and verified extraction](guidelines/specs-and-extraction.md)**: read it before you edit `@lionlang/core` or `specs/*.lion.json`. Almost all of `@lionlang/core` (and `lion-compiler.ts`) is generated from `specs/*.lion.json` by Lion's self-hosted compiler. Never hand-edit generated `.ts` files: edit the spec, run `bun run extract --changed`, and verify with `bun run extract --check` and `bun run policy`.
 
 Keep this file and `CLAUDE.md` under 200 lines each. What a practice needs beyond its main rule goes in `docs-model/repo/guidelines.json`, and a new practice gets a guideline fact there (which automatically updates this index on `bun run docs`).
 
@@ -66,6 +67,14 @@ bun run build
 
 # Rebuild all docs (site, llms.txt, READMEs, AGENTS.md, CLAUDE.md, guidelines/) from docs-model/
 bun run docs
+
+# Verify specs/*.lion.json and regenerate or check generated TS (core + self-hosted compiler)
+bun run extract --changed
+bun run extract --check
+bun run extract --bootstrap
+
+# Check architectural and spec-coverage policy invariants (policy/repo-invariants.json)
+bun run policy
 
 # Run linting and formatting check (ultracite)
 bun run check
