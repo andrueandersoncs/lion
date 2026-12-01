@@ -1,0 +1,211 @@
+{
+  "module": "ui-vdom-kernel",
+  "target": "packages/ui/src/vdom-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified Virtual DOM reconciliation, input focus-preservation, URL safety, and HTML void-tag decision kernel for @lionlang/ui.",
+  "functions": [
+    {
+      "name": "canReuseDomNode",
+      "doc": "Returns true iff an existing mounted DOM node matches the target (tag, ns, key) identity so it can be patched in place without detaching focus or active pointer drags.",
+      "params": [
+        ["existingTag", "string"],
+        ["existingNs", "string"],
+        ["existingKey", "string"],
+        ["nextTag", "string"],
+        ["nextNs", "string"],
+        ["nextKey", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["value/equals?", "existingTag", "nextTag"],
+        ["value/equals?", "existingNs", "nextNs"],
+        ["value/equals?", "existingKey", "nextKey"]
+      ]
+    },
+    {
+      "name": "reconcileOp",
+      "doc": "Decides the exact DOM reconciliation operation: 'mount' when no node exists, 'reuse' when (tag, ns, key) match in place, or 'replace' otherwise.",
+      "params": [
+        ["hasExisting", "boolean"],
+        ["existingTag", "string"],
+        ["existingNs", "string"],
+        ["existingKey", "string"],
+        ["nextTag", "string"],
+        ["nextNs", "string"],
+        ["nextKey", "string"]
+      ],
+      "returns": "\"mount\" | \"replace\" | \"reuse\"",
+      "body": [
+        "cond",
+        [["not", "hasExisting"], "mount"],
+        [
+          [
+            "canReuseDomNode",
+            "existingTag",
+            "existingNs",
+            "existingKey",
+            "nextTag",
+            "nextNs",
+            "nextKey"
+          ],
+          "reuse"
+        ],
+        ["else", "replace"]
+      ]
+    },
+    {
+      "name": "shouldSyncInputValue",
+      "doc": "Returns true iff patchDom should write nextValue onto an <input>/<textarea>: never overwrites a focused text/number control while typing, and only writes when the value actually changed.",
+      "params": [
+        ["skipWhenFocused", "boolean"],
+        ["isFocused", "boolean"],
+        ["currentValue", "string"],
+        ["nextValue", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["and", "skipWhenFocused", "isFocused"], false],
+        [["value/equals?", "currentValue", "nextValue"], false],
+        ["else", true]
+      ]
+    },
+    {
+      "name": "isSafeHrefProtocol",
+      "doc": "Fail-closed allowlist for hyperlink hrefs: accepts only https://, http://, root-relative /, and fragment # targets.",
+      "params": [["href", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/startsWith", "href", "https://"],
+        ["string/startsWith", "href", "http://"],
+        ["string/startsWith", "href", "/"],
+        ["string/startsWith", "href", "#"]
+      ]
+    },
+    {
+      "name": "isVoidHtmlTag",
+      "doc": "Returns true for HTML5 void elements that must not emit a closing tag during SSR serialization.",
+      "params": [["tag", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "tag", "br"],
+        ["value/equals?", "tag", "hr"],
+        ["value/equals?", "tag", "img"],
+        ["value/equals?", "tag", "input"],
+        ["value/equals?", "tag", "meta"],
+        ["value/equals?", "tag", "link"],
+        ["value/equals?", "tag", "source"],
+        ["value/equals?", "tag", "col"],
+        ["value/equals?", "tag", "wbr"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "reconcileOp always reuses an existing DOM node when (tag, ns, key) match",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?tag", "?ns", "?key"],
+          [
+            "and",
+            [
+              "in",
+              "?tag",
+              ["quote", ["div", "section", "header", "details", "input", "button", "textarea", "form", "nav", "svg"]]
+            ],
+            ["in", "?ns", ["quote", ["html", "svg"]]],
+            ["schema/fits?", "?key", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                ["reconcileOp", true, "?tag", "?ns", "?key", "?tag", "?ns", "?key"],
+                "reuse"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "reconcileOp replaces when tag, namespace, or key differs and mounts when absent",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?k1", "?k2"],
+          [
+            "and",
+            ["schema/fits?", "?k1", "value/integer?"],
+            ["schema/fits?", "?k2", "value/integer?"],
+            ["not", ["=", "?k1", "?k2"]],
+            [
+              "or",
+              ["not", ["=", ["reconcileOp", true, "section", "html", "?k1", "section", "html", "?k2"], "replace"]],
+              ["not", ["=", ["reconcileOp", true, "div", "html", "?k1", "section", "html", "?k1"], "replace"]],
+              ["not", ["=", ["reconcileOp", true, "g", "html", "?k1", "g", "svg", "?k1"], "replace"]],
+              ["not", ["=", ["reconcileOp", false, "section", "html", "?k1", "section", "html", "?k1"], "mount"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldSyncInputValue never clobbers a focused text input and always syncs range sliders when value changes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?cur", "?next"],
+          [
+            "and",
+            ["schema/fits?", "?cur", "value/integer?"],
+            ["schema/fits?", "?next", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", ["shouldSyncInputValue", true, true, "?cur", "?next"], false]],
+              ["not", ["=", ["shouldSyncInputValue", false, false, "?cur", "?cur"], false]],
+              ["not", ["=", ["shouldSyncInputValue", false, true, "?cur", "?cur"], false]],
+              [
+                "and",
+                ["not", ["=", "?cur", "?next"]],
+                ["not", ["=", ["shouldSyncInputValue", false, true, "?cur", "?next"], true]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSafeHrefProtocol accepts safe URLs and rejects javascript:, data:, and vbscript: schemes",
+      "goal": [
+        "and",
+        ["=", ["isSafeHrefProtocol", "https://lionlang.dev"], true],
+        ["=", ["isSafeHrefProtocol", "http://127.0.0.1:4219"], true],
+        ["=", ["isSafeHrefProtocol", "/docs"], true],
+        ["=", ["isSafeHrefProtocol", "#section-1"], true],
+        ["=", ["isSafeHrefProtocol", "javascript:alert(1)"], false],
+        ["=", ["isSafeHrefProtocol", "data:text/html,<script>alert(1)</script>"], false],
+        ["=", ["isSafeHrefProtocol", "vbscript:msgbox(1)"], false],
+        ["=", ["isSafeHrefProtocol", ""], false]
+      ]
+    },
+    {
+      "name": "isVoidHtmlTag classifies HTML5 void elements vs container elements",
+      "goal": [
+        "and",
+        ["=", ["isVoidHtmlTag", "hr"], true],
+        ["=", ["isVoidHtmlTag", "input"], true],
+        ["=", ["isVoidHtmlTag", "img"], true],
+        ["=", ["isVoidHtmlTag", "div"], false],
+        ["=", ["isVoidHtmlTag", "section"], false],
+        ["=", ["isVoidHtmlTag", "button"], false]
+      ]
+    }
+  ]
+}

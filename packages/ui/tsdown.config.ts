@@ -4,6 +4,8 @@ export default defineConfig({
   entry: [
     "src/index.ts",
     "src/dom.ts",
+    "src/vdom.ts",
+    "src/lower-ui.ts",
     "src/types.ts",
     "src/artifact.ts",
     "src/browser-runtime.ts",

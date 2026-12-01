@@ -53,7 +53,13 @@ import {
   type RuleWaiverSpec,
   UNIFIED_CRAFT_DEFAULT_BUDGETS,
 } from "./craft-rules.ts";
+import { lowerUiToVNode } from "./lower-ui.ts";
 import { isUiNode, type UiChild, type UiKind, type UiNode } from "./types.ts";
+import {
+  emitLoweredVNodeFacts,
+  VDOM_DATALOG_RULES,
+  VDOM_RELATION_DECLS,
+} from "./vdom-verify.ts";
 
 export type {
   ColorStrategy,
@@ -752,6 +758,7 @@ const lowerSpecToFacts = (spec: UiUxSpec): FlattenedFacts => {
       unverifiedBoundaries,
       view,
     });
+    emitLoweredVNodeFacts(view.id, lowerUiToVNode(view.tree), facts);
   }
 
   return { contrastChecks, facts, unverifiedBoundaries };
@@ -801,6 +808,7 @@ const buildDatalogProgram = (
   ["relation", "open_dialog_count", ["view", "n"]],
   ["relation", "ux_violation", ["rule", "view", "node", "message"]],
   ...CRAFT_RELATION_DECLS,
+  ...VDOM_RELATION_DECLS,
 
   ...(facts.length > 0 ? [["fact", ...facts]] : []),
 
@@ -1146,6 +1154,7 @@ const buildDatalogProgram = (
   ],
 
   ...CRAFT_DATALOG_RULES,
+  ...VDOM_DATALOG_RULES,
   ...customRules,
 ];
 

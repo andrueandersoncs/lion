@@ -1,0 +1,38 @@
+// Generated from specs/ui-vdom-kernel.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Verified Virtual DOM reconciliation, input focus-preservation, URL safety, and HTML void-tag decision kernel for @lionlang/ui.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] reconcileOp always reuses an existing DOM node when (tag, ns, key) match (proved: true, proof/valid?: true)
+ * - [prove] reconcileOp replaces when tag, namespace, or key differs and mounts when absent (proved: true, proof/valid?: true)
+ * - [prove] shouldSyncInputValue never clobbers a focused text input and always syncs range sliders when value changes (proved: true, proof/valid?: true)
+ * - [prove] isSafeHrefProtocol accepts safe URLs and rejects javascript:, data:, and vbscript: schemes (proved: true, proof/valid?: true)
+ * - [prove] isVoidHtmlTag classifies HTML5 void elements vs container elements (proved: true, proof/valid?: true)
+ */
+
+/** Returns true iff an existing mounted DOM node matches the target (tag, ns, key) identity so it can be patched in place without detaching focus or active pointer drags. */
+export const canReuseDomNode = (existingTag: string, existingNs: string, existingKey: string, nextTag: string, nextNs: string, nextKey: string): boolean =>
+  (existingTag === nextTag) && (existingNs === nextNs) && (existingKey === nextKey);
+
+/** Decides the exact DOM reconciliation operation: 'mount' when no node exists, 'reuse' when (tag, ns, key) match in place, or 'replace' otherwise. */
+export const reconcileOp = (hasExisting: boolean, existingTag: string, existingNs: string, existingKey: string, nextTag: string, nextNs: string, nextKey: string): "mount" | "replace" | "reuse" => {
+  if (!(hasExisting)) {
+    return "mount";
+  }
+  if (canReuseDomNode(existingTag, existingNs, existingKey, nextTag, nextNs, nextKey)) {
+    return "reuse";
+  }
+  return "replace";
+};
+
+/** Returns true iff patchDom should write nextValue onto an <input>/<textarea>: never overwrites a focused text/number control while typing, and only writes when the value actually changed. */
+export const shouldSyncInputValue = (skipWhenFocused: boolean, isFocused: boolean, currentValue: string, nextValue: string): boolean =>
+  !(skipWhenFocused && isFocused) && !(currentValue === nextValue);
+
+/** Fail-closed allowlist for hyperlink hrefs: accepts only https://, http://, root-relative /, and fragment # targets. */
+export const isSafeHrefProtocol = (href: string): boolean =>
+  (href).startsWith("https://") || (href).startsWith("http://") || (href).startsWith("/") || (href).startsWith("#");
+
+/** Returns true for HTML5 void elements that must not emit a closing tag during SSR serialization. */
+export const isVoidHtmlTag = (tag: string): boolean =>
+  (tag === "br") || (tag === "hr") || (tag === "img") || (tag === "input") || (tag === "meta") || (tag === "link") || (tag === "source") || (tag === "col") || (tag === "wbr");

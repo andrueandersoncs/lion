@@ -40,14 +40,35 @@ export const mountLionArtifact = (
     container.replaceChildren(pre);
   };
 
+  let inFlight = false;
+  let queued: { readonly action: unknown; readonly value: unknown } | null =
+    null;
+
+  const flushDispatch = () => {
+    if (inFlight || queued === null) {
+      return;
+    }
+    const next = queued;
+    queued = null;
+    inFlight = true;
+    Effect.runPromise(session.dispatch(next.action, next.value))
+      .then((value) => {
+        paint(value);
+      })
+      .catch(showError)
+      .finally(() => {
+        inFlight = false;
+        flushDispatch();
+      });
+  };
+
   const paint = (value: unknown) => {
     if (isUiNode(value)) {
       renderUi(value, container, {
         ...options,
         onAction: (action, val) => {
-          Effect.runPromise(session.dispatch(action, val))
-            .then(paint)
-            .catch(showError);
+          queued = { action, value: val };
+          flushDispatch();
         },
       });
       return;

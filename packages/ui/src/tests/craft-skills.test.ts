@@ -782,6 +782,7 @@ describe("Direct interpreted @lionlang/ui verification (no compilation required)
         "reduced-motion",
         "concentric-radii",
         "light-tinted-surface",
+        "toggle-no-flex-crush",
       ] as const),
     },
     ({ tokenCheck }) => {
@@ -800,11 +801,14 @@ describe("Direct interpreted @lionlang/ui verification (no compilation required)
         expect(css).toContain(
           `--lion-ui-radius-inner: ${DEFAULT_LION_UI_TOKENS.radii?.inner}px;`
         );
+      } else if (tokenCheck === "toggle-no-flex-crush") {
+        expect(css).toContain("flex-shrink: 0;");
+        expect(css).toContain("min-width: 38px;");
       } else {
         expect(css).toContain("--lion-ui-surface: #fdfcf9;");
         expect(css).not.toContain("--lion-ui-surface: #ffffff;");
       }
     },
-    { arbitrary: { runs: 8 } }
+    { arbitrary: { runs: 10 } }
   );
 });

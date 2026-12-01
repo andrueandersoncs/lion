@@ -409,20 +409,29 @@
 }
 
 .lion-ui-toggle {
+  position: relative;
   display: inline-flex;
   gap: 0.65rem;
   align-items: center;
+  min-width: 0;
   cursor: pointer;
 }
 
 .lion-ui-toggle-input {
   position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
   opacity: 0;
 }
 
 .lion-ui-toggle-track {
   position: relative;
+  flex: 0 0 38px;
+  flex-shrink: 0;
   width: 38px;
+  min-width: 38px;
   height: 22px;
   background: var(--lion-ui-border-strong);
   border-radius: 100px;
@@ -436,8 +445,9 @@
   width: 16px;
   height: 16px;
   content: "";
-  background: var(--lion-ui-fg);
+  background: var(--lion-ui-knob, #fdfcf9);
   border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   transition: transform var(--lion-ui-motion-ms) var(--lion-ui-ease);
 }
 
@@ -449,9 +459,16 @@
   transform: translateX(16px);
 }
 
+.lion-ui-toggle-input:focus-visible + .lion-ui-toggle-track {
+  outline: 2px solid var(--lion-ui-accent);
+  outline-offset: 2px;
+}
+
 .lion-ui-toggle-label {
+  min-width: 0;
   font-size: 0.88rem;
   font-weight: 500;
+  line-height: 1.4;
   color: var(--lion-ui-fg);
 }
 
@@ -1279,11 +1296,13 @@ button.lion-ui-list-row:hover {
   display: inline-flex;
   gap: 0.5rem;
   align-items: center;
+  min-width: 0;
   font-size: 0.88rem;
   color: var(--lion-ui-fg);
   cursor: pointer;
 }
 .lion-ui-checkbox-input {
+  flex-shrink: 0;
   width: 1rem;
   height: 1rem;
   accent-color: var(--lion-ui-accent);

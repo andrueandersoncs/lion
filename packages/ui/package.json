@@ -20,9 +20,11 @@
     "./browser-runtime": "./dist/browser-runtime.mjs",
     "./compile": "./dist/compile.mjs",
     "./dom": "./dist/dom.mjs",
+    "./lower-ui": "./dist/lower-ui.mjs",
     "./oracle": "./dist/oracle.mjs",
     "./skills": "./dist/skills.mjs",
     "./types": "./dist/types.mjs",
+    "./vdom": "./dist/vdom.mjs",
     "./verify": "./dist/verify.mjs",
     "./package.json": "./package.json"
   },

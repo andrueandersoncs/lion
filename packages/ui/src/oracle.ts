@@ -36,6 +36,8 @@ export interface DomBox {
 export interface BrowserNodeFact {
   readonly box: DomBox;
   readonly disabled: boolean;
+  /** Monotonic per-Element DOM identity stamped by BROWSER_SNAPSHOT_SCRIPT to detect mid-interaction remounts. */
+  readonly domInstanceId?: number;
   readonly fontSize: number;
   readonly id: string;
   readonly inOpenDialog?: boolean;
@@ -52,8 +54,12 @@ export interface BrowserSnapshot {
   readonly activeElementId: string | null;
   readonly horizontalOverflow: boolean;
   readonly id: string;
+  /** Optional interactive element id that triggered this transition (empty/omitted checks all persistent controls). */
+  readonly interactionTargetId?: string;
   readonly nodes: readonly BrowserNodeFact[];
   readonly openDialogIds: readonly string[];
+  /** Optional preceding snapshot id for cross-render DOM stability and focus-continuity verification. */
+  readonly previousSnapshotId?: string;
   readonly viewport: {
     readonly height: number;
     readonly width: number;
@@ -272,6 +278,19 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
     document.documentElement.scrollWidth || 0,
     document.body ? document.body.scrollWidth || 0 : 0
   );
+  if (!window.__lionOracleNodeIds) {
+    window.__lionOracleNodeIds = new WeakMap();
+    window.__lionOracleNextId = 1;
+  }
+  var nodeIds = window.__lionOracleNodeIds;
+  var getInstanceId = function (el) {
+    var existing = nodeIds.get(el);
+    if (!existing) {
+      existing = window.__lionOracleNextId++;
+      nodeIds.set(el, existing);
+    }
+    return existing;
+  };
   var interactiveSelector = 'button, a[href], input, select, textarea, [tabindex], [role="button"], [role="link"], [role="dialog"]';
   var openDialogs = Array.prototype.slice.call(
     document.querySelectorAll('[role="dialog"], dialog[open]')
@@ -315,6 +334,7 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
     var inOpenDialog = openDialogs.some(function (dlg) { return dlg === el || dlg.contains(el); });
     nodes.push({
       id: el.id || el.getAttribute('data-ui-key') || (el.tagName.toLowerCase() + '-' + i),
+      domInstanceId: getInstanceId(el),
       tag: el.tagName.toLowerCase(),
       role: el.getAttribute('role') || el.tagName.toLowerCase(),
       name: name,
@@ -370,6 +390,9 @@ const lowerSnapshotNodes = (
       node.box.width,
       node.box.height,
     ]);
+    if (node.domInstanceId !== undefined) {
+      facts.push(["dom_instance", snapId, node.id, node.domInstanceId]);
+    }
   }
 };
 
@@ -401,6 +424,14 @@ const lowerSnapshotsToFacts = (
       snap.openDialogIds.length,
       snap.activeElementId ?? "",
     ]);
+    if (snap.previousSnapshotId !== undefined) {
+      facts.push([
+        "snap_transition",
+        snap.previousSnapshotId,
+        snap.id,
+        snap.interactionTargetId ?? "",
+      ]);
+    }
     lowerSnapshotNodes(snap.id, snap.nodes, facts);
   }
   return facts;
@@ -447,6 +478,8 @@ export const verifyBrowserSnapshots = (
           ],
         ],
         ["relation", "dom_box", ["snap", "id", "x", "y", "w", "h"]],
+        ["relation", "dom_instance", ["snap", "id", "instance"]],
+        ["relation", "snap_transition", ["prev", "next", "target"]],
         ["relation", "browser_violation", ["rule", "snap", "node", "message"]],
 
         ["fact", ...facts],
@@ -710,6 +743,69 @@ export const verifyBrowserSnapshots = (
             ],
           ],
         ],
+
+        // 10. Interactive control detached/remounted across an interaction render (breaks pointer drag & focus)
+        [
+          "rule",
+          [
+            "browser_violation",
+            "browser/control-remounted-on-input",
+            "?next",
+            "?id",
+            "Interactive control was detached and remounted during interaction (breaks pointer drag and focus).",
+          ],
+          ["snap_transition", "?prev", "?next", "?target"],
+          ["dom_node", "?prev", "?id", "?_", "?_", "?_", 1, 1, 0, "?_", "?_"],
+          ["dom_node", "?next", "?id", "?_", "?_", "?_", 1, 1, 0, "?_", "?_"],
+          ["dom_instance", "?prev", "?id", "?inst1"],
+          ["dom_instance", "?next", "?id", "?inst2"],
+          ["not", ["=", "?inst1", "?inst2"]],
+          ["or", ["=", "?target", ""], ["=", "?target", "?id"]],
+        ],
+
+        // 11. Focused interactive control lost keyboard focus across an in-place update without opening a dialog
+        [
+          "rule",
+          [
+            "browser_violation",
+            "browser/focus-dropped-on-input",
+            "?next",
+            "?active",
+            "Focused interactive control lost keyboard focus across an in-place update without opening a dialog.",
+          ],
+          ["snap_transition", "?prev", "?next", "?_"],
+          ["snap_meta", "?prev", "?_", "?_", "?_", "?open1", "?active"],
+          ["snap_meta", "?next", "?_", "?_", "?_", "?open2", "?nextActive"],
+          ["not", ["=", "?active", ""]],
+          ["not", ["=", "?nextActive", "?active"]],
+          ["number/lessThanOrEqualTo", "?open2", "?open1"],
+          [
+            "dom_node",
+            "?prev",
+            "?active",
+            "?_",
+            "?_",
+            "?_",
+            1,
+            1,
+            0,
+            "?_",
+            "?_",
+          ],
+          [
+            "dom_node",
+            "?next",
+            "?active",
+            "?_",
+            "?_",
+            "?_",
+            1,
+            1,
+            0,
+            "?_",
+            "?_",
+          ],
+        ],
       ],
       env,
       { database: db }
@@ -845,6 +941,8 @@ export const verifyBrowserTrace = (
 export interface BrowserOracleDriver {
   readonly capture: (oracleCase: GeneratedOracleCase) => Effect.Effect<
     {
+      /** Optional pre-interaction snapshot used for cross-render DOM stability and focus-continuity proofs. */
+      readonly beforeSnapshot?: BrowserSnapshot;
       readonly snapshot: BrowserSnapshot;
       readonly trace?: readonly TraceEvent[];
     },
@@ -865,6 +963,34 @@ export interface PlaywrightLikePage {
   }) => Promise<void>;
 }
 
+const capturePageSnapshot = (
+  page: PlaywrightLikePage,
+  snapshotId: string
+): Promise<BrowserSnapshot> =>
+  page.evaluate(`(${BROWSER_SNAPSHOT_SCRIPT})(${JSON.stringify(snapshotId)})`);
+
+const dispatchPageActions = async (
+  page: PlaywrightLikePage,
+  actions: readonly string[]
+): Promise<readonly TraceEvent[]> => {
+  const trace: TraceEvent[] = [];
+  const initialState = (await page.evaluate(
+    `typeof window.__lionUxState === "function" ? window.__lionUxState() : null`
+  )) as Readonly<Record<string, unknown>> | null;
+  if (initialState) {
+    trace.push({ state: initialState });
+  }
+  for (const action of actions) {
+    const nextState = (await page.evaluate(
+      `(function (act) { return typeof window.__lionUxDispatch === "function" ? window.__lionUxDispatch(act) : null; })(${JSON.stringify(action)})`
+    )) as Readonly<Record<string, unknown>> | null;
+    if (nextState) {
+      trace.push({ action, state: nextState });
+    }
+  }
+  return trace;
+};
+
 /**
  * Wraps any Playwright-compatible `Page` into a generic `BrowserOracleDriver`
  * so zero hand-written Playwright test scripts are ever needed.
@@ -877,25 +1003,17 @@ export const createPlaywrightOracleDriver = (
     Effect.tryPromise(async () => {
       await page.setViewportSize(oracleCase.viewport);
       await page.goto(url);
-      const trace: TraceEvent[] = [];
-      const initialState = (await page.evaluate(
-        `typeof window.__lionUxState === "function" ? window.__lionUxState() : null`
-      )) as Readonly<Record<string, unknown>> | null;
-      if (initialState) {
-        trace.push({ state: initialState });
-      }
-      for (const action of oracleCase.actions) {
-        const nextState = (await page.evaluate(
-          `(function (act) { return typeof window.__lionUxDispatch === "function" ? window.__lionUxDispatch(act) : null; })(${JSON.stringify(action)})`
-        )) as Readonly<Record<string, unknown>> | null;
-        if (nextState) {
-          trace.push({ action, state: nextState });
-        }
-      }
-      const snapshot = (await page.evaluate(
-        `(${BROWSER_SNAPSHOT_SCRIPT})(${JSON.stringify(oracleCase.id)})`
-      )) as BrowserSnapshot;
+      const beforeSnapshot =
+        oracleCase.actions.length > 0
+          ? await capturePageSnapshot(page, `${oracleCase.id}:before`)
+          : undefined;
+      const trace = await dispatchPageActions(page, oracleCase.actions);
+      const rawSnapshot = await capturePageSnapshot(page, oracleCase.id);
+      const snapshot: BrowserSnapshot = beforeSnapshot
+        ? { ...rawSnapshot, previousSnapshotId: beforeSnapshot.id }
+        : rawSnapshot;
       return {
+        ...(beforeSnapshot ? { beforeSnapshot } : {}),
         snapshot,
         ...(trace.length > 0 ? { trace } : {}),
       };
@@ -934,6 +1052,9 @@ export const runGenericBrowserOracle = (
 
     for (const c of cases) {
       const captured = yield* driver.capture(c);
+      if (captured.beforeSnapshot) {
+        snapshots.push(captured.beforeSnapshot);
+      }
       snapshots.push(captured.snapshot);
       if (captured.trace && captured.trace.length > 0) {
         const traceResult = yield* verifyBrowserTrace(spec, captured.trace);

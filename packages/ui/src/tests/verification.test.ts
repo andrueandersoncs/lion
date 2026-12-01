@@ -1363,4 +1363,100 @@ describe("@lionlang/ui/oracle browser physics & trace conformance properties", (
       }),
     { arbitrary: { runs: 4 } }
   );
+
+  it.effect.prop(
+    "detects cross-render control remounting and dropped focus via Lion Datalog rules",
+    {
+      droppedFocus: pick([false, true]),
+      openedDialog: pick([false, true]),
+      remountedControl: pick([false, true]),
+    },
+    ({ droppedFocus, openedDialog, remountedControl }) =>
+      Effect.gen(function* () {
+        const spec = makeValidSpec("oracle-dom-stability");
+        const before: BrowserSnapshot = {
+          activeElementId: "partner-slider",
+          horizontalOverflow: false,
+          id: "drag-before",
+          nodes: [
+            {
+              box: { height: 48, width: 220, x: 16, y: 16 },
+              disabled: false,
+              domInstanceId: 101,
+              fontSize: 16,
+              id: "partner-slider",
+              inOpenDialog: false,
+              interactive: true,
+              name: "Partner Tier Discount (%)",
+              occluded: false,
+              role: "slider",
+              tag: "input",
+              visible: true,
+              zIndex: 1,
+            },
+          ],
+          openDialogIds: [],
+          viewport: { height: 800, width: 1024 },
+        };
+        let nextActiveElementId: string | null = "partner-slider";
+        if (droppedFocus) {
+          nextActiveElementId = openedDialog ? "dialog-close" : null;
+        }
+        const after: BrowserSnapshot = {
+          activeElementId: nextActiveElementId,
+          horizontalOverflow: false,
+          id: "drag-after",
+          interactionTargetId: "partner-slider",
+          nodes: [
+            {
+              box: { height: 48, width: 220, x: 16, y: 16 },
+              disabled: false,
+              domInstanceId: remountedControl ? 102 : 101,
+              fontSize: 16,
+              id: "partner-slider",
+              inOpenDialog: openedDialog,
+              interactive: true,
+              name: "Partner Tier Discount (%)",
+              occluded: false,
+              role: "slider",
+              tag: "input",
+              visible: true,
+              zIndex: 1,
+            },
+            ...(openedDialog
+              ? [
+                  {
+                    box: { height: 48, width: 48, x: 300, y: 16 },
+                    disabled: false,
+                    domInstanceId: 201,
+                    fontSize: 16,
+                    id: "dialog-close",
+                    inOpenDialog: true,
+                    interactive: true,
+                    name: "Close",
+                    occluded: false,
+                    role: "button",
+                    tag: "button",
+                    visible: true,
+                    zIndex: 300,
+                  },
+                ]
+              : []),
+          ],
+          openDialogIds: openedDialog ? ["modal-1"] : [],
+          previousSnapshotId: "drag-before",
+          viewport: { height: 800, width: 1024 },
+        };
+
+        const report = yield* verifyBrowserSnapshots(spec, [before, after]);
+        const rules = new Set(report.violations.map((v) => v.rule));
+        expect(rules.has("browser/control-remounted-on-input")).toBe(
+          remountedControl
+        );
+        expect(rules.has("browser/focus-dropped-on-input")).toBe(
+          droppedFocus && !openedDialog
+        );
+      }),
+    { arbitrary: { runs: 16 } }
+  );
 });
