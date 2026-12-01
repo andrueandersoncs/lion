@@ -16,10 +16,10 @@ import { decodeWire, encodeWire } from "@/evaluation/wire";
 import type { LogicDatabase } from "@/logic/database";
 import { type Tuple, TupleSet } from "@/logic/model";
 import {
-  decodeJson,
-  encodeJson,
   type ObjectStore,
   ObjectStoreBlockStore,
+  readJsonObject,
+  writeJsonObject,
 } from "@/logic/object-store";
 import {
   type BlockCacheStats,
@@ -246,62 +246,73 @@ export class LsmSpine {
 
   /** Adds `weight` (default 1) to `tuple`, flushing/compacting when thresholds trigger. */
   add(tuple: Tuple, weight = 1): Effect.Effect<void, LogicError> {
-    if (weight === 0) {
-      return Effect.void;
-    }
-    return this.applyBatch([{ tuple, weight }]);
+    return weight === 0 ? Effect.void : this.applyBatch([{ tuple, weight }]);
   }
 
   /** Retracts `weight` (default 1) from `tuple` by recording a negative Z-set delta. */
   remove(tuple: Tuple, weight = 1): Effect.Effect<void, LogicError> {
-    if (weight === 0) {
-      return Effect.void;
-    }
-    return this.applyBatch([{ tuple, weight: retractWeightDelta(weight) }]);
+    return this.add(tuple, retractWeightDelta(weight));
   }
 
   /** Applies a batch of Z-set weighted tuple mutations to the spine. */
   applyBatch(entries: readonly SpineEntry[]): Effect.Effect<void, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       for (const { tuple, weight } of entries) {
         if (weight === 0) {
           continue;
         }
         const key = valueKey(tuple);
-        mergeWeight(self.memtable, key, tuple, weight);
-        if (shouldFlushMemtable(self.memtable.size, self.memtableLimit)) {
-          yield* self.flush();
+        mergeWeight(this.memtable, key, tuple, weight);
+        if (shouldFlushMemtable(this.memtable.size, this.memtableLimit)) {
+          yield* this.flush();
         }
+      }
+    });
+  }
+
+  private buildRun(
+    rows: Iterable<readonly [string, MemRow]>,
+    keep: (weight: number) => boolean
+  ): Effect.Effect<ProllyRoot | undefined, LogicError> {
+    const entries: ProllyEntry[] = [];
+    for (const [key, row] of rows) {
+      if (keep(row.weight)) {
+        entries.push({ key, value: encodeRow(key, row.tuple, row.weight) });
+      }
+    }
+    return entries.length === 0
+      ? Effect.succeed(undefined)
+      : buildProllyTree(entries, this.cache, this.prollyOptions);
+  }
+
+  private mergeRunsInto(
+    acc: Map<string, MemRow>,
+    entriesOf: (
+      run: ProllyRoot
+    ) => Effect.Effect<readonly ProllyEntry[], LogicError>
+  ): Effect.Effect<void, LogicError> {
+    return Effect.gen({ self: this }, function* () {
+      for (const run of this.runs) {
+        yield* mergeEncodedEntries(yield* entriesOf(run), acc);
       }
     });
   }
 
   /** Flushes the in-memory memtable into an immutable sorted Prolly SST run. */
   flush(): Effect.Effect<ProllyRoot | undefined, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self.memtable.size === 0) {
+    return Effect.gen({ self: this }, function* () {
+      if (this.memtable.size === 0) {
         return undefined;
       }
-      const entries: ProllyEntry[] = [];
-      for (const [key, row] of self.memtable) {
-        if (row.weight !== 0) {
-          entries.push({ key, value: encodeRow(key, row.tuple, row.weight) });
-        }
-      }
-      self.memtable.clear();
-      if (entries.length === 0) {
+      const rows = [...this.memtable];
+      this.memtable.clear();
+      const root = yield* this.buildRun(rows, (w) => w !== 0);
+      if (root === undefined) {
         return undefined;
       }
-      const root = yield* buildProllyTree(
-        entries,
-        self.cache,
-        self.prollyOptions
-      );
-      self.runs = [root, ...self.runs];
-      if (shouldCompactRuns(self.runs.length, self.compactionThreshold)) {
-        yield* self.compact();
+      this.runs = [root, ...this.runs];
+      if (shouldCompactRuns(this.runs.length, this.compactionThreshold)) {
+        yield* this.compact();
       }
       return root;
     });
@@ -312,47 +323,28 @@ export class LsmSpine {
    * Z-set weights and discarding cancelled (`weight <= 0`) tombstones.
    */
   compact(): Effect.Effect<ProllyRoot | undefined, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self.runs.length <= 1) {
-        return self.runs[0];
+    return Effect.gen({ self: this }, function* () {
+      if (this.runs.length <= 1) {
+        return this.runs[0];
       }
       const merged = new Map<string, MemRow>();
-      for (const run of self.runs) {
-        yield* mergeEncodedEntries(
-          yield* readProllyEntries(run, self.cache),
-          merged
-        );
-      }
-      const live: ProllyEntry[] = [];
-      for (const [key, row] of merged) {
-        if (row.weight > 0) {
-          live.push({ key, value: encodeRow(key, row.tuple, row.weight) });
-        }
-      }
-      self.indexRuns.clear();
-      if (live.length === 0) {
-        self.runs = [];
-        return undefined;
-      }
-      const compacted = yield* buildProllyTree(
-        live,
-        self.cache,
-        self.prollyOptions
+      yield* this.mergeRunsInto(merged, (run) =>
+        readProllyEntries(run, this.cache)
       );
-      self.runs = [compacted];
+      this.indexRuns.clear();
+      const compacted = yield* this.buildRun(merged, (w) => w > 0);
+      this.runs = compacted === undefined ? [] : [compacted];
       return compacted;
     });
   }
 
   /** Computes the net Z-set weight of `tuple` in O(runs * log N) block reads. */
   weightOf(tuple: Tuple): Effect.Effect<number, LogicError> {
-    const self = this;
     const key = valueKey(tuple);
-    return Effect.gen(function* () {
-      let total = self.memtable.get(key)?.weight ?? 0;
-      for (const run of self.runs) {
-        const raw = yield* getProllyEntry(run, key, self.cache);
+    return Effect.gen({ self: this }, function* () {
+      let total = this.memtable.get(key)?.weight ?? 0;
+      for (const run of this.runs) {
+        const raw = yield* getProllyEntry(run, key, this.cache);
         if (raw !== undefined) {
           const decoded = yield* decodeRow(raw);
           total = zsetWeightStep(total, decoded.weight);
@@ -371,18 +363,14 @@ export class LsmSpine {
   scan(
     options: { readonly limit?: number } = {}
   ): Effect.Effect<readonly SpineEntry[], LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       const acc = new Map<string, MemRow>();
-      for (const [key, row] of self.memtable) {
+      for (const [key, row] of this.memtable) {
         acc.set(key, { tuple: row.tuple, weight: row.weight });
       }
-      for (const run of self.runs) {
-        yield* mergeEncodedEntries(
-          yield* readProllyEntries(run, self.cache),
-          acc
-        );
-      }
+      yield* this.mergeRunsInto(acc, (run) =>
+        readProllyEntries(run, this.cache)
+      );
       return entriesToLive(acc, options.limit);
     });
   }
@@ -392,14 +380,13 @@ export class LsmSpine {
     positions: readonly number[],
     run: ProllyRoot
   ): Effect.Effect<ProllyRoot, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const byRun = getOrSet(self.indexRuns, indexKey, () => new Map());
+    return Effect.gen({ self: this }, function* () {
+      const byRun = getOrSet(this.indexRuns, indexKey, () => new Map());
       const existing = byRun.get(run.hash);
       if (existing !== undefined) {
         return existing;
       }
-      const rawEntries = yield* readProllyEntries(run, self.cache);
+      const rawEntries = yield* readProllyEntries(run, this.cache);
       const indexed: ProllyEntry[] = [];
       for (const entry of rawEntries) {
         const decoded = yield* decodeRow(entry.value);
@@ -411,8 +398,8 @@ export class LsmSpine {
       }
       const idxRoot = yield* buildProllyTree(
         indexed,
-        self.cache,
-        self.prollyOptions
+        this.cache,
+        this.prollyOptions
       );
       byRun.set(run.hash, idxRoot);
       return idxRoot;
@@ -427,7 +414,6 @@ export class LsmSpine {
     positions: readonly number[],
     values: readonly unknown[]
   ): Effect.Effect<readonly Tuple[], LogicError> {
-    const self = this;
     if (positions.length === 0) {
       return Effect.map(this.scan(), (entries) =>
         entries.map((entry) => entry.tuple)
@@ -436,20 +422,20 @@ export class LsmSpine {
     const indexKey = positions.join(",");
     const targetPrefix = valueKey(values);
     const scanPrefix = `${targetPrefix}\0`;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       const acc = new Map<string, MemRow>();
-      for (const [key, row] of self.memtable) {
+      for (const [key, row] of this.memtable) {
         if (projectKey(positions, row.tuple) === targetPrefix) {
           acc.set(key, { tuple: row.tuple, weight: row.weight });
         }
       }
-      for (const run of self.runs) {
-        const idxRun = yield* self.ensureIndexRun(indexKey, positions, run);
-        yield* mergeEncodedEntries(
-          yield* scanProllyRange(idxRun, self.cache, { prefix: scanPrefix }),
-          acc
-        );
-      }
+      yield* this.mergeRunsInto(acc, (run) =>
+        Effect.flatMap(
+          this.ensureIndexRun(indexKey, positions, run),
+          (idxRun) =>
+            scanProllyRange(idxRun, this.cache, { prefix: scanPrefix })
+        )
+      );
       return entriesToLive(acc).map((entry) => entry.tuple);
     });
   }
@@ -590,11 +576,9 @@ export const saveSpineToObjectStore = (
   objectStore: ObjectStore,
   path: string
 ): Effect.Effect<SpineManifest, LogicError> =>
-  Effect.gen(function* () {
-    const manifest = yield* spine.saveManifest();
-    yield* objectStore.put(path, encodeJson(manifest));
-    return manifest;
-  });
+  Effect.flatMap(spine.saveManifest(), (manifest) =>
+    Effect.as(writeJsonObject(objectStore, path, manifest), manifest)
+  );
 
 /**
  * Loads an `LsmSpine` manifest from `objectStore` in O(1) backed by shared
@@ -605,16 +589,14 @@ export const loadSpineFromObjectStore = (
   path: string,
   options: SpineOptions = {}
 ): Effect.Effect<LsmSpine | undefined, LogicError> =>
-  Effect.gen(function* () {
-    const bytes = yield* objectStore.get(path);
-    if (bytes === undefined) {
-      return undefined;
-    }
-    const manifest = yield* decodeJson<SpineManifest>(
-      bytes,
-      path,
-      corruptSpineRow
-    );
-    const blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
-    return LsmSpine.loadManifest(manifest, blockStore, options);
-  });
+  Effect.map(
+    readJsonObject<SpineManifest>(objectStore, path, path, corruptSpineRow),
+    (manifest) =>
+      manifest === undefined
+        ? undefined
+        : LsmSpine.loadManifest(
+            manifest,
+            new ObjectStoreBlockStore(objectStore, "blocks/"),
+            options
+          )
+  );

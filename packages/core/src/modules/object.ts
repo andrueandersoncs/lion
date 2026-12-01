@@ -23,67 +23,44 @@ const show = (value: unknown) => {
 
 // Each error describes itself, so a failure reads as more than its tag.
 
-class NotAnObjectError extends Schema.TaggedError<NotAnObjectError>()(
-  "NotAnObjectError",
-  { actual: Schema.Unknown }
-) {
-  override get message() {
-    return `Expected an object, but found ${show(this.actual)}.`;
-  }
-}
+type ObjectModuleError =
+  | IndexOutOfBoundsError
+  | KeyNotFoundError
+  | (Error & { readonly _tag: string; readonly [key: string]: unknown });
 
-class NotAFunctionError extends Schema.TaggedError<NotAFunctionError>()(
-  "NotAFunctionError",
-  { key: Schema.String, actual: Schema.Unknown }
-) {
-  override get message() {
-    return `"${this.key}" is not a method; it is ${show(this.actual)}.`;
-  }
-}
+const failObjError = (
+  tag: string,
+  fields: Record<string, unknown>,
+  message: string
+): Effect.Effect<never, ObjectModuleError> =>
+  Effect.fail(
+    Object.assign(new Error(message), {
+      _tag: tag,
+      name: tag,
+      ...fields,
+    }) as ObjectModuleError
+  );
 
-class NotAConstructorError extends Schema.TaggedError<NotAConstructorError>()(
-  "NotAConstructorError",
-  { actual: Schema.Unknown }
-) {
-  override get message() {
-    return `Expected a class to construct, but found ${show(this.actual)}.`;
-  }
-}
+const notAnObject = (actual: unknown) =>
+  failObjError(
+    "NotAnObjectError",
+    { actual },
+    `Expected an object, but found ${show(actual)}.`
+  );
 
-class PathTraversalError extends Schema.TaggedError<PathTraversalError>()(
-  "PathTraversalError",
-  {
-    path: Schema.String,
-    key: Schema.String,
-    current: Schema.Unknown,
-  }
-) {
-  override get message() {
-    return `Cannot follow "${this.path}" at "${this.key}": ${show(this.current)} has no such key.`;
-  }
-}
+const invalidPath = (path: unknown) =>
+  failObjError(
+    "InvalidPathError",
+    { path },
+    `A path must be a string such as "a.b.0", but found ${show(path)}.`
+  );
 
-class EmptyPathError extends Schema.TaggedError<EmptyPathError>()(
-  "EmptyPathError",
-  { path: Schema.String }
-) {
-  override get message() {
-    return `The path "${this.path}" does not end in a method name.`;
-  }
-}
-
-class MethodNotFoundError extends Schema.TaggedError<MethodNotFoundError>()(
-  "MethodNotFoundError",
-  {
-    path: Schema.String,
-    methodKey: Schema.String,
-    actual: Schema.Unknown,
-  }
-) {
-  override get message() {
-    return `"${this.path}" does not end in a method: "${this.methodKey}" is ${show(this.actual)}.`;
-  }
-}
+const pathTraversal = (path: string, key: string, current: unknown) =>
+  failObjError(
+    "PathTraversalError",
+    { current, key, path },
+    `Cannot follow "${path}" at "${key}": ${show(current)} has no such key.`
+  );
 
 export class IndexOutOfBoundsError extends Schema.TaggedError<IndexOutOfBoundsError>()(
   "IndexOutOfBoundsError",
@@ -94,24 +71,6 @@ export class IndexOutOfBoundsError extends Schema.TaggedError<IndexOutOfBoundsEr
 ) {
   override get message() {
     return `Index ${this.index} is outside a list of length ${this.length}.`;
-  }
-}
-
-class NotAnArrayError extends Schema.TaggedError<NotAnArrayError>()(
-  "NotAnArrayError",
-  { actual: Schema.Unknown }
-) {
-  override get message() {
-    return `A numeric path segment needs a list, but found ${show(this.actual)}.`;
-  }
-}
-
-class InvalidPathError extends Schema.TaggedError<InvalidPathError>()(
-  "InvalidPathError",
-  { path: Schema.Unknown }
-) {
-  override get message() {
-    return `A path must be a string such as "a.b.0", but found ${show(this.path)}.`;
   }
 }
 
@@ -128,23 +87,29 @@ const getValueAtKey = (current: unknown, key: string): unknown => {
   return (current as Record<string, unknown>)[key];
 };
 
-const validateKeyExists = (current: unknown, key: string) =>
-  Effect.gen(function* () {
-    if (!Array.isArray(current) && isNumericKey(key)) {
-      return yield* new NotAnArrayError({ actual: current });
-    }
-    const index = isNumericKey(key) ? Number.parseInt(key, 10) : -1;
-    if (Array.isArray(current) && index >= 0) {
-      if (index >= current.length) {
-        return yield* new IndexOutOfBoundsError({
-          index,
-          length: current.length,
-        });
-      }
-    } else if (!(key in (current as object))) {
-      return yield* new KeyNotFoundError({ key, record: current });
-    }
-  });
+const validateKeyExists = (
+  current: unknown,
+  key: string
+): Effect.Effect<void, ObjectModuleError> => {
+  if (!Array.isArray(current) && isNumericKey(key)) {
+    return failObjError(
+      "NotAnArrayError",
+      { actual: current },
+      `A numeric path segment needs a list, but found ${show(current)}.`
+    );
+  }
+  const index = isNumericKey(key) ? Number.parseInt(key, 10) : -1;
+  if (Array.isArray(current) && index >= 0) {
+    return index >= current.length
+      ? Effect.fail(
+          new IndexOutOfBoundsError({ index, length: current.length })
+        )
+      : Effect.void;
+  }
+  return key in (current as object)
+    ? Effect.void
+    : Effect.fail(new KeyNotFoundError({ key, record: current }));
+};
 
 const isObject = (value: unknown): value is object =>
   typeof value === "object" && value !== null;
@@ -153,21 +118,16 @@ const isObject = (value: unknown): value is object =>
  * Follows every key of a path but the last, through objects. The last key
  * names a method, which can belong to any value but null.
  */
-const traversePath = (
-  obj: unknown,
-  path: string,
-  keys: readonly string[]
-): Effect.Effect<unknown, PathTraversalError> =>
-  Effect.gen(function* () {
-    let current: unknown = obj;
-    for (const key of keys.slice(0, -1)) {
-      if (!(isObject(current) && key in current)) {
-        return yield* new PathTraversalError({ path, key, current });
-      }
-      current = getValueAtKey(current, key);
+const traversePath = (obj: unknown, path: string, keys: readonly string[]) => {
+  let current: unknown = obj;
+  for (const key of keys.slice(0, -1)) {
+    if (!(isObject(current) && key in current)) {
+      return pathTraversal(path, key, current);
     }
-    return current;
-  });
+    current = getValueAtKey(current, key);
+  }
+  return Effect.succeed(current);
+};
 
 /** Only null and undefined have no methods. */
 const hasNoMethods = (value: unknown): value is null | undefined =>
@@ -176,49 +136,59 @@ const hasNoMethods = (value: unknown): value is null | undefined =>
 type Method = (...args: unknown[]) => unknown;
 
 /** The method under a key, with the value it belongs to. */
-const methodOf = (obj: unknown, key: unknown) =>
-  Effect.gen(function* () {
-    if (hasNoMethods(obj)) {
-      return yield* new NotAnObjectError({ actual: obj });
-    }
-    const method = (obj as Record<string, unknown>)[key as string];
-    if (typeof method !== "function") {
-      return yield* new NotAFunctionError({
-        key: key as string,
-        actual: method,
-      });
-    }
-    return [method as Method, obj] as const;
-  });
+const methodOf = (obj: unknown, key: unknown) => {
+  if (hasNoMethods(obj)) {
+    return notAnObject(obj);
+  }
+  const method = (obj as Record<string, unknown>)[key as string];
+  if (typeof method !== "function") {
+    return failObjError(
+      "NotAFunctionError",
+      { actual: method, key: key as string },
+      `"${key as string}" is not a method; it is ${show(method)}.`
+    );
+  }
+  return Effect.succeed([method as Method, obj] as const);
+};
 
 /** The method at the end of a dot path, with the value it belongs to. */
-const methodAt = (obj: unknown, path: unknown) =>
-  Effect.gen(function* () {
-    if (hasNoMethods(obj)) {
-      return yield* new NotAnObjectError({ actual: obj });
+const methodAt = (
+  obj: unknown,
+  path: unknown
+): Effect.Effect<readonly [Method, unknown], ObjectModuleError> => {
+  if (hasNoMethods(obj)) {
+    return notAnObject(obj);
+  }
+  if (typeof path !== "string") {
+    return invalidPath(path);
+  }
+  const keys = path.split(".");
+  return Effect.flatMap(
+    traversePath(obj, path, keys),
+    (target): Effect.Effect<readonly [Method, unknown], ObjectModuleError> => {
+      const methodKey = keys.at(-1) ?? "";
+      if (methodKey === "") {
+        return failObjError(
+          "EmptyPathError",
+          { path },
+          `The path "${path}" does not end in a method name.`
+        );
+      }
+      if (hasNoMethods(target)) {
+        return notAnObject(target);
+      }
+      const method = (target as Record<string, unknown>)[methodKey];
+      if (typeof method !== "function") {
+        return failObjError(
+          "MethodNotFoundError",
+          { actual: method, methodKey, path },
+          `"${path}" does not end in a method: "${methodKey}" is ${show(method)}.`
+        );
+      }
+      return Effect.succeed([method as Method, target] as const);
     }
-    if (typeof path !== "string") {
-      return yield* new InvalidPathError({ path });
-    }
-    const keys = path.split(".");
-    const target = yield* traversePath(obj, path, keys);
-    const methodKey = keys.at(-1) ?? "";
-    if (methodKey === "") {
-      return yield* new EmptyPathError({ path });
-    }
-    if (hasNoMethods(target)) {
-      return yield* new NotAnObjectError({ actual: target });
-    }
-    const method = (target as Record<string, unknown>)[methodKey];
-    if (typeof method !== "function") {
-      return yield* new MethodNotFoundError({
-        path,
-        methodKey,
-        actual: method,
-      });
-    }
-    return [method as Method, target] as const;
-  });
+  );
+};
 
 const bound = ([method, target]: readonly [Method, unknown]) =>
   method.bind(target);
@@ -237,19 +207,23 @@ export const module = {
    * `hash-ref` takes a failure result; without one the call fails, as
    * `get-path` does. Only a record's own keys count.
    */
-  get: takes([2, 3], (obj: unknown, key: string, ...missing: unknown[]) =>
-    Effect.gen(function* () {
+  get: takes(
+    [2, 3],
+    (
+      obj: unknown,
+      key: string,
+      ...missing: unknown[]
+    ): Effect.Effect<unknown, ObjectModuleError> => {
       if (!isObject(obj)) {
-        return yield* new NotAnObjectError({ actual: obj });
+        return notAnObject(obj);
       }
       if (Object.hasOwn(obj, key)) {
-        return (obj as Record<string, unknown>)[key];
+        return Effect.succeed((obj as Record<string, unknown>)[key]);
       }
-      if (missing.length > 0) {
-        return missing[0];
-      }
-      return yield* new KeyNotFoundError({ key, record: obj });
-    })
+      return missing.length > 0
+        ? Effect.succeed(missing[0])
+        : Effect.fail(new KeyNotFoundError({ key, record: obj }));
+    }
   ),
 
   /** Whether a record has a key of its own, as Racket's `hash-has-key?`. */
@@ -258,20 +232,15 @@ export const module = {
   "get-path": takes(2, (obj: unknown, path: string) =>
     Effect.gen(function* () {
       if (!isObject(obj)) {
-        return yield* new NotAnObjectError({ actual: obj });
+        return yield* notAnObject(obj);
       }
       if (typeof path !== "string") {
-        return yield* new InvalidPathError({ path });
+        return yield* invalidPath(path);
       }
-      const keys = path.split(".");
       let current: unknown = obj;
-      for (const key of keys) {
+      for (const key of path.split(".")) {
         if (!isObject(current)) {
-          return yield* new PathTraversalError({
-            path,
-            key: String(key),
-            current,
-          });
+          return yield* pathTraversal(path, String(key), current);
         }
         yield* validateKeyExists(current, key);
         current = getValueAtKey(current, key);
@@ -367,14 +336,17 @@ export const module = {
   ),
 
   "new": takes(atLeast(1), (classRef: unknown, ...args: unknown[]) =>
-    Effect.gen(function* () {
-      if (typeof classRef !== "function") {
-        return yield* new NotAConstructorError({ actual: classRef });
-      }
-      return new (classRef as new (...args: unknown[]) => unknown)(
-        ...(args as unknown[])
-      );
-    })
+    typeof classRef === "function"
+      ? Effect.succeed(
+          new (classRef as new (...args: unknown[]) => unknown)(
+            ...(args as unknown[])
+          )
+        )
+      : failObjError(
+          "NotAConstructorError",
+          { actual: classRef },
+          `Expected a class to construct, but found ${show(classRef)}.`
+        )
   ),
 
   // The method functions work on any value but null, such as a string.

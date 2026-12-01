@@ -8,6 +8,7 @@
  */
 import { Effect, Option } from "effect";
 import { logicError, WaitingError } from "@/errors/evaluation";
+import { Pending } from "@/evaluation/compiled";
 import { madeNow } from "@/evaluation/environment";
 import { askDatabase } from "@/logic/database";
 import { isQuestion, isWaiting, LogicValue } from "@/logic/terms";
@@ -79,3 +80,17 @@ export const known = (operands: readonly unknown[]) =>
       ? undefined
       : yield* Effect.forEach(operands, answer);
   });
+
+/** Suspends a special form when `value` waits or a rule is being written; otherwise runs `onQuestion`. */
+export const resolveLogic = (
+  value: LogicValue,
+  onWait: () => EvaluateResult,
+  onQuestion: (value: LogicValue) => EvaluateResult
+): Pending =>
+  new Pending(
+    isWaiting(value)
+      ? onWait()
+      : Effect.flatMap(isWriting, (writing) =>
+          writing ? onWait() : onQuestion(value)
+        )
+  );

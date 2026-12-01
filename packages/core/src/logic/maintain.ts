@@ -33,12 +33,14 @@ import {
   compilable,
   headsOf,
   type Literal,
+  makesValues,
   planLiterals,
 } from "@/logic/compile";
 import {
   derive,
   forget,
   forgetBehind,
+  isHomeQuestion,
   type LogicEffect,
   type Model,
   rowsOf,
@@ -325,8 +327,7 @@ const deriveAgain = (pass: Pass, stratum: Stratum) =>
 
 /** True for a term that asks `assuming`, `why`, `proof/prove`, `proof/bounds`, or `proof/sensitivity`, however deep. */
 const assumes = (term: unknown): boolean =>
-  isForm(term, "assuming", "why", "proof/prove") ||
-  isForm(term, "proof/bounds", "proof/optimize", "proof/sensitivity") ||
+  isHomeQuestion(term) ||
   (term instanceof LogicValue && term.parts.some(assumes));
 
 /**
@@ -400,10 +401,7 @@ const reaches = (pass: Pass, stratum: Stratum) =>
   isBlind(stratum) ||
   // Which values a key or an equality rule writes as another depends on
   // which unknowns facts hold.
-  (pass.regiven.size > 0 &&
-    stratum.rules.some(
-      (rule) => rule.invents !== undefined || rule.equates === true
-    )) ||
+  (pass.regiven.size > 0 && stratum.rules.some(makesValues)) ||
   [...stratum.members].some(
     (name) => pass.stale.has(name) || changed(pass, name)
   ) ||
@@ -488,14 +486,24 @@ const setAside = (
   return true;
 };
 
+const invalidateComputed = (
+  pass: Pass,
+  name: string,
+  inputs: readonly string[]
+) => {
+  if (inputs.some((input) => pass.unknown.has(input) || changed(pass, input))) {
+    pass.model.computed.delete(name);
+    pass.model.relations.delete(name);
+  }
+};
+
 /** Brings a group a change reaches up to date, or forgets what it derived. */
 const upkeep = (pass: Pass, stratum: Stratum) => {
   const { model, unknown } = pass;
   // What an algorithm computed is of no use once what it read has changed.
   for (const relation of readBy(stratum.rules)) {
-    if (relation.computed !== undefined && untracked(pass, relation)) {
-      model.computed.delete(relation.name);
-      model.relations.delete(relation.name);
+    if (relation.computed !== undefined) {
+      invalidateComputed(pass, relation.name, relation.computed.dependencies);
     }
   }
   const way = wayFor(pass, stratum);
@@ -593,12 +601,7 @@ export const maintain = (
       }
     }
     for (const [name, inputs] of model.computed) {
-      if (
-        inputs.some((input) => pass.unknown.has(input) || changed(pass, input))
-      ) {
-        model.computed.delete(name);
-        model.relations.delete(name);
-      }
+      invalidateComputed(pass, name, inputs);
     }
     // What the upkeep read, nobody asked for.
     model.read.clear();

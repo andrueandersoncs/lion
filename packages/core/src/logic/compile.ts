@@ -231,6 +231,40 @@ const fresh = (term: unknown) => {
 const unwrapWas = (term: unknown): unknown =>
   isForm(term, "was") ? unwrapWas(term.parts[0]) : term;
 
+const bindingPairs = (
+  literal: Literal
+): readonly (readonly [
+  target: unknown,
+  source: unknown,
+  asSchema: boolean,
+])[] => {
+  const [first, second] = literal.parts;
+  if (isForm(literal, "=")) {
+    return [
+      [first, second, false],
+      [second, first, false],
+    ];
+  }
+  if (isForm(literal, "in")) {
+    return [[first, second, false]];
+  }
+  if (isForm(literal, "schema/fits?")) {
+    return [
+      [second, first, true],
+      [first, second, false],
+    ];
+  }
+  return [];
+};
+
+export const isPlainRule = (rule: CompiledRule): boolean =>
+  rule.aggregates.length === 0 &&
+  rule.invents === undefined &&
+  rule.equates !== true;
+
+export const makesValues = (rule: CompiledRule): boolean =>
+  rule.invents !== undefined || rule.equates === true;
+
 const isBinder = (goal: unknown): goal is Atom | LogicForm => {
   const inner = unwrapWas(goal);
   return inner instanceof Atom || isForm(inner, "=", "in", "schema/fits?");
@@ -528,26 +562,20 @@ const isReady = (
   bound: ReadonlySet<string>,
   scope: ReadonlySet<string>
 ) => {
-  if (literal instanceof Solved) {
-    return literal.inputs.every((name) => bound.has(name));
-  }
-  if (isForm(literal, "was")) {
-    return isReady(literal.parts[0] as Literal, bound, scope);
+  const inner = unwrapWas(literal) as Literal;
+  if (inner instanceof Solved) {
+    return inner.inputs.every((name) => bound.has(name));
   }
   const known = (term: unknown) => isEvaluable(term, bound, scope);
-  // A value can be matched against a variable, or against a pattern once
-  // everything in it but its variables is known.
   const free = (term: unknown, asSchema = false) =>
     (term instanceof LogicVariable ||
       patternParts(term, asSchema) !== undefined) &&
     needs(term, asSchema, scope).every((name) => bound.has(name));
-  if (!(literal instanceof Atom)) {
-    return formReady(literal, known, free);
+  if (!(inner instanceof Atom)) {
+    return formReady(inner, known, free);
   }
-  // A relation goal binds its variables, except the inputs of a computed
-  // relation, which another goal must bind first.
-  const inputs = literal.relation.computed?.inputs ?? 0;
-  return literal.args.every(
+  const inputs = inner.relation.computed?.inputs ?? 0;
+  return inner.args.every(
     (arg, position) => (free(arg, true) && position >= inputs) || known(arg)
   );
 };
@@ -562,49 +590,35 @@ export const bindVariables = (
   bound: Set<string>,
   fromData = false
 ) => {
+  const inner = unwrapWas(literal) as Literal;
+  if (inner instanceof Solved) {
+    for (const name of inner.keeps) {
+      bound.add(name);
+    }
+    return;
+  }
+  const bind = (term: unknown, asSchema: boolean) => {
+    for (const name of holes(term, asSchema)) {
+      bound.add(name);
+    }
+  };
+  if (inner instanceof Atom) {
+    for (const arg of inner.args) {
+      bind(arg, true);
+    }
+    return;
+  }
   const known = (term: unknown) =>
     !fromData ||
     (term instanceof LogicVariable
       ? bound.has(term.name)
       : !(term instanceof LogicValue));
-  const bind = (term: unknown, when: boolean, asSchema = false) => {
-    if (!when) {
-      return;
+  const pairs = bindingPairs(inner);
+  const ready = pairs.map(([, source]) => known(source));
+  for (const [at, [target, , asSchema]] of pairs.entries()) {
+    if (ready[at]) {
+      bind(target, asSchema);
     }
-    for (const name of holes(term, asSchema)) {
-      bound.add(name);
-    }
-  };
-  const [first, second] = literal.parts;
-  if (isForm(literal, "was")) {
-    bindVariables(first as Literal, bound, fromData);
-    return;
-  }
-  if (literal instanceof Solved) {
-    for (const name of literal.keeps) {
-      bound.add(name);
-    }
-    return;
-  }
-  if (literal instanceof Atom) {
-    for (const arg of literal.args) {
-      bind(arg, true, true);
-    }
-    return;
-  }
-  if (isForm(literal, "=")) {
-    const [left, right] = [known(first), known(second)];
-    bind(first, right);
-    bind(second, left);
-    return;
-  }
-  if (isForm(literal, "in")) {
-    bind(first, known(second));
-    return;
-  }
-  if (isForm(literal, "schema/fits?")) {
-    bind(second, known(first), true);
-    bind(first, known(second));
   }
 };
 
@@ -652,20 +666,15 @@ export const valueOrigins = (body: readonly Literal[]) => {
     }
   };
   for (const literal of body) {
-    const [first, second] = literal.parts;
-    if (isForm(literal, "=")) {
-      take(first, of(second));
-      take(second, of(first));
-      continue;
-    }
-    if (isForm(literal, "in")) {
-      const items = patternParts(second, false);
-      take(first, items === undefined ? of(second) : joined(items.map(of)));
-      continue;
-    }
-    if (isForm(literal, "schema/fits?")) {
-      take(second, of(first), true);
-      take(first, of(second));
+    for (const [target, source, asSchema] of bindingPairs(literal)) {
+      const items = isForm(literal, "in")
+        ? patternParts(source, false)
+        : undefined;
+      take(
+        target,
+        items === undefined ? of(source) : joined(items.map(of)),
+        asSchema
+      );
     }
   }
   return origins;
@@ -675,7 +684,7 @@ export const valueOrigins = (body: readonly Literal[]) => {
 const columnOrigins = (body: readonly Literal[]) => {
   const origins = new Map<string, Origin>();
   for (const raw of body) {
-    const literal = isForm(raw, "was") ? raw.parts[0] : raw;
+    const literal = unwrapWas(raw);
     if (!(literal instanceof Atom)) {
       continue;
     }
@@ -883,7 +892,7 @@ export const planLiterals = (
         remaining.splice(remaining.indexOf(literal as Literal), 1);
       }
     } else {
-      const unwrapped = isForm(next, "was") ? (next.parts[0] as Literal) : next;
+      const unwrapped = unwrapWas(next) as Literal;
       checkQuestions(
         unwrapped instanceof Atom ? unwrapped.args : [unwrapped],
         bound
@@ -1009,17 +1018,15 @@ const solvable = (
   const defined = (
     literal: Literal
   ): readonly [string, unknown] | undefined => {
-    const [a, b] = literal.parts;
-    if (isForm(literal, "in")) {
-      return free(a) && known(b) && about(b) ? [a.name, b] : undefined;
-    }
-    if (!isForm(literal, "=")) {
+    if (!isForm(literal, "=", "in")) {
       return undefined;
     }
-    if (free(a) && known(b) && about(b)) {
-      return [a.name, b];
-    }
-    return free(b) && known(a) && about(a) ? [b.name, a] : undefined;
+    const pair = bindingPairs(literal).find(
+      ([target, source]) => free(target) && known(source) && about(source)
+    );
+    return pair === undefined
+      ? undefined
+      : [(pair[0] as LogicVariable).name, pair[1]];
   };
   for (let grew = true; grew; ) {
     grew = false;
@@ -1175,8 +1182,11 @@ const unsafeKnown = (
 ) =>
   `Unsafe ${form} ${show(question)}: its inputs must be known, but ${names} is not bound by the rule or query around it.`;
 
-const isWhereRetract = (change: LogicForm) =>
+export const isWhereRetract = (change: LogicForm) =>
   change.form === "retract" && isForm(change.parts.at(-1), "where");
+
+export const whereTargetGoal = (atom: Atom, whereGoal: unknown) =>
+  whereGoal === true ? atom : new LogicForm("and", [atom, whereGoal]);
 
 const planAssuming = (
   question: LogicValue,
@@ -1199,12 +1209,9 @@ const planAssuming = (
   for (const change of changes) {
     if (isWhereRetract(change)) {
       const whereGoal = (change.parts.at(-1) as LogicForm).parts[0];
-      const atoms = change.parts.slice(0, -1) as readonly Atom[];
       if (whereGoal !== false) {
-        for (const atom of atoms) {
-          const combined =
-            whereGoal === true ? atom : new LogicForm("and", [atom, whereGoal]);
-          plan(combined, outer, NOTHING);
+        for (const atom of change.parts.slice(0, -1) as readonly Atom[]) {
+          plan(whereTargetGoal(atom, whereGoal), outer, NOTHING);
         }
       }
     }
@@ -1431,34 +1438,29 @@ export const compileRule = (head: unknown, body: readonly unknown[]) =>
       source: ["rule", render(head), ...body.map(render)],
       ...(key === undefined ? {} : { key }),
     };
+    const makeRule = (
+      headAtom: Atom,
+      literals: readonly Literal[],
+      extra?: Partial<CompiledRule>
+    ): CompiledRule => ({
+      ...rule,
+      aggregates: [],
+      body: literals,
+      head: headAtom,
+      ...extra,
+    });
     if (invented.length === 0) {
-      // Each relation call and each "=" of the head is a rule of its own.
       return planned.flatMap(({ body: literals }) => [
-        ...heads.map(merging).map(
-          (call): CompiledRule => ({
-            ...rule,
-            aggregates: aggregatesOf(call),
-            body: literals,
-            head: call,
-          })
-        ),
-        ...sides.map(
-          (side): CompiledRule => ({
-            ...rule,
-            aggregates: [],
-            body: literals,
-            equates: true,
-            head: side,
-          })
-        ),
+        ...heads
+          .map(merging)
+          .map((call) =>
+            makeRule(call, literals, { aggregates: aggregatesOf(call) })
+          ),
+        ...sides.map((side) => makeRule(side, literals, { equates: true })),
       ]);
     }
-    return planned.map(
-      ({ body: literals, bound }): CompiledRule => ({
-        ...rule,
-        aggregates: [],
-        body: literals,
-        head: heads[0] as Atom,
+    return planned.map(({ body: literals, bound }) =>
+      makeRule(heads[0] as Atom, literals, {
         invents: {
           check: planHeld(head, calls, bound),
           goal,

@@ -1,5 +1,4 @@
-import { Effect } from "effect";
-import { isWriting } from "@/evaluation/asking";
+import { resolveLogic } from "@/evaluation/asking";
 import {
   andThen,
   type Compiled,
@@ -14,7 +13,7 @@ import {
 } from "@/evaluation/environment";
 import { compile } from "@/evaluation/evaluate";
 import { suspend } from "@/evaluation/special-forms/lambda";
-import { isWaiting, LogicValue } from "@/logic/terms";
+import { LogicValue } from "@/logic/terms";
 import type { BeginFormSchema } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 
@@ -70,26 +69,19 @@ export const compileBegin = (
         last(environment, now)
       );
   }
-  const wait = (environment: Environment) =>
-    suspend(form, environment, self, scope);
   const after = (
     made: unknown,
     at: number,
     environment: Environment,
     depth: number
-  ): unknown => {
-    if (!(made instanceof LogicValue)) {
-      return from(at + 1, environment, depth);
-    }
-    if (isWaiting(made)) {
-      return new Pending(wait(environment));
-    }
-    return new Pending(
-      Effect.flatMap(isWriting, (writing) =>
-        writing ? wait(environment) : toEffect(from(at + 1, environment, 0))
-      )
-    );
-  };
+  ): unknown =>
+    made instanceof LogicValue
+      ? resolveLogic(
+          made,
+          () => suspend(form, environment, self, scope),
+          () => toEffect(from(at + 1, environment, 0))
+        )
+      : from(at + 1, environment, depth);
   const from = (
     first: number,
     environment: Environment,

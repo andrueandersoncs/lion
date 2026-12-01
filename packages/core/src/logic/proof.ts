@@ -134,6 +134,7 @@ import {
   buildOf,
   compareValues,
   DeferredCall,
+  forAllGoal,
   isForm,
   isListTerm,
   isPlainObject,
@@ -142,10 +143,12 @@ import {
   LogicVariable,
   nameFunctions,
   nameOf,
+  optionalField,
   pushMap,
   type RelationInfo,
   recordKeys,
   relationOf,
+  replaceTerm,
   replaceVariables,
   sameValue,
   show,
@@ -720,13 +723,23 @@ const relationSchemasFromInvariants = (
 const anyRowSchema = (relation: RelationInfo): Record<string, unknown> =>
   Object.fromEntries(relation.columns.map((col) => [col, ANY_REST_SCHEMA]));
 
+interface RuleTarget {
+  readonly relation: RelationInfo;
+  readonly schema: unknown;
+}
+type TargetMap = ReadonlyMap<string, RuleTarget>;
+interface AtomShape {
+  readonly atom: Atom;
+  readonly cases: Cases;
+}
+type RuleCheckOutcome =
+  | { readonly counterexample: Record<string, unknown>; readonly ok: false }
+  | { readonly ok: true };
+
 /** Checks a single rule `R(head) :- body` under schemas & induction hypotheses. */
 const rowSchemaForAtom = (
   atom: Atom,
-  targets: ReadonlyMap<
-    string,
-    { readonly relation: RelationInfo; readonly schema: unknown }
-  >,
+  targets: TargetMap,
   baseSchemas: ReadonlyMap<string, readonly unknown[]>
 ): { readonly extra: readonly unknown[]; readonly primary: unknown } => {
   const relName = atom.relation.name;
@@ -822,6 +835,27 @@ const bindRecordEntries = (
   );
 };
 
+const openSchemaArg = (arg: unknown): unknown => {
+  if (
+    arg instanceof DeferredCall &&
+    nameOf(arg.fn) === "schema/open" &&
+    arg.args.length >= 1
+  ) {
+    return arg.args[0];
+  }
+  if (typeof arg === "function") {
+    const built = buildOf(arg);
+    if (
+      built !== undefined &&
+      nameOf(built.by) === "schema/open" &&
+      built.args.length >= 1
+    ) {
+      return built.args[0];
+    }
+  }
+  return undefined;
+};
+
 const recordEntriesOf = (
   arg: unknown
 ):
@@ -833,13 +867,14 @@ const recordEntriesOf = (
   if (isPlainObject(arg)) {
     return { entries: Object.entries(arg), open: false };
   }
+  const openInner = openSchemaArg(arg);
+  if (openInner !== undefined) {
+    const inner = recordEntriesOf(openInner);
+    return inner === undefined
+      ? undefined
+      : { entries: inner.entries, open: true };
+  }
   if (arg instanceof DeferredCall) {
-    if (nameOf(arg.fn) === "schema/open" && arg.args.length >= 1) {
-      const inner = recordEntriesOf(arg.args[0]);
-      if (inner !== undefined) {
-        return { entries: inner.entries, open: true };
-      }
-    }
     const keys = recordKeys(arg.fn);
     if (keys !== undefined && keys.length === arg.args.length) {
       return {
@@ -848,21 +883,18 @@ const recordEntriesOf = (
       };
     }
   }
-  if (typeof arg === "function") {
-    const built = buildOf(arg);
-    if (
-      built !== undefined &&
-      nameOf(built.by) === "schema/open" &&
-      built.args.length >= 1
-    ) {
-      const inner = recordEntriesOf(built.args[0]);
-      if (inner !== undefined) {
-        return { entries: inner.entries, open: true };
-      }
-    }
-  }
   return undefined;
 };
+
+const casesEqualSym = (
+  cases: Cases,
+  colSym: Sym,
+  atoms: Context["atoms"]
+): Formula =>
+  cases.reduce<Formula>(
+    (f, e) => or(f, and(e.when, equal(e.sym, colSym, atoms))),
+    FALSE
+  );
 
 const bindVariableColumn = (
   arg: LogicVariable,
@@ -877,10 +909,7 @@ const bindVariableColumn = (
     localCtx.symbols.set(arg.name, one(colSym));
     return TRUE;
   }
-  return existing.reduce<Formula>(
-    (f, e) => or(f, and(e.when, equal(e.sym, colSym, localCtx.atoms))),
-    FALSE
-  );
+  return casesEqualSym(existing, colSym, localCtx.atoms);
 };
 
 const bindListColumn = (
@@ -923,10 +952,7 @@ const bindAtomColumn = (
     return bindAllOfColumn(arg.args, colSym, localCtx);
   }
   return Effect.map(symbolicTerm(arg, localCtx), (argCases) =>
-    argCases.reduce<Formula>(
-      (f, e) => or(f, and(e.when, equal(e.sym, colSym, localCtx.atoms))),
-      FALSE
-    )
+    casesEqualSym(argCases, colSym, localCtx.atoms)
   );
 };
 
@@ -1041,33 +1067,28 @@ const applyRuleFilters = (
   });
 
 const bindAtomRows = (
-  atomShapes: readonly { readonly atom: Atom; readonly cases: Cases }[],
+  atomShapes: readonly AtomShape[],
   rowSyms: readonly Sym[],
   premiseIn: Formula,
   localCtx: RuleCtx
 ): Effect.Effect<Formula, Error> =>
-  Effect.gen(function* () {
-    let premise = premiseIn;
-    for (const [at, { atom }] of atomShapes.entries()) {
+  Effect.map(
+    andEach(atomShapes, ({ atom }, at) => {
       const rowSym = rowSyms[at] as Sym;
       if (rowSym.kind !== "record") {
-        return FALSE;
+        return Effect.succeed(FALSE);
       }
-      for (const [colIdx, colName] of atom.relation.columns.entries()) {
-        const colSym =
+      return andEach(atom.relation.columns, (colName, colIdx) =>
+        bindAtomColumn(
+          atom.args[colIdx],
           rowSym.fields.get(colName) ??
-          ({ kind: "value", value: undefined } satisfies Sym);
-        premise = and(
-          premise,
-          yield* bindAtomColumn(atom.args[colIdx], colSym, localCtx)
-        );
-        if (premise.length === 0) {
-          return FALSE;
-        }
-      }
-    }
-    return premise;
-  });
+            ({ kind: "value", value: undefined } satisfies Sym),
+          localCtx
+        )
+      );
+    }),
+    (f) => and(premiseIn, f)
+  );
 
 const checkHeadRecord = (
   rule: CompiledRule,
@@ -1076,11 +1097,7 @@ const checkHeadRecord = (
   premiseAndHead: Formula,
   localCtx: Context,
   allCerts: ProofCertificate[]
-): Effect.Effect<
-  | { readonly counterexample: Record<string, unknown>; readonly ok: false }
-  | { readonly ok: true },
-  Error
-> =>
+): Effect.Effect<RuleCheckOutcome, Error> =>
   Effect.gen(function* () {
     const headFits = yield* fitsOf(headRecord, targetSchema, localCtx, 0);
     const violation = and(premiseAndHead, not(headFits));
@@ -1150,29 +1167,24 @@ const aggregateBoundFormula = (
     return TRUE;
   }
   let when: Formula = TRUE;
-  const keepLow =
-    bounds.low !== undefined &&
-    (kind !== "sum" || compare(bounds.low.value, ZERO) >= 0);
-  if (keepLow && bounds.low !== undefined) {
-    when = and(
-      when,
-      atomFormula({
-        linear: minus(variable(vName), constant(bounds.low.value)),
-        relation: bounds.low.strict ? ">" : ">=",
-      })
-    );
-  }
-  const keepHigh =
-    bounds.high !== undefined &&
-    (kind !== "sum" || compare(bounds.high.value, ZERO) <= 0);
-  if (keepHigh && bounds.high !== undefined) {
-    when = and(
-      when,
-      atomFormula({
-        linear: minus(constant(bounds.high.value), variable(vName)),
-        relation: bounds.high.strict ? ">" : ">=",
-      })
-    );
+  for (const [end, isLow] of [
+    [bounds.low, true],
+    [bounds.high, false],
+  ] as const) {
+    if (
+      end !== undefined &&
+      (kind !== "sum" || (isLow ? 1 : -1) * compare(end.value, ZERO) >= 0)
+    ) {
+      when = and(
+        when,
+        atomFormula({
+          linear: isLow
+            ? minus(variable(vName), constant(end.value))
+            : minus(constant(end.value), variable(vName)),
+          relation: end.strict ? ">" : ">=",
+        })
+      );
+    }
   }
   return when;
 };
@@ -1269,17 +1281,13 @@ const abstractAggregateHead = (
 const checkRuleCombo = (
   rule: CompiledRule,
   targetSchema: unknown,
-  atomShapes: readonly { readonly atom: Atom; readonly cases: Cases }[],
+  atomShapes: readonly AtomShape[],
   filters: readonly Literal[],
   rowSyms: readonly Sym[],
   baseWhen: Formula,
   context: Context,
   allCerts: ProofCertificate[]
-): Effect.Effect<
-  | { readonly counterexample: Record<string, unknown>; readonly ok: false }
-  | { readonly ok: true },
-  Error
-> =>
+): Effect.Effect<RuleCheckOutcome, Error> =>
   Effect.gen(function* () {
     const localCtx = cloneContext(context, {
       symbols: new Map<string, Cases>(),
@@ -1352,19 +1360,13 @@ const pruneUnusedAnyColumns = (atom: Atom, schema: unknown): unknown => {
 
 const shapeBodyAtoms = (
   atoms: readonly Atom[],
-  targets: ReadonlyMap<
-    string,
-    { readonly relation: RelationInfo; readonly schema: unknown }
-  >,
+  targets: TargetMap,
   baseSchemas: ReadonlyMap<string, readonly unknown[]>,
   caseIndex: number,
   context: Context
-): Effect.Effect<
-  readonly { readonly atom: Atom; readonly cases: Cases }[],
-  Error
-> =>
+): Effect.Effect<readonly AtomShape[], Error> =>
   Effect.gen(function* () {
-    const atomShapes: { readonly atom: Atom; readonly cases: Cases }[] = [];
+    const atomShapes: AtomShape[] = [];
     for (const [at, atom] of atoms.entries()) {
       const { primary, extra } = rowSchemaForAtom(atom, targets, baseSchemas);
       let cases = (yield* shapeFor(
@@ -1393,10 +1395,7 @@ const shapeBodyAtoms = (
 const checkRuleByInduction = (
   rule: CompiledRule,
   targetSchema: unknown,
-  targets: ReadonlyMap<
-    string,
-    { readonly relation: RelationInfo; readonly schema: unknown }
-  >,
+  targets: TargetMap,
   baseSchemas: ReadonlyMap<string, readonly unknown[]>,
   caseIndex: number
 ): Effect.Effect<
@@ -1483,14 +1482,8 @@ const parseRuleTargets = (
   database: LogicDatabase,
   target: unknown,
   schema?: unknown
-): Effect.Effect<
-  Map<string, { readonly relation: RelationInfo; readonly schema: unknown }>,
-  LogicError
-> => {
-  const targets = new Map<
-    string,
-    { readonly relation: RelationInfo; readonly schema: unknown }
-  >();
+): Effect.Effect<Map<string, RuleTarget>, LogicError> => {
+  const targets = new Map<string, RuleTarget>();
   const expects = (found: unknown) =>
     logicError(
       `proof/rules expects a relation and a schema, or a non-empty record of relation names to schemas, but found ${show(found)}.`
@@ -1524,10 +1517,7 @@ const parseRuleTargets = (
 
 const checkExistingFacts = (
   database: LogicDatabase,
-  targets: ReadonlyMap<
-    string,
-    { readonly relation: RelationInfo; readonly schema: unknown }
-  >
+  targets: TargetMap
 ): Effect.Effect<RuleInductionResult | undefined, LogicError> =>
   Effect.gen(function* () {
     for (const [name, { relation, schema: targetSchema }] of targets) {
@@ -1808,13 +1798,19 @@ const heldProofRecord = (
 ): Record<string, unknown> => ({
   proved: true,
   proof,
-  ...(treeRecord?.vacuous === true ? { vacuous: true } : {}),
-  ...(Array.isArray(treeRecord?.contradicting)
-    ? { contradicting: treeRecord.contradicting }
-    : {}),
-  ...(facts.length > 0 ? { facts } : {}),
-  ...(assumptions.length > 0 ? { assumptions } : {}),
-  ...(example === undefined ? {} : { example }),
+  ...optionalField("vacuous", treeRecord?.vacuous === true ? true : undefined),
+  ...optionalField(
+    "contradicting",
+    Array.isArray(treeRecord?.contradicting)
+      ? treeRecord.contradicting
+      : undefined
+  ),
+  ...optionalField("facts", facts.length > 0 ? facts : undefined),
+  ...optionalField(
+    "assumptions",
+    assumptions.length > 0 ? assumptions : undefined
+  ),
+  ...optionalField("example", example),
 });
 
 const unprovedRecord = (
@@ -1823,9 +1819,12 @@ const unprovedRecord = (
   assumptions: readonly unknown[]
 ): Record<string, unknown> => ({
   proved: false,
-  ...(counterexample === undefined ? {} : { counterexample }),
-  ...(treeRecord === undefined ? {} : { reason: treeRecord }),
-  ...(assumptions.length > 0 ? { assumptions } : {}),
+  ...optionalField("counterexample", counterexample),
+  ...optionalField("reason", treeRecord),
+  ...optionalField(
+    "assumptions",
+    assumptions.length > 0 ? assumptions : undefined
+  ),
 });
 
 /** Registry mapping genuine kernel-verified `proof/prove` results to their proven goals. */
@@ -1945,33 +1944,10 @@ const collectNonlinearCalls = (
 const replaceCalls = (
   term: unknown,
   subs: ReadonlyMap<string, LogicVariable>
-): unknown => {
-  if (term instanceof DeferredCall) {
-    const hit = subs.get(show(term));
-    if (hit !== undefined) {
-      return hit;
-    }
-    return new DeferredCall(
-      replaceCalls(term.fn, subs),
-      term.callee,
-      term.args.map((a) => replaceCalls(a, subs)),
-      term.aggregate
-    );
-  }
-  if (term instanceof LogicForm) {
-    return new LogicForm(
-      term.form,
-      term.parts.map((p) => replaceCalls(p, subs))
-    );
-  }
-  if (term instanceof Atom) {
-    return new Atom(
-      term.relation,
-      term.args.map((a) => replaceCalls(a, subs))
-    );
-  }
-  return term;
-};
+): unknown =>
+  replaceTerm(term, (node) =>
+    node instanceof DeferredCall ? subs.get(show(node)) : undefined
+  );
 
 const instantiateLemmaOnTargets = (
   lemma: VerifiedLemma,
@@ -2363,9 +2339,7 @@ const toBoundEntry = (
     : {
         strict: end.strict,
         value: end.value,
-        ...(end.witness === undefined
-          ? {}
-          : { witness: witnessRecord(symbols, end.witness, bVars) }),
+        ...optionalField("witness", witnessRecord(symbols, end.witness, bVars)),
       };
 
 interface BoundsChoiceCtx {
@@ -2415,7 +2389,7 @@ const solveBoundsConjunctions = (
       if (nonlinear === undefined) {
         ctx.state.symbolicCases.push({
           constraints: full,
-          ...(denominator === undefined ? {} : { den: denominator }),
+          ...optionalField("den", denominator),
           num: linear,
           sorts: fullSorts,
         });
@@ -2553,9 +2527,12 @@ const formatBoundsResult = (state: BoundsRunState): Record<string, unknown> => {
   if (!acc.anySat) {
     return {
       satisfiable: false,
-      ...(state.unsatCertComplete && state.unsatCerts.length > 0
-        ? { proof: state.unsatCerts }
-        : {}),
+      ...optionalField(
+        "proof",
+        state.unsatCertComplete && state.unsatCerts.length > 0
+          ? state.unsatCerts
+          : undefined
+      ),
     };
   }
   const low = boundEdge(state, acc.low, acc.lowUnbounded, true);
@@ -2566,10 +2543,10 @@ const formatBoundsResult = (state: BoundsRunState): Record<string, unknown> => {
     min: low.value,
     minInclusive: low.inclusive,
     satisfiable: true,
-    ...(low.witness === undefined ? {} : { witnessMin: low.witness }),
-    ...(high.witness === undefined ? {} : { witnessMax: high.witness }),
-    ...(low.proof === undefined ? {} : { minProof: low.proof }),
-    ...(high.proof === undefined ? {} : { maxProof: high.proof }),
+    ...optionalField("witnessMin", low.witness),
+    ...optionalField("witnessMax", high.witness),
+    ...optionalField("minProof", low.proof),
+    ...optionalField("maxProof", high.proof),
   };
 };
 
@@ -2736,13 +2713,19 @@ const findSizeTwoCuts = (
     return minimalCuts;
   });
 
-const sensitivityTrivial = (holds: boolean): Record<string, unknown> => ({
-  critical: [],
+const sensitivityResult = (
+  holds: boolean,
+  critical: readonly unknown[] = [],
+  redundant: readonly unknown[] = [],
+  minimalCuts: readonly (readonly unknown[])[] = [],
+  minCutSize: number | null = holds ? null : 0
+): Record<string, unknown> => ({
+  critical,
   holds,
-  minCutSize: holds ? null : 0,
-  minimalCuts: [],
-  redundant: [],
-  resilient: holds,
+  minCutSize,
+  minimalCuts,
+  redundant,
+  resilient: holds && critical.length === 0,
 });
 
 /**
@@ -2759,16 +2742,16 @@ export const sensitivityGoal = (
 ): LogicEffect<Record<string, unknown>> =>
   Effect.gen(function* () {
     if (typeof goal === "boolean") {
-      return sensitivityTrivial(goal);
+      return sensitivityResult(goal);
     }
     const { held, tree } = yield* whyGoal(model, goal, vars);
     if (!held) {
-      return sensitivityTrivial(false);
+      return sensitivityResult(false);
     }
     const assume = (model.base ?? model).assume;
     const facts = isRecord(tree) ? extractExplanationFacts(tree) : [];
     if (facts.length === 0 || assume === undefined) {
-      return sensitivityTrivial(true);
+      return sensitivityResult(true);
     }
     const instantiated = substituteGoalVars(goal, vars);
     const { altDerivations, critical, redundant } =
@@ -2779,14 +2762,13 @@ export const sensitivityGoal = (
         facts
       );
     if (critical.length > 0) {
-      return {
+      return sensitivityResult(
+        true,
         critical,
-        holds: true,
-        minCutSize: 1,
-        minimalCuts: critical.map((f) => [f]),
         redundant,
-        resilient: false,
-      };
+        critical.map((f) => [f]),
+        1
+      );
     }
     const minimalCuts = yield* findSizeTwoCuts(
       database,
@@ -2795,14 +2777,13 @@ export const sensitivityGoal = (
       redundant,
       altDerivations
     );
-    return {
+    return sensitivityResult(
+      true,
       critical,
-      holds: true,
-      minCutSize: minimalCuts.length > 0 ? 2 : null,
-      minimalCuts,
       redundant,
-      resilient: true,
-    };
+      minimalCuts,
+      minimalCuts.length > 0 ? 2 : null
+    );
   });
 
 const TYPE_PREDICATES = new Set([
@@ -2841,15 +2822,11 @@ const proveAciOver = (model: Model, fn: unknown, domain: unknown) =>
       lhs: unknown,
       rhs: unknown
     ) =>
-      new LogicForm("not", [
-        new LogicForm("exists", [
-          vars.map((v) => v.name),
-          new LogicForm("and", [
-            ...vars.map((v) => new LogicForm("schema/fits?", [v, domain])),
-            new LogicForm("not", [new LogicForm("=", [lhs, rhs])]),
-          ]),
-        ]),
-      ]);
+      forAllGoal(
+        vars.map((v) => v.name),
+        vars.map((v) => new LogicForm("schema/fits?", [v, domain])),
+        new LogicForm("=", [lhs, rhs])
+      );
     const laws: readonly LogicForm[] = [
       forAllEqLaw([a], call(a, a), a),
       forAllEqLaw([a, b], call(a, b), call(b, a)),

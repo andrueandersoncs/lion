@@ -63,6 +63,19 @@ export const suggestBareCallHead = (
 export const childByRole = (node: SemanticNode, role: string) =>
   node.children.find((child) => child.role === role)?.node;
 
+export const nodeBinding = (
+  node: SemanticNode | undefined,
+  kind: "binding" | "name"
+) => (node?.meaning?.kind === kind ? node.meaning.binding : undefined);
+
+export const withWarning = (
+  child: SemanticChild,
+  warning: string
+): SemanticChild => ({
+  ...child,
+  node: { ...child.node, warning },
+});
+
 /** Collects declared relation column lists by binding id. */
 export const collectRelationColumns = (
   nodes: readonly SemanticNode[],
@@ -73,16 +86,12 @@ export const collectRelationColumns = (
     if (node.specialForm !== "relation" || node.quoted) {
       continue;
     }
-    const nameNode = childByRole(node, "binding");
+    const binding = nodeBinding(childByRole(node, "binding"), "binding");
     const colsNode = childByRole(node, "columns");
     const cols =
       colsNode === undefined ? undefined : partAt(expression, colsNode.path);
-    if (
-      nameNode?.meaning?.kind === "binding" &&
-      nameNode.meaning.binding.kind === "relation" &&
-      Array.isArray(cols)
-    ) {
-      columns.set(nameNode.meaning.binding.id, cols as readonly string[]);
+    if (binding?.kind === "relation" && Array.isArray(cols)) {
+      columns.set(binding.id, cols as readonly string[]);
     }
   }
   return columns;
@@ -101,11 +110,10 @@ export const warnDuplicateParams = (
       const target =
         param.node.kind === "array" ? param.node.children[0]?.node : param.node;
       const name = typeof target?.value === "string" ? target.value : undefined;
-      if (name === undefined) {
-        return param;
-      }
-      if (!seen.has(name)) {
-        seen.add(name);
+      if (name === undefined || !seen.has(name)) {
+        if (name !== undefined) {
+          seen.add(name);
+        }
         return param;
       }
       const warning = `Parameter "${name}" is listed more than once; only the last value is bound.`;
@@ -115,11 +123,11 @@ export const warnDuplicateParams = (
           ...param,
           node: {
             ...param.node,
-            children: [{ ...first, node: { ...first.node, warning } }, ...rest],
+            children: [withWarning(first, warning), ...rest],
           },
         };
       }
-      return { ...param, node: { ...param.node, warning } };
+      return withWarning(param, warning);
     });
     return { ...child, node: { ...child.node, children: params } };
   });
@@ -134,14 +142,10 @@ export const warnUnreachableCond = (
       return child;
     }
     if (sawElse) {
-      return {
-        ...child,
-        node: {
-          ...child.node,
-          warning:
-            'This branch can never be reached: an "else" branch comes first and always matches.',
-        },
-      };
+      return withWarning(
+        child,
+        'This branch can never be reached: an "else" branch comes first and always matches.'
+      );
     }
     if (child.node.children[0]?.node.meaning?.kind === "keyword") {
       sawElse = true;
@@ -175,15 +179,9 @@ const listedNames = (node: SemanticNode | undefined): ReadonlySet<string> => {
   if (node === undefined) {
     return names;
   }
-  if (typeof node.value === "string" && node.value.startsWith("?")) {
-    names.add(node.value.slice(1));
-  }
-  for (const child of node.children) {
-    if (
-      typeof child.node.value === "string" &&
-      child.node.value.startsWith("?")
-    ) {
-      names.add(child.node.value.slice(1));
+  for (const item of [node, ...node.children.map((c) => c.node)]) {
+    if (typeof item.value === "string" && item.value.startsWith("?")) {
+      names.add(item.value.slice(1));
     }
   }
   return names;
@@ -227,9 +225,7 @@ const scopedGoalVars = (
 };
 
 const callGoalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
-  const callee = node.children[0]?.node;
-  const kind =
-    callee?.meaning?.kind === "name" ? callee.meaning.binding.kind : undefined;
+  const kind = nodeBinding(node.children[0]?.node, "name")?.kind;
   if (kind !== "relation" && kind !== "schema" && kind !== "environment") {
     return OPAQUE_GOAL;
   }
@@ -290,11 +286,9 @@ const goalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
   );
 };
 
-const isRelationCall = (node: SemanticNode) => {
-  const meaning =
-    node.kind === "call" ? node.children[0]?.node.meaning : undefined;
-  return meaning?.kind === "name" && meaning.binding.kind === "relation";
-};
+const isRelationCall = (node: SemanticNode) =>
+  node.kind === "call" &&
+  nodeBinding(node.children[0]?.node, "name")?.kind === "relation";
 
 /** Top-level atom arguments of a rule head (unwrapping `and`). */
 const headArgNodes = (node: SemanticNode): SemanticNode[] => {
@@ -471,11 +465,12 @@ const guaranteedLogicVar = (node: SemanticNode): boolean => {
     return node.children.some((child) => guaranteedLogicVar(child.node));
   }
   const callee =
-    node.kind === "call" ? node.children[0]?.node.meaning : undefined;
+    node.kind === "call"
+      ? nodeBinding(node.children[0]?.node, "name")
+      : undefined;
   return (
-    callee?.kind === "name" &&
-    callee.binding.kind === "environment" &&
-    callee.binding.name === "array/make" &&
+    callee?.kind === "environment" &&
+    callee.name === "array/make" &&
     node.children.slice(1).some((child) => guaranteedLogicVar(child.node))
   );
 };
@@ -516,11 +511,10 @@ const factDiagnostic = (
       continue;
     }
     const atom = child.node;
-    const callee = atom.children[0]?.node;
-    if (callee?.meaning?.kind !== "name") {
+    const binding = nodeBinding(atom.children[0]?.node, "name");
+    if (binding === undefined) {
       continue;
     }
-    const { binding } = callee.meaning;
     const columns =
       binding.kind === "environment"
         ? relationOf(environment[binding.name])?.columns

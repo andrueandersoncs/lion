@@ -106,34 +106,32 @@ const DATE_TIME =
  */
 const parseTimestamp = (text: string): LionNumber | null => {
   const dateOnly = DATE_ONLY.exec(text);
-  if (dateOnly !== null) {
-    const year = BigInt(dateOnly[1] as string);
-    const month = Number(dateOnly[2]);
-    const day = Number(dateOnly[3]);
-    return validParts(year, month, day, 0, 0, 0, 0, 0)
-      ? toEpochMs(year, month, day, 0, 0, 0, 0, 0)
-      : null;
-  }
-  const found = DATE_TIME.exec(text);
+  const found = dateOnly ?? DATE_TIME.exec(text);
   if (found === null) {
     return null;
   }
   const year = BigInt(found[1] as string);
   const month = Number(found[2]);
   const day = Number(found[3]);
-  const hour = Number(found[4]);
-  const minute = Number(found[5]);
-  const second = found[6] === undefined ? 0 : Number(found[6]);
-  const ms = found[7] === undefined ? 0 : Number(found[7].padEnd(3, "0"));
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+  let ms = 0;
   let offsetMinutes = 0;
-  if (found[9] !== undefined) {
-    const offsetHours = Number(found[10]);
-    const offsetMins = Number(found[11]);
-    if (offsetHours > 23 || offsetMins > 59) {
-      return null;
+  if (dateOnly === null) {
+    hour = Number(found[4]);
+    minute = Number(found[5]);
+    second = found[6] === undefined ? 0 : Number(found[6]);
+    ms = found[7] === undefined ? 0 : Number(found[7].padEnd(3, "0"));
+    if (found[9] !== undefined) {
+      const offsetHours = Number(found[10]);
+      const offsetMins = Number(found[11]);
+      if (offsetHours > 23 || offsetMins > 59) {
+        return null;
+      }
+      offsetMinutes =
+        (found[9] === "-" ? -1 : 1) * (offsetHours * 60 + offsetMins);
     }
-    const sign = found[9] === "-" ? -1 : 1;
-    offsetMinutes = sign * (offsetHours * 60 + offsetMins);
   }
   return validParts(year, month, day, hour, minute, second, ms, offsetMinutes)
     ? toEpochMs(year, month, day, hour, minute, second, ms, offsetMinutes)

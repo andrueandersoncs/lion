@@ -239,12 +239,53 @@ const substitute = (into: Whole, name: string, by: Whole): Whole => {
   return wholePlus({ coefficients: rest, constant: into.constant }, by, 1n, c);
 };
 
-const coefficientGcd = (w: Whole) => {
+export const coefficientGcd = (
+  coefficients: ReadonlyMap<string, bigint>
+): bigint => {
   let g = 0n;
-  for (const c of w.coefficients.values()) {
+  for (const c of coefficients.values()) {
     g = gcd(g, c);
   }
   return g;
+};
+
+/** Whether every variable name in `names` has sort `"integer"`. */
+export const allVarsInteger = (
+  names: Iterable<string>,
+  sorts: ReadonlyMap<string, Sort> | undefined
+): boolean => [...names].every((name) => sorts?.get(name) === "integer");
+
+/** Copies `sorts`, relaxing all variables to `"real"` except those in `keepInt`. */
+export const relaxSorts = (
+  sorts: ReadonlyMap<string, Sort>,
+  keepInt: readonly string[] = []
+): Map<string, Sort> =>
+  new Map(
+    [...sorts.keys()].map((n) => [n, keepInt.includes(n) ? "integer" : "real"])
+  );
+
+/** Scales a rational `Linear` by the LCM of its denominators into exact bigint coefficients. */
+export const scaleToWhole = (
+  linear: Linear
+): {
+  readonly coefficients: Map<string, bigint>;
+  readonly constant: bigint;
+} => {
+  let scale = linear.constant.d;
+  for (const k of linear.coefficients.values()) {
+    scale = lcm(scale, k.d);
+  }
+  const coefficients = new Map<string, bigint>();
+  for (const [n, k] of linear.coefficients) {
+    const scaled = (k.n * scale) / k.d;
+    if (scaled !== 0n) {
+      coefficients.set(n, scaled);
+    }
+  }
+  return {
+    coefficients,
+    constant: (linear.constant.n * scale) / linear.constant.d,
+  };
 };
 
 /** Extracts the variable-sort map for all variables mentioned in `constraints` (plus any `extra` names). */
@@ -266,7 +307,7 @@ export const sortsFor = (
  * false when it never does.
  */
 const normalInequality = (w: Whole): Whole | undefined | false => {
-  const g = coefficientGcd(w);
+  const g = coefficientGcd(w.coefficients);
   if (g === 0n) {
     return w.constant >= 0n ? undefined : false;
   }
@@ -278,7 +319,7 @@ const normalInequality = (w: Whole): Whole | undefined | false => {
 
 /** An equation divided by its gcd; undefined when it holds, false when it cannot. */
 const normalEquation = (w: Whole): Whole | undefined | false => {
-  const g = coefficientGcd(w);
+  const g = coefficientGcd(w.coefficients);
   if (g === 0n) {
     return w.constant === 0n ? undefined : false;
   }
@@ -624,7 +665,7 @@ export const cases = (constraints: readonly Constraint[]): Constraint[][] => {
 };
 
 const isTrue = (relation: Relation, value: Rational) =>
-  meets({ linear: constant(value), relation }, new Map());
+  meetsSign(relation, compare(value, ZERO));
 
 /**
  * Eliminates the variables that may be any number, which Fourier and
@@ -728,14 +769,7 @@ const replace = (linear: Linear, name: string, by: Linear): Linear => {
 
 /** A constraint over whole variables as whole numbers, a strict one made at least one. */
 const toWhole = (c: Constraint): Whole => {
-  let scale = c.linear.constant.d;
-  for (const k of c.linear.coefficients.values()) {
-    scale = lcm(scale, k.d);
-  }
-  const coefficients = new Map(
-    [...c.linear.coefficients].map(([n, k]) => [n, (k.n * scale) / k.d])
-  );
-  const value = (c.linear.constant.n * scale) / c.linear.constant.d;
+  const { coefficients, constant: value } = scaleToWhole(c.linear);
   return { coefficients, constant: c.relation === ">" ? value - 1n : value };
 };
 
@@ -783,15 +817,9 @@ const rangeOf = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>
 ) => {
-  const relaxed = new Map(
-    [...sorts].map(([n]) => [
-      n,
-      n === name ? ("integer" as const) : ("real" as const),
-    ])
-  );
   const projected = withoutReals(
     constraints.filter((c) => c.relation !== "!="),
-    relaxed
+    relaxSorts(sorts, [name])
   );
   let low: { value: Rational; strict: boolean } | undefined;
   let high: { value: Rational; strict: boolean } | undefined;
@@ -898,6 +926,28 @@ const fix = (
     linear: replace(c.linear, name, constant(value)),
     relation: c.relation,
   }));
+
+/** Substitutes concrete rational `values` into every constraint's linear expression. */
+export const fixAll = (
+  constraints: readonly Constraint[],
+  values: Values
+): Constraint[] =>
+  constraints.map((c) => {
+    const coefficients = new Map<string, Rational>();
+    let constantVal = c.linear.constant;
+    for (const [name, k] of c.linear.coefficients) {
+      const value = values.get(name);
+      if (value === undefined) {
+        coefficients.set(name, k);
+      } else {
+        constantVal = add(constantVal, multiply(k, value));
+      }
+    }
+    return {
+      linear: { coefficients, constant: constantVal },
+      relation: c.relation,
+    };
+  });
 
 /**
  * Values that meet the constraints, one for each variable, each near zero;
@@ -1140,7 +1190,7 @@ const witnessAt = (ctx: LinearBoundCtx, value: Rational): Values | undefined =>
     ctx.targetName
   );
 
-const intBoundConstraint = (
+export const intBoundConstraint = (
   name: string,
   bound: bigint,
   isLower: boolean
@@ -1243,19 +1293,43 @@ export const mergeBoundsInto = <W = Values>(
   }
 };
 
+const packBounds = <W>(
+  low: BoundEnd<W> | undefined,
+  high: BoundEnd<W> | undefined
+): Bounds<W> => ({
+  ...(low === undefined ? {} : { low }),
+  ...(high === undefined ? {} : { high }),
+});
+
 export const finishBounds = <W = Values>(
   acc: BoundsAcc<W>,
   mapEnd: (end: BoundEnd<W> | undefined) => BoundEnd<W> | undefined = (e) => e
+): Bounds<W> | undefined =>
+  acc.anySat
+    ? packBounds(
+        acc.lowUnbounded ? undefined : mapEnd(acc.low),
+        acc.highUnbounded ? undefined : mapEnd(acc.high)
+      )
+    : undefined;
+
+const collectBounds = <T, W = Values>(
+  items: Iterable<T>,
+  each: (item: T) =>
+    | {
+        readonly high?: BoundEnd<W> | undefined;
+        readonly low?: BoundEnd<W> | undefined;
+      }
+    | undefined,
+  mapEnd?: (end: BoundEnd<W> | undefined) => BoundEnd<W> | undefined
 ): Bounds<W> | undefined => {
-  if (!acc.anySat) {
-    return undefined;
+  const acc = makeBoundsAcc<W>();
+  for (const item of items) {
+    const b = each(item);
+    if (b !== undefined) {
+      mergeBoundsInto(acc, b.low, b.high);
+    }
   }
-  const low = acc.lowUnbounded ? undefined : mapEnd(acc.low);
-  const high = acc.highUnbounded ? undefined : mapEnd(acc.high);
-  return {
-    ...(low === undefined ? {} : { low }),
-    ...(high === undefined ? {} : { high }),
-  };
+  return finishBounds(acc, mapEnd);
 };
 
 const MAX_BNB_NODES = 256;
@@ -1339,9 +1413,7 @@ const mixedBranchAndBound = (
   targetName: string,
   isLow: boolean
 ): BoundEnd | undefined => {
-  const realSorts = new Map<string, Sort>(
-    [...extSorts.keys()].map((k) => [k, "real"])
-  );
+  const realSorts = relaxSorts(extSorts);
   const intVars = [...extSorts.entries()]
     .filter(([k, s]) => k !== targetName && s === "integer")
     .map(([k]) => k);
@@ -1457,9 +1529,7 @@ export const linearBoundsOf = (
   target: Linear
 ): Bounds | undefined => {
   const targetName = freshName(sorts, "__bound");
-  const allTargetVarsInt = [...target.coefficients.keys()].every(
-    (name) => sorts.get(name) === "integer"
-  );
+  const allTargetVarsInt = allVarsInteger(target.coefficients.keys(), sorts);
   const scaleDen = allTargetVarsInt
     ? [...target.coefficients.values(), target.constant].reduce(
         (acc, r) => lcm(acc, r.d),
@@ -1469,37 +1539,35 @@ export const linearBoundsOf = (
   const scaledTarget =
     allTargetVarsInt && scaleDen > 1n ? times(target, ratio(scaleDen)) : target;
   const targetSort: Sort = allTargetVarsInt ? "integer" : "real";
-  const extSorts = new Map(sorts);
-  extSorts.set(targetName, targetSort);
+  const extSorts = new Map(sorts).set(targetName, targetSort);
   const eqTarget: Constraint = {
     linear: minus(scaledTarget, variable(targetName)),
     relation: "=",
   };
   const allReal = [...extSorts.values()].every((s) => s === "real");
-  const unscaleEnd = (end: BoundEnd | undefined): BoundEnd | undefined => {
-    if (end === undefined || scaleDen === 1n) {
-      return end;
-    }
-    const value = divide(end.value, ratio(scaleDen));
-    return end.witness === undefined
-      ? { strict: end.strict, value }
-      : { strict: end.strict, value, witness: end.witness };
-  };
+  const unscaleEnd = (end: BoundEnd | undefined): BoundEnd | undefined =>
+    end === undefined || scaleDen === 1n
+      ? end
+      : makeBoundEnd(
+          divide(end.value, ratio(scaleDen)),
+          end.strict,
+          end.witness
+        );
 
-  return runWithLimit(() => {
-    const acc = makeBoundsAcc();
-    for (const branch of cases([...constraints, eqTarget])) {
-      const b = branchLinearBounds(
-        { branch, sorts: extSorts, targetName },
-        targetSort,
-        allReal
-      );
-      if (b !== undefined) {
-        mergeBoundsInto(acc, b.low, b.high);
-      }
-    }
-    return finishBounds(acc, unscaleEnd);
-  }, false);
+  return runWithLimit(
+    () =>
+      collectBounds(
+        cases([...constraints, eqTarget]),
+        (branch) =>
+          branchLinearBounds(
+            { branch, sorts: extSorts, targetName },
+            targetSort,
+            allReal
+          ),
+        unscaleEnd
+      ),
+    false
+  );
 };
 
 const evalRatioAt = (
@@ -1579,27 +1647,23 @@ export const ratioBoundsOf = (
   num: Linear,
   den: Linear
 ): Bounds | undefined => {
-  const acc = makeBoundsAcc();
   const signBranches: readonly [Linear, Linear][] = [
     [num, den],
     [times(num, negate(ONE)), times(den, negate(ONE))],
   ];
   if ([...sorts.values()].some((s) => s !== "real")) {
-    for (const [bNum, bDen] of signBranches) {
+    return collectBounds(signBranches, ([bNum, bDen]) => {
       const branchConstraints: Constraint[] = [
         ...constraints,
         { linear: bDen, relation: ">" },
       ];
-      if (solve(branchConstraints, sorts) === undefined) {
-        continue;
-      }
-      mergeBoundsInto(
-        acc,
-        dinkelbachEnd(branchConstraints, sorts, bNum, bDen, false),
-        dinkelbachEnd(branchConstraints, sorts, bNum, bDen, true)
-      );
-    }
-    return finishBounds(acc);
+      return solve(branchConstraints, sorts) === undefined
+        ? undefined
+        : {
+            high: dinkelbachEnd(branchConstraints, sorts, bNum, bDen, true),
+            low: dinkelbachEnd(branchConstraints, sorts, bNum, bDen, false),
+          };
+    });
   }
   const sName = freshName(sorts, "__cc_s");
   const ccSorts = new Map(sorts).set(sName, "real");
@@ -1626,24 +1690,26 @@ export const ratioBoundsOf = (
         witness.set(name, divide(val, sVal));
       }
     }
-    return { strict: end.strict, value: end.value, witness };
+    return makeBoundEnd(end.value, end.strict, witness);
   };
 
-  for (const [bNum, bDen] of signBranches) {
-    const ccConstraints: Constraint[] = [
-      ...constraints.map((c) => ({
-        linear: homogenize(c.linear),
-        relation: c.relation,
-      })),
-      { linear: variable(sName), relation: ">" },
-      { linear: minus(homogenize(bDen), constant(ONE)), relation: "=" },
-    ];
-    const res = linearBoundsOf(ccConstraints, ccSorts, homogenize(bNum));
-    if (res !== undefined) {
-      mergeBoundsInto(acc, mapEnd(res.low), mapEnd(res.high));
-    }
-  }
-  return finishBounds(acc);
+  return collectBounds(
+    signBranches,
+    ([bNum, bDen]) =>
+      linearBoundsOf(
+        [
+          ...constraints.map((c) => ({
+            linear: homogenize(c.linear),
+            relation: c.relation,
+          })),
+          { linear: variable(sName), relation: ">" },
+          { linear: minus(homogenize(bDen), constant(ONE)), relation: "=" },
+        ],
+        ccSorts,
+        homogenize(bNum)
+      ),
+    mapEnd
+  );
 };
 
 /** Finds all variables transitively coupled with `seeds` through `constraints`. */
@@ -1721,17 +1787,13 @@ const addBoundEnd = (
 const addBounds = (
   first: Bounds | undefined,
   second: Bounds | undefined
-): Bounds | undefined => {
-  if (first === undefined || second === undefined) {
-    return undefined;
-  }
-  const low = addBoundEnd(first.low, second.low);
-  const high = addBoundEnd(first.high, second.high);
-  return {
-    ...(low === undefined ? {} : { low }),
-    ...(high === undefined ? {} : { high }),
-  };
-};
+): Bounds | undefined =>
+  first === undefined || second === undefined
+    ? undefined
+    : packBounds(
+        addBoundEnd(first.low, second.low),
+        addBoundEnd(first.high, second.high)
+      );
 
 const evalBoundCandidates = <T extends { readonly strict: boolean }>(
   branch: readonly Constraint[],
@@ -1959,13 +2021,7 @@ const bilinearBounds2d = (
         "proof/bounds requires bounded variables for continuous bilinear products.",
     });
   }
-  const relaxed = new Map<string, Sort>(
-    [...sorts.keys()].map((n) => [
-      n,
-      n === xName || n === yName ? "integer" : "real",
-    ])
-  );
-  const poly = withoutReals(branch, relaxed);
+  const poly = withoutReals(branch, relaxSorts(sorts, [xName, yName]));
   if (poly === false) {
     return undefined;
   }
@@ -2049,35 +2105,24 @@ export const quadraticBoundsOf = (
     linear,
     nonlinear
   );
-  return runWithLimit(() => {
-    const acc = makeBoundsAcc();
-    for (const branch of cases(constraints)) {
-      const mainBounds =
-        terms.xName === terms.yName
-          ? univariateQuadraticBounds(
-              branch,
-              sorts,
-              terms.xName,
-              terms.k,
-              terms.a,
-              terms.c
-            )
-          : bilinearBounds2d(branch, sorts, terms);
-      if (mainBounds === undefined) {
-        continue;
-      }
-      if (hasRest) {
-        const combined = addBounds(
-          mainBounds,
-          linearBoundsOf(branch, sorts, restLinear)
-        );
-        if (combined !== undefined) {
-          mergeBoundsInto(acc, combined.low, combined.high);
-        }
-      } else {
-        mergeBoundsInto(acc, mainBounds.low, mainBounds.high);
-      }
-    }
-    return finishBounds(acc);
-  }, false);
+  return runWithLimit(
+    () =>
+      collectBounds(cases(constraints), (branch) => {
+        const mainBounds =
+          terms.xName === terms.yName
+            ? univariateQuadraticBounds(
+                branch,
+                sorts,
+                terms.xName,
+                terms.k,
+                terms.a,
+                terms.c
+              )
+            : bilinearBounds2d(branch, sorts, terms);
+        return mainBounds === undefined || !hasRest
+          ? mainBounds
+          : addBounds(mainBounds, linearBoundsOf(branch, sorts, restLinear));
+      }),
+    false
+  );
 };

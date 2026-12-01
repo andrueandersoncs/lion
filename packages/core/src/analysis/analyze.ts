@@ -12,10 +12,12 @@ import {
   childByRole,
   collectRelationColumns,
   formDiagnostic,
+  nodeBinding,
   partAt,
   suggestBareCallHead,
   warnDuplicateParams,
   warnUnreachableCond,
+  withWarning,
 } from "@/analysis/checks";
 import {
   countOf,
@@ -390,43 +392,17 @@ const analyzeRecord = (
   };
 };
 
-const analyzeNode = (
-  expression: LionExpressionType,
+const analyzeArray = (
+  expression: readonly LionExpressionType[],
   path: StructuralPath,
+  base: {
+    readonly path: StructuralPath;
+    readonly pointer: string;
+    readonly quoted: boolean;
+  },
   context: Context
 ): SemanticNode => {
   const { quoted } = context;
-  if (typeof expression === "string") {
-    return stringNode(
-      expression,
-      path,
-      quoted,
-      quoted ? [DATA] : evaluated(expression, context.scope)
-    );
-  }
-  const base = { path, pointer: pathToPointer(path), quoted };
-  if (
-    expression === null ||
-    typeof expression !== "object" ||
-    expression instanceof Exact
-  ) {
-    return {
-      ...base,
-      kind: "primitive",
-      label: primitiveLabel(expression),
-      // A node holds a JSON value; an exact number's label is its digits.
-      value: expression instanceof Exact ? toNearest(expression) : expression,
-      children: [],
-    };
-  }
-  if (!Array.isArray(expression)) {
-    return analyzeRecord(
-      expression as Record<string, LionExpressionType>,
-      path,
-      base,
-      context
-    );
-  }
   const head = expression[0];
   if (quoted || expression.length === 0) {
     return arrayNode(expression, path, quoted, (value, order) => ({
@@ -473,6 +449,45 @@ const analyzeNode = (
     };
   }
   return formNode(head, expression, path, context);
+};
+
+const analyzeNode = (
+  expression: LionExpressionType,
+  path: StructuralPath,
+  context: Context
+): SemanticNode => {
+  const { quoted } = context;
+  if (typeof expression === "string") {
+    return stringNode(
+      expression,
+      path,
+      quoted,
+      quoted ? [DATA] : evaluated(expression, context.scope)
+    );
+  }
+  const base = { path, pointer: pathToPointer(path), quoted };
+  if (
+    expression === null ||
+    typeof expression !== "object" ||
+    expression instanceof Exact
+  ) {
+    return {
+      ...base,
+      kind: "primitive",
+      label: primitiveLabel(expression),
+      // A node holds a JSON value; an exact number's label is its digits.
+      value: expression instanceof Exact ? toNearest(expression) : expression,
+      children: [],
+    };
+  }
+  return Array.isArray(expression)
+    ? analyzeArray(expression, path, base, context)
+    : analyzeRecord(
+        expression as Record<string, LionExpressionType>,
+        path,
+        base,
+        context
+      );
 };
 
 /** A well-formed special form, each part read as the form reads it. */
@@ -801,8 +816,7 @@ const contractOf = (
   expression: LionExpressionType,
   nodes: ReadonlyMap<string, SemanticNode>
 ): SemanticNode | undefined => {
-  const binding =
-    subject?.meaning?.kind === "name" ? subject.meaning.binding : undefined;
+  const binding = nodeBinding(subject, "name");
   const [site] = binding?.kind === "parameter" ? binding.at : [];
   if (site === undefined || !site.endsWith("/0")) {
     return undefined;
@@ -861,28 +875,24 @@ const nodeArities = (
   mutated: ReadonlySet<string>
 ): readonly (readonly [string, StaticArity])[] => {
   if (node.specialForm === "schema") {
-    return node.children.flatMap((child) =>
-      child.role === "binding" &&
-      child.node.meaning?.kind === "binding" &&
-      child.node.meaning.binding.kind === "schema"
-        ? [
-            [
-              child.node.meaning.binding.id,
-              { range: [1, 1], what: SCHEMA_ARGUMENT },
-            ] as const,
-          ]
-        : []
-    );
+    return node.children.flatMap((child) => {
+      const binding =
+        child.role === "binding"
+          ? nodeBinding(child.node, "binding")
+          : undefined;
+      return binding?.kind === "schema"
+        ? [[binding.id, { range: [1, 1], what: SCHEMA_ARGUMENT }] as const]
+        : [];
+    });
   }
   if (node.specialForm === "define") {
-    const nameNode = childByRole(node, "binding");
+    const binding = nodeBinding(childByRole(node, "binding"), "binding");
     const count = fixedLambdaArity(childByRole(node, "value"));
-    return nameNode?.meaning?.kind === "binding" &&
-      nameNode.meaning.binding.kind === "define" &&
-      nameNode.meaning.binding.at.length === 1 &&
-      !mutated.has(nameNode.meaning.binding.id) &&
+    return binding?.kind === "define" &&
+      binding.at.length === 1 &&
+      !mutated.has(binding.id) &&
       count !== undefined
-      ? [[nameNode.meaning.binding.id, { range: [count, count] }]]
+      ? [[binding.id, { range: [count, count] }]]
       : [];
   }
   return [];
@@ -902,10 +912,8 @@ const collectArities = (
       if (node.specialForm !== "set!") {
         return [];
       }
-      const target = childByRole(node, "binding");
-      return target?.meaning?.kind === "name"
-        ? [target.meaning.binding.id]
-        : [];
+      const binding = nodeBinding(childByRole(node, "binding"), "name");
+      return binding === undefined ? [] : [binding.id];
     })
   );
   const found = new Map<string, StaticArity | null>();
@@ -962,8 +970,8 @@ const arityDiagnostic = (
   }
   const callee = node.children[0]?.node;
   const got = node.children.length - 1;
-  if (callee?.meaning?.kind === "name") {
-    const { binding } = callee.meaning;
+  const binding = nodeBinding(callee, "name");
+  if (binding !== undefined) {
     if (binding.kind === "environment") {
       const fn = environment[binding.name];
       const range = countOf(fn);
@@ -1080,13 +1088,10 @@ const withCaseWarnings = (
         );
       return at <= 0 || earlier < 0
         ? child
-        : {
-            ...child,
-            node: {
-              ...child.node,
-              warning: `This case can never be reached: every value its schema allows fits the schema of case ${earlier + 1}, which comes first.`,
-            },
-          };
+        : withWarning(
+            child,
+            `This case can never be reached: every value its schema allows fits the schema of case ${earlier + 1}, which comes first.`
+          );
     });
     return {
       ...node,

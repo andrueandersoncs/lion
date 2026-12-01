@@ -28,11 +28,13 @@ import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import { logicFormToSmtExpr, solveSmt } from "@/logic/smt";
 import {
   buildOf,
+  forAllGoal,
   isGoal,
   isPlainObject,
   LogicForm,
   LogicVariable,
   nameOf,
+  optionalField,
   schemaOf,
   show,
 } from "@/logic/terms";
@@ -308,12 +310,6 @@ const parseInvariantSpec = (
   );
 };
 
-export const optionalField = <K extends string, V>(
-  key: K,
-  value: V | undefined
-): Partial<Record<K, V>> =>
-  value === undefined ? {} : ({ [key]: value } as Record<K, V>);
-
 export const combineForm = (
   op: "and" | "or",
   parts: readonly unknown[]
@@ -442,11 +438,8 @@ export const dischargeObligation = (
   EvaluationError,
   LionEnvironmentService
 > => {
-  const negated = new LogicForm("not", [conclusion]);
-  const body = new LogicForm("and", [...premises, negated]);
-  const goal = new LogicForm("not", [
-    new LogicForm("exists", [varNames, body]),
-  ]);
+  const goal = forAllGoal(varNames, premises, conclusion);
+  const body = (goal.parts[0] as LogicForm).parts[1] as LogicForm;
   const smtVars = extractSmtVarSorts(premises);
   return Effect.gen(function* () {
     const res = yield* proveGoal(model, goal).pipe(
@@ -484,7 +477,7 @@ export const dischargeObligation = (
   });
 };
 
-const readBoundedInt = (
+export const readBoundedInt = (
   spec: Record<string, unknown>,
   field: string,
   caller: string,
@@ -907,7 +900,8 @@ const buildInvariantProofResult = (
   baseProofs: readonly BmcStepProof[],
   cons: ConsecutionOutcome,
   extras: ExtraInvariantProofs,
-  claim: InvariantClaimSummary
+  claim: InvariantClaimSummary,
+  strengthened?: readonly string[]
 ): InductiveInvariantResult => {
   const extraFields = {
     ...optionalField("actionProperty", extras.actionProperty),
@@ -925,6 +919,7 @@ const buildInvariantProofResult = (
         ...extraFields,
       },
       proved: true,
+      ...optionalField("strengthened", strengthened),
     };
   }
   return {
@@ -1045,19 +1040,14 @@ const finalizeStrengthenedProof = (
       }
       safetyProof = selfSafety.proof;
     }
-    return {
-      proof: {
-        ...optionalField("actionProperty", extraCheck.extras.actionProperty),
-        claim: makeClaimSummary(env, 1),
-        consecution: consecutionProof,
-        ...optionalField("deadlock", extraCheck.extras.deadlock),
-        initiation: initRes.proof,
-        kind: "inductive-invariant" as const,
-        safety: safetyProof,
-      },
-      proved: true,
-      strengthened: lemmas.map((l) => l.label),
-    };
+    return buildInvariantProofResult(
+      1,
+      [{ depth: 0, proof: initRes.proof }],
+      { proof: consecutionProof, proved: true },
+      { ...extraCheck.extras, safety: safetyProof },
+      makeClaimSummary(env, 1),
+      lemmas.map((l) => l.label)
+    );
   });
 
 const tryStrengthenInvariant = (

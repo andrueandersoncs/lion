@@ -86,273 +86,241 @@ const FANOUT_AGGREGATES = [
 ];
 const PIN_OPS = ["=", "number/equals?", "string/equals?"];
 
+const q = quoted;
+const rel = (name: string, ...cols: string[]) => ["relation", name, cols];
+const rule = (head: unknown, ...body: unknown[]) => ["rule", head, ...body];
+const detail = (name: string, ...extra: unknown[]) => [
+  name,
+  "?r",
+  "?agg",
+  "?a",
+  "?rel",
+  ...extra,
+];
+const argOf = (atom: string, idx: string, slot: string) => [
+  ["item", atom, idx, slot],
+  ["number/greaterThan", idx, 0],
+];
+const startsQ = (v: string) => ["string/startsWith", v, q("?")];
+const notQuoted = (at: string) => ["not", ["quoted_term", at]];
+
 /** The rules of the lints, over the relations `factsOf` and `profileFactsOf` give. */
 export const LINT_RULES: readonly unknown[] = [
-  ["relation", "term", ["at", "parent", "kind"]],
-  ["relation", "item", ["parent", "index", "at"]],
-  ["relation", "text", ["at", "word"]],
-  ["relation", "size", ["at", "n"]],
-  ["relation", "head", ["at", "word"]],
+  rel("term", "at", "parent", "kind"),
+  rel("item", "parent", "index", "at"),
+  rel("text", "at", "word"),
+  rel("size", "at", "n"),
+  rel("head", "at", "word"),
 
-  ["relation", "inside", ["at", "outer"]],
-  ["rule", ["inside", "?a", "?o"], ["term", "?a", "?o", "?_"]],
-  [
-    "rule",
+  rel("inside", "at", "outer"),
+  rule(["inside", "?a", "?o"], ["term", "?a", "?o", "?_"]),
+  rule(
     ["inside", "?a", "?o"],
     ["term", "?a", "?p", "?_"],
-    ["inside", "?p", "?o"],
-  ],
+    ["inside", "?p", "?o"]
+  ),
 
-  ["relation", "quoted_term", ["at"]],
-  [
-    "rule",
+  rel("quoted_term", "at"),
+  rule(
     ["quoted_term", "?t"],
     ["inside", "?t", "?q"],
-    ["head", "?q", ["quote", "quote"]],
-  ],
+    ["head", "?q", q("quote")]
+  ),
 
-  ["relation", "scope", ["at"]],
-  [
-    "rule",
-    ["scope", "?s"],
-    ["head", "?s", "?w"],
-    ["in", "?w", ["quote", SCOPES]],
-  ],
+  rel("scope", "at"),
+  rule(["scope", "?s"], ["head", "?s", "?w"], ["in", "?w", q(SCOPES)]),
 
-  ["relation", "declared", ["name"]],
-  [
-    "rule",
+  rel("declared", "name"),
+  rule(
     ["declared", "?n"],
-    ["head", "?r", ["quote", "relation"]],
+    ["head", "?r", q("relation")],
     ["item", "?r", 1, "?q"],
-    ["text", "?q", "?n"],
-  ],
+    ["text", "?q", "?n"]
+  ),
 
   // A rule's head says what the rule gives; its body binds what it holds.
-  ["relation", "rule_head", ["at"]],
-  [
-    "rule",
-    ["rule_head", "?h"],
-    ["head", "?r", ["quote", "rule"]],
-    ["item", "?r", 1, "?h"],
-  ],
+  rel("rule_head", "at"),
+  rule(["rule_head", "?h"], ["head", "?r", q("rule")], ["item", "?r", 1, "?h"]),
   // The variables an exists lists are a list of names, not a call.
-  ["relation", "names_listed", ["at"]],
-  [
-    "rule",
+  rel("names_listed", "at"),
+  rule(
     ["names_listed", "?l"],
-    ["head", "?e", ["quote", "exists"]],
-    ["item", "?e", 1, "?l"],
-  ],
+    ["head", "?e", q("exists")],
+    ["item", "?e", 1, "?l"]
+  ),
 
   // Goals that bind the variables they hold as arguments of their own.
-  ["relation", "binder", ["at"]],
-  [
-    "rule",
+  rel("binder", "at"),
+  rule(
     ["binder", "?a"],
     ["head", "?a", "?w"],
     ["declared", "?w"],
-    ["not", ["rule_head", "?a"]],
-  ],
-  [
-    "rule",
-    ["binder", "?a"],
-    ["head", "?a", "?w"],
-    ["in", "?w", ["quote", ["in", "="]]],
-  ],
+    ["not", ["rule_head", "?a"]]
+  ),
+  rule(["binder", "?a"], ["head", "?a", "?w"], ["in", "?w", q(["in", "="])]),
 
-  ["relation", "bound", ["scope", "variable"]],
-  [
-    "rule",
+  rel("bound", "scope", "variable"),
+  rule(
     ["bound", "?s", "?v"],
     ["binder", "?a"],
     ["inside", "?a", "?s"],
     ["scope", "?s"],
-    ["item", "?a", "?i", "?q"],
-    ["number/greaterThan", "?i", 0],
+    ...argOf("?a", "?i", "?q"),
     ["text", "?q", "?v"],
-    ["string/startsWith", "?v", ["quote", "?"]],
-  ],
-  [
-    "rule",
+    startsQ("?v")
+  ),
+  rule(
     ["bound", "?e", "?v"],
-    ["head", "?e", ["quote", "exists"]],
+    ["head", "?e", q("exists")],
     ["item", "?e", 1, "?l"],
     ["item", "?l", "?_", "?q"],
     ["text", "?q", "?v"],
-    ["string/startsWith", "?v", ["quote", "?"]],
-  ],
+    startsQ("?v")
+  ),
 
   // A variable an array holds that no goal of any scope around it binds.
-  ["relation", "unbound_in", ["at", "variable"]],
-  [
-    "rule",
+  rel("unbound_in", "at", "variable"),
+  rule(
     ["unbound_in", "?p", "?w"],
     ["item", "?p", "?_", "?q"],
     ["text", "?q", "?w"],
-    ["string/startsWith", "?w", ["quote", "?"]],
+    startsQ("?w"),
     [
       "not",
       ["and", ["inside", "?p", "?t"], ["scope", "?t"], ["bound", "?t", "?w"]],
-    ],
-  ],
+    ]
+  ),
 
   // A list written as a bare array: an array inside a scope whose first item
   // is a logic variable and which holds a variable nothing around it binds.
   // Lion reads it as a call of the first, which cannot run.
-  ["relation", "list_written_as_call", ["at", "variable"]],
-  [
-    "rule",
+  rel("list_written_as_call", "at", "variable"),
+  rule(
     ["list_written_as_call", "?p", "?v"],
     ["head", "?p", "?v"],
-    ["string/startsWith", "?v", ["quote", "?"]],
+    startsQ("?v"),
     ["size", "?p", "?n"],
     ["number/greaterThan", "?n", 1],
     ["not", ["names_listed", "?p"]],
-    ["not", ["quoted_term", "?p"]],
+    notQuoted("?p"),
     ["inside", "?p", "?s"],
     ["scope", "?s"],
-    ["unbound_in", "?p", "?_"],
-  ],
+    ["unbound_in", "?p", "?_"]
+  ),
 
   // `find` takes a template and one goal; `query` takes one goal and optional
   // options record. Passing multiple goals directly fails with a confusing error.
-  ["relation", "multi_goal_question", ["at", "form"]],
-  [
-    "rule",
+  rel("multi_goal_question", "at", "form"),
+  rule(
     ["multi_goal_question", "?p", "?f"],
     ["head", "?p", "?f"],
-    ["in", "?f", ["quote", ["find", "query"]]],
-    ["not", ["quoted_term", "?p"]],
+    ["in", "?f", q(["find", "query"])],
+    notQuoted("?p"),
     ["size", "?p", "?n"],
-    ["number/greaterThan", "?n", 3],
-  ],
-  [
-    "rule",
-    ["multi_goal_question", "?p", ["quote", "query"]],
-    ["head", "?p", ["quote", "query"]],
-    ["not", ["quoted_term", "?p"]],
+    ["number/greaterThan", "?n", 3]
+  ),
+  rule(
+    ["multi_goal_question", "?p", q("query")],
+    ["head", "?p", q("query")],
+    notQuoted("?p"),
     ["size", "?p", 3],
     ["item", "?p", 2, "?opt"],
-    ["term", "?opt", "?p", ["quote", "array"]],
-  ],
+    ["term", "?opt", "?p", q("array")]
+  ),
 
   // An unquoted logic variable as a direct argument of a top-level `fact`
   // relation call (outside `assuming` and `quote`) always fails at runtime.
-  ["relation", "bare_var_in_fact", ["at", "variable"]],
-  [
-    "rule",
+  rel("bare_var_in_fact", "at", "variable"),
+  rule(
     ["bare_var_in_fact", "?arg", "?v"],
-    ["head", "?f", ["quote", "fact"]],
+    ["head", "?f", q("fact")],
     [
       "not",
-      [
-        "and",
-        ["inside", "?f", "?outer"],
-        ["head", "?outer", ["quote", "assuming"]],
-      ],
+      ["and", ["inside", "?f", "?outer"], ["head", "?outer", q("assuming")]],
     ],
-    ["not", ["quoted_term", "?f"]],
-    ["item", "?f", "?i", "?call"],
-    ["number/greaterThan", "?i", 0],
+    notQuoted("?f"),
+    ...argOf("?f", "?i", "?call"),
     ["head", "?call", "?rel"],
-    ["not", ["=", "?rel", ["quote", "exists"]]],
-    ["item", "?call", "?j", "?arg"],
-    ["number/greaterThan", "?j", 0],
+    ["not", ["=", "?rel", q("exists")]],
+    ...argOf("?call", "?j", "?arg"),
     ["text", "?arg", "?v"],
-    ["string/startsWith", "?v", ["quote", "?"]],
-  ],
+    startsQ("?v")
+  ),
 
   // --- Declarative aggregate join-fanout lint ---
   // Relation schemas & uniqueness profiles (from inline declarations + live DB).
-  ["relation", "rel_decl", ["at", "rel"]],
-  ["relation", "rel_col", ["rel", "idx", "col"]],
-  ["relation", "rel_key", ["rel", "col"]],
-  ["relation", "col_repeats", ["rel", "col"]],
-  ["relation", "col_unique", ["rel", "col"]],
-  [
-    "rule",
+  rel("rel_decl", "at", "rel"),
+  rel("rel_col", "rel", "idx", "col"),
+  rel("rel_key", "rel", "col"),
+  rel("col_repeats", "rel", "col"),
+  rel("col_unique", "rel", "col"),
+  rule(
     ["rel_decl", "?d", "?rel"],
-    ["head", "?d", ["quote", "relation"]],
-    ["not", ["quoted_term", "?d"]],
+    ["head", "?d", q("relation")],
+    notQuoted("?d"),
     ["item", "?d", 1, "?n"],
-    ["text", "?n", "?rel"],
-  ],
-  [
-    "rule",
+    ["text", "?n", "?rel"]
+  ),
+  rule(
     ["rel_col", "?rel", "?arg_i", "?col"],
     ["rel_decl", "?d", "?rel"],
     ["item", "?d", 2, "?cs"],
     ["item", "?cs", "?ci", "?c"],
     ["text", "?c", "?col"],
-    ["=", "?arg_i", ["number/add", "?ci", 1]],
-  ],
-  [
-    "rule",
+    ["=", "?arg_i", ["number/add", "?ci", 1]]
+  ),
+  rule(
     ["rel_key", "?rel", "?col"],
     ["rel_decl", "?d", "?rel"],
     ["item", "?d", 3, "?opts"],
-    ["item", "?opts", ["quote", "key"], "?kv"],
+    ["item", "?opts", q("key"), "?kv"],
     [
       "or",
       ["text", "?kv", "?col"],
       ["and", ["item", "?kv", "?_", "?k"], ["text", "?k", "?col"]],
-    ],
-  ],
+    ]
+  ),
 
-  ["relation", "logic_var", ["at", "name"]],
-  [
-    "rule",
-    ["logic_var", "?at", "?v"],
-    ["text", "?at", "?v"],
-    ["string/startsWith", "?v", ["quote", "?"]],
-    ["not", ["string/startsWith", "?v", ["quote", "?_"]]],
-  ],
+  rel("logic_var", "at", "name"),
+  rule(["logic_var", "?at", "?v"], ["text", "?at", "?v"], startsQ("?v"), [
+    "not",
+    ["string/startsWith", "?v", q("?_")],
+  ]),
 
-  ["relation", "ground_arg", ["at"]],
-  ["rule", ["ground_arg", "?at"], ["term", "?at", "?_", ["quote", "other"]]],
-  [
-    "rule",
-    ["ground_arg", "?at"],
-    ["text", "?at", "?w"],
-    ["not", ["string/startsWith", "?w", ["quote", "?"]]],
-  ],
-  ["rule", ["ground_arg", "?at"], ["head", "?at", ["quote", "quote"]]],
+  rel("ground_arg", "at"),
+  rule(["ground_arg", "?at"], ["term", "?at", "?_", q("other")]),
+  rule(["ground_arg", "?at"], ["text", "?at", "?w"], ["not", startsQ("?w")]),
+  rule(["ground_arg", "?at"], ["head", "?at", q("quote")]),
 
-  ["relation", "var_in", ["at", "name"]],
-  ["rule", ["var_in", "?at", "?v"], ["logic_var", "?at", "?v"]],
-  [
-    "rule",
+  rel("var_in", "at", "name"),
+  rule(["var_in", "?at", "?v"], ["logic_var", "?at", "?v"]),
+  rule(
     ["var_in", "?at", "?v"],
     ["inside", "?t", "?at"],
-    ["logic_var", "?t", "?v"],
-  ],
+    ["logic_var", "?t", "?v"]
+  ),
 
-  ["relation", "body_goal", ["rule", "goal"]],
-  [
-    "rule",
+  rel("body_goal", "rule", "goal"),
+  rule(
     ["body_goal", "?r", "?g"],
-    ["head", "?r", ["quote", "rule"]],
-    ["not", ["quoted_term", "?r"]],
+    ["head", "?r", q("rule")],
+    notQuoted("?r"),
     ["item", "?r", "?i", "?g"],
-    ["number/greaterThan", "?i", 1],
-  ],
-  [
-    "rule",
+    ["number/greaterThan", "?i", 1]
+  ),
+  rule(
     ["body_goal", "?r", "?g"],
     ["body_goal", "?r", "?a"],
-    ["head", "?a", ["quote", "and"]],
-    ["item", "?a", "?i", "?g"],
-    ["number/greaterThan", "?i", 0],
-  ],
+    ["head", "?a", q("and")],
+    ...argOf("?a", "?i", "?g")
+  ),
 
-  ["relation", "pinned_var", ["rule", "name"]],
-  [
-    "rule",
+  rel("pinned_var", "rule", "name"),
+  rule(
     ["pinned_var", "?r", "?v"],
     ["body_goal", "?r", "?g"],
     ["head", "?g", "?op"],
-    ["in", "?op", ["quote", PIN_OPS]],
+    ["in", "?op", q(PIN_OPS)],
     ["size", "?g", 3],
     ["item", "?g", 1, "?x"],
     ["item", "?g", 2, "?y"],
@@ -360,89 +328,74 @@ export const LINT_RULES: readonly unknown[] = [
       "or",
       ["and", ["logic_var", "?x", "?v"], ["ground_arg", "?y"]],
       ["and", ["logic_var", "?y", "?v"], ["ground_arg", "?x"]],
-    ],
-  ],
+    ]
+  ),
 
-  ["relation", "rule_atom", ["rule", "atom", "rel"]],
-  [
-    "rule",
+  rel("rule_atom", "rule", "atom", "rel"),
+  rule(
     ["rule_atom", "?r", "?a", "?rel"],
     ["body_goal", "?r", "?a"],
     ["head", "?a", "?rel"],
-    ["rel_col", "?rel", 1, "?_"],
-  ],
+    ["rel_col", "?rel", 1, "?_"]
+  ),
 
-  ["relation", "head_agg", ["rule", "agg_at", "agg_name"]],
-  [
-    "rule",
+  rel("head_agg", "rule", "agg_at", "agg_name"),
+  rule(
     ["head_agg", "?r", "?agg", "?name"],
-    ["head", "?r", ["quote", "rule"]],
-    ["not", ["quoted_term", "?r"]],
+    ["head", "?r", q("rule")],
+    notQuoted("?r"),
     ["item", "?r", 1, "?h"],
-    ["item", "?h", "?i", "?agg"],
-    ["number/greaterThan", "?i", 0],
+    ...argOf("?h", "?i", "?agg"),
     ["head", "?agg", "?name"],
-    ["in", "?name", ["quote", FANOUT_AGGREGATES]],
-  ],
+    ["in", "?name", q(FANOUT_AGGREGATES)]
+  ),
 
-  ["relation", "grouped_var", ["rule", "name"]],
-  [
-    "rule",
+  rel("grouped_var", "rule", "name"),
+  rule(
     ["grouped_var", "?r", "?v"],
-    ["head", "?r", ["quote", "rule"]],
+    ["head", "?r", q("rule")],
     ["item", "?r", 1, "?h"],
-    ["item", "?h", "?i", "?arg"],
-    ["number/greaterThan", "?i", 0],
+    ...argOf("?h", "?i", "?arg"),
     ["not", ["head_agg", "?r", "?arg", "?_"]],
-    ["var_in", "?arg", "?v"],
-  ],
+    ["var_in", "?arg", "?v"]
+  ),
 
-  ["relation", "measured_atom", ["rule", "agg_at", "atom", "rel"]],
-  [
-    "rule",
-    ["measured_atom", "?r", "?agg", "?a", "?rel"],
+  rel("measured_atom", "rule", "agg_at", "atom", "rel"),
+  rule(
+    detail("measured_atom"),
     ["head_agg", "?r", "?agg", "?_"],
     ["item", "?agg", 1, "?expr"],
     ["var_in", "?expr", "?v"],
     ["rule_atom", "?r", "?a", "?rel"],
-    ["item", "?a", "?i", "?arg"],
-    ["number/greaterThan", "?i", 0],
-    ["logic_var", "?arg", "?v"],
-  ],
+    ...argOf("?a", "?i", "?arg"),
+    ["logic_var", "?arg", "?v"]
+  ),
 
-  ["relation", "measured_var", ["rule", "agg_at", "name"]],
-  [
-    "rule",
+  rel("measured_var", "rule", "agg_at", "name"),
+  rule(
     ["measured_var", "?r", "?agg", "?v"],
     ["measured_atom", "?r", "?agg", "?a", "?_"],
-    ["item", "?a", "?i", "?arg"],
-    ["number/greaterThan", "?i", 0],
-    ["logic_var", "?arg", "?v"],
-  ],
+    ...argOf("?a", "?i", "?arg"),
+    ["logic_var", "?arg", "?v"]
+  ),
 
-  ["relation", "detail_joined_col", ["rule", "agg_at", "atom", "rel", "col"]],
-  [
-    "rule",
-    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?col"],
+  rel("detail_joined_col", "rule", "agg_at", "atom", "rel", "col"),
+  rule(
+    detail("detail_joined_col", "?col"),
     ["head_agg", "?r", "?agg", "?_"],
     ["rule_atom", "?r", "?a", "?rel"],
-    ["not", ["measured_atom", "?r", "?agg", "?a", "?rel"]],
+    ["not", detail("measured_atom")],
     ["item", "?a", "?i", "?arg"],
     ["rel_col", "?rel", "?i", "?col"],
     ["logic_var", "?arg", "?v"],
-    ["measured_var", "?r", "?agg", "?v"],
-  ],
+    ["measured_var", "?r", "?agg", "?v"]
+  ),
 
-  ["relation", "detail_fixed_col", ["rule", "agg_at", "atom", "rel", "col"]],
-  [
-    "rule",
-    ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?col"],
-    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?col"],
-  ],
-  [
-    "rule",
-    ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?col"],
-    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?_"],
+  rel("detail_fixed_col", "rule", "agg_at", "atom", "rel", "col"),
+  rule(detail("detail_fixed_col", "?col"), detail("detail_joined_col", "?col")),
+  rule(
+    detail("detail_fixed_col", "?col"),
+    detail("detail_joined_col", "?_"),
     ["item", "?a", "?i", "?arg"],
     ["rel_col", "?rel", "?i", "?col"],
     [
@@ -453,66 +406,66 @@ export const LINT_RULES: readonly unknown[] = [
         ["logic_var", "?arg", "?v"],
         ["or", ["grouped_var", "?r", "?v"], ["pinned_var", "?r", "?v"]],
       ],
-    ],
-  ],
+    ]
+  ),
 
-  ["relation", "rel_has_key", ["rel"]],
-  ["rule", ["rel_has_key", "?rel"], ["rel_key", "?rel", "?_"]],
+  rel("rel_has_key", "rel"),
+  rule(["rel_has_key", "?rel"], ["rel_key", "?rel", "?_"]),
 
-  ["relation", "detail_key_uncovered", ["rule", "agg_at", "atom", "rel"]],
-  [
-    "rule",
-    ["detail_key_uncovered", "?r", "?agg", "?a", "?rel"],
-    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?_"],
+  rel("detail_key_uncovered", "rule", "agg_at", "atom", "rel"),
+  rule(
+    detail("detail_key_uncovered"),
+    detail("detail_joined_col", "?_"),
     ["rel_key", "?rel", "?kcol"],
-    ["not", ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?kcol"]],
-  ],
+    ["not", detail("detail_fixed_col", "?kcol")]
+  ),
 
-  ["relation", "detail_unique_covered", ["rule", "agg_at", "atom", "rel"]],
-  [
-    "rule",
-    ["detail_unique_covered", "?r", "?agg", "?a", "?rel"],
-    ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?ucol"],
-    ["col_unique", "?rel", "?ucol"],
-  ],
+  rel("detail_unique_covered", "rule", "agg_at", "atom", "rel"),
+  rule(detail("detail_unique_covered"), detail("detail_fixed_col", "?ucol"), [
+    "col_unique",
+    "?rel",
+    "?ucol",
+  ]),
 
-  ["relation", "detail_join_non_repeating", ["rule", "agg_at", "atom", "rel"]],
-  [
-    "rule",
-    ["detail_join_non_repeating", "?r", "?agg", "?a", "?rel"],
-    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?jcol"],
-    ["not", ["col_repeats", "?rel", "?jcol"]],
-  ],
+  rel("detail_join_non_repeating", "rule", "agg_at", "atom", "rel"),
+  rule(
+    detail("detail_join_non_repeating"),
+    detail("detail_joined_col", "?jcol"),
+    ["not", ["col_repeats", "?rel", "?jcol"]]
+  ),
 
-  ["relation", "detail_fanout_col", ["rule", "agg_at", "atom", "rel", "col"]],
-  [
-    "rule",
-    ["detail_fanout_col", "?r", "?agg", "?a", "?rel", "?col"],
-    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?col"],
-    ["not", ["detail_unique_covered", "?r", "?agg", "?a", "?rel"]],
+  rel("detail_fanout_col", "rule", "agg_at", "atom", "rel", "col"),
+  rule(
+    detail("detail_fanout_col", "?col"),
+    detail("detail_joined_col", "?col"),
+    ["not", detail("detail_unique_covered")],
     [
       "or",
-      ["detail_key_uncovered", "?r", "?agg", "?a", "?rel"],
+      detail("detail_key_uncovered"),
       [
         "and",
         ["not", ["rel_has_key", "?rel"]],
-        ["not", ["detail_join_non_repeating", "?r", "?agg", "?a", "?rel"]],
+        ["not", detail("detail_join_non_repeating")],
       ],
-    ],
-  ],
+    ]
+  ),
 
-  [
-    "relation",
+  rel(
     "join_fanout",
-    ["at", "agg_at", "agg", "measured", "detail_atom", "detail", "col"],
-  ],
-  [
-    "rule",
+    "at",
+    "agg_at",
+    "agg",
+    "measured",
+    "detail_atom",
+    "detail",
+    "col"
+  ),
+  rule(
     ["join_fanout", "?r", "?agg", "?name", "?mrel", "?da", "?drel", "?col"],
     ["head_agg", "?r", "?agg", "?name"],
     ["measured_atom", "?r", "?agg", "?_", "?mrel"],
-    ["detail_fanout_col", "?r", "?agg", "?da", "?drel", "?col"],
-  ],
+    ["detail_fanout_col", "?r", "?agg", "?da", "?drel", "?col"]
+  ),
 ];
 
 const columnHasDuplicates = (

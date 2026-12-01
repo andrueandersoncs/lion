@@ -21,7 +21,7 @@ import {
   polyMul,
   polySub,
   polySubstitute,
-  sameLinear,
+  polyTrySub,
   solveUnivariateQuadratic,
 } from "@/logic/polynomial";
 import { flipOp } from "@/logic/polynomial-ops";
@@ -37,6 +37,7 @@ import {
   constant,
   fromNumber,
   type Linear,
+  meets,
   meetsSign,
   minus,
   type Sort,
@@ -507,31 +508,12 @@ export const compareNumbers = (
   op: PolyComparison,
   sorts?: ReadonlyMap<string, Sort>
 ): Formula | undefined => {
-  if (a.denominator === undefined && b.denominator === undefined) {
-    return polyFormula(polySub(a, b), op, sorts);
-  }
-  if (a.denominator !== undefined && b.denominator === undefined) {
-    const diff = polySub(numeratorOf(a), polyMul(b, numberSym(a.denominator)));
-    return polyFormula(
-      numberSym(diff.linear, diff.nonlinear, a.denominator),
-      op,
-      sorts
-    );
-  }
-  if (a.denominator === undefined && b.denominator !== undefined) {
-    const diff = polySub(polyMul(a, numberSym(b.denominator)), numeratorOf(b));
-    return polyFormula(
-      numberSym(diff.linear, diff.nonlinear, b.denominator),
-      op,
-      sorts
-    );
+  const direct = polyTrySub(a, b);
+  if (direct !== undefined) {
+    return polyFormula(direct, op, sorts);
   }
   const d1 = a.denominator as Linear;
   const d2 = b.denominator as Linear;
-  if (sameLinear(d1, d2)) {
-    const diff = polySub(numeratorOf(a), numeratorOf(b));
-    return polyFormula(numberSym(diff.linear, diff.nonlinear, d1), op, sorts);
-  }
   const diff = polySub(
     polyMul(numeratorOf(a), numberSym(d2)),
     polyMul(numeratorOf(b), numberSym(d1))
@@ -608,12 +590,7 @@ export const concrete = (sym: Sym, values: Values): unknown => {
       return concreteNumber(sym, values);
     case "truth":
       return sym.formula.some((conjunction) =>
-        conjunction.every((c) => {
-          const value = valueAt(c.linear, values);
-          return (
-            value !== undefined && meetsSign(c.relation, compare(value, ZERO))
-          );
-        })
+        conjunction.every((c) => meets(c, values))
       );
     case "value":
       return sym.value;
@@ -925,16 +902,27 @@ export const optionalInner = (schema: unknown): unknown => {
     : undefined;
 };
 
-export const itemsOf = (sym: Sym): readonly Sym[] | undefined => {
+/** List items of a symbolic value (preserving open `rest` when present). */
+export const itemsWithRest = (
+  sym: Sym
+): { readonly items: readonly Sym[]; readonly rest?: unknown } | undefined => {
   if (sym.kind === "list") {
-    return sym.rest === undefined && sym.tail === undefined
-      ? sym.items
-      : undefined;
+    if (sym.tail !== undefined) {
+      return undefined;
+    }
+    return sym.rest === undefined
+      ? { items: sym.items }
+      : { items: sym.items, rest: sym.rest };
   }
   if (sym.kind === "value" && Array.isArray(sym.value)) {
-    return sym.value.map(fromValue);
+    return { items: sym.value.map(fromValue) };
   }
   return undefined;
+};
+
+export const itemsOf = (sym: Sym): readonly Sym[] | undefined => {
+  const list = itemsWithRest(sym);
+  return list === undefined || list.rest !== undefined ? undefined : list.items;
 };
 
 /** Every way of choosing one case of each, with when all of them hold. */
@@ -1082,6 +1070,28 @@ const anyShape = (path: string, sorts: Map<string, Sort>): Shaped => {
  * schemas without a rest, and unbounded lists/records for `schema/includes?`.
  * Fails, saying why, when the schema cannot give its values a shape.
  */
+const BROAD_SHAPES: Readonly<Record<string, Shaped>> = {
+  "value/array?": {
+    cases: [
+      { sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA }, when: TRUE },
+    ],
+    unknown: true,
+  },
+  "value/object?": {
+    cases: [
+      {
+        sym: { fields: new Map(), kind: "record", rest: ANY_REST_SCHEMA },
+        when: TRUE,
+      },
+    ],
+    unknown: true,
+  },
+  "value/undefined?": {
+    cases: [{ sym: fromValue(undefined), when: TRUE }],
+    unknown: false,
+  },
+};
+
 const broadPredicateShape = (
   name: string,
   path: string,
@@ -1091,35 +1101,10 @@ const broadPredicateShape = (
   if (opaque !== undefined) {
     return opaqueShape(opaque, path, sorts);
   }
-  if (name === "value/undefined?") {
-    return {
-      cases: [{ sym: fromValue(undefined), when: TRUE }],
-      unknown: false,
-    };
-  }
-  if (name === "value/array?") {
-    return {
-      cases: [
-        {
-          sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA },
-          when: TRUE,
-        },
-      ],
-      unknown: true,
-    };
-  }
-  if (name === "value/object?") {
-    return {
-      cases: [
-        {
-          sym: { fields: new Map(), kind: "record", rest: ANY_REST_SCHEMA },
-          when: TRUE,
-        },
-      ],
-      unknown: true,
-    };
-  }
-  return name === "value/any?" ? anyShape(path, sorts) : undefined;
+  return (
+    BROAD_SHAPES[name] ??
+    (name === "value/any?" ? anyShape(path, sorts) : undefined)
+  );
 };
 
 const schemaChildren = (schema: unknown): readonly unknown[] => {
@@ -1433,24 +1418,13 @@ export const boundedShapeOf = (
 export const combine = (
   parts: readonly Shaped[],
   build: (syms: Sym[]) => Sym
-): Shaped => {
-  let out: { when: Formula; syms: Sym[] }[] = [{ syms: [], when: TRUE }];
-  for (const part of parts) {
-    out = out.flatMap((sofar) =>
-      part.cases.map((each) => ({
-        syms: [...sofar.syms, each.sym],
-        when: and(sofar.when, each.when),
-      }))
-    );
-    if (out.length > MOST_SHAPES) {
-      throw tooManyWays();
-    }
-  }
-  return {
-    cases: out.map(({ syms, when }) => ({ sym: build(syms), when })),
-    unknown: parts.some((part) => part.unknown),
-  };
-};
+): Shaped => ({
+  cases: product(parts.map((part) => part.cases)).map(({ syms, when }) => ({
+    sym: build(syms),
+    when,
+  })),
+  unknown: parts.some((part) => part.unknown),
+});
 
 const shapeRecord = (
   fields: readonly (readonly [string, unknown])[],

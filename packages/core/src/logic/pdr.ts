@@ -37,9 +37,25 @@ export interface PdrLemma {
 export interface PdrOps {
   readonly add: unknown;
   readonly gte: unknown;
+  readonly lt: unknown;
   readonly lte: unknown;
   readonly mul: unknown;
 }
+
+const NUM_OP_NAMES: Readonly<Record<keyof PdrOps, string>> = {
+  add: "number/add",
+  gte: "number/greaterThanOrEqualTo",
+  lt: "number/lessThan",
+  lte: "number/lessThanOrEqualTo",
+  mul: "number/multiply",
+};
+
+export const numCall = (
+  ops: PdrOps,
+  op: keyof PdrOps,
+  lhs: unknown,
+  rhs: unknown
+): DeferredCall => new DeferredCall(ops[op], NUM_OP_NAMES[op], [lhs, rhs]);
 
 export type DischargeFn = (
   model: Model,
@@ -59,7 +75,7 @@ export type DischargeFn = (
 const MAX_PDR_FRAMES = 6;
 const MAX_PDR_ROUNDS = 12;
 
-const resolvePdrOps = (): Effect.Effect<
+export const resolveNumericOps = (): Effect.Effect<
   PdrOps,
   never,
   LionEnvironmentService
@@ -67,16 +83,13 @@ const resolvePdrOps = (): Effect.Effect<
   Effect.map(LionEnvironmentService, (env) => ({
     add: lookup(env, "number/add"),
     gte: lookup(env, "number/greaterThanOrEqualTo"),
+    lt: lookup(env, "number/lessThan"),
     lte: lookup(env, "number/lessThanOrEqualTo"),
     mul: lookup(env, "number/multiply"),
   }));
 
-const scaleTerm = (ops: PdrOps, coeff: number, v: LogicVariable): unknown => {
-  if (coeff === 1) {
-    return v;
-  }
-  return new DeferredCall(ops.mul, "number/multiply", [coeff, v]);
-};
+const scaleTerm = (ops: PdrOps, coeff: number, v: LogicVariable): unknown =>
+  coeff === 1 ? v : numCall(ops, "mul", coeff, v);
 
 const sumLinearTerms = (
   ops: PdrOps,
@@ -86,15 +99,9 @@ const sumLinearTerms = (
   const rendered = terms.map((t) =>
     scaleTerm(ops, t.coeff, state[t.field] as LogicVariable)
   );
-  if (rendered.length === 1) {
-    return rendered[0];
-  }
   return rendered
     .slice(1)
-    .reduce(
-      (acc, item) => new DeferredCall(ops.add, "number/add", [acc, item]),
-      rendered[0]
-    );
+    .reduce((acc, item) => numCall(ops, "add", acc, item), rendered[0]);
 };
 
 const toWholeBigInt = (raw: unknown): bigint | undefined => {
@@ -227,21 +234,10 @@ export const extractFarkasInterpolant = (
     return undefined;
   }
   return {
-    build: (st) =>
-      new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [
-        sumLinearTerms(ops, terms, st),
-        rhs,
-      ]),
+    build: (st) => numCall(ops, "gte", sumLinearTerms(ops, terms, st), rhs),
     label,
   };
 };
-
-const cmpCall = (ops: PdrOps, op: "gte" | "lte", lhs: unknown, rhs: unknown) =>
-  new DeferredCall(
-    ops[op],
-    op === "gte" ? "number/greaterThanOrEqualTo" : "number/lessThanOrEqualTo",
-    [lhs, rhs]
-  );
 
 const candidateLemmasFromCti = (
   cti: Record<string, unknown>,
@@ -263,14 +259,14 @@ const candidateLemmasFromCti = (
   };
   for (const [field, val] of numFields) {
     if (val < 0) {
-      push(`${field} >= 0`, (st) => cmpCall(ops, "gte", st[field], 0));
+      push(`${field} >= 0`, (st) => numCall(ops, "gte", st[field], 0));
       push(`${field} >= ${val + 1}`, (st) =>
-        cmpCall(ops, "gte", st[field], val + 1)
+        numCall(ops, "gte", st[field], val + 1)
       );
     } else if (val > 0) {
-      push(`${field} <= 0`, (st) => cmpCall(ops, "lte", st[field], 0));
+      push(`${field} <= 0`, (st) => numCall(ops, "lte", st[field], 0));
       push(`${field} <= ${val - 1}`, (st) =>
-        cmpCall(ops, "lte", st[field], val - 1)
+        numCall(ops, "lte", st[field], val - 1)
       );
     }
   }
@@ -279,18 +275,13 @@ const candidateLemmasFromCti = (
       const [f1, v1] = numFields[i] as [string, number];
       const [f2, v2] = numFields[j] as [string, number];
       if (v1 < v2) {
-        push(`${f1} >= ${f2}`, (st) => cmpCall(ops, "gte", st[f1], st[f2]));
+        push(`${f1} >= ${f2}`, (st) => numCall(ops, "gte", st[f1], st[f2]));
       } else if (v1 > v2) {
-        push(`${f1} <= ${f2}`, (st) => cmpCall(ops, "lte", st[f1], st[f2]));
+        push(`${f1} <= ${f2}`, (st) => numCall(ops, "lte", st[f1], st[f2]));
       }
       if (v1 + v2 < 0) {
         push([f1, "+", f2, ">=", "0"].join(" "), (st) =>
-          cmpCall(
-            ops,
-            "gte",
-            new DeferredCall(ops.add, "number/add", [st[f1], st[f2]]),
-            0
-          )
+          numCall(ops, "gte", numCall(ops, "add", st[f1], st[f2]), 0)
         );
       }
     }
@@ -434,7 +425,7 @@ export const runPdrStrengthening = (
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
-    const ops = yield* resolvePdrOps();
+    const ops = yield* resolveNumericOps();
     const st0 = input.s0.state as Record<string, LogicVariable>;
     const st1 = input.s1.state as Record<string, LogicVariable>;
     // Frames F_0..F_k store progressively pushed inductive clauses

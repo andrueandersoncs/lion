@@ -13,7 +13,8 @@
  */
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
-import { optionsObjectError } from "@/logic/bmc";
+import { optionsObjectError, readBoundedInt } from "@/logic/bmc";
+import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import {
   getAtPath,
   instantiatePattern,
@@ -267,6 +268,21 @@ const extractCertifiedRules = (rawUsing: unknown): readonly SimpRule[] => {
   return out;
 };
 
+const parseRuleList = (raw: unknown): readonly SimpRule[] | undefined => {
+  if (!Array.isArray(raw)) {
+    return undefined;
+  }
+  const parsed: SimpRule[] = [];
+  for (const item of raw) {
+    const rule = parseSingleRule(item);
+    if (rule === undefined) {
+      return undefined;
+    }
+    parsed.push(rule);
+  }
+  return parsed;
+};
+
 const parseRules = (
   raw: unknown,
   rawUsing: unknown
@@ -275,41 +291,13 @@ const parseRules = (
   if (raw === undefined && certified.length > 0) {
     return Effect.succeed(certified);
   }
-  const badRules = () =>
-    logicError(
+  const parsed = parseRuleList(raw);
+  if (parsed === undefined) {
+    return logicError(
       `proof/simp expects "rules" to be an array of [lhs, rhs] pairs, but found ${show(raw)}.`
     );
-  if (!Array.isArray(raw)) {
-    return badRules();
-  }
-  const parsed: SimpRule[] = [];
-  for (const item of raw) {
-    const rule = parseSingleRule(item);
-    if (rule === undefined) {
-      return badRules();
-    }
-    parsed.push(rule);
   }
   return Effect.succeed([...parsed, ...certified]);
-};
-
-const parseMaxSteps = (
-  raw: unknown
-): Effect.Effect<number, EvaluationError> => {
-  if (raw === undefined) {
-    return Effect.succeed(DEFAULT_MAX_STEPS);
-  }
-  if (
-    typeof raw !== "number" ||
-    !Number.isInteger(raw) ||
-    raw < 1 ||
-    raw > MAX_ALLOWED_STEPS
-  ) {
-    return logicError(
-      `proof/simp expects "maxSteps" to be an integer between 1 and ${MAX_ALLOWED_STEPS}, but found ${show(raw)}.`
-    );
-  }
-  return Effect.succeed(raw);
 };
 
 /**
@@ -330,7 +318,14 @@ export const runSimplifier = (
       );
     }
     const rules = yield* parseRules(spec.rules, spec.using);
-    const maxSteps = yield* parseMaxSteps(spec.maxSteps);
+    const maxSteps = yield* readBoundedInt(
+      spec,
+      "maxSteps",
+      "proof/simp",
+      1,
+      MAX_ALLOWED_STEPS,
+      DEFAULT_MAX_STEPS
+    );
     const assumptions = Array.isArray(spec.assumptions) ? spec.assumptions : [];
     const left = yield* normalizeTerm(spec.term, rules, assumptions, maxSteps);
     const assumField = assumptions.length > 0 ? { assumptions } : {};
@@ -415,9 +410,7 @@ const parseStepRecord = (
   }
   const { bindings, conditionProof, path, rule: ruleIdx } = rawStep;
   if (
-    typeof ruleIdx !== "number" ||
-    !Number.isInteger(ruleIdx) ||
-    ruleIdx < 0 ||
+    !isNonNegativeInt(ruleIdx) ||
     ruleIdx >= ruleCount ||
     !Array.isArray(path) ||
     !path.every((s) => typeof s === "number" || typeof s === "string") ||
@@ -474,16 +467,12 @@ const REWRITE_CHAINS: Readonly<
 
 /** Small trusted kernel checker for `rewrite` and `rewrite-eq` certificates. */
 export const checkRewriteCertificate = (proof: unknown): boolean => {
-  if (!(isPlainObject(proof) && Array.isArray(proof.rules))) {
+  if (!isPlainObject(proof)) {
     return false;
   }
-  const rules: SimpRule[] = [];
-  for (const raw of proof.rules) {
-    const parsed = parseSingleRule(raw);
-    if (parsed === undefined) {
-      return false;
-    }
-    rules.push(parsed);
+  const rules = parseRuleList(proof.rules);
+  if (rules === undefined) {
+    return false;
   }
   const assumptions = Array.isArray(proof.assumptions) ? proof.assumptions : [];
   const chains =

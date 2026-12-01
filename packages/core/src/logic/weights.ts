@@ -56,24 +56,32 @@
 import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
 import { aggregator } from "@/logic/aggregates";
-import { type CompiledRule, headsOf, type Literal } from "@/logic/compile";
+import {
+  type CompiledRule,
+  headsOf,
+  isPlainRule,
+  type Literal,
+  makesValues,
+} from "@/logic/compile";
 import { guarded } from "@/logic/magic";
 import { originalName } from "@/logic/magic-kernel";
 import { readingOf, type Use } from "@/logic/maintain";
 import {
+  addNet,
   aggregateKind,
   aggregateProblem,
+  changedEach,
   compareAnswers,
   compareMatches,
   complete,
   type Derivation,
-  deltaPlan,
   depthOf,
   derivedRow,
   each,
   type Inventions,
   inventedBy,
   justify,
+  keeping,
   keyColumns,
   type LogicEffect,
   MAX_LATTICE_ROUNDS,
@@ -91,10 +99,12 @@ import {
   rowsOf,
   type Sink,
   selectsAlone,
+  splitNet,
   startingFacts,
   type Tuple,
   TupleSet,
   tupleOf,
+  tupleSetOf,
   type Vars,
 } from "@/logic/model";
 import type { Stratum } from "@/logic/strata";
@@ -380,10 +390,6 @@ interface Run {
 const holdsSome = (arg: unknown): boolean =>
   isForm(arg, "some") || (patternParts(arg, false)?.some(holdsSome) ?? false);
 
-/** True for a rule that invents values, or makes values one. */
-const makesValues = (rule: CompiledRule) =>
-  rule.invents !== undefined || rule.equates === true;
-
 /** The heads that several rules of a group share. */
 const sharedHeads = (rules: readonly CompiledRule[]) => {
   const heads = new Set<Atom>();
@@ -554,9 +560,6 @@ const ending = ({ support }: Run, entry: Entry) => {
     ? until
     : Math.min(until, endIn(chase, entry.tuple));
 };
-
-const setOf = (sets: Map<string, TupleSet>, relation: string) =>
-  getOrSet(sets, relation, () => new TupleSet());
 
 /** A view over rows with optional added rows (`extra`) and skipped rows (`excluded`). */
 const rowsView = (
@@ -787,12 +790,9 @@ const moved = (
   tuple: Tuple,
   by: number
 ) => {
-  if (run.fresh || isHidden(relation)) {
-    return;
+  if (!(run.fresh || isHidden(relation))) {
+    addNet(run.net, relation, key, tuple, by);
   }
-  const rows = getMapMap(run.net, relation);
-  const [, had] = rows.get(key) ?? [tuple, 0];
-  rows.set(key, [tuple, had + by]);
 };
 
 /**
@@ -862,7 +862,7 @@ const weigh = (
     mark(run, entry);
     return entry;
   }
-  const went = setOf(run.model.relations, relation).weigh(key, tuple, by);
+  const went = tupleSetOf(run.model.relations, relation).weigh(key, tuple, by);
   if (went !== 0) {
     moved(run, relation, key, tuple, went);
   }
@@ -1251,12 +1251,15 @@ const headRows = (run: Run, asking: Entry) =>
  * row, and invent them once. The row is asked again whenever a row comes or
  * goes that could give its head.
  */
+const triggerKey = (named: readonly Unknown[]) =>
+  named.map((unknown) => unknown.key).join("\u0000");
+
 const trigger = (run: Run, rule: CompiledRule, vars: Vars, by: number) =>
   Effect.gen(function* () {
     const chase = run.support.chase as Chase;
     const order = run.order.get(rule) ?? 0;
     const named = yield* inventedBy(run.model, rule, vars);
-    const key = named.map((unknown) => unknown.key).join("\u0000");
+    const key = triggerKey(named);
     const relation = `${TRIGGER}${order}`;
     const known = entryAt(run, relation, key) !== undefined;
     const entry = weigh(run, relation, named, key, levelOf(vars), by) as Entry;
@@ -1312,7 +1315,7 @@ const give = (run: Run, rule: CompiledRule, by: number): Sink => {
       })
     );
   };
-  const plain = rule.aggregates.length === 0 && !makesValues(rule);
+  const plain = isPlainRule(rule);
   return (answers) =>
     Effect.gen(function* () {
       for (const vars of answers) {
@@ -1356,7 +1359,7 @@ const batchOf = (
 ): Batch => {
   const batch: Batch = { ids: new Map(), rows: new Map() };
   for (const [name, tuple, key] of rows) {
-    const set = getOrSet(batch.rows, name, () => new TupleSet());
+    const set = tupleSetOf(batch.rows, name);
     const ids = getOrSet(batch.ids, name, () => new Set());
     if (set.addKeyed(key ?? valueKey(tuple), tuple)) {
       ids.add(tuple);
@@ -1417,28 +1420,14 @@ const readerOf = (
  * the body runs from each goal that reads a relation of the batch.
  */
 const using = (run: Run, rule: CompiledRule, batch: Batch, sink: Sink) =>
-  Effect.forEach(
-    rule.body.entries(),
-    ([index, literal]) => {
-      if (
-        !(
-          literal instanceof Atom &&
-          (batch.rows.get(literal.relation.name)?.size ?? 0) > 0
-        )
-      ) {
-        return Effect.void;
-      }
-      const planned = deltaPlan(rule.body, index);
-      return each(
-        run.model,
-        planned,
-        sink,
-        NO_VARS,
-        readerOf(run, rule.body, planned, batch, index),
-        run.optimistic
-      );
-    },
-    { discard: true }
+  changedEach(
+    run.model,
+    rule.body,
+    batch.rows,
+    sink,
+    (planned, _at, _changes, index) =>
+      readerOf(run, rule.body, planned, batch, index),
+    run.optimistic
   );
 
 /** Counts the answers that use some rows of the group, for every rule. */
@@ -1460,7 +1449,10 @@ const count = (run: Run, entries: readonly Entry[], by: number) =>
 
 /** The rows of a relation a row is among: the ones that hold, or that ended. */
 const homeOf = ({ model, support }: Run, entry: Entry) =>
-  setOf(entry.until === NEVER ? model.relations : support.past, entry.relation);
+  tupleSetOf(
+    entry.until === NEVER ? model.relations : support.past,
+    entry.relation
+  );
 
 /** True when two rows were both held at some level. */
 const together = (a: Entry, b: Entry) =>
@@ -2016,19 +2008,31 @@ const givingTo = (run: Run, relation: string) =>
       headsOf(rule).some((head) => head.relation.name === relation)
   );
 
+const ruleGivers = (
+  run: Run,
+  rule: CompiledRule,
+  relation: string,
+  tuple: Tuple
+) =>
+  Effect.map(
+    Effect.forEach(
+      headsOf(rule).filter((head) => head.relation.name === relation),
+      (head) => givers(run, rule, head, tuple)
+    ),
+    (all) => all.flat()
+  );
+
 /** The rules of a group with an answer that gives a row now. */
 const answeredBy = (run: Run, relation: string, tuple: Tuple) =>
   Effect.gen(function* () {
     const found = new Set<CompiledRule>();
     for (const rule of givingTo(run, relation)) {
-      for (const head of headsOf(rule)) {
-        const giving =
-          head.relation.name === relation && !found.has(rule)
-            ? yield* givers(run, rule, head, tuple)
-            : [];
-        if (giving.some(([, level]) => level !== NEVER)) {
-          found.add(rule);
-        }
+      if (
+        (yield* ruleGivers(run, rule, relation, tuple)).some(
+          ([, level]) => level !== NEVER
+        )
+      ) {
+        found.add(rule);
       }
     }
     return found;
@@ -2115,38 +2119,16 @@ const clashesOf = (run: Run) => {
   return { clashing, least };
 };
 
-/** What each relation gained and lost in a run. */
-const netOf = (run: Run) => {
-  const gained = new Map<string, TupleSet>();
-  const lost = new Map<string, TupleSet>();
-  for (const [relation, rows] of run.net) {
-    for (const [key, [tuple, net]] of rows) {
-      if (net !== 0) {
-        setOf(net > 0 ? gained : lost, relation).addKeyed(key, tuple);
-      }
-    }
-  }
-  return { gained, lost };
-};
-
-/**
- * Ends a run: returns what each relation gained and lost, and keeps why
- * the rows that hold break a key, when they do: the least of the clashes
- * among them, told from the rows there are, so it is the same whether the
- * group was derived from nothing or a change was followed through it. The
- * run is complete either way, so following the change back gives the rows
- * and weights there were.
- */
 const finish = (run: Run) => {
   const { clashing, least } = clashesOf(run);
   run.support.clashing = clashing.size === 0 ? undefined : clashing;
   if (least === undefined) {
     run.support.problem = undefined;
-    return Effect.succeed(netOf(run));
+    return Effect.succeed(splitNet(run.net));
   }
   return Effect.map(tell(run, least), (problem) => {
     run.support.problem = problem;
-    return netOf(run);
+    return splitNet(run.net);
   });
 };
 
@@ -2573,15 +2555,9 @@ const answersNaming = (
   const found: Vars[] = [];
   const names = new TupleSet();
   names.add(namedBy(rule, head).map((position) => tuple[position]));
-  return naming(run, rule, head, names, [
-    [
-      undefined,
-      (answers) =>
-        Effect.sync(() => {
-          found.push(...answers);
-        }),
-    ],
-  ]).pipe(Effect.as(found));
+  return naming(run, rule, head, names, [[undefined, keeping(found)]]).pipe(
+    Effect.as(found)
+  );
 };
 
 /** The answers of a rule that give one of its heads a row, each with the row's level. */
@@ -2603,7 +2579,7 @@ const givers = (run: Run, rule: CompiledRule, head: Atom, tuple: Tuple) =>
         const asking = entryAt(
           run,
           `${TRIGGER}${run.order.get(rule) ?? 0}`,
-          named.map((unknown) => unknown.key).join("\u0000")
+          triggerKey(named)
         );
         level =
           asking !== undefined && run.support.chase?.inventing.has(asking)
@@ -2630,16 +2606,9 @@ const givenFrom = (
       ? 0
       : (entryAt(run, name, valueKey(tuple))?.from ?? NEVER);
     for (const rule of rules) {
-      const first: Vars[] = [];
-      for (const head of headsOf(rule)) {
-        const giving =
-          head.relation.name === name
-            ? yield* givers(run, rule, head, tuple)
-            : [];
-        first.push(
-          ...giving.flatMap(([vars, at]) => (at === level ? [vars] : []))
-        );
-      }
+      const first = (yield* ruleGivers(run, rule, name, tuple)).flatMap(
+        ([vars, at]) => (at === level ? [vars] : [])
+      );
       const [vars] = first.sort((a, b) => compareAnswers(rule, a, b));
       if (vars !== undefined) {
         return { rule, vars };

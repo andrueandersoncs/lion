@@ -219,7 +219,24 @@ export class EGraph {
     }
   }
 
-  private matchPattern(
+  private matchAppArgs(
+    pArgs: readonly PatternTerm[],
+    tArgs: readonly string[],
+    subst: ReadonlyMap<string, string>
+  ): readonly ReadonlyMap<string, string>[] {
+    let current: readonly ReadonlyMap<string, string>[] = [subst];
+    for (let i = 0; i < pArgs.length; i += 1) {
+      const pArg = pArgs[i] as PatternTerm;
+      const tArg = tArgs[i] as string;
+      current = current.flatMap((s) => this.matchPattern(pArg, tArg, s));
+      if (current.length === 0) {
+        break;
+      }
+    }
+    return current;
+  }
+
+  matchPattern(
     pattern: PatternTerm,
     termId: string,
     subst: ReadonlyMap<string, string>
@@ -236,8 +253,7 @@ export class EGraph {
     if (pattern.kind === "pconst") {
       return this.areEqual(pattern.id, termId) ? [subst] : [];
     }
-    const root = this.find(termId);
-    const classMembers = this.members.get(root);
+    const classMembers = this.members.get(this.find(termId));
     if (classMembers === undefined) {
       return [];
     }
@@ -245,22 +261,12 @@ export class EGraph {
     for (const member of classMembers) {
       const app = this.apps.get(member);
       if (
-        app === undefined ||
-        app.fn !== pattern.fn ||
-        app.args.length !== pattern.args.length
+        app !== undefined &&
+        app.fn === pattern.fn &&
+        app.args.length === pattern.args.length
       ) {
-        continue;
+        results.push(...this.matchAppArgs(pattern.args, app.args, subst));
       }
-      let current: readonly ReadonlyMap<string, string>[] = [subst];
-      for (let i = 0; i < pattern.args.length; i += 1) {
-        const pArg = pattern.args[i] as PatternTerm;
-        const tArg = app.args[i] as string;
-        current = current.flatMap((s) => this.matchPattern(pArg, tArg, s));
-        if (current.length === 0) {
-          break;
-        }
-      }
-      results.push(...current);
     }
     return results;
   }
@@ -269,21 +275,12 @@ export class EGraph {
     pattern: PatternTerm,
     subst: ReadonlyMap<string, string>
   ): string | undefined {
-    if (pattern.kind === "pvar") {
-      return subst.get(pattern.name);
-    }
-    if (pattern.kind === "pconst") {
-      return this.intern(pattern.id);
-    }
-    const args: string[] = [];
-    for (const pArg of pattern.args) {
-      const id = this.instantiatePattern(pArg, subst);
-      if (id === undefined) {
-        return undefined;
-      }
-      args.push(id);
-    }
-    return this.internApp(pattern.fn, args);
+    return foldPattern(
+      pattern,
+      (name) => subst.get(name),
+      (id) => this.intern(id),
+      (fn, args) => this.internApp(fn, args)
+    );
   }
 
   private collectRuleMatches(
@@ -506,26 +503,63 @@ const checkCongruenceStep = (
   return true;
 };
 
-const renderPattern = (
+const foldPattern = (
   pattern: PatternTerm,
-  subst: Readonly<Record<string, string>>
+  onVar: (name: string) => string | undefined,
+  onConst: (id: string) => string,
+  onApp: (fn: string, args: readonly string[]) => string
 ): string | undefined => {
   if (pattern.kind === "pvar") {
-    return Object.hasOwn(subst, pattern.name) ? subst[pattern.name] : undefined;
+    return onVar(pattern.name);
   }
   if (pattern.kind === "pconst") {
-    return pattern.id;
+    return onConst(pattern.id);
   }
-  const rendered: string[] = [];
+  const args: string[] = [];
   for (const arg of pattern.args) {
-    const part = renderPattern(arg, subst);
+    const part = foldPattern(arg, onVar, onConst, onApp);
     if (part === undefined) {
       return undefined;
     }
-    rendered.push(part);
+    args.push(part);
   }
-  return appTermId(pattern.fn, rendered);
+  return onApp(pattern.fn, args);
 };
+
+/** Converts an SMT S-expression trigger pattern into an `EGraph` `PatternTerm`. */
+export const exprToPatternTerm = (
+  expr: unknown,
+  bound: ReadonlySet<string>
+): PatternTerm => {
+  if (typeof expr === "string") {
+    return bound.has(expr)
+      ? { kind: "pvar", name: expr }
+      : { id: expr, kind: "pconst" };
+  }
+  if (
+    Array.isArray(expr) &&
+    typeof expr[0] === "string" &&
+    !(expr.length === 2 && expr[0] === "quote")
+  ) {
+    return {
+      args: expr.slice(1).map((a) => exprToPatternTerm(a, bound)),
+      fn: expr[0],
+      kind: "papp",
+    };
+  }
+  return { id: JSON.stringify(expr), kind: "pconst" };
+};
+
+const renderPattern = (
+  pattern: PatternTerm,
+  subst: Readonly<Record<string, string>>
+): string | undefined =>
+  foldPattern(
+    pattern,
+    (name) => (Object.hasOwn(subst, name) ? subst[name] : undefined),
+    (id) => id,
+    appTermId
+  );
 
 const isStringRecord = (v: unknown): v is Readonly<Record<string, string>> =>
   isPlainObject(v) &&

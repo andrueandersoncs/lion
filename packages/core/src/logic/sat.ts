@@ -40,45 +40,148 @@ const DEFAULT_MAX_DECISIONS = 50_000;
 const RESTART_BASE = 64;
 const VSIDS_DECAY = 0.95;
 
-interface TseitinContext {
+export interface BoolEncodeContext {
   readonly clauses: number[][];
   nextVar: number;
   readonly varByName: Map<string, number>;
 }
 
-const freshVar = (ctx: TseitinContext): number => {
+export const freshSatVar = (ctx: BoolEncodeContext): number => {
   const id = ctx.nextVar;
   ctx.nextVar += 1;
   return id;
 };
 
-const internVar = (ctx: TseitinContext, name: string): number =>
-  getOrSet(ctx.varByName, name, () => freshVar(ctx));
+export const emitConstLit = (
+  clauses: number[][],
+  fresh: () => number,
+  bit: boolean
+): number => {
+  const v = fresh();
+  clauses.push([bit ? v : -v]);
+  return v;
+};
 
-const encodeFormula = (
+export const unreadableFormulaError = (node: unknown) =>
+  logicError(`proof/sat could not read formula ${show(node)}.`);
+
+export interface BoolEncodeHooks<C extends BoolEncodeContext> {
+  readonly allowBooleanPrefix?: boolean;
+  readonly onCompound?: (
+    head: string,
+    node: readonly unknown[],
+    ctx: C
+  ) => Effect.Effect<number, EvaluationError> | undefined;
+  readonly onLeaf?: (
+    node: unknown,
+    ctx: C
+  ) => Effect.Effect<number, EvaluationError> | undefined;
+  readonly onUnknownCompound?: (
+    node: readonly unknown[]
+  ) => Effect.Effect<never, EvaluationError>;
+  readonly strictArity?: boolean;
+}
+
+const normalizeBoolHead = (head: string, allowPrefix: boolean): string =>
+  allowPrefix && head.startsWith("boolean/") ? head.slice(8) : head;
+
+const BINARY_BOOL_OPS = new Set<string>(["implies", "iff", "xor"]);
+
+const encodeStandardBoolOp = <C extends BoolEncodeContext>(
+  head: string,
+  formula: readonly unknown[],
+  ctx: C,
+  hooks: BoolEncodeHooks<C>
+): Effect.Effect<number, EvaluationError> | undefined => {
+  const strict = hooks.strictArity === true;
+  if (head === "not" && (!strict || formula.length === 2)) {
+    return Effect.map(encodeBoolFormula(formula[1], ctx, hooks), (lit) => -lit);
+  }
+  if ((head === "and" || head === "or") && (!strict || formula.length >= 2)) {
+    return Effect.map(
+      Effect.forEach(formula.slice(1), (arg) =>
+        encodeBoolFormula(arg, ctx, hooks)
+      ),
+      (lits) => emitAndOrClauses(head, lits, ctx.clauses, freshSatVar(ctx))
+    );
+  }
+  if (BINARY_BOOL_OPS.has(head) && (!strict || formula.length === 3)) {
+    return Effect.map(
+      Effect.all([
+        encodeBoolFormula(formula[1], ctx, hooks),
+        encodeBoolFormula(formula[2], ctx, hooks),
+      ]),
+      ([a, b]) =>
+        emitBinaryBoolClauses(
+          head as "iff" | "implies" | "xor",
+          a,
+          b,
+          ctx.clauses,
+          freshSatVar(ctx)
+        )
+    );
+  }
+  return undefined;
+};
+
+export const encodeBoolCompound = <C extends BoolEncodeContext>(
+  formula: readonly unknown[],
+  ctx: C,
+  hooks: BoolEncodeHooks<C>
+): Effect.Effect<number, EvaluationError> => {
+  const fallback = hooks.onUnknownCompound ?? unreadableFormulaError;
+  const rawHead = formula[0];
+  if (typeof rawHead !== "string") {
+    return fallback(formula);
+  }
+  const head = normalizeBoolHead(rawHead, hooks.allowBooleanPrefix === true);
+  return (
+    encodeStandardBoolOp(head, formula, ctx, hooks) ??
+    hooks.onCompound?.(rawHead, formula, ctx) ??
+    fallback(formula)
+  );
+};
+
+export const encodeBoolFormula = <C extends BoolEncodeContext>(
   formula: unknown,
-  ctx: TseitinContext
+  ctx: C,
+  hooks: BoolEncodeHooks<C>
 ): Effect.Effect<number, EvaluationError> => {
   if (typeof formula === "boolean") {
-    const v = freshVar(ctx);
-    ctx.clauses.push([formula ? v : -v]);
-    return Effect.succeed(v);
+    return Effect.succeed(
+      emitConstLit(ctx.clauses, () => freshSatVar(ctx), formula)
+    );
   }
   if (typeof formula === "string" && formula.length > 0) {
-    return Effect.succeed(internVar(ctx, formula));
+    return Effect.succeed(
+      getOrSet(ctx.varByName, formula, () => freshSatVar(ctx))
+    );
   }
-  if (
-    typeof formula === "number" &&
-    Number.isInteger(formula) &&
-    formula !== 0
-  ) {
-    ctx.nextVar = Math.max(ctx.nextVar, Math.abs(formula) + 1);
-    return Effect.succeed(formula);
+  const leaf = hooks.onLeaf?.(formula, ctx);
+  if (leaf !== undefined) {
+    return leaf;
   }
   if (!Array.isArray(formula) || formula.length === 0) {
-    return logicError(`proof/sat could not read formula ${show(formula)}.`);
+    return unreadableFormulaError(formula);
   }
-  return encodeCompoundFormula(formula, ctx);
+  return encodeBoolCompound(formula, ctx, hooks);
+};
+
+const SAT_ENCODE_HOOKS: BoolEncodeHooks<BoolEncodeContext> = {
+  onLeaf: (formula, ctx) => {
+    if (
+      typeof formula === "number" &&
+      Number.isInteger(formula) &&
+      formula !== 0
+    ) {
+      ctx.nextVar = Math.max(ctx.nextVar, Math.abs(formula) + 1);
+      return Effect.succeed(formula);
+    }
+    return undefined;
+  },
+  onUnknownCompound: (formula) =>
+    logicError(`proof/sat unsupported propositional form ${show(formula)}.`),
+  strictArity: true,
 };
 
 /** Emits Tseitin CNF clauses defining `out <=> (lits[0] op lits[1] op ...)`. */
@@ -112,37 +215,6 @@ export const emitBinaryBoolClauses = (
     clauses.push([-out, a, b], [-out, -a, -b], [out, -a, b], [out, a, -b]);
   }
   return out;
-};
-
-const encodeCompoundFormula = (
-  formula: readonly unknown[],
-  ctx: TseitinContext
-): Effect.Effect<number, EvaluationError> => {
-  const head = formula[0];
-  if (head === "not" && formula.length === 2) {
-    return Effect.map(encodeFormula(formula[1], ctx), (lit) => -lit);
-  }
-  if ((head === "and" || head === "or") && formula.length >= 2) {
-    return Effect.map(
-      Effect.forEach(formula.slice(1), (arg) => encodeFormula(arg, ctx)),
-      (lits) => emitAndOrClauses(head, lits, ctx.clauses, freshVar(ctx))
-    );
-  }
-  if (
-    (head === "implies" || head === "iff" || head === "xor") &&
-    formula.length === 3
-  ) {
-    return Effect.map(
-      Effect.all([
-        encodeFormula(formula[1], ctx),
-        encodeFormula(formula[2], ctx),
-      ]),
-      ([a, b]) => emitBinaryBoolClauses(head, a, b, ctx.clauses, freshVar(ctx))
-    );
-  }
-  return logicError(
-    `proof/sat unsupported propositional form ${show(formula)}.`
-  );
 };
 
 interface CdclState {
@@ -667,12 +739,12 @@ const prepareClauses = (
         varByName: new Map(),
       };
     }
-    const ctx: TseitinContext = {
+    const ctx: BoolEncodeContext = {
       clauses: [],
       nextVar: 1,
       varByName: new Map(),
     };
-    ctx.clauses.push([yield* encodeFormula(body, ctx)]);
+    ctx.clauses.push([yield* encodeBoolFormula(body, ctx, SAT_ENCODE_HOOKS)]);
     return {
       clauses: ctx.clauses,
       maxDecisions,

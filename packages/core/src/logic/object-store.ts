@@ -160,16 +160,23 @@ export const decodeJson = <T>(
     try: () => JSON.parse(decoder.decode(bytes)) as T,
   });
 
-const readJsonObject = <T>(
+export const readJsonObject = <T>(
   store: ObjectStore,
   path: string,
-  label: string
+  label: string,
+  formatError?: (detail: string) => LogicError
 ): Effect.Effect<T | undefined, LogicError> =>
   Effect.flatMap(store.get(path), (bytes) =>
     bytes === undefined
       ? Effect.succeed(undefined)
-      : decodeJson<T>(bytes, label)
+      : decodeJson<T>(bytes, label, formatError)
   );
+
+export const writeJsonObject = (
+  store: ObjectStore,
+  path: string,
+  value: unknown
+): Effect.Effect<void, LogicError> => store.put(path, encodeJson(value));
 
 const fencedError = (epoch: number) =>
   new LogicError({
@@ -377,39 +384,38 @@ export class ObjectStoreJournalStore implements JournalStore {
 
   /** Reads the highest-numbered manifest from object storage. */
   readLatestManifest(): Effect.Effect<ObjectStoreManifest, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const latest = (yield* self.objectStore.list(
-        `${self.prefix}manifest/`
-      )).at(-1);
-      if (latest === undefined) {
-        return EMPTY_MANIFEST;
+    return Effect.flatMap(
+      this.objectStore.list(`${this.prefix}manifest/`),
+      (files) => {
+        const latest = files.at(-1);
+        return latest === undefined
+          ? Effect.succeed(EMPTY_MANIFEST)
+          : Effect.map(
+              readJsonObject<ObjectStoreManifest>(
+                this.objectStore,
+                latest,
+                `manifest ${latest}`
+              ),
+              (m) => m ?? EMPTY_MANIFEST
+            );
       }
-      return (
-        (yield* readJsonObject<ObjectStoreManifest>(
-          self.objectStore,
-          latest,
-          `manifest ${latest}`
-        )) ?? EMPTY_MANIFEST
-      );
-    });
+    );
   }
 
   /** Atomically updates the manifest via numbered CAS retry loop. */
   private updateManifest(
     mutate: (current: ObjectStoreManifest) => ObjectStoreManifest
   ): Effect.Effect<ObjectStoreManifest, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       for (let attempt = 0; attempt < 32; attempt += 1) {
-        const current = yield* self.readLatestManifest();
+        const current = yield* this.readLatestManifest();
         const next: ObjectStoreManifest = {
           ...mutate(current),
           manifestId: current.manifestId + 1,
         };
         const outcome = yield* Effect.result(
-          self.objectStore.putIfNotExists(
-            self.seqPath("manifest", next.manifestId),
+          this.objectStore.putIfNotExists(
+            this.seqPath("manifest", next.manifestId),
             encodeJson(next)
           )
         );
@@ -433,32 +439,32 @@ export class ObjectStoreJournalStore implements JournalStore {
    * Any older writer with a lower epoch is fenced out on its next write.
    */
   claimWriter(): Effect.Effect<number, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const next = yield* self.updateManifest((current) => ({
+    return Effect.map(
+      this.updateManifest((current) => ({
         ...current,
         writerEpoch: current.writerEpoch + 1,
-      }));
-      self._writerEpoch = next.writerEpoch;
-      self._fenced = false;
-      return next.writerEpoch;
-    });
+      })),
+      (next) => {
+        this._writerEpoch = next.writerEpoch;
+        this._fenced = false;
+        return next.writerEpoch;
+      }
+    );
   }
 
   private ensureActiveWriter(): Effect.Effect<void, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self._fenced) {
-        return yield* Effect.fail(fencedError(self._writerEpoch));
+    return Effect.gen({ self: this }, function* () {
+      if (this._fenced) {
+        return yield* Effect.fail(fencedError(this._writerEpoch));
       }
-      const current = yield* self.readLatestManifest();
-      if (self._writerEpoch === 0) {
-        yield* self.claimWriter();
+      const current = yield* this.readLatestManifest();
+      if (this._writerEpoch === 0) {
+        yield* this.claimWriter();
         return;
       }
-      if (current.writerEpoch > self._writerEpoch) {
-        self._fenced = true;
-        return yield* Effect.fail(fencedError(self._writerEpoch));
+      if (current.writerEpoch > this._writerEpoch) {
+        this._fenced = true;
+        return yield* Effect.fail(fencedError(this._writerEpoch));
       }
     });
   }
@@ -474,31 +480,30 @@ export class ObjectStoreJournalStore implements JournalStore {
   appendBatch(
     entries: readonly JournalEntry[]
   ): Effect.Effect<void, LogicError> {
-    const self = this;
     const last = entries.at(-1);
     if (last === undefined) {
       return Effect.void;
     }
-    return Effect.gen(function* () {
-      yield* self.ensureActiveWriter();
+    return Effect.gen({ self: this }, function* () {
+      yield* this.ensureActiveWriter();
       const record: StoredWalRecord =
         entries.length === 1
-          ? { entry: last, writerEpoch: self._writerEpoch }
-          : { entries, writerEpoch: self._writerEpoch };
+          ? { entry: last, writerEpoch: this._writerEpoch }
+          : { entries, writerEpoch: this._writerEpoch };
       const putResult = yield* Effect.result(
-        self.objectStore.putIfNotExists(
-          self.seqPath("wal", last.revision),
+        this.objectStore.putIfNotExists(
+          this.seqPath("wal", last.revision),
           encodeJson(record)
         )
       );
       if (Result.isFailure(putResult)) {
         if (putResult.failure._tag === "ConflictError") {
-          self._fenced = true;
-          return yield* Effect.fail(fencedError(self._writerEpoch));
+          this._fenced = true;
+          return yield* Effect.fail(fencedError(this._writerEpoch));
         }
         return yield* Effect.fail(putResult.failure);
       }
-      yield* self.updateManifest((current) => ({
+      yield* this.updateManifest((current) => ({
         ...current,
         latestRevision: Math.max(current.latestRevision, last.revision),
       }));
@@ -508,9 +513,8 @@ export class ObjectStoreJournalStore implements JournalStore {
   latestCheckpoint(
     atOrBeforeRevision?: number
   ): Effect.Effect<JournalCheckpoint | undefined, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const manifest = yield* self.readLatestManifest();
+    return Effect.gen({ self: this }, function* () {
+      const manifest = yield* this.readLatestManifest();
       const best = selectLatestCheckpoint(
         manifest.checkpoints,
         atOrBeforeRevision
@@ -519,7 +523,7 @@ export class ObjectStoreJournalStore implements JournalStore {
         return undefined;
       }
       const cp = yield* readJsonObject<JournalCheckpoint>(
-        self.objectStore,
+        this.objectStore,
         best.path,
         `checkpoint ${best.path}`
       );
@@ -538,16 +542,15 @@ export class ObjectStoreJournalStore implements JournalStore {
     afterRevision: number,
     upToRevision?: number
   ): Effect.Effect<readonly JournalEntry[], LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const files = yield* self.objectStore.list(`${self.prefix}wal/`);
+    return Effect.gen({ self: this }, function* () {
+      const files = yield* this.objectStore.list(`${this.prefix}wal/`);
       const entries: JournalEntry[] = [];
       for (const path of files) {
         if (parseSeqFromPath(path) <= afterRevision) {
           continue;
         }
         const rec = yield* readJsonObject<StoredWalRecord>(
-          self.objectStore,
+          this.objectStore,
           path,
           `WAL ${path}`
         );
@@ -562,12 +565,11 @@ export class ObjectStoreJournalStore implements JournalStore {
   saveCheckpoint(
     checkpoint: JournalCheckpoint
   ): Effect.Effect<void, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      yield* self.ensureActiveWriter();
-      const path = self.seqPath("checkpoints", checkpoint.revision);
-      yield* self.objectStore.put(path, encodeJson(checkpoint));
-      yield* self.updateManifest((current) => {
+    return Effect.gen({ self: this }, function* () {
+      yield* this.ensureActiveWriter();
+      const path = this.seqPath("checkpoints", checkpoint.revision);
+      yield* this.objectStore.put(path, encodeJson(checkpoint));
+      yield* this.updateManifest((current) => {
         const filtered = current.checkpoints.filter(
           (cp) => cp.revision !== checkpoint.revision
         );
@@ -596,23 +598,21 @@ export class ObjectStoreJournalStore implements JournalStore {
    * retains all referenced manifests, checkpoints, and WAL objects.
    */
   pinSnapshot(pinId: string): Effect.Effect<SnapshotPin, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      let created: SnapshotPin | undefined;
-      yield* self.updateManifest((current) => {
-        const pin: SnapshotPin = {
+    let created: SnapshotPin | undefined;
+    return Effect.map(
+      this.updateManifest((current) => {
+        created = {
           id: pinId,
           manifestId: current.manifestId,
           revision: current.latestRevision,
         };
-        created = pin;
         return {
           ...current,
-          pins: [...current.pins.filter((p) => p.id !== pinId), pin],
+          pins: [...current.pins.filter((p) => p.id !== pinId), created],
         };
-      });
-      return created as SnapshotPin;
-    });
+      }),
+      () => created as SnapshotPin
+    );
   }
 
   /** Releases a previously created snapshot pin. */
@@ -633,9 +633,8 @@ export class ObjectStoreJournalStore implements JournalStore {
   gc(
     options: { readonly sweepBlocks?: boolean } = {}
   ): Effect.Effect<CompactionGcResult, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      let manifest = yield* self.readLatestManifest();
+    return Effect.gen({ self: this }, function* () {
+      let manifest = yield* this.readLatestManifest();
       const retainedCheckpoints = retainedCheckpointsFor(manifest);
       const obsoleteCheckpoints = manifest.checkpoints.filter(
         (cp) => !retainedCheckpoints.has(cp.path)
@@ -643,15 +642,15 @@ export class ObjectStoreJournalStore implements JournalStore {
 
       let deletedCheckpoints = 0;
       if (obsoleteCheckpoints.length > 0 && manifest.manifestId > 0) {
-        manifest = yield* self.updateManifest((current) => ({
+        manifest = yield* this.updateManifest((current) => ({
           ...current,
           checkpoints: current.checkpoints.filter((cp) =>
             retainedCheckpoints.has(cp.path)
           ),
         }));
         for (const cp of obsoleteCheckpoints) {
-          if (cp.path.startsWith(`${self.prefix}checkpoints/`)) {
-            yield* self.objectStore.delete(cp.path);
+          if (cp.path.startsWith(`${this.prefix}checkpoints/`)) {
+            yield* this.objectStore.delete(cp.path);
             deletedCheckpoints += 1;
           }
         }
@@ -664,19 +663,19 @@ export class ObjectStoreJournalStore implements JournalStore {
       const walCutoff = computeWalCutoff(manifest);
 
       const deletedManifests = yield* deleteMatchingFiles(
-        self.objectStore,
-        `${self.prefix}manifest/`,
+        this.objectStore,
+        `${this.prefix}manifest/`,
         (id) => !activeManifestIds.has(id)
       );
       const deletedWalObjects = yield* deleteMatchingFiles(
-        self.objectStore,
-        `${self.prefix}wal/`,
+        this.objectStore,
+        `${this.prefix}wal/`,
         (rev) => rev <= walCutoff
       );
       const deletedBlocks =
         options.sweepBlocks === false
           ? 0
-          : yield* sweepUnreferencedBlocks(self.objectStore);
+          : yield* sweepUnreferencedBlocks(this.objectStore);
 
       return {
         deletedBlocks,
@@ -696,13 +695,12 @@ export class ObjectStoreJournalStore implements JournalStore {
     clonePrefix: string,
     pinId = `clone:${clonePrefix}`
   ): Effect.Effect<ObjectStoreJournalStore, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      yield* self.pinSnapshot(pinId);
-      const sourceManifest = yield* self.readLatestManifest();
+    return Effect.gen({ self: this }, function* () {
+      yield* this.pinSnapshot(pinId);
+      const sourceManifest = yield* this.readLatestManifest();
       const latestCp = sourceManifest.checkpoints.at(-1);
       const clone = new ObjectStoreJournalStore(
-        self.objectStore,
+        this.objectStore,
         clonePrefix,
         1
       );
@@ -714,7 +712,7 @@ export class ObjectStoreJournalStore implements JournalStore {
         pins: [],
         writerEpoch: 1,
       };
-      yield* self.objectStore
+      yield* this.objectStore
         .putIfNotExists(clone.seqPath("manifest", 1), encodeJson(seedManifest))
         .pipe(
           Effect.mapError((err) =>
@@ -737,12 +735,10 @@ export class ObjectStoreJournalStore implements JournalStore {
 export const openObjectStoreJournal = (
   objectStore: ObjectStore,
   prefix = ""
-): Effect.Effect<ObjectStoreJournalStore, LogicError> =>
-  Effect.gen(function* () {
-    const store = new ObjectStoreJournalStore(objectStore, prefix);
-    yield* store.claimWriter();
-    return store;
-  });
+): Effect.Effect<ObjectStoreJournalStore, LogicError> => {
+  const store = new ObjectStoreJournalStore(objectStore, prefix);
+  return Effect.as(store.claimWriter(), store);
+};
 
 /**
  * Bridges any `ObjectStore` (S3, R2, FS, SQLite, Durable Object) into a
@@ -867,10 +863,9 @@ export class DurableObjectObjectStore implements ObjectStore {
     data: Uint8Array
   ): Effect.Effect<void, ConflictError | LogicError> {
     const key = this.fullKey(path);
-    const self = this;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       const inserted = yield* tryStore(() =>
-        self.storage.transaction(async (txn) => {
+        this.storage.transaction(async (txn) => {
           if ((await txn.get<Uint8Array>(key)) !== undefined) {
             return false;
           }

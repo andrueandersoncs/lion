@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 268 questions have been decided, 139 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 437 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 269 questions have been decided, 140 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 438 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -274,6 +274,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-30 | [`runtime-conformance-and-core-consolidation`](#runtime-conformance-and-core-consolidation) | `complete-weights-proof-trace-conformance-and-consolidate-core-cleanly` | [Weights proof/trace runtime conformance and behavior-preserving consolidation across @lionlang/core](#runtime-conformance-and-core-consolidation) |
 | 2026-11-30 | [`compiler-v3-and-wave1-whole-modules`](#compiler-v3-and-wave1-whole-modules) | `upgrade-self-hosted-compiler-to-v3-and-generate-whole-core-modules` | [Self-hosted Lion-to-TS compiler v3 lowering and Wave 1 whole-module generation](#compiler-v3-and-wave1-whole-modules) |
 | 2026-11-30 | [`wave2-whole-core-modules`](#wave2-whole-core-modules) | `generate-10-core-algorithmic-and-runtime-modules-from-lion` | [Wave 2 whole-module Lion generation across 10 core logic and evaluation modules](#wave2-whole-core-modules) |
+| 2026-12-01 | [`core-consolidation-before-wave3`](#core-consolidation-before-wave3) | `consolidate-all-four-core-clusters-before-wave3-lion-generation` | [Deep behavior-preserving consolidation across @lionlang/core before Wave 3 Lion generation](#core-consolidation-before-wave3) |
 
 <a id="program-representation"></a>
 
@@ -6366,3 +6367,32 @@ Recorded 2026-11-30 in `history/notes/wave2-whole-core-modules.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `wave2-whole-core-modules`: `generate-10-core-algorithmic-and-runtime-modules-from-lion`. "Extended both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with `afterFunctions` module constants, `global` references, bare `catch` blocks, rest parameter lowering, and compound assignment (`*=`, `||=`, `&&=`) shorthands, then generated 10 complete production `@lionlang/core` modules directly from verified Lion specs: `logic/reasons.ts`, `logic/watch.ts`, `logic/algorithms.ts`, `evaluation/wire.ts`, `logic/snapshot.ts`, `logic/aggregates.ts`, `logic/spine-pushdown.ts`, `logic/inclusion.ts`, `logic/strata.ts`, and `logic/polynomial.ts`."
+
+<a id="core-consolidation-before-wave3"></a>
+
+## core-consolidation-before-wave3
+
+Now: `consolidate-all-four-core-clusters-before-wave3-lion-generation`.
+
+- 2026-12-01 `core-consolidation-before-wave3`: `consolidate-all-four-core-clusters-before-wave3-lion-generation` over `port-unconsolidated-modules-directly-into-lion-specs`, `delete-exported-pure-kernel-sidecar-files`: "Executed behavior-preserving structural consolidations across all 4 core clusters: unified SMT/SAT boolean Tseitin encoding and EUF E-matching (`sat.ts`, `euf.ts`, `smt-theories.ts`, `smt.ts`), unified symbolic value predicates, list/record fitting, and solver certificate/scaling helpers (`symbolic.ts`, `symbols.ts`, `solver.ts`, `certificate.ts`), unified solver step execution, binding-form direction tables, single-pass `testEach`, shared net-delta counters, and `TupleSet` cold-path compaction (`model.ts`, `compile.ts`, `database.ts`, `weights.ts`, `explain.ts`, `maintain.ts`), and eliminated boilerplate across proof/induction/BMC/PDR/simp, analysis (`lint.ts`, `analyze.ts`, `checks.ts`), evaluation `resolveLogic`, storage `Effect.gen({ self: this })` + `ObjectStore` JSON helpers, `json-schema.ts`, `modules/object.ts`, and `modules/time.ts`." (`core-consolidation-before-wave3.json`)
+
+<a id="core-consolidation-before-wave3"></a>
+
+### Deep behavior-preserving consolidation across @lionlang/core before Wave 3 Lion generation
+
+Recorded 2026-12-01 in `history/notes/core-consolidation-before-wave3.json`.
+
+**Context.** Before porting remaining large hand-written `@lionlang/core` modules into verified Lion specs in Wave 3+, duplicate code remained across the prover/induction/BMC/SMT/SAT/EUF layers, symbolic evaluation tables, linear solver/certificate arithmetic, Datalog engine (`model.ts`, `database.ts`, `weights.ts`, `compile.ts`, `explain.ts`, `maintain.ts`), analysis, evaluation special forms, storage/consensus (`object-store.ts`, `spine.ts`, `quorum.ts`, `journal.ts`, `prolly.ts`), and `modules/object.ts`.
+
+**Decision.** Executed behavior-preserving structural consolidations across all 4 core clusters: unified SMT/SAT boolean Tseitin encoding and EUF E-matching (`sat.ts`, `euf.ts`, `smt-theories.ts`, `smt.ts`), unified symbolic value predicates, list/record fitting, and solver certificate/scaling helpers (`symbolic.ts`, `symbols.ts`, `solver.ts`, `certificate.ts`), unified solver step execution, binding-form direction tables, single-pass `testEach`, shared net-delta counters, and `TupleSet` cold-path compaction (`model.ts`, `compile.ts`, `database.ts`, `weights.ts`, `explain.ts`, `maintain.ts`), and eliminated boilerplate across proof/induction/BMC/PDR/simp, analysis (`lint.ts`, `analyze.ts`, `checks.ts`), evaluation `resolveLogic`, storage `Effect.gen({ self: this })` + `ObjectStore` JSON helpers, `json-schema.ts`, `modules/object.ts`, and `modules/time.ts`.
+
+**Consequences.** Against `819a087`, `packages/core/src` (without tests) dropped by -561 code lines (60,391 -> 59,830, -0.9%), -168 paths (14,524 -> 14,356, -1.2%), -275 nesting-weighted decisions (11,241 -> 10,966, -2.4%), -4 value-kind tests (344 -> 340), -1 message (408 -> 407), and eliminated both `analyzeNode` (14 -> 6) and `refute` (14 -> 8) from the cyclomatic ceiling. Against `main`, total `packages/core/src` dropped by -2,041 code lines (61,871 -> 59,830, -3.3%; -4,680+ raw lines cut across existing non-test files offset by +3,359 lines in 35 newly added verified kernel files), -547 paths (-3.7%), -1,138 nesting-weighted decisions (-9.4%), and -45 value-kind tests (-11.7%). All semantic and formal gates pass: 720/720 oracle, 79/79 capability tasks, 0/276,768 surprising grid pairs, 0/133 doc diffs, 3,688 repo policy facts with 0 violations, 52/52 verified specs (159 theorems) at exact Stage 1 === Stage 2 === Stage 0 fixed point, and all workspace typechecks and tests pass.
+
+**Alternatives considered.**
+
+- Port un-consolidated modules directly into Lion specs in Wave 3. Consolidating first removes duplicate tables, encoders, net counters, and solver-step wrappers once in TypeScript so Wave 3+ Lion specs are smaller, simpler, and cleaner to prove.
+- Delete exported sidecar `*-kernel.ts` files to push total LOC lower before Wave 3. The 7 cycle-free sidecar kernels are declared as `pure_kernel_file` facts in `policy/repo-invariants.json` and exported in `packages/core/package.json`; preserving them respects documented package contracts while Wave 3+ whole-module generation progressively supersedes hand-written wrappers.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `core-consolidation-before-wave3`: `consolidate-all-four-core-clusters-before-wave3-lion-generation`. "Executed behavior-preserving structural consolidations across all 4 core clusters: unified SMT/SAT boolean Tseitin encoding and EUF E-matching (`sat.ts`, `euf.ts`, `smt-theories.ts`, `smt.ts`), unified symbolic value predicates, list/record fitting, and solver certificate/scaling helpers (`symbolic.ts`, `symbols.ts`, `solver.ts`, `certificate.ts`), unified solver step execution, binding-form direction tables, single-pass `testEach`, shared net-delta counters, and `TupleSet` cold-path compaction (`model.ts`, `compile.ts`, `database.ts`, `weights.ts`, `explain.ts`, `maintain.ts`), and eliminated boilerplate across proof/induction/BMC/PDR/simp, analysis (`lint.ts`, `analyze.ts`, `checks.ts`), evaluation `resolveLogic`, storage `Effect.gen({ self: this })` + `ObjectStore` JSON helpers, `json-schema.ts`, `modules/object.ts`, and `modules/time.ts`."

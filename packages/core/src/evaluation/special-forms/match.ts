@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
-import { answer, isWriting } from "@/evaluation/asking";
+import { answer, resolveLogic } from "@/evaluation/asking";
 import {
   andThen,
   type Compiled,
@@ -12,7 +12,7 @@ import { compile } from "@/evaluation/evaluate";
 import { applyIn } from "@/evaluation/special-forms/function";
 import { suspend } from "@/evaluation/special-forms/lambda";
 import { fits } from "@/logic/fit";
-import { isWaiting, LogicValue, show } from "@/logic/terms";
+import { LogicValue, show } from "@/logic/terms";
 import { isMatchCase, type MatchFormSchema } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 import { LionEnvironmentService } from "@/services/evaluation";
@@ -85,23 +85,14 @@ export const compileMatch = (
       }
       return yield* applied(fallback, made, environment);
     });
-  const matched = (made: unknown, environment: Environment): unknown => {
-    if (!(made instanceof LogicValue)) {
-      return new Pending(against(made, environment));
-    }
-    if (isWaiting(made)) {
-      return new Pending(suspend(expression, environment, self, scope));
-    }
-    return new Pending(
-      Effect.flatMap(isWriting, (writing) =>
-        writing
-          ? suspend(expression, environment, self, scope)
-          : Effect.flatMap(answer(made), (answered) =>
-              against(answered, environment)
-            )
-      )
-    );
-  };
+  const matched = (made: unknown, environment: Environment): unknown =>
+    made instanceof LogicValue
+      ? resolveLogic(
+          made,
+          () => suspend(expression, environment, self, scope),
+          (q) => Effect.flatMap(answer(q), (a) => against(a, environment))
+        )
+      : new Pending(against(made, environment));
   const self: Compiled = (environment, depth) => {
     const result = andThen(value(environment, depth), depth, (made) =>
       matched(made, environment)

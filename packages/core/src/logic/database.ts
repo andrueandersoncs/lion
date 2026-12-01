@@ -24,8 +24,10 @@ import {
   compiling,
   equalityGoals,
   headsOf,
+  isPlainRule,
   type Literal,
   questionPlans,
+  whereTargetGoal,
   withMerge,
 } from "@/logic/compile";
 import { why } from "@/logic/explain";
@@ -34,6 +36,7 @@ import { rewriteQueries } from "@/logic/magic";
 import { factsName, originalName } from "@/logic/magic-kernel";
 import { maintain, type Pass, type Rows } from "@/logic/maintain";
 import {
+  addNet,
   aggregateKind,
   answer,
   answerKey,
@@ -43,14 +46,18 @@ import {
   each,
   forgetBehind,
   found,
+  isHomeQuestion,
   keyColumns,
   type LogicEffect,
   Model,
+  type NetCounts,
   readable,
   type Sink,
+  splitNet,
   type Tuple,
   TupleSet,
   term,
+  tupleOf,
   UNDIRECTED,
   undo,
   type Vars,
@@ -81,7 +88,6 @@ import {
   type CustomMerge,
   compareValues,
   type DeferredCall,
-  getMapMap,
   getOrSet,
   isForm,
   isGroundValue,
@@ -285,21 +291,31 @@ export const mergeOption = (
         ])
       );
 
+const copyMetadata = (
+  source: RelationMetadata | undefined,
+  clone = false
+): RelationMetadata => {
+  if (source === undefined) {
+    return {};
+  }
+  return {
+    ...(source.description === undefined
+      ? {}
+      : { description: source.description }),
+    ...(source.synonyms === undefined
+      ? {}
+      : { synonyms: clone ? [...source.synonyms] : source.synonyms }),
+    ...(source.certified === undefined ? {} : { certified: source.certified }),
+    ...(source.references === undefined
+      ? {}
+      : { references: clone ? { ...source.references } : source.references }),
+  };
+};
+
 /** Returns only the populated ontology metadata fields of a relation. */
 export const relationMetadataOptions = (
   relation: RelationInfo
-): Record<string, unknown> => ({
-  ...(relation.description === undefined
-    ? {}
-    : { description: relation.description }),
-  ...(relation.synonyms === undefined ? {} : { synonyms: relation.synonyms }),
-  ...(relation.certified === undefined
-    ? {}
-    : { certified: relation.certified }),
-  ...(relation.references === undefined
-    ? {}
-    : { references: relation.references }),
-});
+): Record<string, unknown> => copyMetadata(relation) as Record<string, unknown>;
 
 /** Reconstructs the `relation` declaration form for snapshots and Prolly trees. */
 export const relationDeclarationForm = (
@@ -398,18 +414,7 @@ const buildRelationInfo = (
           )
           .sort(([a], [b]) => a - b),
       }),
-  ...(metadata?.description === undefined
-    ? {}
-    : { description: metadata.description }),
-  ...(metadata?.synonyms === undefined
-    ? {}
-    : { synonyms: [...metadata.synonyms] }),
-  ...(metadata?.certified === undefined
-    ? {}
-    : { certified: metadata.certified }),
-  ...(metadata?.references === undefined
-    ? {}
-    : { references: { ...metadata.references } }),
+  ...copyMetadata(metadata, true),
 });
 
 export const declareRelation = (
@@ -824,28 +829,17 @@ const netOf = (
       names.set(facts, name);
     }
   }
-  const counts = new Map<string, Map<string, [Tuple, number]>>();
+  const counts: NetCounts = new Map();
   for (const [set, tuple, , added] of log) {
-    const name = names.get(set) ?? "";
-    const rows = getMapMap(counts, name);
-    const key = valueKey(tuple);
-    const [, count] = rows.get(key) ?? [tuple, 0];
-    rows.set(key, [tuple, count + (added ? 1 : -1)]);
+    addNet(
+      counts,
+      names.get(set) ?? "",
+      valueKey(tuple),
+      tuple,
+      added ? 1 : -1
+    );
   }
-  const gained: Rows = new Map();
-  const lost: Rows = new Map();
-  for (const [name, rows] of counts) {
-    for (const [key, [tuple, count]] of rows) {
-      if (count === 0) {
-        continue;
-      }
-      const into = count > 0 ? gained : lost;
-      const set = into.get(name) ?? new TupleSet();
-      set.addKeyed(key, tuple);
-      into.set(name, set);
-    }
-  }
-  return { gained, lost };
+  return splitNet(counts);
 };
 
 /** What a change to facts did to the rows of the relations it wrote to. */
@@ -927,6 +921,23 @@ const givenTo = (database: LogicDatabase, rows: Rows) => {
  * may read them, are set aside, so that a refusal can follow the change
  * back and find them as they were.
  */
+const isModelRunning = (model: Model | undefined): boolean =>
+  [...(model?.state.values() ?? [])].includes("running");
+
+const maintainOrTouch = <A>(
+  database: LogicDatabase,
+  effect: Effect.Effect<A, unknown, LionEnvironmentService>,
+  fallback: A
+): Effect.Effect<A, never, LionEnvironmentService> =>
+  effect.pipe(
+    Effect.catch(() =>
+      Effect.sync(() => {
+        touch(database);
+        return fallback;
+      })
+    )
+  );
+
 const follow = (
   database: LogicDatabase,
   net: Net,
@@ -934,39 +945,34 @@ const follow = (
 ): Effect.Effect<Aside | undefined, never, LionEnvironmentService> =>
   Effect.suspend(() => {
     const { goals, model } = database;
-    // A change made while rules run finds their rows half derived.
-    const running = [...(model?.state.values() ?? [])].includes("running");
-    if (model === undefined || running) {
+    if (model === undefined || isModelRunning(model)) {
       touch(database);
       return Effect.succeed(undefined);
     }
     if (goals.size > MOST_GOALS) {
       goals.clear();
     }
-    return Effect.gen(function* () {
-      const pass = yield* maintain(
-        model,
-        givenTo(database, net.gained),
-        givenTo(database, net.lost)
-      );
-      if (pass.broken !== undefined) {
-        const aside = { goals: new Map(goals), model };
-        goals.clear();
-        return aside;
-      }
-      for (const [key, goal] of [...goals]) {
-        if (!(yield* followGoal(goal, pass, net, touched))) {
-          goals.delete(key);
+    return maintainOrTouch(
+      database,
+      Effect.gen(function* () {
+        const pass = yield* maintain(
+          model,
+          givenTo(database, net.gained),
+          givenTo(database, net.lost)
+        );
+        if (pass.broken !== undefined) {
+          const aside = { goals: new Map(goals), model };
+          goals.clear();
+          return aside;
         }
-      }
-      return undefined;
-    }).pipe(
-      Effect.catch(() =>
-        Effect.sync(() => {
-          touch(database);
-          return undefined;
-        })
-      )
+        for (const [key, goal] of [...goals]) {
+          if (!(yield* followGoal(goal, pass, net, touched))) {
+            goals.delete(key);
+          }
+        }
+        return undefined;
+      }),
+      undefined
     );
   });
 
@@ -986,16 +992,19 @@ const followBack = (database: LogicDatabase, aside: Aside, net: Net) =>
     for (const [key, goal] of goals) {
       database.goals.set(key, goal);
     }
-    return maintain(
-      model,
-      givenTo(database, net.gained),
-      givenTo(database, net.lost),
-      new Set(),
-      [],
-      true
-    ).pipe(
-      Effect.asVoid,
-      Effect.catch(() => Effect.sync(() => touch(database)))
+    return maintainOrTouch(
+      database,
+      Effect.asVoid(
+        maintain(
+          model,
+          givenTo(database, net.gained),
+          givenTo(database, net.lost),
+          new Set(),
+          [],
+          true
+        )
+      ),
+      undefined
     );
   });
 
@@ -1072,7 +1081,7 @@ const carry = (before: Model, next: Model) => {
  */
 const renew = (database: LogicDatabase, before: Model | undefined) =>
   Effect.suspend(() => {
-    const running = [...(before?.state.values() ?? [])].includes("running");
+    const running = isModelRunning(before);
     touch(database);
     if (before === undefined || running) {
       return Effect.void;
@@ -1080,9 +1089,10 @@ const renew = (database: LogicDatabase, before: Model | undefined) =>
     const next = modelOf(database);
     const stale = carry(before, next);
     database.model = next;
-    return maintain(next, new Map(), new Map(), stale).pipe(
-      Effect.asVoid,
-      Effect.catch(() => Effect.sync(() => touch(database)))
+    return maintainOrTouch(
+      database,
+      Effect.asVoid(maintain(next, new Map(), new Map(), stale)),
+      undefined
     );
   });
 
@@ -1541,10 +1551,7 @@ const recursionProblem = (
   if (reads !== undefined) {
     recursive.push([rule, component]);
   }
-  const headArgs =
-    rule.invents === undefined
-      ? rule.head.args
-      : headsOf(rule).flatMap((h) => h.args);
+  const headArgs = headsOf(rule).flatMap((h) => h.args);
   // Aggregates, existential invention, and equality rules require stratified
   // negation; plain Datalog components allow recursive `not` under 3-valued
   // well-founded semantics while still refusing other recursive questions.
@@ -1591,11 +1598,7 @@ const checkProgram = (rules: readonly CompiledRule[]) => {
   }
   const nonPlainRelations = new Set<string>();
   for (const rule of rules) {
-    if (
-      rule.aggregates.length === 0 &&
-      rule.invents === undefined &&
-      rule.equates !== true
-    ) {
+    if (isPlainRule(rule)) {
       continue;
     }
     const owner = rule.equates
@@ -1818,22 +1821,15 @@ const collectRetractMatches = (
         return new LogicVariable(`rw$${anonCount}`);
       })
     );
-    const goal =
-      whereGoal === true
-        ? namedAtom
-        : new LogicForm("and", [namedAtom, whereGoal]);
-    const query = yield* compileQuery(goal);
+    const query = yield* compileQuery(whereTargetGoal(namedAtom, whereGoal));
     const tuples: Tuple[] = [];
     yield* reading(database, (model) =>
       Effect.forEach(query.bodies, (body) =>
         each(model, body, (answers) =>
           Effect.forEach(answers, (vars) =>
-            Effect.map(
-              Effect.forEach(namedAtom.args, (arg) => term(model, arg, vars)),
-              (tuple) => {
-                tuples.push(tuple);
-              }
-            )
+            Effect.map(tupleOf(model, namedAtom.args, vars), (tuple) => {
+              tuples.push(tuple);
+            })
           )
         )
       )
@@ -2173,10 +2169,7 @@ export const queryDatabase = (
  * has a value: whether a goal has a match, or what a find finds.
  */
 export const askDatabase = (database: LogicDatabase, question: LogicValue) => {
-  if (
-    isForm(question, "assuming", "why", "proof/prove") ||
-    isForm(question, "proof/bounds", "proof/optimize", "proof/sensitivity")
-  ) {
+  if (isHomeQuestion(question)) {
     return reading(database, (model) => term(model, question, new Map()));
   }
   return compiling(() => questionPlans(question, () => false)).pipe(

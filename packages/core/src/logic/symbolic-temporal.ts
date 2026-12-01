@@ -19,7 +19,6 @@
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { writing } from "@/evaluation/asking";
-import { lookup } from "@/evaluation/environment";
 import { apply } from "@/evaluation/special-forms/function";
 import {
   buildSymbolicState,
@@ -28,16 +27,16 @@ import {
   decodeWitnessState,
   dischargeObligation,
   evalSymbolicFormula,
-  optionalField,
   optionalFunctionField,
   requireFunctionField,
   validateVarsSpec,
 } from "@/logic/bmc";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
+import { numCall, type PdrOps, resolveNumericOps } from "@/logic/pdr";
 import { checkSymbolicLivenessCertificate as checkSymbolicLivenessKernel } from "@/logic/temporal-kernel";
-import { DeferredCall, isPlainObject, LogicForm, show } from "@/logic/terms";
-import { LionEnvironmentService } from "@/services/evaluation";
+import { isPlainObject, LogicForm, optionalField, show } from "@/logic/terms";
+import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface SymbolicLivenessCertificate {
@@ -80,23 +79,6 @@ export type SymbolicRefinementResult =
       readonly refines: false;
     };
 
-interface CompareOps {
-  readonly gte: unknown;
-  readonly lt: unknown;
-  readonly lte: unknown;
-}
-
-const resolveCompareOps = (): Effect.Effect<
-  CompareOps,
-  never,
-  LionEnvironmentService
-> =>
-  Effect.map(LionEnvironmentService, (env) => ({
-    gte: lookup(env, "number/greaterThanOrEqualTo"),
-    lt: lookup(env, "number/lessThan"),
-    lte: lookup(env, "number/lessThanOrEqualTo"),
-  }));
-
 const evalVariantTerms = (
   variantSpec: unknown,
   state: unknown
@@ -119,7 +101,7 @@ const lexCompare = (
   nextVals: readonly unknown[],
   curVals: readonly unknown[],
   strict: boolean,
-  ops: CompareOps
+  ops: PdrOps
 ): unknown =>
   combineForm(
     "or",
@@ -127,23 +109,18 @@ const lexCompare = (
       const eqPrefix = nextVals
         .slice(0, i)
         .map((v, j) => new LogicForm("=", [v, curVals[j]]));
-      const cmpCall =
-        !strict && i === nextVals.length - 1
-          ? new DeferredCall(ops.lte, "number/lessThanOrEqualTo", [
-              nextVal,
-              curVals[i],
-            ])
-          : new DeferredCall(ops.lt, "number/lessThan", [nextVal, curVals[i]]);
-      return combineForm("and", [...eqPrefix, cmpCall]);
+      const op = !strict && i === nextVals.length - 1 ? "lte" : "lt";
+      return combineForm("and", [
+        ...eqPrefix,
+        numCall(ops, op, nextVal, curVals[i]),
+      ]);
     })
   );
 
-const nonNegFormula = (vals: readonly unknown[], ops: CompareOps): unknown =>
+const nonNegFormula = (vals: readonly unknown[], ops: PdrOps): unknown =>
   combineForm(
     "and",
-    vals.map(
-      (v) => new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [v, 0])
-    )
+    vals.map((v) => numCall(ops, "gte", v, 0))
   );
 
 const livenessFail = (
@@ -196,7 +173,7 @@ export const proveSymbolicLiveness = (
       "enabled",
       "proof/liveness"
     );
-    const ops = yield* resolveCompareOps();
+    const ops = yield* resolveNumericOps();
     const model = new Model(database.facts, database.rules);
     const s0 = buildSymbolicState("s", varsSpec);
     const s1 = buildSymbolicState("s_next", varsSpec);

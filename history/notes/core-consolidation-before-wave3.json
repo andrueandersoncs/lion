@@ -1,0 +1,31 @@
+{
+  "title": "Deep behavior-preserving consolidation across @lionlang/core before Wave 3 Lion generation",
+  "context": "Before porting remaining large hand-written `@lionlang/core` modules into verified Lion specs in Wave 3+, duplicate code remained across the prover/induction/BMC/SMT/SAT/EUF layers, symbolic evaluation tables, linear solver/certificate arithmetic, Datalog engine (`model.ts`, `database.ts`, `weights.ts`, `compile.ts`, `explain.ts`, `maintain.ts`), analysis, evaluation special forms, storage/consensus (`object-store.ts`, `spine.ts`, `quorum.ts`, `journal.ts`, `prolly.ts`), and `modules/object.ts`.",
+  "decision": "Executed behavior-preserving structural consolidations across all 4 core clusters: unified SMT/SAT boolean Tseitin encoding and EUF E-matching (`sat.ts`, `euf.ts`, `smt-theories.ts`, `smt.ts`), unified symbolic value predicates, list/record fitting, and solver certificate/scaling helpers (`symbolic.ts`, `symbols.ts`, `solver.ts`, `certificate.ts`), unified solver step execution, binding-form direction tables, single-pass `testEach`, shared net-delta counters, and `TupleSet` cold-path compaction (`model.ts`, `compile.ts`, `database.ts`, `weights.ts`, `explain.ts`, `maintain.ts`), and eliminated boilerplate across proof/induction/BMC/PDR/simp, analysis (`lint.ts`, `analyze.ts`, `checks.ts`), evaluation `resolveLogic`, storage `Effect.gen({ self: this })` + `ObjectStore` JSON helpers, `json-schema.ts`, `modules/object.ts`, and `modules/time.ts`.",
+  "consequences": "Against `819a087`, `packages/core/src` (without tests) dropped by -561 code lines (60,391 -> 59,830, -0.9%), -168 paths (14,524 -> 14,356, -1.2%), -275 nesting-weighted decisions (11,241 -> 10,966, -2.4%), -4 value-kind tests (344 -> 340), -1 message (408 -> 407), and eliminated both `analyzeNode` (14 -> 6) and `refute` (14 -> 8) from the cyclomatic ceiling. Against `main`, total `packages/core/src` dropped by -2,041 code lines (61,871 -> 59,830, -3.3%; -4,680+ raw lines cut across existing non-test files offset by +3,359 lines in 35 newly added verified kernel files), -547 paths (-3.7%), -1,138 nesting-weighted decisions (-9.4%), and -45 value-kind tests (-11.7%). All semantic and formal gates pass: 720/720 oracle, 79/79 capability tasks, 0/276,768 surprising grid pairs, 0/133 doc diffs, 3,688 repo policy facts with 0 violations, 52/52 verified specs (159 theorems) at exact Stage 1 === Stage 2 === Stage 0 fixed point, and all workspace typechecks and tests pass.",
+  "alternatives": [
+    {
+      "option": "Port un-consolidated modules directly into Lion specs in Wave 3",
+      "rejected": "Consolidating first removes duplicate tables, encoders, net counters, and solver-step wrappers once in TypeScript so Wave 3+ Lion specs are smaller, simpler, and cleaner to prove."
+    },
+    {
+      "option": "Delete exported sidecar `*-kernel.ts` files to push total LOC lower before Wave 3",
+      "rejected": "The 7 cycle-free sidecar kernels are declared as `pure_kernel_file` facts in `policy/repo-invariants.json` and exported in `packages/core/package.json`; preserving them respects documented package contracts while Wave 3+ whole-module generation progressively supersedes hand-written wrappers."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Executed behavior-preserving structural consolidations across all 4 core clusters: unified SMT/SAT boolean Tseitin encoding and EUF E-matching (`sat.ts`, `euf.ts`, `smt-theories.ts`, `smt.ts`), unified symbolic value predicates, list/record fitting, and solver certificate/scaling helpers (`symbolic.ts`, `symbols.ts`, `solver.ts`, `certificate.ts`), unified solver step execution, binding-form direction tables, single-pass `testEach`, shared net-delta counters, and `TupleSet` cold-path compaction (`model.ts`, `compile.ts`, `database.ts`, `weights.ts`, `explain.ts`, `maintain.ts`), and eliminated boilerplate across proof/induction/BMC/PDR/simp, analysis (`lint.ts`, `analyze.ts`, `checks.ts`), evaluation `resolveLogic`, storage `Effect.gen({ self: this })` + `ObjectStore` JSON helpers, `json-schema.ts`, `modules/object.ts`, and `modules/time.ts`.",
+      "says": {
+        "decision": "core-consolidation-before-wave3",
+        "chose": "consolidate-all-four-core-clusters-before-wave3-lion-generation",
+        "over": [
+          "port-unconsolidated-modules-directly-into-lion-specs",
+          "delete-exported-pure-kernel-sidecar-files"
+        ],
+        "because": "cutting -561 code lines and -275 nesting-weighted decisions (-2,041 net code lines and -1,138 nesting-weighted decisions vs main; -4,680+ raw lines cut from existing core files) removes structural duplication before Wave 3+ generation without breaking package exports or hot-path performance",
+        "area": "logic"
+      }
+    }
+  ]
+}

@@ -53,7 +53,7 @@ import {
   tupleOf,
   type Vars,
 } from "@/logic/model";
-import { dependencyEdges, mentioned } from "@/logic/strata";
+import { dependencyEdges, mentioned, reachableFrom } from "@/logic/strata";
 import {
   Atom,
   compareValues,
@@ -153,18 +153,15 @@ const isFed = (telling: Telling, relation: RelationInfo) =>
       return known;
     }
     const edges = dependencyEdges(telling.model.rules);
-    const reached = new Set(
-      relation.computed?.dependencies ?? edges.get(relation.name)
-    );
+    const seeds =
+      relation.computed?.dependencies ?? edges.get(relation.name) ?? [];
+    const reached = reachableFrom(seeds, edges, true);
     let found = false;
     for (const name of reached) {
       yield* complete(telling.model, name);
       if (openRows(telling, name).length > 0) {
         found = true;
         break;
-      }
-      for (const next of edges.get(name) ?? []) {
-        reached.add(next);
       }
     }
     telling.fed.set(relation.name, found);
@@ -532,14 +529,10 @@ const premises = (telling: Telling, { rule, same, vars }: Match) =>
         },
       ];
     }
-    const out: unknown[] = [];
-    for (const literal of rule.body) {
-      out.push(yield* held(telling, literal, vars));
-    }
-    for (const [unknown, value] of same ?? []) {
-      out.push({ same: [unknown, value] });
-    }
-    return out;
+    const out = yield* Effect.forEach(rule.body, (literal) =>
+      held(telling, literal, vars)
+    );
+    return [...out, ...(same ?? []).map((pair) => ({ same: [...pair] }))];
   });
 
 /**
@@ -611,10 +604,9 @@ const stopped = (
 ) =>
   Effect.forEach(stops, ([at, vars]) =>
     Effect.gen(function* () {
-      const because: unknown[] = [];
-      for (const literal of body.slice(0, at)) {
-        because.push(yield* held(telling, literal, vars));
-      }
+      const because = yield* Effect.forEach(body.slice(0, at), (literal) =>
+        held(telling, literal, vars)
+      );
       const but = yield* missing(telling, body[at], vars);
       return rule === undefined
         ? { because, but }

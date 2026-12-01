@@ -22,7 +22,11 @@ import type {
   CommitResult,
   JournaledDatabase,
 } from "@/logic/journal";
-import { decodeJson, encodeJson, type ObjectStore } from "@/logic/object-store";
+import {
+  type ObjectStore,
+  readJsonObject,
+  writeJsonObject,
+} from "@/logic/object-store";
 import {
   collectProllyBlockHashes,
   type ProllyNode,
@@ -106,21 +110,22 @@ export interface QuorumStateStore {
   ) => Effect.Effect<void, LogicError>;
 }
 
+const cloneState = (state: PersistedQuorumState): PersistedQuorumState =>
+  JSON.parse(JSON.stringify(state)) as PersistedQuorumState;
+
 /** Pure in-memory `QuorumStateStore` for deterministic crash-restart tests. */
 export class MemoryQuorumStateStore implements QuorumStateStore {
   private state: PersistedQuorumState | undefined;
 
   load(): Effect.Effect<PersistedQuorumState | undefined, LogicError> {
     return Effect.sync(() =>
-      this.state === undefined
-        ? undefined
-        : (JSON.parse(JSON.stringify(this.state)) as PersistedQuorumState)
+      this.state === undefined ? undefined : cloneState(this.state)
     );
   }
 
   save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
     return Effect.sync(() => {
-      this.state = JSON.parse(JSON.stringify(state)) as PersistedQuorumState;
+      this.state = cloneState(state);
     });
   }
 }
@@ -145,25 +150,19 @@ export class ObjectStoreQuorumStateStore implements QuorumStateStore {
   }
 
   load(): Effect.Effect<PersistedQuorumState | undefined, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const bytes = yield* self.store.get(self.path);
-      if (bytes === undefined) {
-        return undefined;
-      }
-      return yield* decodeJson<PersistedQuorumState>(
-        bytes,
-        self.path,
-        (detail) =>
-          new LogicError({
-            message: `Invalid persisted quorum state at "${self.path}": ${detail}.`,
-          })
-      );
-    });
+    return readJsonObject<PersistedQuorumState>(
+      this.store,
+      this.path,
+      this.path,
+      (detail) =>
+        new LogicError({
+          message: `Invalid persisted quorum state at "${this.path}": ${detail}.`,
+        })
+    );
   }
 
   save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
-    return this.store.put(this.path, encodeJson(state));
+    return writeJsonObject(this.store, this.path, state);
   }
 }
 
@@ -483,10 +482,9 @@ export class QuorumNode {
   handleRequestVoteDurable(
     request: VoteRequest
   ): Effect.Effect<VoteResponse, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const response = self.handleRequestVote(request);
-      yield* self.persistState();
+    return Effect.gen({ self: this }, function* () {
+      const response = this.handleRequestVote(request);
+      yield* this.persistState();
       return response;
     });
   }
@@ -511,21 +509,20 @@ export class QuorumNode {
 
   /** Applies any committed WAL entries not yet reflected in `this.journal`. */
   applyCommitted(): Effect.Effect<number, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       let applied = 0;
-      while (self._lastApplied < self._commitIndex) {
-        const nextIdx = self._lastApplied + 1;
-        const entry = self.entryAt(nextIdx);
+      while (this._lastApplied < this._commitIndex) {
+        const nextIdx = this._lastApplied + 1;
+        const entry = this.entryAt(nextIdx);
         if (entry === undefined) {
           break;
         }
         const program = yield* decodeWire(entry.program);
-        const result = yield* self.journal.commit(program, {
+        const result = yield* this.journal.commit(program, {
           ...(entry.meta === undefined ? {} : { meta: entry.meta }),
         });
-        self._lastApplied = nextIdx;
-        self._lastCommitResult = result;
+        this._lastApplied = nextIdx;
+        this._lastCommitResult = result;
         applied += 1;
       }
       return applied;
@@ -539,40 +536,39 @@ export class QuorumNode {
   compactLog(
     upToIndex?: number
   ): Effect.Effect<QuorumCompactResult, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const target = upToIndex ?? self._lastApplied;
-      if (target > self._lastApplied) {
+    return Effect.gen({ self: this }, function* () {
+      const target = upToIndex ?? this._lastApplied;
+      if (target > this._lastApplied) {
         return yield* Effect.fail(
           new LogicError({
-            message: `Cannot compact quorum log to index ${target} past lastApplied (${self._lastApplied}).`,
+            message: `Cannot compact quorum log to index ${target} past lastApplied (${this._lastApplied}).`,
           })
         );
       }
-      if (target <= self._snapshotIndex) {
-        const root = self._snapshotRoot ?? (yield* self.journal.merkleRoot());
+      if (target <= this._snapshotIndex) {
+        const root = this._snapshotRoot ?? (yield* this.journal.merkleRoot());
         return {
-          blockCount: Object.keys(self._snapshotBlocks ?? {}).length,
-          snapshotIndex: self._snapshotIndex,
+          blockCount: Object.keys(this._snapshotBlocks ?? {}).length,
+          snapshotIndex: this._snapshotIndex,
           snapshotRoot: root,
-          snapshotTerm: self._snapshotTerm,
+          snapshotTerm: this._snapshotTerm,
           trimmedEntries: 0,
         };
       }
-      const snapTerm = self.termAt(target) ?? self._term;
-      const root = yield* self.journal.merkleRoot();
+      const snapTerm = this.termAt(target) ?? this._term;
+      const root = yield* this.journal.merkleRoot();
       const hashes = yield* collectProllyBlockHashes(
         root,
-        self.journal.prollyBlockStore
+        this.journal.prollyBlockStore
       );
-      const blocks = yield* self.journal.getProllyBlocks([...hashes]);
-      const trimCount = target - self._snapshotIndex;
-      self._log.splice(0, trimCount);
-      self._snapshotIndex = target;
-      self._snapshotTerm = snapTerm;
-      self._snapshotRoot = root;
-      self._snapshotBlocks = blocks;
-      yield* self.persistState();
+      const blocks = yield* this.journal.getProllyBlocks([...hashes]);
+      const trimCount = target - this._snapshotIndex;
+      this._log.splice(0, trimCount);
+      this._snapshotIndex = target;
+      this._snapshotTerm = snapTerm;
+      this._snapshotRoot = root;
+      this._snapshotBlocks = blocks;
+      yield* this.persistState();
       return {
         blockCount: Object.keys(blocks).length,
         snapshotIndex: target,
@@ -587,46 +583,45 @@ export class QuorumNode {
   handleInstallSnapshot(
     request: InstallSnapshotRequest
   ): Effect.Effect<InstallSnapshotResponse, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (!self.acceptLeaderTerm(request.term, request.leaderId)) {
-        return self.replicationReply(false);
+    return Effect.gen({ self: this }, function* () {
+      if (!this.acceptLeaderTerm(request.term, request.leaderId)) {
+        return this.replicationReply(false);
       }
-      if (request.lastIncludedIndex <= self._snapshotIndex) {
-        yield* self.persistState();
-        return self.replicationReply(true);
+      if (request.lastIncludedIndex <= this._snapshotIndex) {
+        yield* this.persistState();
+        return this.replicationReply(true);
       }
 
-      yield* self.journal.installProllySnapshot(
+      yield* this.journal.installProllySnapshot(
         request.root,
         request.blocks,
         request.lastIncludedIndex
       );
 
-      const matching = self.entryAt(request.lastIncludedIndex);
+      const matching = this.entryAt(request.lastIncludedIndex);
       if (
         matching !== undefined &&
         matching.term === request.lastIncludedTerm
       ) {
-        const dropCount = request.lastIncludedIndex - self._snapshotIndex;
-        self._log.splice(0, dropCount);
+        const dropCount = request.lastIncludedIndex - this._snapshotIndex;
+        this._log.splice(0, dropCount);
       } else {
-        self._log.length = 0;
+        this._log.length = 0;
       }
-      self._snapshotIndex = request.lastIncludedIndex;
-      self._snapshotTerm = request.lastIncludedTerm;
-      self._snapshotRoot = request.root;
-      self._snapshotBlocks = request.blocks;
-      self._commitIndex = Math.max(
-        self._commitIndex,
+      this._snapshotIndex = request.lastIncludedIndex;
+      this._snapshotTerm = request.lastIncludedTerm;
+      this._snapshotRoot = request.root;
+      this._snapshotBlocks = request.blocks;
+      this._commitIndex = Math.max(
+        this._commitIndex,
         request.lastIncludedIndex
       );
-      self._lastApplied = Math.max(
-        self._lastApplied,
+      this._lastApplied = Math.max(
+        this._lastApplied,
         request.lastIncludedIndex
       );
-      yield* self.persistState();
-      return self.replicationReply(true);
+      yield* this.persistState();
+      return this.replicationReply(true);
     });
   }
 
@@ -634,64 +629,62 @@ export class QuorumNode {
   handleAppendEntries(
     request: AppendEntriesRequest
   ): Effect.Effect<AppendEntriesResponse, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (!self.acceptLeaderTerm(request.term, request.leaderId)) {
-        return self.replicationReply(false);
+    return Effect.gen({ self: this }, function* () {
+      if (!this.acceptLeaderTerm(request.term, request.leaderId)) {
+        return this.replicationReply(false);
       }
 
       if (request.prevLogIndex > 0) {
-        const prevTerm = self.termAt(request.prevLogIndex);
+        const prevTerm = this.termAt(request.prevLogIndex);
         if (prevTerm === undefined || prevTerm !== request.prevLogTerm) {
-          yield* self.persistState();
+          yield* this.persistState();
           return {
             matchIndex: Math.min(
-              self.lastLogIndex(),
-              Math.max(self._snapshotIndex, request.prevLogIndex - 1)
+              this.lastLogIndex(),
+              Math.max(this._snapshotIndex, request.prevLogIndex - 1)
             ),
             success: false,
-            term: self._term,
+            term: this._term,
           };
         }
       }
 
-      self.mergeEntries(request.entries);
-      if (request.leaderCommit > self._commitIndex) {
-        self._commitIndex = Math.min(request.leaderCommit, self.lastLogIndex());
+      this.mergeEntries(request.entries);
+      if (request.leaderCommit > this._commitIndex) {
+        this._commitIndex = Math.min(request.leaderCommit, this.lastLogIndex());
       }
-      yield* self.persistState();
-      yield* self.applyCommitted();
-      return self.replicationReply(true);
+      yield* this.persistState();
+      yield* this.applyCommitted();
+      return this.replicationReply(true);
     });
   }
 
   /** Starts a leader election for `term + 1`; returns `true` if elected leader. */
   startElection(): Effect.Effect<boolean, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      self._term += 1;
-      const electionTerm = self._term;
-      self._role = "candidate";
-      self._votedFor = self.nodeId;
-      self._leaderId = undefined;
-      yield* self.persistState();
+    return Effect.gen({ self: this }, function* () {
+      this._term += 1;
+      const electionTerm = this._term;
+      this._role = "candidate";
+      this._votedFor = this.nodeId;
+      this._leaderId = undefined;
+      yield* this.persistState();
 
       let votes = 1;
       const request: VoteRequest = {
-        candidateId: self.nodeId,
-        lastLogIndex: self.lastLogIndex(),
-        lastLogTerm: self.lastLogTerm(),
+        candidateId: this.nodeId,
+        lastLogIndex: this.lastLogIndex(),
+        lastLogTerm: this.lastLogTerm(),
         term: electionTerm,
       };
 
-      for (const peerId of self.remotePeers) {
-        const response = yield* self.transport.requestVote(peerId, request);
+      for (const peerId of this.remotePeers) {
+        const response = yield* this.transport.requestVote(peerId, request);
         if (response === undefined) {
           continue;
         }
-        if (response.term > self._term) {
-          self.stepDown(response.term);
-          yield* self.persistState();
+        if (response.term > this._term) {
+          this.stepDown(response.term);
+          yield* this.persistState();
           return false;
         }
         if (response.voteGranted && response.term === electionTerm) {
@@ -700,16 +693,16 @@ export class QuorumNode {
       }
 
       if (
-        self._role === "candidate" &&
-        self._term === electionTerm &&
-        votes >= self.quorumSize
+        this._role === "candidate" &&
+        this._term === electionTerm &&
+        votes >= this.quorumSize
       ) {
-        self._role = "leader";
-        self._leaderId = self.nodeId;
-        const nextIdx = self.lastLogIndex() + 1;
-        for (const peerId of self.remotePeers) {
-          self._nextIndex.set(peerId, nextIdx);
-          self._matchIndex.set(peerId, 0);
+        this._role = "leader";
+        this._leaderId = this.nodeId;
+        const nextIdx = this.lastLogIndex() + 1;
+        for (const peerId of this.remotePeers) {
+          this._nextIndex.set(peerId, nextIdx);
+          this._matchIndex.set(peerId, 0);
         }
         return true;
       }
@@ -732,33 +725,32 @@ export class QuorumNode {
     | { readonly status: "done" | "stop" },
     LogicError
   > {
-    const self = this;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       if (
-        self._snapshotRoot === undefined ||
-        self.transport.installSnapshot === undefined
+        this._snapshotRoot === undefined ||
+        this.transport.installSnapshot === undefined
       ) {
         return { status: "stop" as const };
       }
-      const response = yield* self.transport.installSnapshot(peerId, {
-        blocks: self._snapshotBlocks ?? {},
-        lastIncludedIndex: self._snapshotIndex,
-        lastIncludedTerm: self._snapshotTerm,
-        leaderId: self.nodeId,
-        root: self._snapshotRoot,
-        term: self._term,
+      const response = yield* this.transport.installSnapshot(peerId, {
+        blocks: this._snapshotBlocks ?? {},
+        lastIncludedIndex: this._snapshotIndex,
+        lastIncludedTerm: this._snapshotTerm,
+        leaderId: this.nodeId,
+        root: this._snapshotRoot,
+        term: this._term,
       });
       if (
         response === undefined ||
-        (yield* self.checkPeerTerm(response.term)) ||
+        (yield* this.checkPeerTerm(response.term)) ||
         !response.success
       ) {
         return { status: "stop" as const };
       }
-      const matched = Math.max(response.matchIndex, self._snapshotIndex);
-      self._matchIndex.set(peerId, matched);
-      self._nextIndex.set(peerId, matched + 1);
-      return matched >= self.lastLogIndex()
+      const matched = Math.max(response.matchIndex, this._snapshotIndex);
+      this._matchIndex.set(peerId, matched);
+      this._nextIndex.set(peerId, matched + 1);
+      return matched >= this.lastLogIndex()
         ? { status: "done" as const }
         : { nextIdx: matched + 1, status: "retry" as const };
     });
@@ -772,53 +764,51 @@ export class QuorumNode {
     | { readonly status: "done" | "stop" },
     LogicError
   > {
-    const self = this;
-    return Effect.gen(function* () {
-      const prevLogIndex = Math.max(self._snapshotIndex, nextIdx - 1);
-      const prevLogTerm = self.termAt(prevLogIndex) ?? 0;
-      const sliceStart = Math.max(0, prevLogIndex - self._snapshotIndex);
-      const response = yield* self.transport.appendEntries(peerId, {
-        entries: self._log.slice(sliceStart),
-        leaderCommit: self._commitIndex,
-        leaderId: self.nodeId,
+    return Effect.gen({ self: this }, function* () {
+      const prevLogIndex = Math.max(this._snapshotIndex, nextIdx - 1);
+      const prevLogTerm = this.termAt(prevLogIndex) ?? 0;
+      const sliceStart = Math.max(0, prevLogIndex - this._snapshotIndex);
+      const response = yield* this.transport.appendEntries(peerId, {
+        entries: this._log.slice(sliceStart),
+        leaderCommit: this._commitIndex,
+        leaderId: this.nodeId,
         prevLogIndex,
         prevLogTerm,
-        term: self._term,
+        term: this._term,
       });
       if (
         response === undefined ||
-        (yield* self.checkPeerTerm(response.term))
+        (yield* this.checkPeerTerm(response.term))
       ) {
         return { status: "stop" as const };
       }
       if (response.success) {
-        self._matchIndex.set(peerId, response.matchIndex);
-        self._nextIndex.set(peerId, response.matchIndex + 1);
+        this._matchIndex.set(peerId, response.matchIndex);
+        this._nextIndex.set(peerId, response.matchIndex + 1);
         return { status: "done" as const };
       }
       const decremented = Math.max(
         1,
         Math.min(prevLogIndex, response.matchIndex + 1)
       );
-      self._nextIndex.set(peerId, decremented);
+      this._nextIndex.set(peerId, decremented);
       return { nextIdx: decremented, status: "retry" as const };
     });
   }
 
   private replicateToPeer(peerId: string): Effect.Effect<boolean, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      let nextIdx = self._nextIndex.get(peerId) ?? self.lastLogIndex() + 1;
-      const maxSteps = self._log.length + 3;
+    return Effect.gen({ self: this }, function* () {
+      let nextIdx = this._nextIndex.get(peerId) ?? this.lastLogIndex() + 1;
+      const maxSteps = this._log.length + 3;
       for (let step = 0; step < maxSteps; step += 1) {
-        if (self._role !== "leader") {
+        if (this._role !== "leader") {
           return false;
         }
         const needsSnap =
-          nextIdx <= self._snapshotIndex && self._snapshotIndex > 0;
+          nextIdx <= this._snapshotIndex && this._snapshotIndex > 0;
         const outcome = needsSnap
-          ? yield* self.sendSnapshotToPeer(peerId)
-          : yield* self.sendAppendToPeer(peerId, nextIdx);
+          ? yield* this.sendSnapshotToPeer(peerId)
+          : yield* this.sendAppendToPeer(peerId, nextIdx);
         if (outcome.status !== "retry") {
           return outcome.status === "done";
         }
@@ -847,12 +837,11 @@ export class QuorumNode {
   }
 
   private replicatePeers(): Effect.Effect<number, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       let acks = 1;
-      for (const peerId of self.remotePeers) {
-        const ok = yield* self.replicateToPeer(peerId);
-        if (self._role !== "leader") {
+      for (const peerId of this.remotePeers) {
+        const ok = yield* this.replicateToPeer(peerId);
+        if (this._role !== "leader") {
           return 0;
         }
         if (ok) {
@@ -875,23 +864,22 @@ export class QuorumNode {
    * from the current term.
    */
   replicateAll(): Effect.Effect<number, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self._role !== "leader") {
+    return Effect.gen({ self: this }, function* () {
+      if (this._role !== "leader") {
         return 0;
       }
-      const acks = yield* self.replicatePeers();
+      const acks = yield* this.replicatePeers();
       if (acks === 0) {
         return 0;
       }
-      const beforeCommit = self._commitIndex;
-      self.advanceLeaderCommit();
-      if (self._commitIndex > beforeCommit) {
-        yield* self.persistState();
+      const beforeCommit = this._commitIndex;
+      this.advanceLeaderCommit();
+      if (this._commitIndex > beforeCommit) {
+        yield* this.persistState();
       }
-      yield* self.applyCommitted();
-      if (self._commitIndex > beforeCommit) {
-        yield* self.replicatePeers();
+      yield* this.applyCommitted();
+      if (this._commitIndex > beforeCommit) {
+        yield* this.replicatePeers();
       }
       return acks;
     });
@@ -909,54 +897,53 @@ export class QuorumNode {
     program: unknown,
     options: CommitOptions = {}
   ): Effect.Effect<QuorumCommitResult, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self._role !== "leader") {
-        return yield* self.conflict(
-          `Node "${self.nodeId}" is not the quorum leader.`
+    return Effect.gen({ self: this }, function* () {
+      if (this._role !== "leader") {
+        return yield* this.conflict(
+          `Node "${this.nodeId}" is not the quorum leader.`
         );
       }
 
       const reachable =
-        self.remotePeers.length === 0 ||
-        (yield* self.replicatePeers()) >= self.quorumSize;
-      if (!reachable || self._role !== "leader") {
-        return yield* self.conflict(
-          `Quorum unreachable on node "${self.nodeId}" (requires ${self.quorumSize} of ${self.peers.length}).`
+        this.remotePeers.length === 0 ||
+        (yield* this.replicatePeers()) >= this.quorumSize;
+      if (!reachable || this._role !== "leader") {
+        return yield* this.conflict(
+          `Quorum unreachable on node "${this.nodeId}" (requires ${this.quorumSize} of ${this.peers.length}).`
         );
       }
 
-      const preview = yield* self.journal.fork("__quorum_preview");
+      const preview = yield* this.journal.fork("__quorum_preview");
       const previewResult = yield* preview.journal.commit(program, options);
       if (!previewResult.changed) {
         return {
           ...previewResult,
-          commitIndex: self._commitIndex,
-          index: self.lastLogIndex(),
-          term: self._term,
+          commitIndex: this._commitIndex,
+          index: this.lastLogIndex(),
+          term: this._term,
         };
       }
 
       const entry: QuorumLogEntry = {
-        index: self.lastLogIndex() + 1,
+        index: this.lastLogIndex() + 1,
         ...(options.meta === undefined ? {} : { meta: options.meta }),
         program: encodeWire(program),
-        term: self._term,
+        term: this._term,
       };
-      self._log.push(entry);
-      yield* self.persistState();
+      this._log.push(entry);
+      yield* this.persistState();
 
-      yield* self.replicateAll();
-      if (self._role !== "leader" || self._commitIndex < entry.index) {
-        return yield* self.conflict(
-          `Quorum commit failed at index ${entry.index} on node "${self.nodeId}".`
+      yield* this.replicateAll();
+      if (this._role !== "leader" || this._commitIndex < entry.index) {
+        return yield* this.conflict(
+          `Quorum commit failed at index ${entry.index} on node "${this.nodeId}".`
         );
       }
 
-      const applied = self._lastCommitResult ?? previewResult;
+      const applied = this._lastCommitResult ?? previewResult;
       return {
         ...applied,
-        commitIndex: self._commitIndex,
+        commitIndex: this._commitIndex,
         index: entry.index,
         term: entry.term,
       };
@@ -1024,18 +1011,17 @@ export class InMemoryQuorumNetwork {
 
   /** Returns a `QuorumTransport` bound to `senderId`. */
   transportFor(senderId: string): QuorumTransport {
-    const self = this;
     const deliver = <A, E>(
       peerId: string,
       call: (target: QuorumNode) => Effect.Effect<A, E>
     ): Effect.Effect<A | undefined, never> =>
-      Effect.gen(function* () {
-        const target = self.nodes.get(peerId);
-        if (target === undefined || !self.canDeliver(senderId, peerId)) {
+      Effect.gen({ self: this }, function* () {
+        const target = this.nodes.get(peerId);
+        if (target === undefined || !this.canDeliver(senderId, peerId)) {
           return undefined;
         }
         const outcome = yield* Effect.exit(call(target));
-        return Exit.isSuccess(outcome) && self.canDeliver(peerId, senderId)
+        return Exit.isSuccess(outcome) && this.canDeliver(peerId, senderId)
           ? outcome.value
           : undefined;
       });

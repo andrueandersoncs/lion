@@ -391,17 +391,18 @@ export const callsOf = (goal: unknown): readonly Atom[] | undefined => {
 };
 
 /**
- * A term with some of its variables replaced: `replace` gives the term to
- * put in place of a variable, or undefined to keep it.
+ * Rewrites a term top-down: `replace` returns a replacement or `undefined` to
+ * recurse into `Atom`, `LogicForm`, and `DeferredCall` children.
  */
-export const replaceVariables = (
+export const replaceTerm = (
   term: unknown,
-  replace: (variable: LogicVariable) => unknown
+  replace: (value: unknown) => unknown
 ): unknown => {
-  const inner = (part: unknown) => replaceVariables(part, replace);
-  if (term instanceof LogicVariable) {
-    return replace(term) ?? term;
+  const hit = replace(term);
+  if (hit !== undefined) {
+    return hit;
   }
+  const inner = (part: unknown) => replaceTerm(part, replace);
   if (term instanceof Atom || term instanceof LogicForm) {
     return term.map(inner);
   }
@@ -414,6 +415,37 @@ export const replaceVariables = (
       )
     : term;
 };
+
+/**
+ * A term with some of its variables replaced: `replace` gives the term to
+ * put in place of a variable, or undefined to keep it.
+ */
+export const replaceVariables = (
+  term: unknown,
+  replace: (variable: LogicVariable) => unknown
+): unknown =>
+  replaceTerm(term, (value) =>
+    value instanceof LogicVariable ? replace(value) : undefined
+  );
+
+export const optionalField = <K extends string, V>(
+  key: K,
+  value: V | undefined
+): Partial<Record<K, V>> =>
+  value === undefined ? {} : ({ [key]: value } as Record<K, V>);
+
+/** Encodes `∀ vars. premises => conclusion` as `¬∃ vars. (premises ∧ ¬conclusion)`. */
+export const forAllGoal = (
+  varNames: readonly string[],
+  premises: readonly unknown[],
+  conclusion: unknown
+): LogicForm =>
+  new LogicForm("not", [
+    new LogicForm("exists", [
+      varNames,
+      new LogicForm("and", [...premises, new LogicForm("not", [conclusion])]),
+    ]),
+  ]);
 
 /** True for a logic form written with one of the given names. */
 export const isForm = (
@@ -472,37 +504,53 @@ export const isQuestion = (value: unknown): boolean =>
 export const isWaiting = (value: unknown): boolean =>
   value instanceof LogicValue && !isQuestion(value);
 
-const LOGIC_FUNCTIONS = new WeakSet<object>();
+const functionFlag = () => {
+  const set = new WeakSet<object>();
+  return {
+    has: (value: unknown): boolean =>
+      typeof value === "function" && set.has(value),
+    mark: <F extends LionFunction>(fn: F): F => {
+      set.add(fn);
+      return fn;
+    },
+    set,
+  };
+};
+
+const functionMeta = <T>() => {
+  const map = new WeakMap<object, T>();
+  return {
+    get: (value: unknown): T | undefined =>
+      typeof value === "function" ? map.get(value) : undefined,
+    map,
+    set: <F extends LionFunction>(fn: F, info: T): F => {
+      map.set(fn, info);
+      return fn;
+    },
+  };
+};
+
+const LOGIC_FUNCTIONS = functionFlag();
 
 /**
  * Marks a function that takes logic values as they are and builds logic
  * values from them: relations, aggregates, algorithms, and lambdas. Every
  * other function waits until its arguments are known.
  */
-export const logicFunction = <F extends LionFunction>(fn: F): F => {
-  LOGIC_FUNCTIONS.add(fn);
-  return fn;
-};
+export const logicFunction = LOGIC_FUNCTIONS.mark;
+export const isLogicFunction = LOGIC_FUNCTIONS.has;
 
-export const isLogicFunction = (value: unknown): boolean =>
-  typeof value === "function" && LOGIC_FUNCTIONS.has(value);
-
-const RELATIONS = new WeakMap<object, RelationInfo>();
+const RELATIONS = functionMeta<RelationInfo>();
 
 /** The relation a function builds goals for, when it is a relation's value. */
-export const relationOf = (value: unknown): RelationInfo | undefined =>
-  typeof value === "function" ? RELATIONS.get(value) : undefined;
+export const relationOf = RELATIONS.get;
 
 export const makeRelationValue = <F extends LionFunction>(
   relation: RelationInfo,
   call: F
-): F => {
-  RELATIONS.set(call, relation);
-  return logicFunction(call);
-};
+): F => logicFunction(RELATIONS.set(call, relation));
 
-const RECORD_KEYS = new WeakMap<object, readonly string[]>();
-
+const RECORD_KEYS = functionMeta<readonly string[]>();
 const RECORD_MAKERS = new Map<string, LionFunction>();
 
 /**
@@ -511,31 +559,29 @@ const RECORD_MAKERS = new Map<string, LionFunction>();
  * a term like any other: its values are the call's arguments.
  */
 export const recordMaker = (keys: readonly string[]): LionFunction =>
-  getOrSet(RECORD_MAKERS, JSON.stringify(keys), () => {
-    const make: LionFunction = (...values: unknown[]) =>
-      Object.fromEntries(keys.map((key, at) => [key, values[at]]));
-    RECORD_KEYS.set(make, keys);
-    ARGUMENTS_ONLY.add(make);
-    return make;
-  });
+  getOrSet(RECORD_MAKERS, JSON.stringify(keys), () =>
+    ARGUMENTS_ONLY.mark(
+      RECORD_KEYS.set(
+        (...values: unknown[]) =>
+          Object.fromEntries(keys.map((key, at) => [key, values[at]])),
+        keys
+      )
+    )
+  );
 
 /** The keys of the record a function makes, when it is a record maker. */
-export const recordKeys = (value: unknown): readonly string[] | undefined =>
-  typeof value === "function" ? RECORD_KEYS.get(value) : undefined;
+export const recordKeys = RECORD_KEYS.get;
 
-const LIST_MAKERS = new WeakSet<object>();
+const LIST_MAKERS = functionFlag();
 
 /**
  * Marks a function that makes a list of its arguments, as `array/make`
  * does. A call to one that waits is a list term: its items are its
  * arguments.
  */
-export const listMaker = <F extends LionFunction>(fn: F): F => {
-  LIST_MAKERS.add(fn);
-  return fn;
-};
+export const listMaker = LIST_MAKERS.mark;
 
-const SCHEMA_BUILDERS = new WeakMap<object, boolean>();
+const SCHEMA_BUILDERS = functionMeta<boolean>();
 
 /**
  * Marks a function that builds a schema out of the schemas it is given.
@@ -543,13 +589,7 @@ const SCHEMA_BUILDERS = new WeakMap<object, boolean>();
  * `schema/open` looks at the keys of a record: a call to it that waits is a
  * pattern only when its argument is one.
  */
-export const schemaBuilder = <F extends LionFunction>(
-  fn: F,
-  ofPattern: boolean
-): F => {
-  SCHEMA_BUILDERS.set(fn, ofPattern);
-  return fn;
-};
+export const schemaBuilder = SCHEMA_BUILDERS.set;
 
 /**
  * What a pattern is made of, when a term is one: the values of a record or
@@ -565,10 +605,10 @@ export const patternParts = (
   if (!(term instanceof DeferredCall && typeof term.fn === "function")) {
     return undefined;
   }
-  if (RECORD_KEYS.has(term.fn) || LIST_MAKERS.has(term.fn)) {
+  if (RECORD_KEYS.map.has(term.fn) || LIST_MAKERS.set.has(term.fn)) {
     return term.args;
   }
-  const ofPattern = asSchema ? SCHEMA_BUILDERS.get(term.fn) : undefined;
+  const ofPattern = asSchema ? SCHEMA_BUILDERS.map.get(term.fn) : undefined;
   // A call that looks at what its first schema is made of is a pattern when
   // that schema is one, or when it is known and the call waits for another
   // argument, as `schema/open` waits for a variable that takes the rest.
@@ -582,11 +622,9 @@ export const patternParts = (
 
 /** True for a call that waits to make a list of its arguments. */
 export const isListTerm = (term: unknown): boolean =>
-  term instanceof DeferredCall &&
-  typeof term.fn === "function" &&
-  LIST_MAKERS.has(term.fn);
+  term instanceof DeferredCall && LIST_MAKERS.has(term.fn);
 
-const ARGUMENTS_ONLY = new WeakSet<object>();
+const ARGUMENTS_ONLY = functionFlag();
 
 /**
  * Marks functions that read nothing but their arguments, as every function
@@ -599,32 +637,24 @@ export const readsOnlyArguments = (
 ) => {
   for (const value of Object.values(bindings)) {
     if (typeof value === "function") {
-      ARGUMENTS_ONLY.add(value);
+      ARGUMENTS_ONLY.set.add(value);
     }
   }
 };
 
-export const isArgumentsOnly = (value: unknown): boolean =>
-  typeof value === "function" && ARGUMENTS_ONLY.has(value);
+export const isArgumentsOnly = ARGUMENTS_ONLY.has;
 
-const ALLOWED = new WeakMap<object, readonly unknown[]>();
+const ALLOWED = functionMeta<readonly unknown[]>();
 
 /**
  * Marks a predicate that accepts only some values, and says which, as
  * `value/boolean?` accepts true and false. As a schema it then stands for
  * each of them, as data does for itself.
  */
-export const allowsOnly = <F extends LionFunction>(
-  fn: F,
-  values: readonly unknown[]
-): F => {
-  ALLOWED.set(fn, values);
-  return fn;
-};
+export const allowsOnly = ALLOWED.set;
 
 /** The values a predicate accepts, when it says which. */
-export const allowedBy = (value: unknown): readonly unknown[] | undefined =>
-  typeof value === "function" ? ALLOWED.get(value) : undefined;
+export const allowedBy = ALLOWED.get;
 
 const FUNCTION_NAMES = new WeakMap<object, string>();
 
@@ -664,18 +694,14 @@ export interface LambdaInfo {
   readonly written?: readonly unknown[] | string;
 }
 
-const LAMBDAS = new WeakMap<object, LambdaInfo>();
+const LAMBDAS = functionMeta<LambdaInfo>();
 
 export const registerLambda = <F extends LionFunction>(
   fn: F,
   info: LambdaInfo
-): F => {
-  LAMBDAS.set(fn, info);
-  return logicFunction(fn);
-};
+): F => logicFunction(LAMBDAS.set(fn, info));
 
-export const lambdaInfo = (value: unknown): LambdaInfo | undefined =>
-  typeof value === "function" ? LAMBDAS.get(value) : undefined;
+export const lambdaInfo = LAMBDAS.get;
 
 /** What a named schema was declared with. */
 export interface SchemaInfo {
@@ -702,19 +728,12 @@ export interface SchemaInfo {
   strings: ReadonlySet<string>;
 }
 
-const SCHEMAS = new WeakMap<object, SchemaInfo>();
+const SCHEMAS = functionMeta<SchemaInfo>();
 
-export const registerSchema = <F extends LionFunction>(
-  fn: F,
-  info: SchemaInfo
-): F => {
-  SCHEMAS.set(fn, info);
-  return fn;
-};
+export const registerSchema = SCHEMAS.set;
 
 /** The named schema a function checks values against, when it is one. */
-export const schemaOf = (value: unknown): SchemaInfo | undefined =>
-  typeof value === "function" ? SCHEMAS.get(value) : undefined;
+export const schemaOf = SCHEMAS.get;
 
 /** The call that built a function, such as `["schema/arrayOf", item]`. */
 export interface Built {
@@ -722,7 +741,7 @@ export interface Built {
   readonly by: LionFunction;
 }
 
-const BUILT = new WeakMap<object, Built>();
+const BUILT = functionMeta<Built>();
 
 /**
  * Remembers the call that built a function, so the function is written as
@@ -732,13 +751,9 @@ export const builtBy = <F extends LionFunction>(
   fn: F,
   by: LionFunction,
   args: readonly unknown[]
-): F => {
-  BUILT.set(fn, { args, by });
-  return fn;
-};
+): F => BUILT.set(fn, { args, by });
 
-export const buildOf = (value: unknown): Built | undefined =>
-  typeof value === "function" ? BUILT.get(value) : undefined;
+export const buildOf = BUILT.get;
 
 /**
  * True for a call to a lambda that closes over nothing: a `cond`, `match`,

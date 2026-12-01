@@ -28,21 +28,23 @@ import {
   tightenConstant,
 } from "@/logic/certificate-kernel";
 import {
+  allVarsInteger,
   type Constraint,
-  constant,
-  minus,
+  coefficientGcd,
+  intBoundConstraint,
+  relaxSorts,
   type Sort,
+  scaleToWhole,
   solve,
-  variable,
+  sortsFor,
+  cases as splitCases,
 } from "@/logic/solver";
 import { isPlainObject } from "@/logic/terms";
 import {
   floor as floorRat,
   fromRational,
-  gcd,
   isNumber,
   type LionNumber,
-  lcm,
   ratio,
   toRational,
 } from "@/numbers/exact";
@@ -94,23 +96,10 @@ interface Whole {
 }
 
 /** A constraint as whole numbers: multiplied by a positive whole number. */
-const wholeOf = (c: Constraint): Whole => {
-  let scale = c.linear.constant.d;
-  for (const k of c.linear.coefficients.values()) {
-    scale = lcm(scale, k.d);
-  }
-  const coefficients = new Map(
-    [...c.linear.coefficients]
-      .map(([name, k]): [string, bigint] => [name, (k.n * scale) / k.d])
-      .filter(([, k]) => k !== 0n)
-  );
-  const relation = c.relation as Whole["relation"];
-  return {
-    coefficients,
-    constant: (c.linear.constant.n * scale) / c.linear.constant.d,
-    relation,
-  };
-};
+const wholeOf = (c: Constraint): Whole => ({
+  ...scaleToWhole(c.linear),
+  relation: c.relation as Whole["relation"],
+});
 
 /** Lines added, each multiplied: what a step makes before tightening. */
 export const combine = <W extends Whole>(
@@ -147,10 +136,7 @@ export const combine = <W extends Whole>(
  */
 export const tighten = (line: Whole): Whole | undefined => {
   const relation: CertRelation = line.relation === ">" ? ">=" : line.relation;
-  const g = [...line.coefficients.values()].reduce(
-    (a, k) => gcd(a, k < 0n ? -k : k),
-    0n
-  );
+  const g = coefficientGcd(line.coefficients);
   if (g <= 1n) {
     return {
       coefficients: line.coefficients,
@@ -188,6 +174,35 @@ interface Made extends Whole {
   readonly at: number;
 }
 
+const seedInitialLines = (
+  lines: readonly Whole[],
+  given: number,
+  sorts: ReadonlyMap<string, Sort>,
+  make: (from: (readonly [number, bigint])[]) => Made | "false"
+): { readonly current: Made[] } | { readonly falseAt: number } => {
+  const current: Made[] = [];
+  for (let at = 0; at < given; at += 1) {
+    const line = lines[at] as Whole;
+    if (isFalse(line)) {
+      return { falseAt: at };
+    }
+    const tightens =
+      allVarsInteger(line.coefficients.keys(), sorts) &&
+      line.coefficients.size > 0 &&
+      (line.relation === ">" || tighten(line)?.constant !== line.constant);
+    if (!tightens) {
+      current.push({ ...line, at });
+      continue;
+    }
+    const made = make([[at, 1n]]);
+    if (made === "false") {
+      return { falseAt: lines.length - 1 };
+    }
+    current.push(made);
+  }
+  return { current };
+};
+
 /**
  * A certificate that the constraints, none of them "not equal", have no
  * solution; undefined when elimination does not refute them.
@@ -202,47 +217,22 @@ export const refute = (
   const lines: Whole[] = constraints.map(wholeOf);
   const steps: { from: (readonly [number, bigint])[]; tightened: boolean }[] =
     [];
-  const whole = (line: Whole) =>
-    [...line.coefficients.keys()].every(
-      (name) => sorts.get(name) === "integer"
-    );
-  // Adds a line made of earlier ones, tightened when it can be; says
-  // whether it is false.
   const make = (from: (readonly [number, bigint])[]): Made | "false" => {
     const combined = combine(lines, from);
-    const tightened = whole(combined) ? tighten(combined) : combined;
-    const used = tightened !== combined;
-    steps.push({ from, tightened: used });
-    if (tightened === undefined || isFalse(tightened)) {
-      lines.push(tightened ?? combined);
-      return "false";
-    }
-    lines.push(tightened);
-    return { ...tightened, at: lines.length - 1 };
+    const tightened = allVarsInteger(combined.coefficients.keys(), sorts)
+      ? tighten(combined)
+      : combined;
+    steps.push({ from, tightened: tightened !== combined });
+    lines.push(tightened ?? combined);
+    return tightened === undefined || isFalse(tightened)
+      ? "false"
+      : { ...tightened, at: lines.length - 1 };
   };
-  let current: Made[] = [];
-  for (const [at, line] of lines.slice(0, constraints.length).entries()) {
-    if (isFalse(line)) {
-      return finish(constraints.length, lines, steps, at, sorts);
-    }
-    // A strict constraint, or one whose coefficients share a divisor, over
-    // whole numbers is tightened before anything is made from it.
-    const tightens =
-      whole(line) &&
-      line.coefficients.size > 0 &&
-      (line.relation === ">" || tighten(line)?.constant !== line.constant);
-    if (!tightens) {
-      current.push({ ...line, at });
-      continue;
-    }
-    const made = make([[at, 1n]]);
-    if (made === "false") {
-      return finish(constraints.length, lines, steps, lines.length - 1, sorts);
-    }
-    current.push(made);
+  const seeded = seedInitialLines(lines, constraints.length, sorts, make);
+  if ("falseAt" in seeded) {
+    return finish(constraints.length, lines, steps, seeded.falseAt, sorts);
   }
-  // Numbers that may be any number go first, so that every line left over
-  // whole numbers can be tightened.
+  let { current } = seeded;
   const order = (names: Iterable<string>) =>
     [...new Set(names)].sort((a, b) => {
       const real = (n: string) => (sorts.get(n) === "integer" ? 1 : 0);
@@ -430,43 +420,34 @@ export const refuteWithSplits = (
   if (intVars.length === 0) {
     return undefined;
   }
-  const realSorts = new Map<string, Sort>(
-    [...sorts.keys()].map((name) => [name, "real"] as const)
-  );
-  const relaxed = solve(constraints, realSorts);
+  const relaxed = solve(constraints, relaxSorts(sorts));
   if (relaxed === undefined) {
     return undefined;
   }
-  // Prefer an integer variable whose real-relaxation value is fractional.
-  let splitVar: string | undefined;
-  let bound = 0n;
-  for (const name of intVars) {
+  const splitVar = intVars.find((name) => {
     const val = relaxed.get(name);
-    if (val !== undefined && val.d > 1n) {
-      splitVar = name;
-      bound = floorRat(val);
-      break;
-    }
-  }
+    return val !== undefined && val.d > 1n;
+  });
   if (splitVar === undefined) {
     return undefined;
   }
-  // low: -v + bound >= 0 (v <= bound)
-  const lowC: Constraint = {
-    linear: minus(constant(ratio(bound)), variable(splitVar)),
-    relation: ">=",
-  };
-  // high: v - (bound + 1) >= 0 (v >= bound + 1)
-  const highC: Constraint = {
-    linear: minus(variable(splitVar), constant(ratio(bound + 1n))),
-    relation: ">=",
-  };
-  const low = refuteWithSplits([...constraints, lowC], sorts, depth + 1);
-  if (low === undefined) {
-    return undefined;
-  }
-  const high = refuteWithSplits([...constraints, highC], sorts, depth + 1);
-  if (high === undefined) {
+  const bound = floorRat(
+    relaxed.get(splitVar) as NonNullable<ReturnType<typeof relaxed.get>>
+  );
+  const low = refuteWithSplits(
+    [...constraints, intBoundConstraint(splitVar, bound, false)],
+    sorts,
+    depth + 1
+  );
+  const high =
+    low === undefined
+      ? undefined
+      : refuteWithSplits(
+          [...constraints, intBoundConstraint(splitVar, bound + 1n, true)],
+          sorts,
+          depth + 1
+        );
+  if (low === undefined || high === undefined) {
     return undefined;
   }
   const sortMap = serializeSorts(sorts);
@@ -479,6 +460,22 @@ export const refuteWithSplits = (
     low,
     ...(sortMap === undefined ? {} : { sorts: sortMap }),
   };
+};
+
+/** Refutes each `!=`-split case of `constraints`, returning `undefined` if any case fails. */
+export const refuteCases = (
+  constraints: readonly Constraint[],
+  sorts: ReadonlyMap<string, Sort>
+): ProofCertificate[] | undefined => {
+  const certs: ProofCertificate[] = [];
+  for (const each of splitCases(constraints)) {
+    const cert = refuteWithSplits(each, sortsFor(each, sorts));
+    if (cert === undefined) {
+      return undefined;
+    }
+    certs.push(cert);
+  }
+  return certs;
 };
 
 /** A minimal valid linear certificate for a trivially false (0 > 0) contradiction. */
@@ -634,12 +631,6 @@ const parseCertSorts = (
   return map;
 };
 
-const allVarsInteger = (
-  coeffs: ReadonlyMap<string, bigint>,
-  sorts: ReadonlyMap<string, Sort> | undefined
-): boolean =>
-  [...coeffs.keys()].every((name) => sorts?.get(name) === "integer");
-
 /** Whether a linear certificate proves its constraints have no solution, checked with whole numbers alone. */
 export const checks = (certificate: Certificate): boolean => {
   if (
@@ -659,7 +650,10 @@ export const checks = (certificate: Certificate): boolean => {
       return false;
     }
     const combined = combine(lines, parsed.from);
-    if (parsed.tightened && !allVarsInteger(combined.coefficients, sorts)) {
+    if (
+      parsed.tightened &&
+      !allVarsInteger(combined.coefficients.keys(), sorts)
+    ) {
       return false;
     }
     const next = parsed.tightened ? tighten(combined) : combined;
@@ -692,7 +686,7 @@ const checkSplitCertificate = (rec: Record<string, unknown>): boolean => {
     pos === undefined ||
     pos.size === 0 ||
     sorts === null ||
-    !allVarsInteger(pos, sorts)
+    !allVarsInteger(pos.keys(), sorts)
   ) {
     return false;
   }

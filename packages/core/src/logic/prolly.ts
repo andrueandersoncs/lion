@@ -176,18 +176,17 @@ export class CachedBlockStore implements BlockStore {
   }
 
   get(hash: string): Effect.Effect<ProllyNode | undefined, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const cached = self.cache.get(hash);
+    return Effect.gen({ self: this }, function* () {
+      const cached = this.cache.get(hash);
       if (cached !== undefined) {
-        self._hits += 1;
-        self.remember(hash, cached);
+        this._hits += 1;
+        this.remember(hash, cached);
         return cached;
       }
-      self._misses += 1;
-      const loaded = yield* self.backing.get(hash);
+      this._misses += 1;
+      const loaded = yield* this.backing.get(hash);
       if (loaded !== undefined) {
-        self.remember(hash, loaded);
+        this.remember(hash, loaded);
       }
       return loaded;
     });

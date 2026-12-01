@@ -9,15 +9,20 @@
  * - E-graph-modulo trigger matching for `forall` E-matching.
  */
 import { Effect } from "effect";
-import { logicError } from "@/errors/evaluation";
-import type { EGraph } from "@/logic/euf";
+import { type EGraph, exprToPatternTerm } from "@/logic/euf";
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
-import { emitAndOrClauses, emitBinaryBoolClauses } from "@/logic/sat";
+import {
+  emitAndOrClauses,
+  emitBinaryBoolClauses,
+  emitConstLit,
+  unreadableFormulaError,
+} from "@/logic/sat";
 import {
   checkAdtAxiomCertificate as checkAdtAxiomKernel,
   occursStrictlyInside,
+  substituteBoundVars,
 } from "@/logic/smt-theory-kernel";
-import { getOrSet, show } from "@/logic/terms";
+import { getOrSet } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface AdtAxiomCertificate {
@@ -37,17 +42,8 @@ export interface BvContext {
 const DEFAULT_BV_WIDTH = 8;
 const MAX_BV_WIDTH = 64;
 
-const BV_VALUE_OPS = new Set([
-  "bv/add",
-  "bv/and",
-  "bv/const",
-  "bv/lshr",
-  "bv/not",
-  "bv/or",
-  "bv/shl",
-  "bv/sub",
-  "bv/xor",
-]);
+export const isValidBvWidth = (w: unknown): w is number =>
+  typeof w === "number" && Number.isInteger(w) && w >= 1 && w <= MAX_BV_WIDTH;
 
 const BV_PRED_OPS = new Set(["bv/eq", "bv/ule", "bv/ult"]);
 
@@ -63,14 +59,14 @@ export const isBvPredicate = (node: unknown): node is readonly unknown[] =>
 export const isBvExpr = (node: unknown): boolean =>
   isTaggedArray(node, BV_VALUE_OPS);
 
-const constBit = (ctx: BvContext, bit: boolean): number => {
-  const v = ctx.freshVar();
-  ctx.clauses.push([bit ? v : -v]);
-  return v;
-};
+const constBit = (ctx: BvContext, bit: boolean): number =>
+  emitConstLit(ctx.clauses, ctx.freshVar, bit);
+
+const gateAll = (ctx: BvContext, lits: readonly number[]): number =>
+  emitAndOrClauses("and", lits, ctx.clauses, ctx.freshVar());
 
 const gateAnd = (ctx: BvContext, a: number, b: number): number =>
-  emitAndOrClauses("and", [a, b], ctx.clauses, ctx.freshVar());
+  gateAll(ctx, [a, b]);
 
 const gateOr = (ctx: BvContext, a: number, b: number): number =>
   emitAndOrClauses("or", [a, b], ctx.clauses, ctx.freshVar());
@@ -80,9 +76,6 @@ const gateXor = (ctx: BvContext, a: number, b: number): number =>
 
 const gateIff = (ctx: BvContext, a: number, b: number): number =>
   -gateXor(ctx, a, b);
-
-const gateAll = (ctx: BvContext, lits: readonly number[]): number =>
-  emitAndOrClauses("and", lits, ctx.clauses, ctx.freshVar());
 
 const bvConstBits = (
   ctx: BvContext,
@@ -134,13 +127,7 @@ const inferBvWidth = (expr: unknown, ctx: BvContext): number => {
   if (!Array.isArray(expr) || typeof expr[0] !== "string") {
     return DEFAULT_BV_WIDTH;
   }
-  if (
-    expr[0] === "bv/const" &&
-    typeof expr[2] === "number" &&
-    Number.isInteger(expr[2]) &&
-    expr[2] >= 1 &&
-    expr[2] <= MAX_BV_WIDTH
-  ) {
+  if (expr[0] === "bv/const" && isValidBvWidth(expr[2])) {
     return expr[2];
   }
   for (let i = 1; i < expr.length; i += 1) {
@@ -195,11 +182,17 @@ const blastBvShift = (
 };
 
 const BV_BINARY_OPS = new Set([
+  ...Object.keys(BITWISE_GATES),
   "bv/add",
-  "bv/and",
-  "bv/or",
   "bv/sub",
-  "bv/xor",
+]);
+
+const BV_VALUE_OPS = new Set([
+  ...BV_BINARY_OPS,
+  "bv/const",
+  "bv/lshr",
+  "bv/not",
+  "bv/shl",
 ]);
 
 const isValidShift = (op: string, expr: readonly unknown[]): boolean =>
@@ -214,11 +207,7 @@ const blastBvCompound = (
   ctx: BvContext
 ): Effect.Effect<readonly number[], EvaluationError> => {
   if (op === "bv/const" && typeof expr[1] === "number") {
-    const rawW = expr[2];
-    const w =
-      typeof rawW === "number" && rawW >= 1 && rawW <= MAX_BV_WIDTH
-        ? rawW
-        : width;
+    const w = isValidBvWidth(expr[2]) ? expr[2] : width;
     return Effect.succeed(bvConstBits(ctx, expr[1], w));
   }
   if (op === "bv/not" && expr.length === 2) {
@@ -239,7 +228,7 @@ const blastBvCompound = (
       return blastBvBinary(op, a, b, ctx);
     });
   }
-  return logicError(`proof/sat could not read formula ${show(expr)}.`);
+  return unreadableFormulaError(expr);
 };
 
 export const blastBvExpr = (
@@ -254,7 +243,7 @@ export const blastBvExpr = (
     return Effect.succeed(bvVarBits(ctx, expr, width));
   }
   if (!Array.isArray(expr) || typeof expr[0] !== "string") {
-    return logicError(`proof/sat could not read formula ${show(expr)}.`);
+    return unreadableFormulaError(expr);
   }
   return blastBvCompound(expr[0], expr, width, ctx);
 };
@@ -473,7 +462,7 @@ export const skolemizeFormula = (
   if (isSkolemizableQuantifier(node, polarity)) {
     const subst = buildSkolemSubst(node[1] as readonly unknown[], counter);
     return skolemizeFormula(
-      replaceBoundVars(node[2], subst),
+      substituteBoundVars(node[2], Object.keys(subst), subst),
       counter,
       polarity
     );
@@ -494,43 +483,9 @@ export const skolemizeFormula = (
   return node;
 };
 
-const replaceBoundVars = (
-  expr: unknown,
-  subst: Readonly<Record<string, string>>
-): unknown => {
-  if (typeof expr === "string" && Object.hasOwn(subst, expr)) {
-    return subst[expr];
-  }
-  if (!Array.isArray(expr) || expr[0] === "quote") {
-    return expr;
-  }
-  return expr.map((item) => replaceBoundVars(item, subst));
-};
-
-const matchAppArgs = (
-  pArgs: readonly unknown[],
-  tArgs: readonly string[],
-  bound: ReadonlySet<string>,
-  graph: EGraph,
-  subst: ReadonlyMap<string, string>
-): readonly ReadonlyMap<string, string>[] => {
-  let cur: readonly ReadonlyMap<string, string>[] = [subst];
-  for (let i = 0; i < pArgs.length; i += 1) {
-    const pArg = pArgs[i];
-    const tArg = tArgs[i] as string;
-    cur = cur.flatMap((s) =>
-      matchTriggerModuloEGraph(pArg, tArg, bound, graph, s)
-    );
-    if (cur.length === 0) {
-      break;
-    }
-  }
-  return cur;
-};
-
 /**
  * Matches a trigger pattern against terms in an active `EGraph` modulo congruence
- * equivalence classes, returning substitutions mapping bound vars to concrete AST expressions.
+ * equivalence classes, returning substitutions mapping bound vars to term IDs.
  */
 export const matchTriggerModuloEGraph = (
   pattern: unknown,
@@ -538,32 +493,5 @@ export const matchTriggerModuloEGraph = (
   bound: ReadonlySet<string>,
   graph: EGraph,
   subst: ReadonlyMap<string, string>
-): readonly ReadonlyMap<string, string>[] => {
-  if (typeof pattern === "string" && bound.has(pattern)) {
-    const existing = subst.get(pattern);
-    if (existing !== undefined) {
-      return graph.areEqual(existing, termId) ? [subst] : [];
-    }
-    const next = new Map(subst);
-    next.set(pattern, termId);
-    return [next];
-  }
-  if (!Array.isArray(pattern) || typeof pattern[0] !== "string") {
-    const key = typeof pattern === "string" ? pattern : JSON.stringify(pattern);
-    return graph.areEqual(key, termId) ? [subst] : [];
-  }
-  const fn = pattern[0];
-  const pArgs = pattern.slice(1);
-  const out: ReadonlyMap<string, string>[] = [];
-  for (const member of graph.getClassMembers(termId)) {
-    const app = graph.getApp(member);
-    if (
-      app !== undefined &&
-      app.fn === fn &&
-      app.args.length === pArgs.length
-    ) {
-      out.push(...matchAppArgs(pArgs, app.args, bound, graph, subst));
-    }
-  }
-  return out;
-};
+): readonly ReadonlyMap<string, string>[] =>
+  graph.matchPattern(exprToPatternTerm(pattern, bound), termId, subst);

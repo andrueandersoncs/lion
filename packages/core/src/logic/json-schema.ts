@@ -291,6 +291,26 @@ const fixedTuple = (prefixItems: readonly JsonSchema[]): JsonSchema => ({
   type: "array",
 });
 
+const variadicTuple = (
+  prefixItems: readonly JsonSchema[],
+  items: JsonSchema
+): JsonSchema => ({
+  items,
+  minItems: prefixItems.length,
+  prefixItems,
+  type: "array",
+});
+
+const strictObject = (
+  properties: Readonly<Record<string, JsonSchema>>,
+  required?: readonly string[]
+): JsonSchema => ({
+  additionalProperties: false,
+  properties,
+  ...(required === undefined ? {} : { required }),
+  type: "object",
+});
+
 const tupleForm = (
   head: string,
   rest: readonly JsonSchema[],
@@ -299,12 +319,7 @@ const tupleForm = (
   const prefixItems: JsonSchema[] = [{ const: head }, ...rest];
   return variadic === undefined
     ? fixedTuple(prefixItems)
-    : {
-        items: variadic,
-        minItems: prefixItems.length,
-        prefixItems,
-        type: "array",
-      };
+    : variadicTuple(prefixItems, variadic);
 };
 
 const tupleFormOptional = (
@@ -353,36 +368,36 @@ const MUTATION_FORMS: readonly string[] = [
   "invariant",
 ];
 
+const formsWith = (
+  names: readonly string[],
+  rest: readonly JsonSchema[],
+  variadic?: JsonSchema
+): Record<string, JsonSchema> =>
+  Object.fromEntries(
+    names.map((n) => [formDefName(n), tupleForm(n, rest, variadic)])
+  );
+
 const SPECIAL_FORM_DEFS: Readonly<Record<string, JsonSchema>> = {
-  FormAnd: tupleForm("and", [], EXPR_REF),
-  FormAssuming: tupleForm("assuming", [EXPR_REF, EXPR_REF], EXPR_REF),
-  FormBegin: tupleForm("begin", [], EXPR_REF),
+  ...formsWith(["and", "begin", "or"], [], EXPR_REF),
+  ...formsWith(["delay", "eval", "not", "was", "why"], [EXPR_REF]),
+  ...formsWith(["find", "in", "="], [EXPR_REF, EXPR_REF]),
+  ...formsWith(["fact", "retract"], [EXPR_REF], EXPR_REF),
+  ...formsWith(["assuming", "rule"], [EXPR_REF, EXPR_REF], EXPR_REF),
   FormCond: tupleForm("cond", [{ $ref: "#/$defs/Pair" }], {
     $ref: "#/$defs/Pair",
   }),
-  FormDefine: tupleFormOptional("define", [IDENT_REF, EXPR_REF], {
-    additionalProperties: false,
-    properties: { persist: { type: "boolean" } },
-    required: ["persist"],
-    type: "object",
-  }),
-  FormDelay: tupleForm("delay", [EXPR_REF]),
-  FormEval: tupleForm("eval", [EXPR_REF]),
+  FormDefine: tupleFormOptional(
+    "define",
+    [IDENT_REF, EXPR_REF],
+    strictObject({ persist: { type: "boolean" } }, ["persist"])
+  ),
   FormExists: tupleForm("exists", [
     { items: LOGIC_VAR_REF, minItems: 1, type: "array" },
     EXPR_REF,
   ]),
-  FormFact: tupleForm("fact", [EXPR_REF], EXPR_REF),
-  FormFind: tupleForm("find", [EXPR_REF, EXPR_REF]),
-  FormIn: tupleForm("in", [EXPR_REF, EXPR_REF]),
   FormInvariant: tupleForm("invariant", [
     EXPR_REF,
-    {
-      additionalProperties: false,
-      properties: { assert: { enum: ["none", "some"] } },
-      required: ["assert"],
-      type: "object",
-    },
+    strictObject({ assert: { enum: ["none", "some"] } }, ["assert"]),
   ]),
   FormLambda: tupleFormOptional(
     "lambda",
@@ -390,8 +405,6 @@ const SPECIAL_FORM_DEFS: Readonly<Record<string, JsonSchema>> = {
     EXPR_REF
   ),
   FormMatch: tupleForm("match", [EXPR_REF, { $ref: "#/$defs/Pair" }], EXPR_REF),
-  FormNot: tupleForm("not", [EXPR_REF]),
-  FormOr: tupleForm("or", [], EXPR_REF),
   FormQuery: tupleFormOptional("query", [EXPR_REF], {
     $ref: "#/$defs/QueryOptions",
   }),
@@ -401,15 +414,10 @@ const SPECIAL_FORM_DEFS: Readonly<Record<string, JsonSchema>> = {
     [IDENT_REF, { items: { type: "string" }, type: "array" }],
     { $ref: "#/$defs/RelationOptions" }
   ),
-  FormRetract: tupleForm("retract", [EXPR_REF], EXPR_REF),
-  FormRule: tupleForm("rule", [EXPR_REF, EXPR_REF], EXPR_REF),
   FormSchema: tupleForm("schema", [IDENT_REF, EXPR_REF], EXPR_REF),
   FormSet: tupleForm("set!", [IDENT_REF, EXPR_REF]),
   FormSnapshot: tupleForm("snapshot", []),
   FormSome: tupleForm("some", [LOGIC_VAR_REF, EXPR_REF]),
-  FormUnify: tupleForm("=", [EXPR_REF, EXPR_REF]),
-  FormWas: tupleForm("was", [EXPR_REF]),
-  FormWhy: tupleForm("why", [EXPR_REF]),
 };
 
 const buildDynamicCallDef = (
@@ -423,10 +431,8 @@ const buildDynamicCallDef = (
       ...(constrainNamespaces ? [{ not: { pattern: "/" } }] : []),
     ],
   };
-  return {
-    items: EXPR_REF,
-    minItems: 1,
-    prefixItems: [
+  return variadicTuple(
+    [
       {
         anyOf: [
           stringHead,
@@ -435,8 +441,8 @@ const buildDynamicCallDef = (
         ],
       },
     ],
-    type: "array",
-  };
+    EXPR_REF
+  );
 };
 
 /**
@@ -500,33 +506,25 @@ export const lionProgramJsonSchema = (
     },
     LogicVariable: { pattern: "^\\?[A-Za-z_][A-Za-z0-9_-]*$", type: "string" },
     Pair: fixedTuple([EXPR_REF, EXPR_REF]),
-    QueryOptions: {
-      additionalProperties: false,
-      properties: {
-        assert: { enum: ["none", "some"] },
-        limit: { minimum: 0, type: "integer" },
-        offset: { minimum: 0, type: "integer" },
-        order: STRING_OR_ARRAY,
-      },
-      type: "object",
-    },
-    RelationOptions: {
-      additionalProperties: false,
-      properties: {
-        key: STRING_OR_ARRAY,
-        merge: {
-          additionalProperties: {
-            anyOf: [
-              { pattern: "^aggregate/", type: "string" },
-              { $ref: "#/$defs/FormLambda" },
-            ],
-          },
-          type: "object",
+    QueryOptions: strictObject({
+      assert: { enum: ["none", "some"] },
+      limit: { minimum: 0, type: "integer" },
+      offset: { minimum: 0, type: "integer" },
+      order: STRING_OR_ARRAY,
+    }),
+    RelationOptions: strictObject({
+      key: STRING_OR_ARRAY,
+      merge: {
+        additionalProperties: {
+          anyOf: [
+            { pattern: "^aggregate/", type: "string" },
+            { $ref: "#/$defs/FormLambda" },
+          ],
         },
-        schema: { type: "string" },
+        type: "object",
       },
-      type: "object",
-    },
+      schema: { type: "string" },
+    }),
     ...SPECIAL_FORM_DEFS,
   };
 
@@ -543,12 +541,7 @@ export const lionProgramJsonSchema = (
     ? [...new Set(options.functions)].sort()
     : undefined;
   if (fnNames !== undefined && fnNames.length > 0) {
-    defs.LibraryCall = {
-      items: EXPR_REF,
-      minItems: 1,
-      prefixItems: [{ enum: fnNames }],
-      type: "array",
-    };
+    defs.LibraryCall = variadicTuple([{ enum: fnNames }], EXPR_REF);
     callBranches.push({ $ref: "#/$defs/LibraryCall" });
   }
 

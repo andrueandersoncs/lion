@@ -28,12 +28,14 @@ import {
   steers,
 } from "@/errors/evaluation";
 import { aggregator } from "@/logic/aggregates";
-import { type ProofCertificate, refuteWithSplits } from "@/logic/certificate";
+import { type ProofCertificate, refuteCases } from "@/logic/certificate";
 import {
   type CompiledRule,
   compilable,
   compiling,
   headsOf,
+  isPlainRule,
+  isWhereRetract,
   type Literal,
   planLiterals,
   questionPlans,
@@ -47,10 +49,10 @@ import { numberSym } from "@/logic/polynomial";
 import {
   type Constraint,
   enumerate,
+  fixAll,
   type Sort,
   solve as solveConstraints,
   sortsFor,
-  cases as splitCases,
   variable,
 } from "@/logic/solver";
 import { mentioned, reads, type Stratum, strataOf } from "@/logic/strata";
@@ -112,11 +114,7 @@ import {
   valueKey,
 } from "@/logic/terms";
 import { deriveRows, type Support } from "@/logic/weights";
-import {
-  add as plusRational,
-  type Rational,
-  multiply as timesRational,
-} from "@/numbers/exact";
+import type { Rational } from "@/numbers/exact";
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
 
@@ -345,6 +343,29 @@ export class TupleSet {
     return this.deleteKeyed(valueKey(tuple), log);
   }
 
+  private pruneIndexes(tuple: Tuple, popLast: boolean) {
+    for (const { buckets, positions } of this.indexes.values()) {
+      const key = bucketKey(positions, tuple);
+      const list = buckets.get(key);
+      if (list === undefined) {
+        continue;
+      }
+      if (popLast) {
+        list.pop();
+        if (list.length === 0) {
+          buckets.delete(key);
+        }
+      } else {
+        const remaining = list.filter((item) => item !== tuple);
+        if (remaining.length === 0) {
+          buckets.delete(key);
+        } else {
+          buckets.set(key, remaining);
+        }
+      }
+    }
+  }
+
   /** Removes the tuple under a key. */
   deleteKeyed(key: string, log?: Change[]): boolean {
     const slot = this.slots.get(key);
@@ -355,15 +376,7 @@ export class TupleSet {
     this.kept = undefined;
     this.slots.delete(this.keys[slot] as string);
     this.rows[slot] = undefined;
-    for (const { buckets, positions } of this.indexes.values()) {
-      const bucket = bucketKey(positions, stored);
-      const remaining = buckets.get(bucket)?.filter((item) => item !== stored);
-      if (remaining === undefined || remaining.length === 0) {
-        buckets.delete(bucket);
-      } else {
-        buckets.set(bucket, remaining);
-      }
-    }
+    this.pruneIndexes(stored, false);
     log?.push([this, stored, slot, false]);
     return true;
   }
@@ -378,14 +391,7 @@ export class TupleSet {
     if (added) {
       this.rows.pop();
       this.slots.delete(this.keys.pop() as string);
-      for (const { buckets, positions } of this.indexes.values()) {
-        const bucket = bucketKey(positions, tuple);
-        const rest = buckets.get(bucket);
-        rest?.pop();
-        if (rest?.length === 0) {
-          buckets.delete(bucket);
-        }
-      }
+      this.pruneIndexes(tuple, true);
       return;
     }
     this.rows[slot] = tuple;
@@ -412,6 +418,23 @@ export class TupleSet {
     return low;
   }
 
+  private compactInto(
+    target: TupleSet,
+    rows: readonly (Tuple | undefined)[],
+    keys: readonly string[],
+    weights: readonly number[] | undefined
+  ) {
+    for (const [slot, tuple] of rows.entries()) {
+      if (tuple !== undefined) {
+        const key = keys[slot] as string;
+        target.slots.set(key, target.rows.length);
+        target.rows.push(tuple);
+        target.keys.push(key);
+        target.weights?.push(weights?.[slot] ?? 1);
+      }
+    }
+  }
+
   /**
    * Closes the gaps removed tuples left, once there are many. Only between
    * changes: a change that may be undone names tuples by their places.
@@ -425,28 +448,14 @@ export class TupleSet {
     this.rows = [];
     this.keys = [];
     this.weights = weights === undefined ? undefined : [];
-    for (const [slot, tuple] of rows.entries()) {
-      if (tuple !== undefined) {
-        this.slots.set(keys[slot] as string, this.rows.length);
-        this.rows.push(tuple);
-        this.keys.push(keys[slot] as string);
-        this.weights?.push(weights?.[slot] ?? 1);
-      }
-    }
+    this.compactInto(this, rows, keys, weights);
   }
 
   /** A set with the same tuples, in the same order. */
   clone(): TupleSet {
     const copy = new TupleSet();
     copy.width = this.width;
-    for (const [slot, tuple] of this.rows.entries()) {
-      if (tuple !== undefined) {
-        const key = this.keys[slot] as string;
-        copy.slots.set(key, copy.rows.length);
-        copy.rows.push(tuple);
-        copy.keys.push(key);
-      }
-    }
+    this.compactInto(copy, this.rows, this.keys, undefined);
     return copy;
   }
 
@@ -946,19 +955,17 @@ const assumed = (
 ): LogicEffect<unknown> =>
   withHome(model, question, vars, "assume", (assume) =>
     Effect.gen(function* () {
-      // A fact holds values; a rule or invariant holds goals.
       const valued = (part: unknown) =>
         part instanceof Atom
           ? Effect.map(
-              Effect.forEach(part.args, (arg) => term(model, arg, vars)),
+              tupleOf(model, part.args, vars),
               (args) => new Atom(part.relation, args)
             )
           : Effect.succeed(substitute(part, vars));
       const changes = yield* Effect.forEach(
         question.parts.slice(0, -1) as LogicForm[],
         (change) =>
-          change.form === "rule" ||
-          (change.form === "retract" && isForm(change.parts.at(-1), "where"))
+          change.form === "rule" || isWhereRetract(change)
             ? Effect.succeed(substitute(change, vars) as LogicForm)
             : Effect.map(
                 Effect.forEach(change.parts, valued),
@@ -1339,33 +1346,37 @@ const matchesAny = (
  * question: it holds when it has a match. Any other goal is a filter, which
  * must be true or false.
  */
-export const holdsBindingForm = (
+const testBindingForm = (
   model: Model,
   goal: LogicForm,
   vars: Vars
 ): LogicEffect<boolean> => {
   const [first, second] = goal.parts;
-  // With a variable left to bind, the goal holds when it has an answer.
-  return Effect.flatMap(
-    bound(model, goal, vars),
-    (found): LogicEffect<boolean> => {
-      if (found !== undefined) {
-        return Effect.succeed(found.length > 0);
-      }
-      return goal.form === "="
-        ? Effect.zipWith(
-            term(model, first, vars),
-            term(model, second, vars),
-            sameValue
-          )
-        : Effect.zipWith(
-            listOf(model, second, vars),
-            term(model, first, vars),
-            (items, element) => itemKeys(items).has(valueKey(element))
-          );
-    }
-  );
+  return goal.form === "="
+    ? Effect.zipWith(
+        term(model, first, vars),
+        term(model, second, vars),
+        sameValue
+      )
+    : Effect.zipWith(
+        listOf(model, second, vars),
+        term(model, first, vars),
+        (items, element) => itemKeys(items).has(valueKey(element))
+      );
 };
+
+export const holdsBindingForm = (
+  model: Model,
+  goal: LogicForm,
+  vars: Vars
+): LogicEffect<boolean> =>
+  Effect.flatMap(
+    bound(model, goal, vars),
+    (found): LogicEffect<boolean> =>
+      found === undefined
+        ? testBindingForm(model, goal, vars)
+        : Effect.succeed(found.length > 0)
+  );
 
 const expectBoolean = (
   effect: LogicEffect<unknown>,
@@ -1802,7 +1813,7 @@ const answersAt = (
       chosen.size === 0
         ? new Map()
         : ((yield* solving(() =>
-            solveConstraints(fixed(all, solution), others)
+            solveConstraints(fixAll(all, solution), others)
           )) ?? new Map());
     const values = new Map([...rest, ...solution]);
     let answers: readonly Vars[] = [
@@ -2002,46 +2013,46 @@ const witnessFromInduction = (
   return out;
 };
 
-const runInduction = <A>(
+const runInduction = (
   model: Model,
   step: Solved,
   vars: Vars,
-  onDisproved: (witness: Readonly<Record<string, unknown>> | undefined) => A,
-  onProved: A,
+  keepWitness: boolean,
   fallbackError?: unknown
-): LogicEffect<A> =>
+): LogicEffect<readonly Vars[]> =>
   Effect.flatMap(tryInduction(model, step, vars), (ind) => {
     if (ind.status === "proved") {
-      return Effect.succeed(onProved);
+      return Effect.succeed([]);
     }
     if (ind.status === "disproved") {
-      return Effect.succeed(onDisproved(ind.witness));
+      return Effect.succeed([
+        keepWitness ? witnessFromInduction(vars, ind.witness) : vars,
+      ]);
     }
     return Effect.fail(
       (fallbackError ?? new LogicError({ message: ind.reason })) as never
-    ) as LogicEffect<A>;
+    ) as LogicEffect<readonly Vars[]>;
   });
 
-const fallbackInduction = <A>(
+const fallbackInduction = (
   model: Model,
   step: Solved,
   vars: Vars,
   enabled: boolean,
   failure: unknown,
-  onDisproved: (witness: Readonly<Record<string, unknown>> | undefined) => A,
-  onProved: A
-): LogicEffect<A> => {
+  keepWitness: boolean
+): LogicEffect<readonly Vars[]> => {
   if (!enabled) {
-    return Effect.fail(failure) as LogicEffect<A>;
+    return Effect.fail(failure) as LogicEffect<readonly Vars[]>;
   }
   const message = errorMessage(failure);
   if (message.includes("a function that calls itself")) {
-    return runInduction(model, step, vars, onDisproved, onProved);
+    return runInduction(model, step, vars, keepWitness);
   }
   if (message.includes("number/remainder by an unknown")) {
-    return runInduction(model, step, vars, onDisproved, onProved, failure);
+    return runInduction(model, step, vars, keepWitness, failure);
   }
-  return Effect.fail(failure) as LogicEffect<A>;
+  return Effect.fail(failure) as LogicEffect<readonly Vars[]>;
 };
 
 const wrapSolverErrors = <A>(effect: LogicEffect<A>): LogicEffect<A> =>
@@ -2060,43 +2071,104 @@ const optionalEffect = <A>(
     Effect.catchDefect(() => Effect.succeed(undefined))
   ) as LogicEffect<A | undefined>;
 
-const runSolvedStep = <A>(
+const allSolvedNames = (step: Solved) => [
+  ...step.symbols,
+  ...step.defines.map(([name]) => name),
+];
+
+const recordSolvedAnswers = (
+  out: Map<string, Vars>,
+  vars: Vars,
+  names: readonly string[],
+  answers: readonly Vars[]
+) => {
+  for (const answer of answers) {
+    const values = names.map((name) => answer.get(name));
+    out.set(
+      valueKey(values),
+      new Map([
+        ...vars,
+        ...names.map((name, at) => [name, values[at]] as const),
+      ])
+    );
+  }
+};
+
+const directSolve = (
+  model: Model,
+  step: Solved,
+  vars: Vars,
+  firstOnly: boolean
+) =>
+  Effect.gen(function* () {
+    const first = firstOnly || step.keeps.length === 0;
+    const names = firstOnly ? allSolvedNames(step) : step.keeps;
+    const { choices, sorts } = yield* stepFormulas(model, step, vars);
+    const recursiveWait =
+      !firstOnly && first
+        ? choices
+            .flatMap((c) => c.waiting)
+            .find((w) => w.why.includes("a function that calls itself"))
+        : undefined;
+    if (recursiveWait !== undefined) {
+      return yield* logicError(recursiveWait.why);
+    }
+    const out = new Map<string, Vars>();
+    const pairs = choices.flatMap((choice) =>
+      choice.formula.map((constraints) => [choice, constraints] as const)
+    );
+    for (const [choice, constraints] of pairs) {
+      const answers = yield* caseAnswers(
+        model,
+        step,
+        vars,
+        choice,
+        constraints,
+        sorts,
+        names,
+        first
+      );
+      if (first && answers.length > 0) {
+        return [firstOnly ? (answers[0] as Vars) : vars];
+      }
+      recordSolvedAnswers(out, vars, names, answers);
+    }
+    return [...out.values()];
+  });
+
+const solveStep = (
   model: Model,
   asked: Solved,
   vars: Vars,
-  opts: {
-    readonly combineListed: (
-      step: Solved,
-      listing: LogicForm
-    ) => LogicEffect<A>;
-    readonly direct: (
-      step: Solved
-    ) => Effect.Effect<A, unknown, LionEnvironmentService>;
-    readonly enableInduction: (step: Solved) => boolean;
-    readonly onDisproved: (
-      witness: Readonly<Record<string, unknown>> | undefined
-    ) => A;
-    readonly onProved: A;
-  }
-): LogicEffect<A> =>
+  firstOnly: boolean
+): LogicEffect<readonly Vars[]> =>
   wrapSolverErrors(
     Effect.gen(function* () {
       const step = withKnown(asked, vars);
       const listing = yield* listedTyping(model, step, vars);
       if (listing !== undefined) {
-        return yield* opts.combineListed(step, listing);
-      }
-      const induct = opts.enableInduction(step);
-      if (induct && (yield* hasInductiveTyping(model, step, vars))) {
-        return yield* runInduction(
+        const out: Vars[] = [];
+        for (const each of yield* listed(
           model,
-          step,
-          vars,
-          opts.onDisproved,
-          opts.onProved
-        );
+          listing.parts[0],
+          listing.parts[1],
+          vars
+        )) {
+          const found = yield* solveStep(model, step, each, firstOnly);
+          if (firstOnly && found.length > 0) {
+            return found;
+          }
+          out.push(...found);
+        }
+        return out;
       }
-      const result = yield* Effect.result(opts.direct(step));
+      const induct = firstOnly || step.keeps.length === 0;
+      if (induct && (yield* hasInductiveTyping(model, step, vars))) {
+        return yield* runInduction(model, step, vars, firstOnly);
+      }
+      const result = yield* Effect.result(
+        directSolve(model, step, vars, firstOnly)
+      );
       return Result.isSuccess(result)
         ? result.success
         : yield* fallbackInduction(
@@ -2105,90 +2177,16 @@ const runSolvedStep = <A>(
             vars,
             induct,
             result.failure,
-            opts.onDisproved,
-            opts.onProved
+            firstOnly
           );
     })
   );
-
-const directSolvedAnswers = (
-  model: Model,
-  step: Solved,
-  vars: Vars,
-  first: boolean
-) =>
-  Effect.gen(function* () {
-    const { choices, sorts } = yield* stepFormulas(model, step, vars);
-    if (first) {
-      const recursiveWait = choices
-        .flatMap((c) => c.waiting)
-        .find((w) => w.why.includes("a function that calls itself"));
-      if (recursiveWait !== undefined) {
-        return yield* Effect.fail(
-          new LogicError({ message: recursiveWait.why })
-        );
-      }
-    }
-    const out = new Map<string, Vars>();
-    for (const choice of choices) {
-      for (const constraints of choice.formula) {
-        for (const answer of yield* caseAnswers(
-          model,
-          step,
-          vars,
-          choice,
-          constraints,
-          sorts,
-          step.keeps,
-          first
-        )) {
-          if (first) {
-            return [vars];
-          }
-          const values = step.keeps.map((name) => answer.get(name));
-          out.set(
-            valueKey(values),
-            new Map([
-              ...vars,
-              ...step.keeps.map((name, at) => [name, values[at]] as const),
-            ])
-          );
-        }
-      }
-    }
-    return [...out.values()];
-  });
 
 const solvedAnswers = (
   model: Model,
   asked: Solved,
   vars: Vars
-): LogicEffect<readonly Vars[]> =>
-  runSolvedStep(model, asked, vars, {
-    combineListed: (step, listing) =>
-      Effect.gen(function* () {
-        const out: Vars[] = [];
-        for (const each of yield* listed(
-          model,
-          listing.parts[0],
-          listing.parts[1],
-          vars
-        )) {
-          out.push(...(yield* solvedAnswers(model, step, each)));
-        }
-        return out;
-      }),
-    direct: (step) =>
-      directSolvedAnswers(model, step, vars, step.keeps.length === 0),
-    enableInduction: (step) => step.keeps.length === 0,
-    onDisproved: () => [vars],
-    onProved: [],
-  });
-
-const allSolvedNames = (step: Solved) => [
-  ...step.symbols,
-  ...step.defines.map(([name]) => name),
-];
+): LogicEffect<readonly Vars[]> => solveStep(model, asked, vars, false);
 
 /**
  * Values that meet a solver step's goals for an answer, for every variable
@@ -2206,57 +2204,30 @@ export const exampleOf = (model: Model, step: Solved, vars: Vars) =>
         )
   ) as LogicEffect<Record<string, unknown> | undefined>;
 
-const directFirstAnswer = (model: Model, step: Solved, vars: Vars) =>
-  Effect.gen(function* () {
-    const { choices, sorts } = yield* stepFormulas(model, step, vars);
-    const names = allSolvedNames(step);
-    for (const choice of choices) {
-      for (const constraints of choice.formula) {
-        const [answer] = yield* caseAnswers(
-          model,
-          step,
-          vars,
-          choice,
-          constraints,
-          sorts,
-          names,
-          true
-        );
-        if (answer !== undefined) {
-          return answer;
-        }
-      }
-    }
-    return undefined;
-  });
-
 /** The first answer a solver step gives, with every variable it solves for bound. */
 const firstAnswer = (
   model: Model,
   asked: Solved,
   vars: Vars
 ): LogicEffect<Vars | undefined> =>
-  runSolvedStep(model, asked, vars, {
-    combineListed: (step, listing) =>
-      Effect.gen(function* () {
-        for (const each of yield* listed(
-          model,
-          listing.parts[0],
-          listing.parts[1],
-          vars
-        )) {
-          const answer = yield* firstAnswer(model, step, each);
-          if (answer !== undefined) {
-            return answer;
-          }
-        }
-        return undefined;
-      }),
-    direct: (step) => directFirstAnswer(model, step, vars),
-    enableInduction: () => true,
-    onDisproved: (w) => witnessFromInduction(vars, w),
-    onProved: undefined,
-  });
+  Effect.map(solveStep(model, asked, vars, true), (found) => found[0]);
+
+const withUnlistedStep = <A>(
+  model: Model,
+  asked: Solved,
+  vars: Vars,
+  work: (
+    step: Solved
+  ) => Effect.Effect<A | undefined, unknown, LionEnvironmentService>
+): LogicEffect<A | undefined> =>
+  optionalEffect(
+    Effect.suspend(() => {
+      const step = withKnown(asked, vars);
+      return Effect.flatMap(listedTyping(model, step, vars), (listing) =>
+        listing === undefined ? work(step) : Effect.succeed(undefined)
+      );
+    })
+  );
 
 /** Induction proof object when a solver step was refuted by structural or numeric induction. */
 export const inductionOf = (
@@ -2264,17 +2235,10 @@ export const inductionOf = (
   asked: Solved,
   vars: Vars
 ): LogicEffect<InductionProof | undefined> =>
-  optionalEffect(
-    Effect.suspend(() => {
-      const step = withKnown(asked, vars);
-      return Effect.flatMap(listedTyping(model, step, vars), (listing) =>
-        listing === undefined
-          ? Effect.map(tryInduction(model, step, vars), (ind) =>
-              ind.status === "proved" ? ind.proof : undefined
-            )
-          : Effect.succeed(undefined)
-      );
-    })
+  withUnlistedStep(model, asked, vars, (step) =>
+    Effect.map(tryInduction(model, step, vars), (ind) =>
+      ind.status === "proved" ? ind.proof : undefined
+    )
   );
 
 /**
@@ -2289,12 +2253,8 @@ export const certificateOf = (
   asked: Solved,
   vars: Vars
 ): LogicEffect<readonly ProofCertificate[] | undefined> =>
-  optionalEffect(
+  withUnlistedStep(model, asked, vars, (step) =>
     Effect.gen(function* () {
-      const step = withKnown(asked, vars);
-      if ((yield* listedTyping(model, step, vars)) !== undefined) {
-        return undefined;
-      }
       const { choices, sorts } = yield* stepFormulas(model, step, vars);
       const proofs: ProofCertificate[] = [];
       for (const choice of choices) {
@@ -2302,13 +2262,11 @@ export const certificateOf = (
           return undefined;
         }
         for (const conjunction of choice.formula) {
-          for (const each of yield* solving(() => splitCases(conjunction))) {
-            const proof = refuteWithSplits(each, sortsFor(each, sorts));
-            if (proof === undefined) {
-              return undefined;
-            }
-            proofs.push(proof);
+          const certs = yield* solving(() => refuteCases(conjunction, sorts));
+          if (certs === undefined) {
+            return undefined;
           }
+          proofs.push(...certs);
         }
       }
       return proofs;
@@ -2387,26 +2345,6 @@ const shapeChoices = (typed: readonly [string, Cases][]) => {
   }
   return out;
 };
-
-const fixed = (
-  constraints: readonly Constraint[],
-  values: ReadonlyMap<string, Rational>
-) =>
-  constraints.map((c) => {
-    let linear = c.linear;
-    for (const [name, value] of values) {
-      const k = linear.coefficients.get(name);
-      if (k !== undefined) {
-        const coefficients = new Map(linear.coefficients);
-        coefficients.delete(name);
-        linear = {
-          coefficients,
-          constant: plusRational(linear.constant, timesRational(k, value)),
-        };
-      }
-    }
-    return { linear, relation: c.relation };
-  });
 
 /**
  * The answers a goal that can bind gives for an answer that leaves it a
@@ -2515,11 +2453,13 @@ const testEach = (
         out.push(...(yield* solvedAnswers(model, literal, vars)));
         continue;
       }
-      const found = isForm(literal, "=", "in", "schema/fits?")
-        ? yield* bound(model, literal, vars)
-        : undefined;
-      if (found !== undefined) {
-        out.push(...found);
+      if (isForm(literal, "=", "in", "schema/fits?")) {
+        const found = yield* bound(model, literal, vars);
+        if (found !== undefined) {
+          out.push(...found);
+        } else if (yield* testBindingForm(model, literal, vars)) {
+          out.push(vars);
+        }
       } else if (yield* holds(model, literal, vars, optimistic)) {
         out.push(vars);
       }
@@ -2804,9 +2744,7 @@ interface JoinAtom {
 }
 
 const isJoinableAtom = (literal: Literal | undefined): literal is Atom =>
-  literal instanceof Atom &&
-  literal.plain &&
-  literal.relation.computed === undefined &&
+  isPlainGoal(literal) &&
   literal.args.every((arg) => arg instanceof LogicVariable || isData(arg));
 
 const compileJoinAtom = (atom: Atom, rows: TupleSet): JoinAtom => {
@@ -2876,19 +2814,12 @@ interface Cover {
   readonly xPos: readonly number[];
 }
 
-interface VarCover {
-  readonly card: number;
-  readonly driver: Cover;
-  readonly isJoin: boolean;
-  readonly others: readonly Cover[];
-}
-
 /** Evaluates covering atoms and smallest driver for one candidate variable. */
 const coversForVar = (
   atoms: readonly JoinAtom[],
   name: string,
   current: ReadonlyMap<string, unknown>
-): VarCover | "empty" => {
+) => {
   const covering: Cover[] = [];
   let minCard = Number.POSITIVE_INFINITY;
   let driverIdx = 0;
@@ -2903,7 +2834,7 @@ const coversForVar = (
         ? entry.rows.size
         : entry.rows.count(boundPos, boundVals);
     if (card === 0) {
-      return "empty";
+      return "empty" as const;
     }
     if (card < minCard) {
       minCard = card;
@@ -2911,16 +2842,14 @@ const coversForVar = (
     }
     covering.push({ boundPos, boundVals, card, entry, xPos });
   }
-  const driver = covering[driverIdx];
-  if (driver === undefined) {
-    return "empty";
-  }
-  return {
-    card: minCard,
-    driver,
-    isJoin: covering.length >= 2,
-    others: covering.filter((_, idx) => idx !== driverIdx),
-  };
+  return covering.length === 0
+    ? ("empty" as const)
+    : {
+        card: minCard,
+        covering,
+        driverIdx,
+        isJoin: covering.length >= 2,
+      };
 };
 
 /** Picks the next join variable (preferring multi-atom shared vars with smallest driver). */
@@ -2928,30 +2857,45 @@ const pickJoinVariable = (
   atoms: readonly JoinAtom[],
   remaining: readonly string[],
   current: ReadonlyMap<string, unknown>
-): (VarCover & { readonly variable: string }) | "empty" => {
-  let best: (VarCover & { readonly variable: string }) | undefined;
+) => {
+  let best:
+    | (Exclude<ReturnType<typeof coversForVar>, "empty"> & {
+        readonly variable: string;
+      })
+    | undefined;
   for (const name of remaining) {
     const found = coversForVar(atoms, name, current);
     if (found === "empty") {
-      return "empty";
+      return "empty" as const;
     }
-    const better =
+    if (
       best === undefined ||
       (found.isJoin && !best.isJoin) ||
-      (found.isJoin === best.isJoin && found.card < best.card);
-    if (better) {
+      (found.isJoin === best.isJoin && found.card < best.card)
+    ) {
       best = { ...found, variable: name };
     }
   }
-  return best ?? "empty";
+  return best ?? ("empty" as const);
 };
 
 /** Checks that a candidate value appears in every non-driver covering atom. */
-const passesCovers = (others: readonly Cover[], value: unknown): boolean => {
-  for (const other of others) {
-    const probePos = [...other.boundPos, ...other.xPos];
-    const probeVals = [...other.boundVals, ...other.xPos.map(() => value)];
-    if (other.entry.rows.count(probePos, probeVals) === 0) {
+const passesCovers = (
+  covering: readonly Cover[],
+  driverIdx: number,
+  value: unknown
+): boolean => {
+  for (let i = 0; i < covering.length; i += 1) {
+    if (i === driverIdx) {
+      continue;
+    }
+    const other = covering[i] as Cover;
+    if (
+      other.entry.rows.count(
+        [...other.boundPos, ...other.xPos],
+        [...other.boundVals, ...other.xPos.map(() => value)]
+      ) === 0
+    ) {
       return false;
     }
   }
@@ -3005,15 +2949,15 @@ function* genericJoinMatches(
     if (picked === "empty") {
       return;
     }
+    const driver = picked.covering[picked.driverIdx] as Cover;
     const rest = remaining.filter((name) => name !== picked.variable);
-    const values = candidateValues(
-      picked.driver.entry.rows,
-      picked.driver.boundPos,
-      picked.driver.boundVals,
-      picked.driver.xPos
-    );
-    for (const value of values) {
-      if (!passesCovers(picked.others, value)) {
+    for (const value of candidateValues(
+      driver.entry.rows,
+      driver.boundPos,
+      driver.boundVals,
+      driver.xPos
+    )) {
+      if (!passesCovers(picked.covering, picked.driverIdx, value)) {
         continue;
       }
       current.set(picked.variable, value);
@@ -3024,16 +2968,6 @@ function* genericJoinMatches(
 
   yield* search(unbound);
 }
-
-/** Slot vector of a completed Generic Join answer across its atoms, for canonical order. */
-const slotsOfAnswer = (atoms: readonly JoinAtom[], vars: Vars): number[] =>
-  atoms.map(({ atom, rows }) =>
-    rows.slotOf(
-      atom.args.map((arg) =>
-        arg instanceof LogicVariable ? vars.get(arg.name) : arg
-      )
-    )
-  );
 
 const compareSlots = (a: readonly number[], b: readonly number[]): number => {
   for (let i = 0; i < a.length; i += 1) {
@@ -3053,19 +2987,19 @@ const orderedJoinMatches = (
   atoms: readonly JoinAtom[],
   start: Vars
 ): readonly Vars[] => {
-  const found: Vars[] = [];
-  for (const vars of genericJoinMatches(atoms, start)) {
-    found.push(vars);
-  }
+  const found = [...genericJoinMatches(atoms, start)];
   if (found.length <= 1) {
     return found;
   }
-  const keyed = found.map((vars) => ({
-    slots: slotsOfAnswer(atoms, vars),
-    vars,
-  }));
-  keyed.sort((a, b) => compareSlots(a.slots, b.slots));
-  return keyed.map((entry) => entry.vars);
+  return found
+    .map((vars) => ({
+      slots: atoms.map(({ atom, rows }) =>
+        rows.slotOf(plainTuple(atom.args, vars) as Tuple)
+      ),
+      vars,
+    }))
+    .sort((a, b) => compareSlots(a.slots, b.slots))
+    .map((entry) => entry.vars);
 };
 
 const hasSharedVariable = (atoms: readonly JoinAtom[]): boolean => {
@@ -3229,7 +3163,7 @@ export const each = (
 ) => flow(model, body, 0, [start], reader, sink, optimistic);
 
 /** A sink that keeps every answer it gets in `into`. */
-const keeping =
+export const keeping =
   (into: Vars[]): Sink =>
   (answers) =>
     Effect.sync(() => {
@@ -3237,6 +3171,50 @@ const keeping =
         into.push(vars);
       }
     });
+
+/** Shared net-delta helpers used by `database.ts` and `weights.ts`. */
+export type NetCounts = Map<string, Map<string, [Tuple, number]>>;
+
+export const tupleSetOf = (
+  sets: Map<string, TupleSet>,
+  relation: string
+): TupleSet => getOrSet(sets, relation, () => new TupleSet());
+
+export const addNet = (
+  counts: NetCounts,
+  relation: string,
+  key: string,
+  tuple: Tuple,
+  by: number
+): void => {
+  const rel = getOrSet(counts, relation, () => new Map());
+  const next = (rel.get(key)?.[1] ?? 0) + by;
+  if (next === 0) {
+    rel.delete(key);
+  } else {
+    rel.set(key, [tuple, next]);
+  }
+};
+
+export const splitNet = (
+  counts: NetCounts
+): {
+  readonly gained: Map<string, TupleSet>;
+  readonly lost: Map<string, TupleSet>;
+} => {
+  const gained = new Map<string, TupleSet>();
+  const lost = new Map<string, TupleSet>();
+  for (const [relation, rows] of counts) {
+    for (const [key, [tuple, count]] of rows) {
+      tupleSetOf(count > 0 ? gained : lost, relation).addKeyed(key, tuple);
+    }
+  }
+  return { gained, lost };
+};
+
+export const isHomeQuestion = (value: unknown): value is LogicForm =>
+  isForm(value, "assuming", "why", "proof/prove") ||
+  isForm(value, "proof/bounds", "proof/optimize", "proof/sensitivity");
 
 /** Every answer of a body, for a body with few: they are all held at once. */
 export const matches = (
@@ -3630,7 +3608,14 @@ export const changedEach = (
   model: Model,
   body: Body,
   delta: ReadonlyMap<string, TupleSet>,
-  sink: Sink
+  sink: Sink,
+  readerOf?: (
+    planned: Body,
+    changedAt: number,
+    changes: TupleSet,
+    position: number
+  ) => Reader,
+  optimistic = false
 ) =>
   Effect.forEach(
     body.entries(),
@@ -3642,9 +3627,11 @@ export const changedEach = (
       }
       const planned = deltaPlan(body, position);
       const changedAt = planned.indexOf(literal);
-      return each(model, planned, sink, NO_VARS, {
-        rows: (at) => (at === changedAt ? changes : undefined),
-      });
+      const reader =
+        readerOf === undefined
+          ? { rows: (at: number) => (at === changedAt ? changes : undefined) }
+          : readerOf(planned, changedAt, changes, position);
+      return each(model, planned, sink, NO_VARS, reader, optimistic);
     },
     { discard: true }
   );
@@ -3904,13 +3891,7 @@ const hasPossible = (model: Model, name: string): boolean =>
   model.possible.has(name) ||
   (model.base !== undefined && hasPossible(model.base, name));
 
-const isPlainStratum = (stratum: Stratum) =>
-  stratum.rules.every(
-    (rule) =>
-      rule.aggregates.length === 0 &&
-      rule.invents === undefined &&
-      rule.equates !== true
-  );
+const isPlainStratum = (stratum: Stratum) => stratum.rules.every(isPlainRule);
 
 const externalDependenciesOf = (stratum: Stratum): Set<RelationInfo> => {
   const externals = new Set<RelationInfo>();
