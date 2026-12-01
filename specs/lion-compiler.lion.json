@@ -1425,7 +1425,20 @@
             "array/reduce",
             "params",
             ["object/get", "env", "locals", {}],
-            ["lambda", ["acc", "p"], ["object/set", "acc", "p", true]]
+            [
+              "lambda",
+              ["acc", "p"],
+              [
+                "object/set",
+                "acc",
+                [
+                  "cond",
+                  [["value/array?", "p"], ["array/at", "p", 0, ""]],
+                  ["else", "p"]
+                ],
+                true
+              ]
+            ]
           ]
         ],
         [
@@ -1435,7 +1448,23 @@
             "array/reduce",
             "params",
             ["object/get", "env", "paramTypes", {}],
-            ["lambda", ["acc", "p"], ["object/set", "acc", "p", "unknown"]]
+            [
+              "lambda",
+              ["acc", "p"],
+              [
+                "cond",
+                [
+                  ["value/array?", "p"],
+                  [
+                    "object/set",
+                    "acc",
+                    ["array/at", "p", 0, ""],
+                    ["array/at", "p", 1, "unknown"]
+                  ]
+                ],
+                ["else", ["object/set", "acc", "p", "unknown"]]
+              ]
+            ]
           ]
         ],
         [
@@ -1451,26 +1480,37 @@
         ["define", "body", ["array/at", "args", 1]],
         [
           "define",
+          "isDyn",
+          ["value/equals?", ["object/get", "env", "dynamicTypes", false], true]
+        ],
+        [
+          "define",
           "paramList",
           [
-            "cond",
+            "string/join",
             [
+              "array/map",
+              "params",
               [
-                "value/equals?",
-                ["object/get", "env", "dynamicTypes", false],
-                true
-              ],
-              [
-                "string/join",
+                "lambda",
+                ["p"],
                 [
-                  "array/map",
-                  "params",
-                  ["lambda", ["p"], ["string/concat", "p", ": unknown"]]
-                ],
-                ", "
+                  "cond",
+                  [
+                    ["value/array?", "p"],
+                    [
+                      "string/concat",
+                      ["array/at", "p", 0, ""],
+                      ": ",
+                      ["array/at", "p", 1, "unknown"]
+                    ]
+                  ],
+                  ["isDyn", ["string/concat", "p", ": unknown"]],
+                  ["else", "p"]
+                ]
               ]
             ],
-            ["else", ["string/join", "params", ", "]]
+            ", "
           ]
         ],
         [
@@ -2446,6 +2486,924 @@
       ]
     },
     {
+      "name": "compileMapCall",
+      "doc": "Compiles mutable Map and WeakMap operations into TypeScript.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["head", "unknown"], ["args", "unknown"], ["env", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "head", ["quote", "map/new"]],
+          [
+            "cond",
+            [
+              ["number/greaterThanOrEqualTo", ["array/length", "args"], 1],
+              ["string/concat", "new Map<", ["array/at", "args", 0, ""], ">()"]
+            ],
+            ["else", "new Map()"]
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "map/from"]],
+          [
+            "cond",
+            [
+              ["number/greaterThanOrEqualTo", ["array/length", "args"], 2],
+              [
+                "string/concat",
+                "new Map<",
+                ["array/at", "args", 1, ""],
+                ">(",
+                ["compileExpr", ["array/at", "args", 0], "env"],
+                ")"
+              ]
+            ],
+            [
+              "else",
+              [
+                "string/concat",
+                "new Map(",
+                ["compileExpr", ["array/at", "args", 0], "env"],
+                ")"
+              ]
+            ]
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "map/get"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").get(",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "map/set!"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").set(",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ", ",
+            ["compileExpr", ["array/at", "args", 2], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "map/has?"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").has(",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "map/delete!"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").delete(",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        ["else", ["compileMapViewCall", "head", "args", "env"]]
+      ]
+    },
+    {
+      "name": "compileMapViewCall",
+      "doc": "Compiles Map view/clear/size and WeakMap calls into TypeScript.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["head", "unknown"], ["args", "unknown"], ["env", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "head", ["quote", "map/clear!"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").clear()"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "map/size"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").size"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "map/keys"]],
+          [
+            "string/concat",
+            "[...(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").keys()]"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "map/values"]],
+          [
+            "string/concat",
+            "[...(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").values()]"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "map/entries"]],
+          [
+            "string/concat",
+            "[...(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").entries()]"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "weakmap/new"]],
+          [
+            "cond",
+            [
+              ["number/greaterThanOrEqualTo", ["array/length", "args"], 1],
+              [
+                "string/concat",
+                "new WeakMap<",
+                ["array/at", "args", 0, ""],
+                ">()"
+              ]
+            ],
+            ["else", "new WeakMap()"]
+          ]
+        ],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "compileSetArrayMutCall",
+      "doc": "Compiles mutable Set and Array mutation operations into TypeScript.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["head", "unknown"], ["args", "unknown"], ["env", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "head", ["quote", "set/new"]],
+          [
+            "cond",
+            [
+              ["number/greaterThanOrEqualTo", ["array/length", "args"], 1],
+              ["string/concat", "new Set<", ["array/at", "args", 0, ""], ">()"]
+            ],
+            ["else", "new Set()"]
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "set/from"]],
+          [
+            "cond",
+            [
+              ["number/greaterThanOrEqualTo", ["array/length", "args"], 2],
+              [
+                "string/concat",
+                "new Set<",
+                ["array/at", "args", 1, ""],
+                ">(",
+                ["compileExpr", ["array/at", "args", 0], "env"],
+                ")"
+              ]
+            ],
+            [
+              "else",
+              [
+                "string/concat",
+                "new Set(",
+                ["compileExpr", ["array/at", "args", 0], "env"],
+                ")"
+              ]
+            ]
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "set/add!"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").add(",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "set/has?"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").has(",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "set/delete!"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").delete(",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "set/size"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").size"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "set/values"]],
+          [
+            "string/concat",
+            "[...(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").values()]"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "array/push!"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").push(",
+            [
+              "string/join",
+              [
+                "array/map",
+                ["array/slice", "args", 1],
+                ["lambda", ["a"], ["compileExpr", "a", "env"]]
+              ],
+              ", "
+            ],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "array/pop!"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").pop()"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "array/set!"]],
+          [
+            "string/concat",
+            "((",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")[",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            "] = ",
+            ["compileExpr", ["array/at", "args", 2], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "array/sort-by"]],
+          [
+            "string/concat",
+            "[...(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")].sort(",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "compileEffectCall",
+      "doc": "Compiles Effect combinator and generator forms into TypeScript.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["head", "unknown"], ["args", "unknown"], ["env", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "head", ["quote", "effect/gen"]],
+          [
+            "string/concat",
+            "Effect.gen(function* () {\n",
+            [
+              "emitBlockBody",
+              "args",
+              ["object/remove", "env", "returnType"],
+              "  ",
+              null
+            ],
+            "\n})"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "yield*"]],
+          [
+            "string/concat",
+            "(yield* ",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "effect/succeed"]],
+          [
+            "string/concat",
+            "Effect.succeed(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "effect/fail"]],
+          [
+            "string/concat",
+            "Effect.fail(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "effect/map"]],
+          [
+            "string/concat",
+            "Effect.map(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ", ",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "effect/flatMap"]],
+          [
+            "string/concat",
+            "Effect.flatMap(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ", ",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "effect/forEach"]],
+          [
+            "string/concat",
+            "Effect.forEach(",
+            [
+              "string/join",
+              [
+                "array/map",
+                "args",
+                ["lambda", ["a"], ["compileExpr", "a", "env"]]
+              ],
+              ", "
+            ],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "effect/try"]],
+          [
+            "string/concat",
+            "Effect.try({ catch: ",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ", try: ",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            " })"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "effect/sync"]],
+          [
+            "string/concat",
+            "Effect.sync(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "effect/suspend"]],
+          [
+            "string/concat",
+            "Effect.suspend(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")"
+          ]
+        ],
+        [["value/equals?", "head", ["quote", "effect/void"]], "Effect.void"],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "escapeTemplateChunk",
+      "doc": "Escapes backslashes, backticks, and template interpolations in a template literal chunk.",
+      "export": false,
+      "params": [["text", "unknown"]],
+      "returns": "string",
+      "body": [
+        "string/replaceAll",
+        [
+          "string/replaceAll",
+          ["string/replaceAll", "text", "\\", "\\\\"],
+          "`",
+          "\\`"
+        ],
+        "${",
+        "\\${"
+      ]
+    },
+    {
+      "name": "compileTemplate",
+      "doc": "Compiles a template literal form into a TypeScript backtick string.",
+      "export": false,
+      "params": [["args", "unknown"], ["env", "unknown"]],
+      "returns": "string",
+      "body": [
+        "string/concat",
+        "`",
+        [
+          "string/join",
+          [
+            "array/map",
+            "args",
+            [
+              "lambda",
+              ["part"],
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["value/string?", "part"],
+                    ["not", ["isKnownIdent", "part", "env"]]
+                  ],
+                  ["escapeTemplateChunk", "part"]
+                ],
+                [
+                  [
+                    "and",
+                    ["value/array?", "part"],
+                    [
+                      "value/equals?",
+                      ["array/at", "part", 0],
+                      ["quote", "quote"]
+                    ],
+                    ["value/string?", ["array/at", "part", 1]]
+                  ],
+                  ["escapeTemplateChunk", ["array/at", "part", 1, ""]]
+                ],
+                [
+                  "else",
+                  [
+                    "string/concat",
+                    "${",
+                    ["stripOuterParens", ["compileExpr", "part", "env"]],
+                    "}"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          ""
+        ],
+        "`"
+      ]
+    },
+    {
+      "name": "formatSpreadKv",
+      "doc": "Formats a key-value entry inside object/spread with shorthand when possible.",
+      "export": false,
+      "params": [["k", "unknown"], ["valTs", "unknown"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["and", ["isValidIdent", "k"], ["value/equals?", "valTs", "k"]], "k"],
+        [
+          "else",
+          ["string/concat", ["object/json-stringify", "k"], ": ", "valTs"]
+        ]
+      ]
+    },
+    {
+      "name": "compileObjectSpread",
+      "doc": "Compiles an object/spread form with spread, conditional when, and kv entries.",
+      "export": false,
+      "params": [["entries", "unknown"], ["env", "unknown"]],
+      "returns": "string",
+      "body": [
+        "string/concat",
+        "{ ",
+        [
+          "string/join",
+          [
+            "array/map",
+            "entries",
+            [
+              "lambda",
+              ["entry"],
+              [
+                "cond",
+                [
+                  ["value/equals?", ["array/at", "entry", 0], ["quote", "..."]],
+                  [
+                    "string/concat",
+                    "...(",
+                    ["compileExpr", ["array/at", "entry", 1], "env"],
+                    ")"
+                  ]
+                ],
+                [
+                  [
+                    "and",
+                    [
+                      "or",
+                      [
+                        "value/equals?",
+                        ["array/at", "entry", 0],
+                        ["quote", "when"]
+                      ],
+                      [
+                        "value/equals?",
+                        ["array/at", "entry", 0],
+                        ["quote", "unless"]
+                      ]
+                    ],
+                    ["=", ["array/length", "entry"], 4]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "condTs",
+                      [
+                        "stripOuterParens",
+                        ["compileExpr", ["array/at", "entry", 1], "env"]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "kvStr",
+                      [
+                        "formatSpreadKv",
+                        ["array/at", "entry", 2, ""],
+                        [
+                          "stripOuterParens",
+                          ["compileExpr", ["array/at", "entry", 3], "env"]
+                        ]
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "value/equals?",
+                          ["array/at", "entry", 0],
+                          ["quote", "unless"]
+                        ],
+                        [
+                          "string/concat",
+                          "...(",
+                          "condTs",
+                          " ? {} : { ",
+                          "kvStr",
+                          " })"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "string/concat",
+                          "...(",
+                          "condTs",
+                          " ? { ",
+                          "kvStr",
+                          " } : {})"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "formatSpreadKv",
+                    ["array/at", "entry", 1, ""],
+                    [
+                      "stripOuterParens",
+                      ["compileExpr", ["array/at", "entry", 2], "env"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          ", "
+        ],
+        " }"
+      ]
+    },
+    {
+      "name": "compileInteropCall",
+      "doc": "Compiles TypeScript/JS host interop expressions (as, ??, member access, new, regex, template).",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["head", "unknown"], ["args", "unknown"], ["env", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "head", ["quote", "as"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            " as ",
+            ["array/at", "args", 1, ""],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "??"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            " ?? ",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "in-op"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            " in ",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "instanceof"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            " instanceof ",
+            ["array/at", "args", 1, ""],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "typeof"]],
+          [
+            "string/concat",
+            "(typeof ",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "new"]],
+          [
+            "string/concat",
+            "new ",
+            ["array/at", "args", 0, ""],
+            "(",
+            [
+              "string/join",
+              [
+                "array/map",
+                ["array/slice", "args", 1],
+                ["lambda", ["a"], ["compileExpr", "a", "env"]]
+              ],
+              ", "
+            ],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "regex"]],
+          [
+            "string/concat",
+            "/",
+            ["array/at", "args", 0, ""],
+            "/",
+            [
+              "cond",
+              [
+                ["number/greaterThanOrEqualTo", ["array/length", "args"], 2],
+                ["array/at", "args", 1, ""]
+              ],
+              ["else", ""]
+            ]
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "."]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").",
+            ["array/at", "args", 1, ""]
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "?."]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")?.",
+            ["array/at", "args", 1, ""]
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", ".call"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ").",
+            ["array/at", "args", 1, ""],
+            "(",
+            [
+              "string/join",
+              [
+                "array/map",
+                ["array/slice", "args", 2],
+                ["lambda", ["a"], ["compileExpr", "a", "env"]]
+              ],
+              ", "
+            ],
+            ")"
+          ]
+        ],
+        ["else", ["compileExtraInteropCall", "head", "args", "env"]]
+      ]
+    },
+    {
+      "name": "compileExtraInteropCall",
+      "doc": "Compiles indexing, templates, literals, object/spread, and numeric interop forms.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["head", "unknown"], ["args", "unknown"], ["env", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "head", ["quote", "index"]],
+          [
+            "string/concat",
+            "(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")[",
+            ["compileExpr", ["array/at", "args", 1], "env"],
+            "]"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "template"]],
+          ["compileTemplate", "args", "env"]
+        ],
+        [["value/equals?", "head", ["quote", "undefined"]], "undefined"],
+        [["value/equals?", "head", ["quote", "null"]], "null"],
+        [
+          ["value/equals?", "head", ["quote", "spread"]],
+          [
+            "string/concat",
+            "...(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "object/spread"]],
+          ["compileObjectSpread", "args", "env"]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "bigint/from"]],
+          [
+            "string/concat",
+            "BigInt(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "number/fromBigint"]],
+          [
+            "string/concat",
+            "Number(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "number/isFinite"]],
+          [
+            "string/concat",
+            "Number.isFinite(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")"
+          ]
+        ],
+        [
+          ["value/equals?", "head", ["quote", "number/isSafeInteger"]],
+          [
+            "string/concat",
+            "Number.isSafeInteger(",
+            ["compileExpr", ["array/at", "args", 0], "env"],
+            ")"
+          ]
+        ],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "compileHostCall",
+      "doc": "Compiles mutable container, Effect, and host interop calls into TypeScript.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [["head", "unknown"], ["args", "unknown"], ["env", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        ["define", "mapRes", ["compileMapCall", "head", "args", "env"]],
+        [
+          "cond",
+          [["not", ["value/equals?", "mapRes", null]], "mapRes"],
+          [
+            "else",
+            [
+              "begin",
+              [
+                "define",
+                "setRes",
+                ["compileSetArrayMutCall", "head", "args", "env"]
+              ],
+              [
+                "cond",
+                [["not", ["value/equals?", "setRes", null]], "setRes"],
+                [
+                  "else",
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "effRes",
+                      ["compileEffectCall", "head", "args", "env"]
+                    ],
+                    [
+                      "cond",
+                      [["not", ["value/equals?", "effRes", null]], "effRes"],
+                      ["else", ["compileInteropCall", "head", "args", "env"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "compileCall",
       "doc": "Compiles any Pure Lion Core call form into TypeScript.",
       "export": false,
@@ -2499,7 +3457,30 @@
                             ],
                             [
                               "else",
-                              ["compileFallbackCall", "head", "args", "env"]
+                              [
+                                "begin",
+                                [
+                                  "define",
+                                  "hostRes",
+                                  ["compileHostCall", "head", "args", "env"]
+                                ],
+                                [
+                                  "cond",
+                                  [
+                                    ["not", ["value/equals?", "hostRes", null]],
+                                    "hostRes"
+                                  ],
+                                  [
+                                    "else",
+                                    [
+                                      "compileFallbackCall",
+                                      "head",
+                                      "args",
+                                      "env"
+                                    ]
+                                  ]
+                                ]
+                              ]
                             ]
                           ]
                         ]
@@ -4003,8 +4984,892 @@
       ]
     },
     {
+      "name": "isExplicitStmtForm",
+      "doc": "Whether a Lion AST form is an explicit statement rather than an implicit return expression.",
+      "export": false,
+      "params": [["form", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["value/array?", "form"],
+        [
+          "array/includes?",
+          [
+            "array/make",
+            "if",
+            "while",
+            "for-of",
+            "for-range",
+            "try",
+            "return",
+            "throw",
+            "continue",
+            "break",
+            "set!",
+            "set-prop!",
+            "set-index!"
+          ],
+          ["array/at", "form", 0, ""]
+        ]
+      ]
+    },
+    {
+      "name": "isBindingForm",
+      "doc": "Whether a Lion AST form is a local `define` or `let` binding.",
+      "export": false,
+      "params": [["form", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["value/array?", "form"],
+        [
+          "or",
+          ["value/equals?", ["array/at", "form", 0], ["quote", "define"]],
+          ["value/equals?", ["array/at", "form", 0], ["quote", "let"]]
+        ],
+        ["value/string?", ["array/at", "form", 1]],
+        [
+          "or",
+          ["=", ["array/length", "form"], 3],
+          ["=", ["array/length", "form"], 4]
+        ]
+      ]
+    },
+    {
+      "name": "emitBindingStep",
+      "doc": "Emits one `const`/`let` binding line and updates the block environment.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["st", "unknown"],
+        ["form", "unknown"],
+        ["initEnv", "unknown"],
+        ["indent", "unknown"]
+      ],
+      "returns": "Record<string, unknown>",
+      "body": [
+        "begin",
+        ["define", "cEnv", ["object/get", "st", "curEnv", "initEnv"]],
+        ["define", "varName", ["array/at", "form", 1, ""]],
+        [
+          "define",
+          "kw",
+          [
+            "cond",
+            [
+              ["value/equals?", ["array/at", "form", 0], ["quote", "let"]],
+              "let"
+            ],
+            ["else", "const"]
+          ]
+        ],
+        ["define", "hasTy", ["=", ["array/length", "form"], 4]],
+        [
+          "define",
+          "tyAnn",
+          [
+            "cond",
+            ["hasTy", ["string/concat", ": ", ["array/at", "form", 3, ""]]],
+            ["else", ""]
+          ]
+        ],
+        [
+          "define",
+          "line",
+          [
+            "string/concat",
+            "indent",
+            "kw",
+            " ",
+            "varName",
+            "tyAnn",
+            " = ",
+            [
+              "stripOuterParens",
+              ["compileExpr", ["array/at", "form", 2], "cEnv"]
+            ],
+            ";"
+          ]
+        ],
+        [
+          "define",
+          "nextLocals",
+          ["object/set", ["object/get", "cEnv", "locals", {}], "varName", true]
+        ],
+        [
+          "define",
+          "valTy",
+          [
+            "cond",
+            ["hasTy", ["array/at", "form", 3, "unknown"]],
+            ["else", ["inferExprType", ["array/at", "form", 2], "cEnv"]]
+          ]
+        ],
+        [
+          "define",
+          "nextParamTypes",
+          [
+            "object/set",
+            ["object/get", "cEnv", "paramTypes", {}],
+            "varName",
+            [
+              "cond",
+              [["value/equals?", "valTy", null], "unknown"],
+              ["else", "valTy"]
+            ]
+          ]
+        ],
+        {
+          "curEnv": [
+            "object/set",
+            ["object/set", "cEnv", "locals", "nextLocals"],
+            "paramTypes",
+            "nextParamTypes"
+          ],
+          "lines": [
+            "array/concat",
+            ["object/get", "st", "lines", ["array/make"]],
+            ["array/make", "line"]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "foldStmtForms",
+      "doc": "Folds a sequence of binding and statement forms into lines plus updated env.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["forms", "unknown"],
+        ["initEnv", "unknown"],
+        ["indent", "unknown"],
+        ["tailTarget", "unknown"]
+      ],
+      "returns": "Record<string, unknown>",
+      "body": [
+        "array/reduce",
+        "forms",
+        {
+          "curEnv": "initEnv",
+          "lines": ["array/make"]
+        },
+        [
+          "lambda",
+          ["st", "form"],
+          [
+            "cond",
+            [
+              ["isBindingForm", "form"],
+              ["emitBindingStep", "st", "form", "initEnv", "indent"]
+            ],
+            [
+              "else",
+              [
+                "begin",
+                ["define", "cEnv", ["object/get", "st", "curEnv", "initEnv"]],
+                {
+                  "curEnv": "cEnv",
+                  "lines": [
+                    "array/concat",
+                    ["object/get", "st", "lines", ["array/make"]],
+                    [
+                      "array/make",
+                      ["emitStmt", "form", "cEnv", "indent", "tailTarget"]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitStmtSequence",
+      "doc": "Emits a sequence of TypeScript statements joined by newlines.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["forms", "unknown"],
+        ["initEnv", "unknown"],
+        ["indent", "unknown"],
+        ["tailTarget", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "string/join",
+        [
+          "object/get",
+          ["foldStmtForms", "forms", "initEnv", "indent", "tailTarget"],
+          "lines",
+          ["array/make"]
+        ],
+        "\n"
+      ]
+    },
+    {
+      "name": "emitStmtBlock",
+      "doc": "Emits either a `begin` statement sequence or a single statement.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["form", "unknown"],
+        ["env", "unknown"],
+        ["indent", "unknown"],
+        ["tailTarget", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            ["value/array?", "form"],
+            ["value/equals?", ["array/at", "form", 0], ["quote", "begin"]],
+            ["number/greaterThanOrEqualTo", ["array/length", "form"], 2]
+          ],
+          [
+            "emitStmtSequence",
+            ["array/slice", "form", 1],
+            "env",
+            "indent",
+            "tailTarget"
+          ]
+        ],
+        ["else", ["emitStmt", "form", "env", "indent", "tailTarget"]]
+      ]
+    },
+    {
+      "name": "emitReturnStmt",
+      "doc": "Emits a TypeScript `return` (or `return yield*`) statement.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["form", "unknown"],
+        ["env", "unknown"],
+        ["indent", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          ["number/lessThan", ["array/length", "form"], 2],
+          ["string/concat", "indent", "return;"]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "val", ["array/at", "form", 1]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["value/array?", "val"],
+                  [
+                    "value/equals?",
+                    ["array/at", "val", 0],
+                    ["quote", "yield*"]
+                  ],
+                  ["=", ["array/length", "val"], 2]
+                ],
+                [
+                  "string/concat",
+                  "indent",
+                  "return yield* ",
+                  [
+                    "stripOuterParens",
+                    ["compileExpr", ["array/at", "val", 1], "env"]
+                  ],
+                  ";"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "string/concat",
+                  "indent",
+                  "return ",
+                  [
+                    "coerceReturnExpr",
+                    "val",
+                    ["stripOuterParens", ["compileExpr", "val", "env"]],
+                    "env"
+                  ],
+                  ";"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitIfStmt",
+      "doc": "Emits a TypeScript `if` / `else` statement.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["form", "unknown"],
+        ["env", "unknown"],
+        ["indent", "unknown"],
+        ["tailTarget", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "condTs",
+          ["stripOuterParens", ["compileExpr", ["array/at", "form", 1], "env"]]
+        ],
+        [
+          "define",
+          "thenTs",
+          [
+            "emitStmtBlock",
+            ["array/at", "form", 2],
+            "env",
+            ["string/concat", "indent", "  "],
+            "tailTarget"
+          ]
+        ],
+        [
+          "cond",
+          [
+            ["=", ["array/length", "form"], 4],
+            [
+              "begin",
+              ["define", "elseForm", ["array/at", "form", 3]],
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["value/array?", "elseForm"],
+                    [
+                      "value/equals?",
+                      ["array/at", "elseForm", 0],
+                      ["quote", "if"]
+                    ],
+                    [
+                      "or",
+                      ["=", ["array/length", "elseForm"], 3],
+                      ["=", ["array/length", "elseForm"], 4]
+                    ]
+                  ],
+                  [
+                    "string/concat",
+                    "indent",
+                    "if (",
+                    "condTs",
+                    ") {\n",
+                    "thenTs",
+                    "\n",
+                    "indent",
+                    "} else ",
+                    [
+                      "string/slice",
+                      ["emitIfStmt", "elseForm", "env", "indent", "tailTarget"],
+                      ["string/length", "indent"]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "string/concat",
+                    "indent",
+                    "if (",
+                    "condTs",
+                    ") {\n",
+                    "thenTs",
+                    "\n",
+                    "indent",
+                    "} else {\n",
+                    [
+                      "emitStmtBlock",
+                      "elseForm",
+                      "env",
+                      ["string/concat", "indent", "  "],
+                      "tailTarget"
+                    ],
+                    "\n",
+                    "indent",
+                    "}"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "else",
+            [
+              "string/concat",
+              "indent",
+              "if (",
+              "condTs",
+              ") {\n",
+              "thenTs",
+              "\n",
+              "indent",
+              "}"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitForOfStmt",
+      "doc": "Emits a TypeScript `for (const ... of ...)` loop statement.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["form", "unknown"],
+        ["env", "unknown"],
+        ["indent", "unknown"],
+        ["tailTarget", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "binding", ["array/at", "form", 1]],
+        ["define", "isArr", ["value/array?", "binding"]],
+        [
+          "define",
+          "loopLocals",
+          [
+            "cond",
+            [
+              "isArr",
+              [
+                "array/reduce",
+                "binding",
+                ["object/get", "env", "locals", {}],
+                [
+                  "lambda",
+                  ["acc", "n"],
+                  [
+                    "cond",
+                    [["value/string?", "n"], ["object/set", "acc", "n", true]],
+                    ["else", "acc"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/set",
+                ["object/get", "env", "locals", {}],
+                "binding",
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "bindTs",
+          [
+            "cond",
+            [
+              "isArr",
+              ["string/concat", "[", ["string/join", "binding", ", "], "]"]
+            ],
+            ["else", "binding"]
+          ]
+        ],
+        [
+          "define",
+          "iterTs",
+          ["stripOuterParens", ["compileExpr", ["array/at", "form", 2], "env"]]
+        ],
+        ["define", "loopEnv", ["object/set", "env", "locals", "loopLocals"]],
+        [
+          "string/concat",
+          "indent",
+          "for (const ",
+          "bindTs",
+          " of ",
+          "iterTs",
+          ") {\n",
+          [
+            "emitStmtSequence",
+            ["array/slice", "form", 3],
+            "loopEnv",
+            ["string/concat", "indent", "  "],
+            "tailTarget"
+          ],
+          "\n",
+          "indent",
+          "}"
+        ]
+      ]
+    },
+    {
+      "name": "emitForRangeStmt",
+      "doc": "Emits a TypeScript `for (let i = start; i < end; i += 1)` loop statement.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["form", "unknown"],
+        ["env", "unknown"],
+        ["indent", "unknown"],
+        ["tailTarget", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "idxVar", ["array/at", "form", 1, ""]],
+        [
+          "define",
+          "startTs",
+          ["stripOuterParens", ["compileExpr", ["array/at", "form", 2], "env"]]
+        ],
+        [
+          "define",
+          "endTs",
+          ["stripOuterParens", ["compileExpr", ["array/at", "form", 3], "env"]]
+        ],
+        [
+          "define",
+          "loopEnv",
+          [
+            "object/set",
+            "env",
+            "locals",
+            ["object/set", ["object/get", "env", "locals", {}], "idxVar", true]
+          ]
+        ],
+        [
+          "string/concat",
+          "indent",
+          "for (let ",
+          "idxVar",
+          " = ",
+          "startTs",
+          "; ",
+          "idxVar",
+          " < ",
+          "endTs",
+          "; ",
+          "idxVar",
+          " += 1) {\n",
+          [
+            "emitStmtSequence",
+            ["array/slice", "form", 4],
+            "loopEnv",
+            ["string/concat", "indent", "  "],
+            "tailTarget"
+          ],
+          "\n",
+          "indent",
+          "}"
+        ]
+      ]
+    },
+    {
+      "name": "emitTryStmt",
+      "doc": "Emits a TypeScript `try { ... } catch (err) { ... }` statement.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["form", "unknown"],
+        ["env", "unknown"],
+        ["indent", "unknown"],
+        ["tailTarget", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "tryTs",
+          [
+            "emitStmtBlock",
+            ["array/at", "form", 1],
+            "env",
+            ["string/concat", "indent", "  "],
+            "tailTarget"
+          ]
+        ],
+        ["define", "errVar", ["array/at", "form", 2, ""]],
+        [
+          "define",
+          "catchEnv",
+          [
+            "object/set",
+            "env",
+            "locals",
+            ["object/set", ["object/get", "env", "locals", {}], "errVar", true]
+          ]
+        ],
+        [
+          "define",
+          "catchTs",
+          [
+            "emitStmtBlock",
+            ["array/at", "form", 3],
+            "catchEnv",
+            ["string/concat", "indent", "  "],
+            "tailTarget"
+          ]
+        ],
+        [
+          "string/concat",
+          "indent",
+          "try {\n",
+          "tryTs",
+          "\n",
+          "indent",
+          "} catch (",
+          "errVar",
+          ") {\n",
+          "catchTs",
+          "\n",
+          "indent",
+          "}"
+        ]
+      ]
+    },
+    {
+      "name": "emitControlStmt",
+      "doc": "Emits structured control-flow statements (`if`, `while`, `for-of`, `for-range`, `try`).",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["head", "unknown"],
+        ["form", "unknown"],
+        ["env", "unknown"],
+        ["indent", "unknown"],
+        ["tailTarget", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            ["value/equals?", "head", ["quote", "if"]],
+            [
+              "or",
+              ["=", ["array/length", "form"], 3],
+              ["=", ["array/length", "form"], 4]
+            ]
+          ],
+          ["emitIfStmt", "form", "env", "indent", "tailTarget"]
+        ],
+        [
+          [
+            "and",
+            ["value/equals?", "head", ["quote", "while"]],
+            ["number/greaterThanOrEqualTo", ["array/length", "form"], 3]
+          ],
+          [
+            "string/concat",
+            "indent",
+            "while (",
+            [
+              "stripOuterParens",
+              ["compileExpr", ["array/at", "form", 1], "env"]
+            ],
+            ") {\n",
+            [
+              "emitStmtSequence",
+              ["array/slice", "form", 2],
+              "env",
+              ["string/concat", "indent", "  "],
+              "tailTarget"
+            ],
+            "\n",
+            "indent",
+            "}"
+          ]
+        ],
+        [
+          [
+            "and",
+            ["value/equals?", "head", ["quote", "for-of"]],
+            ["number/greaterThanOrEqualTo", ["array/length", "form"], 4]
+          ],
+          ["emitForOfStmt", "form", "env", "indent", "tailTarget"]
+        ],
+        [
+          [
+            "and",
+            ["value/equals?", "head", ["quote", "for-range"]],
+            ["number/greaterThanOrEqualTo", ["array/length", "form"], 5]
+          ],
+          ["emitForRangeStmt", "form", "env", "indent", "tailTarget"]
+        ],
+        [
+          [
+            "and",
+            ["value/equals?", "head", ["quote", "try"]],
+            ["=", ["array/length", "form"], 4]
+          ],
+          ["emitTryStmt", "form", "env", "indent", "tailTarget"]
+        ],
+        [
+          "else",
+          [
+            "string/concat",
+            "indent",
+            ["stripOuterParens", ["compileExpr", "form", "env"]],
+            ";"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitStmt",
+      "doc": "Emits a single TypeScript statement from a Lion AST form.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["form", "unknown"],
+        ["env", "unknown"],
+        ["indent", "unknown"],
+        ["tailTarget", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "not",
+            [
+              "and",
+              ["value/array?", "form"],
+              ["value/string?", ["array/at", "form", 0]]
+            ]
+          ],
+          [
+            "string/concat",
+            "indent",
+            ["stripOuterParens", ["compileExpr", "form", "env"]],
+            ";"
+          ]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "head", ["array/at", "form", 0, ""]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["value/equals?", "head", ["quote", "set!"]],
+                  ["value/string?", ["array/at", "form", 1]],
+                  ["=", ["array/length", "form"], 3]
+                ],
+                [
+                  "string/concat",
+                  "indent",
+                  [
+                    "emitSingleAssign",
+                    ["array/at", "form", 1, ""],
+                    [
+                      "stripOuterParens",
+                      ["compileExpr", ["array/at", "form", 2], "env"]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                [
+                  "and",
+                  ["value/equals?", "head", ["quote", "set-prop!"]],
+                  ["=", ["array/length", "form"], 4]
+                ],
+                [
+                  "string/concat",
+                  "indent",
+                  "(",
+                  ["compileExpr", ["array/at", "form", 1], "env"],
+                  ").",
+                  ["array/at", "form", 2, ""],
+                  " = ",
+                  [
+                    "stripOuterParens",
+                    ["compileExpr", ["array/at", "form", 3], "env"]
+                  ],
+                  ";"
+                ]
+              ],
+              [
+                [
+                  "and",
+                  ["value/equals?", "head", ["quote", "set-index!"]],
+                  ["=", ["array/length", "form"], 4]
+                ],
+                [
+                  "string/concat",
+                  "indent",
+                  "(",
+                  ["compileExpr", ["array/at", "form", 1], "env"],
+                  ")[",
+                  ["compileExpr", ["array/at", "form", 2], "env"],
+                  "] = ",
+                  [
+                    "stripOuterParens",
+                    ["compileExpr", ["array/at", "form", 3], "env"]
+                  ],
+                  ";"
+                ]
+              ],
+              [
+                ["value/equals?", "head", ["quote", "return"]],
+                ["emitReturnStmt", "form", "env", "indent"]
+              ],
+              [
+                [
+                  "and",
+                  ["value/equals?", "head", ["quote", "throw"]],
+                  ["=", ["array/length", "form"], 2]
+                ],
+                [
+                  "string/concat",
+                  "indent",
+                  "throw ",
+                  [
+                    "stripOuterParens",
+                    ["compileExpr", ["array/at", "form", 1], "env"]
+                  ],
+                  ";"
+                ]
+              ],
+              [
+                [
+                  "or",
+                  ["value/equals?", "head", ["quote", "continue"]],
+                  ["value/equals?", "head", ["quote", "break"]]
+                ],
+                ["string/concat", "indent", "head", ";"]
+              ],
+              [
+                "else",
+                [
+                  "emitControlStmt",
+                  "head",
+                  "form",
+                  "env",
+                  "indent",
+                  "tailTarget"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "emitBlockBody",
-      "doc": "Emits a `begin` sequence of local `const` definitions followed by a return statement.",
+      "doc": "Emits a `begin` sequence of local bindings and statements followed by a return or final statement.",
       "export": false,
       "nullAsUndefined": true,
       "params": [
@@ -4030,91 +5895,36 @@
         [
           "define",
           "folded",
-          [
-            "array/reduce",
-            "initForms",
-            {
-              "curEnv": "initEnv",
-              "lines": ["array/make"]
-            },
-            [
-              "lambda",
-              ["st", "form"],
-              [
-                "begin",
-                ["define", "cEnv", ["object/get", "st", "curEnv", "initEnv"]],
-                ["define", "varName", ["array/at", "form", 1, ""]],
-                [
-                  "define",
-                  "line",
-                  [
-                    "string/concat",
-                    "indent",
-                    "const ",
-                    "varName",
-                    " = ",
-                    [
-                      "stripOuterParens",
-                      ["compileExpr", ["array/at", "form", 2], "cEnv"]
-                    ],
-                    ";"
-                  ]
-                ],
-                [
-                  "define",
-                  "nextLocals",
-                  [
-                    "object/set",
-                    ["object/get", "cEnv", "locals", {}],
-                    "varName",
-                    true
-                  ]
-                ],
-                [
-                  "define",
-                  "valTy",
-                  ["inferExprType", ["array/at", "form", 2], "cEnv"]
-                ],
-                [
-                  "define",
-                  "nextParamTypes",
-                  [
-                    "object/set",
-                    ["object/get", "cEnv", "paramTypes", {}],
-                    "varName",
-                    [
-                      "cond",
-                      [["value/equals?", "valTy", null], "unknown"],
-                      ["else", "valTy"]
-                    ]
-                  ]
-                ],
-                {
-                  "curEnv": [
-                    "object/set",
-                    ["object/set", "cEnv", "locals", "nextLocals"],
-                    "paramTypes",
-                    "nextParamTypes"
-                  ],
-                  "lines": [
-                    "array/concat",
-                    ["object/get", "st", "lines", ["array/make"]],
-                    ["array/make", "line"]
-                  ]
-                }
-              ]
-            ]
-          ]
+          ["foldStmtForms", "initForms", "initEnv", "indent", "tailTarget"]
         ],
+        ["define", "endEnv", ["object/get", "folded", "curEnv", "initEnv"]],
         [
           "define",
-          "retLine",
+          "lastLine",
           [
-            "emitStatementReturn",
-            "lastForm",
-            ["object/get", "folded", "curEnv", "initEnv"],
-            "indent",
-            "tailTarget"
+            "cond",
+            [
+              [
+                "or",
+                ["isExplicitStmtForm", "lastForm"],
+                [
+                  "value/equals?",
+                  ["object/get", "endEnv", "returnType", ""],
+                  "void"
+                ]
+              ],
+              ["emitStmt", "lastForm", "endEnv", "indent", "tailTarget"]
+            ],
+            [
+              "else",
+              [
+                "emitStatementReturn",
+                "lastForm",
+                "endEnv",
+                "indent",
+                "tailTarget"
+              ]
+            ]
           ]
         ],
         [
@@ -4122,7 +5932,7 @@
           [
             "array/concat",
             ["object/get", "folded", "lines", ["array/make"]],
-            ["array/make", "retLine"]
+            ["array/make", "lastLine"]
           ],
           "\n"
         ]
@@ -4936,10 +6746,75 @@
       ]
     },
     {
+      "name": "paramLocalName",
+      "doc": "Strips trailing optional `?` marker from a parameter name.",
+      "export": false,
+      "params": [["raw", "unknown"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          ["string/endsWith", "raw", "?"],
+          [
+            "string/slice",
+            "raw",
+            0,
+            ["number/subtract", ["string/length", "raw"], 1]
+          ]
+        ],
+        ["else", "raw"]
+      ]
+    },
+    {
+      "name": "emitParam",
+      "doc": "Emits a single TypeScript parameter with optional default value.",
+      "export": false,
+      "params": [["p", "unknown"], ["env", "unknown"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "pName", ["array/at", "p", 0, ""]],
+        ["define", "pType", ["array/at", "p", 1, "unknown"]],
+        [
+          "cond",
+          [
+            ["=", ["array/length", "p"], 3],
+            [
+              "begin",
+              [
+                "define",
+                "defTs",
+                [
+                  "stripOuterParens",
+                  ["compileExpr", ["array/at", "p", 2], "env"]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  ["isAtomicReturnOfType", "defTs", "pType"],
+                  ["string/concat", "pName", " = ", "defTs"]
+                ],
+                [
+                  "else",
+                  ["string/concat", "pName", ": ", "pType", " = ", "defTs"]
+                ]
+              ]
+            ]
+          ],
+          ["else", ["string/concat", "pName", ": ", "pType"]]
+        ]
+      ]
+    },
+    {
       "name": "emitFunctionHeader",
       "doc": "Builds the JSDoc + export + signature header for a compiled function.",
       "export": false,
-      "params": [["fn", "unknown"], ["fnParams", "unknown"]],
+      "params": [
+        ["fn", "unknown"],
+        ["fnParams", "unknown"],
+        ["env", "unknown"]
+      ],
       "returns": "string",
       "body": [
         "begin",
@@ -4951,16 +6826,7 @@
             [
               "array/map",
               "fnParams",
-              [
-                "lambda",
-                ["p"],
-                [
-                  "string/concat",
-                  ["array/at", "p", 0, ""],
-                  ": ",
-                  ["array/at", "p", 1, "unknown"]
-                ]
-              ]
+              ["lambda", ["p"], ["emitParam", "p", "env"]]
             ],
             ", "
           ]
@@ -5215,7 +7081,12 @@
             [
               "lambda",
               ["acc", "p"],
-              ["object/set", "acc", ["array/at", "p", 0, ""], true]
+              [
+                "object/set",
+                "acc",
+                ["paramLocalName", ["array/at", "p", 0, ""]],
+                true
+              ]
             ]
           ]
         ],
@@ -5232,7 +7103,7 @@
               [
                 "object/set",
                 "acc",
-                ["array/at", "p", 0, ""],
+                ["paramLocalName", ["array/at", "p", 0, ""]],
                 ["array/at", "p", 1, "unknown"]
               ]
             ]
@@ -5280,7 +7151,11 @@
             "else",
             [
               "begin",
-              ["define", "header", ["emitFunctionHeader", "fn", "fnParams"]],
+              [
+                "define",
+                "header",
+                ["emitFunctionHeader", "fn", "fnParams", "env"]
+              ],
               [
                 "cond",
                 [
@@ -5368,10 +7243,49 @@
       "body": ["object/get", "entry", "key", ""]
     },
     {
-      "name": "emitImportLine",
-      "doc": "Emits a Biome-sorted TypeScript import declaration.",
+      "name": "importLocalName",
+      "doc": "Extracts the local binding name from an import specifier (handling `a as b`).",
       "export": false,
-      "params": [["imp", "unknown"]],
+      "params": [["specStr", "unknown"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "at", ["string/indexOf", "specStr", " as "]],
+        [
+          "cond",
+          [
+            ["number/greaterThanOrEqualTo", "at", 0],
+            ["string/slice", "specStr", ["number/add", "at", 4]]
+          ],
+          ["else", "specStr"]
+        ]
+      ]
+    },
+    {
+      "name": "importKeyBefore",
+      "doc": "Case-insensitive import key ordering matching Biome organizeImports.",
+      "export": false,
+      "params": [["a", "unknown"], ["b", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "al", ["string/toLowerCase", "a"]],
+        ["define", "bl", ["string/toLowerCase", "b"]],
+        [
+          "cond",
+          [
+            ["not", ["value/equals?", "al", "bl"]],
+            ["string/lessThan", "al", "bl"]
+          ],
+          ["else", ["string/lessThan", "a", "b"]]
+        ]
+      ]
+    },
+    {
+      "name": "emitImportOrExportLine",
+      "doc": "Emits a Biome-sorted TypeScript import or re-export declaration.",
+      "export": false,
+      "params": [["keyword", "unknown"], ["imp", "unknown"]],
       "returns": "string",
       "body": [
         "begin",
@@ -5396,13 +7310,14 @@
             ],
             [
               "string/concat",
-              "import type { ",
+              "keyword",
+              " type { ",
               [
                 "string/join",
                 [
                   "array/sort",
                   "tNames",
-                  ["lambda", ["a", "b"], ["string/lessThan", "a", "b"]]
+                  ["lambda", ["a", "b"], ["importKeyBefore", "a", "b"]]
                 ],
                 ", "
               ],
@@ -5451,7 +7366,7 @@
                     "lambda",
                     ["a", "b"],
                     [
-                      "string/lessThan",
+                      "importKeyBefore",
                       ["keyOfEntry", "a"],
                       ["keyOfEntry", "b"]
                     ]
@@ -5460,7 +7375,8 @@
               ],
               [
                 "string/concat",
-                "import { ",
+                "keyword",
+                " { ",
                 [
                   "string/join",
                   [
@@ -5478,6 +7394,22 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "emitImportLine",
+      "doc": "Emits a Biome-sorted TypeScript import declaration.",
+      "export": false,
+      "params": [["imp", "unknown"]],
+      "returns": "string",
+      "body": ["emitImportOrExportLine", "import", "imp"]
+    },
+    {
+      "name": "emitReExportLine",
+      "doc": "Emits a Biome-sorted TypeScript re-export declaration.",
+      "export": false,
+      "params": [["re", "unknown"]],
+      "returns": "string",
+      "body": ["emitImportOrExportLine", "export", "re"]
     },
     {
       "name": "emitConstant",
@@ -5583,6 +7515,11 @@
         ["define", "imps", ["object/get", "spec", "imports", ["array/make"]]],
         [
           "define",
+          "reExps",
+          ["object/get", "spec", "reExports", ["array/make"]]
+        ],
+        [
+          "define",
           "siblings",
           [
             "array/reduce",
@@ -5609,7 +7546,11 @@
                 "array/reduce",
                 ["object/get", "imp", "names", ["array/make"]],
                 "acc",
-                ["lambda", ["inner", "n"], ["object/set", "inner", "n", true]]
+                [
+                  "lambda",
+                  ["inner", "n"],
+                  ["object/set", "inner", ["importLocalName", "n"], true]
+                ]
               ]
             ]
           ]
@@ -5693,6 +7634,29 @@
         ],
         [
           "define",
+          "reExpBlocks",
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "reExps"], 0],
+              [
+                "array/make",
+                [
+                  "string/join",
+                  [
+                    "array/map",
+                    "reExps",
+                    ["lambda", ["r"], ["emitReExportLine", "r"]]
+                  ],
+                  "\n"
+                ]
+              ]
+            ],
+            ["else", ["array/make"]]
+          ]
+        ],
+        [
+          "define",
           "ifaceBlocks",
           [
             "array/map",
@@ -5701,11 +7665,32 @@
               "lambda",
               ["e"],
               [
-                "string/concat",
-                "export interface ",
-                ["array/at", "e", 0, ""],
-                " ",
-                ["array/at", "e", 1, ""]
+                "begin",
+                ["define", "iName", ["array/at", "e", 0, ""]],
+                ["define", "iBody", ["array/at", "e", 1, ""]],
+                [
+                  "cond",
+                  [
+                    ["string/startsWith", "iName", "private:"],
+                    [
+                      "string/concat",
+                      "interface ",
+                      ["string/slice", "iName", 8],
+                      " ",
+                      "iBody"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "string/concat",
+                      "export interface ",
+                      "iName",
+                      " ",
+                      "iBody"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -5720,12 +7705,34 @@
               "lambda",
               ["e"],
               [
-                "string/concat",
-                "export type ",
-                ["array/at", "e", 0, ""],
-                " = ",
-                ["array/at", "e", 1, ""],
-                ";"
+                "begin",
+                ["define", "tName", ["array/at", "e", 0, ""]],
+                ["define", "tDef", ["array/at", "e", 1, ""]],
+                [
+                  "cond",
+                  [
+                    ["string/startsWith", "tName", "private:"],
+                    [
+                      "string/concat",
+                      "type ",
+                      ["string/slice", "tName", 8],
+                      " = ",
+                      "tDef",
+                      ";"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "string/concat",
+                      "export type ",
+                      "tName",
+                      " = ",
+                      "tDef",
+                      ";"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -5846,6 +7853,7 @@
               "array/concat",
               ["array/make", "header"],
               "impBlocks",
+              "reExpBlocks",
               "ifaceBlocks",
               "typeBlocks",
               "constBlocks",
@@ -5966,6 +7974,74 @@
           ],
           "(a + b)"
         ]
+      ]
+    },
+    {
+      "name": "compileExpr lowers v3 containers, Effect combinators, interop, templates, and statements soundly",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "compileExpr",
+            ["array/make", ["quote", "map/new"], "string, number"],
+            {
+              "imported": {},
+              "locals": {},
+              "nullAsUndefined": false,
+              "numericMode": "number",
+              "siblings": {}
+            }
+          ],
+          "new Map<string, number>()"
+        ],
+        [
+          "=",
+          [
+            "compileExpr",
+            ["array/make", ["quote", "effect/succeed"], "x"],
+            {
+              "imported": {},
+              "locals": { "x": true },
+              "nullAsUndefined": false,
+              "numericMode": "number",
+              "siblings": {}
+            }
+          ],
+          "Effect.succeed(x)"
+        ],
+        [
+          "=",
+          [
+            "compileExpr",
+            ["array/make", ["quote", "??"], "x", 0],
+            {
+              "imported": {},
+              "locals": { "x": true },
+              "nullAsUndefined": false,
+              "numericMode": "number",
+              "siblings": {}
+            }
+          ],
+          "(x ?? 0)"
+        ],
+        [
+          "=",
+          [
+            "compileExpr",
+            ["array/make", ["quote", "template"], "count=", "n"],
+            {
+              "imported": {},
+              "locals": { "n": true },
+              "nullAsUndefined": false,
+              "numericMode": "number",
+              "siblings": {}
+            }
+          ],
+          "`count=${n}`"
+        ],
+        ["=", ["paramLocalName", "opts?"], "opts"],
+        ["=", ["importLocalName", "foo as bar"], "bar"]
       ]
     }
   ]

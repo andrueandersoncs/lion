@@ -46,7 +46,7 @@ export interface BootstrapReport {
 const formatTs = (raw: string, targetPath: string): string => {
   const formatted = spawnSync(
     "bunx",
-    ["biome", "format", "--stdin-file-path", targetPath],
+    ["biome", "check", "--write", "--stdin-file-path", targetPath],
     { encoding: "utf8", input: raw }
   );
   return formatted.status === 0 && formatted.stdout.length > 0
@@ -70,16 +70,20 @@ export const emitModuleTs = (
   );
 
 const definitionsForSpec = (spec: LionModuleSpec): readonly unknown[] => {
-  const fnDefs = spec.functions.map((fn) => [
-    "define",
-    fn.name,
-    ["lambda", fn.params.map(([p]) => p), fn.body],
-  ]);
-  const constDefs = (spec.constants ?? []).map((c) => [
-    "define",
-    c.name,
-    c.value,
-  ]);
+  const fnDefs = spec.functions
+    .filter((fn) => fn.runtimeOnly !== true)
+    .map((fn) => [
+      "define",
+      fn.name,
+      [
+        "lambda",
+        fn.params.map(([p]) => (p.endsWith("?") ? p.slice(0, -1) : p)),
+        fn.body,
+      ],
+    ]);
+  const constDefs = (spec.constants ?? [])
+    .filter((c) => c.runtimeOnly !== true)
+    .map((c) => ["define", c.name, c.value]);
   return [...fnDefs, ...constDefs];
 };
 

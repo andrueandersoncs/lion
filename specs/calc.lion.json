@@ -1,0 +1,500 @@
+{
+  "module": "calc",
+  "target": "packages/core/src/logic/calc.ts",
+  "description": "Lean-style structured equational and inequality reasoning chains (`proof/calc`). Verifies a chain step by step using `proof/smt` or `proof/simp`, tracks the composed transitive relation, reports the exact failing step index, and emits a kernel-verifiable `calc` certificate.",
+  "imports": [
+    { "from": "effect", "names": ["Effect"] },
+    { "from": "@/errors/evaluation", "names": ["logicError"] },
+    {
+      "from": "@/logic/calc-kernel",
+      "names": ["checkCalcCertificate as checkCalcKernel"]
+    },
+    {
+      "from": "@/logic/calc-ops",
+      "names": ["composeCalcOp", "isValidCalcOp", "negateCalcOp"],
+      "typeNames": ["CalcOp"]
+    },
+    { "from": "@/logic/simp", "names": ["runSimplifier"] },
+    { "from": "@/logic/smt", "names": ["solveSmt"] },
+    { "from": "@/logic/terms", "names": ["isPlainObject", "show"] },
+    { "from": "@/types/evaluation", "typeNames": ["EvaluationError"] }
+  ],
+  "reExports": [{ "from": "@/logic/calc-ops", "typeNames": ["CalcOp"] }],
+  "interfaces": {
+    "CalcStepCertificate": "{\n  readonly from: unknown;\n  readonly op: CalcOp;\n  readonly proof: unknown;\n  readonly to: unknown;\n}",
+    "CalcCertificate": "{\n  readonly end: unknown;\n  readonly kind: \"calc\";\n  readonly op: CalcOp;\n  readonly start: unknown;\n  readonly steps: readonly CalcStepCertificate[];\n}",
+    "CalcResult": "{\n  readonly counterexample?: unknown;\n  readonly end?: unknown;\n  readonly failedStep?: number;\n  readonly from?: unknown;\n  readonly op?: CalcOp;\n  readonly proof?: CalcCertificate;\n  readonly proved: boolean;\n  readonly start?: unknown;\n  readonly to?: unknown;\n}",
+    "private:ParsedStep": "{\n  readonly by: unknown;\n  readonly op: CalcOp;\n  readonly to: unknown;\n}"
+  },
+  "constants": [
+    {
+      "name": "checkCalcCertificate",
+      "doc": "Small trusted kernel checker for `calc` proof certificates (verified & extracted from specs/calc-kernel.lion.json).",
+      "runtimeOnly": true,
+      "value": "checkCalcKernel"
+    }
+  ],
+  "functions": [
+    {
+      "name": "buildCalcCertificate",
+      "doc": "Constructs a canonical `calc` certificate record from verified chain endpoints and steps.",
+      "export": false,
+      "params": [
+        ["start", "unknown"],
+        ["end", "unknown"],
+        ["op", "CalcOp"],
+        ["steps", "readonly CalcStepCertificate[]"]
+      ],
+      "returns": "CalcCertificate",
+      "body": {
+        "end": "end",
+        "kind": "calc",
+        "op": "op",
+        "start": "start",
+        "steps": "steps"
+      }
+    },
+    {
+      "name": "parseCalcSteps",
+      "doc": "Parses and validates the `steps` array of a `proof/calc` specification.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["raw", "unknown"]],
+      "returns": "Effect.Effect<readonly ParsedStep[], EvaluationError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["value/array?", "raw"]],
+            ["=", ["array/length", "raw"], 0]
+          ],
+          [
+            "return",
+            [
+              "logicError",
+              [
+                "template",
+                "proof/calc expects \"steps\" to be a non-empty list of step objects, but found ",
+                ["show", "raw"],
+                "."
+              ]
+            ]
+          ]
+        ],
+        ["define", "out", ["array/make"], "ParsedStep[]"],
+        [
+          "for-of",
+          "item",
+          "raw",
+          [
+            "if",
+            [
+              "not",
+              ["and", ["isPlainObject", "item"], ["in-op", "to", "item"]]
+            ],
+            [
+              "return",
+              [
+                "logicError",
+                [
+                  "template",
+                  "proof/calc expects \"steps\" to be a non-empty list of step objects, but found ",
+                  ["show", "raw"],
+                  "."
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "op",
+            [
+              "cond",
+              [["=", [".", "item", "op"], ["undefined"]], "="],
+              ["else", [".", "item", "op"]]
+            ]
+          ],
+          [
+            "if",
+            ["not", ["isValidCalcOp", "op"]],
+            [
+              "return",
+              [
+                "logicError",
+                [
+                  "template",
+                  "proof/calc unsupported step operator ",
+                  ["show", "op"],
+                  "."
+                ]
+              ]
+            ]
+          ],
+          [
+            "array/push!",
+            "out",
+            {
+              "by": [".", "item", "by"],
+              "op": "op",
+              "to": [".", "item", "to"]
+            }
+          ]
+        ],
+        ["return", ["effect/succeed", "out"]]
+      ]
+    },
+    {
+      "name": "verifyCalcSimpStep",
+      "doc": "Verifies a single equational `proof/calc` step via `runSimplifier`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["from", "unknown"],
+        ["step", "ParsedStep"],
+        ["assumptions", "readonly unknown[]"],
+        ["by", "Record<string, unknown>"]
+      ],
+      "returns": "Effect.Effect<{ readonly proof?: unknown; readonly proved: boolean }, EvaluationError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", [".", "step", "op"], "="]],
+          ["return", ["effect/succeed", { "proved": false }]]
+        ],
+        [
+          "return",
+          [
+            "effect/map",
+            [
+              "runSimplifier",
+              [
+                "object/spread",
+                [
+                  "when",
+                  ["number/greaterThan", ["array/length", "assumptions"], 0],
+                  "assumptions",
+                  "assumptions"
+                ],
+                [
+                  "unless",
+                  ["=", [".", "by", "maxSteps"], ["undefined"]],
+                  "maxSteps",
+                  [".", "by", "maxSteps"]
+                ],
+                ["kv", "rules", [".", "by", "simp"]],
+                ["kv", "target", [".", "step", "to"]],
+                ["kv", "term", "from"]
+              ]
+            ],
+            [
+              "lambda",
+              ["simpRes"],
+              [
+                "cond",
+                [
+                  ["=", [".", "simpRes", "proved"], true],
+                  { "proof": [".", "simpRes", "proof"], "proved": true }
+                ],
+                ["else", { "proved": false }]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyCalcStep",
+      "doc": "Verifies one step of a `proof/calc` chain using either `simp` or `proof/smt`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["from", "unknown"],
+        ["step", "ParsedStep"],
+        ["assumptions", "readonly unknown[]"],
+        ["vars", "unknown"]
+      ],
+      "returns": "Effect.Effect<{ readonly counterexample?: unknown; readonly proof?: unknown; readonly proved: boolean }, EvaluationError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["isPlainObject", [".", "step", "by"]],
+            ["in-op", "simp", [".", "step", "by"]]
+          ],
+          [
+            "return",
+            [
+              "verifyCalcSimpStep",
+              "from",
+              "step",
+              "assumptions",
+              [".", "step", "by"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "negated",
+          [
+            "array/make",
+            ["negateCalcOp", [".", "step", "op"]],
+            "from",
+            [".", "step", "to"]
+          ]
+        ],
+        [
+          "define",
+          "formula",
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "assumptions"], 0],
+              ["array/make", "and", ["spread", "assumptions"], "negated"]
+            ],
+            ["else", "negated"]
+          ]
+        ],
+        [
+          "define",
+          "smtInput",
+          [
+            "cond",
+            [["=", "vars", ["undefined"]], "formula"],
+            ["else", { "formula": "formula", "vars": "vars" }]
+          ]
+        ],
+        [
+          "return",
+          [
+            "effect/map",
+            ["solveSmt", "smtInput"],
+            [
+              "lambda",
+              ["smtRes"],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "and",
+                    ["not", [".", "smtRes", "satisfiable"]],
+                    ["not", ["=", [".", "smtRes", "proof"], ["undefined"]]]
+                  ],
+                  [
+                    "return",
+                    { "proof": [".", "smtRes", "proof"], "proved": true }
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "unless",
+                      ["=", [".", "smtRes", "model"], ["undefined"]],
+                      "counterexample",
+                      [".", "smtRes", "model"]
+                    ],
+                    ["kv", "proved", false]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "runCalcProof",
+      "doc": "Evaluates `proof/calc`: verifies a transitive chain of equalities/inequalities and produces a kernel-verifiable `calc` certificate.",
+      "runtimeOnly": true,
+      "params": [["spec", "unknown"]],
+      "returns": "Effect.Effect<CalcResult, EvaluationError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["not", ["isPlainObject", "spec"]],
+          [
+            "return",
+            [
+              "yield*",
+              [
+                "logicError",
+                [
+                  "template",
+                  "proof/calc expects an options object, but found ",
+                  ["show", "spec"],
+                  "."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["in-op", "start", "spec"]],
+          [
+            "return",
+            [
+              "yield*",
+              ["logicError", "proof/calc expects a \"start\" expression."]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "steps",
+          ["yield*", ["parseCalcSteps", [".", "spec", "steps"]]]
+        ],
+        [
+          "define",
+          "assumptions",
+          [
+            "cond",
+            [
+              ["value/array?", [".", "spec", "assumptions"]],
+              [".", "spec", "assumptions"]
+            ],
+            ["else", ["array/make"]]
+          ]
+        ],
+        ["define", "verifiedSteps", ["array/make"], "CalcStepCertificate[]"],
+        ["let", "current", [".", "spec", "start"]],
+        ["let", "combinedOp", "=", "CalcOp"],
+        [
+          "for-range",
+          "i",
+          0,
+          ["array/length", "steps"],
+          ["define", "step", ["as", ["index", "steps", "i"], "ParsedStep"]],
+          [
+            "define",
+            "nextOp",
+            ["composeCalcOp", "combinedOp", [".", "step", "op"]]
+          ],
+          [
+            "if",
+            ["=", "nextOp", ["undefined"]],
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "logicError",
+                  [
+                    "template",
+                    "proof/calc cannot compose operators \"",
+                    "combinedOp",
+                    "\" and \"",
+                    [".", "step", "op"],
+                    "\"."
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "res",
+            [
+              "yield*",
+              [
+                "verifyCalcStep",
+                "current",
+                "step",
+                "assumptions",
+                [".", "spec", "vars"]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["not", [".", "res", "proved"]],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "unless",
+                  ["=", [".", "res", "counterexample"], ["undefined"]],
+                  "counterexample",
+                  [".", "res", "counterexample"]
+                ],
+                ["kv", "failedStep", "i"],
+                ["kv", "from", "current"],
+                ["kv", "op", [".", "step", "op"]],
+                ["kv", "proved", false],
+                ["kv", "to", [".", "step", "to"]]
+              ]
+            ]
+          ],
+          [
+            "array/push!",
+            "verifiedSteps",
+            {
+              "from": "current",
+              "op": [".", "step", "op"],
+              "proof": [".", "res", "proof"],
+              "to": [".", "step", "to"]
+            }
+          ],
+          ["set!", "current", [".", "step", "to"]],
+          ["set!", "combinedOp", "nextOp"]
+        ],
+        [
+          "define",
+          "proof",
+          [
+            "buildCalcCertificate",
+            [".", "spec", "start"],
+            "current",
+            "combinedOp",
+            "verifiedSteps"
+          ],
+          "CalcCertificate"
+        ],
+        [
+          "return",
+          {
+            "end": "current",
+            "op": "combinedOp",
+            "proof": "proof",
+            "proved": true,
+            "start": [".", "spec", "start"]
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "buildCalcCertificate tags every certificate with kind 'calc' and preserves start, end, op, and steps",
+      "goal": [
+        "begin",
+        [
+          "define",
+          "cert",
+          ["buildCalcCertificate", "a", "c", "<=", ["array/make", "s1", "s2"]]
+        ],
+        [
+          "and",
+          ["=", ["object/get", "cert", "kind", ""], "calc"],
+          ["=", ["object/get", "cert", "start", ""], "a"],
+          ["=", ["object/get", "cert", "end", ""], "c"],
+          ["=", ["object/get", "cert", "op", ""], "<="],
+          [
+            "=",
+            ["array/length", ["object/get", "cert", "steps", ["array/make"]]],
+            2
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,917 @@
+{
+  "module": "calm",
+  "target": "packages/core/src/logic/calm.ts",
+  "description": "CALM (Consistency As Logical Monotonicity) static analysis and coordination-free lattice delta synchronization for Lion.",
+  "imports": [
+    { "from": "effect", "names": ["Effect"] },
+    { "from": "@/errors/evaluation", "names": ["LogicError"] },
+    { "from": "@/evaluation/evaluate", "names": ["run"] },
+    { "from": "@/evaluation/wire", "names": ["decodeWire", "encodeWire"] },
+    { "from": "@/logic/aggregates", "names": ["isLatticeMerge"] },
+    {
+      "from": "@/logic/calm-kernel",
+      "names": ["classifyNonMonotonicForm", "isDatabaseCoordinationFree"]
+    },
+    {
+      "from": "@/logic/compile",
+      "names": ["headsOf"],
+      "typeNames": ["CompiledRule"]
+    },
+    {
+      "from": "@/logic/database",
+      "names": ["writtenRules"],
+      "typeNames": ["LogicDatabase"]
+    },
+    { "from": "@/logic/magic-kernel", "names": ["factsName", "originalName"] },
+    { "from": "@/logic/strata", "names": ["isOpaque", "mentioned"] },
+    {
+      "from": "@/logic/terms",
+      "names": ["Atom", "DeferredCall", "LogicForm", "addMapSet"],
+      "typeNames": ["RelationInfo"]
+    },
+    { "from": "@/types/evaluation", "typeNames": ["EvaluationError"] }
+  ],
+  "types": {
+    "CoordinationKind": "| \"assuming\"\n  | \"dependency\"\n  | \"invariant\"\n  | \"negation\"\n  | \"non-lattice-aggregate\"\n  | \"opaque-host\"\n  | \"unmerged-keyed-upsert\""
+  },
+  "interfaces": {
+    "CoordinationPoint": "{\n  readonly kind: CoordinationKind;\n  readonly reason: string;\n  readonly target: string;\n}",
+    "CalmAnalysis": "{\n  /** Relations whose facts and derivations converge without coordination. */\n  readonly confluentRelations: readonly string[];\n  /** Relations whose semantics depend on order or global state. */\n  readonly coordinatedRelations: readonly string[];\n  /** True when every relation is confluent and the database has no invariants. */\n  readonly coordinationFree: boolean;\n  /** Exact non-monotonic points of order found in the database. */\n  readonly points: readonly CoordinationPoint[];\n}",
+    "MonotonicDelta": "{\n  /** Wire-encoded `[relation, ...args]` tuples strictly from confluent relations. */\n  readonly facts: readonly (readonly unknown[])[];\n  readonly kind: \"lion-monotonic-delta\";\n  readonly version: 1;\n}"
+  },
+  "functions": [
+    {
+      "name": "buildMonotonicDelta",
+      "doc": "Constructs a versioned v1 MonotonicDelta payload from wire-encoded confluent facts.",
+      "export": false,
+      "params": [["facts", "readonly (readonly unknown[])[]"]],
+      "returns": "MonotonicDelta",
+      "body": {
+        "facts": "facts",
+        "kind": "lion-monotonic-delta",
+        "version": 1
+      }
+    },
+    {
+      "name": "coordinationPointKey",
+      "doc": "Canonical deduplication key for a CALM coordination point.",
+      "export": false,
+      "params": [
+        ["target", "string"],
+        ["kind", "CoordinationKind"],
+        ["reason", "string"]
+      ],
+      "returns": "string",
+      "body": ["string/concat", "target", ":", "kind", ":", "reason"]
+    },
+    {
+      "name": "uncertifiedCustomMerges",
+      "doc": "Returns column labels for keyed relation merges that are custom functions not certified ACI.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["relation", "RelationInfo"]],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", "relation", "merge"], ["undefined"]],
+          ["return", ["array/make"]]
+        ],
+        ["define", "bad", ["array/make"], "string[]"],
+        [
+          "for-of",
+          ["position", "kind"],
+          [".", "relation", "merge"],
+          [
+            "if",
+            [
+              "and",
+              ["not", ["=", ["typeof", "kind"], "string"]],
+              ["not", [".", "kind", "aci"]]
+            ],
+            [
+              "array/push!",
+              "bad",
+              [
+                "??",
+                ["index", [".", "relation", "columns"], "position"],
+                ["template", "#", "position"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "bad"]
+      ]
+    },
+    {
+      "name": "isLatticeKeyed",
+      "doc": "Whether a relation has either no key or lattice merges on every non-key column.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["relation", "RelationInfo"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", "relation", "key"], ["undefined"]],
+          ["return", true]
+        ],
+        ["define", "keySet", ["set/from", [".", "relation", "key"]]],
+        [
+          "define",
+          "merged",
+          ["map/from", ["??", [".", "relation", "merge"], ["array/make"]]]
+        ],
+        [
+          "for-range",
+          "i",
+          0,
+          ["array/length", [".", "relation", "columns"]],
+          ["if", ["set/has?", "keySet", "i"], ["continue"]],
+          ["define", "kind", ["map/get", "merged", "i"]],
+          [
+            "if",
+            [
+              "or",
+              ["=", "kind", ["undefined"]],
+              ["not", ["isLatticeMerge", "kind"]]
+            ],
+            ["return", false]
+          ]
+        ],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "addPoint",
+      "doc": "Appends a deduplicated CALM coordination point.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["points", "CoordinationPoint[]"],
+        ["seen", "Set<string>"],
+        ["target", "string"],
+        ["kind", "CoordinationKind"],
+        ["reason", "string"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["define", "key", ["coordinationPointKey", "target", "kind", "reason"]],
+        [
+          "if",
+          ["not", ["set/has?", "seen", "key"]],
+          [
+            "begin",
+            ["set/add!", "seen", "key"],
+            [
+              "array/push!",
+              "points",
+              { "kind": "kind", "reason": "reason", "target": "target" }
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "scanLiteralForNonMonotonicity",
+      "doc": "Recursively scans a compiled rule literal for negation, counterfactual assuming, or opaque host calls.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["term", "unknown"],
+        ["headName", "string"],
+        ["points", "CoordinationPoint[]"],
+        ["seen", "Set<string>"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "term", "LogicForm"],
+          [
+            "begin",
+            [
+              "define",
+              "nonMono",
+              ["classifyNonMonotonicForm", [".", "term", "form"]]
+            ],
+            [
+              "if",
+              ["not", ["=", "nonMono", ["undefined"]]],
+              [
+                "begin",
+                [
+                  "addPoint",
+                  "points",
+                  "seen",
+                  "headName",
+                  "nonMono",
+                  [
+                    "cond",
+                    [
+                      ["=", "nonMono", "negation"],
+                      [
+                        "template",
+                        "Rule for \"",
+                        "headName",
+                        "\" uses negation (\"not\")."
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "template",
+                        "Rule for \"",
+                        "headName",
+                        "\" evaluates counterfactual \"assuming\"."
+                      ]
+                    ]
+                  ]
+                ],
+                ["return"]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              ["instanceof", "term", "DeferredCall"],
+              ["isOpaque", "term"]
+            ],
+            [
+              "addPoint",
+              "points",
+              "seen",
+              "headName",
+              "opaque-host",
+              [
+                "template",
+                "Rule for \"",
+                "headName",
+                "\" calls an opaque host function."
+              ]
+            ]
+          ]
+        ],
+        ["let", "children", ["array/make"], "readonly unknown[]"],
+        [
+          "if",
+          ["instanceof", "term", "LogicForm"],
+          ["set!", "children", [".", "term", "parts"]],
+          [
+            "if",
+            [
+              "or",
+              ["instanceof", "term", "DeferredCall"],
+              ["instanceof", "term", "Atom"]
+            ],
+            ["set!", "children", [".", "term", "args"]]
+          ]
+        ],
+        [
+          "for-of",
+          "child",
+          "children",
+          [
+            "scanLiteralForNonMonotonicity",
+            "child",
+            "headName",
+            "points",
+            "seen"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkHeadAggregates",
+      "doc": "Checks aggregate positions in a rule head for non-lattice aggregators.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["head", "Atom"],
+        ["headName", "string"],
+        ["aggregates", "readonly number[]"],
+        ["points", "CoordinationPoint[]"],
+        ["seen", "Set<string>"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "pos",
+          "aggregates",
+          ["define", "arg", ["index", [".", "head", "args"], "pos"]],
+          [
+            "if",
+            [
+              "not",
+              [
+                "and",
+                ["instanceof", "arg", "DeferredCall"],
+                ["not", ["=", [".", "arg", "aggregate"], ["undefined"]]]
+              ]
+            ],
+            ["continue"]
+          ],
+          [
+            "if",
+            ["not", ["isLatticeMerge", [".", "arg", "aggregate"]]],
+            [
+              "begin",
+              [
+                "define",
+                "label",
+                [
+                  "cond",
+                  [
+                    ["=", ["typeof", [".", "arg", "aggregate"]], "string"],
+                    ["template", "\"", [".", "arg", "aggregate"], "\""]
+                  ],
+                  ["else", "an uncertified custom merge"]
+                ]
+              ],
+              [
+                "addPoint",
+                "points",
+                "seen",
+                "headName",
+                "non-lattice-aggregate",
+                [
+                  "template",
+                  "Rule for \"",
+                  "headName",
+                  "\" uses non-lattice aggregate ",
+                  "label",
+                  "."
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "analyzeRule",
+      "doc": "Analyzes one compiled Datalog rule for direct non-monotonicity and records head-to-body dependencies.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["rule", "CompiledRule"],
+        ["deps", "Map<string, Set<string>>"],
+        ["coordinated", "Set<string>"],
+        ["points", "CoordinationPoint[]"],
+        ["seen", "Set<string>"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["define", "beforeLen", ["array/length", "points"]],
+        [
+          "for-of",
+          "head",
+          ["headsOf", "rule"],
+          [
+            "define",
+            "headName",
+            ["originalName", [".", [".", "head", "relation"], "name"]]
+          ],
+          [
+            "checkHeadAggregates",
+            "head",
+            "headName",
+            [".", "rule", "aggregates"],
+            "points",
+            "seen"
+          ],
+          [
+            "for-of",
+            "literal",
+            [".", "rule", "body"],
+            [
+              "scanLiteralForNonMonotonicity",
+              "literal",
+              "headName",
+              "points",
+              "seen"
+            ]
+          ],
+          [
+            "if",
+            ["number/greaterThan", ["array/length", "points"], "beforeLen"],
+            ["set/add!", "coordinated", "headName"]
+          ],
+          [
+            "for-of",
+            "literal",
+            [".", "rule", "body"],
+            [
+              "for-of",
+              "rel",
+              ["mentioned", "literal"],
+              ["define", "depName", ["originalName", [".", "rel", "name"]]],
+              [
+                "if",
+                ["not", ["=", "depName", "headName"]],
+                ["addMapSet", "deps", "headName", "depName"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "propagateDependencies",
+      "doc": "Computes the fixed-point closure of coordinated relations along rule dependencies.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["deps", "ReadonlyMap<string, ReadonlySet<string>>"],
+        ["coordinated", "Set<string>"],
+        ["points", "CoordinationPoint[]"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["let", "changed", true],
+        [
+          "while",
+          "changed",
+          ["set!", "changed", false],
+          [
+            "for-of",
+            ["headName", "bodyDeps"],
+            "deps",
+            ["if", ["set/has?", "coordinated", "headName"], ["continue"]],
+            [
+              "define",
+              "dep",
+              [
+                "array/find",
+                ["array/make", ["spread", "bodyDeps"]],
+                ["lambda", ["d"], ["set/has?", "coordinated", "d"]]
+              ]
+            ],
+            [
+              "if",
+              ["not", ["=", "dep", ["undefined"]]],
+              [
+                "begin",
+                ["set/add!", "coordinated", "headName"],
+                [
+                  "array/push!",
+                  "points",
+                  {
+                    "kind": "dependency",
+                    "reason": [
+                      "template",
+                      "Relation \"",
+                      "headName",
+                      "\" depends on coordinated relation \"",
+                      "dep",
+                      "\"."
+                    ],
+                    "target": "headName"
+                  }
+                ],
+                ["set!", "changed", true]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "analyzeCalm",
+      "doc": "Statically partitions a `LogicDatabase` into CALM-confluent (coordination-free) relations and non-monotonic points of order that require coordination.",
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"]],
+      "returns": "CalmAnalysis",
+      "body": [
+        "begin",
+        ["define", "points", ["array/make"], "CoordinationPoint[]"],
+        ["define", "seen", ["set/new", "string"]],
+        ["define", "coordinated", ["set/new", "string"]],
+        [
+          "for-of",
+          "relation",
+          [".call", [".", "database", "relations"], "values"],
+          [
+            "if",
+            ["not", ["isLatticeKeyed", "relation"]],
+            [
+              "begin",
+              ["set/add!", "coordinated", [".", "relation", "name"]],
+              [
+                "define",
+                "uncertified",
+                ["uncertifiedCustomMerges", "relation"]
+              ],
+              [
+                "array/push!",
+                "points",
+                [
+                  "cond",
+                  [
+                    ["number/greaterThan", ["array/length", "uncertified"], 0],
+                    {
+                      "kind": "non-lattice-aggregate",
+                      "reason": [
+                        "template",
+                        "Keyed relation \"",
+                        [".", "relation", "name"],
+                        "\" uses an uncertified custom merge on ",
+                        [
+                          "string/join",
+                          [
+                            "array/map",
+                            "uncertified",
+                            ["lambda", ["c"], ["template", "\"", "c", "\""]]
+                          ],
+                          ", "
+                        ],
+                        " (not proved associative, commutative, and idempotent)."
+                      ],
+                      "target": [".", "relation", "name"]
+                    }
+                  ],
+                  [
+                    "else",
+                    {
+                      "kind": "unmerged-keyed-upsert",
+                      "reason": [
+                        "template",
+                        "Keyed relation \"",
+                        [".", "relation", "name"],
+                        "\" overwrites non-key columns without a lattice merge."
+                      ],
+                      "target": [".", "relation", "name"]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "deps", ["map/new", "string, Set<string>"]],
+        [
+          "for-of",
+          "rule",
+          ["writtenRules", [".", "database", "rules"]],
+          [
+            "if",
+            ["not", [".", "rule", "given"]],
+            ["analyzeRule", "rule", "deps", "coordinated", "points", "seen"]
+          ]
+        ],
+        ["propagateDependencies", "deps", "coordinated", "points"],
+        [
+          "for-range",
+          "i",
+          0,
+          ["array/length", [".", "database", "invariants"]],
+          [
+            "array/push!",
+            "points",
+            {
+              "kind": "invariant",
+              "reason": [
+                "template",
+                "Invariant #",
+                ["number/add", "i", 1],
+                " enforces a global assertion across commits."
+              ],
+              "target": ["template", "invariant#", ["number/add", "i", 1]]
+            }
+          ]
+        ],
+        [
+          "define",
+          "allRelations",
+          ["array/sort", ["map/keys", [".", "database", "relations"]]]
+        ],
+        [
+          "define",
+          "confluentRelations",
+          [
+            "array/filter",
+            "allRelations",
+            ["lambda", ["name"], ["not", ["set/has?", "coordinated", "name"]]]
+          ]
+        ],
+        [
+          "define",
+          "coordinatedRelations",
+          [
+            "array/filter",
+            "allRelations",
+            ["lambda", ["name"], ["set/has?", "coordinated", "name"]]
+          ]
+        ],
+        [
+          "return",
+          {
+            "confluentRelations": "confluentRelations",
+            "coordinatedRelations": "coordinatedRelations",
+            "coordinationFree": [
+              "isDatabaseCoordinationFree",
+              ["array/length", "coordinatedRelations"],
+              ["array/length", [".", "database", "invariants"]]
+            ],
+            "points": "points"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "collectRelationFacts",
+      "doc": "Wire-encodes all stored tuples from the specified confluent relations.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["targets", "readonly string[]"]
+      ],
+      "returns": "(readonly unknown[])[]",
+      "body": [
+        "begin",
+        ["define", "facts", ["array/make"], "(readonly unknown[])[]"],
+        [
+          "for-of",
+          "name",
+          "targets",
+          [
+            "define",
+            "relation",
+            ["map/get", [".", "database", "relations"], "name"]
+          ],
+          [
+            "define",
+            "storageName",
+            [
+              "cond",
+              [["=", ["?.", "relation", "merge"], ["undefined"]], "name"],
+              ["else", ["factsName", "name"]]
+            ]
+          ],
+          [
+            "define",
+            "rows",
+            [
+              "??",
+              ["map/get", [".", "database", "facts"], "storageName"],
+              ["map/get", [".", "database", "facts"], "name"]
+            ]
+          ],
+          ["if", ["=", "rows", ["undefined"]], ["continue"]],
+          [
+            "for-of",
+            "tuple",
+            [".call", "rows", "values"],
+            [
+              "array/push!",
+              "facts",
+              [
+                "as",
+                ["encodeWire", ["array/make", "name", ["spread", "tuple"]]],
+                "readonly unknown[]"
+              ]
+            ]
+          ]
+        ],
+        ["return", "facts"]
+      ]
+    },
+    {
+      "name": "extractMonotonicDelta",
+      "doc": "Extracts a portable, wire-encoded `MonotonicDelta` from CALM-confluent relations in `database`. Refuses any non-monotonic / coordinated relation.",
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relations?", "readonly string[]"]
+      ],
+      "returns": "Effect.Effect<MonotonicDelta, LogicError>",
+      "body": [
+        "effect/gen",
+        ["define", "analysis", ["analyzeCalm", "database"]],
+        [
+          "define",
+          "confluentSet",
+          ["set/from", [".", "analysis", "confluentRelations"]]
+        ],
+        [
+          "define",
+          "targets",
+          ["??", "relations", [".", "analysis", "confluentRelations"]]
+        ],
+        [
+          "for-of",
+          "name",
+          "targets",
+          [
+            "if",
+            ["not", ["map/has?", [".", "database", "relations"], "name"]],
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "effect/fail",
+                  [
+                    "new",
+                    "LogicError",
+                    {
+                      "message": [
+                        "template",
+                        "Unknown relation \"",
+                        "name",
+                        "\"."
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["not", ["set/has?", "confluentSet", "name"]],
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "effect/fail",
+                  [
+                    "new",
+                    "LogicError",
+                    {
+                      "message": [
+                        "template",
+                        "Relation \"",
+                        "name",
+                        "\" is not CALM-confluent and cannot be synced coordination-free."
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "buildMonotonicDelta",
+            ["collectRelationFacts", "database", "targets"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mergeMonotonicDelta",
+      "doc": "Merges a `MonotonicDelta` into `database` without coordination. Refuses any fact targeting a non-confluent relation.",
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["delta", "MonotonicDelta"],
+        ["environment", "Record<string, unknown>"]
+      ],
+      "returns": "Effect.Effect<number, EvaluationError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["=", ["array/length", [".", "delta", "facts"]], 0],
+          ["return", 0]
+        ],
+        ["define", "analysis", ["analyzeCalm", "database"]],
+        [
+          "define",
+          "confluentSet",
+          ["set/from", [".", "analysis", "confluentRelations"]]
+        ],
+        ["define", "decodedFacts", ["array/make"], "unknown[]"],
+        [
+          "for-of",
+          "raw",
+          [".", "delta", "facts"],
+          [
+            "define",
+            "decoded",
+            ["as", ["yield*", ["decodeWire", "raw"]], "readonly unknown[]"]
+          ],
+          ["define", "relName", ["index", "decoded", 0]],
+          [
+            "if",
+            [
+              "or",
+              ["not", ["=", ["typeof", "relName"], "string"]],
+              ["not", ["set/has?", "confluentSet", "relName"]]
+            ],
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "effect/fail",
+                  [
+                    "new",
+                    "LogicError",
+                    {
+                      "message": [
+                        "template",
+                        "Cannot merge delta fact for non-confluent relation \"",
+                        ["number/toString", "relName"],
+                        "\"."
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "quotedArgs",
+            [
+              "array/map",
+              ["array/slice", "decoded", 1],
+              ["lambda", ["arg"], ["array/make", "quote", "arg"]]
+            ]
+          ],
+          [
+            "array/push!",
+            "decodedFacts",
+            ["array/make", "relName", ["spread", "quotedArgs"]]
+          ]
+        ],
+        ["define", "revBefore", [".", "database", "revision"]],
+        [
+          "yield*",
+          [
+            "run",
+            ["array/make", "fact", ["spread", "decodedFacts"]],
+            "environment",
+            { "database": "database" }
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", [".", "database", "revision"], "revBefore"], 0],
+            ["else", ["array/length", "decodedFacts"]]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "buildMonotonicDelta always tags payloads as version 1 lion-monotonic-delta preserving facts",
+      "goal": [
+        "begin",
+        [
+          "define",
+          "d",
+          ["buildMonotonicDelta", ["array/make", ["array/make", "edge", 1, 2]]]
+        ],
+        [
+          "and",
+          ["=", ["object/get", "d", "kind", ""], "lion-monotonic-delta"],
+          ["=", ["object/get", "d", "version", 0], 1],
+          [
+            "=",
+            ["array/length", ["object/get", "d", "facts", ["array/make"]]],
+            1
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "coordinationPointKey uniquely encodes target, kind, and reason",
+      "goal": [
+        "and",
+        [
+          "=",
+          ["coordinationPointKey", "r", "negation", "uses not"],
+          "r:negation:uses not"
+        ],
+        [
+          "not",
+          [
+            "=",
+            ["coordinationPointKey", "r", "negation", "a"],
+            ["coordinationPointKey", "r", "assuming", "a"]
+          ]
+        ]
+      ]
+    }
+  ]
+}

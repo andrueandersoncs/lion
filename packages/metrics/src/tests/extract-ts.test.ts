@@ -12,6 +12,7 @@ import {
   type LionModuleSpec,
 } from "../extract-ts-core.ts";
 import { evaluate, load } from "../lion.ts";
+import { emitModuleRaw as selfEmitModuleRaw } from "../lion-compiler.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 
 const smallInt = Arbitrary.schema(
@@ -298,5 +299,146 @@ describe("verified Lion -> TypeScript extractor", () => {
         );
       }),
     { arbitrary: { runs: 3 } }
+  );
+
+  it.prop(
+    "v3 compiler lowers containers, loops, Effect.gen, interop, templates, and re-exports identically in Stage 0 and Stage 1",
+    { a: smallInt, b: smallInt, k: smallPos },
+    ({ a, b, k }) => {
+      const v3Spec: LionModuleSpec = {
+        description: "v3 lowering parity spec",
+        functions: [
+          {
+            body: [
+              "begin",
+              ["define", "m", ["map/new", "string, number"]],
+              ["define", "seen", ["set/new", "number"]],
+              ["let", "acc", 0, "number"],
+              [
+                "for-of",
+                "x",
+                "xs",
+                ["set/add!", "seen", "x"],
+                ["map/set!", "m", ["template", "k:", "x"], "x"],
+                ["set!", "acc", ["number/add", "acc", "x"]],
+              ],
+              [
+                "for-range",
+                "i",
+                0,
+                "limit",
+                [
+                  "if",
+                  ["number/greaterThan", "i", 0],
+                  ["set!", "acc", ["number/add", "acc", "i"]],
+                ],
+              ],
+              [
+                "return",
+                [
+                  "object/spread",
+                  ["kv", "acc", "acc"],
+                  ["kv", "distinct", ["set/size", "seen"]],
+                  [
+                    "when",
+                    ["number/greaterThan", "limit", 0],
+                    "label",
+                    ["template", "n=", "limit"],
+                  ],
+                ],
+              ],
+            ],
+            name: "summarize",
+            params: [
+              ["xs", "readonly number[]"],
+              ["limit", "number", 0],
+            ],
+            returns: "Record<string, unknown>",
+            runtimeOnly: true,
+          },
+          {
+            body: [
+              "effect/gen",
+              ["define", "v", ["yield*", ["effect/succeed", "x"]]],
+              ["if", ["=", "v", 0], ["return", ["??", "fallback", 1]]],
+              ["return", "v"],
+            ],
+            name: "runEff",
+            params: [
+              ["x", "number"],
+              ["fallback?", "number"],
+            ],
+            returns: "Effect.Effect<number>",
+            runtimeOnly: true,
+          },
+        ],
+        imports: [{ from: "effect", names: ["Effect"] }],
+        interfaces: { "private:InternalBox": "{ readonly v: number; }" },
+        module: "v3-parity",
+        reExports: [{ from: "./other", typeNames: ["Foo"] }],
+        target: "v3-parity.ts",
+        theorems: [],
+      };
+      const stage0 = emitModuleRaw(v3Spec, "specs/v3-parity.lion.json", []);
+      const stage1 = selfEmitModuleRaw(
+        v3Spec as unknown as Record<string, unknown>,
+        "specs/v3-parity.lion.json",
+        []
+      );
+      expect(stage1).toBe(stage0);
+      expect(stage0).toContain('export type { Foo } from "./other";');
+      expect(stage0).toContain("interface InternalBox { readonly v: number; }");
+      expect(stage0).toContain("Effect.gen(function* () {");
+      expect(stage0).toContain("for (const x of xs)");
+      expect(stage0).toContain("for (let i = 0; i < limit; i += 1)");
+
+      const loopExpr = [
+        "begin",
+        ["define", "seen", ["set/new"]],
+        ["let", "sum", 0],
+        [
+          "for-of",
+          "x",
+          ["array/make", "a", "b", "a"],
+          [
+            "if",
+            ["not", ["set/has?", "seen", "x"]],
+            [
+              "begin",
+              ["set/add!", "seen", "x"],
+              ["set!", "sum", ["number/add", "sum", "x"]],
+            ],
+          ],
+        ],
+        [
+          "object/spread",
+          ["kv", "distinct", ["set/size", "seen"]],
+          ["kv", "sum", "sum"],
+          [
+            "when",
+            ["number/greaterThan", "k", 10],
+            "tag",
+            ["template", "big:", "k"],
+          ],
+        ],
+      ];
+      const compiled = compileExpr(loopExpr, {
+        imported: new Set(),
+        locals: new Set(["a", "b", "k"]),
+        nullAsUndefined: false,
+        numericMode: "number",
+        siblings: new Set(),
+      });
+      const fn = new Function("a", "b", "k", `return ${compiled};`) as (
+        x: number,
+        y: number,
+        z: number
+      ) => { distinct: number; sum: number; tag?: string };
+      const res = fn(a, b, k);
+      expect(res.distinct).toBe(a === b ? 1 : 2);
+      expect(res.sum).toBe(a === b ? a : a + b);
+      expect(res.tag).toBe(k > 10 ? `big:${k}` : undefined);
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

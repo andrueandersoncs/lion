@@ -1,0 +1,24 @@
+{
+  "title": "Self-hosted Lion-to-TS compiler v3 lowering and Wave 1 whole-module generation",
+  "context": "Prior to this milestone, the self-hosted Lion-to-TypeScript compiler (`specs/lion-compiler.lion.json` and Stage 0 `packages/metrics/src/extract-ts-core.ts`) only lowered pure expression-oriented kernels (~5.0% of `@lionlang/core`), leaving stateful container, loop, and Effect modules hand-written in TypeScript.",
+  "decision": "Upgraded both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with v3 lowering for mutable containers (`Map`, `Set`, `WeakMap`, `array/push!`/`pop!`/`set!`/`sort-by`), structured statements (`let`/`set!`/`set-prop!`/`set-index!`, `if`/`else if`, `while`, `for-of`, `for-range`, `try`, `return`, `throw`, `continue`, `break`), `Effect` combinators (`effect/gen`, `yield*`, `succeed`/`fail`/`map`/`flatMap`/`forEach`/`try`/`sync`/`suspend`/`void`), host interop (`as`, `??`, `in-op`, `instanceof`, `typeof`, `new`, `regex`, `.`, `?.`, `.call`, `index`, `spread`, `template`, `object/spread` with `when`/`unless`), typed lambda parameters, optional/default parameters, `private:` interfaces/types, `reExports`, and `runtimeOnly` declarations (allowing pure helpers and kernel-checked theorems in the same spec to verify inside Lion while emitting the full module). Generated the first five complete production `@lionlang/core` modules directly from verified Lion specs: `logic/calc.ts`, `analysis/autofix.ts`, `logic/calm.ts`, `logic/trace.ts`, and `logic/query-options.ts`.",
+  "consequences": "Self-hosted bootstrap reaches exact byte-for-byte fixed point (`Stage 1 (115,346 bytes) === Stage 2 === Stage 0`) across 42 specs and 148 kernel-checked theorems (`proof/valid? = true`). Lion-generated coverage of `packages/core/src` rises from 5.0% to 7.79% (5,108 / 65,602 lines across 41/142 files). Against `be8c51c`, `packages/core/src` code lines changed by +75 (+0.1%, 60,203 -> 60,278; still -1,593 below `main`), functions +5 (5,533 -> 5,538), paths +11 (14,494 -> 14,505), nesting-weighted decisions +6 (11,216 -> 11,222), value-kind tests unchanged (344), messages unchanged (408), benchmarks 0.86x-1.14x, repo policy 3,690 facts with 0 violations, and full `@lionlang/core` (128 files / 866 tests) and `@lionlang/metrics` (28 files / 148 tests) suites pass.",
+  "alternatives": [
+    {
+      "option": "Keep generating only tiny pure *-kernel.ts sidecar files and leave orchestration modules hand-written in TypeScript",
+      "rejected": "Sidecar kernels cap generated coverage around 5% and split every module across two files; v3 lowering lets a single verified Lion spec own both the proved pure core and the complete production TypeScript module."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Upgraded both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with v3 lowering for mutable containers (`Map`, `Set`, `WeakMap`, `array/push!`/`pop!`/`set!`/`sort-by`), structured statements (`let`/`set!`/`set-prop!`/`set-index!`, `if`/`else if`, `while`, `for-of`, `for-range`, `try`, `return`, `throw`, `continue`, `break`), `Effect` combinators (`effect/gen`, `yield*`, `succeed`/`fail`/`map`/`flatMap`/`forEach`/`try`/`sync`/`suspend`/`void`), host interop (`as`, `??`, `in-op`, `instanceof`, `typeof`, `new`, `regex`, `.`, `?.`, `.call`, `index`, `spread`, `template`, `object/spread` with `when`/`unless`), typed lambda parameters, optional/default parameters, `private:` interfaces/types, `reExports`, and `runtimeOnly` declarations (allowing pure helpers and kernel-checked theorems in the same spec to verify inside Lion while emitting the full module).",
+      "says": {
+        "decision": "compiler-v3-and-wave1-whole-modules",
+        "chose": "upgrade-self-hosted-compiler-to-v3-and-generate-whole-core-modules",
+        "over": ["restrict-extraction-to-small-pure-kernel-sidecars"],
+        "because": "v3 lowering preserves exact Stage-1 === Stage-2 === Stage-0 bootstrap fixed point while enabling complete `@lionlang/core` modules with Effect, containers, loops, and proved pure cores to be generated directly from verified Lion specs",
+        "area": "logic"
+      }
+    }
+  ]
+}

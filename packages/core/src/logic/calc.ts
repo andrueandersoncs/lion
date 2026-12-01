@@ -1,11 +1,11 @@
+// Generated from specs/calc.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Lean-style structured equational and inequality reasoning chains (`proof/calc`).
+ * Lean-style structured equational and inequality reasoning chains (`proof/calc`). Verifies a chain step by step using `proof/smt` or `proof/simp`, tracks the composed transitive relation, reports the exact failing step index, and emits a kernel-verifiable `calc` certificate.
  *
- * Verifies a chain `t_0 op_1 t_1 op_2 t_2 ... op_n t_n` step by step using
- * `proof/smt`, `proof/simp`, or pre-verified certificates, tracks the composed
- * transitive relation (`=`, `<=`, `<`, `>=`, `>`), reports the exact failing
- * step index, and emits a kernel-verifiable `calc` certificate.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] buildCalcCertificate tags every certificate with kind 'calc' and preserves start, end, op, and steps (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { checkCalcCertificate as checkCalcKernel } from "@/logic/calc-kernel";
@@ -55,6 +55,18 @@ interface ParsedStep {
   readonly to: unknown;
 }
 
+/** Small trusted kernel checker for `calc` proof certificates (verified & extracted from specs/calc-kernel.lion.json). */
+export const checkCalcCertificate = checkCalcKernel;
+
+/** Constructs a canonical `calc` certificate record from verified chain endpoints and steps. */
+const buildCalcCertificate = (
+  start: unknown,
+  end: unknown,
+  op: CalcOp,
+  steps: readonly CalcStepCertificate[]
+): CalcCertificate => ({ end, kind: "calc", op, start, steps });
+
+/** Parses and validates the `steps` array of a `proof/calc` specification. */
 const parseCalcSteps = (
   raw: unknown
 ): Effect.Effect<readonly ParsedStep[], EvaluationError> => {
@@ -79,6 +91,7 @@ const parseCalcSteps = (
   return Effect.succeed(out);
 };
 
+/** Verifies a single equational `proof/calc` step via `runSimplifier`. */
 const verifyCalcSimpStep = (
   from: unknown,
   step: ParsedStep,
@@ -106,6 +119,7 @@ const verifyCalcSimpStep = (
   );
 };
 
+/** Verifies one step of a `proof/calc` chain using either `simp` or `proof/smt`. */
 const verifyCalcStep = (
   from: unknown,
   step: ParsedStep,
@@ -137,10 +151,7 @@ const verifyCalcStep = (
   });
 };
 
-/**
- * Evaluates `proof/calc`: verifies a transitive chain of equalities/inequalities
- * and produces a kernel-verifiable `calc` certificate.
- */
+/** Evaluates `proof/calc`: verifies a transitive chain of equalities/inequalities and produces a kernel-verifiable `calc` certificate. */
 export const runCalcProof = (
   spec: unknown
 ): Effect.Effect<CalcResult, EvaluationError> =>
@@ -158,7 +169,6 @@ export const runCalcProof = (
     const verifiedSteps: CalcStepCertificate[] = [];
     let current = spec.start;
     let combinedOp: CalcOp = "=";
-
     for (let i = 0; i < steps.length; i += 1) {
       const step = steps[i] as ParsedStep;
       const nextOp = composeCalcOp(combinedOp, step.op);
@@ -189,14 +199,12 @@ export const runCalcProof = (
       current = step.to;
       combinedOp = nextOp;
     }
-
-    const proof: CalcCertificate = {
-      end: current,
-      kind: "calc",
-      op: combinedOp,
-      start: spec.start,
-      steps: verifiedSteps,
-    };
+    const proof: CalcCertificate = buildCalcCertificate(
+      spec.start,
+      current,
+      combinedOp,
+      verifiedSteps
+    );
     return {
       end: current,
       op: combinedOp,
@@ -205,6 +213,3 @@ export const runCalcProof = (
       start: spec.start,
     };
   });
-
-/** Small trusted kernel checker for `calc` proof certificates (verified & extracted from specs/calc-kernel.lion.json). */
-export const checkCalcCertificate = checkCalcKernel;

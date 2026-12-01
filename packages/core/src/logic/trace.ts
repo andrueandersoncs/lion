@@ -1,14 +1,11 @@
+// Generated from specs/trace.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Runtime & WAL trace conformance validation (`proof/trace`).
+ * Runtime & WAL trace conformance validation (`proof/trace`). Validates a concrete execution trace against a TLA+-style Lion transition spec and emits a kernel-checkable `trace` certificate.
  *
- * Checks whether a concrete execution trace (an array of states or
- * `{ state, action? }` events, such as snapshots extracted from Lion's
- * `JournaledDatabase` or Raft `quorum` WAL) is a valid behavior of a TLA+-style
- * specification `{ init, next | actions, invariant?, actionProperty?, map?, stuttering? }`.
- *
- * Reconstructs the firing action at every transition and emits a
- * kernel-checkable `trace` certificate on success or exact failure attribution.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] buildTraceCertificate preserves length, step split, and matchedActions with kind 'trace' (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
@@ -32,6 +29,20 @@ export interface TraceCertificate {
   readonly stutteringSteps: number;
 }
 
+interface ParsedTraceSpec {
+  readonly actionPropFn: unknown | undefined;
+  readonly actions: Readonly<Record<string, unknown>> | undefined;
+  readonly entries: readonly {
+    readonly action?: string;
+    readonly state: unknown;
+  }[];
+  readonly initFn: unknown;
+  readonly invFn: unknown | undefined;
+  readonly mapFn: unknown | undefined;
+  readonly nextFn: unknown | undefined;
+  readonly stuttering: boolean;
+}
+
 export type TraceResult =
   | {
       readonly matchedActions: readonly string[];
@@ -50,6 +61,25 @@ export type TraceResult =
       readonly valid: false;
     };
 
+/** Trusted kernel verifier for `kind: "trace"` certificates (verified & extracted from specs/trace-kernel.lion.json). */
+export const checkTraceCertificate = checkTraceKernel;
+
+/** Builds a canonical `kind: "trace"` proof certificate from step counts and matched actions. */
+const buildTraceCertificate = (
+  length: number,
+  abstractSteps: number,
+  stutteringSteps: number,
+  matchedActions: readonly string[]
+): TraceCertificate => ({
+  abstractSteps,
+  kind: "trace",
+  length,
+  matchedActions,
+  proved: true,
+  stutteringSteps,
+});
+
+/** Evaluates a user-provided Lion predicate and enforces a boolean return value. */
 const evalBoolFn = (
   fn: unknown,
   args: readonly unknown[],
@@ -65,6 +95,7 @@ const evalBoolFn = (
     return out;
   });
 
+/** Normalizes a raw non-empty trace array into `{ state, action? }` entries. */
 const normalizeTraceEntries = (
   raw: unknown
 ): Effect.Effect<
@@ -90,6 +121,7 @@ const normalizeTraceEntries = (
   );
 };
 
+/** Validates the optional `actions` map of named transition predicates. */
 const parseActionsMap = (
   raw: unknown
 ): Effect.Effect<
@@ -114,6 +146,7 @@ const parseActionsMap = (
   return Effect.succeed(raw);
 };
 
+/** Tries named action predicates (hinted action first) and returns the first firing action name. */
 const matchNamedActions = (
   prev: unknown,
   cur: unknown,
@@ -140,6 +173,7 @@ const matchNamedActions = (
     return undefined;
   });
 
+/** Matches a single concrete transition `(prev, cur)` against named actions, `next`, or stuttering. */
 const matchStep = (
   prev: unknown,
   cur: unknown,
@@ -173,20 +207,7 @@ const matchStep = (
     return { action: "", matched: false, stutter: false };
   });
 
-interface ParsedTraceSpec {
-  readonly actionPropFn: unknown | undefined;
-  readonly actions: Readonly<Record<string, unknown>> | undefined;
-  readonly entries: readonly {
-    readonly action?: string;
-    readonly state: unknown;
-  }[];
-  readonly initFn: unknown;
-  readonly invFn: unknown | undefined;
-  readonly mapFn: unknown | undefined;
-  readonly nextFn: unknown | undefined;
-  readonly stuttering: boolean;
-}
-
+/** Constructs a structured failure result for `proof/trace`. */
 const failTrace = (
   failedAt: number,
   reason: "action-property" | "init" | "invariant" | "step",
@@ -202,6 +223,7 @@ const failTrace = (
   valid: false,
 });
 
+/** Parses and validates a `proof/trace` specification object. */
 const parseTraceSpec = (
   spec: unknown
 ): Effect.Effect<ParsedTraceSpec, EvaluationError> =>
@@ -238,6 +260,7 @@ const parseTraceSpec = (
     };
   });
 
+/** Checks a single trace step against transition, actionProperty, and invariant predicates. */
 const checkTraceTransition = (
   parsed: ParsedTraceSpec,
   prev: unknown,
@@ -283,9 +306,7 @@ const checkTraceTransition = (
     return { action: stepRes.action, ok: true, stutter: stepRes.stutter };
   });
 
-/**
- * Validates a concrete execution trace against a Lion transition spec.
- */
+/** Validates a concrete execution trace against a Lion transition spec. */
 export const validateTrace = (
   spec: unknown
 ): Effect.Effect<TraceResult, EvaluationError> =>
@@ -299,7 +320,6 @@ export const validateTrace = (
           : yield* call(parsed.mapFn, entry.state)
       );
     }
-
     if (!(yield* evalBoolFn(parsed.initFn, [states[0]], "proof/trace init"))) {
       return failTrace(0, "init", states[0]);
     }
@@ -309,11 +329,9 @@ export const validateTrace = (
     ) {
       return failTrace(0, "invariant", states[0]);
     }
-
     const matchedActions: string[] = [];
     let stutteringSteps = 0;
     let abstractSteps = 0;
-
     for (let i = 1; i < states.length; i += 1) {
       const checked = yield* checkTraceTransition(
         parsed,
@@ -332,15 +350,12 @@ export const validateTrace = (
         abstractSteps += 1;
       }
     }
-
-    const proof: TraceCertificate = {
+    const proof: TraceCertificate = buildTraceCertificate(
+      states.length,
       abstractSteps,
-      kind: "trace",
-      length: states.length,
-      matchedActions,
-      proved: true,
       stutteringSteps,
-    };
+      matchedActions
+    );
     return {
       matchedActions,
       proof,
@@ -350,6 +365,3 @@ export const validateTrace = (
       valid: true,
     };
   });
-
-/** Trusted kernel verifier for `kind: "trace"` certificates (verified & extracted from specs/trace-kernel.lion.json). */
-export const checkTraceCertificate = checkTraceKernel;

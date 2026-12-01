@@ -24,9 +24,14 @@ export interface LionConstantSpec {
   readonly export?: boolean;
   readonly name: string;
   readonly numericMode?: "bigint" | "number";
+  readonly runtimeOnly?: boolean;
   readonly type?: string;
   readonly value: unknown;
 }
+
+export type LionParamSpec =
+  | readonly [string, string]
+  | readonly [string, string, unknown];
 
 export interface LionFunctionSpec {
   readonly body: unknown;
@@ -35,8 +40,9 @@ export interface LionFunctionSpec {
   readonly name: string;
   readonly nullAsUndefined?: boolean;
   readonly numericMode?: "bigint" | "number";
-  readonly params: readonly (readonly [string, string])[];
+  readonly params: readonly LionParamSpec[];
   readonly returns: string;
+  readonly runtimeOnly?: boolean;
   readonly typeParams?: string;
 }
 
@@ -45,6 +51,12 @@ export interface LionTheoremSpec {
   readonly kind?: "calc" | "invariant" | "prove";
   readonly name: string;
   readonly spec?: unknown;
+}
+
+export interface LionReExportSpec {
+  readonly from: string;
+  readonly names?: readonly string[];
+  readonly typeNames?: readonly string[];
 }
 
 export interface LionModuleSpec {
@@ -56,6 +68,7 @@ export interface LionModuleSpec {
   readonly interfaces?: Readonly<Record<string, string>>;
   readonly module: string;
   readonly numericMode?: "bigint" | "number";
+  readonly reExports?: readonly LionReExportSpec[];
   readonly target: string;
   readonly theorems: readonly LionTheoremSpec[];
   readonly types?: Readonly<Record<string, string>>;
@@ -419,18 +432,25 @@ const compileLambda = (args: readonly unknown[], env: CompileEnv): string => {
   if (args.length !== 2 || !Array.isArray(args[0])) {
     throw new Error(`Invalid lambda form: ${JSON.stringify(args)}`);
   }
-  const params = args[0] as readonly string[];
-  const paramList =
-    env.dynamicTypes === true
-      ? params.map((p) => `${p}: unknown`).join(", ")
-      : params.join(", ");
+  const params = args[0] as readonly unknown[];
+  const paramList = params
+    .map((p) => {
+      if (Array.isArray(p)) {
+        return `${String(p[0])}: ${String(p[1])}`;
+      }
+      const name = String(p);
+      return env.dynamicTypes === true ? `${name}: unknown` : name;
+    })
+    .join(", ");
   const nextLocals = new Set(env.locals);
   const nextParamTypes: Record<string, string> = {
     ...(env.paramTypes ?? {}),
   };
   for (const p of params) {
-    nextLocals.add(p);
-    nextParamTypes[p] = "unknown";
+    const name = Array.isArray(p) ? String(p[0]) : String(p);
+    const ty = Array.isArray(p) ? String(p[1]) : "unknown";
+    nextLocals.add(name);
+    nextParamTypes[name] = ty;
   }
   const nextEnv: CompileEnv = {
     ...env,
@@ -734,6 +754,218 @@ const SPECIAL_CALLS: Readonly<
     `(${asDyn(compileExpr(args[0], env), "string", env)}).startsWith(${asDyn(compileExpr(args[1], env), "string", env)})`,
 };
 
+const compileContainerCall = (
+  head: string,
+  args: readonly unknown[],
+  env: CompileEnv
+): string | undefined => {
+  switch (head) {
+    case "map/new":
+      return args.length >= 1 ? `new Map<${String(args[0])}>()` : "new Map()";
+    case "map/from":
+      return args.length >= 2
+        ? `new Map<${String(args[1])}>(${compileExpr(args[0], env)})`
+        : `new Map(${compileExpr(args[0], env)})`;
+    case "map/get":
+      return `(${compileExpr(args[0], env)}).get(${compileExpr(args[1], env)})`;
+    case "map/set!":
+      return `(${compileExpr(args[0], env)}).set(${compileExpr(args[1], env)}, ${compileExpr(args[2], env)})`;
+    case "map/has?":
+      return `(${compileExpr(args[0], env)}).has(${compileExpr(args[1], env)})`;
+    case "map/delete!":
+      return `(${compileExpr(args[0], env)}).delete(${compileExpr(args[1], env)})`;
+    case "map/clear!":
+      return `(${compileExpr(args[0], env)}).clear()`;
+    case "map/size":
+      return `(${compileExpr(args[0], env)}).size`;
+    case "map/keys":
+      return `[...(${compileExpr(args[0], env)}).keys()]`;
+    case "map/values":
+      return `[...(${compileExpr(args[0], env)}).values()]`;
+    case "map/entries":
+      return `[...(${compileExpr(args[0], env)}).entries()]`;
+    case "weakmap/new":
+      return args.length >= 1
+        ? `new WeakMap<${String(args[0])}>()`
+        : "new WeakMap()";
+    case "set/new":
+      return args.length >= 1 ? `new Set<${String(args[0])}>()` : "new Set()";
+    case "set/from":
+      return args.length >= 2
+        ? `new Set<${String(args[1])}>(${compileExpr(args[0], env)})`
+        : `new Set(${compileExpr(args[0], env)})`;
+    case "set/add!":
+      return `(${compileExpr(args[0], env)}).add(${compileExpr(args[1], env)})`;
+    case "set/has?":
+      return `(${compileExpr(args[0], env)}).has(${compileExpr(args[1], env)})`;
+    case "set/delete!":
+      return `(${compileExpr(args[0], env)}).delete(${compileExpr(args[1], env)})`;
+    case "set/size":
+      return `(${compileExpr(args[0], env)}).size`;
+    case "set/values":
+      return `[...(${compileExpr(args[0], env)}).values()]`;
+    case "array/push!":
+      return `(${compileExpr(args[0], env)}).push(${args
+        .slice(1)
+        .map((a) => compileExpr(a, env))
+        .join(", ")})`;
+    case "array/pop!":
+      return `(${compileExpr(args[0], env)}).pop()`;
+    case "array/set!":
+      return `((${compileExpr(args[0], env)})[${compileExpr(args[1], env)}] = ${compileExpr(args[2], env)})`;
+    case "array/sort-by":
+      return `[...(${compileExpr(args[0], env)})].sort(${compileExpr(args[1], env)})`;
+    default:
+      return undefined;
+  }
+};
+
+const compileEffectCall = (
+  head: string,
+  args: readonly unknown[],
+  env: CompileEnv
+): string | undefined => {
+  switch (head) {
+    case "effect/gen": {
+      const { returnType: _drop, ...genEnv } = env;
+      return `Effect.gen(function* () {\n${emitBlockBody(args, genEnv, "  ")}\n})`;
+    }
+    case "yield*":
+      return `(yield* ${compileExpr(args[0], env)})`;
+    case "effect/succeed":
+      return `Effect.succeed(${compileExpr(args[0], env)})`;
+    case "effect/fail":
+      return `Effect.fail(${compileExpr(args[0], env)})`;
+    case "effect/map":
+      return `Effect.map(${compileExpr(args[0], env)}, ${compileExpr(args[1], env)})`;
+    case "effect/flatMap":
+      return `Effect.flatMap(${compileExpr(args[0], env)}, ${compileExpr(args[1], env)})`;
+    case "effect/forEach":
+      return `Effect.forEach(${args.map((a) => compileExpr(a, env)).join(", ")})`;
+    case "effect/try":
+      return `Effect.try({ catch: ${compileExpr(args[1], env)}, try: ${compileExpr(args[0], env)} })`;
+    case "effect/sync":
+      return `Effect.sync(${compileExpr(args[0], env)})`;
+    case "effect/suspend":
+      return `Effect.suspend(${compileExpr(args[0], env)})`;
+    case "effect/void":
+      return "Effect.void";
+    default:
+      return undefined;
+  }
+};
+
+const escapeTemplateChunk = (s: string): string =>
+  s.replaceAll("\\", "\\\\").replaceAll("`", "\\`").replaceAll("${", "\\${");
+
+const compileTemplate = (args: readonly unknown[], env: CompileEnv): string => {
+  const parts = args.map((part) => {
+    if (typeof part === "string" && !isKnownIdent(part, env)) {
+      return escapeTemplateChunk(part);
+    }
+    if (
+      Array.isArray(part) &&
+      part[0] === "quote" &&
+      typeof part[1] === "string"
+    ) {
+      return escapeTemplateChunk(part[1]);
+    }
+    return `\${${stripOuterParens(compileExpr(part, env))}}`;
+  });
+  return `\`${parts.join("")}\``;
+};
+
+const compileObjectSpread = (
+  entries: readonly unknown[],
+  env: CompileEnv
+): string => {
+  const parts = entries.map((entry) => {
+    if (!Array.isArray(entry) || entry.length < 2) {
+      throw new Error(
+        `Unsupported object/spread entry: ${JSON.stringify(entry)}`
+      );
+    }
+    if (entry[0] === "...") {
+      return `...(${compileExpr(entry[1], env)})`;
+    }
+    if ((entry[0] === "when" || entry[0] === "unless") && entry.length === 4) {
+      const k = String(entry[2]);
+      const valTs = stripOuterParens(compileExpr(entry[3], env));
+      const keyProp =
+        IDENT_REGEX.test(k) && valTs === k
+          ? k
+          : `${JSON.stringify(k)}: ${valTs}`;
+      const condTs = stripOuterParens(compileExpr(entry[1], env));
+      return entry[0] === "unless"
+        ? `...(${condTs} ? {} : { ${keyProp} })`
+        : `...(${condTs} ? { ${keyProp} } : {})`;
+    }
+    const k = String(entry[1]);
+    const valTs = stripOuterParens(compileExpr(entry[2], env));
+    return IDENT_REGEX.test(k) && valTs === k
+      ? k
+      : `${JSON.stringify(k)}: ${valTs}`;
+  });
+  return `{ ${parts.join(", ")} }`;
+};
+
+const compileInteropCall = (
+  head: string,
+  args: readonly unknown[],
+  env: CompileEnv
+): string | undefined => {
+  switch (head) {
+    case "as":
+      return `(${compileExpr(args[0], env)} as ${String(args[1])})`;
+    case "??":
+      return `(${compileExpr(args[0], env)} ?? ${compileExpr(args[1], env)})`;
+    case "in-op":
+      return `(${compileExpr(args[0], env)} in ${compileExpr(args[1], env)})`;
+    case "instanceof":
+      return `(${compileExpr(args[0], env)} instanceof ${String(args[1])})`;
+    case "typeof":
+      return `(typeof ${compileExpr(args[0], env)})`;
+    case "new":
+      return `new ${String(args[0])}(${args
+        .slice(1)
+        .map((a) => compileExpr(a, env))
+        .join(", ")})`;
+    case "regex":
+      return `/${String(args[0])}/${args.length >= 2 ? String(args[1]) : ""}`;
+    case ".":
+      return `(${compileExpr(args[0], env)}).${String(args[1])}`;
+    case "?.":
+      return `(${compileExpr(args[0], env)})?.${String(args[1])}`;
+    case ".call":
+      return `(${compileExpr(args[0], env)}).${String(args[1])}(${args
+        .slice(2)
+        .map((a) => compileExpr(a, env))
+        .join(", ")})`;
+    case "index":
+      return `(${compileExpr(args[0], env)})[${compileExpr(args[1], env)}]`;
+    case "template":
+      return compileTemplate(args, env);
+    case "undefined":
+      return "undefined";
+    case "null":
+      return "null";
+    case "spread":
+      return `...(${compileExpr(args[0], env)})`;
+    case "object/spread":
+      return compileObjectSpread(args, env);
+    case "bigint/from":
+      return `BigInt(${compileExpr(args[0], env)})`;
+    case "number/fromBigint":
+      return `Number(${compileExpr(args[0], env)})`;
+    case "number/isFinite":
+      return `Number.isFinite(${compileExpr(args[0], env)})`;
+    case "number/isSafeInteger":
+      return `Number.isSafeInteger(${compileExpr(args[0], env)})`;
+    default:
+      return undefined;
+  }
+};
+
 const compileCall = (
   head: string,
   args: readonly unknown[],
@@ -742,6 +974,13 @@ const compileCall = (
   const special = SPECIAL_CALLS[head];
   if (special !== undefined) {
     return special(args, env);
+  }
+  const host =
+    compileContainerCall(head, args, env) ??
+    compileEffectCall(head, args, env) ??
+    compileInteropCall(head, args, env);
+  if (host !== undefined) {
+    return host;
   }
   const unary = UNARY_CALLS[head];
   if (unary !== undefined && args.length === 1) {
@@ -1166,6 +1405,276 @@ const emitCondStatements = (
   return lines.join("\n");
 };
 
+const isExplicitStmtForm = (form: unknown): boolean =>
+  Array.isArray(form) &&
+  (form[0] === "if" ||
+    form[0] === "while" ||
+    form[0] === "for-of" ||
+    form[0] === "for-range" ||
+    form[0] === "try" ||
+    form[0] === "return" ||
+    form[0] === "throw" ||
+    form[0] === "continue" ||
+    form[0] === "break" ||
+    form[0] === "set!" ||
+    form[0] === "set-prop!" ||
+    form[0] === "set-index!");
+
+const isBindingForm = (
+  form: unknown
+): form is
+  | readonly [string, string, unknown]
+  | readonly [string, string, unknown, unknown] =>
+  Array.isArray(form) &&
+  (form[0] === "define" || form[0] === "let") &&
+  typeof form[1] === "string" &&
+  (form.length === 3 || form.length === 4);
+
+const emitBindingLine = (
+  form:
+    | readonly [string, string, unknown]
+    | readonly [string, string, unknown, unknown],
+  blockLocals: Set<string>,
+  blockParamTypes: Record<string, string>,
+  blockEnv: CompileEnv,
+  indent: string
+): string => {
+  const kw = form[0] === "let" ? "let" : "const";
+  const tyAnn = form.length === 4 ? `: ${String(form[3])}` : "";
+  const line = `${indent}${kw} ${form[1]}${tyAnn} = ${stripOuterParens(compileExpr(form[2], blockEnv))};`;
+  blockLocals.add(form[1]);
+  blockParamTypes[form[1]] =
+    form.length === 4
+      ? String(form[3])
+      : (inferExprType(form[2], blockEnv) ?? "unknown");
+  return line;
+};
+
+const emitStmtBlock = (
+  form: unknown,
+  env: CompileEnv,
+  indent: string,
+  tailTarget?: { readonly name: string; readonly params: readonly string[] }
+): string => {
+  if (Array.isArray(form) && form[0] === "begin" && form.length >= 2) {
+    return emitStmtSequence(form.slice(1), env, indent, tailTarget);
+  }
+  return emitStmt(form, env, indent, tailTarget);
+};
+
+const emitStmtSequence = (
+  forms: readonly unknown[],
+  env: CompileEnv,
+  indent: string,
+  tailTarget?: { readonly name: string; readonly params: readonly string[] }
+): string => {
+  const stmts: string[] = [];
+  const blockLocals = new Set(env.locals);
+  const blockParamTypes: Record<string, string> = { ...(env.paramTypes ?? {}) };
+  const blockEnv: CompileEnv = {
+    ...env,
+    locals: blockLocals,
+    paramTypes: blockParamTypes,
+  };
+  for (const form of forms) {
+    if (isBindingForm(form)) {
+      stmts.push(
+        emitBindingLine(form, blockLocals, blockParamTypes, blockEnv, indent)
+      );
+    } else {
+      stmts.push(emitStmt(form, blockEnv, indent, tailTarget));
+    }
+  }
+  return stmts.join("\n");
+};
+
+const emitReturnStmt = (
+  form: readonly unknown[],
+  env: CompileEnv,
+  indent: string
+): string => {
+  if (form.length < 2) {
+    return `${indent}return;`;
+  }
+  const val = form[1];
+  if (Array.isArray(val) && val[0] === "yield*" && val.length === 2) {
+    return `${indent}return yield* ${stripOuterParens(compileExpr(val[1], env))};`;
+  }
+  const valTs = coerceReturnExpr(
+    val,
+    stripOuterParens(compileExpr(val, env)),
+    env
+  );
+  return `${indent}return ${valTs};`;
+};
+
+const emitIfStmt = (
+  form: readonly unknown[],
+  env: CompileEnv,
+  indent: string,
+  tailTarget?: { readonly name: string; readonly params: readonly string[] }
+): string => {
+  const condTs = stripOuterParens(compileExpr(form[1], env));
+  const thenTs = emitStmtBlock(form[2], env, `${indent}  `, tailTarget);
+  if (form.length === 4) {
+    const elseForm = form[3];
+    if (
+      Array.isArray(elseForm) &&
+      elseForm[0] === "if" &&
+      (elseForm.length === 3 || elseForm.length === 4)
+    ) {
+      const elseIfTs = emitIfStmt(elseForm, env, indent, tailTarget).slice(
+        indent.length
+      );
+      return `${indent}if (${condTs}) {\n${thenTs}\n${indent}} else ${elseIfTs}`;
+    }
+    const elseTs = emitStmtBlock(elseForm, env, `${indent}  `, tailTarget);
+    return `${indent}if (${condTs}) {\n${thenTs}\n${indent}} else {\n${elseTs}\n${indent}}`;
+  }
+  return `${indent}if (${condTs}) {\n${thenTs}\n${indent}}`;
+};
+
+const emitForOfStmt = (
+  form: readonly unknown[],
+  env: CompileEnv,
+  indent: string,
+  tailTarget?: { readonly name: string; readonly params: readonly string[] }
+): string => {
+  const binding = form[1];
+  const loopLocals = new Set(env.locals);
+  let bindTs: string;
+  if (Array.isArray(binding)) {
+    for (const name of binding) {
+      if (typeof name === "string") {
+        loopLocals.add(name);
+      }
+    }
+    bindTs = `[${binding.map((n) => String(n)).join(", ")}]`;
+  } else {
+    const name = String(binding);
+    loopLocals.add(name);
+    bindTs = name;
+  }
+  const iterTs = stripOuterParens(compileExpr(form[2], env));
+  const loopEnv: CompileEnv = { ...env, locals: loopLocals };
+  const bodyTs = emitStmtSequence(
+    form.slice(3),
+    loopEnv,
+    `${indent}  `,
+    tailTarget
+  );
+  return `${indent}for (const ${bindTs} of ${iterTs}) {\n${bodyTs}\n${indent}}`;
+};
+
+const emitForRangeStmt = (
+  form: readonly unknown[],
+  env: CompileEnv,
+  indent: string,
+  tailTarget?: { readonly name: string; readonly params: readonly string[] }
+): string => {
+  const idxVar = String(form[1]);
+  const startTs = stripOuterParens(compileExpr(form[2], env));
+  const endTs = stripOuterParens(compileExpr(form[3], env));
+  const loopLocals = new Set(env.locals);
+  loopLocals.add(idxVar);
+  const loopEnv: CompileEnv = { ...env, locals: loopLocals };
+  const bodyTs = emitStmtSequence(
+    form.slice(4),
+    loopEnv,
+    `${indent}  `,
+    tailTarget
+  );
+  return `${indent}for (let ${idxVar} = ${startTs}; ${idxVar} < ${endTs}; ${idxVar} += 1) {\n${bodyTs}\n${indent}}`;
+};
+
+const emitTryStmt = (
+  form: readonly unknown[],
+  env: CompileEnv,
+  indent: string,
+  tailTarget?: { readonly name: string; readonly params: readonly string[] }
+): string => {
+  const tryTs = emitStmtBlock(form[1], env, `${indent}  `, tailTarget);
+  const errVar = String(form[2]);
+  const catchLocals = new Set(env.locals);
+  catchLocals.add(errVar);
+  const catchEnv: CompileEnv = { ...env, locals: catchLocals };
+  const catchTs = emitStmtBlock(form[3], catchEnv, `${indent}  `, tailTarget);
+  return `${indent}try {\n${tryTs}\n${indent}} catch (${errVar}) {\n${catchTs}\n${indent}}`;
+};
+
+const emitControlStmt = (
+  head: string,
+  form: readonly unknown[],
+  env: CompileEnv,
+  indent: string,
+  tailTarget?: { readonly name: string; readonly params: readonly string[] }
+): string => {
+  if (head === "if" && (form.length === 3 || form.length === 4)) {
+    return emitIfStmt(form, env, indent, tailTarget);
+  }
+  if (head === "while" && form.length >= 3) {
+    const condTs = stripOuterParens(compileExpr(form[1], env));
+    const bodyTs = emitStmtSequence(
+      form.slice(2),
+      env,
+      `${indent}  `,
+      tailTarget
+    );
+    return `${indent}while (${condTs}) {\n${bodyTs}\n${indent}}`;
+  }
+  if (head === "for-of" && form.length >= 4) {
+    return emitForOfStmt(form, env, indent, tailTarget);
+  }
+  if (head === "for-range" && form.length >= 5) {
+    return emitForRangeStmt(form, env, indent, tailTarget);
+  }
+  if (head === "try" && form.length === 4) {
+    return emitTryStmt(form, env, indent, tailTarget);
+  }
+  return `${indent}${stripOuterParens(compileExpr(form, env))};`;
+};
+
+const emitStmt = (
+  form: unknown,
+  env: CompileEnv,
+  indent: string,
+  tailTarget?: { readonly name: string; readonly params: readonly string[] }
+): string => {
+  if (!Array.isArray(form) || typeof form[0] !== "string") {
+    return `${indent}${stripOuterParens(compileExpr(form, env))};`;
+  }
+  const head = form[0];
+  if (head === "set!" && typeof form[1] === "string" && form.length === 3) {
+    const lhs = form[1];
+    const rhs = stripOuterParens(compileExpr(form[2], env));
+    const addPrefix = `${lhs} + `;
+    const subPrefix = `${lhs} - `;
+    if (rhs.startsWith(addPrefix)) {
+      return `${indent}${lhs} += ${rhs.slice(addPrefix.length)};`;
+    }
+    if (rhs.startsWith(subPrefix)) {
+      return `${indent}${lhs} -= ${rhs.slice(subPrefix.length)};`;
+    }
+    return `${indent}${lhs} = ${rhs};`;
+  }
+  if (head === "set-prop!" && form.length === 4) {
+    return `${indent}(${compileExpr(form[1], env)}).${String(form[2])} = ${stripOuterParens(compileExpr(form[3], env))};`;
+  }
+  if (head === "set-index!" && form.length === 4) {
+    return `${indent}(${compileExpr(form[1], env)})[${compileExpr(form[2], env)}] = ${stripOuterParens(compileExpr(form[3], env))};`;
+  }
+  if (head === "return") {
+    return emitReturnStmt(form, env, indent);
+  }
+  if (head === "throw" && form.length === 2) {
+    return `${indent}throw ${stripOuterParens(compileExpr(form[1], env))};`;
+  }
+  if (head === "continue" || head === "break") {
+    return `${indent}${head};`;
+  }
+  return emitControlStmt(head, form, env, indent, tailTarget);
+};
+
 const emitBlockBody = (
   forms: readonly unknown[],
   env: CompileEnv,
@@ -1182,23 +1691,20 @@ const emitBlockBody = (
   };
   for (let i = 0; i < forms.length - 1; i += 1) {
     const form = forms[i];
-    if (
-      !(
-        Array.isArray(form) &&
-        form[0] === "define" &&
-        typeof form[1] === "string" &&
-        form.length === 3
-      )
-    ) {
-      throw new Error(`Unsupported begin statement: ${JSON.stringify(form)}`);
+    if (isBindingForm(form)) {
+      stmts.push(
+        emitBindingLine(form, blockLocals, blockParamTypes, blockEnv, indent)
+      );
+    } else {
+      stmts.push(emitStmt(form, blockEnv, indent, tailTarget));
     }
-    stmts.push(
-      `${indent}const ${form[1]} = ${stripOuterParens(compileExpr(form[2], blockEnv))};`
-    );
-    blockLocals.add(form[1]);
-    blockParamTypes[form[1]] = inferExprType(form[2], blockEnv) ?? "unknown";
   }
-  stmts.push(emitStatementReturn(forms.at(-1), blockEnv, indent, tailTarget));
+  const last = forms.at(-1);
+  if (isExplicitStmtForm(last) || env.returnType === "void") {
+    stmts.push(emitStmt(last, blockEnv, indent, tailTarget));
+  } else {
+    stmts.push(emitStatementReturn(last, blockEnv, indent, tailTarget));
+  }
   return stmts.join("\n");
 };
 
@@ -1402,6 +1908,26 @@ const isFlatBoolCond = (
   return false;
 };
 
+const paramLocalName = (raw: string): string =>
+  raw.endsWith("?") ? raw.slice(0, -1) : raw;
+
+const isInferrableDefault = (type: string, defTs: string): boolean =>
+  (type === "boolean" && (defTs === "true" || defTs === "false")) ||
+  (type === "number" && isNumberLitStr(defTs)) ||
+  (type === "string" && isSimpleStrLit(defTs));
+
+const emitParam = (param: LionParamSpec, env: CompileEnv): string => {
+  const [name, type] = param;
+  if (param.length === 3) {
+    const defTs = stripOuterParens(compileExpr(param[2], env));
+    if (isInferrableDefault(type, defTs)) {
+      return `${name} = ${defTs}`;
+    }
+    return `${name}: ${type} = ${defTs}`;
+  }
+  return `${name}: ${type}`;
+};
+
 const emitFunction = (
   fn: LionFunctionSpec,
   siblings: ReadonlySet<string>,
@@ -1414,14 +1940,14 @@ const emitFunction = (
   const numericMode = fn.numericMode ?? moduleNumericMode;
   const paramTypes: Record<string, string> = {};
   for (const [name, type] of fn.params) {
-    paramTypes[name] = type;
+    paramTypes[paramLocalName(name)] = type;
   }
   const env: CompileEnv = {
     dynamicTypes,
     fnParamTypes,
     fnReturns,
     imported,
-    locals: new Set(fn.params.map(([name]) => name)),
+    locals: new Set(fn.params.map(([name]) => paramLocalName(name))),
     nullAsUndefined: fn.nullAsUndefined === true,
     numericMode,
     paramTypes,
@@ -1429,9 +1955,7 @@ const emitFunction = (
     returnType: fn.returns,
     siblings,
   };
-  const paramsTs = fn.params
-    .map(([name, type]) => `${name}: ${type}`)
-    .join(", ");
+  const paramsTs = fn.params.map((p) => emitParam(p, env)).join(", ");
   const exp = fn.export === false ? "" : "export ";
   const doc = fn.doc ? `/** ${fn.doc} */\n` : "";
   const typeParams = fn.typeParams ? `<${fn.typeParams}>` : "";
@@ -1466,19 +1990,45 @@ const emitFunction = (
   return `${header}\n  ${safeExpr};`;
 };
 
-const emitImportLine = (imp: LionImportSpec): string => {
+const importLocalName = (spec: string): string => {
+  const at = spec.indexOf(" as ");
+  return at >= 0 ? spec.slice(at + 4) : spec;
+};
+
+const compareImportKey = (a: string, b: string): number => {
+  const al = a.toLowerCase();
+  const bl = b.toLowerCase();
+  if (al !== bl) {
+    return al < bl ? -1 : 1;
+  }
+  if (a !== b) {
+    return a < b ? -1 : 1;
+  }
+  return 0;
+};
+
+const emitImportOrExportLine = (
+  keyword: "import" | "export",
+  imp: LionImportSpec | LionReExportSpec
+): string => {
   const valueNames = imp.names ?? [];
   const typeNames = imp.typeNames ?? [];
   if (valueNames.length === 0 && typeNames.length > 0) {
-    const sortedTypes = [...typeNames].sort((a, b) => a.localeCompare(b));
-    return `import type { ${sortedTypes.join(", ")} } from ${JSON.stringify(imp.from)};`;
+    const sortedTypes = [...typeNames].sort(compareImportKey);
+    return `${keyword} type { ${sortedTypes.join(", ")} } from ${JSON.stringify(imp.from)};`;
   }
   const entries = [
     ...valueNames.map((n) => ({ key: n, text: n })),
     ...typeNames.map((t) => ({ key: t, text: `type ${t}` })),
-  ].sort((a, b) => a.key.localeCompare(b.key));
-  return `import { ${entries.map((e) => e.text).join(", ")} } from ${JSON.stringify(imp.from)};`;
+  ].sort((a, b) => compareImportKey(a.key, b.key));
+  return `${keyword} { ${entries.map((e) => e.text).join(", ")} } from ${JSON.stringify(imp.from)};`;
 };
+
+const emitImportLine = (imp: LionImportSpec): string =>
+  emitImportOrExportLine("import", imp);
+
+const emitReExportLine = (re: LionReExportSpec): string =>
+  emitImportOrExportLine("export", re);
 
 const emitConstant = (
   c: LionConstantSpec,
@@ -1513,7 +2063,7 @@ export const emitModuleRaw = (
   const imported = new Set<string>();
   for (const imp of spec.imports ?? []) {
     for (const name of imp.names ?? []) {
-      imported.add(name);
+      imported.add(importLocalName(name));
     }
   }
   const theoremLines = theorems.map(
@@ -1531,11 +2081,17 @@ export const emitModuleRaw = (
   ].join("\n");
 
   const importBlocks = (spec.imports ?? []).map(emitImportLine);
+  const reExportBlocks = (spec.reExports ?? []).map(emitReExportLine);
   const interfaceBlocks = Object.entries(spec.interfaces ?? {}).map(
-    ([name, body]) => `export interface ${name} ${body}`
+    ([name, body]) =>
+      name.startsWith("private:")
+        ? `interface ${name.slice(8)} ${body}`
+        : `export interface ${name} ${body}`
   );
-  const typeBlocks = Object.entries(spec.types ?? {}).map(
-    ([name, def]) => `export type ${name} = ${def};`
+  const typeBlocks = Object.entries(spec.types ?? {}).map(([name, def]) =>
+    name.startsWith("private:")
+      ? `type ${name.slice(8)} = ${def};`
+      : `export type ${name} = ${def};`
   );
   const constBlocks = (spec.constants ?? []).map((c) =>
     emitConstant(c, siblings, imported, moduleNumericMode)
@@ -1568,6 +2124,7 @@ export const emitModuleRaw = (
   const sections = [
     header,
     ...(importBlocks.length > 0 ? [importBlocks.join("\n")] : []),
+    ...(reExportBlocks.length > 0 ? [reExportBlocks.join("\n")] : []),
     ...interfaceBlocks,
     ...typeBlocks,
     ...constBlocks,
