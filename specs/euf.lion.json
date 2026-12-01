@@ -39,6 +39,30 @@
       "value": 4
     },
     {
+      "name": "MAX_SATURATION_ROUNDS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 8
+    },
+    {
+      "name": "MAX_RULE_MATCHES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 256
+    },
+    {
+      "name": "MAX_SEED_TERMS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 256
+    },
+    {
+      "name": "MAX_MATCHES_PER_ROOT",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 128
+    },
+    {
       "name": "MAX_TERMS",
       "export": false,
       "runtimeOnly": true,
@@ -1426,6 +1450,24 @@
                         "subst"
                       ]
                     ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        ".",
+                        "results",
+                        "length"
+                      ],
+                      "MAX_MATCHES_PER_ROOT"
+                    ],
+                    [
+                      "begin",
+                      [
+                        "break"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1501,6 +1543,426 @@
         },
         {
           "modifiers": "private",
+          "name": "isAnyEqual",
+          "params": [
+            [
+              "pairs",
+              "readonly (readonly [string, string])[] | undefined"
+            ]
+          ],
+          "returns": "boolean",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "pairs",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "pairs",
+                  "some",
+                  [
+                    "lambda",
+                    [
+                      "[lhs, rhs]"
+                    ],
+                    [
+                      ".call",
+                      "this",
+                      "areEqual",
+                      "lhs",
+                      "rhs"
+                    ],
+                    "",
+                    [
+                      "lhs",
+                      "rhs"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "seedUnaryApps",
+          "params": [
+            [
+              "fn",
+              "string"
+            ],
+            [
+              "roots",
+              "readonly string[]"
+            ],
+            [
+              "limit",
+              "number"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "for-of",
+              "r",
+              "roots",
+              [
+                "if",
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "parent"
+                    ],
+                    "size"
+                  ],
+                  "limit"
+                ],
+                [
+                  "begin",
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "this",
+                "internApp",
+                "fn",
+                [
+                  "array/make",
+                  "r"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "seedBinaryApps",
+          "params": [
+            [
+              "fn",
+              "string"
+            ],
+            [
+              "roots",
+              "readonly string[]"
+            ],
+            [
+              "limit",
+              "number"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "for-of",
+              "r1",
+              "roots",
+              [
+                "for-of",
+                "r2",
+                "roots",
+                [
+                  "if",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "parent"
+                      ],
+                      "size"
+                    ],
+                    "limit"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "this",
+                  "internApp",
+                  "fn",
+                  [
+                    "array/make",
+                    "r1",
+                    "r2"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "seedOperatorApps",
+          "params": [
+            [
+              "rules",
+              "readonly RewriteRule[]"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "define",
+              "consts",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
+            [
+              "define",
+              "ops",
+              [
+                "new",
+                "Map<string, number>"
+              ]
+            ],
+            [
+              "for-of",
+              "rule",
+              "rules",
+              [
+                "collectPatternConstants",
+                [
+                  ".",
+                  "rule",
+                  "lhs"
+                ],
+                "consts"
+              ],
+              [
+                "collectPatternConstants",
+                [
+                  ".",
+                  "rule",
+                  "rhs"
+                ],
+                "consts"
+              ],
+              [
+                "collectPatternOps",
+                [
+                  ".",
+                  "rule",
+                  "lhs"
+                ],
+                "ops"
+              ],
+              [
+                "collectPatternOps",
+                [
+                  ".",
+                  "rule",
+                  "rhs"
+                ],
+                "ops"
+              ]
+            ],
+            [
+              "for-of",
+              "c",
+              "consts",
+              [
+                ".call",
+                "this",
+                "intern",
+                "c"
+              ]
+            ],
+            [
+              "define",
+              "roots",
+              [
+                ".call",
+                "this",
+                "getRoots"
+              ]
+            ],
+            [
+              "define",
+              "limit",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "min",
+                "MAX_TERMS",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "parent"
+                    ],
+                    "size"
+                  ],
+                  "MAX_SEED_TERMS"
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              [
+                "fn",
+                "arity"
+              ],
+              "ops",
+              [
+                "if",
+                [
+                  "=",
+                  "arity",
+                  1
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "this",
+                    "seedUnaryApps",
+                    "fn",
+                    "roots",
+                    "limit"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "arity",
+                    2
+                  ],
+                  [
+                    "begin",
+                    [
+                      ".call",
+                      "this",
+                      "seedBinaryApps",
+                      "fn",
+                      "roots",
+                      "limit"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "applyPendingRewrites",
+          "params": [
+            [
+              "pending",
+              "readonly {\n    readonly left: string;\n    readonly right: string;\n    readonly rule: string;\n    readonly subst: Readonly<Record<string, string>>;\n  }[]"
+            ]
+          ],
+          "returns": "boolean",
+          "body": [
+            "begin",
+            [
+              "let",
+              "mergedAny",
+              false
+            ],
+            [
+              "for-of",
+              "item",
+              "pending",
+              [
+                "if",
+                [
+                  ".call",
+                  "this",
+                  "merge",
+                  [
+                    ".",
+                    "item",
+                    "left"
+                  ],
+                  [
+                    ".",
+                    "item",
+                    "right"
+                  ],
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "kind",
+                      "rewrite"
+                    ],
+                    [
+                      "kv",
+                      "rule",
+                      [
+                        ".",
+                        "item",
+                        "rule"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "subst",
+                      [
+                        ".",
+                        "item",
+                        "subst"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "set!",
+                    "mergedAny",
+                    true
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              "mergedAny"
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
           "name": "collectRuleMatches",
           "params": [
             [
@@ -1528,6 +1990,40 @@
               "root",
               "roots",
               [
+                "if",
+                [
+                  "or",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [
+                      ".",
+                      "out",
+                      "length"
+                    ],
+                    "MAX_RULE_MATCHES"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "parent"
+                      ],
+                      "size"
+                    ],
+                    "MAX_TERMS"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "break"
+                  ]
+                ]
+              ],
+              [
                 "for-of",
                 "subst",
                 [
@@ -1543,6 +2039,40 @@
                   [
                     "new",
                     "Map"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        ".",
+                        "out",
+                        "length"
+                      ],
+                      "MAX_RULE_MATCHES"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "this",
+                          "parent"
+                        ],
+                        "size"
+                      ],
+                      "MAX_TERMS"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "break"
+                    ]
                   ]
                 ],
                 [
@@ -1666,7 +2196,7 @@
           ]
         },
         {
-          "doc": "Applies universal rewrite rules via E-matching up to `maxRounds`.",
+          "doc": "Applies universal rewrite rules via E-matching and bounded equality saturation up to `maxRounds`.",
           "name": "ematch",
           "params": [
             [
@@ -1677,6 +2207,10 @@
               "maxRounds",
               "",
               "MAX_EMATCH_ROUNDS"
+            ],
+            [
+              "stopWhenEqual?",
+              "readonly (readonly [string, string])[]"
             ]
           ],
           "returns": "void",
@@ -1690,18 +2224,66 @@
             [
               "if",
               [
-                "=",
+                "or",
                 [
-                  ".",
-                  "rules",
-                  "length"
+                  "=",
+                  [
+                    ".",
+                    "rules",
+                    "length"
+                  ],
+                  0
                 ],
-                0
+                [
+                  ".call",
+                  "this",
+                  "isAnyEqual",
+                  "stopWhenEqual"
+                ]
               ],
               [
                 "begin",
                 [
                   "return"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "stopWhenEqual",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "stopWhenEqual",
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "this",
+                  "seedOperatorApps",
+                  "rules"
+                ],
+                [
+                  ".call",
+                  "this",
+                  "propagate"
                 ]
               ]
             ],
@@ -1722,11 +2304,6 @@
                 "round",
                 "+=",
                 1
-              ],
-              [
-                ".call",
-                "this",
-                "propagate"
               ],
               [
                 "if",
@@ -1792,72 +2369,15 @@
                 ]
               ],
               [
-                "let",
-                "mergedAny",
-                false
-              ],
-              [
-                "for-of",
-                "item",
-                "pending",
-                [
-                  "if",
-                  [
-                    ".call",
-                    "this",
-                    "merge",
-                    [
-                      ".",
-                      "item",
-                      "left"
-                    ],
-                    [
-                      ".",
-                      "item",
-                      "right"
-                    ],
-                    [
-                      "object/spread",
-                      [
-                        "kv",
-                        "kind",
-                        "rewrite"
-                      ],
-                      [
-                        "kv",
-                        "rule",
-                        [
-                          ".",
-                          "item",
-                          "rule"
-                        ]
-                      ],
-                      [
-                        "kv",
-                        "subst",
-                        [
-                          ".",
-                          "item",
-                          "subst"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "begin",
-                    [
-                      "set!",
-                      "mergedAny",
-                      true
-                    ]
-                  ]
-                ]
-              ],
-              [
                 "if",
                 [
                   "not",
-                  "mergedAny"
+                  [
+                    ".call",
+                    "this",
+                    "applyPendingRewrites",
+                    "pending"
+                  ]
                 ],
                 [
                   "begin",
@@ -1865,14 +2385,26 @@
                     "break"
                   ]
                 ]
-              ]
-            ],
-            [
-              "stmt",
+              ],
               [
                 ".call",
                 "this",
                 "propagate"
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "this",
+                  "isAnyEqual",
+                  "stopWhenEqual"
+                ],
+                [
+                  "begin",
+                  [
+                    "break"
+                  ]
+                ]
               ]
             ]
           ]
@@ -2682,8 +3214,54 @@
             [
               ".call",
               "this",
-              "ematch",
-              "rules"
+              "propagate"
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "rules",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "disequalities",
+                      "length"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "this",
+                    "isAnyEqual",
+                    "disequalities"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "this",
+                  "ematch",
+                  "rules",
+                  "MAX_SATURATION_ROUNDS",
+                  "disequalities"
+                ]
+              ]
             ],
             [
               "for-of",
@@ -3409,6 +3987,179 @@
               "kind",
               "pconst"
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectPatternConstants",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "pattern",
+          "PatternTerm"
+        ],
+        [
+          "out",
+          "Set<string>"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "pattern",
+              "kind"
+            ],
+            "pconst"
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "out",
+              "add",
+              [
+                ".",
+                "pattern",
+                "id"
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "pattern",
+              "kind"
+            ],
+            "papp"
+          ],
+          [
+            "begin",
+            [
+              "for-of",
+              "arg",
+              [
+                ".",
+                "pattern",
+                "args"
+              ],
+              [
+                "collectPatternConstants",
+                "arg",
+                "out"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectPatternOps",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "pattern",
+          "PatternTerm"
+        ],
+        [
+          "ops",
+          "Map<string, number>"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "pattern",
+                "kind"
+              ],
+              "papp"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "arity",
+          [
+            ".",
+            [
+              ".",
+              "pattern",
+              "args"
+            ],
+            "length"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "arity",
+              1
+            ],
+            [
+              "=",
+              "arity",
+              2
+            ]
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "ops",
+              "set",
+              [
+                ".",
+                "pattern",
+                "fn"
+              ],
+              "arity"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "arg",
+          [
+            ".",
+            "pattern",
+            "args"
+          ],
+          [
+            "collectPatternOps",
+            "arg",
+            "ops"
           ]
         ]
       ]

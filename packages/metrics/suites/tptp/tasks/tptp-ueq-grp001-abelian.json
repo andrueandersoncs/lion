@@ -1,0 +1,25 @@
+{
+  "id": "tptp-ueq-grp001-abelian",
+  "pillar": "proofs",
+  "statement": "Define a function of (op, id, a, b) that proves TPTP GRP001-1 (every group where op(x, x) = id is abelian: op(a, b) = op(b, a)) via proof/smt equality saturation and returns {proved, valid} where valid is checked by proof/valid?.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["proveAbelian"],
+    [
+      "and",
+      [
+        "=",
+        ["proveAbelian", "mul", "e", "a", "b"],
+        { "proved": true, "valid": true }
+      ],
+      [
+        "=",
+        ["proveAbelian", "compose", "id0", "g1", "g2"],
+        { "proved": true, "valid": true }
+      ]
+    ]
+  ],
+  "tags": ["proofs", "tptp", "ueq", "egraph", "grp001"],
+  "origin": "TPTP GRP001-1 Boolean group commutativity (unit equality / E-graph saturation)"
+}

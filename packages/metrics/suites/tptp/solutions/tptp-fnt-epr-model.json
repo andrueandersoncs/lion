@@ -1,0 +1,52 @@
+[
+  "lambda",
+  ["edgePred", "u", "v"],
+  [
+    "begin",
+    [
+      "define",
+      "res",
+      [
+        "proof/smt",
+        [
+          "array/make",
+          "and",
+          [
+            "array/make",
+            "forall",
+            ["quote", ["x"]],
+            ["array/make", "not", ["array/make", "edgePred", "x", "x"]]
+          ],
+          [
+            "array/make",
+            "forall",
+            ["quote", ["x", "y"]],
+            [
+              "array/make",
+              "implies",
+              ["array/make", "edgePred", "x", "y"],
+              ["array/make", "not", ["array/make", "edgePred", "y", "x"]]
+            ]
+          ],
+          ["array/make", "edgePred", "u", "v"]
+        ]
+      ]
+    ],
+    ["define", "m", ["object/get", "res", "model"]],
+    [
+      "define",
+      "key",
+      [
+        "lambda",
+        ["p", "q"],
+        ["string/concat", "edgePred", "(", "p", ",", "q", ")"]
+      ]
+    ],
+    {
+      "edgeUU": ["object/get", "m", ["key", "u", "u"]],
+      "edgeUV": ["object/get", "m", ["key", "u", "v"]],
+      "edgeVU": ["object/get", "m", ["key", "v", "u"]],
+      "satisfiable": ["object/get", "res", "satisfiable"]
+    }
+  ]
+]

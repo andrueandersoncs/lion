@@ -1,0 +1,91 @@
+{
+  "title": "Complete EPR finite-Herbrand satisfiability (FNT) and bounded E-graph equality saturation (UEQ)",
+  "context": "After adding SMT soundness (`unknown` on incomplete theories), uninterpreted predicates, functional Skolemization, and multi-trigger E-matching, `proof/smt` still leaves two major TPTP divisions unaddressed: (1) FNT (CounterSatisfiable / non-theorems) in the Effectively Propositional (EPR) fragment, because `proof/smt` returns `unknown: true` whenever any `forall` axiom is present even when the formula is function-free and exhaustively groundable over its finite Herbrand universe; and (2) UEQ (Unit Equality) benchmarks such as `GRP001-1` (`x * x = e => a * b = b * a`), because `EGraph.ematch` only applies rewrite rules in one direction without bidirectional orientation, constant interning, or bounded operator seeding, and `checkDpllTCertificate` does not yet bind `congruence` `ruleDefs` back to `proof.axioms`.",
+  "decision": "Extend `specs/smt.lion.json` with a complete finite-Herbrand decision procedure for function-free EPR formulas (`isFunctionFreeEpr` + exhaustive `cartesianSubsts` grounding over all Herbrand constants up to `MAX_FORALL_INSTANCES`), certifying `satisfiable: true` with concrete predicate valuations in `model` when `eprComplete` holds while keeping `unknown: true` whenever function symbols or budget limits prevent exhaustive grounding. Extend `specs/euf.lion.json` and `specs/smt.lion.json` with bounded E-graph equality saturation (`saturate` with bidirectional unit-equality rule extraction, rule constant interning, bounded unary/binary operator seeding, and early stopping on disequality refutation), and enforce axiom binding for `congruence` `ruleDefs` inside `checkSingleDpllTLemma` so forged rewrite rules in `dpll-t` certificates are rejected by `proof/valid?`. Add property-based tests, expand `packages/metrics/suites/tptp/` with EPR FNT and UEQ `GRP001-1` tasks, and update `docs-model/`.",
+  "consequences": "`proof/smt` becomes a sound and complete decision procedure for bounded function-free EPR (certifying both UNSAT theorems with `dpll-t` proofs and SAT non-theorems with concrete finite models), proves unit-equality benchmarks like `GRP001-1` with axiom-bound kernel-verified `congruence` + `rup` certificates, rejects tampered `ruleDefs` in `proof/valid?`, and tracks FNT and UEQ coverage in `bun run capability`.",
+  "alternatives": [
+    {
+      "option": "Add a standalone Mace4-style finite model finder and a separate superposition/Knuth-Bendix prover alongside `proof/smt`",
+      "rejected": "Extending Lion's existing DPLL(T) loop with EPR completeness and extending Lion's existing proof-producing `EGraph` with bounded equality saturation keeps one unified solver and one trusted proof kernel (`proof/valid?`)."
+    },
+    {
+      "option": "Allow `congruence` `ruleDefs` in `dpll-t` certificates without checking them against `proof.axioms`",
+      "rejected": "Unbound `ruleDefs` would allow a forged `dpll-t` proof to invent arbitrary rewrite rules not stated by the formula's axioms."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Extend `specs/smt.lion.json` with a complete finite-Herbrand decision procedure for function-free EPR formulas (`isFunctionFreeEpr` + exhaustive `cartesianSubsts` grounding over all Herbrand constants up to `MAX_FORALL_INSTANCES`), certifying `satisfiable: true` with concrete predicate valuations in `model` when `eprComplete` holds while keeping `unknown: true` whenever function symbols or budget limits prevent exhaustive grounding.",
+      "says": {
+        "decision": "complete-epr-finite-herbrand-decision",
+        "chose": "exhaustive-herbrand-grounding-for-function-free-epr",
+        "over": ["always-unknown-on-forall", "separate-mace4-model-finder"],
+        "area": "logic",
+        "because": "by the Bernays-Schönfinkel-Ramsey theorem with equality, a function-free universal formula is satisfiable iff its exhaustive grounding over its finite Herbrand constant universe is satisfiable modulo EUF"
+      }
+    },
+    {
+      "quote": "Extend `specs/euf.lion.json` and `specs/smt.lion.json` with bounded E-graph equality saturation (`saturate` with bidirectional unit-equality rule extraction, rule constant interning, bounded unary/binary operator seeding, and early stopping on disequality refutation), and enforce axiom binding for `congruence` `ruleDefs` inside `checkSingleDpllTLemma` so forged rewrite rules in `dpll-t` certificates are rejected by `proof/valid?`.",
+      "says": {
+        "decision": "bounded-egraph-equality-saturation-for-ueq",
+        "chose": "bidirectional-egraph-saturation-with-axiom-bound-certificates",
+        "over": ["separate-superposition-prover", "unbound-rewrite-ruledefs"],
+        "area": "logic",
+        "because": "bounded equality saturation reuses Lion's proof-producing E-graph and CongruenceCertificate kernel to solve unit-equality theorems like GRP001-1 while binding every rewrite rule to proof.axioms"
+      }
+    },
+    {
+      "quote": "Extend `specs/smt.lion.json` with a complete finite-Herbrand decision procedure for function-free EPR formulas (`isFunctionFreeEpr` + exhaustive `cartesianSubsts` grounding over all Herbrand constants up to `MAX_FORALL_INSTANCES`), certifying `satisfiable: true` with concrete predicate valuations in `model` when `eprComplete` holds while keeping `unknown: true` whenever function symbols or budget limits prevent exhaustive grounding.",
+      "says": {
+        "rule": "smt-decides-function-free-epr-sat-and-unsat",
+        "holds": true,
+        "statement": "`proof/smt` exhaustively grounds bounded function-free EPR formulas to certify both SAT finite models (FNT) and UNSAT proofs while keeping non-EPR formulas soundly `unknown`",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "smt-epr-fnt-satisfiable",
+            "is": "certified"
+          },
+          {
+            "behavior": "smt-epr-unsat-complete",
+            "is": "proved"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Extend `specs/euf.lion.json` and `specs/smt.lion.json` with bounded E-graph equality saturation (`saturate` with bidirectional unit-equality rule extraction, rule constant interning, bounded unary/binary operator seeding, and early stopping on disequality refutation), and enforce axiom binding for `congruence` `ruleDefs` inside `checkSingleDpllTLemma` so forged rewrite rules in `dpll-t` certificates are rejected by `proof/valid?`.",
+      "says": {
+        "rule": "smt-ueq-equality-saturation-axiom-bound",
+        "holds": true,
+        "statement": "`proof/smt` solves unit-equality theorems like `GRP001-1` via bounded E-graph equality saturation and rejects any `dpll-t` certificate whose `congruence` `ruleDefs` are not backed by `proof.axioms`",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "smt-ueq-grp001-saturation",
+            "is": "proved"
+          },
+          {
+            "behavior": "smt-ueq-rule-binding-kernel",
+            "is": "enforced"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Add property-based tests, expand `packages/metrics/suites/tptp/` with EPR FNT and UEQ `GRP001-1` tasks, and update `docs-model/`.",
+      "says": {
+        "rule": "tptp-suite-covers-fnt-and-ueq",
+        "holds": true,
+        "statement": "`packages/metrics/suites/tptp/` includes FNT (EPR counter-satisfiable) and UEQ (`GRP001-1`) benchmark tasks graded by `bun run capability`",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "tptp-suite-fnt-ueq",
+            "is": "present"
+          }
+        ]
+      }
+    }
+  ]
+}

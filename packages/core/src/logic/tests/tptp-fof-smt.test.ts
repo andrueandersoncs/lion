@@ -22,6 +22,7 @@ const predNameArb = Arbitrary.schema(Schema.Literals(["P", "Q", "F", "Alive"]));
 const symNameArb = Arbitrary.schema(
   Schema.Literals(["a", "b", "c", "m", "n", "u"])
 );
+const opNameArb = Arbitrary.schema(Schema.Literals(["mul", "op", "dot", "g"]));
 
 interface SmtOutcome {
   readonly model?: Readonly<Record<string, unknown>>;
@@ -376,5 +377,204 @@ describe("TPTP SMT soundness, FOF/EPR quantifiers, and chase proof verification"
         expect(verifyProof({ same: [a, a + delta] })).toBe(false);
       }),
     { arbitrary: { runs: 15 } }
+  );
+
+  it.effect.prop(
+    "certifies complete EPR finite-Herbrand FNT satisfiability with consistent predicate models while keeping function-symbol formulas unknown",
+    { pred: predNameArb, u: symNameArb },
+    ({ pred, u }) =>
+      Effect.gen(function* () {
+        const v = `${u}_next`;
+        const fnt = (yield* run(
+          [
+            "proof/smt",
+            [
+              "quote",
+              [
+                "and",
+                ["forall", ["x"], ["not", [pred, "x", "x"]]],
+                [
+                  "forall",
+                  ["x", "y"],
+                  ["implies", [pred, "x", "y"], ["not", [pred, "y", "x"]]],
+                ],
+                [pred, u, v],
+              ],
+            ],
+          ],
+          stdlib
+        )) as SmtOutcome;
+        expect(fnt.satisfiable).toBe(true);
+        expect(fnt.unknown).toBeUndefined();
+        expect(fnt.model?.[`${pred}(${u},${v})`]).toBe(true);
+        expect(fnt.model?.[`${pred}(${v},${u})`]).toBe(false);
+        expect(fnt.model?.[`${pred}(${u},${u})`]).toBe(false);
+        expect(fnt.model?.[`${pred}(${v},${v})`]).toBe(false);
+
+        // Adding a function symbol leaves the EPR fragment and stays soundly unknown
+        const nonEpr = (yield* run(
+          [
+            "proof/smt",
+            [
+              "quote",
+              [
+                "and",
+                ["forall", ["x"], ["not", [pred, "x", ["succ", "x"]]]],
+                [pred, u, v],
+              ],
+            ],
+          ],
+          stdlib
+        )) as SmtOutcome;
+        expect(nonEpr.satisfiable).toBe(false);
+        expect(nonEpr.unknown).toBe(true);
+        expect(nonEpr.reason).toBe("quantifiers");
+      }),
+    { arbitrary: { runs: 12 } }
+  );
+
+  it.effect.prop(
+    "proves EPR unsatisfiability completely even without ground predicate triggers",
+    { c: symNameArb, p1: predNameArb },
+    ({ c, p1 }) =>
+      Effect.gen(function* () {
+        const p2 = `${p1}_alt`;
+        const res = (yield* run(
+          [
+            "proof/smt",
+            [
+              "quote",
+              [
+                "and",
+                ["=", c, c],
+                ["forall", ["x"], ["or", [p1, "x"], [p2, "x"]]],
+                ["forall", ["x"], ["not", [p1, "x"]]],
+                ["forall", ["x"], ["not", [p2, "x"]]],
+              ],
+            ],
+          ],
+          stdlib
+        )) as SmtOutcome;
+        expect(res.satisfiable).toBe(false);
+        expect(res.proved).toBe(true);
+        expect(verifyProof(res.proof)).toBe(true);
+      }),
+    { arbitrary: { runs: 12 } }
+  );
+
+  it.effect.prop(
+    "proves UEQ theorems (GRP001-1 and unique identity) via bounded E-graph equality saturation with kernel-valid proofs",
+    { a: symNameArb, op: opNameArb },
+    ({ a, op }) =>
+      Effect.gen(function* () {
+        const b = `${a}_other`;
+        const e = `${a}_id`;
+        const grp = (yield* run(
+          [
+            "proof/smt",
+            [
+              "quote",
+              [
+                "and",
+                ["forall", ["x"], ["=", [op, e, "x"], "x"]],
+                ["forall", ["x"], ["=", [op, "x", e], "x"]],
+                ["forall", ["x"], ["=", [op, "x", "x"], e]],
+                [
+                  "forall",
+                  ["x", "y", "z"],
+                  ["=", [op, [op, "x", "y"], "z"], [op, "x", [op, "y", "z"]]],
+                ],
+                ["!=", [op, a, b], [op, b, a]],
+              ],
+            ],
+          ],
+          stdlib
+        )) as SmtOutcome;
+        expect(grp.satisfiable).toBe(false);
+        expect(grp.proved).toBe(true);
+        expect(verifyProof(grp.proof)).toBe(true);
+        expect(verifyProof(JSON.parse(JSON.stringify(grp.proof)))).toBe(true);
+
+        // Uniqueness of left/right identity: op(e1, x) = x & op(x, e2) = x => e1 = e2
+        const e1 = `${a}_left`;
+        const e2 = `${a}_right`;
+        const uniq = (yield* run(
+          [
+            "proof/smt",
+            [
+              "quote",
+              [
+                "and",
+                ["forall", ["x"], ["=", [op, e1, "x"], "x"]],
+                ["forall", ["x"], ["=", [op, "x", e2], "x"]],
+                ["!=", e1, e2],
+              ],
+            ],
+          ],
+          stdlib
+        )) as SmtOutcome;
+        expect(uniq.satisfiable).toBe(false);
+        expect(uniq.proved).toBe(true);
+        expect(verifyProof(uniq.proof)).toBe(true);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "rejects forged dpll-t congruence ruleDefs that are not bound to proof.axioms",
+    { a: symNameArb },
+    ({ a }) =>
+      Effect.sync(() => {
+        const b = `${a}_other`;
+        const base = {
+          atoms: { 1: ["!=", a, b] },
+          formula: ["!=", a, b],
+          kind: "dpll-t",
+          lemmas: [
+            {
+              certificate: {
+                disequality: [a, b],
+                equalities: [],
+                kind: "congruence",
+                ruleDefs: [
+                  {
+                    lhs: { id: a, kind: "pconst" },
+                    name: "forged_eq",
+                    rhs: { id: b, kind: "pconst" },
+                  },
+                ],
+                rules: ["forged_eq"],
+                steps: [
+                  {
+                    kind: "rewrite",
+                    left: a,
+                    right: b,
+                    rule: "forged_eq",
+                    subst: {},
+                  },
+                ],
+              },
+              clause: [-1],
+            },
+          ],
+          rup: {
+            clauses: [[1], [-1]],
+            kind: "rup",
+            proof: [[]],
+          },
+        };
+        // Rejected with empty axioms
+        expect(verifyProof({ ...base, axioms: [] })).toBe(false);
+        // Rejected with omitted axioms
+        expect(verifyProof(base)).toBe(false);
+        // Rejected with unrelated axiom
+        expect(
+          verifyProof({
+            ...base,
+            axioms: [{ body: ["=", "x", "x"], vars: ["x"] }],
+          })
+        ).toBe(false);
+      }),
+    { arbitrary: { runs: 12 } }
   );
 });

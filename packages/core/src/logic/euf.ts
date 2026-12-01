@@ -83,6 +83,14 @@ type MergeReason = | { readonly kind: "given" }
 
 const MAX_EMATCH_ROUNDS = 4;
 
+const MAX_SATURATION_ROUNDS = 8;
+
+const MAX_RULE_MATCHES = 256;
+
+const MAX_SEED_TERMS = 256;
+
+const MAX_MATCHES_PER_ROOT = 128;
+
 const MAX_TERMS = 2048;
 
 export const appTermId = eufAppTermId;
@@ -230,6 +238,9 @@ export class EGraph {
       const app = this.apps.get(member);
       if (((app !== undefined) && (app.fn === pattern.fn)) && (app.args.length === pattern.args.length)) {
         results.push(...(this.matchAppArgs(pattern.args, app.args, subst)));
+        if (results.length >= MAX_MATCHES_PER_ROOT) {
+          break;
+        }
       }
     }
     return results;
@@ -237,6 +248,68 @@ export class EGraph {
 
   private instantiatePattern(pattern: PatternTerm, subst: ReadonlyMap<string, string>): string | undefined {
     return foldPattern(pattern, ((name) => subst.get(name)), ((id) => this.intern(id)), ((fn, args) => this.internApp(fn, args)));
+  }
+
+  private isAnyEqual(pairs: readonly (readonly [string, string])[] | undefined): boolean {
+    return (pairs !== undefined) && pairs.some((([lhs, rhs]) => this.areEqual(lhs, rhs)));
+  }
+
+  private seedUnaryApps(fn: string, roots: readonly string[], limit: number): void {
+    for (const r of roots) {
+      if (this.parent.size >= limit) {
+        return;
+      }
+      this.internApp(fn, [r]);
+    }
+  }
+
+  private seedBinaryApps(fn: string, roots: readonly string[], limit: number): void {
+    for (const r1 of roots) {
+      for (const r2 of roots) {
+        if (this.parent.size >= limit) {
+          return;
+        }
+        this.internApp(fn, [r1, r2]);
+      }
+    }
+  }
+
+  private seedOperatorApps(rules: readonly RewriteRule[]): void {
+    const consts = new Set<string>();
+    const ops = new Map<string, number>();
+    for (const rule of rules) {
+      collectPatternConstants(rule.lhs, consts);
+      collectPatternConstants(rule.rhs, consts);
+      collectPatternOps(rule.lhs, ops);
+      collectPatternOps(rule.rhs, ops);
+    }
+    for (const c of consts) {
+      this.intern(c);
+    }
+    const roots = this.getRoots();
+    const limit = Math.min(MAX_TERMS, (this.parent.size + MAX_SEED_TERMS));
+    for (const [fn, arity] of ops) {
+      if (arity === 1) {
+        this.seedUnaryApps(fn, roots, limit);
+      } else if (arity === 2) {
+        this.seedBinaryApps(fn, roots, limit);
+      }
+    }
+  }
+
+  private applyPendingRewrites(pending: readonly {
+    readonly left: string;
+    readonly right: string;
+    readonly rule: string;
+    readonly subst: Readonly<Record<string, string>>;
+  }[]): boolean {
+    let mergedAny = false;
+    for (const item of pending) {
+      if (this.merge(item.left, item.right, { "kind": "rewrite", "rule": item.rule, "subst": item.subst })) {
+        mergedAny = true;
+      }
+    }
+    return mergedAny;
   }
 
   private collectRuleMatches(rule: RewriteRule, roots: readonly string[]): {
@@ -252,7 +325,13 @@ export class EGraph {
       subst: Readonly<Record<string, string>>;
     }[] = [];
     for (const root of roots) {
+      if ((out.length >= MAX_RULE_MATCHES) || (this.parent.size >= MAX_TERMS)) {
+        break;
+      }
       for (const subst of this.matchPattern(rule.lhs, root, new Map())) {
+        if ((out.length >= MAX_RULE_MATCHES) || (this.parent.size >= MAX_TERMS)) {
+          break;
+        }
         const left = this.instantiatePattern(rule.lhs, subst);
         const right = this.instantiatePattern(rule.rhs, subst);
         if (((left !== undefined) && (right !== undefined)) && !(this.areEqual(left, right))) {
@@ -263,30 +342,30 @@ export class EGraph {
     return out;
   }
 
-  /** Applies universal rewrite rules via E-matching up to `maxRounds`. */
-  ematch(rules: readonly RewriteRule[], maxRounds = MAX_EMATCH_ROUNDS): void {
+  /** Applies universal rewrite rules via E-matching and bounded equality saturation up to `maxRounds`. */
+  ematch(rules: readonly RewriteRule[], maxRounds = MAX_EMATCH_ROUNDS, stopWhenEqual?: readonly (readonly [string, string])[]): void {
     this.propagate();
-    if (rules.length === 0) {
+    if ((rules.length === 0) || this.isAnyEqual(stopWhenEqual)) {
       return;
     }
-    for (let round = 0; round < maxRounds; round += 1) {
+    if ((stopWhenEqual !== undefined) && (stopWhenEqual.length > 0)) {
+      this.seedOperatorApps(rules);
       this.propagate();
+    }
+    for (let round = 0; round < maxRounds; round += 1) {
       if (this.parent.size >= MAX_TERMS) {
         return;
       }
       const roots = [...(this.members.keys())];
       const pending = rules.flatMap(((rule) => this.collectRuleMatches(rule, roots)));
-      let mergedAny = false;
-      for (const item of pending) {
-        if (this.merge(item.left, item.right, { "kind": "rewrite", "rule": item.rule, "subst": item.subst })) {
-          mergedAny = true;
-        }
+      if (!(this.applyPendingRewrites(pending))) {
+        break;
       }
-      if (!(mergedAny)) {
+      this.propagate();
+      if (this.isAnyEqual(stopWhenEqual)) {
         break;
       }
     }
-    this.propagate();
   }
 
   private findPath(start: string, goal: string): readonly ProofEdge[] | undefined {
@@ -364,7 +443,10 @@ export class EGraph {
     for (const [a, b] of equalities) {
       this.merge(a, b, { "kind": "given" });
     }
-    this.ematch(rules);
+    this.propagate();
+    if (((rules.length > 0) && (disequalities.length > 0)) && !(this.isAnyEqual(disequalities))) {
+      this.ematch(rules, MAX_SATURATION_ROUNDS, disequalities);
+    }
     for (const [lhs, rhs] of disequalities) {
       if (this.areEqual(lhs, rhs)) {
         const steps: CongruenceStep[] = [];
@@ -418,6 +500,31 @@ export const exprToPatternTerm = (expr: unknown, bound: ReadonlySet<string>): Pa
     return { "args": (expr.slice(1)).map(((a) => exprToPatternTerm(a, bound))), "fn": expr[0], "kind": "papp" };
   }
   return { "id": JSON.stringify(expr), "kind": "pconst" };
+};
+
+const collectPatternConstants = (pattern: PatternTerm, out: Set<string>): void => {
+  if (pattern.kind === "pconst") {
+    out.add(pattern.id);
+    return;
+  }
+  if (pattern.kind === "papp") {
+    for (const arg of pattern.args) {
+      collectPatternConstants(arg, out);
+    }
+  }
+};
+
+const collectPatternOps = (pattern: PatternTerm, ops: Map<string, number>): void => {
+  if (pattern.kind !== "papp") {
+    return;
+  }
+  const arity = pattern.args.length;
+  if ((arity === 1) || (arity === 2)) {
+    ops.set(pattern.fn, arity);
+  }
+  for (const arg of pattern.args) {
+    collectPatternOps(arg, ops);
+  }
 };
 
 const renderPattern = (pattern: PatternTerm, subst: Readonly<Record<string, string>>): string | undefined =>

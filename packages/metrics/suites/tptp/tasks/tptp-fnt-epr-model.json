@@ -1,0 +1,35 @@
+{
+  "id": "tptp-fnt-epr-model",
+  "pillar": "proofs",
+  "statement": "Define a function of (edgePred, u, v) that certifies an EPR finite-Herbrand model (TPTP FNT / CounterSatisfiable) for an irreflexive, asymmetric binary relation with edgePred(u, v) via proof/smt, returning {satisfiable, edgeUV, edgeVU, edgeUU} from the certified model.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["findModel"],
+    [
+      "and",
+      [
+        "=",
+        ["findModel", "Edge", "a", "b"],
+        {
+          "edgeUU": false,
+          "edgeUV": true,
+          "edgeVU": false,
+          "satisfiable": true
+        }
+      ],
+      [
+        "=",
+        ["findModel", "Likes", "alice", "bob"],
+        {
+          "edgeUU": false,
+          "edgeUV": true,
+          "edgeVU": false,
+          "satisfiable": true
+        }
+      ]
+    ]
+  ],
+  "tags": ["proofs", "tptp", "fnt", "epr", "model"],
+  "origin": "TPTP FNT finite-Herbrand model certification for function-free EPR"
+}

@@ -34,6 +34,16 @@
         "kind": "capability",
         "present": true
       }
+    },
+    {
+      "source": "1e743e4",
+      "quote": "Add verified Lion spec specs/ui-vdom-kernel.lion.json (5 kernel-checked theorems, proof/valid? = true) extracted to packages/ui/src/vdom-kernel.ts (reconcileOp, canReuseDomNode, shouldSyncInputValue, isSafeHrefProtocol, isVoidHtmlTag).",
+      "commits": ["1e743e4"],
+      "says": {
+        "feature": "ui-vdom-verified-kernel",
+        "kind": "capability",
+        "present": true
+      }
     }
   ]
 }

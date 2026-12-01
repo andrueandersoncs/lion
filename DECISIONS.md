@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 276 questions have been decided, 144 records explain them, and of what the records assert, 715 hold when Lion is run, 0 are broken, 446 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 278 questions have been decided, 145 records explain them, and of what the records assert, 718 hold when Lion is run, 0 are broken, 449 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -282,6 +282,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-01 | [`chase-same-premise-verification`](#chase-same-premise-verification) | `allow-well-formed-existential-unknown-same-pairs` | [TPTP-driven SMT soundness, FOF/EPR quantifier engine, chase proof verification, and TPTP capability suite](#tptp-smt-soundness-and-fof-epr) |
 | 2026-12-01 | [`smt-fof-epr-quantifier-engine`](#smt-fof-epr-quantifier-engine) | `predicates-functional-skolem-multitrigger-epr-in-dpllt` | [TPTP-driven SMT soundness, FOF/EPR quantifier engine, chase proof verification, and TPTP capability suite](#tptp-smt-soundness-and-fof-epr) |
 | 2026-12-01 | [`smt-sound-unknown-and-ematch-pruning`](#smt-sound-unknown-and-ematch-pruning) | `sound-unknown-with-pruned-triggers-and-guarded-nelson-oppen` | [TPTP-driven SMT soundness, FOF/EPR quantifier engine, chase proof verification, and TPTP capability suite](#tptp-smt-soundness-and-fof-epr) |
+| 2026-12-01 | [`bounded-egraph-equality-saturation-for-ueq`](#bounded-egraph-equality-saturation-for-ueq) | `bidirectional-egraph-saturation-with-axiom-bound-certificates` | [Complete EPR finite-Herbrand satisfiability (FNT) and bounded E-graph equality saturation (UEQ)](#tptp-epr-fnt-and-ueq-saturation) |
+| 2026-12-01 | [`complete-epr-finite-herbrand-decision`](#complete-epr-finite-herbrand-decision) | `exhaustive-herbrand-grounding-for-function-free-epr` | [Complete EPR finite-Herbrand satisfiability (FNT) and bounded E-graph equality saturation (UEQ)](#tptp-epr-fnt-and-ueq-saturation) |
 
 <a id="program-representation"></a>
 
@@ -6507,6 +6509,7 @@ Recorded 2026-12-01 in `history/notes/ui-ux-formal-verification.json`.
 
 - Stated, not checked by running Lion: decided `ui-ux-formal-verification-architecture`: `two-layer-proof-gated-ir`. "Extend @lionlang/ui with a unified pure-JSON UiUxSpec IR verified across two strictly separated layers: (1) a Hard Formal Layer inside Lion's Datalog, SMT (proof/smt), optimization (proof/optimize), inductive invariant (proof/invariant), BMC (proof/bmc), and TLA+ liveness (proof/liveness) proof kernel checked by proof/valid? and optionally sealed in an Ed25519 ProofEnvelope; and (2) an explicitly separated Soft Empirical Layer powered by @lionlang/typesafe-ai with why provenance and proof/sensitivity that never overrides hard pass/fail."
 - Stated, not checked by running Lion: `ui-ux-formal-verification` exists. "Provide composable skill packs unifying anthropics/frontend-design, emilkowalski/skills, nextlevelbuilder/ui-ux-pro-max, and pbakaus/impeccable (motion durations/curves/no-scale-zero/GPU-only/reduced-motion, tinted neutrals, concentric nested radii, AI-slop detection, dual-theme contrast, emoji-icon ban, placeholder-only input detection, and stratified-Datalog stale-waiver governance) with SMT consistency proving and good/bad example calibration (@lionlang/ui/skills), proof-gated compilers targeting both zero-runtime React TSX+CSS and standalone static or Lion-runtime HTML (@lionlang/ui/compile), a Lion-driven fuzz generator and generic browser physics/trace oracle using proof/trace (@lionlang/ui/oracle), four new closed-algebra UI primitives (ui/dialog, ui/nav, ui/form, ui/island), invariant-guarded runtime sessions, and lion ui verify|compile|calibrate CLI commands."
+- Stated, not checked by running Lion: `ui-vdom-verified-kernel` exists. "Add verified Lion spec specs/ui-vdom-kernel.lion.json (5 kernel-checked theorems, proof/valid? = true) extracted to packages/ui/src/vdom-kernel.ts (reconcileOp, canReuseDomNode, shouldSyncInputValue, isSafeHrefProtocol, isVoidHtmlTag)."
 
 <a id="chase-same-premise-verification"></a>
 
@@ -6558,3 +6561,44 @@ Now: `predicates-functional-skolem-multitrigger-epr-in-dpllt`.
 Now: `sound-unknown-with-pruned-triggers-and-guarded-nelson-oppen`.
 
 - 2026-12-01 `smt-sound-unknown-and-ematch-pruning`: `sound-unknown-with-pruned-triggers-and-guarded-nelson-oppen` over `optimistic-sat-on-incomplete-theories`: "Fix SMT soundness and E-matching performance in `specs/smt.lion.json` so `proof/smt` returns `{ satisfiable: false, proved: false, unknown: true }` with `reason: "quantifiers"` or `"incomplete-theory"` whenever unrefuted `forall` axioms or dropped non-SOS nonlinear constraints remain, prunes redundant sub-triggers in `triggersForAxiom`, and restricts `shareArithEqualitiesToEuf` to variables that participate in non-trivial arithmetic constraints." (`tptp-smt-soundness-and-fof-epr.json`)
+
+<a id="bounded-egraph-equality-saturation-for-ueq"></a>
+
+## bounded-egraph-equality-saturation-for-ueq
+
+Now: `bidirectional-egraph-saturation-with-axiom-bound-certificates`.
+
+- 2026-12-01 `bounded-egraph-equality-saturation-for-ueq`: `bidirectional-egraph-saturation-with-axiom-bound-certificates` over `separate-superposition-prover`, `unbound-rewrite-ruledefs`: "Extend `specs/euf.lion.json` and `specs/smt.lion.json` with bounded E-graph equality saturation (`saturate` with bidirectional unit-equality rule extraction, rule constant interning, bounded unary/binary operator seeding, and early stopping on disequality refutation), and enforce axiom binding for `congruence` `ruleDefs` inside `checkSingleDpllTLemma` so forged rewrite rules in `dpll-t` certificates are rejected by `proof/valid?`." (`tptp-epr-fnt-and-ueq-saturation.json`)
+
+<a id="tptp-epr-fnt-and-ueq-saturation"></a>
+
+### Complete EPR finite-Herbrand satisfiability (FNT) and bounded E-graph equality saturation (UEQ)
+
+Recorded 2026-12-01 in `history/notes/tptp-epr-fnt-and-ueq-saturation.json`.
+
+**Context.** After adding SMT soundness (`unknown` on incomplete theories), uninterpreted predicates, functional Skolemization, and multi-trigger E-matching, `proof/smt` still leaves two major TPTP divisions unaddressed: (1) FNT (CounterSatisfiable / non-theorems) in the Effectively Propositional (EPR) fragment, because `proof/smt` returns `unknown: true` whenever any `forall` axiom is present even when the formula is function-free and exhaustively groundable over its finite Herbrand universe; and (2) UEQ (Unit Equality) benchmarks such as `GRP001-1` (`x * x = e => a * b = b * a`), because `EGraph.ematch` only applies rewrite rules in one direction without bidirectional orientation, constant interning, or bounded operator seeding, and `checkDpllTCertificate` does not yet bind `congruence` `ruleDefs` back to `proof.axioms`.
+
+**Decision.** Extend `specs/smt.lion.json` with a complete finite-Herbrand decision procedure for function-free EPR formulas (`isFunctionFreeEpr` + exhaustive `cartesianSubsts` grounding over all Herbrand constants up to `MAX_FORALL_INSTANCES`), certifying `satisfiable: true` with concrete predicate valuations in `model` when `eprComplete` holds while keeping `unknown: true` whenever function symbols or budget limits prevent exhaustive grounding. Extend `specs/euf.lion.json` and `specs/smt.lion.json` with bounded E-graph equality saturation (`saturate` with bidirectional unit-equality rule extraction, rule constant interning, bounded unary/binary operator seeding, and early stopping on disequality refutation), and enforce axiom binding for `congruence` `ruleDefs` inside `checkSingleDpllTLemma` so forged rewrite rules in `dpll-t` certificates are rejected by `proof/valid?`. Add property-based tests, expand `packages/metrics/suites/tptp/` with EPR FNT and UEQ `GRP001-1` tasks, and update `docs-model/`.
+
+**Consequences.** `proof/smt` becomes a sound and complete decision procedure for bounded function-free EPR (certifying both UNSAT theorems with `dpll-t` proofs and SAT non-theorems with concrete finite models), proves unit-equality benchmarks like `GRP001-1` with axiom-bound kernel-verified `congruence` + `rup` certificates, rejects tampered `ruleDefs` in `proof/valid?`, and tracks FNT and UEQ coverage in `bun run capability`.
+
+**Alternatives considered.**
+
+- Add a standalone Mace4-style finite model finder and a separate superposition/Knuth-Bendix prover alongside `proof/smt`. Extending Lion's existing DPLL(T) loop with EPR completeness and extending Lion's existing proof-producing `EGraph` with bounded equality saturation keeps one unified solver and one trusted proof kernel (`proof/valid?`).
+- Allow `congruence` `ruleDefs` in `dpll-t` certificates without checking them against `proof.axioms`. Unbound `ruleDefs` would allow a forged `dpll-t` proof to invent arbitrary rewrite rules not stated by the formula's axioms.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `complete-epr-finite-herbrand-decision`: `exhaustive-herbrand-grounding-for-function-free-epr`. "Extend `specs/smt.lion.json` with a complete finite-Herbrand decision procedure for function-free EPR formulas (`isFunctionFreeEpr` + exhaustive `cartesianSubsts` grounding over all Herbrand constants up to `MAX_FORALL_INSTANCES`), certifying `satisfiable: true` with concrete predicate valuations in `model` when `eprComplete` holds while keeping `unknown: true` whenever function symbols or budget limits prevent exhaustive grounding."
+- Stated, not checked by running Lion: decided `bounded-egraph-equality-saturation-for-ueq`: `bidirectional-egraph-saturation-with-axiom-bound-certificates`. "Extend `specs/euf.lion.json` and `specs/smt.lion.json` with bounded E-graph equality saturation (`saturate` with bidirectional unit-equality rule extraction, rule constant interning, bounded unary/binary operator seeding, and early stopping on disequality refutation), and enforce axiom binding for `congruence` `ruleDefs` inside `checkSingleDpllTLemma` so forged rewrite rules in `dpll-t` certificates are rejected by `proof/valid?`."
+- Holds when Lion is run: rule `smt-decides-function-free-epr-sat-and-unsat` holds. "Extend `specs/smt.lion.json` with a complete finite-Herbrand decision procedure for function-free EPR formulas (`isFunctionFreeEpr` + exhaustive `cartesianSubsts` grounding over all Herbrand constants up to `MAX_FORALL_INSTANCES`), certifying `satisfiable: true` with concrete predicate valuations in `model` when `eprComplete` holds while keeping `unknown: true` whenever function symbols or budget limits prevent exhaustive grounding."
+- Holds when Lion is run: rule `smt-ueq-equality-saturation-axiom-bound` holds. "Extend `specs/euf.lion.json` and `specs/smt.lion.json` with bounded E-graph equality saturation (`saturate` with bidirectional unit-equality rule extraction, rule constant interning, bounded unary/binary operator seeding, and early stopping on disequality refutation), and enforce axiom binding for `congruence` `ruleDefs` inside `checkSingleDpllTLemma` so forged rewrite rules in `dpll-t` certificates are rejected by `proof/valid?`."
+- Holds when Lion is run: rule `tptp-suite-covers-fnt-and-ueq` holds. "Add property-based tests, expand `packages/metrics/suites/tptp/` with EPR FNT and UEQ `GRP001-1` tasks, and update `docs-model/`."
+
+<a id="complete-epr-finite-herbrand-decision"></a>
+
+## complete-epr-finite-herbrand-decision
+
+Now: `exhaustive-herbrand-grounding-for-function-free-epr`.
+
+- 2026-12-01 `complete-epr-finite-herbrand-decision`: `exhaustive-herbrand-grounding-for-function-free-epr` over `always-unknown-on-forall`, `separate-mace4-model-finder`: "Extend `specs/smt.lion.json` with a complete finite-Herbrand decision procedure for function-free EPR formulas (`isFunctionFreeEpr` + exhaustive `cartesianSubsts` grounding over all Herbrand constants up to `MAX_FORALL_INSTANCES`), certifying `satisfiable: true` with concrete predicate valuations in `model` when `eprComplete` holds while keeping `unknown: true` whenever function symbols or budget limits prevent exhaustive grounding." (`tptp-epr-fnt-and-ueq-saturation.json`)

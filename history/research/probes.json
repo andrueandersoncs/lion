@@ -24325,5 +24325,241 @@
         ["else", ["quote", "missing"]]
       ]
     ]
+  },
+  {
+    "case": "smt-epr-fnt-satisfiable",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "fnt",
+        [
+          "proof/smt",
+          [
+            "quote",
+            [
+              "and",
+              ["forall", ["x"], ["not", ["R", "x", "x"]]],
+              [
+                "forall",
+                ["x", "y"],
+                ["implies", ["R", "x", "y"], ["not", ["R", "y", "x"]]]
+              ],
+              ["R", "a", "b"],
+              ["!=", "a", "c"]
+            ]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "nonEpr",
+        [
+          "proof/smt",
+          [
+            "quote",
+            [
+              "and",
+              ["forall", ["x"], ["=", ["f", ["f", "x"]], "x"]],
+              ["!=", ["f", "a"], "a"]
+            ]
+          ]
+        ]
+      ],
+      ["define", "m", ["object/get", "fnt", "model"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["object/get", "fnt", "satisfiable"], true],
+            ["=", ["object/get", "m", "R(a,b)"], true],
+            ["=", ["object/get", "m", "R(a,a)"], false],
+            ["=", ["object/get", "m", "R(b,a)"], false],
+            ["=", ["object/get", "nonEpr", "satisfiable"], false],
+            ["=", ["object/get", "nonEpr", "unknown"], true]
+          ],
+          ["quote", "certified"]
+        ],
+        ["else", ["quote", "uncertified"]]
+      ]
+    ]
+  },
+  {
+    "case": "smt-epr-unsat-complete",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "r1",
+        [
+          "proof/smt",
+          [
+            "quote",
+            ["and", ["forall", ["x", "y"], ["=", "x", "y"]], ["!=", "a", "b"]]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "r2",
+        [
+          "proof/smt",
+          [
+            "quote",
+            [
+              "and",
+              ["=", "a", "a"],
+              ["forall", ["x"], ["or", ["Red", "x"], ["Blue", "x"]]],
+              ["forall", ["x"], ["not", ["Red", "x"]]],
+              ["forall", ["x"], ["not", ["Blue", "x"]]]
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["object/get", "r1", "proved"], true],
+            ["=", ["proof/valid?", ["object/get", "r1", "proof"]], true],
+            ["=", ["object/get", "r2", "proved"], true],
+            ["=", ["proof/valid?", ["object/get", "r2", "proof"]], true]
+          ],
+          ["quote", "proved"]
+        ],
+        ["else", ["quote", "unproved"]]
+      ]
+    ]
+  },
+  {
+    "case": "smt-ueq-grp001-saturation",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "grp",
+        [
+          "proof/smt",
+          [
+            "quote",
+            [
+              "and",
+              ["forall", ["x"], ["=", ["mul", "e", "x"], "x"]],
+              ["forall", ["x"], ["=", ["mul", "x", "e"], "x"]],
+              ["forall", ["x"], ["=", ["mul", "x", "x"], "e"]],
+              [
+                "forall",
+                ["x", "y", "z"],
+                [
+                  "=",
+                  ["mul", ["mul", "x", "y"], "z"],
+                  ["mul", "x", ["mul", "y", "z"]]
+                ]
+              ],
+              ["!=", ["mul", "a", "b"], ["mul", "b", "a"]]
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["object/get", "grp", "proved"], true],
+            ["=", ["proof/valid?", ["object/get", "grp", "proof"]], true]
+          ],
+          ["quote", "proved"]
+        ],
+        ["else", ["quote", "unproved"]]
+      ]
+    ]
+  },
+  {
+    "case": "smt-ueq-rule-binding-kernel",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "forged",
+        [
+          "quote",
+          {
+            "atoms": { "1": ["!=", "a", "b"] },
+            "axioms": [],
+            "formula": ["!=", "a", "b"],
+            "kind": "dpll-t",
+            "lemmas": [
+              {
+                "certificate": {
+                  "disequality": ["a", "b"],
+                  "equalities": [],
+                  "kind": "congruence",
+                  "ruleDefs": [
+                    {
+                      "lhs": { "id": "a", "kind": "pconst" },
+                      "name": "fake_eq",
+                      "rhs": { "id": "b", "kind": "pconst" }
+                    }
+                  ],
+                  "rules": ["fake_eq"],
+                  "steps": [
+                    {
+                      "kind": "rewrite",
+                      "left": "a",
+                      "right": "b",
+                      "rule": "fake_eq",
+                      "subst": {}
+                    }
+                  ]
+                },
+                "clause": [-1]
+              }
+            ],
+            "rup": {
+              "clauses": [[1], [-1]],
+              "kind": "rup",
+              "proof": [[]]
+            }
+          }
+        ]
+      ],
+      [
+        "cond",
+        [["=", ["proof/valid?", "forged"], false], ["quote", "enforced"]],
+        ["else", ["quote", "bypassed"]]
+      ]
+    ]
+  },
+  {
+    "case": "tptp-suite-fnt-ueq",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["define", "tasks", ["repo/files", "packages/metrics/suites/tptp/tasks"]],
+      [
+        "define",
+        "sols",
+        ["repo/files", "packages/metrics/suites/tptp/solutions"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["array/length", "tasks"], 7],
+            ["=", ["array/length", "tasks"], ["array/length", "sols"]]
+          ],
+          ["quote", "present"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
   }
 ]
