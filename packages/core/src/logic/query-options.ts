@@ -15,7 +15,12 @@ import {
   repeatedIn,
   validateKeyColumns,
 } from "@/logic/query-options-kernel";
-import { type CustomMerge, compareValues, show } from "@/logic/terms";
+import {
+  type CustomMerge,
+  compareValues,
+  isPlainObject,
+  show,
+} from "@/logic/terms";
 import { fitsForm } from "@/schemas/evaluation";
 
 interface SortKey {
@@ -77,17 +82,12 @@ const fail = (message: string) => Effect.fail(new LogicError({ message }));
 export const readOptions = (form: keyof typeof FORMS, options: unknown) => {
   const { example, names } = FORMS[form];
   const subject = `${form[0]?.toUpperCase()}${form.slice(1)}`;
-  if (
-    typeof options !== "object" ||
-    options === null ||
-    Array.isArray(options)
-  ) {
+  if (!isPlainObject(options)) {
     return fail(
       `${subject} options must be a record such as ${example}, but found ${show(options)}.`
     );
   }
-  const record = options as Record<string, unknown>;
-  const unknown = Object.keys(record).find((key) => !names.includes(key));
+  const unknown = Object.keys(options).find((key) => !names.includes(key));
   if (unknown !== undefined) {
     const known =
       names.length === 1
@@ -96,16 +96,16 @@ export const readOptions = (form: keyof typeof FORMS, options: unknown) => {
     return fail(`Unknown ${form} option "${unknown}". ${known}`);
   }
   const count = ["limit", "offset"].find(
-    (name) => record[name] !== undefined && !isCount(record[name])
+    (name) => options[name] !== undefined && !isCount(options[name])
   );
   if (count !== undefined) {
     return fail(
-      `The ${form} option "${count}" must be a whole number of at least 0, but found ${show(record[count])}.`
+      `The ${form} option "${count}" must be a whole number of at least 0, but found ${show(options[count])}.`
     );
   }
-  const { assert } = record;
+  const { assert } = options;
   return isValidAssert(assert)
-    ? Effect.succeed(record)
+    ? Effect.succeed(options)
     : fail(
         `The ${form} option "assert" must be "some" or "none", but found ${show(assert)}.`
       );
@@ -253,13 +253,11 @@ const isNonEmptyString = (value: unknown): value is string =>
 const parseReferences = (
   value: unknown
 ): Readonly<Record<string, readonly [string, string]>> | undefined => {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (!isPlainObject(value)) {
     return undefined;
   }
   const result: Record<string, readonly [string, string]> = {};
-  for (const [column, target] of Object.entries(
-    value as Record<string, unknown>
-  )) {
+  for (const [column, target] of Object.entries(value)) {
     if (
       !(
         Array.isArray(target) &&
@@ -275,52 +273,48 @@ const parseReferences = (
   return result;
 };
 
-const metadataProblem = (
-  name: string,
-  raw: Record<string, unknown>,
-  parsedReferences:
-    | Readonly<Record<string, readonly [string, string]>>
-    | undefined
-): string | undefined => {
-  const { certified, description, references, synonyms } = raw;
-  if (!(description === undefined || typeof description === "string")) {
-    return `The description of "${name}" must be a string, but found ${show(description)}.`;
-  }
-  if (
-    !(
-      synonyms === undefined ||
-      (Array.isArray(synonyms) && synonyms.every(isNonEmptyString))
-    )
-  ) {
-    return `The synonyms of "${name}" must be a list of non-empty strings, but found ${show(synonyms)}.`;
-  }
-  if (!(certified === undefined || typeof certified === "boolean")) {
-    return `The certified option of "${name}" must be true or false, but found ${show(certified)}.`;
-  }
-  if (references !== undefined && parsedReferences === undefined) {
-    return `The references of "${name}" must map a column name to [relation, column], as in {"supplier_id": ["supplier", "id"]}, but found ${show(references)}.`;
-  }
-  return undefined;
-};
-
 const parseRelationMetadata = (name: string, raw: Record<string, unknown>) => {
   const { certified, description, references, synonyms } = raw;
-  const parsedReferences =
-    references === undefined ? undefined : parseReferences(references);
-  const problem = metadataProblem(name, raw, parsedReferences);
-  if (problem !== undefined) {
-    return fail(problem);
+  const out: {
+    certified?: boolean;
+    description?: string;
+    references?: Readonly<Record<string, readonly [string, string]>>;
+    synonyms?: readonly string[];
+  } = {};
+  if (description !== undefined) {
+    if (typeof description !== "string") {
+      return fail(
+        `The description of "${name}" must be a string, but found ${show(description)}.`
+      );
+    }
+    out.description = description;
   }
-  return Effect.succeed({
-    ...(certified === undefined ? {} : { certified: certified as boolean }),
-    ...(description === undefined
-      ? {}
-      : { description: description as string }),
-    ...(parsedReferences === undefined ? {} : { references: parsedReferences }),
-    ...(synonyms === undefined
-      ? {}
-      : { synonyms: synonyms as readonly string[] }),
-  });
+  if (synonyms !== undefined) {
+    if (!(Array.isArray(synonyms) && synonyms.every(isNonEmptyString))) {
+      return fail(
+        `The synonyms of "${name}" must be a list of non-empty strings, but found ${show(synonyms)}.`
+      );
+    }
+    out.synonyms = synonyms;
+  }
+  if (certified !== undefined) {
+    if (typeof certified !== "boolean") {
+      return fail(
+        `The certified option of "${name}" must be true or false, but found ${show(certified)}.`
+      );
+    }
+    out.certified = certified;
+  }
+  if (references !== undefined) {
+    const parsedReferences = parseReferences(references);
+    if (parsedReferences === undefined) {
+      return fail(
+        `The references of "${name}" must map a column name to [relation, column], as in {"supplier_id": ["supplier", "id"]}, but found ${show(references)}.`
+      );
+    }
+    out.references = parsedReferences;
+  }
+  return Effect.succeed(out);
 };
 
 const referencesProblem = (
@@ -328,12 +322,10 @@ const referencesProblem = (
   columns: readonly string[],
   references: Readonly<Record<string, readonly [string, string]>>
 ): string | undefined => {
-  for (const column of Object.keys(references)) {
-    if (!columns.includes(column)) {
-      return `The references of "${name}" name "${column}", which is not one of its columns (${columns.join(", ")}).`;
-    }
-  }
-  return undefined;
+  const missing = Object.keys(references).find((col) => !columns.includes(col));
+  return missing === undefined
+    ? undefined
+    : `The references of "${name}" name "${missing}", which is not one of its columns (${columns.join(", ")}).`;
 };
 
 /** Checks a relation's columns, key, merge, and references against each other; undefined if valid. */
@@ -345,23 +337,16 @@ export const validateRelationParts = (
   references?: Readonly<Record<string, readonly [string, string]>>
 ): string | undefined => {
   const repeated = repeatedIn(columns);
-  if (repeated !== undefined) {
-    return repeats(name, repeated, "");
-  }
-  const badKey = key === undefined ? undefined : keyProblem(name, columns, key);
-  if (badKey !== undefined) {
-    return badKey;
-  }
-  const badMerge =
-    merge === undefined || merge.length === 0
+  return (
+    (repeated === undefined ? undefined : repeats(name, repeated, "")) ??
+    (key === undefined ? undefined : keyProblem(name, columns, key)) ??
+    (merge === undefined || merge.length === 0
       ? undefined
-      : mergeProblem(name, columns, key, merge);
-  if (badMerge !== undefined) {
-    return badMerge;
-  }
-  return references === undefined
-    ? undefined
-    : referencesProblem(name, columns, references);
+      : mergeProblem(name, columns, key, merge)) ??
+    (references === undefined
+      ? undefined
+      : referencesProblem(name, columns, references))
+  );
 };
 
 /** Parses and validates a relation's options record (`key`, `schema`, `merge`, ontology metadata). */
@@ -383,10 +368,7 @@ export const parseRelationOptions = (name: string, options: unknown) =>
         `The schema of "${name}" must be the name of a declared schema, but found ${show(schema)}.`
       );
     }
-    const merges =
-      typeof merge === "object" && merge !== null && !Array.isArray(merge)
-        ? Object.entries(merge as Record<string, unknown>)
-        : undefined;
+    const merges = isPlainObject(merge) ? Object.entries(merge) : undefined;
     if (
       !(
         merge === undefined ||

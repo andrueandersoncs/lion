@@ -32,6 +32,37 @@ const withDb = <A, E, R>(
     expected
   );
 
+const goalProofForm = (
+  formName: LogicForm["form"],
+  arity: number | readonly [number, number],
+  expected: string,
+  goalError: (goal: unknown) => string,
+  extract: (args: readonly unknown[]) => {
+    readonly goal: unknown;
+    readonly parts: readonly unknown[];
+    readonly preError?: string;
+  }
+) =>
+  logicFunction(
+    takes(
+      arity,
+      (...args: unknown[]) => {
+        const { goal, parts, preError } = extract(args);
+        if (preError !== undefined) {
+          return logicError(preError);
+        }
+        if (!isGoal(goal)) {
+          return logicError(goalError(goal));
+        }
+        const form = new LogicForm(formName, parts);
+        return Effect.flatMap(isWriting, (writing) =>
+          writing ? Effect.succeed(form) : answer(form)
+        );
+      },
+      expected
+    )
+  );
+
 /**
  * Proofs: checking proof values with a small trusted kernel (`proof/valid?`),
  * proving or refuting any closed goal (`proof/prove`), computing exact
@@ -65,21 +96,13 @@ export const module = {
    * critical single-point-of-failure base facts, redundant facts backed by
    * alternative derivations, resilience, and minimal retraction cut-sets.
    */
-  sensitivity: logicFunction(
-    takes(
-      1,
-      (goal: unknown) =>
-        Effect.gen(function* () {
-          if (!isGoal(goal)) {
-            return yield* logicError(
-              `proof/sensitivity expects a goal or boolean, but found ${show(goal)}.`
-            );
-          }
-          const form = new LogicForm("proof/sensitivity", [goal]);
-          return (yield* isWriting) ? form : yield* answer(form);
-        }),
-      "a goal"
-    )
+  sensitivity: goalProofForm(
+    "proof/sensitivity",
+    1,
+    "a goal",
+    (goal) =>
+      `proof/sensitivity expects a goal or boolean, but found ${show(goal)}.`,
+    ([goal]) => ({ goal, parts: [goal] })
   ),
 
   /**
@@ -87,24 +110,15 @@ export const module = {
    * or empirical/derived database goal), returning a kernel-verifiable proof,
    * ground facts, closed-world assumptions, or a concrete counterexample.
    */
-  prove: logicFunction(
-    takes(
-      [1, 2],
-      (goal: unknown, options?: unknown) =>
-        Effect.gen(function* () {
-          if (!isGoal(goal)) {
-            return yield* logicError(
-              `proof/prove expects a goal or boolean, but found ${show(goal)}.`
-            );
-          }
-          const form = new LogicForm(
-            "proof/prove",
-            options === undefined ? [goal] : [goal, options]
-          );
-          return (yield* isWriting) ? form : yield* answer(form);
-        }),
-      "a goal and optional options"
-    )
+  prove: goalProofForm(
+    "proof/prove",
+    [1, 2],
+    "a goal and optional options",
+    (goal) => `proof/prove expects a goal or boolean, but found ${show(goal)}.`,
+    ([goal, options]) => ({
+      goal,
+      parts: options === undefined ? [goal] : [goal, options],
+    })
   ),
 
   /**
@@ -113,21 +127,12 @@ export const module = {
    * and Charnes-Cooper linear-fractional projection), with endpoint witnesses
    * and kernel-checkable bound or unsatisfiability certificates.
    */
-  bounds: logicFunction(
-    takes(
-      2,
-      (target: unknown, goal: unknown) =>
-        Effect.gen(function* () {
-          if (!isGoal(goal)) {
-            return yield* logicError(
-              `proof/bounds expects a goal, but found ${show(goal)}.`
-            );
-          }
-          const form = new LogicForm("proof/bounds", [target, goal]);
-          return (yield* isWriting) ? form : yield* answer(form);
-        }),
-      "a numeric expression and a goal"
-    )
+  bounds: goalProofForm(
+    "proof/bounds",
+    2,
+    "a numeric expression and a goal",
+    (goal) => `proof/bounds expects a goal, but found ${show(goal)}.`,
+    ([target, goal]) => ({ goal, parts: [target, goal] })
   ),
 
   /**
@@ -136,30 +141,20 @@ export const module = {
    * achieving witness, and a duality-certified optimality proof verified by
    * `proof/valid?`.
    */
-  optimize: logicFunction(
-    takes(
-      3,
-      (direction: unknown, target: unknown, goal: unknown) =>
-        Effect.gen(function* () {
-          if (direction !== "min" && direction !== "max") {
-            return yield* logicError(
-              `proof/optimize expects "min" or "max" as direction, but found ${show(direction)}.`
-            );
+  optimize: goalProofForm(
+    "proof/optimize",
+    3,
+    "a direction, a numeric objective, and a goal",
+    (goal) => `proof/optimize expects a goal, but found ${show(goal)}.`,
+    ([direction, target, goal]) => ({
+      goal,
+      parts: [direction, target, goal],
+      ...(direction !== "min" && direction !== "max"
+        ? {
+            preError: `proof/optimize expects "min" or "max" as direction, but found ${show(direction)}.`,
           }
-          if (!isGoal(goal)) {
-            return yield* logicError(
-              `proof/optimize expects a goal, but found ${show(goal)}.`
-            );
-          }
-          const form = new LogicForm("proof/optimize", [
-            direction,
-            target,
-            goal,
-          ]);
-          return (yield* isWriting) ? form : yield* answer(form);
-        }),
-      "a direction, a numeric objective, and a goal"
-    )
+        : {}),
+    })
   ),
 
   /**

@@ -129,30 +129,23 @@ const scanLiteralForNonMonotonicity = (
       );
       return;
     }
-    for (const part of term.parts) {
-      scanLiteralForNonMonotonicity(part, headName, points, seen);
-    }
-    return;
+  } else if (term instanceof DeferredCall && isOpaque(term)) {
+    addPoint(
+      points,
+      seen,
+      headName,
+      "opaque-host",
+      `Rule for "${headName}" calls an opaque host function.`
+    );
   }
-  if (term instanceof DeferredCall) {
-    if (isOpaque(term)) {
-      addPoint(
-        points,
-        seen,
-        headName,
-        "opaque-host",
-        `Rule for "${headName}" calls an opaque host function.`
-      );
-    }
-    for (const arg of term.args) {
-      scanLiteralForNonMonotonicity(arg, headName, points, seen);
-    }
-    return;
+  let children: readonly unknown[] = [];
+  if (term instanceof LogicForm) {
+    children = term.parts;
+  } else if (term instanceof DeferredCall || term instanceof Atom) {
+    children = term.args;
   }
-  if (term instanceof Atom) {
-    for (const arg of term.args) {
-      scanLiteralForNonMonotonicity(arg, headName, points, seen);
-    }
+  for (const child of children) {
+    scanLiteralForNonMonotonicity(child, headName, points, seen);
   }
 };
 

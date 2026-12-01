@@ -47,6 +47,16 @@ export interface ObjectStore {
   ) => Effect.Effect<void, ConflictError | LogicError>;
 }
 
+const copyBytes = (bytes: Uint8Array | undefined): Uint8Array | undefined =>
+  bytes === undefined ? undefined : new Uint8Array(bytes);
+
+const casConflict = (path: string): ConflictError =>
+  new ConflictError({
+    actual: 1,
+    expected: 0,
+    message: `Object "${path}" already exists (CAS failed).`,
+  });
+
 /** Pure in-memory `ObjectStore` with atomic `putIfNotExists` CAS. */
 export class MemoryObjectStore implements ObjectStore {
   private readonly objects = new Map<string, Uint8Array>();
@@ -56,10 +66,7 @@ export class MemoryObjectStore implements ObjectStore {
   }
 
   get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return Effect.sync(() => {
-      const value = this.objects.get(path);
-      return value === undefined ? undefined : new Uint8Array(value);
-    });
+    return Effect.sync(() => copyBytes(this.objects.get(path)));
   }
 
   put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
@@ -74,13 +81,7 @@ export class MemoryObjectStore implements ObjectStore {
   ): Effect.Effect<void, ConflictError | LogicError> {
     return Effect.suspend(() => {
       if (this.objects.has(path)) {
-        return Effect.fail(
-          new ConflictError({
-            actual: 1,
-            expected: 0,
-            message: `Object "${path}" already exists (CAS failed).`,
-          })
-        );
+        return Effect.fail(casConflict(path));
       }
       this.objects.set(path, new Uint8Array(data));
       return Effect.void;
@@ -159,24 +160,29 @@ export const decodeJson = <T>(
     try: () => JSON.parse(decoder.decode(bytes)) as T,
   });
 
+const readJsonObject = <T>(
+  store: ObjectStore,
+  path: string,
+  label: string
+): Effect.Effect<T | undefined, LogicError> =>
+  Effect.flatMap(store.get(path), (bytes) =>
+    bytes === undefined
+      ? Effect.succeed(undefined)
+      : decodeJson<T>(bytes, label)
+  );
+
 const fencedError = (epoch: number) =>
   new LogicError({
     message: `Writer epoch ${epoch} is fenced.`,
   });
 
-const normalizePrefix = (prefix: string): string => {
-  if (prefix === "" || prefix.endsWith("/")) {
-    return prefix;
-  }
-  return `${prefix}/`;
-};
+const normalizePrefix = (prefix: string): string =>
+  prefix === "" || prefix.endsWith("/") ? prefix : `${prefix}/`;
 
 const parseSeqFromPath = (path: string): number => {
-  const slash = path.lastIndexOf("/");
-  const file = slash >= 0 ? path.slice(slash + 1) : path;
+  const file = path.slice(path.lastIndexOf("/") + 1);
   const dot = file.indexOf(".");
-  const digits = dot >= 0 ? file.slice(0, dot) : file;
-  return Number.parseInt(digits, 10);
+  return Number.parseInt(dot >= 0 ? file.slice(0, dot) : file, 10);
 };
 
 const EMPTY_MANIFEST: ObjectStoreManifest = {
@@ -194,8 +200,7 @@ const collectWalEntries = (
   upToRevision: number | undefined,
   out: JournalEntry[]
 ): void => {
-  const batch = rec.entries ?? (rec.entry === undefined ? [] : [rec.entry]);
-  for (const item of batch) {
+  for (const item of rec.entries ?? (rec.entry ? [rec.entry] : [])) {
     if (
       item.revision > afterRevision &&
       (upToRevision === undefined || item.revision <= upToRevision)
@@ -212,9 +217,7 @@ const retainedCheckpointsFor = (manifest: ObjectStoreManifest): Set<string> => {
     retained.add(latest.path);
   }
   for (const pin of manifest.pins) {
-    const pinCp = manifest.checkpoints
-      .filter((cp) => cp.revision <= pin.revision)
-      .at(-1);
+    const pinCp = selectLatestCheckpoint(manifest.checkpoints, pin.revision);
     if (pinCp !== undefined) {
       retained.add(pinCp.path);
     }
@@ -222,57 +225,30 @@ const retainedCheckpointsFor = (manifest: ObjectStoreManifest): Set<string> => {
   return retained;
 };
 
-const isManifestObjectPath = (path: string): boolean =>
-  (path.startsWith("manifest/") || path.includes("/manifest/")) &&
+const hasDirSegment = (path: string, dir: string): boolean =>
+  (path.startsWith(`${dir}/`) || path.includes(`/${dir}/`)) &&
   path.endsWith(".json");
 
-const markCheckpointRoots = (
+const markRootsFromPaths = <T>(
   objectStore: ObjectStore,
   blockStore: ObjectStoreBlockStore,
-  checkpointPaths: ReadonlySet<string>,
+  paths: Iterable<string>,
+  labelPrefix: string,
+  rootsOf: (doc: T) => readonly ProllyRoot[],
   liveHashes: Set<string>
 ): Effect.Effect<void, LogicError> =>
   Effect.gen(function* () {
-    for (const cpPath of checkpointPaths) {
-      const bytes = yield* objectStore.get(cpPath);
-      if (bytes === undefined) {
-        continue;
-      }
-      const cp = yield* decodeJson<JournalCheckpoint>(
-        bytes,
-        `checkpoint ${cpPath}`
+    for (const path of paths) {
+      const doc = yield* readJsonObject<T>(
+        objectStore,
+        path,
+        `${labelPrefix} ${path}`
       );
-      if (cp.prollyRoot !== undefined) {
-        yield* collectProllyBlockHashes(cp.prollyRoot, blockStore, liveHashes);
-      }
-    }
-  });
-
-const markSpineRoots = (
-  objectStore: ObjectStore,
-  blockStore: ObjectStoreBlockStore,
-  allKeys: readonly string[],
-  liveHashes: Set<string>
-): Effect.Effect<void, LogicError> =>
-  Effect.gen(function* () {
-    for (const path of allKeys) {
-      if (
-        !(
-          (path.startsWith("spines/") || path.includes("/spines/")) &&
-          path.endsWith(".json")
-        )
-      ) {
+      if (doc === undefined) {
         continue;
       }
-      const bytes = yield* objectStore.get(path);
-      if (bytes === undefined) {
-        continue;
-      }
-      const parsed = yield* decodeJson<{
-        readonly runs?: readonly ProllyRoot[];
-      }>(bytes, `spine ${path}`);
-      for (const run of parsed.runs ?? []) {
-        yield* collectProllyBlockHashes(run, blockStore, liveHashes);
+      for (const root of rootsOf(doc)) {
+        yield* collectProllyBlockHashes(root, blockStore, liveHashes);
       }
     }
   });
@@ -296,31 +272,37 @@ export const sweepUnreferencedBlocks = (
 
     const referencedCheckpoints = new Set<string>();
     for (const path of allKeys) {
-      if (!isManifestObjectPath(path)) {
+      if (!hasDirSegment(path, "manifest")) {
         continue;
       }
-      const bytes = yield* objectStore.get(path);
-      if (bytes === undefined) {
-        continue;
-      }
-      const manifest = yield* decodeJson<ObjectStoreManifest>(
-        bytes,
+      const manifest = yield* readJsonObject<ObjectStoreManifest>(
+        objectStore,
+        path,
         `manifest ${path}`
       );
-      for (const cp of manifest.checkpoints) {
+      for (const cp of manifest?.checkpoints ?? []) {
         referencedCheckpoints.add(cp.path);
       }
     }
 
     const blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
     const liveHashes = new Set<string>();
-    yield* markCheckpointRoots(
+    yield* markRootsFromPaths<JournalCheckpoint>(
       objectStore,
       blockStore,
       referencedCheckpoints,
+      "checkpoint",
+      (cp) => (cp.prollyRoot === undefined ? [] : [cp.prollyRoot]),
       liveHashes
     );
-    yield* markSpineRoots(objectStore, blockStore, allKeys, liveHashes);
+    yield* markRootsFromPaths<{ readonly runs?: readonly ProllyRoot[] }>(
+      objectStore,
+      blockStore,
+      allKeys.filter((p) => hasDirSegment(p, "spines")),
+      "spine",
+      (spine) => spine.runs ?? [],
+      liveHashes
+    );
 
     let deletedBlocks = 0;
     for (const path of blockPaths) {
@@ -336,10 +318,8 @@ export const sweepUnreferencedBlocks = (
 const computeWalCutoff = (manifest: ObjectStoreManifest): number => {
   let walCutoff = manifest.lastCompactedRevision;
   for (const pin of manifest.pins) {
-    const pinCp = manifest.checkpoints
-      .filter((cp) => cp.revision <= pin.revision)
-      .at(-1);
-    const neededFrom = pinCp?.revision ?? 0;
+    const neededFrom =
+      selectLatestCheckpoint(manifest.checkpoints, pin.revision)?.revision ?? 0;
     if (neededFrom < walCutoff) {
       walCutoff = neededFrom;
     }
@@ -391,34 +371,26 @@ export class ObjectStoreJournalStore implements JournalStore {
     return this._fenced;
   }
 
-  private manifestPath(id: number): string {
-    return `${this.prefix}manifest/${padSeq(id)}.json`;
-  }
-
-  private walPath(revision: number): string {
-    return `${this.prefix}wal/${padSeq(revision)}.json`;
-  }
-
-  private checkpointPath(revision: number): string {
-    return `${this.prefix}checkpoints/${padSeq(revision)}.json`;
+  private seqPath(dir: string, seq: number): string {
+    return `${this.prefix}${dir}/${padSeq(seq)}.json`;
   }
 
   /** Reads the highest-numbered manifest from object storage. */
   readLatestManifest(): Effect.Effect<ObjectStoreManifest, LogicError> {
     const self = this;
     return Effect.gen(function* () {
-      const files = yield* self.objectStore.list(`${self.prefix}manifest/`);
-      const latest = files.at(-1);
+      const latest = (yield* self.objectStore.list(
+        `${self.prefix}manifest/`
+      )).at(-1);
       if (latest === undefined) {
         return EMPTY_MANIFEST;
       }
-      const bytes = yield* self.objectStore.get(latest);
-      if (bytes === undefined) {
-        return EMPTY_MANIFEST;
-      }
-      return yield* decodeJson<ObjectStoreManifest>(
-        bytes,
-        `manifest ${latest}`
+      return (
+        (yield* readJsonObject<ObjectStoreManifest>(
+          self.objectStore,
+          latest,
+          `manifest ${latest}`
+        )) ?? EMPTY_MANIFEST
       );
     });
   }
@@ -435,9 +407,11 @@ export class ObjectStoreJournalStore implements JournalStore {
           ...mutate(current),
           manifestId: current.manifestId + 1,
         };
-        const path = self.manifestPath(next.manifestId);
         const outcome = yield* Effect.result(
-          self.objectStore.putIfNotExists(path, encodeJson(next))
+          self.objectStore.putIfNotExists(
+            self.seqPath("manifest", next.manifestId),
+            encodeJson(next)
+          )
         );
         if (Result.isSuccess(outcome)) {
           return next;
@@ -513,7 +487,7 @@ export class ObjectStoreJournalStore implements JournalStore {
           : { entries, writerEpoch: self._writerEpoch };
       const putResult = yield* Effect.result(
         self.objectStore.putIfNotExists(
-          self.walPath(last.revision),
+          self.seqPath("wal", last.revision),
           encodeJson(record)
         )
       );
@@ -544,18 +518,19 @@ export class ObjectStoreJournalStore implements JournalStore {
       if (best === undefined) {
         return undefined;
       }
-      const bytes = yield* self.objectStore.get(best.path);
-      if (bytes === undefined) {
+      const cp = yield* readJsonObject<JournalCheckpoint>(
+        self.objectStore,
+        best.path,
+        `checkpoint ${best.path}`
+      );
+      if (cp === undefined) {
         return yield* Effect.fail(
           new LogicError({
             message: `Missing checkpoint object "${best.path}".`,
           })
         );
       }
-      return yield* decodeJson<JournalCheckpoint>(
-        bytes,
-        `checkpoint ${best.path}`
-      );
+      return cp;
     });
   }
 
@@ -568,16 +543,17 @@ export class ObjectStoreJournalStore implements JournalStore {
       const files = yield* self.objectStore.list(`${self.prefix}wal/`);
       const entries: JournalEntry[] = [];
       for (const path of files) {
-        const maxRev = parseSeqFromPath(path);
-        if (maxRev <= afterRevision) {
+        if (parseSeqFromPath(path) <= afterRevision) {
           continue;
         }
-        const bytes = yield* self.objectStore.get(path);
-        if (bytes === undefined) {
-          continue;
+        const rec = yield* readJsonObject<StoredWalRecord>(
+          self.objectStore,
+          path,
+          `WAL ${path}`
+        );
+        if (rec !== undefined) {
+          collectWalEntries(rec, afterRevision, upToRevision, entries);
         }
-        const rec = yield* decodeJson<StoredWalRecord>(bytes, `WAL ${path}`);
-        collectWalEntries(rec, afterRevision, upToRevision, entries);
       }
       return entries.sort((a, b) => a.revision - b.revision);
     });
@@ -589,7 +565,7 @@ export class ObjectStoreJournalStore implements JournalStore {
     const self = this;
     return Effect.gen(function* () {
       yield* self.ensureActiveWriter();
-      const path = self.checkpointPath(checkpoint.revision);
+      const path = self.seqPath("checkpoints", checkpoint.revision);
       yield* self.objectStore.put(path, encodeJson(checkpoint));
       yield* self.updateManifest((current) => {
         const filtered = current.checkpoints.filter(
@@ -725,7 +701,11 @@ export class ObjectStoreJournalStore implements JournalStore {
       yield* self.pinSnapshot(pinId);
       const sourceManifest = yield* self.readLatestManifest();
       const latestCp = sourceManifest.checkpoints.at(-1);
-      const clone = new ObjectStoreJournalStore(self.objectStore, clonePrefix);
+      const clone = new ObjectStoreJournalStore(
+        self.objectStore,
+        clonePrefix,
+        1
+      );
       const seedManifest: ObjectStoreManifest = {
         checkpoints: latestCp === undefined ? [] : [latestCp],
         lastCompactedRevision: latestCp?.revision ?? 0,
@@ -735,10 +715,7 @@ export class ObjectStoreJournalStore implements JournalStore {
         writerEpoch: 1,
       };
       yield* self.objectStore
-        .putIfNotExists(
-          `${clone.prefix}manifest/${padSeq(1)}.json`,
-          encodeJson(seedManifest)
-        )
+        .putIfNotExists(clone.seqPath("manifest", 1), encodeJson(seedManifest))
         .pipe(
           Effect.mapError((err) =>
             err._tag === "ConflictError"
@@ -748,7 +725,7 @@ export class ObjectStoreJournalStore implements JournalStore {
               : err
           )
         );
-      return new ObjectStoreJournalStore(self.objectStore, clonePrefix, 1);
+      return clone;
     });
   }
 }
@@ -786,15 +763,19 @@ export class ObjectStoreBlockStore implements BlockStore {
   }
 
   get(hash: string): Effect.Effect<ProllyNode | undefined, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const bytes = yield* self.objectStore.get(self.blockPath(hash));
-      if (bytes === undefined) {
-        return undefined;
+    return Effect.map(
+      readJsonObject<ProllyNode>(
+        this.objectStore,
+        this.blockPath(hash),
+        `Prolly block ${hash}`
+      ),
+      (node) => {
+        if (node !== undefined) {
+          this.known.add(hash);
+        }
+        return node;
       }
-      self.known.add(hash);
-      return yield* decodeJson<ProllyNode>(bytes, `Prolly block ${hash}`);
-    });
+    );
   }
 
   has(hash: string): Effect.Effect<boolean, LogicError> {
@@ -870,10 +851,9 @@ export class DurableObjectObjectStore implements ObjectStore {
   }
 
   get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return tryStore(async () => {
-      const value = await this.storage.get<Uint8Array>(this.fullKey(path));
-      return value === undefined ? undefined : new Uint8Array(value);
-    });
+    return tryStore(async () =>
+      copyBytes(await this.storage.get<Uint8Array>(this.fullKey(path)))
+    );
   }
 
   put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
@@ -891,8 +871,7 @@ export class DurableObjectObjectStore implements ObjectStore {
     return Effect.gen(function* () {
       const inserted = yield* tryStore(() =>
         self.storage.transaction(async (txn) => {
-          const existing = await txn.get<Uint8Array>(key);
-          if (existing !== undefined) {
+          if ((await txn.get<Uint8Array>(key)) !== undefined) {
             return false;
           }
           await txn.put(key, new Uint8Array(data));
@@ -900,13 +879,7 @@ export class DurableObjectObjectStore implements ObjectStore {
         })
       );
       if (!inserted) {
-        return yield* Effect.fail(
-          new ConflictError({
-            actual: 1,
-            expected: 0,
-            message: `Object "${path}" already exists (CAS failed).`,
-          })
-        );
+        return yield* Effect.fail(casConflict(path));
       }
     });
   }

@@ -17,7 +17,7 @@ import {
   isValidHints,
   isValidRupShape,
 } from "@/logic/sat-kernel";
-import { isPlainObject, pushMap, show } from "@/logic/terms";
+import { getOrSet, isPlainObject, pushMap, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface RupCertificate {
@@ -46,54 +46,40 @@ interface TseitinContext {
   readonly varByName: Map<string, number>;
 }
 
-const internVar = (ctx: TseitinContext, name: string): number => {
-  const existing = ctx.varByName.get(name);
-  if (existing !== undefined) {
-    return existing;
-  }
-  const id = ctx.nextVar;
-  ctx.nextVar += 1;
-  ctx.varByName.set(name, id);
-  return id;
-};
-
 const freshVar = (ctx: TseitinContext): number => {
   const id = ctx.nextVar;
   ctx.nextVar += 1;
   return id;
 };
 
+const internVar = (ctx: TseitinContext, name: string): number =>
+  getOrSet(ctx.varByName, name, () => freshVar(ctx));
+
 const encodeFormula = (
   formula: unknown,
   ctx: TseitinContext
-): Effect.Effect<number, EvaluationError> =>
-  Effect.gen(function* () {
-    if (typeof formula === "boolean") {
-      const v = freshVar(ctx);
-      ctx.clauses.push([formula ? v : -v]);
-      return v;
-    }
-    if (typeof formula === "string" && formula.length > 0) {
-      return internVar(ctx, formula);
-    }
-    if (
-      typeof formula === "number" &&
-      Number.isInteger(formula) &&
-      formula !== 0
-    ) {
-      const abs = Math.abs(formula);
-      if (abs >= ctx.nextVar) {
-        ctx.nextVar = abs + 1;
-      }
-      return formula;
-    }
-    if (!Array.isArray(formula) || formula.length === 0) {
-      return yield* logicError(
-        `proof/sat could not read formula ${show(formula)}.`
-      );
-    }
-    return yield* encodeCompoundFormula(formula, ctx);
-  });
+): Effect.Effect<number, EvaluationError> => {
+  if (typeof formula === "boolean") {
+    const v = freshVar(ctx);
+    ctx.clauses.push([formula ? v : -v]);
+    return Effect.succeed(v);
+  }
+  if (typeof formula === "string" && formula.length > 0) {
+    return Effect.succeed(internVar(ctx, formula));
+  }
+  if (
+    typeof formula === "number" &&
+    Number.isInteger(formula) &&
+    formula !== 0
+  ) {
+    ctx.nextVar = Math.max(ctx.nextVar, Math.abs(formula) + 1);
+    return Effect.succeed(formula);
+  }
+  if (!Array.isArray(formula) || formula.length === 0) {
+    return logicError(`proof/sat could not read formula ${show(formula)}.`);
+  }
+  return encodeCompoundFormula(formula, ctx);
+};
 
 /** Emits Tseitin CNF clauses defining `out <=> (lits[0] op lits[1] op ...)`. */
 export const emitAndOrClauses = (
@@ -102,17 +88,11 @@ export const emitAndOrClauses = (
   clauses: number[][],
   out: number
 ): number => {
-  if (op === "and") {
-    for (const lit of lits) {
-      clauses.push([-out, lit]);
-    }
-    clauses.push([out, ...lits.map((l) => -l)]);
-  } else {
-    for (const lit of lits) {
-      clauses.push([out, -lit]);
-    }
-    clauses.push([-out, ...lits]);
+  const s = op === "and" ? 1 : -1;
+  for (const lit of lits) {
+    clauses.push([-s * out, s * lit]);
   }
+  clauses.push([s * out, ...lits.map((l) => -s * l)]);
   return out;
 };
 
@@ -134,31 +114,6 @@ export const emitBinaryBoolClauses = (
   return out;
 };
 
-const encodeAndOr = (
-  op: "and" | "or",
-  args: readonly unknown[],
-  ctx: TseitinContext
-): Effect.Effect<number, EvaluationError> =>
-  Effect.gen(function* () {
-    const lits: number[] = [];
-    for (const arg of args) {
-      lits.push(yield* encodeFormula(arg, ctx));
-    }
-    return emitAndOrClauses(op, lits, ctx.clauses, freshVar(ctx));
-  });
-
-const encodeBinaryOp = (
-  op: "iff" | "implies" | "xor",
-  left: unknown,
-  right: unknown,
-  ctx: TseitinContext
-): Effect.Effect<number, EvaluationError> =>
-  Effect.gen(function* () {
-    const a = yield* encodeFormula(left, ctx);
-    const b = yield* encodeFormula(right, ctx);
-    return emitBinaryBoolClauses(op, a, b, ctx.clauses, freshVar(ctx));
-  });
-
 const encodeCompoundFormula = (
   formula: readonly unknown[],
   ctx: TseitinContext
@@ -168,13 +123,22 @@ const encodeCompoundFormula = (
     return Effect.map(encodeFormula(formula[1], ctx), (lit) => -lit);
   }
   if ((head === "and" || head === "or") && formula.length >= 2) {
-    return encodeAndOr(head, formula.slice(1), ctx);
+    return Effect.map(
+      Effect.forEach(formula.slice(1), (arg) => encodeFormula(arg, ctx)),
+      (lits) => emitAndOrClauses(head, lits, ctx.clauses, freshVar(ctx))
+    );
   }
   if (
     (head === "implies" || head === "iff" || head === "xor") &&
     formula.length === 3
   ) {
-    return encodeBinaryOp(head, formula[1], formula[2], ctx);
+    return Effect.map(
+      Effect.all([
+        encodeFormula(formula[1], ctx),
+        encodeFormula(formula[2], ctx),
+      ]),
+      ([a, b]) => emitBinaryBoolClauses(head, a, b, ctx.clauses, freshVar(ctx))
+    );
   }
   return logicError(
     `proof/sat unsupported propositional form ${show(formula)}.`

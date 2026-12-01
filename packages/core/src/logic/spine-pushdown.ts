@@ -28,19 +28,15 @@ import {
 
 const MAX_PUSHDOWN_PROBES = 256;
 
+const isSpilledSpine = (database: LogicDatabase, name: string): boolean =>
+  database.spines.has(name) && !database.hydratedSpines.has(name);
+
 const addValueBinding = (
   bindings: Map<string, Map<string, unknown>>,
   name: string,
   value: unknown
 ): void => {
   getMapMap(bindings, name).set(valueKey(value), value);
-};
-
-const ensureBindingKey = (
-  bindings: Map<string, Map<string, unknown>>,
-  name: string
-): void => {
-  getMapMap(bindings, name);
 };
 
 const tupleMatchesGroundArgs = (atom: Atom, tuple: Tuple): boolean => {
@@ -61,7 +57,7 @@ const harvestBindingsFromTuples = (
 ): void => {
   for (const arg of atom.args) {
     if (arg instanceof LogicVariable && !arg.name.startsWith("_")) {
-      ensureBindingKey(bindings, arg.name);
+      getMapMap(bindings, arg.name);
     }
   }
   for (const tuple of tuples) {
@@ -84,10 +80,7 @@ const seedBindingsFromAtom = (
   bindings: Map<string, Map<string, unknown>>
 ): void => {
   const name = atom.relation.name;
-  if (
-    derivedNames.has(name) ||
-    (database.spines.has(name) && !database.hydratedSpines.has(name))
-  ) {
+  if (derivedNames.has(name) || isSpilledSpine(database, name)) {
     return;
   }
   const rows = database.facts.get(name);
@@ -116,23 +109,10 @@ const seedBindingsFromConstraint = (
     Array.isArray(lit.parts[1]) &&
     lit.parts[1].every(isGroundValue)
   ) {
-    ensureBindingKey(bindings, lit.parts[0].name);
+    getMapMap(bindings, lit.parts[0].name);
     for (const item of lit.parts[1]) {
       addValueBinding(bindings, lit.parts[0].name, item);
     }
-  }
-};
-
-const seedBindingsFromLiteral = (
-  database: LogicDatabase,
-  derivedNames: ReadonlySet<string>,
-  lit: Literal,
-  bindings: Map<string, Map<string, unknown>>
-): void => {
-  if (lit instanceof Atom) {
-    seedBindingsFromAtom(database, derivedNames, lit, bindings);
-  } else {
-    seedBindingsFromConstraint(lit, bindings);
   }
 };
 
@@ -237,21 +217,18 @@ const partitionBodyLiterals = (
   const bindings = new Map<string, Map<string, unknown>>();
   for (const lit of body) {
     if (!(lit instanceof Atom)) {
-      const blocks = [...mentioned(lit)].some(
-        (rel) =>
-          database.spines.has(rel.name) &&
-          !database.hydratedSpines.has(rel.name)
-      );
-      if (blocks) {
+      if (
+        [...mentioned(lit)].some((rel) => isSpilledSpine(database, rel.name))
+      ) {
         return undefined;
       }
-      seedBindingsFromLiteral(database, derivedNames, lit, bindings);
+      seedBindingsFromConstraint(lit, bindings);
       continue;
     }
     const name = lit.relation.name;
     const spine = database.spines.get(name);
     if (spine === undefined || database.hydratedSpines.has(name)) {
-      seedBindingsFromLiteral(database, derivedNames, lit, bindings);
+      seedBindingsFromAtom(database, derivedNames, lit, bindings);
       continue;
     }
     if (derivedNames.has(name)) {
@@ -322,9 +299,7 @@ export const tryBuildSpilledPushdownModel = (
   const hasAnySpilledAtom = bodies.some((body) =>
     body.some(
       (lit) =>
-        lit instanceof Atom &&
-        database.spines.has(lit.relation.name) &&
-        !database.hydratedSpines.has(lit.relation.name)
+        lit instanceof Atom && isSpilledSpine(database, lit.relation.name)
     )
   );
   if (!hasAnySpilledAtom) {

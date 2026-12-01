@@ -12,6 +12,7 @@
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
+import { optionsObjectError } from "@/logic/bmc";
 import { isPlainObject, sameValue, show } from "@/logic/terms";
 import { checkTraceCertificate as checkTraceKernel } from "@/logic/trace-kernel";
 import type { EvaluationError } from "@/types/evaluation";
@@ -120,18 +121,19 @@ const matchNamedActions = (
   actions: Readonly<Record<string, unknown>>
 ): Effect.Effect<string | undefined, EvaluationError> =>
   Effect.gen(function* () {
-    if (hintAction !== undefined && Object.hasOwn(actions, hintAction)) {
-      const ok = yield* evalBoolFn(
-        actions[hintAction],
-        [prev, cur],
-        `proof/trace actions.${hintAction}`
-      );
-      if (ok) {
-        return hintAction;
-      }
-    }
-    for (const [name, fn] of Object.entries(actions)) {
-      if (yield* evalBoolFn(fn, [prev, cur], `proof/trace actions.${name}`)) {
+    const names = Object.keys(actions);
+    const ordered =
+      hintAction !== undefined && Object.hasOwn(actions, hintAction)
+        ? [hintAction, ...names.filter((n) => n !== hintAction)]
+        : names;
+    for (const name of ordered) {
+      if (
+        yield* evalBoolFn(
+          actions[name],
+          [prev, cur],
+          `proof/trace actions.${name}`
+        )
+      ) {
         return name;
       }
     }
@@ -185,14 +187,27 @@ interface ParsedTraceSpec {
   readonly stuttering: boolean;
 }
 
+const failTrace = (
+  failedAt: number,
+  reason: "action-property" | "init" | "invariant" | "step",
+  state: unknown,
+  hasNext = false,
+  nextState?: unknown
+): TraceResult => ({
+  failedAt,
+  ...(hasNext ? { nextState } : {}),
+  proved: false,
+  reason,
+  state,
+  valid: false,
+});
+
 const parseTraceSpec = (
   spec: unknown
 ): Effect.Effect<ParsedTraceSpec, EvaluationError> =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
-      return yield* logicError(
-        `proof/trace expects an options object, but found ${show(spec)}.`
-      );
+      return yield* optionsObjectError("proof/trace", spec);
     }
     const entries = yield* normalizeTraceEntries(spec.trace);
     const initFn = spec.init;
@@ -244,17 +259,7 @@ const checkTraceTransition = (
       parsed.stuttering
     );
     if (!stepRes.matched) {
-      return {
-        failure: {
-          failedAt: index,
-          nextState: cur,
-          proved: false,
-          reason: "step" as const,
-          state: prev,
-          valid: false,
-        },
-        ok: false,
-      };
+      return { failure: failTrace(index, "step", prev, true, cur), ok: false };
     }
     if (
       parsed.actionPropFn !== undefined &&
@@ -265,14 +270,7 @@ const checkTraceTransition = (
       ))
     ) {
       return {
-        failure: {
-          failedAt: index,
-          nextState: cur,
-          proved: false,
-          reason: "action-property" as const,
-          state: prev,
-          valid: false,
-        },
+        failure: failTrace(index, "action-property", prev, true, cur),
         ok: false,
       };
     }
@@ -280,16 +278,7 @@ const checkTraceTransition = (
       parsed.invFn !== undefined &&
       !(yield* evalBoolFn(parsed.invFn, [cur], "proof/trace invariant"))
     ) {
-      return {
-        failure: {
-          failedAt: index,
-          proved: false,
-          reason: "invariant" as const,
-          state: cur,
-          valid: false,
-        },
-        ok: false,
-      };
+      return { failure: failTrace(index, "invariant", cur), ok: false };
     }
     return { action: stepRes.action, ok: true, stutter: stepRes.stutter };
   });
@@ -312,25 +301,13 @@ export const validateTrace = (
     }
 
     if (!(yield* evalBoolFn(parsed.initFn, [states[0]], "proof/trace init"))) {
-      return {
-        failedAt: 0,
-        proved: false,
-        reason: "init",
-        state: states[0],
-        valid: false,
-      };
+      return failTrace(0, "init", states[0]);
     }
     if (
       parsed.invFn !== undefined &&
       !(yield* evalBoolFn(parsed.invFn, [states[0]], "proof/trace invariant"))
     ) {
-      return {
-        failedAt: 0,
-        proved: false,
-        reason: "invariant",
-        state: states[0],
-        valid: false,
-      };
+      return failTrace(0, "invariant", states[0]);
     }
 
     const matchedActions: string[] = [];

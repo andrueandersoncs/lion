@@ -20,6 +20,7 @@ import {
   type PolyComparison,
   polyMul,
   polySub,
+  polySubstitute,
   sameLinear,
   solveUnivariateQuadratic,
 } from "@/logic/polynomial";
@@ -36,6 +37,7 @@ import {
   constant,
   fromNumber,
   type Linear,
+  meetsSign,
   minus,
   type Sort,
   times,
@@ -53,7 +55,9 @@ import {
   type SchemaInfo,
   sameValue,
   schemaOf,
+  show,
   Unknown,
+  valueKey,
 } from "@/logic/terms";
 import {
   add,
@@ -99,7 +103,28 @@ const canonical = (c: Constraint): Constraint => {
   };
 };
 
-const linearText = (linear: Linear) =>
+const VAR_SUFFIX_RE = /#\d+$/;
+
+/** Formats an internal solver/variable name for user-facing display (`?x`). */
+export const cleanVar = (name: string) => `?${name.replace(VAR_SUFFIX_RE, "")}`;
+
+/** Applies polynomial variable substitutions (`var -> poly`) to a `NumberSym`. */
+export const applyPolySubs = (
+  sym: NumberSym,
+  subs: ReadonlyMap<string, NumberSym> | undefined
+): NumberSym => {
+  if (subs === undefined || subs.size === 0) {
+    return sym;
+  }
+  let out = sym;
+  for (const [name, replacement] of subs) {
+    out = polySubstitute(out, name, replacement);
+  }
+  return out;
+};
+
+/** Canonical text for a linear expression, used for memoization and deduplication keys. */
+export const linearText = (linear: Linear) =>
   `${linear.constant.n}/${linear.constant.d}|${[...linear.coefficients]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([name, k]) => `${name}:${k.n}/${k.d}`)
@@ -114,7 +139,9 @@ const negatedLinearText = (linear: Linear) =>
 /** A single constraint as a formula, simplifying constants immediately. */
 export const atom = (c: Constraint): Formula => {
   if (c.linear.coefficients.size === 0) {
-    return meetsValue(c, c.linear.constant) ? TRUE : FALSE;
+    return meetsSign(c.relation, compare(c.linear.constant, ZERO))
+      ? TRUE
+      : FALSE;
   }
   return [[canonical(c)]];
 };
@@ -159,7 +186,7 @@ const mergeConjunction = (
   const seen = new Set<string>();
   for (const raw of [...x, ...y]) {
     if (raw.linear.coefficients.size === 0) {
-      if (!meetsValue(raw, raw.linear.constant)) {
+      if (!meetsSign(raw.relation, compare(raw.linear.constant, ZERO))) {
         return undefined;
       }
       continue;
@@ -583,7 +610,9 @@ export const concrete = (sym: Sym, values: Values): unknown => {
       return sym.formula.some((conjunction) =>
         conjunction.every((c) => {
           const value = valueAt(c.linear, values);
-          return value !== undefined && meetsValue(c, value);
+          return (
+            value !== undefined && meetsSign(c.relation, compare(value, ZERO))
+          );
         })
       );
     case "value":
@@ -616,17 +645,26 @@ export const concrete = (sym: Sym, values: Values): unknown => {
   }
 };
 
-const meetsValue = (c: Constraint, value: Rational) => {
-  const sign = compare(value, ZERO);
-  switch (c.relation) {
-    case ">=":
-      return sign >= 0;
-    case ">":
-      return sign > 0;
-    case "=":
-      return sign === 0;
+/** Canonical structural key for a symbolic value (used for EUF and induction memoization). */
+export const symKey = (sym: Sym): string => {
+  switch (sym.kind) {
+    case "number":
+      return sym.nonlinear === undefined && sym.denominator === undefined
+        ? `n:${linearText(sym.linear)}`
+        : `o:${show(sym)}`;
+    case "inductive":
+      return `i:${sym.name}`;
+    case "value":
+      return `v:${valueKey(sym.value)}`;
+    case "list":
+      return `l:[${sym.items.map(symKey).join(",")}${sym.tail === undefined ? "" : `|${sym.tail.name}`}]`;
+    case "record":
+      return `r:{${[...sym.fields]
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([k, v]) => `${k}:${symKey(v)}`)
+        .join(",")}}`;
     default:
-      return sign !== 0;
+      return `o:${show(sym)}`;
   }
 };
 
@@ -751,14 +789,15 @@ export const matchingListPairs = (
 const equalPairs = (
   pairs: readonly (readonly [Sym, Sym])[] | undefined,
   atoms?: Map<unknown, number>,
-  sorts?: ReadonlyMap<string, Sort>
+  sorts?: ReadonlyMap<string, Sort>,
+  subs?: ReadonlyMap<string, NumberSym>
 ): Formula | undefined => {
   if (pairs === undefined) {
     return FALSE;
   }
   let sofar: Formula = TRUE;
   for (const [l, r] of pairs) {
-    const each = tryEqual(l, r, atoms, sorts);
+    const each = tryEqual(l, r, atoms, sorts, subs);
     if (each === undefined) {
       return undefined;
     }
@@ -767,31 +806,21 @@ const equalPairs = (
   return sofar;
 };
 
-const equalRecord = (
-  a: Sym,
-  b: Sym,
-  atoms?: Map<unknown, number>,
-  sorts?: ReadonlyMap<string, Sort>
-): Formula | undefined => equalPairs(matchingRecordPairs(a, b), atoms, sorts);
-
-const equalList = (
-  a: Sym,
-  b: Sym,
-  atoms?: Map<unknown, number>,
-  sorts?: ReadonlyMap<string, Sort>
-): Formula | undefined => equalPairs(matchingListPairs(a, b), atoms, sorts);
-
 const equalNumber = (
   a: NumberSym,
   b: NumberSym,
-  sorts?: ReadonlyMap<string, Sort>
-): Formula | undefined =>
-  a.nonlinear === undefined &&
-  b.nonlinear === undefined &&
-  a.denominator === undefined &&
-  b.denominator === undefined
-    ? atom({ linear: minus(a.linear, b.linear), relation: "=" })
-    : compareNumbers(a, b, "=", sorts);
+  sorts?: ReadonlyMap<string, Sort>,
+  subs?: ReadonlyMap<string, NumberSym>
+): Formula | undefined => {
+  const pa = applyPolySubs(a, subs);
+  const pb = applyPolySubs(b, subs);
+  return pa.nonlinear === undefined &&
+    pb.nonlinear === undefined &&
+    pa.denominator === undefined &&
+    pb.denominator === undefined
+    ? atom({ linear: minus(pa.linear, pb.linear), relation: "=" })
+    : compareNumbers(pa, pb, "=", sorts);
+};
 
 /**
  * The formula that two symbolic values are the same value, or undefined when
@@ -801,13 +830,14 @@ const tryEqualCompound = (
   a: Sym,
   b: Sym,
   atoms?: Map<unknown, number>,
-  sorts?: ReadonlyMap<string, Sort>
+  sorts?: ReadonlyMap<string, Sort>,
+  subs?: ReadonlyMap<string, NumberSym>
 ): Formula | undefined => {
   if (a.kind === "record" || b.kind === "record") {
-    return equalRecord(a, b, atoms, sorts);
+    return equalPairs(matchingRecordPairs(a, b), atoms, sorts, subs);
   }
   if (a.kind === "list" || b.kind === "list") {
-    return equalList(a, b, atoms, sorts);
+    return equalPairs(matchingListPairs(a, b), atoms, sorts, subs);
   }
   return a.kind === "value" && b.kind === "value" && sameValue(a.value, b.value)
     ? TRUE
@@ -818,10 +848,11 @@ export const tryEqual = (
   a: Sym,
   b: Sym,
   atoms?: Map<unknown, number>,
-  sorts?: ReadonlyMap<string, Sort>
+  sorts?: ReadonlyMap<string, Sort>,
+  subs?: ReadonlyMap<string, NumberSym>
 ): Formula | undefined => {
   if (a.kind === "number" && b.kind === "number") {
-    return equalNumber(a, b, sorts);
+    return equalNumber(a, b, sorts, subs);
   }
   if (a.kind === "truth" && b.kind === "truth") {
     return or(and(a.formula, b.formula), and(not(a.formula), not(b.formula)));
@@ -836,12 +867,15 @@ export const tryEqual = (
   if (b.kind === "opaque") {
     return equalOpaque(b, a, atoms);
   }
-  return tryEqualCompound(a, b, atoms, sorts);
+  return tryEqualCompound(a, b, atoms, sorts, subs);
 };
 
 /** The formula that two symbolic values are the same value (for linear values). */
 export const solverRefusedMessage = (what: string) =>
   `The solver cannot reason about ${what}: it decides sums of numbers times known numbers, comparisons of them, and equality of values.`;
+
+export const refusedError = (what: string) =>
+  new LogicError({ message: solverRefusedMessage(what) });
 
 export const equal = (
   a: Sym,
@@ -852,23 +886,43 @@ export const equal = (
   const result = tryEqual(a, b, atoms, sorts);
   if (result === undefined) {
     const op = "number/multiply";
-    throw new LogicError({
-      message: solverRefusedMessage(`${op} of two unknowns`),
-    });
+    throw refusedError(`${op} of two unknowns`);
   }
   return result;
 };
 
-export const fieldsOf = (sym: Sym): ReadonlyMap<string, Sym> | undefined => {
+/** Record fields of a symbolic value (preserving open `rest` when present). */
+export const fieldsWithRest = (
+  sym: Sym
+):
+  | { readonly fields: ReadonlyMap<string, Sym>; readonly rest?: unknown }
+  | undefined => {
   if (sym.kind === "record") {
-    return sym.rest === undefined ? sym.fields : undefined;
+    return sym.rest === undefined
+      ? { fields: sym.fields }
+      : { fields: sym.fields, rest: sym.rest };
   }
   if (sym.kind === "value" && isPlainObject(sym.value)) {
-    return new Map(
-      Object.entries(sym.value).map(([key, value]) => [key, fromValue(value)])
-    );
+    return {
+      fields: new Map(
+        Object.entries(sym.value).map(([key, value]) => [key, fromValue(value)])
+      ),
+    };
   }
   return undefined;
+};
+
+export const fieldsOf = (sym: Sym): ReadonlyMap<string, Sym> | undefined => {
+  const rec = fieldsWithRest(sym);
+  return rec === undefined || rec.rest !== undefined ? undefined : rec.fields;
+};
+
+/** The inner schema of a `schema/optional`, or undefined for any other schema. */
+export const optionalInner = (schema: unknown): unknown => {
+  const built = buildOf(throughNames(schema));
+  return built !== undefined && nameOf(built.by) === "schema/optional"
+    ? built.args[0]
+    : undefined;
 };
 
 export const itemsOf = (sym: Sym): readonly Sym[] | undefined => {
@@ -1158,13 +1212,10 @@ const shapeInhabited = (
     return schema.every((item) => shapeInhabited(item, alive));
   }
   if (isPlainObject(schema)) {
-    return Object.values(schema).every((value) => {
-      const built = buildOf(throughNames(value));
-      return (
-        (built !== undefined && nameOf(built.by) === "schema/optional") ||
-        shapeInhabited(value, alive)
-      );
-    });
+    return Object.values(schema).every(
+      (value) =>
+        optionalInner(value) !== undefined || shapeInhabited(value, alive)
+    );
   }
   return true;
 };
@@ -1224,22 +1275,9 @@ export const isRecursiveNamedSchema = (
     return false;
   }
   visited.add(schema);
-  if (typeof schema === "function") {
-    return (
-      buildOf(schema)?.args.some((arg) =>
-        isRecursiveNamedSchema(arg, seen, visited)
-      ) ?? false
-    );
-  }
-  if (Array.isArray(schema)) {
-    return schema.some((item) => isRecursiveNamedSchema(item, seen, visited));
-  }
-  if (isPlainObject(schema)) {
-    return Object.values(schema).some((value) =>
-      isRecursiveNamedSchema(value, seen, visited)
-    );
-  }
-  return false;
+  return schemaChildren(schema).some((child) =>
+    isRecursiveNamedSchema(child, seen, visited)
+  );
 };
 
 interface ShapeCtx {
@@ -1247,7 +1285,10 @@ interface ShapeCtx {
   readonly depth: number;
   readonly seen: ReadonlyMap<SchemaInfo, number>;
   readonly sorts: Map<string, Sort>;
+  readonly unfold?: { readonly depthLeft: number; readonly maxList: number };
 }
+
+const EMPTY_SHAPED: Shaped = { cases: [], unknown: false };
 
 const unknownShape = (sym: Sym): Shaped => ({
   cases: [{ sym, when: TRUE }],
@@ -1278,9 +1319,12 @@ const shapeFunction = (
     }
   }
   const built = buildOf(schema);
-  return built === undefined
-    ? new Shapeless(isPredicate(schema))
-    : shapeBuilt(nameOf(built.by), schema, built.args, path, ctx);
+  if (built === undefined) {
+    return ctx.unfold === undefined
+      ? new Shapeless(isPredicate(schema))
+      : EMPTY_SHAPED;
+  }
+  return shapeBuilt(nameOf(built.by), schema, built.args, path, ctx);
 };
 
 const toSeenMap = (
@@ -1292,6 +1336,48 @@ const toSeenMap = (
         [...(seen as ReadonlySet<SchemaInfo>)].map((info) => [info, 0] as const)
       );
 
+const shapeNamed = (
+  named: SchemaInfo,
+  schema: unknown,
+  path: string,
+  ctx: ShapeCtx
+): Shaped | Shapeless => {
+  if (ctx.unfold !== undefined) {
+    if (named.shape === undefined || ctx.unfold.depthLeft <= 0) {
+      return EMPTY_SHAPED;
+    }
+    return shapeInner(named.shape, path, {
+      ...ctx,
+      unfold: { ...ctx.unfold, depthLeft: ctx.unfold.depthLeft - 1 },
+    });
+  }
+  if (named.definition === undefined) {
+    return new Shapeless(`"${named.name}" is still being declared`);
+  }
+  if (ctx.broad && isStructurallyUninhabited(schema)) {
+    return EMPTY_SHAPED;
+  }
+  const openedAt = ctx.seen.get(named);
+  if (openedAt !== undefined) {
+    if (!ctx.broad) {
+      return new Shapeless(namesItself(named.name));
+    }
+    if (ctx.depth <= openedAt) {
+      // Unguarded self-cycle has no finite derivation under least fixed point.
+      return EMPTY_SHAPED;
+    }
+    return unknownShape({
+      depth: ctx.depth,
+      kind: "inductive",
+      name: path,
+      schema,
+    });
+  }
+  const next = new Map(ctx.seen);
+  next.set(named, ctx.depth);
+  return shapeInner(named.shape, path, { ...ctx, seen: next });
+};
+
 const shapeInner = (
   schema: unknown,
   path: string,
@@ -1302,31 +1388,7 @@ const shapeInner = (
   }
   const named = schemaOf(schema);
   if (named !== undefined) {
-    if (named.definition === undefined) {
-      return new Shapeless(`"${named.name}" is still being declared`);
-    }
-    if (ctx.broad && isStructurallyUninhabited(schema)) {
-      return { cases: [], unknown: false };
-    }
-    const openedAt = ctx.seen.get(named);
-    if (openedAt !== undefined) {
-      if (!ctx.broad) {
-        return new Shapeless(namesItself(named.name));
-      }
-      if (ctx.depth <= openedAt) {
-        // Unguarded self-cycle has no finite derivation under least fixed point.
-        return { cases: [], unknown: false };
-      }
-      return unknownShape({
-        depth: ctx.depth,
-        kind: "inductive",
-        name: path,
-        schema,
-      });
-    }
-    const next = new Map(ctx.seen);
-    next.set(named, ctx.depth);
-    return shapeInner(named.shape, path, { ...ctx, seen: next });
+    return shapeNamed(named, schema, path, ctx);
   }
   if (typeof schema === "function") {
     return shapeFunction(schema as (...args: never[]) => unknown, path, ctx);
@@ -1349,6 +1411,24 @@ export const shapeOf = (
   depth = 0
 ): Shaped | Shapeless =>
   shapeInner(schema, path, { broad, depth, seen: toSeenMap(seen), sorts });
+
+/** Bounded unfolding of a recursive or list schema for fast counterexample search. */
+export const boundedShapeOf = (
+  schema: unknown,
+  path: string,
+  sorts: Map<string, Sort>,
+  depthLeft: number,
+  maxList = depthLeft
+): Cases => {
+  const res = shapeInner(schema, path, {
+    broad: false,
+    depth: 0,
+    seen: new Map(),
+    sorts,
+    unfold: { depthLeft, maxList },
+  });
+  return res instanceof Shapeless ? [] : res.cases;
+};
 
 export const combine = (
   parts: readonly Shaped[],
@@ -1381,11 +1461,7 @@ const shapeRecord = (
   const parts: Shaped[] = [];
   const childCtx = { ...ctx, depth: ctx.depth + 1 };
   for (const [key, part] of fields) {
-    const built = buildOf(throughNames(part));
-    const inner =
-      built !== undefined && nameOf(built.by) === "schema/optional"
-        ? built.args[0]
-        : undefined;
+    const inner = optionalInner(part);
     const shaped = shapeInner(inner ?? part, `${path}.${key}`, childCtx);
     if (shaped instanceof Shapeless) {
       return shaped;
@@ -1517,12 +1593,17 @@ const shapeAll = (
   for (const broad of ctx.broad ? [false, true] : [false]) {
     for (const part of parts) {
       const shaped = shapeInner(part, path, { ...ctx, broad });
-      if (!(shaped instanceof Shapeless)) {
+      if (
+        !(shaped instanceof Shapeless) &&
+        (ctx.unfold === undefined || shaped.cases.length > 0)
+      ) {
         return shaped;
       }
     }
   }
-  return new Shapeless("no part of schema/allOf says what kind its values are");
+  return ctx.unfold === undefined
+    ? new Shapeless("no part of schema/allOf says what kind its values are")
+    : EMPTY_SHAPED;
 };
 
 const shapeOpen = (
@@ -1537,10 +1618,9 @@ const shapeOpen = (
   const items = throughNames(shape);
   if (isPlainObject(items)) {
     const entries = Object.entries(items);
-    const hasRequired = entries.some(([, part]) => {
-      const built = buildOf(throughNames(part));
-      return !(built !== undefined && nameOf(built.by) === "schema/optional");
-    });
+    const hasRequired = entries.some(
+      ([, part]) => optionalInner(part) === undefined
+    );
     const restShape =
       rest.length === 0
         ? unknownShape({
@@ -1583,6 +1663,56 @@ const shapeOpen = (
   }));
 };
 
+const boundedArrayOf = (
+  item: unknown,
+  path: string,
+  ctx: ShapeCtx,
+  unfold: NonNullable<ShapeCtx["unfold"]>
+): Shaped => {
+  const out: { readonly sym: Sym; readonly when: Formula }[] = [];
+  const elemCtx: ShapeCtx = {
+    ...ctx,
+    unfold: {
+      ...unfold,
+      depthLeft: Math.max(1, unfold.depthLeft - 1),
+    },
+  };
+  for (let len = 0; len <= unfold.maxList; len += 1) {
+    const itemCases: Cases[] = [];
+    let ways = 1;
+    for (let i = 0; i < len; i += 1) {
+      const each = shapeInner(item, `${path}#${len}.${i}`, elemCtx);
+      const cases = each instanceof Shapeless ? [] : each.cases;
+      ways *= cases.length;
+      if (ways > 32) {
+        return { cases: out, unknown: true };
+      }
+      itemCases.push(cases);
+    }
+    for (const { syms, when } of product(itemCases)) {
+      out.push({ sym: { items: syms, kind: "list" }, when });
+    }
+  }
+  return { cases: out, unknown: true };
+};
+
+const shapeArrayOf = (
+  schema: unknown,
+  [item, most]: readonly unknown[],
+  path: string,
+  ctx: ShapeCtx
+): Shaped | Shapeless => {
+  if (most !== undefined) {
+    return union(listsUpTo(item, most as number, path, ctx));
+  }
+  if (ctx.unfold !== undefined) {
+    return boundedArrayOf(item, path, ctx, ctx.unfold);
+  }
+  return ctx.broad
+    ? unknownShape({ items: [], kind: "list", rest: item })
+    : new Shapeless(listWithoutMost(schema, item));
+};
+
 const shapeBuilt = (
   name: string | undefined,
   schema: unknown,
@@ -1597,25 +1727,25 @@ const shapeBuilt = (
       return shapeAll(args, path, ctx);
     case "schema/optional":
       return shapeInner(args[0], path, ctx);
-    case "schema/arrayOf": {
-      const [item, most] = args;
-      if (most === undefined) {
-        return ctx.broad
-          ? unknownShape({ items: [], kind: "list", rest: item })
-          : new Shapeless(listWithoutMost(schema, item));
-      }
-      return union(listsUpTo(item, most as number, path, ctx));
-    }
+    case "schema/arrayOf":
+      return shapeArrayOf(schema, args, path, ctx);
     case "schema/recordOf":
+      if (ctx.unfold !== undefined) {
+        return EMPTY_SHAPED;
+      }
       return ctx.broad
         ? unknownShape({ fields: new Map(), kind: "record", rest: args[0] })
         : new Shapeless(`${name} does not say what kind its values are`);
     case "schema/open":
-      return shapeOpen(schema, args, path, ctx);
+      return ctx.unfold === undefined
+        ? shapeOpen(schema, args, path, ctx)
+        : EMPTY_SHAPED;
     default:
-      return new Shapeless(
-        `${name ?? "this schema"} does not say what kind its values are`
-      );
+      return ctx.unfold === undefined
+        ? new Shapeless(
+            `${name ?? "this schema"} does not say what kind its values are`
+          )
+        : EMPTY_SHAPED;
   }
 };
 

@@ -275,18 +275,18 @@ const parseRules = (
   if (raw === undefined && certified.length > 0) {
     return Effect.succeed(certified);
   }
-  if (!Array.isArray(raw)) {
-    return logicError(
+  const badRules = () =>
+    logicError(
       `proof/simp expects "rules" to be an array of [lhs, rhs] pairs, but found ${show(raw)}.`
     );
+  if (!Array.isArray(raw)) {
+    return badRules();
   }
   const parsed: SimpRule[] = [];
   for (const item of raw) {
     const rule = parseSingleRule(item);
     if (rule === undefined) {
-      return logicError(
-        `proof/simp expects "rules" to be an array of [lhs, rhs] pairs, but found ${show(raw)}.`
-      );
+      return badRules();
     }
     parsed.push(rule);
   }
@@ -462,30 +462,15 @@ const replayRewriteChain = (
   return sameValue(current, expectedEnd);
 };
 
-const checkRewriteEqCertificate = (
-  proof: Record<string, unknown>,
-  rules: readonly SimpRule[],
-  assumptions: readonly unknown[]
-): boolean =>
-  "left" in proof &&
-  "right" in proof &&
-  "normalForm" in proof &&
-  Array.isArray(proof.leftSteps) &&
-  Array.isArray(proof.rightSteps) &&
-  replayRewriteChain(
-    proof.left,
-    proof.normalForm,
-    rules,
-    proof.leftSteps,
-    assumptions
-  ) &&
-  replayRewriteChain(
-    proof.right,
-    proof.normalForm,
-    rules,
-    proof.rightSteps,
-    assumptions
-  );
+const REWRITE_CHAINS: Readonly<
+  Record<string, readonly (readonly [string, string, string])[]>
+> = {
+  rewrite: [["from", "to", "steps"]],
+  "rewrite-eq": [
+    ["left", "normalForm", "leftSteps"],
+    ["right", "normalForm", "rightSteps"],
+  ],
+};
 
 /** Small trusted kernel checker for `rewrite` and `rewrite-eq` certificates. */
 export const checkRewriteCertificate = (proof: unknown): boolean => {
@@ -501,15 +486,21 @@ export const checkRewriteCertificate = (proof: unknown): boolean => {
     rules.push(parsed);
   }
   const assumptions = Array.isArray(proof.assumptions) ? proof.assumptions : [];
-  if (proof.kind === "rewrite") {
-    return (
-      "from" in proof &&
-      "to" in proof &&
-      Array.isArray(proof.steps) &&
-      replayRewriteChain(proof.from, proof.to, rules, proof.steps, assumptions)
-    );
-  }
-  return proof.kind === "rewrite-eq"
-    ? checkRewriteEqCertificate(proof, rules, assumptions)
-    : false;
+  const chains =
+    typeof proof.kind === "string" ? REWRITE_CHAINS[proof.kind] : undefined;
+  return (
+    chains?.every(
+      ([fromKey, toKey, stepsKey]) =>
+        fromKey in proof &&
+        toKey in proof &&
+        Array.isArray(proof[stepsKey]) &&
+        replayRewriteChain(
+          proof[fromKey],
+          proof[toKey],
+          rules,
+          proof[stepsKey] as readonly unknown[],
+          assumptions
+        )
+    ) ?? false
+  );
 };

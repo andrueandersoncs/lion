@@ -52,16 +52,6 @@ const toJsonLiteral = (value: unknown): unknown => {
   return value;
 };
 
-const isOptionalSchema = (
-  schema: unknown
-): { readonly inner: unknown } | undefined => {
-  const built = buildOf(schema);
-  if (built !== undefined && nameOf(built.by) === "schema/optional") {
-    return { inner: built.args[0] };
-  }
-  return undefined;
-};
-
 interface Context {
   readonly defs: Record<string, JsonSchema>;
   readonly visiting: Set<string>;
@@ -78,12 +68,11 @@ const compileRecordSchema = (
   const properties: Record<string, JsonSchema> = {};
   const required: string[] = [];
   for (const [key, fieldSchema] of Object.entries(record)) {
-    const opt = isOptionalSchema(fieldSchema);
-    if (opt === undefined) {
-      properties[key] = compileSchema(fieldSchema, ctx);
+    const built = buildOf(fieldSchema);
+    const isOpt = built !== undefined && nameOf(built.by) === "schema/optional";
+    properties[key] = compileSchema(isOpt ? built.args[0] : fieldSchema, ctx);
+    if (!isOpt) {
       required.push(key);
-    } else {
-      properties[key] = compileSchema(opt.inner, ctx);
     }
   }
   return {
@@ -245,17 +234,12 @@ export const databaseToJsonSchema = (
   }
   const relations: Record<string, JsonSchema> = {};
   for (const [name, info] of database.relations) {
-    const prefixItems: JsonSchema[] = [
-      { const: name },
-      ...info.columns.map((column) => ({ description: column })),
-    ];
     relations[name] = {
+      ...fixedTuple([
+        { const: name },
+        ...info.columns.map((column) => ({ description: column })),
+      ]),
       description: `Fact tuple for relation "${name}" (${info.columns.join(", ")})`,
-      items: false,
-      maxItems: info.columns.length + 1,
-      minItems: info.columns.length + 1,
-      prefixItems,
-      type: "array",
     };
   }
   return {
@@ -323,6 +307,14 @@ const tupleForm = (
       };
 };
 
+const tupleFormOptional = (
+  head: string,
+  required: readonly JsonSchema[],
+  optional: JsonSchema
+): JsonSchema => ({
+  anyOf: [tupleForm(head, required), tupleForm(head, [...required, optional])],
+});
+
 const STRING_OR_ARRAY: JsonSchema = {
   anyOf: [{ type: "string" }, { items: { type: "string" }, type: "array" }],
 };
@@ -336,52 +328,29 @@ const formDefName = (name: string): string =>
   SPECIAL_FORM_DEF_NAMES[name] ??
   `Form${name.slice(0, 1).toUpperCase()}${name.slice(1)}`;
 
+const COMMON_FORMS =
+  "begin,define,quote,lambda,cond,match,exists,some,was,not,and,or,=,in".split(
+    ","
+  );
 const READ_ONLY_FORMS: readonly string[] = [
-  "begin",
-  "define",
+  ...COMMON_FORMS,
   "eval",
-  "quote",
-  "lambda",
-  "cond",
-  "match",
   "query",
   "find",
   "assuming",
-  "exists",
-  "some",
   "why",
-  "was",
-  "not",
-  "and",
-  "or",
-  "=",
-  "in",
   "snapshot",
   "set!",
   "delay",
 ];
-
 const MUTATION_FORMS: readonly string[] = [
-  "begin",
-  "define",
+  ...COMMON_FORMS,
   "relation",
   "schema",
   "rule",
   "fact",
   "retract",
   "invariant",
-  "quote",
-  "lambda",
-  "cond",
-  "match",
-  "exists",
-  "some",
-  "was",
-  "not",
-  "and",
-  "or",
-  "=",
-  "in",
 ];
 
 const SPECIAL_FORM_DEFS: Readonly<Record<string, JsonSchema>> = {
@@ -391,21 +360,12 @@ const SPECIAL_FORM_DEFS: Readonly<Record<string, JsonSchema>> = {
   FormCond: tupleForm("cond", [{ $ref: "#/$defs/Pair" }], {
     $ref: "#/$defs/Pair",
   }),
-  FormDefine: {
-    anyOf: [
-      tupleForm("define", [IDENT_REF, EXPR_REF]),
-      tupleForm("define", [
-        IDENT_REF,
-        EXPR_REF,
-        {
-          additionalProperties: false,
-          properties: { persist: { type: "boolean" } },
-          required: ["persist"],
-          type: "object",
-        },
-      ]),
-    ],
-  },
+  FormDefine: tupleFormOptional("define", [IDENT_REF, EXPR_REF], {
+    additionalProperties: false,
+    properties: { persist: { type: "boolean" } },
+    required: ["persist"],
+    type: "object",
+  }),
   FormDelay: tupleForm("delay", [EXPR_REF]),
   FormEval: tupleForm("eval", [EXPR_REF]),
   FormExists: tupleForm("exists", [
@@ -424,39 +384,23 @@ const SPECIAL_FORM_DEFS: Readonly<Record<string, JsonSchema>> = {
       type: "object",
     },
   ]),
-  FormLambda: {
-    anyOf: [
-      tupleForm("lambda", [{ $ref: "#/$defs/LambdaParams" }, EXPR_REF]),
-      tupleForm("lambda", [
-        { $ref: "#/$defs/LambdaParams" },
-        EXPR_REF,
-        EXPR_REF,
-      ]),
-    ],
-  },
+  FormLambda: tupleFormOptional(
+    "lambda",
+    [{ $ref: "#/$defs/LambdaParams" }, EXPR_REF],
+    EXPR_REF
+  ),
   FormMatch: tupleForm("match", [EXPR_REF, { $ref: "#/$defs/Pair" }], EXPR_REF),
   FormNot: tupleForm("not", [EXPR_REF]),
   FormOr: tupleForm("or", [], EXPR_REF),
-  FormQuery: {
-    anyOf: [
-      tupleForm("query", [EXPR_REF]),
-      tupleForm("query", [EXPR_REF, { $ref: "#/$defs/QueryOptions" }]),
-    ],
-  },
+  FormQuery: tupleFormOptional("query", [EXPR_REF], {
+    $ref: "#/$defs/QueryOptions",
+  }),
   FormQuote: tupleForm("quote", [{}]),
-  FormRelation: {
-    anyOf: [
-      tupleForm("relation", [
-        IDENT_REF,
-        { items: { type: "string" }, type: "array" },
-      ]),
-      tupleForm("relation", [
-        IDENT_REF,
-        { items: { type: "string" }, type: "array" },
-        { $ref: "#/$defs/RelationOptions" },
-      ]),
-    ],
-  },
+  FormRelation: tupleFormOptional(
+    "relation",
+    [IDENT_REF, { items: { type: "string" }, type: "array" }],
+    { $ref: "#/$defs/RelationOptions" }
+  ),
   FormRetract: tupleForm("retract", [EXPR_REF], EXPR_REF),
   FormRule: tupleForm("rule", [EXPR_REF, EXPR_REF], EXPR_REF),
   FormSchema: tupleForm("schema", [IDENT_REF, EXPR_REF], EXPR_REF),

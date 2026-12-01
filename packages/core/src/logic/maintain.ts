@@ -49,6 +49,7 @@ import {
   dependencyEdges,
   isOpaque,
   mentioned,
+  reachableFrom,
   reads,
   type Stratum,
 } from "@/logic/strata";
@@ -57,6 +58,7 @@ import {
   isForm,
   LogicValue,
   LogicVariable,
+  memoWeak,
   ownVariables,
   type RelationInfo,
 } from "@/logic/terms";
@@ -102,17 +104,10 @@ const termsOf = (rule: CompiledRule) => [
   ...headsOf(rule).flatMap(({ args }) => args),
 ];
 
-const READ = new WeakMap<readonly CompiledRule[], readonly RelationInfo[]>();
-
 /** The relations a group's rules read, worked out once for the group. */
-const readBy = (rules: readonly CompiledRule[]) => {
-  let read = READ.get(rules);
-  if (read === undefined) {
-    read = rules.flatMap((rule) => reads(termsOf(rule) as Literal[]));
-    READ.set(rules, read);
-  }
-  return read;
-};
+const readBy = memoWeak((rules: readonly CompiledRule[]) =>
+  rules.flatMap((rule) => reads(termsOf(rule) as Literal[]))
+);
 
 let fresh = 0;
 
@@ -197,8 +192,6 @@ interface Reading {
   readonly uses: readonly Use[];
 }
 
-const READINGS = new WeakMap<CompiledRule, Reading>();
-
 /** A goal in front of some literals, ordered so each can run. */
 const ordered = (goal: Atom, rest: readonly Literal[]) =>
   compilable(() =>
@@ -224,11 +217,7 @@ const use = (goal: Atom, rest: readonly Literal[], asked: boolean): Use => {
   };
 };
 
-export const readingOf = (rule: CompiledRule): Reading => {
-  const known = READINGS.get(rule);
-  if (known !== undefined) {
-    return known;
-  }
+export const readingOf: (rule: CompiledRule) => Reading = memoWeak((rule) => {
   // What the body matches and tests without asking about a relation.
   const plain = new Map<Literal, Literal>();
   for (const literal of rule.body) {
@@ -271,10 +260,8 @@ export const readingOf = (rule: CompiledRule): Reading => {
       loose.add(name);
     }
   }
-  const reading = { loose, uses };
-  READINGS.set(rule, reading);
-  return reading;
-};
+  return { loose, uses };
+});
 
 /** True when a group's rows can be followed through a change. */
 const follows = (pass: Pass, stratum: Stratum) => {
@@ -302,6 +289,16 @@ const follows = (pass: Pass, stratum: Stratum) => {
   );
 };
 
+const tupleDiff = (source: TupleSet, excluded: TupleSet): TupleSet => {
+  const out = new TupleSet();
+  for (const row of source.values()) {
+    if (!excluded.has(row)) {
+      out.add(row);
+    }
+  }
+  return out;
+};
+
 /**
  * Derives a group again from nothing and compares it with what it was, so
  * the groups that read it can be followed.
@@ -309,39 +306,22 @@ const follows = (pass: Pass, stratum: Stratum) => {
 const deriveAgain = (pass: Pass, stratum: Stratum) =>
   Effect.gen(function* () {
     const { gained, lost, model, unknown } = pass;
-    const was = new Map(
-      [...stratum.members].map((name) => [name, rowsOf(model, name)] as const)
-    );
-    const wasPossible = new Map(
-      [...stratum.members].map(
-        (name) => [name, model.possible.get(name)] as const
-      )
-    );
+    const before = [...stratum.members].map((name) => ({
+      name,
+      possible: model.possible.get(name),
+      rows: rowsOf(model, name),
+    }));
     forget(model, stratum.members);
     yield* derive(model, stratum);
-    for (const [name, before] of was) {
+    for (const { name, possible, rows } of before) {
       const now = rowsOf(model, name);
-      const plus = new TupleSet();
-      const minus = new TupleSet();
-      for (const row of now.values()) {
-        if (!before.has(row)) {
-          plus.add(row);
-        }
-      }
-      for (const row of before.values()) {
-        if (!now.has(row)) {
-          minus.add(row);
-        }
-      }
-      gained.set(name, plus);
-      lost.set(name, minus);
-      if (!sameTupleSet(wasPossible.get(name), model.possible.get(name))) {
+      gained.set(name, tupleDiff(now, rows));
+      lost.set(name, tupleDiff(rows, now));
+      if (!sameTupleSet(possible, model.possible.get(name))) {
         unknown.add(name);
       }
     }
   });
-
-const BLIND = new WeakMap<Stratum, boolean>();
 
 /** True for a term that asks `assuming`, `why`, `proof/prove`, `proof/bounds`, or `proof/sensitivity`, however deep. */
 const assumes = (term: unknown): boolean =>
@@ -355,16 +335,11 @@ const assumes = (term: unknown): boolean =>
  * asks `assuming`, which asks a copy of the database as it is now. Neither
  * can be asked what it gave before the change.
  */
-const isBlind = (stratum: Stratum) => {
-  let blind = BLIND.get(stratum);
-  if (blind === undefined) {
-    blind = stratum.rules.some((rule) =>
-      termsOf(rule).some((term) => isOpaque(term) || assumes(term))
-    );
-    BLIND.set(stratum, blind);
-  }
-  return blind;
-};
+const isBlind = memoWeak((stratum: Stratum) =>
+  stratum.rules.some((rule) =>
+    termsOf(rule).some((term) => isOpaque(term) || assumes(term))
+  )
+);
 
 /** The order to bring a model's groups up to date in. */
 interface Order {
@@ -391,20 +366,12 @@ const orderOf = (model: Model): Order => {
   }
   const strata = [...new Set(model.strata.values())];
   const edges = dependencyEdges(model.rules);
-  const below = new Map<Stratum, Set<string>>();
-  for (const stratum of strata) {
-    const seen = new Set<string>();
-    const pending = [...stratum.members];
-    for (let name = pending.pop(); name !== undefined; name = pending.pop()) {
-      for (const read of edges.get(name) ?? []) {
-        if (!seen.has(read)) {
-          seen.add(read);
-          pending.push(read);
-        }
-      }
-    }
-    below.set(stratum, seen);
-  }
+  const below = new Map(
+    strata.map((stratum) => [
+      stratum,
+      reachableFrom(stratum.members, edges, false),
+    ])
+  );
   const reads = (stratum: Stratum, other: Stratum) =>
     [...other.members].some((name) => below.get(stratum)?.has(name));
   const blind = strata.filter(isBlind);

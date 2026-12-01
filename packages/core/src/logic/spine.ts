@@ -44,7 +44,7 @@ import {
   shouldFlushMemtable,
   zsetWeightStep,
 } from "@/logic/spine-kernel";
-import { valueKey } from "@/logic/terms";
+import { getOrSet, valueKey } from "@/logic/terms";
 
 export interface SpineEntry {
   readonly tuple: Tuple;
@@ -134,6 +134,36 @@ const mergeWeight = (
   } else {
     existing.weight = zsetWeightStep(existing.weight, delta);
   }
+};
+
+const mergeEncodedEntries = (
+  entries: readonly ProllyEntry[],
+  acc: Map<string, MemRow>
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    for (const entry of entries) {
+      const decoded = yield* decodeRow(entry.value);
+      mergeWeight(acc, decoded.key, decoded.tuple, decoded.weight);
+    }
+  });
+
+const invalidateDatabaseModel = (database: LogicDatabase): void => {
+  database.model = undefined;
+  database.goals.clear();
+};
+
+const requireRelationRows = (
+  database: LogicDatabase,
+  relationName: string
+): Effect.Effect<TupleSet, LogicError> => {
+  const rows = database.facts.get(relationName);
+  return rows === undefined
+    ? Effect.fail(
+        new LogicError({
+          message: `Relation "${relationName}" is not declared here.`,
+        })
+      )
+    : Effect.succeed(rows);
 };
 
 const entriesToLive = (
@@ -289,11 +319,10 @@ export class LsmSpine {
       }
       const merged = new Map<string, MemRow>();
       for (const run of self.runs) {
-        const entries = yield* readProllyEntries(run, self.cache);
-        for (const entry of entries) {
-          const decoded = yield* decodeRow(entry.value);
-          mergeWeight(merged, decoded.key, decoded.tuple, decoded.weight);
-        }
+        yield* mergeEncodedEntries(
+          yield* readProllyEntries(run, self.cache),
+          merged
+        );
       }
       const live: ProllyEntry[] = [];
       for (const [key, row] of merged) {
@@ -349,11 +378,10 @@ export class LsmSpine {
         acc.set(key, { tuple: row.tuple, weight: row.weight });
       }
       for (const run of self.runs) {
-        const entries = yield* readProllyEntries(run, self.cache);
-        for (const entry of entries) {
-          const decoded = yield* decodeRow(entry.value);
-          mergeWeight(acc, decoded.key, decoded.tuple, decoded.weight);
-        }
+        yield* mergeEncodedEntries(
+          yield* readProllyEntries(run, self.cache),
+          acc
+        );
       }
       return entriesToLive(acc, options.limit);
     });
@@ -366,11 +394,7 @@ export class LsmSpine {
   ): Effect.Effect<ProllyRoot, LogicError> {
     const self = this;
     return Effect.gen(function* () {
-      let byRun = self.indexRuns.get(indexKey);
-      if (byRun === undefined) {
-        byRun = new Map<string, ProllyRoot>();
-        self.indexRuns.set(indexKey, byRun);
-      }
+      const byRun = getOrSet(self.indexRuns, indexKey, () => new Map());
       const existing = byRun.get(run.hash);
       if (existing !== undefined) {
         return existing;
@@ -421,13 +445,10 @@ export class LsmSpine {
       }
       for (const run of self.runs) {
         const idxRun = yield* self.ensureIndexRun(indexKey, positions, run);
-        const matches = yield* scanProllyRange(idxRun, self.cache, {
-          prefix: scanPrefix,
-        });
-        for (const match of matches) {
-          const decoded = yield* decodeRow(match.value);
-          mergeWeight(acc, decoded.key, decoded.tuple, decoded.weight);
-        }
+        yield* mergeEncodedEntries(
+          yield* scanProllyRange(idxRun, self.cache, { prefix: scanPrefix }),
+          acc
+        );
       }
       return entriesToLive(acc).map((entry) => entry.tuple);
     });
@@ -474,17 +495,10 @@ export const spillDatabaseRelation = (
   relationName: string,
   backing: BlockStore = new MemoryBlockStore(),
   options: SpineOptions = {}
-): Effect.Effect<LsmSpine, LogicError> => {
-  const rows = database.facts.get(relationName);
-  if (rows === undefined) {
-    return Effect.fail(
-      new LogicError({
-        message: `Relation "${relationName}" is not declared here.`,
-      })
-    );
-  }
-  return LsmSpine.fromTupleSet(rows, backing, options);
-};
+): Effect.Effect<LsmSpine, LogicError> =>
+  Effect.flatMap(requireRelationRows(database, relationName), (rows) =>
+    LsmSpine.fromTupleSet(rows, backing, options)
+  );
 
 /**
  * Spills `relationName` into an attached `LsmSpine` and clears its in-memory
@@ -507,8 +521,7 @@ export const spillRelation = (
     database.spines.set(relationName, spine);
     database.hydratedSpines.delete(relationName);
     database.facts.set(relationName, new TupleSet());
-    database.model = undefined;
-    database.goals.clear();
+    invalidateDatabaseModel(database);
     return spine;
   });
 
@@ -530,8 +543,7 @@ export const evictSpilledRelations = (
     }
   }
   if (evicted > 0) {
-    database.model = undefined;
-    database.goals.clear();
+    invalidateDatabaseModel(database);
   }
   return evicted;
 };
@@ -551,14 +563,7 @@ export const hydrateRelationSlice = (
   replace = false
 ): Effect.Effect<number, LogicError> =>
   Effect.gen(function* () {
-    const rows = database.facts.get(relationName);
-    if (rows === undefined) {
-      return yield* Effect.fail(
-        new LogicError({
-          message: `Relation "${relationName}" is not declared here.`,
-        })
-      );
-    }
+    const rows = yield* requireRelationRows(database, relationName);
     const tuples =
       filter === undefined
         ? (yield* spine.scan()).map((e) => e.tuple)
@@ -574,8 +579,7 @@ export const hydrateRelationSlice = (
       database.facts.set(relationName, target);
     }
     if (added > 0 || replace) {
-      database.model = undefined;
-      database.goals.clear();
+      invalidateDatabaseModel(database);
       database.revision += 1;
     }
     return added;

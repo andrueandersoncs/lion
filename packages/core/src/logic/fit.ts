@@ -42,6 +42,7 @@ import { suspendArguments } from "@/evaluation/special-forms/lambda";
 import type { Vars } from "@/logic/model";
 import { notRecord } from "@/logic/reasons";
 import {
+  answerKey,
   buildOf,
   builtBy,
   compareValues,
@@ -57,6 +58,7 @@ import {
   LogicValue,
   LogicVariable,
   logicFunction,
+  memoWeak,
   nameFunctions,
   patternParts,
   readsOnlyArguments,
@@ -70,7 +72,7 @@ import {
   schemaOf,
   show,
   Unknown,
-  valueKey,
+  valueChildren,
 } from "@/logic/terms";
 import { type Checking, LionCheckingService } from "@/services/checking";
 import { LionEnvironmentService } from "@/services/evaluation";
@@ -167,10 +169,6 @@ const inside = (at: Check, step: Step): Check => ({
   open: NOT_OPEN,
   path: at.write === undefined ? at.path : [...at.path, step],
 });
-
-/** A key that is equal for answers that bind the same variables alike. */
-const answerKey = (vars: Vars) =>
-  valueKey([...vars].sort(([a], [b]) => (a < b ? -1 : 1)));
 
 /**
  * Fits each part in turn, under every answer of the parts before it. When
@@ -502,28 +500,21 @@ const asks = (schema: unknown, seen: Set<SchemaInfo>): boolean => {
       ? !isArgumentsOnly(schema)
       : built.args.some((part) => asks(part, seen));
   }
-  if (Array.isArray(schema)) {
-    return schema.some((part) => asks(part, seen));
-  }
-  return (
-    isPlainObject(schema) &&
-    Object.values(schema).some((part) => asks(part, seen))
-  );
+  return valueChildren(schema)?.some((part) => asks(part, seen)) ?? false;
 };
-
-const ASKS = new WeakMap<SchemaInfo, boolean>();
 
 /** Whether a named schema's shape can ask about a schema while it checks. */
-const asksBack = (named: SchemaInfo) => {
-  let known = ASKS.get(named);
-  if (known === undefined) {
-    known = asks(named.shape, new Set([named]));
-    ASKS.set(named, known);
-  }
-  return known;
-};
+const asksBack = memoWeak((named: SchemaInfo) =>
+  asks(named.shape, new Set([named]))
+);
 
-const SIZES = new WeakMap<object, number>();
+const containerSize = memoWeak((value: object): number => {
+  let size = 1;
+  for (const part of valueChildren(value) ?? []) {
+    size += sizeOf(part);
+  }
+  return size;
+});
 
 /**
  * How large a value is: one for each value in it, and one for each
@@ -535,19 +526,9 @@ const sizeOf = (value: unknown): number => {
   if (typeof value === "string") {
     return 1 + value.length;
   }
-  const record = isPlainObject(value);
-  if (!(record || Array.isArray(value))) {
-    return 1;
-  }
-  let size = SIZES.get(value as object);
-  if (size === undefined) {
-    size = 1;
-    for (const part of record ? Object.values(value) : value) {
-      size += sizeOf(part);
-    }
-    SIZES.set(value as object, size);
-  }
-  return size;
+  return valueChildren(value) === undefined
+    ? 1
+    : containerSize(value as object);
 };
 
 const NOT_CHECKING: ReadonlyMap<SchemaInfo, Checking> = new Map();
@@ -929,6 +910,16 @@ const listOf = (schema: unknown): readonly unknown[] | undefined => {
   return Array.isArray(list) ? list : undefined;
 };
 
+const checkEntries = (
+  entries: Iterable<readonly [Step, unknown]>,
+  item: unknown,
+  at: Check,
+  vars: Vars
+): Fitting =>
+  every(entries, at, vars, ([step, part], answered) =>
+    check(item, part, inside(at, step), answered)
+  );
+
 const ANY = atLeast(0);
 
 export const builders = {
@@ -969,9 +960,7 @@ export const builders = {
     ([item, most], value, at, schema, vars) =>
       Array.isArray(value) &&
       (most === undefined || value.length <= (most as number))
-        ? every(value.entries(), at, vars, ([index, part], answered) =>
-            check(item, part, inside(at, index), answered)
-          )
+        ? checkEntries(value.entries(), item, at, vars)
         : Effect.succeed(fail(at, { schema, value })),
     {
       refuses: ([, most]) =>
@@ -985,9 +974,7 @@ export const builders = {
   /** Fits a record whose every value fits the schema. */
   recordOf: builder("schema/recordOf", 1, ([item], value, at, schema, vars) =>
     isRecord(value)
-      ? every(Object.entries(value), at, vars, ([key, part], answered) =>
-          check(item, part, inside(at, key), answered)
-        )
+      ? checkEntries(Object.entries(value), item, at, vars)
       : Effect.succeed(fail(at, { schema, value }))
   ),
   /** As the schema of a record's key, lets the key be left out. */

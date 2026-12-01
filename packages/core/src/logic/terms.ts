@@ -510,20 +510,14 @@ const RECORD_MAKERS = new Map<string, LionFunction>();
  * record that waits for a logic variable is a call to one, so the record is
  * a term like any other: its values are the call's arguments.
  */
-export const recordMaker = (keys: readonly string[]): LionFunction => {
-  // One maker for each list of keys, so two records that wait for the same
-  // values are the same term.
-  const id = JSON.stringify(keys);
-  let make = RECORD_MAKERS.get(id);
-  if (make === undefined) {
-    make = (...values: unknown[]) =>
+export const recordMaker = (keys: readonly string[]): LionFunction =>
+  getOrSet(RECORD_MAKERS, JSON.stringify(keys), () => {
+    const make: LionFunction = (...values: unknown[]) =>
       Object.fromEntries(keys.map((key, at) => [key, values[at]]));
-    RECORD_MAKERS.set(id, make);
     RECORD_KEYS.set(make, keys);
     ARGUMENTS_ONLY.add(make);
-  }
-  return make;
-};
+    return make;
+  });
 
 /** The keys of the record a function makes, when it is a record maker. */
 export const recordKeys = (value: unknown): readonly string[] | undefined =>
@@ -852,14 +846,32 @@ export const ownGet = (o: unknown, k: string, fb: unknown): unknown =>
     ? (o as Record<string, unknown>)[k]
     : fb;
 
+/** Looks up `key` in a `Map` or `WeakMap`, computing and storing it when absent. */
+export const getOrSet = <K, V>(
+  map: { get(key: K): V | undefined; set(key: K, value: V): unknown },
+  key: K,
+  create: () => V
+): V => {
+  const existing = map.get(key);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const value = create();
+  map.set(key, value);
+  return value;
+};
+
+/** Memoizes a pure function over object keys using a `WeakMap`. */
+export const memoWeak = <K extends object, V>(
+  compute: (key: K) => V
+): ((key: K) => V) => {
+  const cache = new WeakMap<K, V>();
+  return (key: K) => getOrSet(cache, key, () => compute(key));
+};
+
 /** Appends `value` to the array stored under `key`, creating it when absent. */
 export const pushMap = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
-  const list = map.get(key);
-  if (list === undefined) {
-    map.set(key, [value]);
-  } else {
-    list.push(value);
-  }
+  getOrSet(map, key, () => []).push(value);
 };
 
 /** Inserts `value` into the set stored under `key`, creating it when absent. */
@@ -868,25 +880,42 @@ export const addMapSet = <K, V>(
   key: K,
   value: V
 ): void => {
-  const set = map.get(key);
-  if (set === undefined) {
-    map.set(key, new Set([value]));
-  } else {
-    set.add(value);
-  }
+  getOrSet(map, key, () => new Set<V>()).add(value);
 };
 
 /** Returns the inner `Map` stored under `key`, creating and storing it when absent. */
 export const getMapMap = <K, V1, V2>(
   map: Map<K, Map<V1, V2>>,
   key: K
-): Map<V1, V2> => {
-  let inner = map.get(key);
-  if (inner === undefined) {
-    inner = new Map();
-    map.set(key, inner);
+): Map<V1, V2> => getOrSet(map, key, () => new Map<V1, V2>());
+
+/** Child elements of an array or plain record; undefined for scalars and class instances. */
+export const valueChildren = (
+  value: unknown
+): readonly unknown[] | undefined => {
+  if (Array.isArray(value)) {
+    return value;
   }
-  return inner;
+  return isPlainObject(value) ? Object.values(value) : undefined;
+};
+
+/** Recursively rewrites every `Unknown` inside arrays and plain records. */
+export const rewriteUnknowns = (
+  value: unknown,
+  replace: (unknown: Unknown) => unknown
+): unknown => {
+  if (value instanceof Unknown) {
+    return replace(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => rewriteUnknowns(item, replace));
+  }
+  if (isPlainObject(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, rewriteUnknowns(v, replace)])
+    );
+  }
+  return value;
 };
 
 const variableName = (variable: LogicVariable) =>
@@ -1166,6 +1195,10 @@ const canonical = (value: unknown): unknown => {
 export const valueKey = (value: unknown): string =>
   JSON.stringify(canonical(value)) ?? "undefined";
 
+/** A key that is equal for variable-binding maps binding the same variables alike. */
+export const answerKey = (vars: ReadonlyMap<string, unknown>): string =>
+  valueKey([...vars].sort(([a], [b]) => (a < b ? -1 : 1)));
+
 // Quoting every string keeps data apart from the names, variables, and
 // forms around it.
 const KEYED: Writer = {
@@ -1293,10 +1326,7 @@ export function termVariables(term: unknown): readonly string[] {
 }
 
 /** True when a logic value hides inside an array or record. */
-export const containsNestedLogic = (term: unknown): boolean => {
-  const hides = (item: unknown) =>
-    item instanceof LogicValue || containsNestedLogic(item);
-  return Array.isArray(term)
-    ? term.some(hides)
-    : isPlainObject(term) && Object.values(term).some(hides);
-};
+export const containsNestedLogic = (term: unknown): boolean =>
+  valueChildren(term)?.some(
+    (item) => item instanceof LogicValue || containsNestedLogic(item)
+  ) ?? false;

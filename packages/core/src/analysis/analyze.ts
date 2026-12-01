@@ -9,6 +9,7 @@
 
 import { Effect, Exit, Option } from "effect";
 import {
+  childByRole,
   collectRelationColumns,
   formDiagnostic,
   partAt,
@@ -347,24 +348,14 @@ const site = (
   return stringNode(name, path, false, [{ kind: "binding", binding: bound }]);
 };
 
-/**
- * What the string at the head of a call is, as `compileHead` reads it: a
- * name, never data, so one no scope declares is unbound where it is written.
- */
-const headMeaning = (
-  name: string,
-  context: Context
-): readonly [StringMeaning, string?] => {
-  const meaning = evaluated(name, context.scope);
-  return meaning[0].kind === "data" ? [{ kind: "unbound" }] : meaning;
-};
-
 const headNode = (
   value: string,
   path: StructuralPath,
   context: Context
 ): SemanticNode => {
-  const result = headMeaning(value, context);
+  const found = evaluated(value, context.scope);
+  const result: readonly [StringMeaning, string?] =
+    found[0].kind === "data" ? [{ kind: "unbound" }] : found;
   const [meaning, diagnostic] = result;
   const warning =
     meaning.kind === "unbound" && diagnostic === undefined
@@ -375,12 +366,6 @@ const headNode = (
     ...(warning === undefined ? {} : { warning }),
   };
 };
-const isPrimitiveExpr = (
-  expression: LionExpressionType
-): expression is boolean | Exact | null | number =>
-  expression === null ||
-  typeof expression !== "object" ||
-  expression instanceof Exact;
 
 const analyzeRecord = (
   expression: Record<string, LionExpressionType>,
@@ -420,7 +405,11 @@ const analyzeNode = (
     );
   }
   const base = { path, pointer: pathToPointer(path), quoted };
-  if (isPrimitiveExpr(expression)) {
+  if (
+    expression === null ||
+    typeof expression !== "object" ||
+    expression instanceof Exact
+  ) {
     return {
       ...base,
       kind: "primitive",
@@ -803,12 +792,6 @@ const included = (
   return Exit.isSuccess(exit) ? exit.value === true : undefined;
 };
 
-const includes = (
-  later: unknown,
-  earlier: unknown,
-  environment: Readonly<Record<string, unknown>>
-) => included(later, earlier, environment) === true;
-
 /**
  * The schema of the contract of the parameter a match's subject names, when
  * it is one: the second part of the pair that binds it.
@@ -824,11 +807,10 @@ const contractOf = (
   if (site === undefined || !site.endsWith("/0")) {
     return undefined;
   }
-  const pair = site.slice(0, -2);
-  const node = nodes.get(`${pair}/1`);
-  const written =
-    node === undefined ? undefined : partAt(expression, node.path);
-  return written === undefined ? undefined : node;
+  const node = nodes.get(`${site.slice(0, -2)}/1`);
+  return node !== undefined && partAt(expression, node.path) !== undefined
+    ? node
+    : undefined;
 };
 
 /**
@@ -842,18 +824,18 @@ const uncovered = (
   nodes: ReadonlyMap<string, SemanticNode>,
   environment: Readonly<Record<string, unknown>>
 ) => {
-  if (node.children.some((child) => child.role === "fallback")) {
+  if (childByRole(node, "fallback") !== undefined) {
     return undefined;
   }
-  const subject = node.children.find((child) => child.role === "subject");
-  const contract = contractOf(subject?.node, expression, nodes);
+  const subject = childByRole(node, "subject");
+  const contract = contractOf(subject, expression, nodes);
   if (contract === undefined || !closed(contract, contract.pointer)) {
     return undefined;
   }
   const schema = partAt(expression, contract.path);
   const covered = included(schema, ["schema/anyOf", ...schemas], environment);
   return covered === false
-    ? `The cases leave out values "${subject?.node.value}" can have: some value of its contract, ${JSON.stringify(schema)}, fits no case, and the match has no fallback.`
+    ? `The cases leave out values "${subject?.value}" can have: some value of its contract, ${JSON.stringify(schema)}, fits no case, and the match has no fallback.`
     : undefined;
 };
 
@@ -862,51 +844,22 @@ interface StaticArity {
   readonly what?: string;
 }
 
-const defineArity = (
-  node: SemanticNode,
-  mutated: ReadonlySet<string>
-): readonly (readonly [string, StaticArity])[] => {
-  const nameNode = node.children.find((c) => c.role === "binding")?.node;
-  const valueNode = node.children.find((c) => c.role === "value")?.node;
+const fixedLambdaArity = (
+  node: SemanticNode | undefined
+): number | undefined => {
   const params =
-    valueNode?.specialForm === "lambda"
-      ? valueNode.children.find((c) => c.role === "parameters")?.node
+    node?.specialForm === "lambda"
+      ? childByRole(node, "parameters")
       : undefined;
-  return nameNode?.meaning?.kind === "binding" &&
-    nameNode.meaning.binding.kind === "define" &&
-    nameNode.meaning.binding.at.length === 1 &&
-    !mutated.has(nameNode.meaning.binding.id) &&
-    (params?.kind === "array" || params?.kind === "empty-array")
-    ? [
-        [
-          nameNode.meaning.binding.id,
-          { range: [params.children.length, params.children.length] },
-        ],
-      ]
-    : [];
+  return params?.kind === "array" || params?.kind === "empty-array"
+    ? params.children.length
+    : undefined;
 };
 
 const nodeArities = (
   node: SemanticNode,
-  expression: LionExpressionType,
   mutated: ReadonlySet<string>
 ): readonly (readonly [string, StaticArity])[] => {
-  if (node.specialForm === "relation") {
-    const nameNode = node.children.find((c) => c.role === "binding")?.node;
-    const colsNode = node.children.find((c) => c.role === "columns")?.node;
-    const cols =
-      colsNode === undefined ? undefined : partAt(expression, colsNode.path);
-    return nameNode?.meaning?.kind === "binding" &&
-      nameNode.meaning.binding.kind === "relation" &&
-      Array.isArray(cols)
-      ? [
-          [
-            nameNode.meaning.binding.id,
-            { range: [cols.length, cols.length], what: cols.join(", ") },
-          ],
-        ]
-      : [];
-  }
   if (node.specialForm === "schema") {
     return node.children.flatMap((child) =>
       child.role === "binding" &&
@@ -922,7 +875,15 @@ const nodeArities = (
     );
   }
   if (node.specialForm === "define") {
-    return defineArity(node, mutated);
+    const nameNode = childByRole(node, "binding");
+    const count = fixedLambdaArity(childByRole(node, "value"));
+    return nameNode?.meaning?.kind === "binding" &&
+      nameNode.meaning.binding.kind === "define" &&
+      nameNode.meaning.binding.at.length === 1 &&
+      !mutated.has(nameNode.meaning.binding.id) &&
+      count !== undefined
+      ? [[nameNode.meaning.binding.id, { range: [count, count] }]]
+      : [];
   }
   return [];
 };
@@ -934,33 +895,39 @@ const nodeArities = (
  */
 const collectArities = (
   nodes: readonly SemanticNode[],
-  expression: LionExpressionType
+  relationColumns: ReadonlyMap<string, readonly string[]>
 ): ReadonlyMap<string, StaticArity> => {
   const mutated = new Set(
     nodes.flatMap((node) => {
       if (node.specialForm !== "set!") {
         return [];
       }
-      const target = node.children.find((c) => c.role === "binding")?.node;
+      const target = childByRole(node, "binding");
       return target?.meaning?.kind === "name"
         ? [target.meaning.binding.id]
         : [];
     })
   );
   const found = new Map<string, StaticArity | null>();
+  const record = (id: string, arity: StaticArity) => {
+    const prev = found.get(id);
+    if (prev === undefined) {
+      found.set(id, arity);
+    } else if (
+      prev !== null &&
+      (prev.range[0] !== arity.range[0] ||
+        prev.range[1] !== arity.range[1] ||
+        prev.what !== arity.what)
+    ) {
+      found.set(id, null);
+    }
+  };
+  for (const [id, cols] of relationColumns) {
+    record(id, { range: [cols.length, cols.length], what: cols.join(", ") });
+  }
   for (const node of nodes) {
-    for (const [id, arity] of nodeArities(node, expression, mutated)) {
-      const prev = found.get(id);
-      if (prev === undefined) {
-        found.set(id, arity);
-      } else if (
-        prev !== null &&
-        (prev.range[0] !== arity.range[0] ||
-          prev.range[1] !== arity.range[1] ||
-          prev.what !== arity.what)
-      ) {
-        found.set(id, null);
-      }
+    for (const [id, arity] of nodeArities(node, mutated)) {
+      record(id, arity);
     }
   }
   return new Map(
@@ -1009,18 +976,14 @@ const arityDiagnostic = (
       ? undefined
       : checkCount(JSON.stringify(binding.name), known.range, got, known.what);
   }
-  if (callee?.specialForm === "lambda") {
-    const params = callee.children.find((c) => c.role === "parameters")?.node;
-    if (params?.kind === "array" || params?.kind === "empty-array") {
-      const count = params.children.length;
-      return checkCount(
+  const count = fixedLambdaArity(callee);
+  return count === undefined || callee === undefined
+    ? undefined
+    : checkCount(
         JSON.stringify(partAt(expression, callee.path)),
         [count, count],
         got
       );
-    }
-  }
-  return undefined;
 };
 
 /**
@@ -1046,8 +1009,8 @@ const withCaseWarnings = (
 ): SemanticNode => {
   const flat = flattenAnalysis(root);
   const nodes = new Map(flat.map((node) => [node.pointer, node] as const));
-  const arities = collectArities(flat, expression);
   const relationColumns = collectRelationColumns(flat, expression);
+  const arities = collectArities(flat, relationColumns);
   const warn = (
     node: SemanticNode,
     inScope: boolean,
@@ -1107,8 +1070,13 @@ const withCaseWarnings = (
       const later = partAt(expression, schemaOf(child)?.path ?? []);
       const earlier = cases
         .slice(0, Math.max(at, 0))
-        .findIndex((each) =>
-          includes(later, partAt(expression, schemaOf(each).path), environment)
+        .findIndex(
+          (each) =>
+            included(
+              later,
+              partAt(expression, schemaOf(each).path),
+              environment
+            ) === true
         );
       return at <= 0 || earlier < 0
         ? child

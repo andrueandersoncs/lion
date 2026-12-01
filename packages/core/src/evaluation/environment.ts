@@ -223,17 +223,12 @@ export const assign = (
   name: string,
   value: unknown
 ): boolean => {
-  for (
-    let scope: Environment | undefined = environment;
-    scope !== undefined;
-    scope = scope.parent
-  ) {
-    if (scope.bindings.has(name)) {
-      scope.bindings.set(name, value);
-      return true;
-    }
+  const scope = scopeOf(environment, name);
+  if (scope === undefined) {
+    return false;
   }
-  return false;
+  scope.bindings.set(name, value);
+  return true;
 };
 
 /** The nearest scope that binds a name, if any does. */

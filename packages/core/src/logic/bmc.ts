@@ -308,44 +308,76 @@ const parseInvariantSpec = (
   );
 };
 
+export const optionalField = <K extends string, V>(
+  key: K,
+  value: V | undefined
+): Partial<Record<K, V>> =>
+  value === undefined ? {} : ({ [key]: value } as Record<K, V>);
+
+export const combineForm = (
+  op: "and" | "or",
+  parts: readonly unknown[]
+): unknown => (parts.length === 1 ? parts[0] : new LogicForm(op, parts));
+
+export const decodeWitnessTrace = (
+  witness: unknown,
+  count: number,
+  prefixAt: (idx: number) => string,
+  varsSpec: unknown
+): readonly unknown[] =>
+  Array.from({ length: count }, (_, idx) =>
+    decodeWitnessState(witness, prefixAt(idx), varsSpec)
+  );
+
+const pushSymbolicState = (
+  prefix: string,
+  varsSpec: unknown,
+  states: SymbolicState[],
+  varNames: string[],
+  premises: unknown[]
+): SymbolicState => {
+  const s = buildSymbolicState(prefix, varsSpec);
+  states.push(s);
+  varNames.push(...s.varNames);
+  premises.push(...s.guards);
+  return s;
+};
+
+const evalFormulaOrMap = (
+  single: unknown,
+  named: NamedFnMap | undefined,
+  args: readonly unknown[],
+  label: string,
+  op: "and" | "or"
+): Effect.Effect<unknown, EvaluationError, LionEnvironmentService> =>
+  named === undefined
+    ? evalSymbolicFormula(single, args, label)
+    : Effect.map(
+        Effect.forEach(Object.values(named), (fn) =>
+          evalSymbolicFormula(fn, args, label)
+        ),
+        (parts) => combineForm(op, parts)
+      );
+
 const evalTransitionFormula = (
   trans: TransitionSpec,
   fromState: unknown,
   toState: unknown,
   label: string
-): Effect.Effect<unknown, EvaluationError, LionEnvironmentService> =>
-  Effect.gen(function* () {
-    if (trans.actions === undefined) {
-      return yield* evalSymbolicFormula(
-        trans.nextFn,
-        [fromState, toState],
-        label
-      );
-    }
-    const branches: unknown[] = [];
-    for (const fn of Object.values(trans.actions)) {
-      branches.push(
-        yield* evalSymbolicFormula(fn, [fromState, toState], label)
-      );
-    }
-    return branches.length === 1 ? branches[0] : new LogicForm("or", branches);
-  });
+) =>
+  evalFormulaOrMap(
+    trans.nextFn,
+    trans.actions,
+    [fromState, toState],
+    label,
+    "or"
+  );
 
 const evalInvariantFormula = (
   inv: InvariantSpec,
   state: unknown,
   label: string
-): Effect.Effect<unknown, EvaluationError, LionEnvironmentService> =>
-  Effect.gen(function* () {
-    if (inv.named === undefined) {
-      return yield* evalSymbolicFormula(inv.invFn, [state], label);
-    }
-    const parts: unknown[] = [];
-    for (const fn of Object.values(inv.named)) {
-      parts.push(yield* evalSymbolicFormula(fn, [state], label));
-    }
-    return parts.length === 1 ? parts[0] : new LogicForm("and", parts);
-  });
+) => evalFormulaOrMap(inv.invFn, inv.named, [state], label, "and");
 
 const isIntegerSchema = (
   schema: unknown,
@@ -606,10 +638,13 @@ const checkKConsecution = (
     const varNames: string[] = [];
     const premises: unknown[] = [];
     for (let i = 0; i <= k; i += 1) {
-      const si = buildSymbolicState(consecutionPrefix(k, i), env.varsSpec);
-      states.push(si);
-      varNames.push(...si.varNames);
-      premises.push(...si.guards);
+      pushSymbolicState(
+        consecutionPrefix(k, i),
+        env.varsSpec,
+        states,
+        varNames,
+        premises
+      );
     }
     for (let i = 0; i < k; i += 1) {
       const cur = states[i] as SymbolicState;
@@ -653,8 +688,11 @@ const checkKConsecution = (
       k === 1
         ? decodeWitnessPair(res.counterexample, "s", "s_next", env.varsSpec)
         : {
-            states: states.map((_, idx) =>
-              decodeWitnessState(res.counterexample, `k${idx}`, env.varsSpec)
+            states: decodeWitnessTrace(
+              res.counterexample,
+              states.length,
+              (idx) => `k${idx}`,
+              env.varsSpec
             ),
           };
     return {
@@ -785,10 +823,13 @@ const extendBaseCase = (
 > =>
   Effect.gen(function* () {
     const { fns, model, varsSpec } = env;
-    const si = buildSymbolicState(idx === 0 ? "s" : `s${idx}`, varsSpec);
-    acc.baseStates.push(si);
-    acc.baseVarNames.push(...si.varNames);
-    acc.basePremises.push(...si.guards);
+    const si = pushSymbolicState(
+      idx === 0 ? "s" : `s${idx}`,
+      varsSpec,
+      acc.baseStates,
+      acc.baseVarNames,
+      acc.basePremises
+    );
     const stepFormula =
       idx === 0
         ? yield* evalSymbolicFormula(
@@ -824,16 +865,15 @@ const extendBaseCase = (
       const ce =
         idx === 0
           ? decodeWitnessState(baseRes.counterexample, "s", varsSpec)
-          : acc.baseStates.map((_, j) =>
-              decodeWitnessState(
-                baseRes.counterexample,
-                j === 0 ? "s" : `s${j}`,
-                varsSpec
-              )
+          : decodeWitnessTrace(
+              baseRes.counterexample,
+              acc.baseStates.length,
+              (j) => (j === 0 ? "s" : `s${j}`),
+              varsSpec
             );
       return {
         counterexample: ce,
-        ...(failedInvariant === undefined ? {} : { failedInvariant }),
+        ...optionalField("failedInvariant", failedInvariant),
         proved: false,
       };
     }
@@ -845,15 +885,19 @@ const makeClaimSummary = (
   env: InvariantEnv,
   k: number
 ): InvariantClaimSummary => ({
-  ...(env.fns.trans.actions === undefined
-    ? {}
-    : { actions: Object.keys(env.fns.trans.actions) }),
+  ...optionalField(
+    "actions",
+    env.fns.trans.actions === undefined
+      ? undefined
+      : Object.keys(env.fns.trans.actions)
+  ),
   hasActionProperty: env.fns.actionPropFn !== undefined,
   hasDeadlock: env.fns.enabledFn !== undefined,
   hasProperty: env.fns.propFn !== undefined,
-  ...(env.fns.inv.named === undefined
-    ? {}
-    : { invariants: Object.keys(env.fns.inv.named) }),
+  ...optionalField(
+    "invariants",
+    env.fns.inv.named === undefined ? undefined : Object.keys(env.fns.inv.named)
+  ),
   k,
   vars: varsFieldList(env.varsSpec),
 });
@@ -896,12 +940,6 @@ const buildInvariantProofResult = (
     proved: true,
   };
 };
-
-const optionalField = <K extends string, V>(
-  key: K,
-  value: V | undefined
-): Partial<Record<K, V>> =>
-  value === undefined ? {} : ({ [key]: value } as Record<K, V>);
 
 const runKInductionLoop = (
   env: InvariantEnv,
@@ -1239,8 +1277,11 @@ const checkBmcExtraStep = (
         return {
           ok: false,
           phase,
-          trace: states.map((_, idx) =>
-            decodeWitnessState(checked.counterexample, `s${idx}`, varsSpec)
+          trace: decodeWitnessTrace(
+            checked.counterexample,
+            states.length,
+            (idx) => `s${idx}`,
+            varsSpec
           ),
         };
       }
@@ -1303,25 +1344,23 @@ export const proveBoundedModelCheck = (
     const stepProofs: BmcStepProof[] = [];
 
     for (let k = 0; k <= depth; k += 1) {
-      const sk = buildSymbolicState(`s${k}`, varsSpec);
-      states.push(sk);
-      varNames.push(...sk.varNames);
-      premises.push(...sk.guards);
-      if (k === 0) {
-        premises.push(
-          yield* evalSymbolicFormula(initFn, [sk.state], "proof/bmc init")
-        );
-      } else {
-        const prev = states[k - 1] as SymbolicState;
-        premises.push(
-          yield* evalTransitionFormula(
-            trans,
-            prev.state,
-            sk.state,
-            "proof/bmc next"
-          )
-        );
-      }
+      const sk = pushSymbolicState(
+        `s${k}`,
+        varsSpec,
+        states,
+        varNames,
+        premises
+      );
+      premises.push(
+        k === 0
+          ? yield* evalSymbolicFormula(initFn, [sk.state], "proof/bmc init")
+          : yield* evalTransitionFormula(
+              trans,
+              (states[k - 1] as SymbolicState).state,
+              sk.state,
+              "proof/bmc next"
+            )
+      );
       const propK = yield* evalSymbolicFormula(
         propFn,
         [sk.state],
@@ -1334,10 +1373,17 @@ export const proveBoundedModelCheck = (
         propK
       );
       if (!checked.proved) {
-        const trace = states.map((_, idx) =>
-          decodeWitnessState(checked.counterexample, `s${idx}`, varsSpec)
-        );
-        return { depth: k, phase: "property", proved: false, trace };
+        return {
+          depth: k,
+          phase: "property",
+          proved: false,
+          trace: decodeWitnessTrace(
+            checked.counterexample,
+            states.length,
+            (idx) => `s${idx}`,
+            varsSpec
+          ),
+        };
       }
       const extra = yield* checkBmcExtraStep(
         {

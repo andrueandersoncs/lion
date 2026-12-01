@@ -12,11 +12,12 @@ import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import type { EGraph } from "@/logic/euf";
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
+import { emitAndOrClauses, emitBinaryBoolClauses } from "@/logic/sat";
 import {
   checkAdtAxiomCertificate as checkAdtAxiomKernel,
   occursStrictlyInside,
 } from "@/logic/smt-theory-kernel";
-import { show } from "@/logic/terms";
+import { getOrSet, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface AdtAxiomCertificate {
@@ -68,35 +69,20 @@ const constBit = (ctx: BvContext, bit: boolean): number => {
   return v;
 };
 
-const gateAnd = (ctx: BvContext, a: number, b: number): number => {
-  const out = ctx.freshVar();
-  ctx.clauses.push([-out, a], [-out, b], [out, -a, -b]);
-  return out;
-};
+const gateAnd = (ctx: BvContext, a: number, b: number): number =>
+  emitAndOrClauses("and", [a, b], ctx.clauses, ctx.freshVar());
 
-const gateOr = (ctx: BvContext, a: number, b: number): number => {
-  const out = ctx.freshVar();
-  ctx.clauses.push([out, -a], [out, -b], [-out, a, b]);
-  return out;
-};
+const gateOr = (ctx: BvContext, a: number, b: number): number =>
+  emitAndOrClauses("or", [a, b], ctx.clauses, ctx.freshVar());
 
-const gateXor = (ctx: BvContext, a: number, b: number): number => {
-  const out = ctx.freshVar();
-  ctx.clauses.push([-out, a, b], [-out, -a, -b], [out, -a, b], [out, a, -b]);
-  return out;
-};
+const gateXor = (ctx: BvContext, a: number, b: number): number =>
+  emitBinaryBoolClauses("xor", a, b, ctx.clauses, ctx.freshVar());
 
 const gateIff = (ctx: BvContext, a: number, b: number): number =>
   -gateXor(ctx, a, b);
 
-const gateAll = (ctx: BvContext, lits: readonly number[]): number => {
-  const out = ctx.freshVar();
-  for (const l of lits) {
-    ctx.clauses.push([-out, l]);
-  }
-  ctx.clauses.push([out, ...lits.map((l) => -l)]);
-  return out;
-};
+const gateAll = (ctx: BvContext, lits: readonly number[]): number =>
+  emitAndOrClauses("and", lits, ctx.clauses, ctx.freshVar());
 
 const bvConstBits = (
   ctx: BvContext,
@@ -117,19 +103,11 @@ const bvVarBits = (
   ctx: BvContext,
   name: string,
   width: number
-): readonly number[] => {
-  const existing = ctx.varBits.get(name);
-  if (existing !== undefined) {
-    return existing;
-  }
-  const bits: number[] = [];
-  for (let i = 0; i < width; i += 1) {
-    bits.push(ctx.freshVar());
-  }
-  ctx.varBits.set(name, bits);
-  ctx.widths.set(name, width);
-  return bits;
-};
+): readonly number[] =>
+  getOrSet(ctx.varBits, name, () => {
+    ctx.widths.set(name, width);
+    return Array.from({ length: width }, () => ctx.freshVar());
+  });
 
 const bvRippleAdd = (
   ctx: BvContext,

@@ -40,6 +40,17 @@ const quoted = (value: unknown) => ["quote", value];
 /** The facts a program is made of, as rows of relations. */
 export const factsOf = (program: unknown): unknown[][] => {
   const rows: unknown[][] = [];
+  const visitChildren = (
+    at: string,
+    path: StructuralPath,
+    entries: Iterable<readonly [string | number, unknown]>
+  ) => {
+    for (const [key, item] of entries) {
+      const childPath: StructuralPath = [...path, key];
+      rows.push(["item", at, key, pathToPointer(childPath)]);
+      visit(item, childPath, at);
+    }
+  };
   const visit = (value: unknown, path: StructuralPath, parent: string) => {
     const at = pathToPointer(path);
     if (Array.isArray(value)) {
@@ -47,10 +58,7 @@ export const factsOf = (program: unknown): unknown[][] => {
       if (typeof value[0] === "string") {
         rows.push(["head", at, value[0]]);
       }
-      value.forEach((item, index) => {
-        rows.push(["item", at, index, pathToPointer([...path, index])]);
-        visit(item, [...path, index], at);
-      });
+      visitChildren(at, path, value.entries());
       return;
     }
     if (typeof value === "string") {
@@ -59,10 +67,7 @@ export const factsOf = (program: unknown): unknown[][] => {
     }
     if (typeof value === "object" && value !== null) {
       rows.push(["term", at, parent, "record"]);
-      for (const [key, item] of Object.entries(value)) {
-        rows.push(["item", at, key, pathToPointer([...path, key])]);
-        visit(item, [...path, key], at);
-      }
+      visitChildren(at, path, Object.entries(value));
       return;
     }
     rows.push(["term", at, parent, "other"]);
@@ -215,16 +220,9 @@ export const LINT_RULES: readonly unknown[] = [
   ["relation", "multi_goal_question", ["at", "form"]],
   [
     "rule",
-    ["multi_goal_question", "?p", ["quote", "find"]],
-    ["head", "?p", ["quote", "find"]],
-    ["not", ["quoted_term", "?p"]],
-    ["size", "?p", "?n"],
-    ["number/greaterThan", "?n", 3],
-  ],
-  [
-    "rule",
-    ["multi_goal_question", "?p", ["quote", "query"]],
-    ["head", "?p", ["quote", "query"]],
+    ["multi_goal_question", "?p", "?f"],
+    ["head", "?p", "?f"],
+    ["in", "?f", ["quote", ["find", "query"]]],
     ["not", ["quoted_term", "?p"]],
     ["size", "?p", "?n"],
     ["number/greaterThan", "?n", 3],
@@ -267,17 +265,23 @@ export const LINT_RULES: readonly unknown[] = [
 
   // --- Declarative aggregate join-fanout lint ---
   // Relation schemas & uniqueness profiles (from inline declarations + live DB).
+  ["relation", "rel_decl", ["at", "rel"]],
   ["relation", "rel_col", ["rel", "idx", "col"]],
   ["relation", "rel_key", ["rel", "col"]],
   ["relation", "col_repeats", ["rel", "col"]],
   ["relation", "col_unique", ["rel", "col"]],
   [
     "rule",
-    ["rel_col", "?rel", "?arg_i", "?col"],
+    ["rel_decl", "?d", "?rel"],
     ["head", "?d", ["quote", "relation"]],
     ["not", ["quoted_term", "?d"]],
     ["item", "?d", 1, "?n"],
     ["text", "?n", "?rel"],
+  ],
+  [
+    "rule",
+    ["rel_col", "?rel", "?arg_i", "?col"],
+    ["rel_decl", "?d", "?rel"],
     ["item", "?d", 2, "?cs"],
     ["item", "?cs", "?ci", "?c"],
     ["text", "?c", "?col"],
@@ -286,25 +290,14 @@ export const LINT_RULES: readonly unknown[] = [
   [
     "rule",
     ["rel_key", "?rel", "?col"],
-    ["head", "?d", ["quote", "relation"]],
-    ["not", ["quoted_term", "?d"]],
-    ["item", "?d", 1, "?n"],
-    ["text", "?n", "?rel"],
+    ["rel_decl", "?d", "?rel"],
     ["item", "?d", 3, "?opts"],
-    ["item", "?opts", ["quote", "key"], "?k"],
-    ["text", "?k", "?col"],
-  ],
-  [
-    "rule",
-    ["rel_key", "?rel", "?col"],
-    ["head", "?d", ["quote", "relation"]],
-    ["not", ["quoted_term", "?d"]],
-    ["item", "?d", 1, "?n"],
-    ["text", "?n", "?rel"],
-    ["item", "?d", 3, "?opts"],
-    ["item", "?opts", ["quote", "key"], "?ks"],
-    ["item", "?ks", "?_", "?k"],
-    ["text", "?k", "?col"],
+    ["item", "?opts", ["quote", "key"], "?kv"],
+    [
+      "or",
+      ["text", "?kv", "?col"],
+      ["and", ["item", "?kv", "?_", "?k"], ["text", "?k", "?col"]],
+    ],
   ],
 
   ["relation", "logic_var", ["at", "name"]],
@@ -363,20 +356,11 @@ export const LINT_RULES: readonly unknown[] = [
     ["size", "?g", 3],
     ["item", "?g", 1, "?x"],
     ["item", "?g", 2, "?y"],
-    ["logic_var", "?x", "?v"],
-    ["ground_arg", "?y"],
-  ],
-  [
-    "rule",
-    ["pinned_var", "?r", "?v"],
-    ["body_goal", "?r", "?g"],
-    ["head", "?g", "?op"],
-    ["in", "?op", ["quote", PIN_OPS]],
-    ["size", "?g", 3],
-    ["item", "?g", 1, "?x"],
-    ["item", "?g", 2, "?y"],
-    ["logic_var", "?y", "?v"],
-    ["ground_arg", "?x"],
+    [
+      "or",
+      ["and", ["logic_var", "?x", "?v"], ["ground_arg", "?y"]],
+      ["and", ["logic_var", "?y", "?v"], ["ground_arg", "?x"]],
+    ],
   ],
 
   ["relation", "rule_atom", ["rule", "atom", "rel"]],
@@ -461,25 +445,15 @@ export const LINT_RULES: readonly unknown[] = [
     ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?_"],
     ["item", "?a", "?i", "?arg"],
     ["rel_col", "?rel", "?i", "?col"],
-    ["ground_arg", "?arg"],
-  ],
-  [
-    "rule",
-    ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?col"],
-    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?_"],
-    ["item", "?a", "?i", "?arg"],
-    ["rel_col", "?rel", "?i", "?col"],
-    ["logic_var", "?arg", "?v"],
-    ["grouped_var", "?r", "?v"],
-  ],
-  [
-    "rule",
-    ["detail_fixed_col", "?r", "?agg", "?a", "?rel", "?col"],
-    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?_"],
-    ["item", "?a", "?i", "?arg"],
-    ["rel_col", "?rel", "?i", "?col"],
-    ["logic_var", "?arg", "?v"],
-    ["pinned_var", "?r", "?v"],
+    [
+      "or",
+      ["ground_arg", "?arg"],
+      [
+        "and",
+        ["logic_var", "?arg", "?v"],
+        ["or", ["grouped_var", "?r", "?v"], ["pinned_var", "?r", "?v"]],
+      ],
+    ],
   ],
 
   ["relation", "rel_has_key", ["rel"]],
@@ -515,16 +489,16 @@ export const LINT_RULES: readonly unknown[] = [
     "rule",
     ["detail_fanout_col", "?r", "?agg", "?a", "?rel", "?col"],
     ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?col"],
-    ["detail_key_uncovered", "?r", "?agg", "?a", "?rel"],
     ["not", ["detail_unique_covered", "?r", "?agg", "?a", "?rel"]],
-  ],
-  [
-    "rule",
-    ["detail_fanout_col", "?r", "?agg", "?a", "?rel", "?col"],
-    ["detail_joined_col", "?r", "?agg", "?a", "?rel", "?col"],
-    ["not", ["rel_has_key", "?rel"]],
-    ["not", ["detail_unique_covered", "?r", "?agg", "?a", "?rel"]],
-    ["not", ["detail_join_non_repeating", "?r", "?agg", "?a", "?rel"]],
+    [
+      "or",
+      ["detail_key_uncovered", "?r", "?agg", "?a", "?rel"],
+      [
+        "and",
+        ["not", ["rel_has_key", "?rel"]],
+        ["not", ["detail_join_non_repeating", "?r", "?agg", "?a", "?rel"]],
+      ],
+    ],
   ],
 
   [
@@ -705,32 +679,35 @@ export const lint = (
         readonly listAsCall: [string, string][];
         readonly multiGoal: [string, string][];
       };
-      const out: Linted[] = [];
-      for (const [at, variable] of new Map(found.listAsCall)) {
-        const items = valueAtPointer(program, at) as unknown[];
-        out.push({
+      const pairWarnings = (
+        pairs: readonly [string, string][],
+        format: (at: string, value: string) => string
+      ): Linted[] =>
+        [...new Map(pairs)].map(([at, value]) => ({
           at,
-          warning: listWrittenAsCall(
+          warning: format(at, value),
+        }));
+      return [
+        ...pairWarnings(found.listAsCall, (at, variable) => {
+          const items = valueAtPointer(program, at) as unknown[];
+          return listWrittenAsCall(
             JSON.stringify(items),
             JSON.stringify(variable),
             items.map((item) => JSON.stringify(item))
-          ),
-        });
-      }
-      for (const [at, form] of new Map(found.multiGoal)) {
-        out.push({
-          at,
-          warning: `${form} takes one goal, not multiple goals directly; wrap multiple goals in ["and", ...].`,
-        });
-      }
-      for (const [at, variable] of new Map(found.bareVarFact)) {
-        out.push({
-          at,
-          warning: `Fact argument ${JSON.stringify(variable)} is an unquoted logic variable; to mean the string itself, write ["quote", ${JSON.stringify(variable)}].`,
-        });
-      }
-      out.push(...formatFanoutWarnings(found.joinFanout));
-      return out.sort((a, b) => Number(a.at > b.at) - Number(a.at < b.at));
+          );
+        }),
+        ...pairWarnings(
+          found.multiGoal,
+          (_at, form) =>
+            `${form} takes one goal, not multiple goals directly; wrap multiple goals in ["and", ...].`
+        ),
+        ...pairWarnings(
+          found.bareVarFact,
+          (_at, variable) =>
+            `Fact argument ${JSON.stringify(variable)} is an unquoted logic variable; to mean the string itself, write ["quote", ${JSON.stringify(variable)}].`
+        ),
+        ...formatFanoutWarnings(found.joinFanout),
+      ].sort((a, b) => Number(a.at > b.at) - Number(a.at < b.at));
     }),
     Effect.orDie
   );

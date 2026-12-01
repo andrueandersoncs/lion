@@ -63,7 +63,6 @@ import { readingOf, type Use } from "@/logic/maintain";
 import {
   aggregateKind,
   aggregateProblem,
-  answerKey,
   compareAnswers,
   compareMatches,
   complete,
@@ -87,7 +86,7 @@ import {
   plainTuple,
   type Reader,
   type Rows,
-  replaceData,
+  rewriteInventedUnknowns,
   rowProblem,
   rowsOf,
   type Sink,
@@ -102,21 +101,25 @@ import type { Stratum } from "@/logic/strata";
 import {
   Atom,
   addMapSet,
+  answerKey,
   callsOf,
   compareValues,
   getMapMap,
+  getOrSet,
   isForm,
   isGroundValue,
   isPlainObject,
   LogicValue,
   LogicVariable,
   type MergeKind,
+  memoWeak,
   patternParts,
   pushMap,
   type RelationInfo,
   sameValue,
   show,
   Unknown,
+  valueChildren,
   valueKey,
 } from "@/logic/terms";
 import {
@@ -464,19 +467,25 @@ const bump = (entry: Entry, level: number, by: number) => {
   entry.more = more.size === 0 ? undefined : more;
 };
 
+/** The least of some levels, or `NEVER` when there are none. */
+const least = (levels: Iterable<number>) => {
+  let found = NEVER;
+  for (const level of levels) {
+    found = Math.min(found, level);
+  }
+  return found;
+};
+
 /** Moves an entry whose least level has no candidate left to its next one. */
 const promote = (entry: Entry) => {
   const { more } = entry;
   if (more === undefined) {
     return;
   }
-  let least = NEVER;
-  for (const level of more.keys()) {
-    least = Math.min(least, level);
-  }
-  entry.level = least;
-  entry.n = more.get(least) ?? 0;
-  more.delete(least);
+  const next = least(more.keys());
+  entry.level = next;
+  entry.n = more.get(next) ?? 0;
+  more.delete(next);
   entry.more = more.size === 0 ? undefined : more;
 };
 
@@ -491,10 +500,7 @@ const partsOf = (value: unknown): readonly unknown[] => {
   if (value instanceof LogicValue) {
     return value.parts;
   }
-  if (Array.isArray(value)) {
-    return value;
-  }
-  return isPlainObject(value) ? Object.values(value) : [];
+  return valueChildren(value) ?? [];
 };
 
 /**
@@ -512,13 +518,24 @@ const endIn = (chase: Chase, value: unknown): number => {
   return until;
 };
 
-/** The unknowns a value holds, however deep, by their own keys. */
-const unknownsIn = (value: unknown, into: Set<string>) => {
+/** Collects unknown keys in `value`, optionally descending into what unknowns describe. */
+const collectUnknowns = (value: unknown, into: Set<string>, deep: boolean) => {
   if (value instanceof Unknown) {
     into.add(value.key);
+    if (!deep) {
+      return into;
+    }
   }
-  for (const part of typeof value === "object" ? partsOf(value) : []) {
-    unknownsIn(part, into);
+  let children: readonly unknown[];
+  if (!deep) {
+    children = valueChildren(value) ?? [];
+  } else if (typeof value === "object") {
+    children = partsOf(value);
+  } else {
+    children = [];
+  }
+  for (const part of children) {
+    collectUnknowns(part, into, deep);
   }
   return into;
 };
@@ -538,30 +555,27 @@ const ending = ({ support }: Run, entry: Entry) => {
     : Math.min(until, endIn(chase, entry.tuple));
 };
 
-const setOf = (sets: Map<string, TupleSet>, relation: string) => {
-  let rows = sets.get(relation);
-  if (rows === undefined) {
-    rows = new TupleSet();
-    sets.set(relation, rows);
-  }
-  return rows;
-};
+const setOf = (sets: Map<string, TupleSet>, relation: string) =>
+  getOrSet(sets, relation, () => new TupleSet());
 
-/** The rows of a relation that hold, and the ones that ended. */
-class Both implements Rows {
-  private readonly held: Rows;
-  private readonly past: Rows;
-
-  constructor(held: Rows, past: Rows) {
-    this.held = held;
-    this.past = past;
-  }
-
-  *lookup(positions: readonly number[], values: readonly unknown[]) {
-    yield* this.held.lookup(positions, values);
-    yield* this.past.lookup(positions, values);
-  }
-}
+/** A view over rows with optional added rows (`extra`) and skipped rows (`excluded`). */
+const rowsView = (
+  now: Rows,
+  extra?: Rows,
+  excluded?: ReadonlySet<Tuple>
+): Rows => ({
+  demand: now.demand,
+  *lookup(positions, values) {
+    for (const tuple of now.lookup(positions, values)) {
+      if (!excluded?.has(tuple)) {
+        yield tuple;
+      }
+    }
+    if (extra !== undefined) {
+      yield* extra.lookup(positions, values);
+    }
+  },
+});
 
 /**
  * Every row of one of a group's relations: the ones that hold, and the ones
@@ -572,7 +586,7 @@ const everOf = ({ model, support }: Run, name: string): Rows => {
   const past = support.past.get(name);
   return past === undefined || past.size === 0
     ? rowsOf(model, name)
-    : new Both(rowsOf(model, name), past);
+    : rowsView(rowsOf(model, name), past);
 };
 
 /** The rows of a keyed relation that have a row's key: it, and any other. */
@@ -590,17 +604,31 @@ const withKeyOf = (run: Run, entry: Entry) => {
   );
 };
 
+/** Other entries sharing `entry`'s key, optionally restricted to placed ones. */
+function* keyPeers(run: Run, entry: Entry, placedOnly = true) {
+  for (const tuple of withKeyOf(run, entry)) {
+    const other = entryOn(tuple);
+    if (
+      other !== undefined &&
+      other !== entry &&
+      (!placedOnly || other.placed)
+    ) {
+      yield other;
+    }
+  }
+}
+
 /**
  * The level answers can use a row from. A row that comes while another row
  * has its key is read from the level after: by then the key has made the
  * two one, so no answer finds both.
  */
 const seenFrom = (run: Run, entry: Entry, from: number) => {
-  for (const tuple of from === NEVER ? [] : withKeyOf(run, entry)) {
-    const other = entryOn(tuple);
-    const beside = other !== undefined && other !== entry && other.placed;
-    if (beside && other.from <= from && other.until > from) {
-      return from + 1;
+  if (from !== NEVER) {
+    for (const other of keyPeers(run, entry)) {
+      if (other.from <= from && other.until > from) {
+        return from + 1;
+      }
     }
   }
   return from;
@@ -655,6 +683,15 @@ const entryAt = ({ model, support }: Run, relation: string, key: string) => {
     : entryOn(held);
 };
 
+const syncHolders = (chase: Chase | undefined, entry: Entry, add: boolean) => {
+  if (chase !== undefined && !isHidden(entry.relation)) {
+    const update = add ? addTo : takeFrom;
+    for (const unknown of collectUnknowns(entry.tuple, new Set(), true)) {
+      update(chase.holders, unknown, entry);
+    }
+  }
+};
+
 /**
  * The entry of a row, made when the row has none. A row that is not the
  * group's own, as a fact's is not, is copied, since the entry is kept on it.
@@ -685,12 +722,7 @@ const entryOf = (
   };
   Object.defineProperty(entry.tuple, ENTRY, { value: entry, writable: true });
   waitingOf(run.support, relation).set(key, entry);
-  const { chase } = run.support;
-  if (chase !== undefined && !isHidden(relation)) {
-    for (const unknown of unknownsIn(tuple, new Set())) {
-      addTo(chase.holders, unknown, entry);
-    }
-  }
+  syncHolders(run.support.chase, entry, true);
   return entry;
 };
 
@@ -701,11 +733,7 @@ const drop = ({ support }: Run, entry: Entry) => {
     waiting.delete(entry.key);
   }
   const { chase } = support;
-  if (chase !== undefined && !isHidden(entry.relation)) {
-    for (const unknown of unknownsIn(entry.tuple, new Set())) {
-      takeFrom(chase.holders, unknown, entry);
-    }
-  }
+  syncHolders(chase, entry, false);
   chase?.inventing.delete(entry);
   const imaged = chase?.images.get(entry);
   if (chase !== undefined && imaged !== undefined) {
@@ -875,22 +903,6 @@ const pairsOf = (
   return false;
 };
 
-/** The unknowns a value holds, not looking into what they describe. */
-const givenIn = (value: unknown, into: Set<string>) => {
-  if (value instanceof Unknown) {
-    into.add(value.key);
-  } else if (Array.isArray(value)) {
-    for (const item of value) {
-      givenIn(item, into);
-    }
-  } else if (isPlainObject(value)) {
-    for (const item of Object.values(value)) {
-      givenIn(item, into);
-    }
-  }
-  return into;
-};
-
 /**
  * The unknowns some rows hold, by their own keys, not looking into what
  * unknowns describe: the ones a fact among them makes given.
@@ -901,7 +913,7 @@ export const unknownsHeld = (rows: Iterable<TupleSet>) => {
     for (const tuple of set.values()) {
       for (const value of tuple) {
         if (typeof value === "object" && value !== null) {
-          givenIn(value, found);
+          collectUnknowns(value, found, false);
         }
       }
     }
@@ -909,14 +921,12 @@ export const unknownsHeld = (rows: Iterable<TupleSet>) => {
   return found;
 };
 
+const containsUnknown = (value: unknown): boolean =>
+  value instanceof Unknown ||
+  (valueChildren(value)?.some(containsUnknown) ?? false);
+
 /** True when a row holds an unknown, not looking into what unknowns describe. */
-export const holdsUnknown = (tuple: Tuple) =>
-  tuple.some(
-    (value) =>
-      typeof value === "object" &&
-      value !== null &&
-      givenIn(value, new Set()).size > 0
-  );
+export const holdsUnknown = (tuple: Tuple) => tuple.some(containsUnknown);
 
 /**
  * The unknowns any fact holds, by their own keys: they are given, not
@@ -978,11 +988,7 @@ const tally = (
   level: number,
   by: number
 ) => {
-  let tallies = fold.levels.get(level);
-  if (tallies === undefined) {
-    tallies = values.map(tallyOf);
-    fold.levels.set(level, tallies);
-  }
+  const tallies = getOrSet(fold.levels, level, () => values.map(tallyOf));
   for (const [at, value] of values.entries()) {
     const kept = tallies[at] as Tally;
     const key = valueKey(value);
@@ -1020,23 +1026,17 @@ const foldName = (relation: string, key: Tuple) =>
  * once.
  */
 const combine = (run: Run, rule: CompiledRule, vars: Vars, by: number) =>
-  Effect.gen(function* () {
+  Effect.map(matchValues(run.model, rule, vars), ({ key, values }) => {
     const { support } = run;
     const relation = rule.head.relation.name;
-    const { key, values } = yield* matchValues(run.model, rule, vars);
-    const name = foldName(relation, key);
-    let fold = support.folds.get(name);
-    if (fold === undefined) {
-      fold = {
-        key,
-        levels: new Map(),
-        relation,
-        rule,
-        since: NEVER,
-        versions: [],
-      };
-      support.folds.set(name, fold);
-    }
+    const fold = getOrSet(support.folds, foldName(relation, key), () => ({
+      key,
+      levels: new Map(),
+      relation,
+      rule,
+      since: NEVER,
+      versions: [],
+    }));
     const answer = { fold, values };
     const level = levelOf(vars);
     if (!run.shared.has(rule.head)) {
@@ -1082,49 +1082,38 @@ const given = (kind: MergeKind, { values: counted }: Tally) => {
 };
 
 /**
- * What an aggregate gives for the candidates of a group's lowest level. A
- * count, and a sum or mean of numbers, are kept as running totals.
- * Anything else combines the values there are, in sort order, so the result
- * does not depend on the order the candidates came in. Throws what the
- * aggregate cannot combine.
+ * Evaluates an aggregate at a level: for the lowest level (`first`), uses
+ * running totals for `count`, `sum`, and `mean` of exact numbers and folds
+ * sorted values otherwise; for higher levels, joins new values onto `current`.
  */
-const combined = (rule: CompiledRule, kind: MergeKind, kept: Tally) => {
-  if (kind === "count") {
-    return kept.n;
+const evalAggregate = (
+  rule: CompiledRule,
+  kind: MergeKind,
+  kept: Tally,
+  first: boolean,
+  current?: unknown
+) => {
+  if (first) {
+    if (kind === "count") {
+      return kept.n;
+    }
+    if (kept.exact && kind === "sum") {
+      return kept.total;
+    }
+    if (kept.exact && kind === "mean" && kept.n > 0) {
+      return quotient(kept.total, kept.n);
+    }
   }
-  if (kept.exact && kind === "sum") {
-    return kept.total;
-  }
-  if (kept.exact && kind === "mean" && kept.n > 0) {
-    return quotient(kept.total, kept.n);
-  }
-  const values = given(kind, kept).sort(compareValues);
+  const raw = given(kind, kept);
+  const values = first ? raw.sort(compareValues) : [current, ...raw];
   const problem = aggregateProblem(rule, kind, values);
   if (problem !== undefined) {
     throw new LogicError({ message: problem });
   }
-  return aggregator(kind).fold(values);
-};
-
-/**
- * What an aggregate that recurses gives once the candidates of a higher
- * level join what the lower levels gave: its value only moves one way.
- */
-const joined = (
-  rule: CompiledRule,
-  kind: MergeKind,
-  current: unknown,
-  kept: Tally
-) => {
-  const values = given(kind, kept);
-  const problem = aggregateProblem(rule, kind, [current, ...values]);
-  if (problem !== undefined) {
-    throw new LogicError({ message: problem });
-  }
   const { fold, join } = aggregator(kind);
-  return join === undefined
-    ? fold([current, ...values])
-    : values.reduce(join, current);
+  return !first && join !== undefined
+    ? raw.reduce(join, current)
+    : fold(values);
 };
 
 /**
@@ -1143,9 +1132,7 @@ const rowAt = (
   for (const [at, position] of rule.aggregates.entries()) {
     const kind = aggregateKind(rule, position);
     const kept = (fold.levels.get(level) as Tally[])[at] as Tally;
-    running[at] = first
-      ? combined(rule, kind, kept)
-      : joined(rule, kind, running[at], kept);
+    running[at] = evalAggregate(rule, kind, kept, first, running[at]);
     tuple[position] = running[at];
   }
   const problem = rowProblem(rule, tuple);
@@ -1309,20 +1296,22 @@ const give = (run: Run, rule: CompiledRule, by: number): Sink => {
   const row = (tuple: Tuple, vars: Vars) => {
     weigh(run, relation, tuple, valueKey(tuple), levelOf(vars), by);
   };
-  const one = (vars: Vars) =>
-    Effect.gen(function* () {
-      if (rule.equates) {
-        return yield* equate(run, rule, vars, by);
-      }
-      if (rule.invents !== undefined) {
-        return yield* trigger(run, rule, vars, by);
-      }
-      if (rule.aggregates.length > 0) {
-        return yield* combine(run, rule, vars, by);
-      }
-      const made = yield* tupleOf(model, rule.head.args, vars);
-      row(yield* derivedRow(rule, made), vars);
-    });
+  const one = (vars: Vars) => {
+    if (rule.equates) {
+      return equate(run, rule, vars, by);
+    }
+    if (rule.invents !== undefined) {
+      return trigger(run, rule, vars, by);
+    }
+    if (rule.aggregates.length > 0) {
+      return combine(run, rule, vars, by);
+    }
+    return Effect.flatMap(tupleOf(model, rule.head.args, vars), (made) =>
+      Effect.map(derivedRow(rule, made), (tuple) => {
+        row(tuple, vars);
+      })
+    );
+  };
   const plain = rule.aggregates.length === 0 && !makesValues(rule);
   return (answers) =>
     Effect.gen(function* () {
@@ -1344,27 +1333,17 @@ interface Place {
   readonly name: string | undefined;
 }
 
-const PLACES = new WeakMap<
-  readonly Literal[],
-  WeakMap<readonly Literal[], readonly Place[]>
->();
-
-const placesOf = (body: readonly Literal[], planned: readonly Literal[]) => {
-  let known = PLACES.get(body);
-  if (known === undefined) {
-    known = new WeakMap();
-    PLACES.set(body, known);
-  }
-  let places = known.get(planned);
-  if (places === undefined) {
-    places = planned.map((literal) => ({
+const placesMap = memoWeak((body: readonly Literal[]) =>
+  memoWeak((planned: readonly Literal[]): readonly Place[] =>
+    planned.map((literal) => ({
       index: body.indexOf(literal),
       name: literal instanceof Atom ? literal.relation.name : undefined,
-    }));
-    known.set(planned, places);
-  }
-  return places;
-};
+    }))
+  )
+);
+
+const placesOf = (body: readonly Literal[], planned: readonly Literal[]) =>
+  placesMap(body)(planned);
 
 /** Rows that change together, by relation: as sets, and by the row itself. */
 interface Batch {
@@ -1377,14 +1356,8 @@ const batchOf = (
 ): Batch => {
   const batch: Batch = { ids: new Map(), rows: new Map() };
   for (const [name, tuple, key] of rows) {
-    let set = batch.rows.get(name);
-    let ids = batch.ids.get(name);
-    if (set === undefined || ids === undefined) {
-      set = new TupleSet();
-      ids = new Set();
-      batch.rows.set(name, set);
-      batch.ids.set(name, ids);
-    }
+    const set = getOrSet(batch.rows, name, () => new TupleSet());
+    const ids = getOrSet(batch.ids, name, () => new Set());
     if (set.addKeyed(key ?? valueKey(tuple), tuple)) {
       ids.add(tuple);
     }
@@ -1444,24 +1417,29 @@ const readerOf = (
  * the body runs from each goal that reads a relation of the batch.
  */
 const using = (run: Run, rule: CompiledRule, batch: Batch, sink: Sink) =>
-  Effect.gen(function* () {
-    for (const [index, literal] of rule.body.entries()) {
+  Effect.forEach(
+    rule.body.entries(),
+    ([index, literal]) => {
       if (
-        literal instanceof Atom &&
-        (batch.rows.get(literal.relation.name)?.size ?? 0) > 0
+        !(
+          literal instanceof Atom &&
+          (batch.rows.get(literal.relation.name)?.size ?? 0) > 0
+        )
       ) {
-        const planned = deltaPlan(rule.body, index);
-        yield* each(
-          run.model,
-          planned,
-          sink,
-          NO_VARS,
-          readerOf(run, rule.body, planned, batch, index),
-          run.optimistic
-        );
+        return Effect.void;
       }
-    }
-  });
+      const planned = deltaPlan(rule.body, index);
+      return each(
+        run.model,
+        planned,
+        sink,
+        NO_VARS,
+        readerOf(run, rule.body, planned, batch, index),
+        run.optimistic
+      );
+    },
+    { discard: true }
+  );
 
 /** Counts the answers that use some rows of the group, for every rule. */
 const count = (run: Run, entries: readonly Entry[], by: number) =>
@@ -1519,14 +1497,8 @@ const met = (
  * hold have changed since.
  */
 const pairUp = (run: Run, entry: Entry, by: number) => {
-  for (const tuple of withKeyOf(run, entry)) {
-    const other = entryOn(tuple);
-    if (
-      other === undefined ||
-      other === entry ||
-      !other.placed ||
-      !together(entry, other)
-    ) {
+  for (const other of keyPeers(run, entry)) {
+    if (!together(entry, other)) {
       continue;
     }
     const pairs: (readonly [unknown, unknown])[] = [];
@@ -1571,11 +1543,8 @@ const repair = (run: Run, unknowns: Iterable<string>) => {
 
 /** Notes the rows with a row's key: when they can be read depends on it. */
 const beside = (run: Run, entry: Entry) => {
-  for (const tuple of withKeyOf(run, entry)) {
-    const other = entryOn(tuple);
-    if (other !== undefined && other !== entry) {
-      mark(run, other);
-    }
+  for (const other of keyPeers(run, entry, false)) {
+    mark(run, other);
   }
 };
 
@@ -1671,31 +1640,13 @@ const leastAt = (chase: Chase, unknown: Unknown, level: number) => {
  * A value as it is written at a level: every value in it as the least
  * member of its class, also inside what an unknown describes.
  */
-const written = (chase: Chase, value: unknown, level: number): unknown => {
-  const inner = (part: unknown) => written(chase, part, level);
-  if (value instanceof Unknown) {
-    const least = leastAt(chase, value, level);
-    if (least !== undefined) {
-      return inner(least);
-    }
-    const same = new Unknown(value.variable, replaceData(value.goal, inner));
-    if (same.key === value.key) {
-      return value;
-    }
-    if (chase.invented.has(value.key)) {
-      chase.invented.add(same.key);
-    }
-    return inner(same);
-  }
-  if (Array.isArray(value)) {
-    return value.map(inner);
-  }
-  return isPlainObject(value)
-    ? Object.fromEntries(
-        Object.entries(value).map(([key, item]) => [key, inner(item)])
-      )
-    : value;
-};
+const written = (chase: Chase, value: unknown, level: number): unknown =>
+  rewriteInventedUnknowns(
+    value,
+    (unknown) => leastAt(chase, unknown, level),
+    chase.invented,
+    false
+  );
 
 /**
  * Gives the row a row became when it ended its candidate, and takes back
@@ -1887,15 +1838,20 @@ const join = (
   return joining;
 };
 
-/** Takes back what answers that stopped inventing invented. */
-const retract = (run: Run) =>
-  Effect.gen(function* () {
-    for (const [asking, level] of run.retracting.splice(0)) {
-      for (const [relation, tuple] of yield* headRows(run, asking)) {
-        weigh(run, relation, tuple, valueKey(tuple), level, -1);
-      }
+const weighHeadRows = (run: Run, asking: Entry, level: number, by: number) =>
+  Effect.map(headRows(run, asking), (rows) => {
+    for (const [relation, tuple] of rows) {
+      weigh(run, relation, tuple, valueKey(tuple), level, by);
     }
   });
+
+/** Takes back what answers that stopped inventing invented. */
+const retract = (run: Run) =>
+  Effect.forEach(
+    run.retracting.splice(0),
+    ([asking, level]) => weighHeadRows(run, asking, level, -1),
+    { discard: true }
+  );
 
 /**
  * Settles one level. A row whose time is not what its candidates and
@@ -1926,10 +1882,10 @@ const settleLevel = (run: Run, level: number, entries: readonly Entry[]) =>
 
 /** True when a row held at the end of a stage gives the head of an answer. */
 const givenBy = (run: Run, asking: Entry, last: number) =>
-  Effect.gen(function* () {
+  Effect.suspend(() => {
     const check = saidBy(asking.tuple[0]);
     let holds = false;
-    yield* each(
+    return each(
       run.model,
       check,
       () =>
@@ -1947,8 +1903,7 @@ const givenBy = (run: Run, asking: Entry, last: number) =>
         },
         rows: (at) => everOf(run, (check[at] as Atom).relation.name),
       }
-    );
-    return holds;
+    ).pipe(Effect.map(() => holds));
   });
 
 /**
@@ -1967,9 +1922,7 @@ const step = (run: Run, stage: number, asked: ReadonlySet<Entry>) =>
         continue;
       }
       const by = holds ? -1 : 1;
-      for (const [relation, tuple] of yield* headRows(run, asking)) {
-        weigh(run, relation, tuple, valueKey(tuple), afterStage(asking), by);
-      }
+      yield* weighHeadRows(run, asking, afterStage(asking), by);
       if (holds) {
         chase.inventing.delete(asking);
         continue;
@@ -1980,15 +1933,6 @@ const step = (run: Run, stage: number, asked: ReadonlySet<Entry>) =>
       }
     }
   });
-
-/** The least of some levels, or `NEVER` when there are none. */
-const least = (levels: Iterable<number>) => {
-  let found = NEVER;
-  for (const level of levels) {
-    found = Math.min(found, level);
-  }
-  return found;
-};
 
 /** Why a group whose aggregates recurse cannot go on to a level. */
 const improving = ({ stratum }: Run, level: number) => {
@@ -2163,11 +2107,9 @@ const clashesOf = (run: Run) => {
   for (const [relation, key] of checked(run)) {
     for (const clash of besideOf(run, relation, key)) {
       least = leastClash(least, clash);
-      const keys = clashing.get(relation) ?? new Set();
-      clashing.set(
-        relation,
-        keys.add(valueKey(clash.a)).add(valueKey(clash.b))
-      );
+      getOrSet(clashing, relation, () => new Set())
+        .add(valueKey(clash.a))
+        .add(valueKey(clash.b));
     }
   }
   return { clashing, least };
@@ -2195,14 +2137,18 @@ const netOf = (run: Run) => {
  * run is complete either way, so following the change back gives the rows
  * and weights there were.
  */
-const finish = (run: Run) =>
-  Effect.gen(function* () {
-    const { clashing, least } = clashesOf(run);
-    run.support.clashing = clashing.size === 0 ? undefined : clashing;
-    run.support.problem =
-      least === undefined ? undefined : yield* tell(run, least);
+const finish = (run: Run) => {
+  const { clashing, least } = clashesOf(run);
+  run.support.clashing = clashing.size === 0 ? undefined : clashing;
+  if (least === undefined) {
+    run.support.problem = undefined;
+    return Effect.succeed(netOf(run));
+  }
+  return Effect.map(tell(run, least), (problem) => {
+    run.support.problem = problem;
     return netOf(run);
   });
+};
 
 /**
  * Gives each fact of a group whose rows have levels an entry, held from the
@@ -2307,50 +2253,15 @@ const rowsIn = (rows: ReadonlyMap<string, TupleSet>, name: string) => {
   return found === undefined || found.size === 0 ? undefined : found;
 };
 
-/**
- * A relation as it was before a change: its rows without the ones it
- * gained, and with the ones it lost.
- */
-class Was implements Rows {
-  readonly demand: Rows["demand"];
-  private readonly gained: ReadonlySet<Tuple>;
-  private readonly lost: TupleSet | undefined;
-  private readonly now: Rows;
-
-  constructor(now: Rows, gained: ReadonlySet<Tuple>, lost?: TupleSet) {
-    this.now = now;
-    this.gained = gained;
-    this.lost = lost;
-    this.demand = now.demand;
-  }
-
-  *lookup(positions: readonly number[], values: readonly unknown[]) {
-    for (const tuple of this.now.lookup(positions, values)) {
-      if (!this.gained.has(tuple)) {
-        yield tuple;
-      }
-    }
-    if (this.lost !== undefined) {
-      yield* this.lost.lookup(positions, values);
-    }
-  }
-}
-
-const READ = new WeakMap<Stratum, ReadonlySet<string>>();
-
 /** The relations a group's rules read and do not derive, by name. */
-const readOutside = (stratum: Stratum) => {
-  let read = READ.get(stratum);
-  if (read === undefined) {
-    read = new Set(
+const readOutside = memoWeak(
+  (stratum: Stratum): ReadonlySet<string> =>
+    new Set(
       stratum.rules
         .flatMap((rule) => readingOf(rule).uses.map((use) => use.relation))
         .filter((name) => !stratum.members.has(name))
-    );
-    READ.set(stratum, read);
-  }
-  return read;
-};
+    )
+);
 
 /** What a change did to the relations a group reads and does not derive. */
 interface Moved {
@@ -2386,7 +2297,7 @@ const movedOf = (
       const taken = minus.rows.get(name);
       return taken === undefined
         ? undefined
-        : new Both(rowsOf(model, name), taken);
+        : rowsView(rowsOf(model, name), taken);
     },
     gained: plus,
     lost: minus,
@@ -2398,7 +2309,7 @@ const movedOf = (
           name,
           added === undefined && taken === undefined
             ? undefined
-            : new Was(rowsOf(model, name), added ?? new Set(), taken)
+            : rowsView(rowsOf(model, name), taken, added)
         );
       }
       return views.get(name);
@@ -2427,6 +2338,21 @@ const isPattern = (arg: unknown): boolean =>
   arg instanceof LogicVariable ||
   (patternParts(arg, false)?.every(isPattern) ?? isGroundValue(arg));
 
+/** Runs an effect while clearing `model.view` (and optional cleanup) on exit. */
+const withView = <A>(
+  model: Model,
+  effect: LogicEffect<A>,
+  cleanup?: () => void
+): LogicEffect<A> =>
+  effect.pipe(
+    Effect.ensuring(
+      Effect.sync(() => {
+        cleanup?.();
+        model.view = undefined;
+      })
+    )
+  );
+
 /**
  * Gives a sink the answers of a rule that give one of its heads some named
  * rows: the rule's body behind a goal that holds the names, read as `view`
@@ -2453,20 +2379,19 @@ const naming = (
     const body = guarded(rule.body, goal);
     const reader = readerOf(run, rule.body, body);
     model.relations.set(REACHED, names);
-    return Effect.forEach(
-      sinks,
-      ([view, sink]) => {
-        model.view = view;
-        return each(model, body, sink, NO_VARS, reader);
-      },
-      { discard: true }
-    ).pipe(
-      Effect.ensuring(
-        Effect.sync(() => {
-          model.relations.delete(REACHED);
-          model.view = undefined;
-        })
-      )
+    return withView(
+      model,
+      Effect.forEach(
+        sinks,
+        ([view, sink]) => {
+          model.view = view;
+          return each(model, body, sink, NO_VARS, reader);
+        },
+        { discard: true }
+      ),
+      () => {
+        model.relations.delete(REACHED);
+      }
     );
   });
 
@@ -2521,21 +2446,18 @@ const asked = (
   uses: readonly Use[],
   moved: Moved
 ) =>
-  Effect.gen(function* () {
-    const args = namedBy(rule).map((position) => rule.head.args[position]);
-    const names = yield* reached(run, uses, moved, args);
-    if (names.size > 0) {
-      yield* naming(run, rule, rule.head, names, [
-        [moved.was, give(run, rule, -1)],
-        [undefined, give(run, rule, 1)],
-      ]);
-    }
-  }).pipe(
-    Effect.ensuring(
-      Effect.sync(() => {
-        run.model.view = undefined;
-      })
-    )
+  withView(
+    run.model,
+    Effect.gen(function* () {
+      const args = namedBy(rule).map((position) => rule.head.args[position]);
+      const names = yield* reached(run, uses, moved, args);
+      if (names.size > 0) {
+        yield* naming(run, rule, rule.head, names, [
+          [moved.was, give(run, rule, -1)],
+          [undefined, give(run, rule, 1)],
+        ]);
+      }
+    })
   );
 
 /**
@@ -2546,30 +2468,29 @@ const asked = (
  * the answers the change reaches both ways itself.
  */
 const outside = (run: Run, moved: Moved) =>
-  Effect.gen(function* () {
-    const { model, stratum } = run;
-    const changes = (name: string) =>
-      moved.lost.rows.has(name) || moved.gained.rows.has(name);
-    for (const rule of stratum.rules) {
-      const uses = readingOf(rule).uses.filter((use) => changes(use.relation));
-      if (uses.some((use) => use.asked)) {
-        yield* asked(run, rule, uses, moved);
-        continue;
+  withView(
+    run.model,
+    Effect.gen(function* () {
+      const { model, stratum } = run;
+      const changes = (name: string) =>
+        moved.lost.rows.has(name) || moved.gained.rows.has(name);
+      for (const rule of stratum.rules) {
+        const uses = readingOf(rule).uses.filter((use) =>
+          changes(use.relation)
+        );
+        if (uses.some((use) => use.asked)) {
+          yield* asked(run, rule, uses, moved);
+          continue;
+        }
+        for (const [batch, by] of [
+          [moved.lost, -1],
+          [moved.gained, 1],
+        ] as const) {
+          model.view = by < 0 ? moved.was : undefined;
+          yield* using(run, rule, batch, give(run, rule, by));
+        }
       }
-      for (const [batch, by] of [
-        [moved.lost, -1],
-        [moved.gained, 1],
-      ] as const) {
-        model.view = by < 0 ? moved.was : undefined;
-        yield* using(run, rule, batch, give(run, rule, by));
-      }
-    }
-  }).pipe(
-    Effect.ensuring(
-      Effect.sync(() => {
-        run.model.view = undefined;
-      })
-    )
+    })
   );
 
 /**
@@ -2624,40 +2545,50 @@ export const followRows = (
  * rules give them from the rows there are, and keeps it until the group
  * changes.
  */
-const retold = (run: Run, name: string) =>
-  Effect.gen(function* () {
-    const { model, stratum, support } = run;
-    const chase = support.chase as Chase;
-    if (!model.told.has(name)) {
-      const equal = new Map<string, unknown>();
-      for (const [key, history] of chase.history) {
-        equal.set(key, history.at(-1)?.[1]);
-      }
-      const inventions: Inventions = {
-        equal,
-        invented: new Set(chase.invented),
-      };
-      yield* justify(model, stratum.rules, run.relations, inventions);
-    }
-    return model.told.get(name);
-  });
+const retold = (run: Run, name: string) => {
+  const { model, stratum, support } = run;
+  if (model.told.has(name)) {
+    return Effect.succeed(model.told.get(name));
+  }
+  const chase = support.chase as Chase;
+  const equal = new Map(
+    [...chase.history].map(([key, history]) => [key, history.at(-1)?.[1]])
+  );
+  const inventions: Inventions = {
+    equal,
+    invented: new Set(chase.invented),
+  };
+  return Effect.map(
+    justify(model, stratum.rules, run.relations, inventions),
+    () => model.told.get(name)
+  );
+};
+
+const answersNaming = (
+  run: Run,
+  rule: CompiledRule,
+  head: Atom,
+  tuple: Tuple
+) => {
+  const found: Vars[] = [];
+  const names = new TupleSet();
+  names.add(namedBy(rule, head).map((position) => tuple[position]));
+  return naming(run, rule, head, names, [
+    [
+      undefined,
+      (answers) =>
+        Effect.sync(() => {
+          found.push(...answers);
+        }),
+    ],
+  ]).pipe(Effect.as(found));
+};
 
 /** The answers of a rule that give one of its heads a row, each with the row's level. */
 const givers = (run: Run, rule: CompiledRule, head: Atom, tuple: Tuple) =>
   Effect.gen(function* () {
     const { model } = run;
-    const found: Vars[] = [];
-    const names = new TupleSet();
-    names.add(namedBy(rule, head).map((position) => tuple[position]));
-    yield* naming(run, rule, head, names, [
-      [
-        undefined,
-        (answers) =>
-          Effect.sync(() => {
-            found.push(...answers);
-          }),
-      ],
-    ]);
+    const found = yield* answersNaming(run, rule, head, tuple);
     const key = valueKey(tuple);
     const giving: (readonly [Vars, number])[] = [];
     for (const vars of found) {
@@ -2733,20 +2664,8 @@ const combinedFrom = (run: Run, rules: readonly CompiledRule[], tuple: Tuple) =>
     const matches: (readonly [Match, readonly unknown[]])[] = [];
     const seen = new Map<Atom, Set<string>>();
     for (const rule of rules) {
-      const found: Vars[] = [];
-      const names = new TupleSet();
-      names.add(namedBy(rule).map((position) => tuple[position]));
-      yield* naming(run, rule, rule.head, names, [
-        [
-          undefined,
-          (answers) =>
-            Effect.sync(() => {
-              found.push(...answers);
-            }),
-        ],
-      ]);
-      const once = seen.get(rule.head) ?? new Set<string>();
-      seen.set(rule.head, once);
+      const found = yield* answersNaming(run, rule, rule.head, tuple);
+      const once = getOrSet(seen, rule.head, () => new Set<string>());
       for (const answer of found) {
         const vars = bare(answer);
         const id = answerKey(vars);
@@ -2804,11 +2723,7 @@ export const derivationOf = (
         return told;
       }
     }
-    const rules = stratum.rules.filter(
-      (rule) =>
-        !rule.equates &&
-        headsOf(rule).some((head) => head.relation.name === name)
-    );
+    const rules = givingTo(run, name);
     return rules.some((rule) => rule.aggregates.length > 0)
       ? yield* combinedFrom(run, rules, tuple)
       : yield* givenFrom(run, rules, name, tuple);

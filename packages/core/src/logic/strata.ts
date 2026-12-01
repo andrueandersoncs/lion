@@ -18,6 +18,7 @@ import {
   isPlainObject,
   LogicValue,
   lambdaInfo,
+  memoWeak,
   pushMap,
   type RelationInfo,
   relationOf,
@@ -257,35 +258,48 @@ export interface Flow {
   readonly to: string;
 }
 
-const FLOWS = new WeakMap<CompiledRule, readonly Flow[]>();
+/** All nodes reachable from `seeds` along `adj` (optionally including `seeds`). */
+export const reachableFrom = (
+  seeds: Iterable<string>,
+  adj: ReadonlyMap<string, Iterable<string>>,
+  includeSeeds = true
+): Set<string> => {
+  const seen = new Set<string>(includeSeeds ? seeds : []);
+  const pending = [...seeds];
+  for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
+    for (const next of adj.get(node) ?? []) {
+      if (!seen.has(next)) {
+        seen.add(next);
+        pending.push(next);
+      }
+    }
+  }
+  return seen;
+};
 
 /** The values a rule puts in the columns of its head, and where each comes from. */
-export const flowsOf = (rule: CompiledRule): readonly Flow[] => {
-  const known = FLOWS.get(rule);
-  if (known !== undefined) {
-    return known;
+export const flowsOf: (rule: CompiledRule) => readonly Flow[] = memoWeak(
+  (rule) => {
+    const origins = valueOrigins(rule.body);
+    return headsOf(rule).flatMap((head) =>
+      head.args.flatMap((arg, position) => {
+        if (rule.aggregates.includes(position)) {
+          return [];
+        }
+        const { columns, made } = originOf(arg, origins);
+        const to = columnOf(head.relation.name, position);
+        return [...columns].map(([from, source]) => ({
+          arg,
+          from,
+          made,
+          rule,
+          source,
+          to,
+        }));
+      })
+    );
   }
-  const origins = valueOrigins(rule.body);
-  const flows = headsOf(rule).flatMap((head) =>
-    head.args.flatMap((arg, position) => {
-      if (rule.aggregates.includes(position)) {
-        return [];
-      }
-      const { columns, made } = originOf(arg, origins);
-      const to = columnOf(head.relation.name, position);
-      return [...columns].map(([from, source]) => ({
-        arg,
-        from,
-        made,
-        rule,
-        source,
-        to,
-      }));
-    })
-  );
-  FLOWS.set(rule, flows);
-  return flows;
-};
+);
 
 /**
  * The relations of the rules that invent a value which can flow, through
@@ -307,18 +321,8 @@ const inventorsReaching = (
       pushMap(next, from, to);
     }
   }
-  const reaches = (start: string) => {
-    const seen = new Set([start]);
-    for (const column of seen) {
-      if (equated.has(column)) {
-        return true;
-      }
-      for (const to of next.get(column) ?? []) {
-        seen.add(to);
-      }
-    }
-    return false;
-  };
+  const reaches = (start: string) =>
+    [...reachableFrom([start], next)].some((col) => equated.has(col));
   return rules.flatMap((rule) =>
     rule.invents?.heads.some((head) =>
       head.args.some(
@@ -351,12 +355,6 @@ const addEqualityEdges = (
   }
 };
 
-// A set of rules never changes, so what its relations read is worked out once.
-const EDGES = new WeakMap<
-  readonly CompiledRule[],
-  ReadonlyMap<string, ReadonlySet<string>>
->();
-
 /**
  * Which relations each relation reads, through rules and computations. A
  * rule that invents reads every relation of its head, to see whether the
@@ -367,13 +365,9 @@ const EDGES = new WeakMap<
  * are derived together with the relations between them, and the equality
  * rule runs with them.
  */
-export const dependencyEdges = (
+export const dependencyEdges: (
   rules: readonly CompiledRule[]
-): ReadonlyMap<string, ReadonlySet<string>> => {
-  const known = EDGES.get(rules);
-  if (known !== undefined) {
-    return known;
-  }
+) => ReadonlyMap<string, ReadonlySet<string>> = memoWeak((rules) => {
   const edges = new Map<string, Set<string>>();
   const add = (
     head: Atom,
@@ -407,9 +401,8 @@ export const dependencyEdges = (
     }
   }
   addEqualityEdges(rules, edges);
-  EDGES.set(rules, edges);
   return edges;
-};
+});
 
 interface Frame {
   next: number;
@@ -511,19 +504,10 @@ export const components = (rules: readonly CompiledRule[]) => {
   ]).map((component) => new Set(component));
 };
 
-const STRATA = new WeakMap<
-  readonly CompiledRule[],
-  ReadonlyMap<string, Stratum>
->();
-
 /** The stratum of each relation that rules derive, by relation name. */
-export const strataOf = (
+export const strataOf: (
   rules: readonly CompiledRule[]
-): ReadonlyMap<string, Stratum> => {
-  const known = STRATA.get(rules);
-  if (known !== undefined) {
-    return known;
-  }
+) => ReadonlyMap<string, Stratum> = memoWeak((rules) => {
   const strata = new Map<
     string,
     {
@@ -557,6 +541,5 @@ export const strataOf = (
       );
     }
   }
-  STRATA.set(rules, strata);
   return strata;
-};
+});

@@ -54,6 +54,35 @@ const unshadowed = (scope: Scope | undefined) =>
     declares(scope, "quote")
   );
 
+const walkUnquoted = (
+  root: unknown,
+  scope: Scope | undefined,
+  onForm: (
+    form: readonly unknown[],
+    around: Scope | undefined,
+    recurse: (child: unknown, nextScope: Scope | undefined) => void
+  ) => boolean
+): void => {
+  const visit = (form: unknown, around: Scope | undefined) => {
+    if (typeof form !== "object" || form === null) {
+      return;
+    }
+    if (!Array.isArray(form)) {
+      for (const value of Object.values(form)) {
+        visit(value, around);
+      }
+      return;
+    }
+    if (isFormHead(form, "quote", around) || onForm(form, around, visit)) {
+      return;
+    }
+    for (const item of form) {
+      visit(item, around);
+    }
+  };
+  visit(root, scope);
+};
+
 /**
  * The names the `define` forms of a body bind, in the order they are
  * written, leaving out those of the lambdas inside it.
@@ -63,31 +92,19 @@ export const definedIn = (
   scope: Scope | undefined
 ): readonly string[] => {
   const names: string[] = [];
-  const walk = (form: unknown) => {
-    if (typeof form !== "object" || form === null) {
-      return;
-    }
-    if (!Array.isArray(form)) {
-      for (const value of Object.values(form)) {
-        walk(value);
-      }
-      return;
-    }
-    if (isFormHead(form, "quote", scope) || lambdaParts(form, scope)) {
-      return;
+  walkUnquoted(body, scope, (form, around) => {
+    if (lambdaParts(form, around)) {
+      return true;
     }
     if (
-      isFormHead(form, "define", scope) &&
+      isFormHead(form, "define", around) &&
       (form.length === 3 || form.length === 4) &&
       typeof form[1] === "string"
     ) {
       names.push(form[1]);
     }
-    for (const item of form) {
-      walk(item);
-    }
-  };
-  walk(body);
+    return false;
+  });
   return [...new Set(names)];
 };
 
@@ -145,32 +162,17 @@ export const declaredIn = (
   scope: Scope | undefined
 ): readonly string[] => {
   const names: string[] = [];
-  const walk = (form: unknown, around: Scope | undefined) => {
-    if (typeof form !== "object" || form === null) {
-      return;
-    }
-    if (!Array.isArray(form)) {
-      for (const value of Object.values(form)) {
-        walk(value, around);
-      }
-      return;
-    }
-    if (isFormHead(form, "quote", around)) {
-      return;
-    }
+  walkUnquoted(program, scope, (form, around, recurse) => {
     const lambda = lambdaParts(form, around);
     if (lambda !== undefined) {
-      walk(
+      recurse(
         lambda.body,
         scopeWith(bodyNames(lambda.parameters, lambda.body, around), around)
       );
-      return;
+      return true;
     }
     names.push(...declaredBy(form, around));
-    for (const item of form) {
-      walk(item, around);
-    }
-  };
-  walk(program, scope);
+    return false;
+  });
   return [...new Set(names)];
 };

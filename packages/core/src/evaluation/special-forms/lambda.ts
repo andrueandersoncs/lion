@@ -33,6 +33,7 @@ import {
   addMapSet,
   buildOf,
   DeferredCall,
+  getOrSet,
   isLogicVariableName,
   isNamespacedName,
   isPlainObject,
@@ -47,6 +48,7 @@ import {
   recordMaker,
   registerLambda,
   sameValue,
+  valueChildren,
 } from "@/logic/terms";
 import {
   isSpecialFormName,
@@ -111,17 +113,16 @@ const collect = (form: unknown, quoted: boolean, into: References) => {
 };
 
 const references = (form: unknown): References => {
-  const known =
-    typeof form === "object" && form !== null && REFERENCES.get(form);
-  if (known) {
-    return known;
+  if (typeof form !== "object" || form === null) {
+    const found: References = new Map();
+    collect(form, false, found);
+    return found;
   }
-  const found: References = new Map();
-  collect(form, false, found);
-  if (typeof form === "object" && form !== null) {
-    REFERENCES.set(form, found);
-  }
-  return found;
+  return getOrSet(REFERENCES, form, () => {
+    const found: References = new Map();
+    collect(form, false, found);
+    return found;
+  });
 };
 
 /**
@@ -284,6 +285,15 @@ export const enter = (
   return run(lambda, args, depth, activeMeter);
 };
 
+const blameLambda = (lambda: Lambda, pending: Pending): Called =>
+  new Called(
+    lambda.name === undefined
+      ? pending.effect
+      : Effect.mapError(pending.effect, (error) =>
+          leaving(error, lambda.name as string)
+        )
+  );
+
 /** Checks a lambda's return value against its return contract, blaming the function. */
 const checkReturn = (
   lambda: Lambda,
@@ -300,15 +310,9 @@ const checkReturn = (
       now
     )
   );
-  if (!(checkedResult instanceof Pending)) {
-    return checkedResult;
-  }
-  const { name } = lambda;
-  return new Called(
-    name === undefined
-      ? checkedResult.effect
-      : Effect.mapError(checkedResult.effect, (error) => leaving(error, name))
-  );
+  return checkedResult instanceof Pending
+    ? blameLambda(lambda, checkedResult)
+    : checkedResult;
 };
 
 /**
@@ -353,15 +357,9 @@ const runBody = (
   if (returnSchema !== undefined) {
     return checkReturn(lambda, result, returnSchema, depth);
   }
-  if (!(result instanceof Pending) || result instanceof Called) {
-    return result;
-  }
-  const { name } = lambda;
-  return new Called(
-    name === undefined
-      ? result.effect
-      : Effect.mapError(result.effect, (error) => leaving(error, name))
-  );
+  return result instanceof Pending && !(result instanceof Called)
+    ? blameLambda(lambda, result)
+    : result;
 };
 
 /**
@@ -432,6 +430,7 @@ export const compileLambda = (
   [_, parameters, body, returnSchema]: typeof LambdaFormSchema.Type,
   scope: Scope | undefined
 ): Compiled => {
+  const isRest = typeof parameters === "string";
   const names = parameterNames(parameters);
   const compiled = compile(
     body,
@@ -439,42 +438,22 @@ export const compileLambda = (
   );
   const compiledReturn =
     returnSchema === undefined ? undefined : compile(returnSchema, scope);
-  if (typeof parameters === "string") {
-    if (compiledReturn === undefined) {
-      return (environment) =>
-        makeLambda(names, body, environment, compiled, scope, undefined, true);
-    }
-    return (environment, depth) =>
-      andThen(compiledReturn(environment, depth), depth, (returns) =>
-        makeLambda(
-          names,
-          body,
-          environment,
-          compiled,
-          scope,
-          {
-            checks: [],
-            returns,
-            returnWritten: returnSchema as LionExpressionType,
-          },
-          true
-        )
-      );
-  }
-  const schemas = parameterSchemas(parameters);
+  const schemas = isRest ? [] : parameterSchemas(parameters);
   const hasParamChecks = schemas.some((schema) => schema !== undefined);
   if (!(hasParamChecks || compiledReturn !== undefined)) {
     return (environment) =>
-      makeLambda(names, body, environment, compiled, scope);
+      makeLambda(names, body, environment, compiled, scope, undefined, isRest);
   }
   // The schemas of the contracts are made where the lambda is, once.
-  const made = [
-    ...schemas.map(
-      (schema): Compiled =>
-        schema === undefined
-          ? () => undefined
-          : compile(schema as LionExpressionType, scope)
-    ),
+  const made: Compiled[] = [
+    ...(hasParamChecks
+      ? schemas.map(
+          (schema): Compiled =>
+            schema === undefined
+              ? () => undefined
+              : compile(schema as LionExpressionType, scope)
+        )
+      : []),
     ...(compiledReturn === undefined ? [] : [compiledReturn]),
   ];
   return (environment, depth) =>
@@ -482,13 +461,23 @@ export const compileLambda = (
       const all = evaluated as readonly unknown[];
       const checks = hasParamChecks ? all.slice(0, schemas.length) : [];
       const returns = compiledReturn === undefined ? undefined : all.at(-1);
-      return makeLambda(names, body, environment, compiled, scope, {
-        checks,
-        ...(hasParamChecks ? { written: parameters } : {}),
-        ...(returnSchema === undefined
-          ? {}
-          : { returns, returnWritten: returnSchema }),
-      });
+      return makeLambda(
+        names,
+        body,
+        environment,
+        compiled,
+        scope,
+        {
+          checks,
+          ...(hasParamChecks
+            ? { written: parameters as readonly unknown[] }
+            : {}),
+          ...(returnSchema === undefined
+            ? {}
+            : { returns, returnWritten: returnSchema }),
+        },
+        isRest
+      );
     });
 };
 
@@ -520,16 +509,11 @@ export const argumentList = (args: readonly unknown[]): unknown =>
  * kept as it is.
  */
 /** Direct sub-values of a compound holder that may carry a lambda. */
-const holderParts = (value: unknown): readonly unknown[] | undefined => {
-  const built = buildOf(value);
-  if (built !== undefined) {
-    return built.args;
-  }
-  if (Array.isArray(value)) {
-    return value;
-  }
-  return isPlainObject(value) ? Object.values(value) : undefined;
-};
+const holderParts = (value: unknown): readonly unknown[] | undefined =>
+  buildOf(value)?.args ?? valueChildren(value);
+
+const isCompoundValue = (value: unknown): boolean =>
+  typeof value === "function" || (typeof value === "object" && value !== null);
 
 const closeHolder = (value: unknown, closed: Map<unknown, unknown>) => {
   const parts = holderParts(value);
@@ -579,11 +563,7 @@ const directLambdas = (
     }
     return;
   }
-  if (
-    (typeof value !== "function" &&
-      (typeof value !== "object" || value === null)) ||
-    seen.has(value)
-  ) {
+  if (!isCompoundValue(value) || seen.has(value)) {
     return;
   }
   seen.add(value);
@@ -601,11 +581,7 @@ const containsAny = (
   if (targets.has(value)) {
     return true;
   }
-  if (
-    (typeof value !== "function" &&
-      (typeof value !== "object" || value === null)) ||
-    seen.has(value)
-  ) {
+  if (!isCompoundValue(value) || seen.has(value)) {
     return false;
   }
   seen.add(value);
@@ -689,8 +665,11 @@ const cycleOf = (root: unknown): readonly unknown[] | undefined => {
     : undefined;
 };
 
-const isReservedSyntax = (name: string) =>
-  isSpecialFormName(name) || name === "else";
+const isSafeParamName = (name: string): boolean =>
+  name.length > 0 &&
+  name !== "__proto__" &&
+  !isSpecialFormName(name) &&
+  name !== "else";
 
 const freshName = (prefix: string, forbidden: ReadonlySet<string>): string => {
   let index = 0;
@@ -705,9 +684,7 @@ const canReuseName = (
   used: ReadonlySet<string>
 ): preferred is string =>
   preferred !== undefined &&
-  preferred.length > 0 &&
-  preferred !== "__proto__" &&
-  !isReservedSyntax(preferred) &&
+  isSafeParamName(preferred) &&
   !isLogicVariableName(preferred) &&
   !preferred.includes("/") &&
   !used.has(preferred);
@@ -935,13 +912,7 @@ const closeCycle = (
       if (at >= 0 && sameValue(outerValues[at], closedValue)) {
         return preferred;
       }
-      if (
-        at < 0 &&
-        preferred.length > 0 &&
-        preferred !== "__proto__" &&
-        !usedBinders.has(preferred) &&
-        !isReservedSyntax(preferred)
-      ) {
+      if (at < 0 && isSafeParamName(preferred) && !usedBinders.has(preferred)) {
         outerNames.push(preferred);
         outerValues.push(closedValue);
         return preferred;

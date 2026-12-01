@@ -101,9 +101,7 @@ export const sha256Sync = (text: string): string => {
 
 const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
 
-/** Encodes UTF-8 `text` as standard Base64. */
-export const base64EncodeUtf8 = (text: string): string => {
-  const bytes = new TextEncoder().encode(text);
+export const bytesToBase64 = (bytes: Uint8Array): string => {
   let binary = "";
   for (const byte of bytes) {
     binary += String.fromCharCode(byte);
@@ -111,18 +109,28 @@ export const base64EncodeUtf8 = (text: string): string => {
   return btoa(binary);
 };
 
+export const base64ToBytes = (encoded: string): Uint8Array => {
+  const binary = atob(encoded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+};
+
+/** Encodes UTF-8 `text` as standard Base64. */
+export const base64EncodeUtf8 = (text: string): string =>
+  bytesToBase64(new TextEncoder().encode(text));
+
 /** Decodes standard Base64 into a UTF-8 string, or undefined if malformed. */
 export const base64DecodeUtf8 = (encoded: string): string | undefined => {
   if (encoded.length % 4 !== 0 || !BASE64_PATTERN.test(encoded)) {
     return undefined;
   }
   try {
-    const binary = atob(encoded);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true }).decode(
+      base64ToBytes(encoded)
+    );
   } catch {
     return undefined;
   }

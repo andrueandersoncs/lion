@@ -68,14 +68,17 @@ const readEdges = (
   return edges;
 };
 
-/** Every node mentioned by an edge, sorted. */
-const nodesOf = (edges: readonly Edge[]) => {
-  const nodes = new Map<string, unknown>();
+/** Every node mentioned by an edge, sorted, with key-to-node and key-to-index maps. */
+const indexedNodes = (edges: readonly Edge[]) => {
+  const byKey = new Map<string, unknown>();
   for (const { from, to } of edges) {
-    nodes.set(valueKey(from), from);
-    nodes.set(valueKey(to), to);
+    byKey.set(valueKey(from), from);
+    byKey.set(valueKey(to), to);
   }
-  return [...nodes.values()].sort(compareValues);
+  const nodes = [...byKey.values()].sort(compareValues);
+  const keys = nodes.map(valueKey);
+  const index = new Map(keys.map((k, at) => [k, at]));
+  return { byKey, index, keys, nodes };
 };
 
 /** A binary heap ordered by `before`. */
@@ -214,8 +217,7 @@ const TOLERANCE = 1e-12;
 
 /** PageRank with damping 0.85; dangling nodes share their rank evenly. */
 const pageRank = (edges: readonly Edge[]) => {
-  const nodes = nodesOf(edges);
-  const index = new Map(nodes.map((node, at) => [valueKey(node), at]));
+  const { index, nodes } = indexedNodes(edges);
   const links = nodes.map(() => new Set<number>());
   for (const { from, to } of edges) {
     links[index.get(valueKey(from)) ?? 0]?.add(index.get(valueKey(to)) ?? 0);
@@ -247,42 +249,61 @@ const pageRank = (edges: readonly Edge[]) => {
   return nodes.map((node, at) => [node, roundMicro(rank[at] ?? 0)]);
 };
 
+const sccComponents = (edges: readonly Edge[], bothWays = false) => {
+  const { byKey, keys, nodes } = indexedNodes(edges);
+  const targets = targetSets(edges, bothWays);
+  const sccs = stronglyConnectedGroups(keys, (key) => [
+    ...(targets.get(key) ?? []),
+  ]);
+  return { byKey, nodes, sccs, targets };
+};
+
 /**
  * Groups nodes that reach each other, and names each group after its
  * smallest member. With `bothWays` every edge can be followed backwards too,
  * which makes the groups the connected components.
  */
 const groups = (bothWays: boolean) => (edges: readonly Edge[]) => {
-  const targets = targetSets(edges, bothWays);
-  const nodes = nodesOf(edges);
-  const group = new Map<string, number>();
-  const found = stronglyConnectedGroups(nodes.map(valueKey), (key) => [
-    ...(targets.get(key) ?? []),
-  ]);
-  for (const [index, members] of found.entries()) {
+  const { byKey, nodes, sccs } = sccComponents(edges, bothWays);
+  const owner = new Map<string, unknown>();
+  for (const members of sccs) {
+    const smallest = members.map((k) => byKey.get(k)).sort(compareValues)[0];
     for (const member of members) {
-      group.set(member, index);
+      owner.set(member, smallest);
     }
   }
-  // Nodes are sorted, so the first node seen of a group is its smallest.
-  const smallest = new Map<number | undefined, unknown>();
-  for (const node of nodes) {
-    const index = group.get(valueKey(node));
-    if (!smallest.has(index)) {
-      smallest.set(index, node);
+  return nodes.map((node) => [node, owner.get(valueKey(node))]);
+};
+
+const kahnSort = <T>(
+  inDegree: Map<string, number>,
+  ready: { pop(): T | undefined; push(item: T): unknown },
+  keyOf: (item: T) => string,
+  neighborsOf: (key: string) => readonly T[]
+): T[] => {
+  const order: T[] = [];
+  for (let item = ready.pop(); item !== undefined; item = ready.pop()) {
+    order.push(item);
+    for (const next of neighborsOf(keyOf(item))) {
+      const k = keyOf(next);
+      const left = (inDegree.get(k) ?? 1) - 1;
+      inDegree.set(k, left);
+      if (left === 0) {
+        ready.push(next);
+      }
     }
   }
-  return nodes.map((node) => [node, smallest.get(group.get(valueKey(node)))]);
+  return order;
 };
 
 /** Kahn's algorithm; among nodes that are ready, the smaller comes first. */
 const topologicalNodes = (name: string, edges: readonly Edge[]) => {
-  const nodes = nodesOf(edges);
+  const { keys, nodes } = indexedNodes(edges);
   const out = adjacency(edges);
-  const waiting = new Map(nodes.map((node) => [valueKey(node), 0]));
+  const waiting = new Map(keys.map((k) => [k, 0]));
   for (const { to } of edges) {
-    const key = valueKey(to);
-    waiting.set(key, (waiting.get(key) ?? 0) + 1);
+    const k = valueKey(to);
+    waiting.set(k, (waiting.get(k) ?? 0) + 1);
   }
   const ready = new Heap<unknown>((a, b) => compareValues(a, b) < 0);
   for (const node of nodes) {
@@ -290,18 +311,9 @@ const topologicalNodes = (name: string, edges: readonly Edge[]) => {
       ready.push(node);
     }
   }
-  const ordered: unknown[] = [];
-  for (let node = ready.pop(); node !== undefined; node = ready.pop()) {
-    ordered.push(node);
-    for (const { to } of out.get(valueKey(node)) ?? []) {
-      const key = valueKey(to);
-      const left = (waiting.get(key) ?? 0) - 1;
-      waiting.set(key, left);
-      if (left === 0) {
-        ready.push(to);
-      }
-    }
-  }
+  const ordered = kahnSort(waiting, ready, valueKey, (k) =>
+    (out.get(k) ?? []).map((e) => e.to)
+  );
   if (ordered.length < nodes.length) {
     const stuck = nodes.filter(
       (node) => (waiting.get(valueKey(node)) ?? 0) > 0
@@ -357,13 +369,8 @@ const shortestCycleFrom = (
  * Returns no rows on an acyclic graph.
  */
 const cycles = (edges: readonly Edge[]) => {
-  const nodes = nodesOf(edges);
-  const byKey = new Map(nodes.map((node) => [valueKey(node), node]));
+  const { byKey, sccs, targets } = sccComponents(edges);
   const out = adjacency(edges);
-  const targets = targetSets(edges);
-  const sccs = stronglyConnectedGroups(nodes.map(valueKey), (key) => [
-    ...(targets.get(key) ?? []),
-  ]);
   const rows: Row[] = [];
   for (const memberKeys of sccs) {
     const hasCycle = isCyclicScc(
@@ -380,8 +387,10 @@ const cycles = (edges: readonly Edge[]) => {
     const smallest = memberKeys
       .map((key) => byKey.get(key))
       .sort(compareValues)[0];
-    const startKey = valueKey(smallest);
-    rows.push([smallest, shortestCycleFrom(smallest, startKey, members, out)]);
+    rows.push([
+      smallest,
+      shortestCycleFrom(smallest, valueKey(smallest), members, out),
+    ]);
   }
   return rows.sort((a, b) => compareValues(a[0], b[0]));
 };
@@ -444,27 +453,40 @@ const transitiveReduction = (edges: readonly Edge[]) => {
 
 type WeightedAdj = readonly (readonly [number, LionNumber])[];
 
-/** Minimum-weight adjacency list for indexed nodes, ignoring self-loops. */
-const weightedAdjacency = (
-  nodes: readonly unknown[],
-  edges: readonly Edge[]
-): readonly WeightedAdj[] => {
-  const index = new Map(nodes.map((node, at) => [valueKey(node), at]));
-  const minEdge = new Map<number, Map<number, LionNumber>>();
+/** Minimum-weight deduplicated edge table keyed by canonical node keys. */
+const minEdgeMap = (edges: readonly Edge[], skipSelfLoops: boolean) => {
+  const map = new Map<
+    string,
+    Map<string, { readonly to: unknown; readonly weight: LionNumber }>
+  >();
   for (const { from, to, weight } of edges) {
-    const u = index.get(valueKey(from)) as number;
-    const v = index.get(valueKey(to)) as number;
-    if (u === v) {
+    const fromKey = valueKey(from);
+    const toKey = valueKey(to);
+    if (skipSelfLoops && fromKey === toKey) {
       continue;
     }
-    const row = getMapMap(minEdge, u);
-    const known = row.get(v);
-    if (known === undefined || compareNumbers(weight, known) < 0) {
-      row.set(v, weight);
+    const row = getMapMap(map, fromKey);
+    const known = row.get(toKey);
+    if (known === undefined || compareNumbers(weight, known.weight) < 0) {
+      row.set(toKey, { to, weight });
     }
   }
-  return Array.from({ length: nodes.length }, (_, u) =>
-    [...(minEdge.get(u)?.entries() ?? [])].sort(([a], [b]) => a - b)
+  return map;
+};
+
+/** Minimum-weight adjacency list for indexed nodes, ignoring self-loops. */
+const weightedAdjacency = (
+  keys: readonly string[],
+  index: ReadonlyMap<string, number>,
+  edges: readonly Edge[]
+): readonly WeightedAdj[] => {
+  const minEdge = minEdgeMap(edges, true);
+  return keys.map((k) =>
+    [...(minEdge.get(k)?.entries() ?? [])]
+      .map(
+        ([toKey, { weight }]) => [index.get(toKey) as number, weight] as const
+      )
+      .sort(([a], [b]) => a - b)
   );
 };
 
@@ -520,9 +542,9 @@ const brandesSearch = (
  * is the non-negative weight; without one each edge costs 1.
  */
 const betweenness = (edges: readonly Edge[]) => {
-  const nodes = nodesOf(edges);
+  const { index, keys, nodes } = indexedNodes(edges);
   const count = nodes.length;
-  const out = weightedAdjacency(nodes, edges);
+  const out = weightedAdjacency(keys, index, edges);
   const centrality = new Array<number>(count).fill(0);
 
   for (let s = 0; s < count; s += 1) {
@@ -607,38 +629,15 @@ const MAX_SIMPLE_PATHS = 10_000;
  * Deduplicated outgoing edges per node with minimum weight for parallel edges,
  * sorted canonically by target node.
  */
-const minOutgoing = (edges: readonly Edge[]) => {
-  const map = new Map<
-    string,
-    Map<string, { to: unknown; weight: LionNumber }>
-  >();
-  for (const { from, to, weight } of edges) {
-    const fromKey = valueKey(from);
-    const toKey = valueKey(to);
-    const row = getMapMap(map, fromKey);
-    const known = row.get(toKey);
-    if (known === undefined || compareNumbers(weight, known.weight) < 0) {
-      row.set(toKey, { to, weight });
-    }
-  }
-  const out = new Map<
-    string,
-    readonly {
-      readonly key: string;
-      readonly to: unknown;
-      readonly weight: LionNumber;
-    }[]
-  >();
-  for (const [fromKey, targets] of map) {
-    out.set(
+const minOutgoing = (edges: readonly Edge[]) =>
+  new Map(
+    [...minEdgeMap(edges, false)].map(([fromKey, targets]) => [
       fromKey,
       [...targets.entries()]
         .map(([key, item]) => ({ key, ...item }))
-        .sort((x, y) => compareValues(x.to, y.to))
-    );
-  }
-  return out;
-};
+        .sort((x, y) => compareValues(x.to, y.to)),
+    ])
+  );
 
 /**
  * All cycle-free directed paths from `start` to `end` of at most `maxHops`
@@ -830,32 +829,25 @@ const collectReachableSubgraph = (
 } => {
   const byKey = new Map<string, unknown>([[startKey, start]]);
   const reachable = new Set<string>([startKey]);
+  const inDegree = new Map<string, number>([[startKey, 0]]);
+  const subOut: InfluenceAdj = new Map([[startKey, []]]);
   const queue: string[] = [startKey];
-  const induced: {
-    readonly from: string;
-    readonly to: string;
-    readonly weight: Rational;
-  }[] = [];
   for (const u of queue) {
+    const uOut = subOut.get(u) as {
+      readonly to: string;
+      readonly weight: Rational;
+    }[];
     for (const edge of out.get(u) ?? []) {
       const v = valueKey(edge.to);
       byKey.set(v, edge.to);
-      induced.push({ from: u, to: v, weight: toRational(edge.weight) });
+      uOut.push({ to: v, weight: toRational(edge.weight) });
       if (!reachable.has(v)) {
         reachable.add(v);
+        subOut.set(v, []);
         queue.push(v);
       }
+      inDegree.set(v, (inDegree.get(v) ?? 0) + 1);
     }
-  }
-  const inDegree = new Map<string, number>();
-  const subOut: InfluenceAdj = new Map();
-  for (const node of reachable) {
-    inDegree.set(node, 0);
-    subOut.set(node, []);
-  }
-  for (const e of induced) {
-    subOut.get(e.from)?.push({ to: e.to, weight: e.weight });
-    inDegree.set(e.to, (inDegree.get(e.to) ?? 0) + 1);
   }
   return { byKey, inDegree, reachable, subOut };
 };
@@ -864,24 +856,15 @@ const kahnOrder = (
   inDegree: Map<string, number>,
   subOut: InfluenceAdj
 ): string[] => {
-  const order: string[] = [];
-  const ready: string[] = [];
-  for (const [node, deg] of inDegree) {
-    if (deg === 0) {
-      ready.push(node);
-    }
-  }
-  for (const u of ready) {
-    order.push(u);
-    for (const { to } of subOut.get(u) ?? []) {
-      const next = (inDegree.get(to) ?? 1) - 1;
-      inDegree.set(to, next);
-      if (next === 0) {
-        ready.push(to);
-      }
-    }
-  }
-  return order;
+  const ready = [...inDegree]
+    .filter(([, deg]) => deg === 0)
+    .map(([node]) => node);
+  return kahnSort(
+    inDegree,
+    ready,
+    (k) => k,
+    (k) => (subOut.get(k) ?? []).map((e) => e.to)
+  );
 };
 
 const influenceAcyclic = (
@@ -994,91 +977,41 @@ const graphAlgorithm = (
     },
   });
 
-export const module = {
-  symbol: Symbol("graph"),
+type GraphSpec = readonly [
+  key: string,
+  weighted: boolean,
+  extraInputs: readonly string[],
+  columns: readonly string[],
+  compute: (edges: readonly Edge[], ...rest: unknown[]) => Row[] | string,
+];
 
-  betweenness: graphAlgorithm(
-    "graph/betweenness",
-    true,
-    [],
-    ["node", "score"],
-    betweenness
-  ),
-  components: graphAlgorithm(
-    "graph/components",
-    false,
-    [],
-    ["node", "component"],
-    groups(true)
-  ),
-  cycles: graphAlgorithm(
-    "graph/cycles",
-    false,
-    [],
-    ["component", "cycle"],
-    cycles
-  ),
-  dominators: graphAlgorithm(
-    "graph/dominators",
-    false,
-    ["start"],
-    ["node", "dominator"],
-    dominators
-  ),
-  influence: graphAlgorithm(
-    "graph/influence",
-    true,
-    ["start"],
-    ["to", "weight"],
-    influence
-  ),
-  lca: graphAlgorithm(
-    "graph/lca",
-    false,
-    ["a", "b"],
-    ["lca", "distA", "distB"],
-    lca
-  ),
-  pageRank: graphAlgorithm(
-    "graph/pageRank",
-    false,
-    [],
-    ["node", "rank"],
-    pageRank
-  ),
-  shortestPath: graphAlgorithm(
-    "graph/shortestPath",
-    true,
-    ["start"],
-    ["to", "cost", "path"],
-    shortestPath
-  ),
-  simplePaths: graphAlgorithm(
-    "graph/simplePaths",
+const GRAPH_SPECS: readonly GraphSpec[] = [
+  ["betweenness", true, [], ["node", "score"], betweenness],
+  ["components", false, [], ["node", "component"], groups(true)],
+  ["cycles", false, [], ["component", "cycle"], cycles],
+  ["dominators", false, ["start"], ["node", "dominator"], dominators],
+  ["influence", true, ["start"], ["to", "weight"], influence],
+  ["lca", false, ["a", "b"], ["lca", "distA", "distB"], lca],
+  ["pageRank", false, [], ["node", "rank"], pageRank],
+  ["shortestPath", true, ["start"], ["to", "cost", "path"], shortestPath],
+  [
+    "simplePaths",
     true,
     ["start", "end", "maxHops"],
     ["cost", "path"],
-    simplePaths
-  ),
-  stronglyConnected: graphAlgorithm(
-    "graph/stronglyConnected",
-    false,
-    [],
-    ["node", "component"],
-    groups(false)
-  ),
-  topologicalOrder: graphAlgorithm(
-    "graph/topologicalOrder",
-    false,
-    [],
-    ["node", "position"],
-    topologicalOrder
-  ),
-  transitiveReduction: graphAlgorithm(
-    "graph/transitiveReduction",
-    false,
-    [],
-    ["from", "to"],
-    transitiveReduction
+    simplePaths,
+  ],
+  ["stronglyConnected", false, [], ["node", "component"], groups(false)],
+  ["topologicalOrder", false, [], ["node", "position"], topologicalOrder],
+  ["transitiveReduction", false, [], ["from", "to"], transitiveReduction],
+];
+
+export const module = {
+  symbol: Symbol("graph"),
+  ...Object.fromEntries(
+    GRAPH_SPECS.map(([key, weighted, extraInputs, columns, compute]) => [
+      key,
+      graphAlgorithm(`graph/${key}`, weighted, extraInputs, columns, compute),
+    ])
   ),
 };

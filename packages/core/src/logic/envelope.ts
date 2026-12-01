@@ -20,6 +20,7 @@ import {
 } from "@/logic/envelope-kernel";
 import { verifyProof } from "@/logic/proof";
 import { saveDatabase } from "@/logic/snapshot";
+import { base64ToBytes, bytesToBase64 } from "@/modules/lib/encoding";
 
 /** Canonical JSON serialization with recursively sorted object keys. */
 export const canonicalJson = (value: unknown): string =>
@@ -32,29 +33,19 @@ const bytesToHex = (bytes: Uint8Array): string =>
 
 const TRAILING_EQUALS = /=+$/;
 
-const bytesToBase64Url = (bytes: Uint8Array): string => {
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary)
+const bytesToBase64Url = (bytes: Uint8Array): string =>
+  bytesToBase64(bytes)
     .replaceAll("+", "-")
     .replaceAll("/", "_")
     .replace(TRAILING_EQUALS, "");
-};
 
-const base64UrlToBytes = (text: string): Uint8Array => {
-  const padded = text
-    .replaceAll("-", "+")
-    .replaceAll("_", "/")
-    .padEnd(Math.ceil(text.length / 4) * 4, "=");
-  const binary = atob(padded);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
-};
+const base64UrlToBytes = (text: string): Uint8Array =>
+  base64ToBytes(
+    text
+      .replaceAll("-", "+")
+      .replaceAll("_", "/")
+      .padEnd(Math.ceil(text.length / 4) * 4, "=")
+  );
 
 /** Computes the lowercase hex SHA-256 digest of a UTF-8 string via Web Crypto. */
 export const sha256Hex = (text: string): Effect.Effect<string, LogicError> =>

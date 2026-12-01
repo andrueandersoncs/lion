@@ -130,14 +130,9 @@ export const valueAt = (linear: Linear, values: Values) => {
   return sum;
 };
 
-/** Whether values meet a constraint. */
-export const meets = (constraint: Constraint, values: Values) => {
-  const value = valueAt(constraint.linear, values);
-  if (value === undefined) {
-    return false;
-  }
-  const sign = compare(value, ZERO);
-  switch (constraint.relation) {
+/** Whether a comparison sign (`-1 | 0 | 1`) satisfies `relation`. */
+export const meetsSign = (relation: Relation, sign: number): boolean => {
+  switch (relation) {
     case ">=":
       return sign >= 0;
     case ">":
@@ -147,6 +142,14 @@ export const meets = (constraint: Constraint, values: Values) => {
     default:
       return sign !== 0;
   }
+};
+
+/** Whether values meet a constraint. */
+export const meets = (constraint: Constraint, values: Values) => {
+  const value = valueAt(constraint.linear, values);
+  return (
+    value !== undefined && meetsSign(constraint.relation, compare(value, ZERO))
+  );
 };
 
 /**
@@ -163,6 +166,29 @@ const tooHard = () =>
   new LogicError({
     message: `These constraints are too many to decide soon: more than ${MOST_CONSTRAINTS.toLocaleString("en")} arise while eliminating their variables, or more than ${MOST_CASES.toLocaleString("en")} cases split from "not equal". Narrow the question.`,
   });
+
+const runWithLimit = <T>(fn: () => T, reset = true): T => {
+  if (reset) {
+    made = 0;
+  }
+  try {
+    return fn();
+  } catch (error) {
+    if (error instanceof TooHard) {
+      throw tooHard();
+    }
+    throw error;
+  }
+};
+
+const varConstraint = (
+  name: string,
+  value: Rational,
+  relation: Relation = "="
+): Constraint => ({
+  linear: minus(variable(name), constant(value)),
+  relation,
+});
 
 // Whole-number constraints for the Omega test: a sum with whole
 // coefficients and constant that is at least zero, or equal to zero.
@@ -221,15 +247,17 @@ const coefficientGcd = (w: Whole) => {
   return g;
 };
 
-/** Extracts the variable-sort map for all variables mentioned in `constraints`. */
+/** Extracts the variable-sort map for all variables mentioned in `constraints` (plus any `extra` names). */
 export const sortsFor = (
   constraints: readonly Constraint[],
-  sorts: ReadonlyMap<string, Sort>
+  sorts: ReadonlyMap<string, Sort>,
+  extra: readonly string[] = []
 ): Map<string, Sort> =>
   new Map(
-    constraints
-      .flatMap((c) => [...c.linear.coefficients.keys()])
-      .map((name) => [name, sorts.get(name) ?? "real"] as const)
+    [
+      ...constraints.flatMap((c) => [...c.linear.coefficients.keys()]),
+      ...extra,
+    ].map((name) => [name, sorts.get(name) ?? "real"] as const)
   );
 
 /**
@@ -798,7 +826,7 @@ const beyond = (value: Rational, end: End, side: 1 | -1) =>
   (!end.strict && compare(value, end.value) === 0);
 
 const within =
-  ({ high, low }: Range) =>
+  ({ high, low }: { readonly high?: End; readonly low?: End }) =>
   (value: Rational) =>
     beyond(value, low, 1) && beyond(value, high, -1);
 
@@ -878,9 +906,8 @@ const fix = (
 export const solve = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>
-): Values | undefined => {
-  made = 0;
-  try {
+): Values | undefined =>
+  runWithLimit(() => {
     if (!decide(constraints, sorts)) {
       return undefined;
     }
@@ -914,29 +941,13 @@ export const solve = (
       values.set(name, chosen);
     }
     return values;
-  } catch (error) {
-    if (error instanceof TooHard) {
-      throw tooHard();
-    }
-    throw error;
-  }
-};
+  });
 
 /** Whether values of the given sorts meet every constraint. */
 export const satisfiable = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>
-) => {
-  made = 0;
-  try {
-    return decide(constraints, sorts);
-  } catch (error) {
-    if (error instanceof TooHard) {
-      throw tooHard();
-    }
-    throw error;
-  }
-};
+) => runWithLimit(() => decide(constraints, sorts));
 
 /** The most solutions one question may list, as a schema may list values. */
 export const MOST_SOLUTIONS = 100_000;
@@ -946,7 +957,7 @@ export type Enumerated =
   | { readonly solutions: readonly Values[] }
   | { readonly infinite: string };
 
-const firstWhole = (bound: { value: Rational; strict: boolean }) =>
+export const firstWhole = (bound: { value: Rational; strict: boolean }) =>
   bound.strict ? floor(bound.value) + 1n : ceiling(bound.value);
 
 const lastWhole = (bound: { value: Rational; strict: boolean }) =>
@@ -1078,14 +1089,7 @@ export const enumerate = (
       }
     }
   };
-  try {
-    visit(constraints, 0, new Map(), sorts);
-  } catch (error) {
-    if (error instanceof TooHard) {
-      throw tooHard();
-    }
-    throw error;
-  }
+  runWithLimit(() => visit(constraints, 0, new Map(), sorts), false);
   return infinite === undefined ? { solutions } : { infinite };
 };
 
@@ -1132,18 +1136,20 @@ interface LinearBoundCtx {
 
 const witnessAt = (ctx: LinearBoundCtx, value: Rational): Values | undefined =>
   stripVar(
-    solve(
-      [
-        ...ctx.branch,
-        {
-          linear: minus(variable(ctx.targetName), constant(value)),
-          relation: "=",
-        },
-      ],
-      ctx.sorts
-    ),
+    solve([...ctx.branch, varConstraint(ctx.targetName, value)], ctx.sorts),
     ctx.targetName
   );
+
+const intBoundConstraint = (
+  name: string,
+  bound: bigint,
+  isLower: boolean
+): Constraint => ({
+  linear: isLower
+    ? minus(variable(name), constant(ratio(bound)))
+    : minus(constant(ratio(bound)), variable(name)),
+  relation: ">=",
+});
 
 const exactIntegerBound = (
   ctx: LinearBoundCtx,
@@ -1155,26 +1161,15 @@ const exactIntegerBound = (
   let hi = findMin ? start : lastWhole(relEnd);
   while (lo < hi) {
     const mid = findMin ? lo + (hi - lo) / 2n : hi - (hi - lo) / 2n;
-    const probe: Constraint = findMin
-      ? {
-          linear: minus(constant(ratio(mid)), variable(ctx.targetName)),
-          relation: ">=",
-        }
-      : {
-          linear: minus(variable(ctx.targetName), constant(ratio(mid))),
-          relation: ">=",
-        };
     made = 0;
-    if (decide([...ctx.branch, probe], ctx.sorts)) {
-      if (findMin) {
-        hi = mid;
-      } else {
-        lo = mid;
-      }
-    } else if (findMin) {
-      lo = mid + 1n;
+    const sat = decide(
+      [...ctx.branch, intBoundConstraint(ctx.targetName, mid, !findMin)],
+      ctx.sorts
+    );
+    if (sat === findMin) {
+      hi = sat ? mid : mid - 1n;
     } else {
-      hi = mid - 1n;
+      lo = sat ? mid : mid + 1n;
     }
   }
   const best = ratio(findMin ? lo : hi);
@@ -1333,20 +1328,8 @@ const pushIntegerBranch = (
 ): void => {
   const fl = floor(fracVal);
   stack.push(
-    [
-      ...cur,
-      {
-        linear: minus(constant(ratio(fl)), variable(fracVar)),
-        relation: ">=",
-      },
-    ],
-    [
-      ...cur,
-      {
-        linear: minus(variable(fracVar), constant(ratio(fl + 1n))),
-        relation: ">=",
-      },
-    ]
+    [...cur, intBoundConstraint(fracVar, fl, false)],
+    [...cur, intBoundConstraint(fracVar, fl + 1n, true)]
   );
 };
 
@@ -1503,7 +1486,7 @@ export const linearBoundsOf = (
       : { strict: end.strict, value, witness: end.witness };
   };
 
-  try {
+  return runWithLimit(() => {
     const acc = makeBoundsAcc();
     for (const branch of cases([...constraints, eqTarget])) {
       const b = branchLinearBounds(
@@ -1516,12 +1499,7 @@ export const linearBoundsOf = (
       }
     }
     return finishBounds(acc, unscaleEnd);
-  } catch (error) {
-    if (error instanceof TooHard) {
-      throw tooHard();
-    }
-    throw error;
-  }
+  }, false);
 };
 
 const evalRatioAt = (
@@ -1601,12 +1579,12 @@ export const ratioBoundsOf = (
   num: Linear,
   den: Linear
 ): Bounds | undefined => {
+  const acc = makeBoundsAcc();
+  const signBranches: readonly [Linear, Linear][] = [
+    [num, den],
+    [times(num, negate(ONE)), times(den, negate(ONE))],
+  ];
   if ([...sorts.values()].some((s) => s !== "real")) {
-    const acc = makeBoundsAcc();
-    const signBranches: readonly [Linear, Linear][] = [
-      [num, den],
-      [times(num, negate(ONE)), times(den, negate(ONE))],
-    ];
     for (const [bNum, bDen] of signBranches) {
       const branchConstraints: Constraint[] = [
         ...constraints,
@@ -1615,15 +1593,16 @@ export const ratioBoundsOf = (
       if (solve(branchConstraints, sorts) === undefined) {
         continue;
       }
-      const low = dinkelbachEnd(branchConstraints, sorts, bNum, bDen, false);
-      const high = dinkelbachEnd(branchConstraints, sorts, bNum, bDen, true);
-      mergeBoundsInto(acc, low, high);
+      mergeBoundsInto(
+        acc,
+        dinkelbachEnd(branchConstraints, sorts, bNum, bDen, false),
+        dinkelbachEnd(branchConstraints, sorts, bNum, bDen, true)
+      );
     }
     return finishBounds(acc);
   }
   const sName = freshName(sorts, "__cc_s");
-  const ccSorts = new Map(sorts);
-  ccSorts.set(sName, "real");
+  const ccSorts = new Map(sorts).set(sName, "real");
 
   const homogenize = (lin: Linear): Linear => {
     const coefficients = new Map(lin.coefficients);
@@ -1649,12 +1628,6 @@ export const ratioBoundsOf = (
     }
     return { strict: end.strict, value: end.value, witness };
   };
-
-  const acc = makeBoundsAcc();
-  const signBranches: readonly [Linear, Linear][] = [
-    [num, den],
-    [times(num, negate(ONE)), times(den, negate(ONE))],
-  ];
 
   for (const [bNum, bDen] of signBranches) {
     const ccConstraints: Constraint[] = [
@@ -1733,6 +1706,18 @@ const mergeWitnessMaps = (
   return merged;
 };
 
+const addBoundEnd = (
+  a: BoundEnd | undefined,
+  b: BoundEnd | undefined
+): BoundEnd | undefined =>
+  a === undefined || b === undefined
+    ? undefined
+    : makeBoundEnd(
+        add(a.value, b.value),
+        a.strict || b.strict,
+        mergeWitnessMaps(a.witness, b.witness)
+      );
+
 const addBounds = (
   first: Bounds | undefined,
   second: Bounds | undefined
@@ -1740,40 +1725,30 @@ const addBounds = (
   if (first === undefined || second === undefined) {
     return undefined;
   }
-  const low =
-    first.low === undefined || second.low === undefined
-      ? undefined
-      : makeBoundEnd(
-          add(first.low.value, second.low.value),
-          first.low.strict || second.low.strict,
-          mergeWitnessMaps(first.low.witness, second.low.witness)
-        );
-  const high =
-    first.high === undefined || second.high === undefined
-      ? undefined
-      : makeBoundEnd(
-          add(first.high.value, second.high.value),
-          first.high.strict || second.high.strict,
-          mergeWitnessMaps(first.high.witness, second.high.witness)
-        );
+  const low = addBoundEnd(first.low, second.low);
+  const high = addBoundEnd(first.high, second.high);
   return {
     ...(low === undefined ? {} : { low }),
     ...(high === undefined ? {} : { high }),
   };
 };
 
-const withinBounds1d = (vBounds: Bounds, pt: Rational): boolean => {
-  const insideLow =
-    vBounds.low === undefined ||
-    (vBounds.low.strict
-      ? compare(pt, vBounds.low.value) > 0
-      : compare(pt, vBounds.low.value) >= 0);
-  const insideHigh =
-    vBounds.high === undefined ||
-    (vBounds.high.strict
-      ? compare(pt, vBounds.high.value) < 0
-      : compare(pt, vBounds.high.value) <= 0);
-  return insideLow && insideHigh;
+const evalBoundCandidates = <T extends { readonly strict: boolean }>(
+  branch: readonly Constraint[],
+  sorts: ReadonlyMap<string, Sort>,
+  candidates: readonly T[],
+  evalAt: (pt: T) => Rational,
+  pinConstraints: (pt: T) => readonly Constraint[]
+): BoundsAcc => {
+  const acc = makeBoundsAcc();
+  for (const pt of candidates) {
+    const witness = pt.strict
+      ? undefined
+      : solve([...branch, ...pinConstraints(pt)], sorts);
+    const end = makeBoundEnd(evalAt(pt), pt.strict, witness);
+    mergeBoundsInto(acc, end, end);
+  }
+  return acc;
 };
 
 const univariateQuadraticBounds = (
@@ -1789,46 +1764,32 @@ const univariateQuadraticBounds = (
     return undefined;
   }
   const candidates: { readonly strict: boolean; readonly x: Rational }[] = [];
-  if (vBounds.low !== undefined) {
-    candidates.push({ strict: vBounds.low.strict, x: vBounds.low.value });
-  }
-  if (vBounds.high !== undefined) {
-    candidates.push({ strict: vBounds.high.strict, x: vBounds.high.value });
+  for (const end of [vBounds.low, vBounds.high]) {
+    if (end !== undefined) {
+      candidates.push({ strict: end.strict, x: end.value });
+    }
   }
   const vertex = divide(negate(b), multiply(ratio(2n), a));
   const vertexPts =
     sorts.get(v) === "integer"
       ? [ratio(floor(vertex)), ratio(ceiling(vertex))]
       : [vertex];
+  const inBounds = within(vBounds);
   for (const pt of vertexPts) {
     if (
-      withinBounds1d(vBounds, pt) &&
-      solve(
-        [
-          ...branch,
-          { linear: minus(variable(v), constant(pt)), relation: "=" },
-        ],
-        sorts
-      ) !== undefined
+      inBounds(pt) &&
+      solve([...branch, varConstraint(v, pt)], sorts) !== undefined
     ) {
       candidates.push({ strict: false, x: pt });
     }
   }
-  const acc = makeBoundsAcc();
-  for (const { strict, x } of candidates) {
-    const val = evalQuad1(a, b, c, x);
-    const witness = strict
-      ? undefined
-      : solve(
-          [
-            ...branch,
-            { linear: minus(variable(v), constant(x)), relation: "=" },
-          ],
-          sorts
-        );
-    const end = makeBoundEnd(val, strict, witness);
-    mergeBoundsInto(acc, end, end);
-  }
+  const acc = evalBoundCandidates(
+    branch,
+    sorts,
+    candidates,
+    ({ x }) => evalQuad1(a, b, c, x),
+    ({ x }) => [varConstraint(v, x)]
+  );
   if (vBounds.low === undefined || vBounds.high === undefined) {
     if (compare(a, ZERO) > 0) {
       acc.highUnbounded = true;
@@ -1859,19 +1820,10 @@ const pointSatisfies2d = (
       continue;
     }
     const s = compare(v, ZERO);
-    if (c.relation === "=" && s !== 0) {
+    if (c.relation === ">" && s === 0) {
+      strictBoundary = true;
+    } else if (!meetsSign(c.relation, s)) {
       return { ok: false, strictBoundary: false };
-    }
-    if (c.relation === ">=" && s < 0) {
-      return { ok: false, strictBoundary: false };
-    }
-    if (c.relation === ">") {
-      if (s < 0) {
-        return { ok: false, strictBoundary: false };
-      }
-      if (s === 0) {
-        strictBoundary = true;
-      }
     }
   }
   return { ok: true, strictBoundary };
@@ -1911,13 +1863,7 @@ const bilinearIntegerSlice = (
   const acc = makeBoundsAcc();
   for (let m = sBounds.low.value.n; m <= sBounds.high.value.n; m += 1n) {
     const mr = ratio(m);
-    const sliced = [
-      ...branch,
-      {
-        linear: minus(variable(sliceVar), constant(mr)),
-        relation: "=" as const,
-      },
-    ];
+    const sliced = [...branch, varConstraint(sliceVar, mr)];
     const otherCoeff = xInt
       ? add(multiply(terms.k, mr), terms.b)
       : add(multiply(terms.k, mr), terms.a);
@@ -2031,23 +1977,15 @@ const bilinearBounds2d = (
   if (candidates.length === 0) {
     return undefined;
   }
-  const acc = makeBoundsAcc();
-  for (const pt of candidates) {
-    const val = evalBilin(k, a, b, c, pt.x, pt.y);
-    const witness = pt.strict
-      ? undefined
-      : solve(
-          [
-            ...branch,
-            { linear: minus(variable(xName), constant(pt.x)), relation: "=" },
-            { linear: minus(variable(yName), constant(pt.y)), relation: "=" },
-          ],
-          sorts
-        );
-    const end = makeBoundEnd(val, pt.strict, witness);
-    mergeBoundsInto(acc, end, end);
-  }
-  return finishBounds(acc);
+  return finishBounds(
+    evalBoundCandidates(
+      branch,
+      sorts,
+      candidates,
+      (pt) => evalBilin(k, a, b, c, pt.x, pt.y),
+      (pt) => [varConstraint(xName, pt.x), varConstraint(yName, pt.y)]
+    )
+  );
 };
 
 const parseQuadraticTarget = (
@@ -2059,20 +1997,15 @@ const parseQuadraticTarget = (
   readonly restLinear: Linear;
   readonly terms: BilinearTerms;
 } => {
-  if (nonlinear.size !== 1) {
+  const entry = nonlinear.size === 1 ? [...nonlinear.entries()][0] : undefined;
+  const factors = entry?.[0].split("*");
+  if (entry === undefined || factors?.length !== 2) {
     throw new LogicError({
       message:
         "proof/bounds supports linear, linear-fractional, univariate quadratic, and single bilinear products.",
     });
   }
-  const [[monomial, k]] = [...nonlinear.entries()] as [[string, Rational]];
-  const factors = monomial.split("*");
-  if (factors.length !== 2) {
-    throw new LogicError({
-      message:
-        "proof/bounds supports linear, linear-fractional, univariate quadratic, and single bilinear products.",
-    });
-  }
+  const [, k] = entry;
   const [xName, yName] = factors as [string, string];
   const coupled = coupledVariables(
     constraints,
@@ -2116,7 +2049,7 @@ export const quadraticBoundsOf = (
     linear,
     nonlinear
   );
-  try {
+  return runWithLimit(() => {
     const acc = makeBoundsAcc();
     for (const branch of cases(constraints)) {
       const mainBounds =
@@ -2134,8 +2067,10 @@ export const quadraticBoundsOf = (
         continue;
       }
       if (hasRest) {
-        const restBounds = linearBoundsOf(branch, sorts, restLinear);
-        const combined = addBounds(mainBounds, restBounds);
+        const combined = addBounds(
+          mainBounds,
+          linearBoundsOf(branch, sorts, restLinear)
+        );
         if (combined !== undefined) {
           mergeBoundsInto(acc, combined.low, combined.high);
         }
@@ -2144,10 +2079,5 @@ export const quadraticBoundsOf = (
       }
     }
     return finishBounds(acc);
-  } catch (error) {
-    if (error instanceof TooHard) {
-      throw tooHard();
-    }
-    throw error;
-  }
+  }, false);
 };

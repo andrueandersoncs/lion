@@ -40,6 +40,7 @@ import {
   checkAssertion,
   declareRelation,
   declareSchemas,
+  type LogicDatabase,
   queryDatabase,
   relationValue,
   retract,
@@ -394,13 +395,34 @@ const resolveMerges = (
  * {"merge": {"price": "aggregate/min"}} (or a 2-argument merge lambda) that
  * the values a key gets join.
  */
-const requirePermission = (
-  environment: Environment,
-  ...args: Parameters<NonNullable<Environment["meter"]>["requirePermission"]>
+const requirePermissions = (
+  meter: Environment["meter"],
+  action: "declare-schema" | "write-fact",
+  names: readonly string[]
 ) =>
-  environment.meter === undefined
+  meter === undefined
     ? Effect.void
-    : environment.meter.requirePermission(...args);
+    : Effect.forEach(names, (name) => meter.requirePermission(action, name), {
+        discard: true,
+      });
+
+const mutateDatabase = <A, E, R>(
+  effect: (db: LogicDatabase) => Effect.Effect<A, E, R>
+) =>
+  Effect.gen(function* () {
+    const db = yield* database;
+    const made = yield* effect(db);
+    yield* tellWatchers(db);
+    return made;
+  });
+
+const isWhereRetractParts = (items: readonly unknown[]): boolean =>
+  items.length >= 2 && isPlainObject(items.at(-1));
+
+const emitQuestion = (question: LogicForm) =>
+  Effect.flatMap(isWriting, (w) =>
+    w ? Effect.succeed(question) : answer(question)
+  );
 
 export const evaluateRelation = (
   [_, name, columns, options]: typeof RelationFormSchema.Type,
@@ -408,7 +430,9 @@ export const evaluateRelation = (
 ) =>
   Effect.gen(function* () {
     const environment = yield* LionEnvironmentService;
-    yield* requirePermission(environment, "declare-relation", name);
+    if (environment.meter !== undefined) {
+      yield* environment.meter.requirePermission("declare-relation", name);
+    }
     const store = yield* database;
     const { key, merge, metadata, schema } = yield* parseRelationOptions(
       name,
@@ -499,11 +523,11 @@ export const evaluateSchema = (
           : `A schema's name must be a string that is not the name of a special form, but found ${show(misnamed)}.`
       );
     }
-    if (environment.meter !== undefined) {
-      for (const name of names as string[]) {
-        yield* environment.meter.requirePermission("declare-schema", name);
-      }
-    }
+    yield* requirePermissions(
+      environment.meter,
+      "declare-schema",
+      names as string[]
+    );
     // A schema the database holds keeps standing for its name.
     const schemas = (names as string[]).map(
       (name) => store.schemas.get(name) ?? makeSchema(name)
@@ -540,14 +564,14 @@ export const evaluateRule = (
   part: Part = evaluate
 ) =>
   Effect.gen(function* () {
-    const environment = yield* LionEnvironmentService;
-    yield* requirePermission(environment, "mutate-rule");
+    const { meter } = yield* LionEnvironmentService;
+    if (meter !== undefined) {
+      yield* meter.requirePermission("mutate-rule");
+    }
     const [headValue, ...bodyValues] = yield* writing(
       evaluateAll([head, ...body], part)
     );
-    const db = yield* database;
-    yield* addRule(db, headValue, bodyValues);
-    yield* tellWatchers(db);
+    yield* mutateDatabase((db) => addRule(db, headValue, bodyValues));
     return ["rule", render(headValue), ...bodyValues.map(render)];
   });
 
@@ -558,21 +582,19 @@ export const evaluateFact = (
 ) =>
   Effect.gen(function* () {
     const values = yield* atoms("fact", facts, part, scope);
-    const environment = yield* LionEnvironmentService;
-    const meter = environment.meter;
-    if (meter !== undefined) {
-      for (const atom of values) {
-        yield* meter.requirePermission("write-fact", atom.relation.name);
-      }
-    }
-    const db = yield* database;
-    const made = yield* assertFacts(
-      db,
-      values,
-      meter === undefined ? undefined : () => meter.checkFactLimit(db)
+    const { meter } = yield* LionEnvironmentService;
+    yield* requirePermissions(
+      meter,
+      "write-fact",
+      values.map((atom) => atom.relation.name)
     );
-    yield* tellWatchers(db);
-    return made;
+    return yield* mutateDatabase((db) =>
+      assertFacts(
+        db,
+        values,
+        meter === undefined ? undefined : () => meter.checkFactLimit(db)
+      )
+    );
   });
 
 /**
@@ -644,9 +666,11 @@ const requireRetractPermissions = (
     if (meter === undefined) {
       return;
     }
-    for (const atom of atomsToRetract) {
-      yield* meter.requirePermission("write-fact", atom.relation.name);
-    }
+    yield* requirePermissions(
+      meter,
+      "write-fact",
+      atomsToRetract.map((atom) => atom.relation.name)
+    );
     for (const form of forms) {
       yield* meter.requirePermission(
         form.form === "invariant" ? "mutate-invariant" : "mutate-rule"
@@ -667,8 +691,8 @@ export const evaluateRetract = (
 ) =>
   Effect.gen(function* () {
     const environment = yield* LionEnvironmentService;
-    const meter = environment.meter;
-    if (parts.length >= 2 && isPlainObject(parts.at(-1))) {
+    const { meter } = environment;
+    if (isWhereRetractParts(parts)) {
       const { targetAtoms, whereGoal } = yield* retractWhereParts(
         parts.slice(0, -1),
         parts.at(-1),
@@ -676,10 +700,9 @@ export const evaluateRetract = (
         scope
       );
       yield* requireRetractPermissions(meter, targetAtoms);
-      const db = yield* database;
-      const made = yield* retractWhere(db, targetAtoms, whereGoal);
-      yield* tellWatchers(db);
-      return made;
+      return yield* mutateDatabase((db) =>
+        retractWhere(db, targetAtoms, whereGoal)
+      );
     }
     const isTaken = isHeld(scope ?? environment);
     const values = yield* atoms(
@@ -692,10 +715,7 @@ export const evaluateRetract = (
       (form) => heldForm(form, part)
     );
     yield* requireRetractPermissions(meter, values, forms);
-    const db = yield* database;
-    const made = yield* retract(db, [...values, ...forms]);
-    yield* tellWatchers(db);
-    return made;
+    return yield* mutateDatabase((db) => retract(db, [...values, ...forms]));
   });
 
 /** ["query", goal, options?]; options are read as written, not evaluated. */
@@ -723,13 +743,9 @@ export const evaluateFind = (
   [_, template, goal]: typeof FindFormSchema.Type,
   part: Part = evaluate
 ) =>
-  Effect.gen(function* () {
-    const [templateValue, goalValue] = yield* writing(
-      evaluateAll([template, goal], part)
-    );
-    const find = new LogicForm("find", [templateValue, goalValue]);
-    return (yield* isWriting) ? find : yield* answer(find);
-  });
+  Effect.flatMap(writing(evaluateAll([template, goal], part)), (parts) =>
+    emitQuestion(new LogicForm("find", parts))
+  );
 
 /**
  * A change of an `assuming`, held as a logic form of its parts' values: a
@@ -757,11 +773,7 @@ const changeOf = (change: unknown, part: Part, scope: Scope | undefined) =>
         usage: USAGE[kind],
       });
     }
-    if (
-      form === "retract" &&
-      items.length >= 2 &&
-      isPlainObject(items.at(-1))
-    ) {
+    if (form === "retract" && isWhereRetractParts(items)) {
       const { targetAtoms, whereGoal } = yield* retractWhereParts(
         items.slice(0, -1) as LionExpressionType[],
         items.at(-1),
@@ -823,8 +835,7 @@ export const evaluateAssuming = (
       changeOf(change, part, scope)
     );
     const value = yield* writing(part(expression as LionExpressionType));
-    const question = new LogicForm("assuming", [...made, value]);
-    return (yield* isWriting) ? question : yield* answer(question);
+    return yield* emitQuestion(new LogicForm("assuming", [...made, value]));
   });
 
 /**
@@ -915,16 +926,18 @@ export const evaluateInvariant = (
   part: Part = evaluate
 ) =>
   Effect.gen(function* () {
-    const environment = yield* LionEnvironmentService;
-    yield* requirePermission(environment, "mutate-invariant");
+    const { meter } = yield* LionEnvironmentService;
+    if (meter !== undefined) {
+      yield* meter.requirePermission("mutate-invariant");
+    }
     const { assert, goalValue, query } = yield* invariantOf(
       goal,
       options,
       part
     );
-    const db = yield* database;
-    yield* addInvariant(db, { assert, goal: goalValue, query });
-    yield* tellWatchers(db);
+    yield* mutateDatabase((db) =>
+      addInvariant(db, { assert, goal: goalValue, query })
+    );
     return ["invariant", render(goalValue), { assert }];
   });
 
@@ -1059,18 +1072,25 @@ const binding = (
   );
 };
 
+const binaryBinding = (
+  form: "=" | "in",
+  parts: readonly LionExpressionType[],
+  scope: Scope | undefined,
+  test: (values: readonly unknown[]) => unknown
+): Compiled => {
+  const operands = compileAll(parts, scope);
+  return (environment, depth) =>
+    andThen(runAll(operands, environment, depth), depth, (made) =>
+      binding(form, made as readonly unknown[], test)
+    );
+};
+
 /** Unifies two terms; without logic variables it is plain equality. */
 export const compileUnify = (
   [_, left, right]: typeof UnifyFormSchema.Type,
   scope: Scope | undefined
-): Compiled => {
-  const operands = compileAll([left, right], scope);
-  const same = (values: readonly unknown[]) => sameValue(values[0], values[1]);
-  return (environment, depth) =>
-    andThen(runAll(operands, environment, depth), depth, (made) =>
-      binding("=", made as readonly unknown[], same)
-    );
-};
+): Compiled =>
+  binaryBinding("=", [left, right], scope, ([a, b]) => sameValue(a, b));
 
 /**
  * ["in", element, list] binds the element to each item of the list, or tests
@@ -1079,17 +1099,12 @@ export const compileUnify = (
 export const compileIn = (
   [_, element, list]: typeof InFormSchema.Type,
   scope: Scope | undefined
-): Compiled => {
-  const operands = compileAll([element, list], scope);
-  const member = ([elementValue, listValue]: readonly unknown[]) =>
+): Compiled =>
+  binaryBinding("in", [element, list], scope, ([elementValue, listValue]) =>
     Array.isArray(listValue)
       ? listValue.some((item) => sameValue(item, elementValue))
-      : new Pending(logicError(notList(list, listValue)));
-  return (environment, depth) =>
-    andThen(runAll(operands, environment, depth), depth, (made) =>
-      binding("in", made as readonly unknown[], member)
-    );
-};
+      : new Pending(logicError(notList(list, listValue)))
+  );
 
 /**
  * ["snapshot"] returns a Lion program that rebuilds the current database.

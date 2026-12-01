@@ -60,7 +60,7 @@ export const suggestBareCallHead = (
     : `Nothing in scope binds "${name}". Did you mean "${nearest}"?`;
 };
 
-const CHILD_BY_ROLE = (node: SemanticNode, role: string) =>
+export const childByRole = (node: SemanticNode, role: string) =>
   node.children.find((child) => child.role === role)?.node;
 
 /** Collects declared relation column lists by binding id. */
@@ -73,8 +73,8 @@ export const collectRelationColumns = (
     if (node.specialForm !== "relation" || node.quoted) {
       continue;
     }
-    const nameNode = CHILD_BY_ROLE(node, "binding");
-    const colsNode = CHILD_BY_ROLE(node, "columns");
+    const nameNode = childByRole(node, "binding");
+    const colsNode = childByRole(node, "columns");
     const cols =
       colsNode === undefined ? undefined : partAt(expression, colsNode.path);
     if (
@@ -219,8 +219,8 @@ const scopedGoalVars = (
   varRole: "variables" | "variable",
   skipNot: boolean
 ): GoalInfo => {
-  const bound = listedNames(CHILD_BY_ROLE(node, varRole));
-  const inner = CHILD_BY_ROLE(node, "goal");
+  const bound = listedNames(childByRole(node, varRole));
+  const inner = childByRole(node, "goal");
   return inner === undefined
     ? EMPTY_GOAL
     : subtractVars(goalVars(inner, skipNot), bound);
@@ -269,7 +269,7 @@ const goalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
     return OPAQUE_GOAL;
   }
   if (node.specialForm === "not" && skipNot) {
-    const inner = CHILD_BY_ROLE(node, "goal");
+    const inner = childByRole(node, "goal");
     return inner === undefined
       ? EMPTY_GOAL
       : { transparent: goalVars(inner, true).transparent, vars: new Set() };
@@ -326,8 +326,8 @@ const freeTermVars = (
     return includeAnonymous || !name.startsWith("_") ? [name] : [];
   }
   if (node.specialForm === "exists") {
-    const bound = listedNames(CHILD_BY_ROLE(node, "variables"));
-    const inner = CHILD_BY_ROLE(node, "goal");
+    const bound = listedNames(childByRole(node, "variables"));
+    const inner = childByRole(node, "goal");
     return inner === undefined
       ? []
       : freeTermVars(inner, includeAnonymous).filter(
@@ -361,7 +361,7 @@ const invariantDiagnostic = (
   node: SemanticNode,
   expression: LionExpressionType
 ): string | undefined => {
-  const optionsNode = CHILD_BY_ROLE(node, "options");
+  const optionsNode = childByRole(node, "options");
   if (optionsNode === undefined) {
     return undefined;
   }
@@ -372,12 +372,12 @@ const queryDiagnostic = (
   node: SemanticNode,
   expression: LionExpressionType
 ): string | undefined => {
-  const optionsNode = CHILD_BY_ROLE(node, "options");
+  const optionsNode = childByRole(node, "options");
   if (optionsNode === undefined) {
     return undefined;
   }
   const options = partAt(expression, optionsNode.path);
-  const goalNode = CHILD_BY_ROLE(node, "goal");
+  const goalNode = childByRole(node, "goal");
   const info = goalNode === undefined ? OPAQUE_GOAL : goalVars(goalNode, true);
   return errorOf(
     info.transparent
@@ -391,18 +391,18 @@ const ruleDiagnostic = (
   expression: LionExpressionType,
   inAssuming: boolean
 ): string | undefined => {
-  const headNode = CHILD_BY_ROLE(node, "head");
+  const headNode = childByRole(node, "head");
   if (headNode === undefined) {
     return undefined;
   }
   const headText = JSON.stringify(partAt(expression, headNode.path));
   const invented =
     headNode.specialForm === "exists"
-      ? listedNames(CHILD_BY_ROLE(headNode, "variables"))
+      ? listedNames(childByRole(headNode, "variables"))
       : new Set<string>();
   const innerHead =
     headNode.specialForm === "exists"
-      ? CHILD_BY_ROLE(headNode, "goal")
+      ? childByRole(headNode, "goal")
       : headNode;
   if (innerHead === undefined) {
     return undefined;
@@ -439,8 +439,8 @@ const findDiagnostic = (
   if (inScope) {
     return undefined;
   }
-  const templateNode = CHILD_BY_ROLE(node, "template");
-  const goalNode = CHILD_BY_ROLE(node, "goal");
+  const templateNode = childByRole(node, "template");
+  const goalNode = childByRole(node, "goal");
   if (templateNode === undefined || goalNode === undefined) {
     return undefined;
   }

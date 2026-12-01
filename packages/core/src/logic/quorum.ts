@@ -661,11 +661,7 @@ export class QuorumNode {
       }
       yield* self.persistState();
       yield* self.applyCommitted();
-      return {
-        matchIndex: self.lastLogIndex(),
-        success: true,
-        term: self._term,
-      };
+      return self.replicationReply(true);
     });
   }
 
@@ -721,6 +717,14 @@ export class QuorumNode {
     });
   }
 
+  private checkPeerTerm(term: number): Effect.Effect<boolean, LogicError> {
+    if (term <= this._term) {
+      return Effect.succeed(false);
+    }
+    this.stepDown(term);
+    return Effect.as(this.persistState(), true);
+  }
+
   private sendSnapshotToPeer(
     peerId: string
   ): Effect.Effect<
@@ -744,15 +748,11 @@ export class QuorumNode {
         root: self._snapshotRoot,
         term: self._term,
       });
-      if (response === undefined) {
-        return { status: "stop" as const };
-      }
-      if (response.term > self._term) {
-        self.stepDown(response.term);
-        yield* self.persistState();
-        return { status: "stop" as const };
-      }
-      if (!response.success) {
+      if (
+        response === undefined ||
+        (yield* self.checkPeerTerm(response.term)) ||
+        !response.success
+      ) {
         return { status: "stop" as const };
       }
       const matched = Math.max(response.matchIndex, self._snapshotIndex);
@@ -785,12 +785,10 @@ export class QuorumNode {
         prevLogTerm,
         term: self._term,
       });
-      if (response === undefined) {
-        return { status: "stop" as const };
-      }
-      if (response.term > self._term) {
-        self.stepDown(response.term);
-        yield* self.persistState();
+      if (
+        response === undefined ||
+        (yield* self.checkPeerTerm(response.term))
+      ) {
         return { status: "stop" as const };
       }
       if (response.success) {
@@ -848,6 +846,29 @@ export class QuorumNode {
     }
   }
 
+  private replicatePeers(): Effect.Effect<number, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      let acks = 1;
+      for (const peerId of self.remotePeers) {
+        const ok = yield* self.replicateToPeer(peerId);
+        if (self._role !== "leader") {
+          return 0;
+        }
+        if (ok) {
+          acks += 1;
+        }
+      }
+      return acks;
+    });
+  }
+
+  private conflict(message: string): Effect.Effect<never, ConflictError> {
+    return Effect.fail(
+      new ConflictError({ actual: this._term, expected: this._term, message })
+    );
+  }
+
   /**
    * Replicates uncommitted entries and leader commit state to every reachable
    * peer, advancing `commitIndex` once a majority quorum acknowledges an entry
@@ -859,15 +880,9 @@ export class QuorumNode {
       if (self._role !== "leader") {
         return 0;
       }
-      let acks = 1;
-      for (const peerId of self.remotePeers) {
-        const ok = yield* self.replicateToPeer(peerId);
-        if (ok) {
-          acks += 1;
-        }
-        if (self._role !== "leader") {
-          return 0;
-        }
+      const acks = yield* self.replicatePeers();
+      if (acks === 0) {
+        return 0;
       }
       const beforeCommit = self._commitIndex;
       self.advanceLeaderCommit();
@@ -876,31 +891,9 @@ export class QuorumNode {
       }
       yield* self.applyCommitted();
       if (self._commitIndex > beforeCommit) {
-        for (const peerId of self.remotePeers) {
-          yield* self.replicateToPeer(peerId);
-        }
+        yield* self.replicatePeers();
       }
       return acks;
-    });
-  }
-
-  private verifyQuorumReachable(): Effect.Effect<boolean, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self.remotePeers.length === 0) {
-        return true;
-      }
-      let reachable = 1;
-      for (const peerId of self.remotePeers) {
-        const ok = yield* self.replicateToPeer(peerId);
-        if (self._role !== "leader") {
-          return false;
-        }
-        if (ok) {
-          reachable += 1;
-        }
-      }
-      return reachable >= self.quorumSize;
     });
   }
 
@@ -919,23 +912,17 @@ export class QuorumNode {
     const self = this;
     return Effect.gen(function* () {
       if (self._role !== "leader") {
-        return yield* Effect.fail(
-          new ConflictError({
-            actual: self._term,
-            expected: self._term,
-            message: `Node "${self.nodeId}" is not the quorum leader.`,
-          })
+        return yield* self.conflict(
+          `Node "${self.nodeId}" is not the quorum leader.`
         );
       }
 
-      const reachable = yield* self.verifyQuorumReachable();
+      const reachable =
+        self.remotePeers.length === 0 ||
+        (yield* self.replicatePeers()) >= self.quorumSize;
       if (!reachable || self._role !== "leader") {
-        return yield* Effect.fail(
-          new ConflictError({
-            actual: self._term,
-            expected: self._term,
-            message: `Quorum unreachable on node "${self.nodeId}" (requires ${self.quorumSize} of ${self.peers.length}).`,
-          })
+        return yield* self.conflict(
+          `Quorum unreachable on node "${self.nodeId}" (requires ${self.quorumSize} of ${self.peers.length}).`
         );
       }
 
@@ -961,12 +948,8 @@ export class QuorumNode {
 
       yield* self.replicateAll();
       if (self._role !== "leader" || self._commitIndex < entry.index) {
-        return yield* Effect.fail(
-          new ConflictError({
-            actual: self._term,
-            expected: self._term,
-            message: `Quorum commit failed at index ${entry.index} on node "${self.nodeId}".`,
-          })
+        return yield* self.conflict(
+          `Quorum commit failed at index ${entry.index} on node "${self.nodeId}".`
         );
       }
 

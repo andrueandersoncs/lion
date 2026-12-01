@@ -35,6 +35,7 @@ import {
   solve,
   variable,
 } from "@/logic/solver";
+import { isPlainObject } from "@/logic/terms";
 import {
   floor as floorRat,
   fromRational,
@@ -494,34 +495,36 @@ const parseIntBig = (v: unknown): bigint | undefined => {
   return r.d === 1n ? r.n : undefined;
 };
 
-const parseLine = (raw: unknown): Whole | undefined => {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+const parseCoeffMap = (raw: unknown): Map<string, bigint> | undefined => {
+  if (!isPlainObject(raw)) {
     return undefined;
   }
-  const rec = raw as Record<string, unknown>;
-  const rel = rec.relation;
-  if (rel !== ">=" && rel !== ">" && rel !== "=") {
-    return undefined;
-  }
-  const c = parseIntBig(rec.constant);
-  if (c === undefined) {
-    return undefined;
-  }
-  const sum = rec.sum;
-  if (typeof sum !== "object" || sum === null || Array.isArray(sum)) {
-    return undefined;
-  }
-  const coefficients = new Map<string, bigint>();
-  for (const [name, val] of Object.entries(sum as Record<string, unknown>)) {
+  const coeffs = new Map<string, bigint>();
+  for (const [name, val] of Object.entries(raw)) {
     const k = parseIntBig(val);
     if (k === undefined) {
       return undefined;
     }
     if (k !== 0n) {
-      coefficients.set(name, k);
+      coeffs.set(name, k);
     }
   }
-  return { coefficients, constant: c, relation: rel };
+  return coeffs;
+};
+
+const parseLine = (raw: unknown): Whole | undefined => {
+  if (!isPlainObject(raw)) {
+    return undefined;
+  }
+  const rel = raw.relation;
+  if (rel !== ">=" && rel !== ">" && rel !== "=") {
+    return undefined;
+  }
+  const c = parseIntBig(raw.constant);
+  const coefficients = parseCoeffMap(raw.sum);
+  return c === undefined || coefficients === undefined
+    ? undefined
+    : { coefficients, constant: c, relation: rel };
 };
 
 const sameWholeLine = (a: Whole, b: Whole): boolean => {
@@ -618,11 +621,11 @@ const parseCertSorts = (
   if (raw === undefined) {
     return undefined;
   }
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+  if (!isPlainObject(raw)) {
     return null;
   }
   const map = new Map<string, Sort>();
-  for (const [name, sort] of Object.entries(raw as Record<string, unknown>)) {
+  for (const [name, sort] of Object.entries(raw)) {
     if (sort !== "integer" && sort !== "real") {
       return null;
     }
@@ -640,9 +643,7 @@ const allVarsInteger = (
 /** Whether a linear certificate proves its constraints have no solution, checked with whole numbers alone. */
 export const checks = (certificate: Certificate): boolean => {
   if (
-    typeof certificate !== "object" ||
-    certificate === null ||
-    !Array.isArray(certificate.steps) ||
+    !(isPlainObject(certificate) && Array.isArray(certificate.steps)) ||
     certificate.steps.length === 0
   ) {
     return false;
@@ -670,67 +671,38 @@ export const checks = (certificate: Certificate): boolean => {
   return isFalse(lines.at(-1));
 };
 
-const parseExprCoeffs = (
-  raw: unknown
-):
-  | {
-      readonly pos: Map<string, bigint>;
-      readonly neg: Map<string, bigint>;
-    }
-  | undefined => {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    return undefined;
-  }
-  const pos = new Map<string, bigint>();
-  const neg = new Map<string, bigint>();
-  for (const [name, val] of Object.entries(raw as Record<string, unknown>)) {
-    const k = parseIntBig(val);
-    if (k === undefined) {
-      return undefined;
-    }
-    if (k !== 0n) {
-      pos.set(name, k);
-      neg.set(name, -k);
-    }
-  }
-  return pos.size === 0 ? undefined : { neg, pos };
-};
-
 const parseBranchLines = (
   branch: unknown,
   expectedLength: number
-): Whole[] | undefined => {
-  if (typeof branch !== "object" || branch === null || Array.isArray(branch)) {
-    return undefined;
-  }
-  const list = (branch as Record<string, unknown>).constraints;
-  if (!Array.isArray(list) || list.length !== expectedLength) {
-    return undefined;
-  }
-  return parseLines(list);
-};
+): Whole[] | undefined =>
+  isPlainObject(branch) &&
+  Array.isArray(branch.constraints) &&
+  branch.constraints.length === expectedLength
+    ? parseLines(branch.constraints)
+    : undefined;
 
 const checkSplitCertificate = (rec: Record<string, unknown>): boolean => {
   const bound = parseIntBig(rec.bound);
   const baseLines = parseLines(rec.constraints);
-  const coeffs = parseExprCoeffs(rec.expr);
+  const pos = parseCoeffMap(rec.expr);
   const sorts = parseCertSorts(rec.sorts);
   if (
     bound === undefined ||
     baseLines === undefined ||
-    coeffs === undefined ||
+    pos === undefined ||
+    pos.size === 0 ||
     sorts === null ||
-    !allVarsInteger(coeffs.pos, sorts)
+    !allVarsInteger(pos, sorts)
   ) {
     return false;
   }
   const lowExtra: Whole = {
-    coefficients: coeffs.neg,
+    coefficients: new Map([...pos].map(([name, k]) => [name, -k])),
     constant: splitLowBound(bound),
     relation: ">=",
   };
   const highExtra: Whole = {
-    coefficients: coeffs.pos,
+    coefficients: pos,
     constant: splitHighBound(bound),
     relation: ">=",
   };
@@ -755,12 +727,10 @@ const checkSplitCertificate = (rec: Record<string, unknown>): boolean => {
 
 /** Checks either a linear Farkas/CG certificate or an integer dichotomy split tree. */
 export const checksProof = (cert: unknown): boolean => {
-  if (typeof cert !== "object" || cert === null || Array.isArray(cert)) {
+  if (!isPlainObject(cert)) {
     return false;
   }
-  const rec = cert as Record<string, unknown>;
-  if (rec.kind === "split") {
-    return checkSplitCertificate(rec);
-  }
-  return checks(cert as Certificate);
+  return cert.kind === "split"
+    ? checkSplitCertificate(cert)
+    : checks(cert as unknown as Certificate);
 };

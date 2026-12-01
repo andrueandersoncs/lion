@@ -18,6 +18,7 @@ import {
   containsNestedLogic,
   DeferredCall,
   type Goal,
+  getOrSet,
   isForm,
   isGoal,
   isQuestion,
@@ -28,6 +29,7 @@ import {
   LogicVariable,
   logicKey,
   type MergeKind,
+  memoWeak,
   ownVariables,
   patternParts,
   type RelationInfo,
@@ -158,20 +160,13 @@ export interface Invention {
   readonly names: readonly string[];
 }
 
-const HEADS = new WeakMap<CompiledRule, readonly Atom[]>();
+const singleHead = memoWeak((rule: CompiledRule): readonly Atom[] => [
+  rule.head,
+]);
 
 /** Every relation call a rule adds rows to. */
-export const headsOf = (rule: CompiledRule): readonly Atom[] => {
-  if (rule.invents !== undefined) {
-    return rule.invents.heads;
-  }
-  let heads = HEADS.get(rule);
-  if (heads === undefined) {
-    heads = [rule.head];
-    HEADS.set(rule, heads);
-  }
-  return heads;
-};
+export const headsOf = (rule: CompiledRule): readonly Atom[] =>
+  rule.invents === undefined ? singleHead(rule) : rule.invents.heads;
 
 export interface CompiledQuery {
   /** The goal's alternatives, each in the order the engine runs it. */
@@ -233,10 +228,13 @@ const fresh = (term: unknown) => {
   return new LogicVariable(`_${anonymous}`);
 };
 
-const isBinder = (goal: unknown): goal is Atom | LogicForm =>
-  goal instanceof Atom ||
-  isForm(goal, "=", "in", "schema/fits?") ||
-  (isForm(goal, "was") && isBinder(goal.parts[0]));
+const unwrapWas = (term: unknown): unknown =>
+  isForm(term, "was") ? unwrapWas(term.parts[0]) : term;
+
+const isBinder = (goal: unknown): goal is Atom | LogicForm => {
+  const inner = unwrapWas(goal);
+  return inner instanceof Atom || isForm(inner, "=", "in", "schema/fits?");
+};
 
 /**
  * The variables a value binds when it is matched against a term: the term
@@ -813,12 +811,8 @@ const lists = (
  * binds a value only where nothing else can.
  */
 const atomOf = (literal: Literal): Atom | undefined => {
-  if (literal instanceof Atom) {
-    return literal;
-  }
-  return isForm(literal, "was") && literal.parts[0] instanceof Atom
-    ? literal.parts[0]
-    : undefined;
+  const inner = unwrapWas(literal);
+  return inner instanceof Atom ? inner : undefined;
 };
 
 const nextReady = (
@@ -1098,6 +1092,22 @@ const checkValues = (
   checkQuestions(terms, bound);
 };
 
+const planTemplate = (
+  question: LogicValue,
+  template: unknown,
+  goal: unknown,
+  outer: readonly string[],
+  onUnsafe: (text: string, names: string) => string
+) => {
+  const planned = plan(goal, outer);
+  for (const { bound } of planned) {
+    checkValues(question, [template], bound, (names) =>
+      onUnsafe(show(question), names)
+    );
+  }
+  return planned;
+};
+
 const planQuestion = (question: LogicValue, outer: readonly string[]) => {
   if (isForm(question, "assuming")) {
     return planAssuming(question, outer);
@@ -1113,30 +1123,27 @@ const planQuestion = (question: LogicValue, outer: readonly string[]) => {
   }
   if (isForm(question, "proof/bounds", "proof/optimize")) {
     const isOpt = question.form === "proof/optimize";
-    const target = isOpt ? question.parts[1] : question.parts[0];
-    const goal = isOpt ? question.parts[2] : question.parts[1];
-    const planned = plan(goal, outer);
-    for (const { bound } of planned) {
-      checkValues(question, [target], bound, (names) =>
-        unsafeBounds(show(question), names)
-      );
-    }
-    return planned;
+    return planTemplate(
+      question,
+      isOpt ? question.parts[1] : question.parts[0],
+      isOpt ? question.parts[2] : question.parts[1],
+      outer,
+      unsafeBounds
+    );
   }
   if (!isForm(question, "find")) {
     // A question asks only whether its goal has a match.
     return plan(question, outer, NOTHING);
   }
-  const [template, goal] = question.parts;
   // A find gives one value for every match, so a value the solver works out
   // is one of each match's values, whether the template shows it or not.
-  const planned = plan(goal, outer);
-  for (const { bound } of planned) {
-    checkValues(question, [template], bound, (names) =>
-      unsafeFind(show(question), names)
-    );
-  }
-  return planned;
+  return planTemplate(
+    question,
+    question.parts[0],
+    question.parts[1],
+    outer,
+    unsafeFind
+  );
 };
 
 export const unsafeFind = (findText: string, names: string) =>
@@ -1235,18 +1242,8 @@ export const questionPlans = (
   isBound: (name: string) => boolean
 ): readonly Plan[] => {
   const outer = [...new Set(question.variables.filter(isBound))];
-  const key = outer.join(" ");
-  let plans = PLANS.get(question);
-  if (plans === undefined) {
-    plans = new Map();
-    PLANS.set(question, plans);
-  }
-  let planned = plans.get(key);
-  if (planned === undefined) {
-    planned = planQuestion(question, outer);
-    plans.set(key, planned);
-  }
-  return planned;
+  const plans = getOrSet(PLANS, question, () => new Map());
+  return getOrSet(plans, outer.join(" "), () => planQuestion(question, outer));
 };
 
 const NOTHING: ReadonlySet<string> = new Set();

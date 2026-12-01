@@ -57,6 +57,7 @@ import { dependencyEdges, mentioned } from "@/logic/strata";
 import {
   Atom,
   compareValues,
+  getOrSet,
   instantiate,
   isData,
   isForm,
@@ -271,18 +272,11 @@ const PLANNED = new WeakMap<CompiledRule, Map<string, readonly Literal[]>>();
  */
 const bodyFor = (rule: CompiledRule, start: Vars) => {
   const names = [...start.keys()].sort();
-  const key = names.join(" ");
-  let plans = PLANNED.get(rule);
-  if (plans === undefined) {
-    plans = new Map();
-    PLANNED.set(rule, plans);
-  }
-  let body = plans.get(key);
-  if (body === undefined) {
-    body = compilable(() => planLiterals(rule.body, names)) ?? rule.body;
-    plans.set(key, body);
-  }
-  return body;
+  return getOrSet(
+    getOrSet(PLANNED, rule, () => new Map()),
+    names.join(" "),
+    () => compilable(() => planLiterals(rule.body, names)) ?? rule.body
+  );
 };
 
 /** True for a goal that can hold in several ways, which `routes` gives. */

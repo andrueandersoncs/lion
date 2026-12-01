@@ -12,7 +12,7 @@
 import { Effect } from "effect";
 import { errorMessage, LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
-import { type LogicDatabase, writtenRules } from "@/logic/database";
+import type { LogicDatabase } from "@/logic/database";
 import { canonicalJson, sha256Hex } from "@/logic/envelope";
 import {
   clampChunkBounds,
@@ -24,11 +24,9 @@ import {
   shouldSplitChunk,
 } from "@/logic/prolly-kernel";
 import {
-  hasCustomMerge,
+  databaseSnapshotParts,
   loadDatabase,
-  relationForm,
   type SnapshotOptions,
-  schemaGroupForms,
   snapshotWriter,
 } from "@/logic/snapshot";
 import { valueKey, write } from "@/logic/terms";
@@ -261,15 +259,62 @@ const readNode = (
     return node;
   });
 
-const normalizeEntries = (entries: readonly ProllyEntry[]): ProllyEntry[] => {
-  const byKey = new Map<string, string>();
+const mergeAffectedEntries = (
+  entries: readonly ProllyEntry[],
+  mutations?: ReadonlyMap<string, string | undefined>
+): ProllyEntry[] => {
+  const merged = new Map<string, string>();
   for (const entry of entries) {
-    byKey.set(entry.key, entry.value);
+    merged.set(entry.key, entry.value);
   }
-  return [...byKey.entries()]
+  if (mutations !== undefined) {
+    for (const [key, value] of mutations) {
+      if (value === undefined) {
+        merged.delete(key);
+      } else {
+        merged.set(key, value);
+      }
+    }
+  }
+  return [...merged.entries()]
     .sort(([a], [b]) => compareKeys(a, b))
     .map(([key, value]) => ({ key, value }));
 };
+
+const chunkLevel = <T>(
+  items: readonly T[],
+  level: number,
+  store: BlockStore,
+  minChunk: number,
+  target: number,
+  keyOf: (item: T) => string,
+  countOf: (item: T) => number,
+  toNode: (chunk: T[]) => ProllyNode
+): Effect.Effect<ProllyPointer[], LogicError> =>
+  Effect.gen(function* () {
+    const out: ProllyPointer[] = [];
+    let chunk: T[] = [];
+    let count = 0;
+    for (let i = 0; i < items.length; i += 1) {
+      const item = items[i];
+      if (item === undefined) {
+        continue;
+      }
+      chunk.push(item);
+      count += countOf(item);
+      const maxKey = keyOf(item);
+      if (
+        i === items.length - 1 ||
+        isBoundary(maxKey, level, chunk.length, minChunk, target)
+      ) {
+        const hash = yield* putNode(toNode(chunk), store);
+        out.push({ count, hash, maxKey });
+        chunk = [];
+        count = 0;
+      }
+    }
+    return out;
+  });
 
 const buildLeaves = (
   sorted: readonly ProllyEntry[],
@@ -277,66 +322,16 @@ const buildLeaves = (
   minChunk: number,
   target: number
 ): Effect.Effect<ProllyPointer[], LogicError> =>
-  Effect.gen(function* () {
-    const leaves: ProllyPointer[] = [];
-    let chunk: ProllyEntry[] = [];
-    for (let i = 0; i < sorted.length; i += 1) {
-      const entry = sorted[i];
-      if (entry === undefined) {
-        continue;
-      }
-      chunk.push(entry);
-      const isLast = i === sorted.length - 1;
-      if (isLast || isBoundary(entry.key, 0, chunk.length, minChunk, target)) {
-        const leaf: ProllyLeafNode = { entries: chunk, kind: "leaf" };
-        const hash = yield* putNode(leaf, store);
-        leaves.push({ count: chunk.length, hash, maxKey: entry.key });
-        chunk = [];
-      }
-    }
-    return leaves;
-  });
-
-const buildLevel = (
-  pointers: readonly ProllyPointer[],
-  level: number,
-  store: BlockStore,
-  minChunk: number,
-  target: number
-): Effect.Effect<ProllyPointer[], LogicError> =>
-  Effect.gen(function* () {
-    const parents: ProllyPointer[] = [];
-    let current: ProllyPointer[] = [];
-    let currentCount = 0;
-
-    for (let i = 0; i < pointers.length; i += 1) {
-      const pointer = pointers[i];
-      if (pointer === undefined) {
-        continue;
-      }
-      current.push(pointer);
-      currentCount += pointer.count;
-      const isLast = i === pointers.length - 1;
-      if (
-        isLast ||
-        isBoundary(pointer.maxKey, level, current.length, minChunk, target)
-      ) {
-        const node: ProllyInternalNode = {
-          children: current,
-          kind: "internal",
-        };
-        const hash = yield* putNode(node, store);
-        parents.push({
-          count: currentCount,
-          hash,
-          maxKey: pointer.maxKey,
-        });
-        current = [];
-        currentCount = 0;
-      }
-    }
-    return parents;
-  });
+  chunkLevel(
+    sorted,
+    0,
+    store,
+    minChunk,
+    target,
+    (entry) => entry.key,
+    () => 1,
+    (entries) => ({ entries, kind: "leaf" })
+  );
 
 const resolveChunkBounds = (options: ProllyOptions) =>
   clampChunkBounds(
@@ -358,7 +353,16 @@ const assembleProllyRoot = (
     let current = leaves;
     let height = 1;
     while (current.length > 1) {
-      current = yield* buildLevel(current, height, store, minChunk, target);
+      current = yield* chunkLevel(
+        current,
+        height,
+        store,
+        minChunk,
+        target,
+        (ptr) => ptr.maxKey,
+        (ptr) => ptr.count,
+        (children) => ({ children, kind: "internal" })
+      );
       height += 1;
     }
     const top = current[0];
@@ -380,7 +384,7 @@ export const buildProllyTree = (
 ): Effect.Effect<ProllyRoot, LogicError> =>
   Effect.gen(function* () {
     const { minChunk, target } = resolveChunkBounds(options);
-    const sorted = normalizeEntries(entries);
+    const sorted = mergeAffectedEntries(entries);
     const leaves =
       sorted.length === 0
         ? []
@@ -436,34 +440,12 @@ export const getProllyEntry = (
     }
   });
 
-const collectEntries = (
-  hash: string,
-  store: BlockStore,
-  out: ProllyEntry[]
-): Effect.Effect<void, LogicError> =>
-  Effect.gen(function* () {
-    const node = yield* readNode(hash, store);
-    if (node.kind === "leaf") {
-      for (const entry of node.entries) {
-        out.push(entry);
-      }
-      return;
-    }
-    for (const child of node.children) {
-      yield* collectEntries(child.hash, store, out);
-    }
-  });
-
 /** Reads every key-value entry in sorted key order. */
 export const readProllyEntries = (
   root: ProllyRoot,
   store: BlockStore
 ): Effect.Effect<readonly ProllyEntry[], LogicError> =>
-  Effect.gen(function* () {
-    const out: ProllyEntry[] = [];
-    yield* collectEntries(root.hash, store, out);
-    return out;
-  });
+  scanProllyRange(root, store);
 
 const walkBlockHashes = (
   hash: string,
@@ -506,36 +488,27 @@ export interface ProllyRangeOptions {
   readonly startKey?: string;
 }
 
-const isBelowRange = (key: string, options: ProllyRangeOptions): boolean => {
-  if (
-    options.startKey !== undefined &&
-    compareKeys(key, options.startKey) < 0
-  ) {
-    return true;
-  }
-  return (
-    options.prefix !== undefined &&
+const isBelowRange = (key: string, options: ProllyRangeOptions): boolean =>
+  (options.startKey !== undefined && compareKeys(key, options.startKey) < 0) ||
+  (options.prefix !== undefined &&
     !key.startsWith(options.prefix) &&
-    compareKeys(key, options.prefix) < 0
-  );
-};
+    compareKeys(key, options.prefix) < 0);
 
-const isPastRange = (key: string, options: ProllyRangeOptions): boolean => {
-  if (options.endKey !== undefined && compareKeys(key, options.endKey) >= 0) {
-    return true;
-  }
-  return (
-    options.prefix !== undefined &&
+const isPastRange = (key: string, options: ProllyRangeOptions): boolean =>
+  (options.endKey !== undefined && compareKeys(key, options.endKey) >= 0) ||
+  (options.prefix !== undefined &&
     !key.startsWith(options.prefix) &&
-    compareKeys(key, options.prefix) > 0
-  );
-};
+    compareKeys(key, options.prefix) > 0);
 
 const collectLeafRange = (
   entries: readonly ProllyEntry[],
-  options: ProllyRangeOptions,
+  options: ProllyRangeOptions | undefined,
   out: ProllyEntry[]
 ): void => {
+  if (options === undefined) {
+    out.push(...entries);
+    return;
+  }
   for (const entry of entries) {
     if (options.limit !== undefined && out.length >= options.limit) {
       return;
@@ -550,14 +523,19 @@ const collectLeafRange = (
   }
 };
 
+const atRangeLimit = (
+  options: ProllyRangeOptions | undefined,
+  count: number
+): boolean => options?.limit !== undefined && count >= options.limit;
+
 const collectRangeEntries = (
   hash: string,
   store: BlockStore,
-  options: ProllyRangeOptions,
+  options: ProllyRangeOptions | undefined,
   out: ProllyEntry[]
 ): Effect.Effect<void, LogicError> =>
   Effect.gen(function* () {
-    if (options.limit !== undefined && out.length >= options.limit) {
+    if (atRangeLimit(options, out.length)) {
       return;
     }
     const node = yield* readNode(hash, store);
@@ -566,14 +544,14 @@ const collectRangeEntries = (
       return;
     }
     for (const child of node.children) {
-      if (options.limit !== undefined && out.length >= options.limit) {
+      if (atRangeLimit(options, out.length)) {
         return;
       }
-      if (isBelowRange(child.maxKey, options)) {
+      if (options !== undefined && isBelowRange(child.maxKey, options)) {
         continue;
       }
       yield* collectRangeEntries(child.hash, store, options, out);
-      if (isPastRange(child.maxKey, options)) {
+      if (options !== undefined && isPastRange(child.maxKey, options)) {
         return;
       }
     }
@@ -586,7 +564,7 @@ const collectRangeEntries = (
 export const scanProllyRange = (
   root: ProllyRoot,
   store: BlockStore,
-  options: ProllyRangeOptions = {}
+  options?: ProllyRangeOptions
 ): Effect.Effect<readonly ProllyEntry[], LogicError> =>
   Effect.gen(function* () {
     const out: ProllyEntry[] = [];
@@ -618,26 +596,6 @@ const collectLeafPointers = (
     }
   });
 
-const mergeAffectedEntries = (
-  entries: readonly ProllyEntry[],
-  mutations: ReadonlyMap<string, string | undefined>
-): ProllyEntry[] => {
-  const merged = new Map<string, string>();
-  for (const entry of entries) {
-    merged.set(entry.key, entry.value);
-  }
-  for (const [key, value] of mutations) {
-    if (value === undefined) {
-      merged.delete(key);
-    } else {
-      merged.set(key, value);
-    }
-  }
-  return [...merged.entries()]
-    .sort(([a], [b]) => compareKeys(a, b))
-    .map(([key, value]) => ({ key, value }));
-};
-
 const splitPrefixAndTail = (
   leafPtrs: readonly ProllyPointer[],
   minMutKey: string,
@@ -658,15 +616,14 @@ const splitPrefixAndTail = (
       if (ptr === undefined) {
         continue;
       }
-      const isLastLeaf = i === leafPtrs.length - 1;
       if (
-        !(splitReached || isLastLeaf) &&
+        !(splitReached || i === leafPtrs.length - 1) &&
         compareKeys(ptr.maxKey, minMutKey) < 0
       ) {
         prefixLeaves.push(ptr);
       } else {
         splitReached = true;
-        yield* collectEntries(ptr.hash, store, tailEntries);
+        yield* collectRangeEntries(ptr.hash, store, undefined, tailEntries);
       }
     }
     return { prefixLeaves, tailEntries };
@@ -722,6 +679,19 @@ interface DiffAcc {
   readonly store: BlockStore;
 }
 
+const compareOptionalPtrs = (
+  pA: ProllyPointer | undefined,
+  pB: ProllyPointer | undefined
+): number => {
+  if (pA === undefined) {
+    return 1;
+  }
+  if (pB === undefined) {
+    return -1;
+  }
+  return compareKeys(pA.maxKey, pB.maxKey);
+};
+
 const collectDifferingInternal = (
   nodeA: ProllyInternalNode,
   nodeB: ProllyInternalNode,
@@ -739,35 +709,34 @@ const collectDifferingInternal = (
 
     let i = 0;
     let j = 0;
-    while (i < remA.length && j < remB.length) {
+    while (i < remA.length || j < remB.length) {
       const pA = remA[i];
       const pB = remB[j];
-      if (pA === undefined || pB === undefined) {
-        break;
-      }
-      const cmp = compareKeys(pA.maxKey, pB.maxKey);
+      const cmp = compareOptionalPtrs(pA, pB);
       if (cmp === 0) {
-        yield* collectDiffering(pA.hash, pB.hash, acc);
+        yield* collectDiffering(
+          (pA as ProllyPointer).hash,
+          (pB as ProllyPointer).hash,
+          acc
+        );
         i += 1;
         j += 1;
       } else if (cmp < 0) {
-        yield* collectEntries(pA.hash, acc.store, acc.beforeLeaves);
+        yield* collectRangeEntries(
+          (pA as ProllyPointer).hash,
+          acc.store,
+          undefined,
+          acc.beforeLeaves
+        );
         i += 1;
       } else {
-        yield* collectEntries(pB.hash, acc.store, acc.afterLeaves);
+        yield* collectRangeEntries(
+          (pB as ProllyPointer).hash,
+          acc.store,
+          undefined,
+          acc.afterLeaves
+        );
         j += 1;
-      }
-    }
-    for (; i < remA.length; i += 1) {
-      const pA = remA[i];
-      if (pA !== undefined) {
-        yield* collectEntries(pA.hash, acc.store, acc.beforeLeaves);
-      }
-    }
-    for (; j < remB.length; j += 1) {
-      const pB = remB[j];
-      if (pB !== undefined) {
-        yield* collectEntries(pB.hash, acc.store, acc.afterLeaves);
       }
     }
   });
@@ -787,8 +756,8 @@ const collectDiffering = (
       yield* collectDifferingInternal(nodeA, nodeB, acc);
       return;
     }
-    yield* collectEntries(hashA, acc.store, acc.beforeLeaves);
-    yield* collectEntries(hashB, acc.store, acc.afterLeaves);
+    yield* collectRangeEntries(hashA, acc.store, undefined, acc.beforeLeaves);
+    yield* collectRangeEntries(hashB, acc.store, undefined, acc.afterLeaves);
   });
 
 const diffCollectedEntries = (
@@ -838,58 +807,33 @@ export const diffProllyTrees = (
     return diffCollectedEntries(acc.beforeLeaves, acc.afterLeaves);
   });
 
-const encodeDatabaseMetadata = (
+const encodeDatabaseStructure = (
   database: LogicDatabase,
   goal: (item: unknown) => unknown,
   out: ProllyEntry[]
 ): void => {
-  for (const relation of database.relations.values()) {
-    const form = relationForm(relation, goal);
-    const prefix = hasCustomMerge(relation) ? "2z:rel:" : "0:rel:";
+  const parts = databaseSnapshotParts(database, goal);
+  for (const rel of parts.relations) {
     out.push({
-      key: `${prefix}${relation.name}`,
-      value: canonicalJson(encodeWire(form)),
+      key: `${rel.custom ? "2z:rel:" : "0:rel:"}${rel.name}`,
+      value: canonicalJson(encodeWire(rel.form)),
     });
   }
-  for (const { form, group } of schemaGroupForms(database, goal)) {
+  for (const { form, group } of parts.schemas) {
     out.push({
       key: `1:schema:${group.join(",")}`,
       value: canonicalJson(encodeWire(form)),
     });
   }
-  for (const [name, entry] of database.definitions) {
-    out.push({
-      key: `2:def:${name}`,
-      value: canonicalJson(
-        encodeWire(["define", name, goal(entry.definition), { persist: true }])
-      ),
-    });
+  for (const { form, name } of parts.definitions) {
+    out.push({ key: `2:def:${name}`, value: canonicalJson(encodeWire(form)) });
   }
-};
-
-const encodeDatabaseRulesAndInvariants = (
-  database: LogicDatabase,
-  goal: (item: unknown) => unknown,
-  out: ProllyEntry[]
-): void => {
-  const seenRules = new Set<unknown>();
-  for (const rule of writtenRules(database.rules)) {
-    if (!(seenRules.has(rule.source) || rule.given)) {
-      seenRules.add(rule.source);
-      const encoded = canonicalJson(
-        encodeWire(["rule", ...(rule.definition ?? []).map(goal)])
-      );
-      out.push({ key: `3:rule:${encoded}`, value: encoded });
-    }
+  for (const rule of parts.rules) {
+    const encoded = canonicalJson(encodeWire(rule));
+    out.push({ key: `3:rule:${encoded}`, value: encoded });
   }
-  for (const invariant of database.invariants) {
-    const encoded = canonicalJson(
-      encodeWire([
-        "invariant",
-        goal(invariant.goal),
-        { assert: invariant.assert },
-      ])
-    );
+  for (const invariant of parts.invariants) {
+    const encoded = canonicalJson(encodeWire(invariant));
     out.push({ key: `5:inv:${encoded}`, value: encoded });
   }
 };
@@ -940,10 +884,7 @@ export const snapshotDatabaseToProlly = (
         new LogicError({
           message: `Cannot build Prolly snapshot: ${errorMessage(error)}.`,
         }),
-      try: () => {
-        encodeDatabaseMetadata(database, goal, out);
-        encodeDatabaseRulesAndInvariants(database, goal, out);
-      },
+      try: () => encodeDatabaseStructure(database, goal, out),
     });
     yield* encodeDatabaseFacts(database, goal, out);
     return yield* buildProllyTree(out, store, options);

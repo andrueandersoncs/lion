@@ -23,10 +23,12 @@ import { lookup } from "@/evaluation/environment";
 import { apply } from "@/evaluation/special-forms/function";
 import {
   buildSymbolicState,
+  combineForm,
   decodeWitnessPair,
   decodeWitnessState,
   dischargeObligation,
   evalSymbolicFormula,
+  optionalField,
   optionalFunctionField,
   requireFunctionField,
   validateVarsSpec,
@@ -113,9 +115,6 @@ const evalVariantTerms = (
     return out;
   });
 
-const combineForm = (op: "and" | "or", parts: readonly unknown[]): unknown =>
-  parts.length === 1 ? parts[0] : new LogicForm(op, parts);
-
 const lexCompare = (
   nextVals: readonly unknown[],
   curVals: readonly unknown[],
@@ -146,40 +145,6 @@ const nonNegFormula = (vals: readonly unknown[], ops: CompareOps): unknown =>
       (v) => new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [v, 0])
     )
   );
-
-interface ParsedSymbolicLiveness {
-  readonly enabledFn: unknown | undefined;
-  readonly fairFn: unknown;
-  readonly invFn: unknown | undefined;
-  readonly nextFn: unknown;
-  readonly pFn: unknown | undefined;
-  readonly qFn: unknown;
-  readonly varsSpec: unknown;
-}
-
-const parseSymbolicLivenessSpec = (
-  spec: Record<string, unknown>
-): Effect.Effect<ParsedSymbolicLiveness, EvaluationError> =>
-  Effect.gen(function* () {
-    const varsSpec = yield* validateVarsSpec(spec, "proof/liveness");
-    const nextFn = yield* requireFunctionField(spec, "next", "proof/liveness");
-    const fairFn =
-      (yield* optionalFunctionField(spec, "fairAction", "proof/liveness")) ??
-      nextFn;
-    const qFn = yield* requireFunctionField(spec, "q", "proof/liveness");
-    const pFn = yield* optionalFunctionField(spec, "p", "proof/liveness");
-    const invFn = yield* optionalFunctionField(
-      spec,
-      "invariant",
-      "proof/liveness"
-    );
-    const enabledFn = yield* optionalFunctionField(
-      spec,
-      "enabled",
-      "proof/liveness"
-    );
-    return { enabledFn, fairFn, invFn, nextFn, pFn, qFn, varsSpec };
-  });
 
 const livenessFail = (
   phase: "decrease" | "enabled" | "non-increase" | "non-neg",
@@ -214,27 +179,39 @@ export const proveSymbolicLiveness = (
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
-    const parsed = yield* parseSymbolicLivenessSpec(spec);
+    const varsSpec = yield* validateVarsSpec(spec, "proof/liveness");
+    const nextFn = yield* requireFunctionField(spec, "next", "proof/liveness");
+    const fairFn =
+      (yield* optionalFunctionField(spec, "fairAction", "proof/liveness")) ??
+      nextFn;
+    const qFn = yield* requireFunctionField(spec, "q", "proof/liveness");
+    const pFn = yield* optionalFunctionField(spec, "p", "proof/liveness");
+    const invFn = yield* optionalFunctionField(
+      spec,
+      "invariant",
+      "proof/liveness"
+    );
+    const enabledFn = yield* optionalFunctionField(
+      spec,
+      "enabled",
+      "proof/liveness"
+    );
     const ops = yield* resolveCompareOps();
     const model = new Model(database.facts, database.rules);
-    const s0 = buildSymbolicState("s", parsed.varsSpec);
-    const s1 = buildSymbolicState("s_next", parsed.varsSpec);
+    const s0 = buildSymbolicState("s", varsSpec);
+    const s1 = buildSymbolicState("s_next", varsSpec);
 
     const inv0 = yield* evalOptionalStateFormula(
-      parsed.invFn,
+      invFn,
       s0.state,
       "proof/liveness invariant"
     );
     const p0 = yield* evalOptionalStateFormula(
-      parsed.pFn,
+      pFn,
       s0.state,
       "proof/liveness p"
     );
-    const q0 = yield* evalSymbolicFormula(
-      parsed.qFn,
-      [s0.state],
-      "proof/liveness q"
-    );
+    const q0 = yield* evalSymbolicFormula(qFn, [s0.state], "proof/liveness q");
     const notQ0 = new LogicForm("not", [q0]);
     const v0 = yield* evalVariantTerms(spec.variant, s0.state);
     const v1 = yield* evalVariantTerms(spec.variant, s1.state);
@@ -248,58 +225,55 @@ export const proveSymbolicLiveness = (
     if (!nonNegRes.proved) {
       return livenessFail(
         "non-neg",
-        decodeWitnessState(nonNegRes.counterexample, "s", parsed.varsSpec)
+        decodeWitnessState(nonNegRes.counterexample, "s", varsSpec)
       );
     }
 
     const nextFormula = yield* evalSymbolicFormula(
-      parsed.nextFn,
+      nextFn,
       [s0.state, s1.state],
       "proof/liveness next"
     );
+    const pairVars = [...s0.varNames, ...s1.varNames];
+    const pairGuards = [...s0.guards, ...s1.guards, inv0, notQ0];
     const nonIncRes = yield* dischargeObligation(
       model,
-      [...s0.varNames, ...s1.varNames],
-      [...s0.guards, ...s1.guards, inv0, notQ0, nextFormula],
+      pairVars,
+      [...pairGuards, nextFormula],
       lexCompare(v1, v0, false, ops)
     );
     if (!nonIncRes.proved) {
       return livenessFail(
         "non-increase",
-        decodeWitnessPair(
-          nonIncRes.counterexample,
-          "s",
-          "s_next",
-          parsed.varsSpec
-        )
+        decodeWitnessPair(nonIncRes.counterexample, "s", "s_next", varsSpec)
       );
     }
 
     const fairFormula =
-      parsed.fairFn === parsed.nextFn
+      fairFn === nextFn
         ? nextFormula
         : yield* evalSymbolicFormula(
-            parsed.fairFn,
+            fairFn,
             [s0.state, s1.state],
             "proof/liveness fairAction"
           );
     const decRes = yield* dischargeObligation(
       model,
-      [...s0.varNames, ...s1.varNames],
-      [...s0.guards, ...s1.guards, inv0, notQ0, fairFormula],
+      pairVars,
+      [...pairGuards, fairFormula],
       lexCompare(v1, v0, true, ops)
     );
     if (!decRes.proved) {
       return livenessFail(
         "decrease",
-        decodeWitnessPair(decRes.counterexample, "s", "s_next", parsed.varsSpec)
+        decodeWitnessPair(decRes.counterexample, "s", "s_next", varsSpec)
       );
     }
 
     let enabledProof: unknown;
-    if (parsed.enabledFn !== undefined) {
+    if (enabledFn !== undefined) {
       const en0 = yield* evalSymbolicFormula(
-        parsed.enabledFn,
+        enabledFn,
         [s0.state],
         "proof/liveness enabled"
       );
@@ -312,7 +286,7 @@ export const proveSymbolicLiveness = (
       if (!enRes.proved) {
         return livenessFail(
           "enabled",
-          decodeWitnessState(enRes.counterexample, "s", parsed.varsSpec)
+          decodeWitnessState(enRes.counterexample, "s", varsSpec)
         );
       }
       enabledProof = enRes.proof;
@@ -320,7 +294,7 @@ export const proveSymbolicLiveness = (
 
     return {
       decrease: decRes.proof,
-      ...(enabledProof === undefined ? {} : { enabled: enabledProof }),
+      ...optionalField("enabled", enabledProof),
       holds: true,
       kind: "symbolic-liveness",
       nonIncrease: nonIncRes.proof,

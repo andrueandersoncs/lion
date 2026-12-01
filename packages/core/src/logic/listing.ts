@@ -25,6 +25,7 @@ import {
   notAShape,
   openWithoutRest,
 } from "@/logic/reasons";
+import { optionalInner, throughNames } from "@/logic/symbols";
 import {
   allowedBy,
   buildOf,
@@ -73,29 +74,6 @@ const tooMany = () =>
     message: `A schema that stands for each value it allows may allow at most ${MOST_LISTED.toLocaleString("en")} values, so that listing them ends soon. Narrow it, or bind the value with a relation goal first.`,
   });
 
-/** What a schema is through its names: the shape the last name gives. */
-const throughNames = (schema: unknown): unknown => {
-  const seen = new Set<unknown>();
-  let shape = schema;
-  for (
-    let named = schemaOf(shape);
-    named?.shape !== undefined && !seen.has(shape);
-    named = schemaOf(shape)
-  ) {
-    seen.add(shape);
-    shape = named.shape;
-  }
-  return shape;
-};
-
-/** What a schema is built from, when the function `name` builds it. */
-const builtAs = (schema: unknown, name: string) => {
-  const built = buildOf(throughNames(schema));
-  return built !== undefined && nameOf(built.by) === name
-    ? built.args
-    : undefined;
-};
-
 /** Each listing in turn, or the first that cannot list. */
 const all = (listings: readonly Listing[]) => {
   for (const listing of listings) {
@@ -131,6 +109,32 @@ const extend = <T>(
   return out;
 };
 
+const collectionListing = <T>(
+  partListings: readonly Listing[],
+  rest: Listing | undefined,
+  seed: () => T,
+  addPart: (acc: readonly T[], values: readonly unknown[], at: number) => T[],
+  restFilter: (value: unknown) => boolean,
+  addRest: (chosen: T, other: unknown) => T
+): Listing => {
+  const parts = all(partListings);
+  if (parts instanceof Unlisted) {
+    return parts;
+  }
+  if (rest instanceof Unlisted) {
+    return rest;
+  }
+  return () => {
+    let out: T[] = [seed()];
+    for (const [at, part] of parts.entries()) {
+      out = addPart(out, part(), at);
+    }
+    return rest === undefined
+      ? out
+      : extend(out, rest().filter(restFilter), addRest);
+  };
+};
+
 /**
  * A record of schemas: every way of choosing a value for each key, one whose
  * schema is optional left out too, with what the schema of its rest lists
@@ -141,38 +145,26 @@ const recordListing = (
   rest: Listing | undefined,
   path: Path
 ): Listing => {
-  const parts = all(
-    fields.map(([, part]) => {
-      const optional = builtAs(part, "schema/optional");
-      return listing(optional === undefined ? part : optional[0], inward(path));
-    })
-  );
-  if (parts instanceof Unlisted) {
-    return parts;
-  }
-  if (rest instanceof Unlisted) {
-    return rest;
-  }
-  return () => {
-    let records: Record<string, unknown>[] = [{}];
-    for (const [at, [key, part]] of fields.entries()) {
-      records = extend(
+  const entries = fields.map(([key, part]) => {
+    const inner = optionalInner(part);
+    return { key, optional: inner !== undefined, schema: inner ?? part };
+  });
+  return collectionListing<Record<string, unknown>>(
+    entries.map(({ schema }) => listing(schema, inward(path))),
+    rest,
+    () => ({}),
+    (records, values, at) => {
+      const { key, optional } = entries[at] as (typeof entries)[number];
+      return extend(
         records,
-        (parts[at] as () => readonly unknown[])(),
+        values,
         (record, value) => ({ ...record, [key]: value }),
-        builtAs(part, "schema/optional") !== undefined
+        optional
       );
-    }
-    if (rest === undefined) {
-      return records;
-    }
-    // What the rest lists is the record of the other keys. One that holds a
-    // key the record names gives a value the check then turns away.
-    return extend(records, rest().filter(isPlainObject), (record, other) => ({
-      ...record,
-      ...(other as Record<string, unknown>),
-    }));
-  };
+    },
+    isPlainObject,
+    (record, other) => ({ ...record, ...(other as Record<string, unknown>) })
+  );
 };
 
 /**
@@ -183,29 +175,15 @@ const listListing = (
   items: readonly unknown[],
   rest: Listing | undefined,
   path: Path
-): Listing => {
-  const parts = all(items.map((item) => listing(item, inward(path))));
-  if (parts instanceof Unlisted) {
-    return parts;
-  }
-  if (rest instanceof Unlisted) {
-    return rest;
-  }
-  return () => {
-    let lists: unknown[][] = [[]];
-    for (const part of parts) {
-      lists = extend(lists, part(), (list, value) => [...list, value]);
-    }
-    if (rest === undefined) {
-      return lists;
-    }
-    return extend(
-      lists,
-      rest().filter((value) => Array.isArray(value)),
-      (list, after) => [...list, ...(after as unknown[])]
-    );
-  };
-};
+): Listing =>
+  collectionListing<unknown[]>(
+    items.map((item) => listing(item, inward(path))),
+    rest,
+    () => [],
+    (lists, values) => extend(lists, values, (list, value) => [...list, value]),
+    Array.isArray,
+    (list, after) => [...list, ...(after as unknown[])]
+  );
 
 const arrayOfListing = (
   item: unknown,

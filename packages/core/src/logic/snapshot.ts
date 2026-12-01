@@ -101,14 +101,37 @@ export const schemaGroupForms = (
 export const hasCustomMerge = (relation: RelationInfo) =>
   relation.merge?.some(([, kind]) => typeof kind !== "string") ?? false;
 
-const relationForms = (
+/** Structured snapshot forms shared by `saveDatabase` and Prolly checkpoints. */
+export const databaseSnapshotParts = (
   database: LogicDatabase,
-  goal: (item: unknown) => unknown,
-  custom: boolean
-) =>
-  [...database.relations.values()]
-    .filter((relation) => hasCustomMerge(relation) === custom)
-    .map((relation) => relationForm(relation, goal));
+  goal: (item: unknown) => unknown
+) => {
+  const relations = [...database.relations.values()].map((relation) => ({
+    custom: hasCustomMerge(relation),
+    form: relationForm(relation, goal),
+    name: relation.name,
+  }));
+  const schemas = schemaGroupForms(database, goal);
+  const definitions = [...database.definitions].map(([name, entry]) => ({
+    form: ["define", name, goal(entry.definition), { persist: true }] as const,
+    name,
+  }));
+  // Alternatives of one `or` share their source, so each rule form is written once.
+  const seen = new Set<unknown>();
+  const rules: unknown[][] = [];
+  for (const rule of writtenRules(database.rules)) {
+    // A relation's declaration makes the rule that merges its facts.
+    if (!(seen.has(rule.source) || rule.given)) {
+      seen.add(rule.source);
+      rules.push(["rule", ...(rule.definition ?? []).map(goal)]);
+    }
+  }
+  const invariants = database.invariants.map(
+    (invariant) =>
+      ["invariant", goal(invariant.goal), { assert: invariant.assert }] as const
+  );
+  return { definitions, invariants, relations, rules, schemas };
+};
 
 /**
  * Writes a database as a Lion program that rebuilds it. Fails when a rule or
@@ -123,27 +146,14 @@ export const saveDatabase = (
     try: () => {
       const written = snapshotWriter(database, options);
       const goal = (item: unknown) => write(item, written);
+      const parts = databaseSnapshotParts(database, goal);
       const forms: unknown[] = [
-        ...relationForms(database, goal, false),
-        ...schemaGroupForms(database, goal).map((entry) => entry.form),
-        ...[...database.definitions].map(([name, entry]) => [
-          "define",
-          name,
-          goal(entry.definition),
-          { persist: true },
-        ]),
-        ...relationForms(database, goal, true),
+        ...parts.relations.filter((r) => !r.custom).map((r) => r.form),
+        ...parts.schemas.map((s) => s.form),
+        ...parts.definitions.map((d) => d.form),
+        ...parts.relations.filter((r) => r.custom).map((r) => r.form),
+        ...parts.rules,
       ];
-      // Alternatives of one `or` share their source, so each rule form is
-      // written once.
-      const seen = new Set<unknown>();
-      for (const rule of writtenRules(database.rules)) {
-        // A relation's declaration makes the rule that merges its facts.
-        if (!(seen.has(rule.source) || rule.given)) {
-          seen.add(rule.source);
-          forms.push(["rule", ...(rule.definition ?? []).map(goal)]);
-        }
-      }
       // Facts that hold only together, or only beside every rule, are one
       // change, as one `fact` form is.
       const facts: unknown[] = [];
@@ -155,13 +165,7 @@ export const saveDatabase = (
       if (facts.length > 0) {
         forms.push(["fact", ...facts]);
       }
-      for (const invariant of database.invariants) {
-        forms.push([
-          "invariant",
-          goal(invariant.goal),
-          { assert: invariant.assert },
-        ]);
-      }
+      forms.push(...parts.invariants);
       return ["begin", ...forms];
     },
     catch: (error) =>

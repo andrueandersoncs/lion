@@ -104,81 +104,14 @@ export interface EmptyFilterDiagnostic {
   readonly typeMismatches?: readonly unknown[];
 }
 
-const STOPWORDS = new Set([
-  "a",
-  "all",
-  "an",
-  "and",
-  "are",
-  "as",
-  "at",
-  "average",
-  "avg",
-  "be",
-  "between",
-  "by",
-  "can",
-  "could",
-  "count",
-  "do",
-  "does",
-  "each",
-  "find",
-  "for",
-  "from",
-  "get",
-  "had",
-  "has",
-  "have",
-  "how",
-  "in",
-  "is",
-  "least",
-  "list",
-  "many",
-  "max",
-  "min",
-  "most",
-  "not",
-  "of",
-  "on",
-  "or",
-  "our",
-  "per",
-  "should",
-  "show",
-  "sum",
-  "that",
-  "the",
-  "these",
-  "this",
-  "those",
-  "to",
-  "top",
-  "total",
-  "we",
-  "what",
-  "when",
-  "where",
-  "which",
-  "who",
-  "will",
-  "with",
-  "would",
-]);
+const STOPWORDS = new Set(
+  "a,all,an,and,are,as,at,average,avg,be,between,by,can,could,count,do,does,each,find,for,from,get,had,has,have,how,in,is,least,list,many,max,min,most,not,of,on,or,our,per,should,show,sum,that,the,these,this,those,to,top,total,we,what,when,where,which,who,will,with,would".split(
+    ","
+  )
+);
 
-const SELF_REF_HINTS = [
-  "parent",
-  "manager",
-  "supervisor",
-  "owner",
-  "prev",
-  "next",
-  "root",
-  "ref",
-  "target",
-  "source",
-];
+const SELF_REF_HINTS =
+  "parent,manager,supervisor,owner,prev,next,root,ref,target,source".split(",");
 
 const rowsOf = (
   database: LogicDatabase,
@@ -232,31 +165,21 @@ export const profileRelationUniqueness = (
   const rowCount = rows.length;
   const keySet = new Set(relation.key ?? []);
   const columns: ColumnUniqueness[] = relation.columns.map((column, index) => {
-    const distinct = new Set<string>();
-    let nullCount = 0;
-    for (const row of rows) {
-      const value = row[index];
-      if (value === null || value === undefined) {
-        nullCount += 1;
-      } else {
-        distinct.add(valueKey(value));
-      }
-    }
-    const nonNull = rowCount - nullCount;
-    const distinctCount = distinct.size;
+    const { distinctKeys, nonNullCount } = collectColumnValues(rows, index);
+    const distinctCount = distinctKeys.size;
     const isKey = keySet.has(index);
     return {
       column,
       distinctCount,
-      distinctRatio: distinctRatio(distinctCount, nonNull),
+      distinctRatio: distinctRatio(distinctCount, nonNullCount),
       isKey,
       isUnique: isColumnUnique(
         relation.key?.length ?? 0,
         isKey,
-        nonNull,
+        nonNullCount,
         distinctCount
       ),
-      nullCount,
+      nullCount: rowCount - nonNullCount,
     };
   });
   return { columns, relation: relationName, rowCount };

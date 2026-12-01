@@ -21,6 +21,23 @@ const booleanResult = (name: string, input: string, value: unknown) =>
         `${name} needs its function to give true or false, but for ${input} it gives ${show(value)}.`
       );
 
+const findMatching = (
+  name: string,
+  list: readonly unknown[],
+  fn: unknown,
+  want: boolean
+) =>
+  Effect.gen(function* () {
+    for (const item of list) {
+      if (
+        (yield* booleanResult(name, show(item), yield* call(fn, item))) === want
+      ) {
+        return { found: true as const, item };
+      }
+    }
+    return { found: false as const };
+  });
+
 /**
  * Whether the function gives `stop` for some item, asked item by item and
  * stopping at the first that does, as Racket's ormap and andmap do. The
@@ -28,19 +45,9 @@ const booleanResult = (name: string, input: string, value: unknown) =>
  */
 const asking = (name: string, stop: boolean) =>
   overEffect([List, Schema.Any], (list, fn) =>
-    Effect.gen(function* () {
-      for (const item of list) {
-        const value = yield* booleanResult(
-          name,
-          show(item),
-          yield* call(fn, item)
-        );
-        if (value === stop) {
-          return stop;
-        }
-      }
-      return !stop;
-    })
+    Effect.map(findMatching(name, list, fn, stop), ({ found }) =>
+      found ? stop : !stop
+    )
   );
 
 /** Stable merge sort with an Effect-returning strict boolean `before` comparator. */
@@ -163,22 +170,17 @@ export const module = {
     (...args) => {
       const [list, fn, fallback] = args;
       const hasFallback = (args as readonly unknown[]).length >= 3;
-      return Effect.gen(function* () {
-        for (const item of list) {
-          if (
-            yield* booleanResult(
-              "array/find",
-              show(item),
-              yield* call(fn, item)
-            )
-          ) {
-            return item;
+      return Effect.flatMap(
+        findMatching("array/find", list, fn, true),
+        (match) => {
+          if (match.found) {
+            return Effect.succeed(match.item);
           }
+          return hasFallback
+            ? Effect.succeed(fallback)
+            : logicError("array/find found no matching item.");
         }
-        return hasFallback
-          ? fallback
-          : yield* logicError("array/find found no matching item.");
-      });
+      );
     },
     2
   ),

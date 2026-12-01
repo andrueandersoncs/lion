@@ -238,6 +238,21 @@ class ForkedJournalStore implements JournalStore {
   }
 }
 
+const applyJournalEntries = (
+  entries: readonly JournalEntry[],
+  environment: Record<string, unknown>,
+  database: LogicDatabase
+): Effect.Effect<number | undefined, EvaluationError> =>
+  Effect.gen(function* () {
+    let lastRevision: number | undefined;
+    for (const entry of entries) {
+      const program = yield* decodeWire(entry.program);
+      yield* run(program, environment, { database });
+      lastRevision = entry.revision;
+    }
+    return lastRevision;
+  });
+
 /** Rebuilds a `LogicDatabase` from a checkpoint and subsequent journal entries. */
 const replayIntoDatabase = (
   store: JournalStore,
@@ -268,12 +283,8 @@ const replayIntoDatabase = (
       revision = checkpoint.revision;
     }
     const entries = yield* store.readRange(revision, upToRevision);
-    for (const entry of entries) {
-      const program = yield* decodeWire(entry.program);
-      yield* run(program, environment, { database });
-      revision = entry.revision;
-    }
-    return { database, revision };
+    const replayed = yield* applyJournalEntries(entries, environment, database);
+    return { database, revision: replayed ?? revision };
   });
 
 /** Shared revision-keyed Prolly Merkle root & block-fetch helper. */
@@ -466,10 +477,11 @@ export class JournaledDatabase extends JournalView {
         self._revision
       );
       self._database = restored.database;
-      for (const prior of pendingEntries) {
-        const decoded = yield* decodeWire(prior.program);
-        yield* run(decoded, self.environment, { database: self._database });
-      }
+      yield* applyJournalEntries(
+        pendingEntries,
+        self.environment,
+        self._database
+      );
     });
   }
 
@@ -760,11 +772,12 @@ export class ReadReplica extends JournalView {
     return Effect.gen(function* () {
       const fromRevision = self._revision;
       const entries = yield* self.store.readRange(fromRevision, upToRevision);
-      for (const entry of entries) {
-        const program = yield* decodeWire(entry.program);
-        yield* run(program, self.environment, { database: self._database });
-        self._revision = entry.revision;
-      }
+      const replayed = yield* applyJournalEntries(
+        entries,
+        self.environment,
+        self._database
+      );
+      self._revision = replayed ?? fromRevision;
       return {
         appliedEntries: entries.length,
         fromRevision,

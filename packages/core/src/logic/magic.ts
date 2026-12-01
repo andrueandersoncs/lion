@@ -30,7 +30,7 @@ import {
   scopeOf,
 } from "@/logic/compile";
 import { adornedName, factsName, magicName } from "@/logic/magic-kernel";
-import { dependencyEdges, strataOf } from "@/logic/strata";
+import { dependencyEdges, reachableFrom, strataOf } from "@/logic/strata";
 import {
   Atom,
   isGroundValue,
@@ -157,8 +157,7 @@ class Rewrite {
   ) {
     const byRelation = new Map<string, CompiledRule[]>();
     for (const rule of rules) {
-      const name = rule.head.relation.name;
-      byRelation.set(name, [...(byRelation.get(name) ?? []), rule]);
+      pushMap(byRelation, rule.head.relation.name, rule);
     }
     this.byRelation = byRelation;
     this.eligible = eligible;
@@ -286,13 +285,11 @@ class Rewrite {
  */
 /** Relations in or downstream of any well-founded (recursive-`not`) stratum. */
 const threeValuedRelations = (rules: readonly CompiledRule[]): Set<string> => {
-  const strata = strataOf(rules);
-  const threeValued = new Set<string>();
-  const seeds = [...strata.values()]
+  const seeds = [...strataOf(rules).values()]
     .filter((stratum) => stratum.wellFounded)
     .flatMap((stratum) => [...stratum.members]);
   if (seeds.length === 0) {
-    return threeValued;
+    return new Set();
   }
   const reverse = new Map<string, string[]>();
   for (const [from, targets] of dependencyEdges(rules)) {
@@ -300,13 +297,7 @@ const threeValuedRelations = (rules: readonly CompiledRule[]): Set<string> => {
       pushMap(reverse, to, from);
     }
   }
-  for (const name of seeds) {
-    if (!threeValued.has(name)) {
-      threeValued.add(name);
-      seeds.push(...(reverse.get(name) ?? []));
-    }
-  }
-  return threeValued;
+  return reachableFrom(seeds, reverse);
 };
 
 export const rewriteQueries = (

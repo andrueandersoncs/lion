@@ -28,7 +28,7 @@ import {
   type Sym,
   throughNames,
 } from "@/logic/symbols";
-import { buildOf, nameOf, schemaOf, show } from "@/logic/terms";
+import { buildOf, getOrSet, nameOf, schemaOf, show } from "@/logic/terms";
 
 /** Whether a value fits a schema, as schema/fits? says. */
 const fitting = (schema: unknown, value: unknown) =>
@@ -37,28 +37,26 @@ const fitting = (schema: unknown, value: unknown) =>
     (fit) => fit === true
   );
 
-/** Whether two schemas are written the same way. */
-const sameWritten = (a: unknown, b: unknown) => {
+const tryShow = (value: unknown): string | undefined => {
   try {
-    return show(a) === show(b);
+    return show(value);
   } catch {
-    return false;
+    return undefined;
   }
 };
 
-const sameSchema = (inner: unknown, outer: unknown) =>
-  inner === outer || sameWritten(inner, outer);
+const sameSchema = (inner: unknown, outer: unknown) => {
+  if (inner === outer) {
+    return true;
+  }
+  const a = tryShow(inner);
+  return a !== undefined && a === tryShow(outer);
+};
 
 const MAX_INDUCTIVE_PAIRS = 32;
 
-const assignId = (ids: Map<unknown, number>, key: unknown): number => {
-  let id = ids.get(key);
-  if (id === undefined) {
-    id = ids.size;
-    ids.set(key, id);
-  }
-  return id;
-};
+const assignId = (ids: Map<unknown, number>, key: unknown): number =>
+  getOrSet(ids, key, () => ids.size);
 
 const schemaKey = (schema: unknown, ids: Map<unknown, number>): string => {
   const named = schemaOf(schema);
@@ -71,11 +69,8 @@ const schemaKey = (schema: unknown, ids: Map<unknown, number>): string => {
   if (schema === ANY_REST_SCHEMA) {
     return "s:any";
   }
-  try {
-    return `w:${show(schema)}`;
-  } catch {
-    return `o:${assignId(ids, schema)}`;
-  }
+  const text = tryShow(schema);
+  return text === undefined ? `o:${assignId(ids, schema)}` : `w:${text}`;
 };
 
 /**

@@ -73,6 +73,7 @@ import {
   forbiddenQuestions,
   isOpaque,
   mentioned,
+  reachableFrom,
   stronglyConnected,
 } from "@/logic/strata";
 import {
@@ -81,6 +82,7 @@ import {
   compareValues,
   type DeferredCall,
   getMapMap,
+  getOrSet,
   isForm,
   isGroundValue,
   type LionFunction,
@@ -90,6 +92,7 @@ import {
   logicKey,
   type MergeKind,
   makeRelationValue,
+  memoWeak,
   mergeKey,
   mergeLabel,
   nameOf,
@@ -233,17 +236,20 @@ const applySpineRows = (
   rowsByRelation: Rows,
   add: boolean
 ): Effect.Effect<void, LogicError> =>
-  Effect.gen(function* () {
-    for (const [name, rows] of rowsByRelation) {
+  Effect.forEach(
+    rowsByRelation,
+    ([name, rows]) => {
       const spine = spines.get(name);
-      if (spine === undefined) {
-        continue;
-      }
-      for (const tuple of rows.values()) {
-        yield* add ? spine.add(tuple, 1) : spine.remove(tuple, 1);
-      }
-    }
-  });
+      return spine === undefined
+        ? Effect.void
+        : Effect.forEach(
+            rows.values(),
+            (tuple) => (add ? spine.add(tuple, 1) : spine.remove(tuple, 1)),
+            { discard: true }
+          );
+    },
+    { discard: true }
+  );
 
 const syncSpinesAfterChange = (
   database: LogicDatabase,
@@ -264,13 +270,18 @@ const declaredAlready = (kind: string, name: string, declared: string) =>
   `${kind} "${name}" is already declared with ${declared}.`;
 
 /** What a relation's merge says, as the option writes it: column to aggregate or merge lambda. */
-export const mergeOption = (relation: RelationInfo) =>
+export const mergeOption = (
+  relation: RelationInfo,
+  formatCustomMerge?: (kind: CustomMerge) => unknown
+) =>
   relation.merge === undefined
     ? undefined
     : Object.fromEntries(
         relation.merge.map(([position, kind]) => [
           relation.columns[position],
-          typeof kind === "string" ? `aggregate/${kind}` : kind.written,
+          typeof kind === "string"
+            ? `aggregate/${kind}`
+            : (formatCustomMerge?.(kind) ?? kind.written),
         ])
       );
 
@@ -290,30 +301,12 @@ export const relationMetadataOptions = (
     : { references: relation.references }),
 });
 
-const serializeMergeKind = (
-  kind: MergeKind,
-  formatCustomMerge?: (kind: CustomMerge) => unknown
-): unknown => {
-  if (typeof kind === "string") {
-    return `aggregate/${kind}`;
-  }
-  return formatCustomMerge ? formatCustomMerge(kind) : kind.written;
-};
-
 /** Reconstructs the `relation` declaration form for snapshots and Prolly trees. */
 export const relationDeclarationForm = (
   relation: RelationInfo,
   formatCustomMerge?: (kind: CustomMerge) => unknown
 ): unknown[] => {
-  const merge =
-    relation.merge === undefined
-      ? undefined
-      : Object.fromEntries(
-          relation.merge.map(([position, kind]) => [
-            relation.columns[position],
-            serializeMergeKind(kind, formatCustomMerge),
-          ])
-        );
+  const merge = mergeOption(relation, formatCustomMerge);
   const options: Record<string, unknown> = {
     ...(relation.key === undefined ? {} : { key: keyColumns(relation) }),
     ...(merge === undefined ? {} : { merge }),
@@ -622,27 +615,37 @@ export const factNotDataMessage = (
 ) =>
   `Facts may only contain data, but the "${column}" of ${atomText} is ${notData(arg)}`;
 
+const checkMutableRelation = (
+  database: LogicDatabase,
+  atom: Atom,
+  kind: string
+): Effect.Effect<void, LogicError> => {
+  if (atom.relation.computed !== undefined) {
+    return logicError(computedAddedTo(computedCall(atom), kind));
+  }
+  return database.relations.has(atom.relation.name)
+    ? Effect.void
+    : logicError(`Relation "${atom.relation.name}" is not declared here.`);
+};
+
 const groundTuple = (
   database: LogicDatabase,
   atom: Atom
-): Effect.Effect<Tuple, LogicError> => {
-  if (atom.relation.computed !== undefined) {
-    return logicError(computedAddedTo(computedCall(atom), "a fact"));
-  }
-  if (!database.relations.has(atom.relation.name)) {
-    return logicError(`Relation "${atom.relation.name}" is not declared here.`);
-  }
-  const at = atom.args.findIndex((arg) => !isGroundValue(arg));
-  return at < 0
-    ? Effect.succeed(atom.args)
-    : logicError(
-        factNotDataMessage(
-          atom.relation.columns[at] as string,
-          show(atom),
-          atom.args[at]
-        )
-      );
-};
+): Effect.Effect<Tuple, LogicError> =>
+  checkMutableRelation(database, atom, "a fact").pipe(
+    Effect.andThen(() => {
+      const at = atom.args.findIndex((arg) => !isGroundValue(arg));
+      return at < 0
+        ? Effect.succeed(atom.args)
+        : logicError(
+            factNotDataMessage(
+              atom.relation.columns[at] as string,
+              show(atom),
+              atom.args[at]
+            )
+          );
+    })
+  );
 
 /** The kind of function a name stands for. */
 const kindOf = (fn: unknown) => {
@@ -678,25 +681,19 @@ const isAggregated = (rules: readonly CompiledRule[], relation: string) =>
     (rule) => rule.head.relation.name === relation && rule.aggregates.length > 0
   );
 
-const CANDIDATES = new WeakMap<readonly CompiledRule[], ReadonlySet<string>>();
-
 /**
  * The relations whose facts are candidates of a merge, not rows: those the
  * rules give a rule that reads their facts, by a relation's declaration or
  * by the rules that aggregate into it.
  */
-export const candidateRelations = (
+export const candidateRelations: (
   rules: readonly CompiledRule[]
-): ReadonlySet<string> => {
-  let names = CANDIDATES.get(rules);
-  if (names === undefined) {
-    names = new Set(
+) => ReadonlySet<string> = memoWeak(
+  (rules: readonly CompiledRule[]) =>
+    new Set(
       rules.flatMap((rule) => (rule.given ? [rule.head.relation.name] : []))
-    );
-    CANDIDATES.set(rules, names);
-  }
-  return names;
-};
+    )
+);
 
 /** The rules as written: without what a merge made of them. */
 export const writtenRules = (rules: readonly CompiledRule[]) =>
@@ -787,22 +784,12 @@ const made = (
   from: object,
   merge: Merge,
   make: () => CompiledRule
-) => {
-  const key = merge
-    .map(([position, kind]) => `${position}:${mergeKey(kind)}`)
-    .join(",");
-  let byMerge = kept.get(from);
-  if (byMerge === undefined) {
-    byMerge = new Map();
-    kept.set(from, byMerge);
-  }
-  let rule = byMerge.get(key);
-  if (rule === undefined) {
-    rule = make();
-    byMerge.set(key, rule);
-  }
-  return rule;
-};
+) =>
+  getOrSet(
+    getOrSet(kept, from, () => new Map()),
+    merge.map(([position, kind]) => `${position}:${mergeKey(kind)}`).join(","),
+    make
+  );
 
 /**
  * Undoes a change to the database, or is undefined when the change left the
@@ -1354,39 +1341,36 @@ const stated = (
   });
 };
 
+const groundEntries = (database: LogicDatabase, atoms: readonly Atom[]) =>
+  Effect.forEach(atoms, (atom) =>
+    Effect.map(groundTuple(database, atom), (tuple) => [atom, tuple] as const)
+  );
+
 export const assertFacts = (
   database: LogicDatabase,
   atoms: readonly Atom[],
   checkLimit?: () => ResourceLimitError | undefined
 ) =>
-  Effect.gen(function* () {
-    const tuples: (readonly [Atom, Tuple])[] = [];
-    for (const atom of atoms) {
-      tuples.push([atom, yield* groundTuple(database, atom)] as const);
-    }
-    const write = (
-      facts: (relation: string) => TupleSet | undefined,
-      log: Change[] | undefined
-    ) => {
-      let changed = false;
-      for (const [{ relation }, tuple] of stated(database, tuples)) {
-        const set = facts(relation.name);
-        // The declared relation decides the key, as when the fact was checked.
-        const declared = database.relations.get(relation.name) ?? relation;
-        changed =
-          (set !== undefined && addFact(set, declared, tuple, log)) || changed;
-      }
-      return changed;
-    };
-    yield* changeDatabase(
+  Effect.flatMap(groundEntries(database, atoms), (tuples) =>
+    changeDatabase(
       database,
       `Adding ${these(atoms)}`,
-      write,
+      (facts, log) => {
+        let changed = false;
+        for (const [{ relation }, tuple] of stated(database, tuples)) {
+          const set = facts(relation.name);
+          // The declared relation decides the key, as when the fact was checked.
+          const declared = database.relations.get(relation.name) ?? relation;
+          changed =
+            (set !== undefined && addFact(set, declared, tuple, log)) ||
+            changed;
+        }
+        return changed;
+      },
       undefined,
       checkLimit
-    );
-    return atoms.map(render);
-  });
+    ).pipe(Effect.map(() => atoms.map(render)))
+  );
 
 type Components = readonly Set<string>[];
 
@@ -1533,6 +1517,13 @@ const newValueProblem = (
   return `Rule ${show(cycle.rule.source)} ${making(cycle.arg)} in its head while recursing, which may never finish. ${advice}`;
 };
 
+const recursiveQuestionMessage = (
+  source: unknown,
+  askedName: string,
+  owner: string
+) =>
+  `Rule ${show(source)} asks about "${askedName}", which depends on "${owner}". A question, such as a find or a goal used as a value, cannot go through recursion.`;
+
 /** Checks one rule's recursion against the rest of the program. */
 const recursionProblem = (
   rules: readonly CompiledRule[],
@@ -1564,7 +1555,7 @@ const recursionProblem = (
     ? asked(rule.body, headArgs).find(inCycle)
     : forbiddenQuestions(rule.body, headArgs, component)[0];
   if (question !== undefined) {
-    return `Rule ${show(rule.source)} asks about "${question.name}", which depends on "${head}". A question, such as a find or a goal used as a value, cannot go through recursion.`;
+    return recursiveQuestionMessage(rule.source, question.name, head);
   }
   return reads === undefined || rule.aggregates.length === 0
     ? undefined
@@ -1588,7 +1579,7 @@ const equalityProblem = (
   );
   return question === undefined
     ? undefined
-    : `Rule ${show(rule.source)} asks about "${question.name}", which depends on "${home}". A question, such as a find or a goal used as a value, cannot go through recursion.`;
+    : recursiveQuestionMessage(rule.source, question.name, home as string);
 };
 
 const checkProgram = (rules: readonly CompiledRule[]) => {
@@ -1642,41 +1633,40 @@ const addRules = (
   if (rules.length === 0) {
     return Effect.void;
   }
-  for (const head of rules.flatMap((rule) =>
-    rule.equates ? [] : headsOf(rule)
-  )) {
-    const { computed, name } = head.relation;
-    if (computed !== undefined) {
-      return logicError(computedAddedTo(computedCall(head), "a rule"));
-    }
-    if (!database.relations.has(name)) {
-      return logicError(`Relation "${name}" is not declared here.`);
-    }
-  }
-  const next = effectiveRules(database, [
-    ...writtenRules(database.rules),
-    ...rules,
-  ]);
-  if (typeof next === "string") {
-    return logicError(next);
-  }
-  const problem = checkProgram(next);
-  if (problem !== undefined) {
-    return logicError(problem);
-  }
-  // An equality rule is kept as the invariant it stands for too, in the
-  // same change, so a rule that does not hold is not added.
-  const invariants = database.invariants;
-  const keyed = kept.flatMap((invariant) => {
-    const key = logicKey([invariant.assert, invariant.goal]);
-    return invariants.some((each) => key !== undefined && each.key === key)
-      ? []
-      : [{ ...invariant, ...(key === undefined ? {} : { key }) }];
-  });
-  return changeDatabase(database, "Adding this rule", () => false, {
-    invariants: [...invariants, ...keyed],
-    rules: next,
-  });
+  const heads = rules.flatMap((rule) => (rule.equates ? [] : headsOf(rule)));
+  const checkHeads = Effect.forEach(
+    heads,
+    (head) => checkMutableRelation(database, head, "a rule"),
+    { discard: true }
+  );
+  return checkHeads.pipe(
+    Effect.andThen(() => {
+      const next = effectiveRules(database, [
+        ...writtenRules(database.rules),
+        ...rules,
+      ]);
+      if (typeof next === "string") {
+        return logicError(next);
+      }
+      const problem = checkProgram(next);
+      if (problem !== undefined) {
+        return logicError(problem);
+      }
+      // An equality rule is kept as the invariant it stands for too, in the
+      // same change, so a rule that does not hold is not added.
+      const invariants = database.invariants;
+      const keyed = kept.flatMap((invariant) => {
+        const key = logicKey([invariant.assert, invariant.goal]);
+        return invariants.some((each) => key !== undefined && each.key === key)
+          ? []
+          : [{ ...invariant, ...(key === undefined ? {} : { key }) }];
+      });
+      return changeDatabase(database, "Adding this rule", () => false, {
+        invariants: [...invariants, ...keyed],
+        rules: next,
+      });
+    })
+  );
 };
 
 /**
@@ -1688,19 +1678,18 @@ export const addRule = (
   head: unknown,
   body: readonly unknown[]
 ) =>
-  Effect.gen(function* () {
-    const rules = yield* compileRule(head, body);
-    const invariants = yield* Effect.forEach(
-      equalityGoals(head, body),
-      (goal) =>
+  Effect.flatMap(compileRule(head, body), (rules) =>
+    Effect.flatMap(
+      Effect.forEach(equalityGoals(head, body), (goal) =>
         Effect.map(compileQuery(goal), (query) => ({
           assert: "none" as const,
           goal,
           query,
         }))
-    );
-    yield* addRules(database, rules, invariants);
-  });
+      ),
+      (invariants) => addRules(database, rules, invariants)
+    )
+  );
 
 /**
  * What taking back some `rule` and `invariant` forms gives the database,
@@ -1763,6 +1752,29 @@ const takenBack = (database: LogicDatabase, forms: readonly LogicForm[]) =>
  * invariant that stays, changes nothing. Gives the facts it removed and
  * the forms it took back.
  */
+const deleteFactEntries = (
+  database: LogicDatabase,
+  entries: readonly (readonly [Atom, Tuple])[],
+  describe: string,
+  program?: Program
+): LogicEffect<readonly unknown[]> =>
+  Effect.suspend(() => {
+    const removed: unknown[] = [];
+    return changeDatabase(
+      database,
+      describe,
+      (facts, log) => {
+        for (const [atom, tuple] of entries) {
+          if (facts(atom.relation.name)?.delete(tuple, log)) {
+            removed.push(render(atom));
+          }
+        }
+        return removed.length > 0;
+      },
+      program
+    ).pipe(Effect.as(removed));
+  });
+
 export const retract = (
   database: LogicDatabase,
   items: readonly unknown[]
@@ -1773,24 +1785,13 @@ export const retract = (
     const back =
       forms.length === 0 ? undefined : yield* takenBack(database, forms);
     // Every fact is checked before anything changes.
-    const tuples: (readonly [Atom, Tuple])[] = [];
-    for (const atom of atoms) {
-      tuples.push([atom, yield* groundTuple(database, atom)] as const);
-    }
-    const removed: unknown[] = [];
-    yield* changeDatabase(
+    const tuples = yield* groundEntries(database, atoms);
+    const removed = yield* deleteFactEntries(
       database,
+      tuples,
       back === undefined
         ? `Retracting ${these(atoms)}`
         : "Retracting this rule",
-      (facts, log) => {
-        for (const [atom, tuple] of tuples) {
-          if (facts(atom.relation.name)?.delete(tuple, log)) {
-            removed.push(render(atom));
-          }
-        }
-        return removed.length > 0;
-      },
       back?.program
     );
     return [...removed, ...(back?.taken ?? [])];
@@ -1858,16 +1859,7 @@ export const retractWhere = (
 ): LogicEffect<readonly unknown[]> =>
   Effect.gen(function* () {
     for (const atom of atoms) {
-      if (atom.relation.computed !== undefined) {
-        return yield* logicError(
-          computedAddedTo(computedCall(atom), "a retract")
-        );
-      }
-      if (!database.relations.has(atom.relation.name)) {
-        return yield* logicError(
-          `Relation "${atom.relation.name}" is not declared here.`
-        );
-      }
+      yield* checkMutableRelation(database, atom, "a retract");
     }
     if (whereGoal === false) {
       return [];
@@ -1882,20 +1874,11 @@ export const retractWhere = (
     if (entries.length === 0) {
       return [];
     }
-    const removed: unknown[] = [];
-    yield* changeDatabase(
+    return yield* deleteFactEntries(
       database,
-      `Retracting ${these(entries.map(([atom]) => atom))}`,
-      (facts, log) => {
-        for (const [atom, tuple] of entries) {
-          if (facts(atom.relation.name)?.delete(tuple, log)) {
-            removed.push(render(atom));
-          }
-        }
-        return removed.length > 0;
-      }
+      entries,
+      `Retracting ${these(entries.map(([atom]) => atom))}`
     );
-    return removed;
   });
 
 /**
@@ -1976,6 +1959,33 @@ const makeChange = (database: LogicDatabase, change: LogicForm) => {
  * invariant to refuse it. The database itself does not
  * change.
  */
+const withBeforeModel = <A>(
+  model: Model,
+  before: Model | undefined,
+  effect: LogicEffect<A>
+): LogicEffect<A> => {
+  if (before === undefined) {
+    return effect;
+  }
+  const prior = model.before;
+  model.before = before;
+  return effect.pipe(
+    Effect.ensuring(
+      Effect.sync(() => {
+        model.before = prior;
+      })
+    )
+  );
+};
+
+const withAsker = <A>(model: Model, effect: LogicEffect<A>): LogicEffect<A> =>
+  effect.pipe(
+    Effect.provideService(LionAskerService, {
+      answer: (question) => answer(model, question),
+      since: madeNow(),
+    })
+  );
+
 const assumeIn =
   (database: LogicDatabase) =>
   (changes: readonly LogicForm[], expression: unknown): LogicEffect<unknown> =>
@@ -1997,20 +2007,9 @@ const assumeIn =
       for (const change of changes) {
         yield* makeChange(copy, change);
       }
-      return yield* reading(copy, (model) => {
-        if (prev === undefined) {
-          return answer(model, expression);
-        }
-        const prior = model.before;
-        model.before = prev;
-        return answer(model, expression).pipe(
-          Effect.ensuring(
-            Effect.sync(() => {
-              model.before = prior;
-            })
-          )
-        );
-      });
+      return yield* reading(copy, (model) =>
+        withBeforeModel(model, prev, answer(model, expression))
+      );
     });
 
 /** A model of the database's facts and rules, which can ask what it assumes or why. */
@@ -2037,13 +2036,7 @@ const reading = <A>(
     Effect.andThen(
       Effect.suspend(() => {
         database.model ??= modelOf(database);
-        const model = database.model;
-        return use(model).pipe(
-          Effect.provideService(LionAskerService, {
-            answer: (question) => answer(model, question),
-            since: madeNow(),
-          })
-        );
+        return withAsker(database.model, use(database.model));
       })
     )
   );
@@ -2109,14 +2102,12 @@ const solve = <A>(
   taking: () => readonly [A, Sink]
 ) =>
   Effect.suspend(() => {
-    const run = ({ bodies, model }: Asked) =>
-      Effect.gen(function* () {
-        const [taken, sink] = taking();
-        for (const body of bodies) {
-          yield* each(model, body, sink);
-        }
-        return taken;
-      });
+    const run = ({ bodies, model }: Asked) => {
+      const [taken, sink] = taking();
+      return Effect.forEach(bodies, (body) => each(model, body, sink), {
+        discard: true,
+      }).pipe(Effect.as(taken));
+    };
     return run(answering(database, base, alternatives)).pipe(
       Effect.catchIf(
         (error) => error === UNDIRECTED,
@@ -2124,6 +2115,11 @@ const solve = <A>(
       )
     );
   });
+
+const projectRow = (outputs: readonly string[], vars: Vars) =>
+  Object.fromEntries(
+    outputs.flatMap((name) => (vars.has(name) ? [[name, vars.get(name)]] : []))
+  );
 
 const readingForBodies = <A>(
   database: LogicDatabase,
@@ -2134,12 +2130,7 @@ const readingForBodies = <A>(
     Effect.andThen((scopedModel) =>
       scopedModel === undefined
         ? reading(database, use)
-        : use(scopedModel).pipe(
-            Effect.provideService(LionAskerService, {
-              answer: (question) => answer(scopedModel, question),
-              since: madeNow(),
-            })
-          )
+        : withAsker(scopedModel, use(scopedModel))
     )
   );
 
@@ -2155,11 +2146,7 @@ const runQueryBodies = (
       const sink: Sink = (answers) => {
         for (const vars of answers) {
           // An alternative of "or" may leave some of the variables unbound.
-          const row = Object.fromEntries(
-            outputs.flatMap((name) =>
-              vars.has(name) ? [[name, vars.get(name)]] : []
-            )
-          );
+          const row = projectRow(outputs, vars);
           if (!isGroundValue(row)) {
             return logicError(producedNonData("The query", row));
           }
@@ -2287,16 +2274,19 @@ export const checkAssertion = (
   rows: readonly Record<string, unknown>[],
   goal: unknown,
   context = ""
-) =>
-  Effect.gen(function* () {
-    const problem = assertionProblem(subject, assert, rows, goal);
-    if (problem === undefined) {
-      return;
-    }
-    const where =
-      rows.length === 0 ? "" : yield* misfitOf(database, goal, exampleOf(rows));
-    return yield* logicError(`${context}${problem}${where}`);
-  });
+) => {
+  const problem = assertionProblem(subject, assert, rows, goal);
+  if (problem === undefined) {
+    return Effect.void;
+  }
+  const where =
+    rows.length === 0
+      ? Effect.succeed("")
+      : misfitOf(database, goal, exampleOf(rows));
+  return Effect.flatMap(where, (suffix) =>
+    logicError(`${context}${problem}${suffix}`)
+  );
+};
 
 /** What an invariant reads, which says what changes to facts can break it. */
 interface Footprint {
@@ -2344,17 +2334,13 @@ const footprintOf = (database: LogicDatabase, invariant: Invariant) => {
       pending.push(...(literal as Atom).args.flatMap(mentioned));
     }
   }
-  const others = new Set<string>();
-  const names = pending.flatMap(({ computed, name }) => [
-    name,
-    ...(computed?.dependencies ?? []),
-  ]);
-  for (let name = names.pop(); name !== undefined; name = names.pop()) {
-    if (!others.has(name)) {
-      others.add(name);
-      names.push(...(edges.get(name) ?? []));
-    }
-  }
+  const others = reachableFrom(
+    pending.flatMap(({ computed, name }) => [
+      name,
+      ...(computed?.dependencies ?? []),
+    ]),
+    edges
+  );
   const opaque =
     invariant.query.bodies.flat().some(isOpaque) ||
     database.rules.some((rule) =>
@@ -2369,20 +2355,13 @@ const footprintOf = (database: LogicDatabase, invariant: Invariant) => {
   return footprint;
 };
 
-const REGIVES = new WeakMap<FactChange, boolean>();
-
 /** True when a change adds or takes away a fact that holds an unknown. */
-const regives = (change: FactChange) => {
-  let found = REGIVES.get(change);
-  if (found === undefined) {
-    const { gained, lost } = change.net();
-    found = [...gained.values(), ...lost.values()].some((rows) =>
-      [...rows.values()].some(holdsUnknown)
-    );
-    REGIVES.set(change, found);
-  }
-  return found;
-};
+const regives = memoWeak((change: FactChange) => {
+  const { gained, lost } = change.net();
+  return [...gained.values(), ...lost.values()].some((rows) =>
+    [...rows.values()].some(holdsUnknown)
+  );
+});
 
 /**
  * True when a change to facts cannot have broken an invariant that held
@@ -2430,11 +2409,7 @@ const unaffected = (
         const found = new Map<string, Record<string, unknown>>();
         for (const body of bodies) {
           for (const vars of yield* changedAnswers(model, body, rows)) {
-            const row = Object.fromEntries(
-              outputs.flatMap((name) =>
-                vars.has(name) ? [[name, vars.get(name)]] : []
-              )
-            );
+            const row = projectRow(outputs, vars);
             found.set(valueKey(row), row);
           }
         }
@@ -2461,17 +2436,13 @@ const queryWithBefore = (
   { bodies, outputs }: CompiledQuery,
   before: Model
 ) =>
-  reading(database, (model) => {
-    const previous = model.before;
-    model.before = before;
-    return runQueryBodies(database, model, bodies, outputs).pipe(
-      Effect.ensuring(
-        Effect.sync(() => {
-          model.before = previous;
-        })
-      )
-    );
-  });
+  reading(database, (model) =>
+    withBeforeModel(
+      model,
+      before,
+      runQueryBodies(database, model, bodies, outputs)
+    )
+  );
 
 const checkInvariants = (
   database: LogicDatabase,
@@ -2512,41 +2483,44 @@ const checkInvariants = (
  * rules that would break it fails and is undone. An invariant the database
  * already holds, one a snapshot would write the same way, is not added again.
  */
-export const addInvariant = (database: LogicDatabase, invariant: Invariant) =>
-  Effect.gen(function* () {
-    const key = logicKey([invariant.assert, invariant.goal]);
-    if (
-      key !== undefined &&
-      database.invariants.some((held) => held.key === key)
-    ) {
-      return;
-    }
-    yield* checkInvariants(
-      database,
-      [invariant],
-      "This invariant does not hold, so it was not added."
-    );
-    database.invariants = [
-      ...database.invariants,
-      { ...invariant, ...(key === undefined ? {} : { key }) },
-    ];
-    database.revision += 1;
-  });
+export const addInvariant = (database: LogicDatabase, invariant: Invariant) => {
+  const key = logicKey([invariant.assert, invariant.goal]);
+  if (
+    key !== undefined &&
+    database.invariants.some((held) => held.key === key)
+  ) {
+    return Effect.void;
+  }
+  return checkInvariants(
+    database,
+    [invariant],
+    "This invariant does not hold, so it was not added."
+  ).pipe(
+    Effect.tap(() =>
+      Effect.sync(() => {
+        database.invariants = [
+          ...database.invariants,
+          { ...invariant, ...(key === undefined ? {} : { key }) },
+        ];
+        database.revision += 1;
+      })
+    )
+  );
+};
 
 /** Explains how a ground relation call holds, or why it does not, in `model`. */
 const explainIn =
   (database: LogicDatabase, model: Model) =>
-  (atom: Atom): LogicEffect<unknown> =>
-    Effect.gen(function* () {
-      if (atom.relation.computed === undefined) {
-        yield* groundTuple(database, atom);
-      } else if (!atom.args.every(isGroundValue)) {
-        return yield* logicError(
-          `why expects a fact without variables: ${show(atom)}.`
-        );
-      }
-      return yield* why(model, atom);
-    });
+  (atom: Atom): LogicEffect<unknown> => {
+    if (atom.relation.computed !== undefined) {
+      return atom.args.every(isGroundValue)
+        ? why(model, atom)
+        : logicError(`why expects a fact without variables: ${show(atom)}.`);
+    }
+    return groundTuple(database, atom).pipe(
+      Effect.andThen(() => why(model, atom))
+    );
+  };
 
 /** Explains how a fact holds, or why it does not. */
 export const explainFact = (database: LogicDatabase, atom: Atom) =>

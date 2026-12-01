@@ -24,7 +24,6 @@ import {
   checksProof,
   contradictionCertificate,
   type ProofCertificate,
-  refuteWithSplits,
 } from "@/logic/certificate";
 import {
   type CompiledRule,
@@ -55,7 +54,7 @@ import {
   stepFormulas,
   type Vars,
 } from "@/logic/model";
-import { numberSym, polyIntegral } from "@/logic/polynomial";
+import { type NumberSym, numberSym, polyIntegral } from "@/logic/polynomial";
 import {
   isAbsentProofRecord,
   isRuleHeader,
@@ -81,7 +80,6 @@ import {
   type Constraint,
   constant,
   finishBounds,
-  type Linear,
   linearBoundsOf,
   makeBoundsAcc,
   mergeBoundsInto,
@@ -91,16 +89,17 @@ import {
   type Sort,
   solve,
   sortsFor,
-  cases as splitCases,
   times,
   type Values,
   variable,
 } from "@/logic/solver";
 import {
   type Context,
+  cloneContext,
   fitsOf,
   formulaOf,
   noEvalContext,
+  refuteLinearPieces,
   shapeFor,
   term as symbolicTerm,
   withDefinitions,
@@ -111,11 +110,13 @@ import {
   and,
   atom as atomFormula,
   type Cases,
+  cleanVar,
   concrete,
   equal,
   FALSE,
   type Formula,
-  fromValue,
+  fieldsWithRest,
+  leavesOf,
   not,
   one,
   or,
@@ -141,6 +142,7 @@ import {
   LogicVariable,
   nameFunctions,
   nameOf,
+  pushMap,
   type RelationInfo,
   recordKeys,
   relationOf,
@@ -529,12 +531,9 @@ const verifyArrayClaimBinding = (
   proof: unknown,
   claim: readonly unknown[]
 ): boolean => {
-  const inner =
-    isRecord(proof) && proof.proved === true && "proof" in proof
-      ? proof.proof
-      : proof;
+  const inner = unwrapInnerProof(proof);
   return (
-    isRecord(inner) &&
+    inner !== undefined &&
     (("fact" in inner && sameValue(inner.fact, claim)) ||
       ("absent" in inner && sameValue(inner.absent, claim)))
   );
@@ -711,13 +710,9 @@ const relationSchemasFromInvariants = (
   const out = new Map<string, unknown[]>();
   for (const inv of invariants) {
     const entry = invariantRowSchema(inv);
-    if (entry === undefined) {
-      continue;
+    if (entry !== undefined) {
+      pushMap(out, entry[0], entry[1]);
     }
-    const [relName, schemaFn] = entry;
-    const list = out.get(relName) ?? [];
-    list.push(schemaFn);
-    out.set(relName, list);
   }
   return out;
 };
@@ -746,56 +741,36 @@ const rowSchemaForAtom = (
   return { extra: [], primary: anyRowSchema(atom.relation) };
 };
 
-/** Record fields of a symbolic value when it is a record or plain object value. */
-const symRecordFields = (
-  sym: Sym
-):
-  | { readonly fields: ReadonlyMap<string, Sym>; readonly rest?: unknown }
-  | undefined => {
-  if (sym.kind === "record") {
-    return sym.rest === undefined
-      ? { fields: sym.fields }
-      : { fields: sym.fields, rest: sym.rest };
-  }
-  if (sym.kind === "value" && isPlainObject(sym.value)) {
-    return {
-      fields: new Map(
-        Object.entries(sym.value).map(([k, v]) => [k, fromValue(v)])
-      ),
-    };
-  }
-  return undefined;
-};
-
 type RuleCtx = Context & { readonly symbols: Map<string, Cases> };
 
 const resolveRecordField = (
-  rec: NonNullable<ReturnType<typeof symRecordFields>>,
+  rec: NonNullable<ReturnType<typeof fieldsWithRest>>,
   k: string,
   localCtx: RuleCtx
 ): Effect.Effect<
   { readonly sym: Sym; readonly when: Formula } | undefined,
   Error
-> =>
-  Effect.gen(function* () {
-    const existing = rec.fields.get(k);
-    if (existing !== undefined) {
-      return { sym: existing, when: TRUE };
+> => {
+  const existing = rec.fields.get(k);
+  if (existing !== undefined) {
+    return Effect.succeed({ sym: existing, when: TRUE });
+  }
+  if (rec.rest === undefined) {
+    return Effect.succeed(undefined);
+  }
+  return Effect.map(
+    shapeFor(`rest_${k}_${localCtx.symbols.size}`, rec.rest, localCtx),
+    ({ cases }) => {
+      const only = cases.length === 1 ? cases[0] : undefined;
+      return only === undefined
+        ? undefined
+        : { sym: only.sym, when: only.when };
     }
-    if (rec.rest === undefined) {
-      return undefined;
-    }
-    const shaped = yield* shapeFor(
-      `rest_${k}_${localCtx.symbols.size}`,
-      rec.rest,
-      localCtx
-    );
-    const only = shaped.cases.length === 1 ? shaped.cases[0] : undefined;
-    return only === undefined ? undefined : { sym: only.sym, when: only.when };
-  });
+  );
+};
 
 const recordKeysAllowed = (
-  rec: NonNullable<ReturnType<typeof symRecordFields>>,
+  rec: NonNullable<ReturnType<typeof fieldsWithRest>>,
   keys: ReadonlySet<string>,
   open: boolean
 ): boolean => {
@@ -808,34 +783,44 @@ const recordKeysAllowed = (
   return [...rec.fields.keys()].every((k) => keys.has(k));
 };
 
-const bindRecordEntries = (
-  entries: readonly (readonly [string, unknown])[],
-  open: boolean,
-  colSym: Sym,
-  localCtx: RuleCtx
+const andEach = <T>(
+  items: readonly T[],
+  step: (item: T, at: number) => Effect.Effect<Formula, Error>
 ): Effect.Effect<Formula, Error> =>
   Effect.gen(function* () {
-    const rec = symRecordFields(colSym);
-    if (
-      rec === undefined ||
-      !recordKeysAllowed(rec, new Set(entries.map(([k]) => k)), open)
-    ) {
-      return FALSE;
-    }
     let f: Formula = TRUE;
-    for (const [k, pat] of entries) {
-      const resolved = yield* resolveRecordField(rec, k, localCtx);
-      if (resolved === undefined) {
-        return FALSE;
-      }
-      f = and(f, resolved.when);
-      f = and(f, yield* bindAtomColumn(pat, resolved.sym, localCtx));
+    for (let i = 0; i < items.length; i += 1) {
+      f = and(f, yield* step(items[i] as T, i));
       if (f.length === 0) {
         return FALSE;
       }
     }
     return f;
   });
+
+const bindRecordEntries = (
+  entries: readonly (readonly [string, unknown])[],
+  open: boolean,
+  colSym: Sym,
+  localCtx: RuleCtx
+): Effect.Effect<Formula, Error> => {
+  const rec = fieldsWithRest(colSym);
+  if (
+    rec === undefined ||
+    !recordKeysAllowed(rec, new Set(entries.map(([k]) => k)), open)
+  ) {
+    return Effect.succeed(FALSE);
+  }
+  return andEach(entries, ([k, pat]) =>
+    Effect.flatMap(resolveRecordField(rec, k, localCtx), (resolved) =>
+      resolved === undefined
+        ? Effect.succeed(FALSE)
+        : Effect.map(bindAtomColumn(pat, resolved.sym, localCtx), (f) =>
+            and(resolved.when, f)
+          )
+    )
+  );
+};
 
 const recordEntriesOf = (
   arg: unknown
@@ -902,71 +887,48 @@ const bindListColumn = (
   args: readonly unknown[],
   colSym: Sym,
   localCtx: RuleCtx
-): Effect.Effect<Formula, Error> =>
-  Effect.gen(function* () {
-    const items = symListItems(colSym);
-    if (items === undefined || items.length !== args.length) {
-      return FALSE;
-    }
-    let f: Formula = TRUE;
-    for (let i = 0; i < args.length; i += 1) {
-      f = and(f, yield* bindAtomColumn(args[i], items[i] as Sym, localCtx));
-      if (f.length === 0) {
-        return FALSE;
-      }
-    }
-    return f;
-  });
+): Effect.Effect<Formula, Error> => {
+  const items = symListItems(colSym);
+  return items === undefined || items.length !== args.length
+    ? Effect.succeed(FALSE)
+    : andEach(args, (arg, i) => bindAtomColumn(arg, items[i] as Sym, localCtx));
+};
 
 const bindAllOfColumn = (
   parts: readonly unknown[],
   colSym: Sym,
   localCtx: RuleCtx
 ): Effect.Effect<Formula, Error> =>
-  Effect.gen(function* () {
-    let f: Formula = TRUE;
-    for (const part of parts) {
-      f = and(f, yield* bindAtomColumn(part, colSym, localCtx));
-      if (f.length === 0) {
-        return FALSE;
-      }
-    }
-    return f;
-  });
+  andEach(parts, (part) => bindAtomColumn(part, colSym, localCtx));
 
 const bindAtomColumn = (
   arg: unknown,
   colSym: Sym,
   localCtx: RuleCtx
-): Effect.Effect<Formula, Error> =>
-  Effect.gen(function* () {
-    if (arg instanceof LogicVariable) {
-      return bindVariableColumn(arg, colSym, localCtx);
-    }
-    const recPat = recordEntriesOf(arg);
-    if (recPat !== undefined) {
-      return yield* bindRecordEntries(
-        recPat.entries,
-        recPat.open,
-        colSym,
-        localCtx
-      );
-    }
-    if (typeof arg === "function") {
-      return yield* fitsOf(colSym, arg, localCtx, 0);
-    }
-    if (isListTerm(arg) && arg instanceof DeferredCall) {
-      return yield* bindListColumn(arg.args, colSym, localCtx);
-    }
-    if (arg instanceof DeferredCall && nameOf(arg.fn) === "schema/allOf") {
-      return yield* bindAllOfColumn(arg.args, colSym, localCtx);
-    }
-    const argCases = yield* symbolicTerm(arg, localCtx);
-    return argCases.reduce<Formula>(
+): Effect.Effect<Formula, Error> => {
+  if (arg instanceof LogicVariable) {
+    return Effect.succeed(bindVariableColumn(arg, colSym, localCtx));
+  }
+  const recPat = recordEntriesOf(arg);
+  if (recPat !== undefined) {
+    return bindRecordEntries(recPat.entries, recPat.open, colSym, localCtx);
+  }
+  if (typeof arg === "function") {
+    return fitsOf(colSym, arg, localCtx, 0);
+  }
+  if (isListTerm(arg) && arg instanceof DeferredCall) {
+    return bindListColumn(arg.args, colSym, localCtx);
+  }
+  if (arg instanceof DeferredCall && nameOf(arg.fn) === "schema/allOf") {
+    return bindAllOfColumn(arg.args, colSym, localCtx);
+  }
+  return Effect.map(symbolicTerm(arg, localCtx), (argCases) =>
+    argCases.reduce<Formula>(
       (f, e) => or(f, and(e.when, equal(e.sym, colSym, localCtx.atoms))),
       FALSE
-    );
-  });
+    )
+  );
+};
 
 const unboundVar = (
   term: unknown,
@@ -984,13 +946,12 @@ const bindInFilter = (
   listTerm: unknown,
   localCtx: RuleCtx
 ): Effect.Effect<boolean, Error> =>
-  Effect.gen(function* () {
-    const listCases = yield* symbolicTerm(listTerm, localCtx);
+  Effect.flatMap(symbolicTerm(listTerm, localCtx), (listCases) => {
     const itemCases: { readonly sym: Sym; readonly when: Formula }[] = [];
     for (const lc of listCases) {
       const items = symListItems(lc.sym);
       if (items === undefined) {
-        return yield* logicError(
+        return logicError(
           `proof/rules cannot enumerate non-fixed list in ${show(filter)}.`
         );
       }
@@ -999,10 +960,10 @@ const bindInFilter = (
       }
     }
     if (itemCases.length === 0) {
-      return false;
+      return Effect.succeed(false);
     }
     localCtx.symbols.set(elem.name, itemCases);
-    return true;
+    return Effect.succeed(true);
   });
 
 const bindEqSide = (
@@ -1021,39 +982,39 @@ const bindEqSide = (
 const tryBindFilter = (
   filter: Literal,
   localCtx: RuleCtx
-): Effect.Effect<"bound" | "empty" | "unhandled", Error> =>
-  Effect.gen(function* () {
-    if (isForm(filter, "=")) {
-      const bound = bindEqSide(filter.parts[0], filter.parts[1], localCtx);
-      if (bound !== undefined) {
-        localCtx.symbols.set(
-          bound.name,
-          yield* symbolicTerm(bound.rhs, localCtx)
-        );
-        return "bound";
-      }
-      return "unhandled";
+): Effect.Effect<"bound" | "empty" | "unhandled", Error> => {
+  if (isForm(filter, "=")) {
+    const bound = bindEqSide(filter.parts[0], filter.parts[1], localCtx);
+    return bound === undefined
+      ? Effect.succeed("unhandled")
+      : Effect.map(symbolicTerm(bound.rhs, localCtx), (cases) => {
+          localCtx.symbols.set(bound.name, cases);
+          return "bound";
+        });
+  }
+  if (isForm(filter, "schema/fits?")) {
+    const tv = unboundVar(filter.parts[0], localCtx);
+    if (tv !== undefined) {
+      return Effect.map(
+        shapeFor(tv.name, filter.parts[1], localCtx),
+        ({ cases }) => {
+          localCtx.symbols.set(tv.name, cases);
+          return "bound";
+        }
+      );
     }
-    if (isForm(filter, "schema/fits?")) {
-      const tv = unboundVar(filter.parts[0], localCtx);
-      if (tv !== undefined) {
-        localCtx.symbols.set(
-          tv.name,
-          (yield* shapeFor(tv.name, filter.parts[1], localCtx)).cases
-        );
-        return "bound";
-      }
+  }
+  if (isForm(filter, "in")) {
+    const ev = unboundVar(filter.parts[0], localCtx);
+    if (ev !== undefined) {
+      return Effect.map(
+        bindInFilter(filter, ev, filter.parts[1], localCtx),
+        (ok) => (ok ? "bound" : "empty")
+      );
     }
-    if (isForm(filter, "in")) {
-      const ev = unboundVar(filter.parts[0], localCtx);
-      if (ev !== undefined) {
-        return (yield* bindInFilter(filter, ev, filter.parts[1], localCtx))
-          ? "bound"
-          : "empty";
-      }
-    }
-    return "unhandled";
-  });
+  }
+  return Effect.succeed("unhandled");
+};
 
 const applyRuleFilters = (
   filters: readonly Literal[],
@@ -1137,14 +1098,10 @@ const checkHeadRecord = (
           ok: false,
         } as const;
       }
-      for (const piece of splitCases(full)) {
-        const cert = refuteWithSplits(piece, sortsFor(piece, localCtx.sorts));
-        if (cert === undefined) {
-          return yield* logicError(
-            `proof/rules could not construct a certificate for rule ${show(rule.source)}.`
-          );
-        }
-        allCerts.push(cert);
+      if (!refuteLinearPieces(full, localCtx.sorts, allCerts)) {
+        return yield* logicError(
+          `proof/rules could not construct a certificate for rule ${show(rule.source)}.`
+        );
       }
     }
     return { ok: true } as const;
@@ -1226,48 +1183,42 @@ const abstractNumericAggregate = (
   elemCases: Cases,
   premise: Formula,
   localCtx: Context
-): Effect.Effect<Cases, Error> =>
-  Effect.gen(function* () {
-    const out: { readonly sym: Sym; readonly when: Formula }[] = [];
-    for (const ec of elemCases) {
-      if (ec.sym.kind !== "number") {
-        return yield* logicError(
-          `proof/rules expects a numeric argument for aggregate/${kind}.`
-        );
-      }
-      const vName = `__agg_${kind}_${at}_${localCtx.sorts.size}`;
-      const isInt = kind === "sum" && polyIntegral(ec.sym, localCtx.sorts);
-      localCtx.sorts.set(vName, isInt ? "integer" : "real");
-      const bounds = numericBoundsUnder(
-        ec.sym,
-        and(premise, ec.when),
-        localCtx
+): Effect.Effect<Cases, Error> => {
+  const out: { readonly sym: Sym; readonly when: Formula }[] = [];
+  for (const ec of elemCases) {
+    if (ec.sym.kind !== "number") {
+      return logicError(
+        `proof/rules expects a numeric argument for aggregate/${kind}.`
       );
-      out.push({
-        sym: numberSym(variable(vName)),
-        when: and(ec.when, aggregateBoundFormula(vName, kind, bounds)),
-      });
     }
-    return out;
-  });
+    const vName = `__agg_${kind}_${at}_${localCtx.sorts.size}`;
+    const isInt = kind === "sum" && polyIntegral(ec.sym, localCtx.sorts);
+    localCtx.sorts.set(vName, isInt ? "integer" : "real");
+    const bounds = numericBoundsUnder(ec.sym, and(premise, ec.when), localCtx);
+    out.push({
+      sym: numberSym(variable(vName)),
+      when: and(ec.when, aggregateBoundFormula(vName, kind, bounds)),
+    });
+  }
+  return Effect.succeed(out);
+};
 
 const abstractArgExtremum = (
   kind: "argMin" | "argMax",
   elemCases: Cases
-): Effect.Effect<Cases, Error> =>
-  Effect.gen(function* () {
-    const out: { readonly sym: Sym; readonly when: Formula }[] = [];
-    for (const ec of elemCases) {
-      const items = symListItems(ec.sym);
-      if (items === undefined || items.length !== 2) {
-        return yield* logicError(
-          `proof/rules expects a 2-element pair for aggregate/${kind}.`
-        );
-      }
-      out.push({ sym: items[0] as Sym, when: ec.when });
+): Effect.Effect<Cases, Error> => {
+  const out: { readonly sym: Sym; readonly when: Formula }[] = [];
+  for (const ec of elemCases) {
+    const items = symListItems(ec.sym);
+    if (items === undefined || items.length !== 2) {
+      return logicError(
+        `proof/rules expects a 2-element pair for aggregate/${kind}.`
+      );
     }
-    return out;
-  });
+    out.push({ sym: items[0] as Sym, when: ec.when });
+  }
+  return Effect.succeed(out);
+};
 
 /** Sound abstract symbolic output for an aggregate in a rule head. */
 const abstractAggregateHead = (
@@ -1275,49 +1226,45 @@ const abstractAggregateHead = (
   at: number,
   premise: Formula,
   localCtx: Context
-): Effect.Effect<Cases, Error> =>
-  Effect.gen(function* () {
-    const kind = aggCall.aggregate;
-    const arg = aggCall.args[0];
-    if (kind === "min" || kind === "max") {
-      return yield* symbolicTerm(arg, localCtx);
-    }
-    if (kind === "count" || kind === "countUnique") {
-      const vName = `__agg_count_${at}_${localCtx.sorts.size}`;
-      localCtx.sorts.set(vName, "integer");
-      return [
-        {
-          sym: numberSym(variable(vName)),
-          when: atomFormula({
-            linear: minus(variable(vName), constant(ONE)),
-            relation: ">=",
-          }),
-        },
-      ];
-    }
-    const elemCases = yield* symbolicTerm(arg, localCtx);
+): Effect.Effect<Cases, Error> => {
+  const kind = aggCall.aggregate;
+  const arg = aggCall.args[0];
+  if (kind === "min" || kind === "max") {
+    return symbolicTerm(arg, localCtx);
+  }
+  if (kind === "count" || kind === "countUnique") {
+    const vName = `__agg_count_${at}_${localCtx.sorts.size}`;
+    localCtx.sorts.set(vName, "integer");
+    return Effect.succeed([
+      {
+        sym: numberSym(variable(vName)),
+        when: atomFormula({
+          linear: minus(variable(vName), constant(ONE)),
+          relation: ">=",
+        }),
+      },
+    ]);
+  }
+  return Effect.flatMap(symbolicTerm(arg, localCtx), (elemCases) => {
     if (kind === "argMin" || kind === "argMax") {
-      return yield* abstractArgExtremum(kind, elemCases);
+      return abstractArgExtremum(kind, elemCases);
     }
     if (kind === "unique" || kind === "collect") {
-      return elemCases.map((ec) => ({
-        sym: { items: [ec.sym], kind: "list" } as Sym,
-        when: ec.when,
-      }));
-    }
-    if (kind === "sum" || kind === "mean" || kind === "median") {
-      return yield* abstractNumericAggregate(
-        kind,
-        at,
-        elemCases,
-        premise,
-        localCtx
+      return Effect.succeed(
+        elemCases.map((ec) => ({
+          sym: { items: [ec.sym], kind: "list" } as Sym,
+          when: ec.when,
+        }))
       );
     }
-    return yield* logicError(
+    if (kind === "sum" || kind === "mean" || kind === "median") {
+      return abstractNumericAggregate(kind, at, elemCases, premise, localCtx);
+    }
+    return logicError(
       `proof/rules cannot prove aggregate/${kind ?? "unknown"}.`
     );
   });
+};
 
 const checkRuleCombo = (
   rule: CompiledRule,
@@ -1334,13 +1281,9 @@ const checkRuleCombo = (
   Error
 > =>
   Effect.gen(function* () {
-    const localCtx: RuleCtx = {
-      ...context,
-      definitions: new Map(context.definitions),
-      floors: new Map(context.floors),
-      sorts: new Map(context.sorts),
+    const localCtx = cloneContext(context, {
       symbols: new Map<string, Cases>(),
-    };
+    }) as RuleCtx;
     const afterAtoms = yield* bindAtomRows(
       atomShapes,
       rowSyms,
@@ -1543,42 +1486,41 @@ const parseRuleTargets = (
 ): Effect.Effect<
   Map<string, { readonly relation: RelationInfo; readonly schema: unknown }>,
   LogicError
-> =>
-  Effect.gen(function* () {
-    const targets = new Map<
-      string,
-      { readonly relation: RelationInfo; readonly schema: unknown }
-    >();
-    const expects = (found: unknown) =>
-      logicError(
-        `proof/rules expects a relation and a schema, or a non-empty record of relation names to schemas, but found ${show(found)}.`
+> => {
+  const targets = new Map<
+    string,
+    { readonly relation: RelationInfo; readonly schema: unknown }
+  >();
+  const expects = (found: unknown) =>
+    logicError(
+      `proof/rules expects a relation and a schema, or a non-empty record of relation names to schemas, but found ${show(found)}.`
+    );
+  if (schema !== undefined) {
+    const rel = relationOf(target);
+    if (rel === undefined) {
+      return expects(target);
+    }
+    targets.set(rel.name, { relation: rel, schema });
+    return Effect.succeed(targets);
+  }
+  if (!isPlainObject(target)) {
+    return expects(target);
+  }
+  const entries = Object.entries(target);
+  if (entries.length === 0) {
+    return expects(target);
+  }
+  for (const [name, relSchema] of entries) {
+    const rel = database.relations.get(name);
+    if (rel === undefined) {
+      return logicError(
+        `proof/rules found no declared relation named "${name}".`
       );
-    if (schema !== undefined) {
-      const rel = relationOf(target);
-      if (rel === undefined) {
-        return yield* expects(target);
-      }
-      targets.set(rel.name, { relation: rel, schema });
-      return targets;
     }
-    if (!isPlainObject(target)) {
-      return yield* expects(target);
-    }
-    const entries = Object.entries(target);
-    if (entries.length === 0) {
-      return yield* expects(target);
-    }
-    for (const [name, relSchema] of entries) {
-      const rel = database.relations.get(name);
-      if (rel === undefined) {
-        return yield* logicError(
-          `proof/rules found no declared relation named "${name}".`
-        );
-      }
-      targets.set(name, { relation: rel, schema: relSchema });
-    }
-    return targets;
-  });
+    targets.set(name, { relation: rel, schema: relSchema });
+  }
+  return Effect.succeed(targets);
+};
 
 const checkExistingFacts = (
   database: LogicDatabase,
@@ -1617,27 +1559,27 @@ const checkBaseRelationTarget = (
   name: string,
   targetSchema: unknown,
   baseSchemas: ReadonlyMap<string, readonly unknown[]>
-): Effect.Effect<RuleProofCase | RuleInductionResult, LogicError> =>
-  Effect.gen(function* () {
-    const declared = baseSchemas.get(name);
-    if (declared === undefined || declared.length === 0) {
-      return yield* logicError(
-        `proof/rules cannot prove "${name}": it has no rules and no declared row schema.`
-      );
-    }
-    if (!(yield* includes(declared[0], targetSchema))) {
-      return {
-        counterexample: {},
-        proved: false,
-        reason: `declared schema of "${name}" is not included in target schema`,
-        relation: name,
-      } satisfies RuleInductionResult;
-    }
-    return {
-      case: `base(${name})`,
-      certificates: [contradictionCertificate()],
-    } satisfies RuleProofCase;
-  });
+): Effect.Effect<RuleProofCase | RuleInductionResult, LogicError> => {
+  const declared = baseSchemas.get(name);
+  if (declared === undefined || declared.length === 0) {
+    return logicError(
+      `proof/rules cannot prove "${name}": it has no rules and no declared row schema.`
+    );
+  }
+  return Effect.map(includes(declared[0], targetSchema), (ok) =>
+    ok
+      ? ({
+          case: `base(${name})`,
+          certificates: [contradictionCertificate()],
+        } satisfies RuleProofCase)
+      : ({
+          counterexample: {},
+          proved: false,
+          reason: `declared schema of "${name}" is not included in target schema`,
+          relation: name,
+        } satisfies RuleInductionResult)
+  );
+};
 
 /**
  * CIC-style rule induction (`proof/rules`): proves that every row derived in
@@ -1736,37 +1678,39 @@ const walkExplanation = (
   }
 };
 
-/** Sorted unique list of every `given: true` base fact in a `why` tree. */
-export const extractExplanationFacts = (
-  explanation: Record<string, unknown>
+const collectWhyNodes = (
+  explanation: Record<string, unknown>,
+  pick: (node: Record<string, unknown>) => unknown
 ): readonly unknown[] => {
   const found = new Map<string, unknown>();
   walkExplanation(explanation, (node) => {
-    if (node.given === true && Array.isArray(node.fact)) {
-      found.set(valueKey(node.fact), node.fact);
+    const item = pick(node);
+    if (item !== undefined) {
+      found.set(valueKey(item), item);
     }
   });
   return [...found.values()].sort(compareValues);
 };
+
+/** Sorted unique list of every `given: true` base fact in a `why` tree. */
+export const extractExplanationFacts = (
+  explanation: Record<string, unknown>
+): readonly unknown[] =>
+  collectWhyNodes(explanation, (node) =>
+    node.given === true && Array.isArray(node.fact) ? node.fact : undefined
+  );
 
 /** Sorted unique list of every leaf absent goal in a `why` tree (excluding solver-proved impossibilities). */
 export const extractExplanationAssumptions = (
   explanation: Record<string, unknown>
-): readonly unknown[] => {
-  const found = new Map<string, unknown>();
-  walkExplanation(explanation, (node) => {
-    if (
-      "absent" in node &&
-      !("certificate" in node || "induction" in node) &&
-      (!Array.isArray(node.because) || node.because.length === 0)
-    ) {
-      found.set(valueKey(node.absent), node.absent);
-    }
-  });
-  return [...found.values()].sort(compareValues);
-};
-
-const LENGTH_MARK = /#\d+$/;
+): readonly unknown[] =>
+  collectWhyNodes(explanation, (node) =>
+    "absent" in node &&
+    !("certificate" in node || "induction" in node) &&
+    (!Array.isArray(node.because) || node.because.length === 0)
+      ? node.absent
+      : undefined
+  );
 
 const formatWitnessVars = (
   found: Vars,
@@ -1780,7 +1724,7 @@ const formatWitnessVars = (
   return Object.fromEntries(
     picked
       .filter((name) => found.has(name))
-      .map((name) => [`?${name.replace(LENGTH_MARK, "")}`, found.get(name)])
+      .map((name) => [cleanVar(name), found.get(name)])
   );
 };
 
@@ -2033,39 +1977,30 @@ const instantiateLemmaOnTargets = (
   lemma: VerifiedLemma,
   targets: readonly string[]
 ): readonly unknown[] => {
-  const out: unknown[] = [];
+  const instantiateWith = (mapping: ReadonlyMap<string, LogicVariable>) =>
+    new LogicForm("not", [
+      replaceVariables(lemma.body, (v) => mapping.get(v.name)),
+    ]);
   if (lemma.params.length === 1) {
     const p0 = lemma.params[0] as string;
-    for (const t of targets) {
-      const targetVar = new LogicVariable(t);
-      out.push(
-        new LogicForm("not", [
-          replaceVariables(lemma.body, (v) =>
-            v.name === p0 ? targetVar : undefined
-          ),
-        ])
-      );
-    }
-  } else if (lemma.params.length === 2 && targets.length <= 6) {
-    const [p0, p1] = lemma.params as [string, string];
-    for (const t0 of targets) {
-      for (const t1 of targets) {
-        const v0 = new LogicVariable(t0);
-        const v1 = new LogicVariable(t1);
-        out.push(
-          new LogicForm("not", [
-            replaceVariables(lemma.body, (v) => {
-              if (v.name === p0) {
-                return v0;
-              }
-              return v.name === p1 ? v1 : undefined;
-            }),
-          ])
-        );
-      }
-    }
+    return targets.map((t) =>
+      instantiateWith(new Map([[p0, new LogicVariable(t)]]))
+    );
   }
-  return out;
+  if (lemma.params.length === 2 && targets.length <= 6) {
+    const [p0, p1] = lemma.params as [string, string];
+    return targets.flatMap((t0) =>
+      targets.map((t1) =>
+        instantiateWith(
+          new Map([
+            [p0, new LogicVariable(t0)],
+            [p1, new LogicVariable(t1)],
+          ])
+        )
+      )
+    );
+  }
+  return [];
 };
 
 const enrichGoalWithLemmas = (
@@ -2279,11 +2214,11 @@ const witnessRecord = (
     }
     const v = concrete(first.sym, values);
     if (v !== undefined) {
-      out[`?${name.replace(LENGTH_MARK, "")}`] = v;
+      out[cleanVar(name)] = v;
     }
   }
   for (const [name, v] of outerVars) {
-    const key = `?${name.replace(LENGTH_MARK, "")}`;
+    const key = cleanVar(name);
     if (!(key in out)) {
       out[key] = v;
     }
@@ -2301,21 +2236,6 @@ interface SymbolicBoundCase {
   readonly num: ReturnType<typeof constant>;
   readonly sorts: ReadonlyMap<string, Sort>;
 }
-
-const refuteAllPieces = (
-  constraints: readonly Constraint[],
-  sorts: ReadonlyMap<string, Sort>,
-  out: ProofCertificate[]
-): boolean => {
-  for (const piece of splitCases(constraints)) {
-    const cert = refuteWithSplits(piece, sortsFor(piece, sorts));
-    if (cert === undefined) {
-      return false;
-    }
-    out.push(cert);
-  }
-  return true;
-};
 
 const boundViolationBranches = (
   item: SymbolicBoundCase,
@@ -2368,7 +2288,7 @@ const proveSymbolicBound = (
       inclusive,
       isMin
     )) {
-      if (!refuteAllPieces(branch, item.sorts, certs)) {
+      if (!refuteLinearPieces(branch, item.sorts, certs)) {
         return undefined;
       }
     }
@@ -2388,23 +2308,21 @@ const collectMatches = (
   model: Model,
   body: readonly Literal[],
   vars: Vars
-): LogicEffect<readonly Vars[]> =>
-  Effect.gen(function* () {
-    if (body.length === 0) {
-      return [vars];
-    }
-    const found: Vars[] = [];
-    yield* each(
-      model,
-      body,
-      (batch) =>
-        Effect.sync(() => {
-          found.push(...batch);
-        }),
-      vars
-    );
-    return found;
-  });
+): LogicEffect<readonly Vars[]> => {
+  if (body.length === 0) {
+    return Effect.succeed([vars]);
+  }
+  const found: Vars[] = [];
+  return each(
+    model,
+    body,
+    (batch) =>
+      Effect.sync(() => {
+        found.push(...batch);
+      }),
+    vars
+  ).pipe(Effect.as(found));
+};
 
 const accumulateGroundBounds = (
   model: Model,
@@ -2425,10 +2343,7 @@ const accumulateGroundBounds = (
       }
       const r = toRational(val);
       const witness = Object.fromEntries(
-        [...ans.entries()].map(([k, v]) => [
-          `?${k.replace(LENGTH_MARK, "")}`,
-          v,
-        ])
+        [...ans.entries()].map(([k, v]) => [cleanVar(k), v])
       );
       mergeBoundsInto(
         state.acc,
@@ -2437,28 +2352,6 @@ const accumulateGroundBounds = (
       );
     }
   });
-
-const sortsWithTarget = (
-  constraints: readonly Constraint[],
-  num: ReturnType<typeof constant>,
-  den: ReturnType<typeof constant> | undefined,
-  baseSorts: ReadonlyMap<string, Sort>
-): Map<string, Sort> => {
-  const fullSorts = sortsFor(constraints, baseSorts);
-  for (const name of num.coefficients.keys()) {
-    if (!fullSorts.has(name)) {
-      fullSorts.set(name, baseSorts.get(name) ?? "real");
-    }
-  }
-  if (den !== undefined) {
-    for (const name of den.coefficients.keys()) {
-      if (!fullSorts.has(name)) {
-        fullSorts.set(name, baseSorts.get(name) ?? "real");
-      }
-    }
-  }
-  return fullSorts;
-};
 
 const toBoundEntry = (
   end: BoundEnd | undefined,
@@ -2483,101 +2376,54 @@ interface BoundsChoiceCtx {
   readonly symbols: ReadonlyMap<string, Cases>;
 }
 
-const solveTargetConjunction = (
+const boundsOfSym = (
   full: readonly Constraint[],
-  num: ReturnType<typeof constant>,
-  den: ReturnType<typeof constant> | undefined,
-  ctx: BoundsChoiceCtx
-): void => {
-  const fullSorts = sortsWithTarget(full, num, den, ctx.evalCtx.sorts);
-  const res =
-    den === undefined
-      ? linearBoundsOf(full, fullSorts, num)
-      : ratioBoundsOf(full, fullSorts, num, den);
-  if (res === undefined) {
-    if (!refuteAllPieces(full, fullSorts, ctx.state.unsatCerts)) {
-      ctx.state.unsatCertComplete = false;
-    }
-    return;
+  fullSorts: ReadonlyMap<string, Sort>,
+  { nonlinear, linear, denominator }: NumberSym
+): Bounds<Values> | undefined => {
+  if (nonlinear !== undefined) {
+    return quadraticBoundsOf(full, fullSorts, linear, nonlinear);
   }
-  ctx.state.symbolicCases.push({
-    constraints: full,
-    ...(den === undefined ? {} : { den }),
-    num,
-    sorts: fullSorts,
-  });
-  mergeBoundsInto(
-    ctx.state.acc,
-    toBoundEntry(res.low, ctx.symbols, ctx.bVars),
-    toBoundEntry(res.high, ctx.symbols, ctx.bVars)
-  );
+  return denominator === undefined
+    ? linearBoundsOf(full, fullSorts, linear)
+    : ratioBoundsOf(full, fullSorts, linear, denominator);
 };
 
-const sortsWithNonlinear = (
-  full: readonly Constraint[],
-  linear: Linear,
-  nonlinear: ReadonlyMap<string, Rational>,
-  baseSorts: ReadonlyMap<string, Sort>
-): Map<string, Sort> => {
-  const fullSorts = sortsWithTarget(full, linear, undefined, baseSorts);
-  for (const key of nonlinear.keys()) {
-    for (const name of key.split("*")) {
-      if (!fullSorts.has(name)) {
-        fullSorts.set(name, baseSorts.get(name) ?? "real");
-      }
-    }
-  }
-  return fullSorts;
-};
-
-const solveNonlinearConjunctions = (
+const solveBoundsConjunctions = (
   when: Formula,
-  linear: Linear,
-  nonlinear: ReadonlyMap<string, Rational>,
+  sym: NumberSym,
   ctx: BoundsChoiceCtx
 ): void => {
-  ctx.state.allSymbolic = false;
+  const { nonlinear, linear, denominator } = sym;
+  if (nonlinear !== undefined) {
+    ctx.state.allSymbolic = false;
+  }
   for (const conj of ctx.formula) {
     for (const tConj of when) {
       const full = withDefinitions(
         [...conj, ...tConj],
         ctx.evalCtx.definitions
       );
-      const fullSorts = sortsWithNonlinear(
-        full,
-        linear,
-        nonlinear,
-        ctx.evalCtx.sorts
-      );
-      const res = quadraticBoundsOf(full, fullSorts, linear, nonlinear);
+      const fullSorts = sortsFor(full, ctx.evalCtx.sorts, [...leavesOf(sym)]);
+      const res = boundsOfSym(full, fullSorts, sym);
       if (res === undefined) {
-        if (!refuteAllPieces(full, fullSorts, ctx.state.unsatCerts)) {
+        if (!refuteLinearPieces(full, fullSorts, ctx.state.unsatCerts)) {
           ctx.state.unsatCertComplete = false;
         }
-      } else {
-        mergeBoundsInto(
-          ctx.state.acc,
-          toBoundEntry(res.low, ctx.symbols, ctx.bVars),
-          toBoundEntry(res.high, ctx.symbols, ctx.bVars)
-        );
+        continue;
       }
-    }
-  }
-};
-
-const solveLinearConjunctions = (
-  when: Formula,
-  linear: Linear,
-  denominator: Linear | undefined,
-  ctx: BoundsChoiceCtx
-): void => {
-  for (const conj of ctx.formula) {
-    for (const tConj of when) {
-      solveTargetConjunction(
-        withDefinitions([...conj, ...tConj], ctx.evalCtx.definitions),
-        linear,
-        denominator,
-        ctx
+      if (nonlinear === undefined) {
+        ctx.state.symbolicCases.push({
+          constraints: full,
+          ...(denominator === undefined ? {} : { den: denominator }),
+          num: linear,
+          sorts: fullSorts,
+        });
+      }
+      mergeBoundsInto(
+        ctx.state.acc,
+        toBoundEntry(res.low, ctx.symbols, ctx.bVars),
+        toBoundEntry(res.high, ctx.symbols, ctx.bVars)
       );
     }
   }
@@ -2632,26 +2478,12 @@ const processSymbolicChoice = (
           `proof/bounds expects a numeric target, but found a ${tc.sym.kind}.`
         );
       }
-      if (tc.sym.nonlinear === undefined) {
-        solveLinearConjunctions(
-          tc.when,
-          tc.sym.linear,
-          tc.sym.denominator,
-          choiceCtx
-        );
-      } else {
-        if (tc.sym.denominator !== undefined) {
-          return yield* logicError(
-            "proof/bounds does not support nonlinear fractions with both a nonlinear numerator and symbolic denominator."
-          );
-        }
-        solveNonlinearConjunctions(
-          tc.when,
-          tc.sym.linear,
-          tc.sym.nonlinear,
-          choiceCtx
+      if (tc.sym.nonlinear !== undefined && tc.sym.denominator !== undefined) {
+        return yield* logicError(
+          "proof/bounds does not support nonlinear fractions with both a nonlinear numerator and symbolic denominator."
         );
       }
+      solveBoundsConjunctions(tc.when, tc.sym, choiceCtx);
     }
   });
 
@@ -2997,50 +2829,31 @@ const mentionsTypePredicate = (expr: unknown): boolean => {
 
 const proveAciOver = (model: Model, fn: unknown, domain: unknown) =>
   Effect.gen(function* () {
-    const a = new LogicVariable("a");
-    const b = new LogicVariable("b");
-    const c = new LogicVariable("c");
-    const fitsDomain = (v: LogicVariable) =>
-      new LogicForm("schema/fits?", [v, domain]);
+    const [a, b, c] = ["a", "b", "c"].map((n) => new LogicVariable(n)) as [
+      LogicVariable,
+      LogicVariable,
+      LogicVariable,
+    ];
     const call = (x: unknown, y: unknown) =>
       new DeferredCall(fn, undefined, [x, y]);
-    const eq = (x: unknown, y: unknown) => new LogicForm("=", [x, y]);
+    const forAllEqLaw = (
+      vars: readonly LogicVariable[],
+      lhs: unknown,
+      rhs: unknown
+    ) =>
+      new LogicForm("not", [
+        new LogicForm("exists", [
+          vars.map((v) => v.name),
+          new LogicForm("and", [
+            ...vars.map((v) => new LogicForm("schema/fits?", [v, domain])),
+            new LogicForm("not", [new LogicForm("=", [lhs, rhs])]),
+          ]),
+        ]),
+      ]);
     const laws: readonly LogicForm[] = [
-      // Idempotence: ∀ a ∈ D. f(a, a) = a
-      new LogicForm("not", [
-        new LogicForm("exists", [
-          ["a"],
-          new LogicForm("and", [
-            fitsDomain(a),
-            new LogicForm("not", [eq(call(a, a), a)]),
-          ]),
-        ]),
-      ]),
-      // Commutativity: ∀ a, b ∈ D. f(a, b) = f(b, a)
-      new LogicForm("not", [
-        new LogicForm("exists", [
-          ["a", "b"],
-          new LogicForm("and", [
-            fitsDomain(a),
-            fitsDomain(b),
-            new LogicForm("not", [eq(call(a, b), call(b, a))]),
-          ]),
-        ]),
-      ]),
-      // Associativity: ∀ a, b, c ∈ D. f(f(a, b), c) = f(a, f(b, c))
-      new LogicForm("not", [
-        new LogicForm("exists", [
-          ["a", "b", "c"],
-          new LogicForm("and", [
-            fitsDomain(a),
-            fitsDomain(b),
-            fitsDomain(c),
-            new LogicForm("not", [
-              eq(call(call(a, b), c), call(a, call(b, c))),
-            ]),
-          ]),
-        ]),
-      ]),
+      forAllEqLaw([a], call(a, a), a),
+      forAllEqLaw([a, b], call(a, b), call(b, a)),
+      forAllEqLaw([a, b, c], call(call(a, b), c), call(a, call(b, c))),
     ];
     for (const law of laws) {
       const result = yield* proveGoal(model, law).pipe(
