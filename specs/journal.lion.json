@@ -30,6 +30,9 @@
     },
     {
       "from": "@/evaluation/sandbox",
+      "names": [
+        "countBaseFacts"
+      ],
       "typeNames": [
         "DatabasePermissions",
         "ExecutionLimits",
@@ -40,7 +43,8 @@
       "from": "@/evaluation/wire",
       "names": [
         "decodeWire",
-        "encodeWire"
+        "encodeWire",
+        "stringifyWire"
       ]
     },
     {
@@ -90,11 +94,13 @@
     }
   ],
   "interfaces": {
-    "JournalEntry": "{\n  readonly baseRevision: number;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  /** Wire-encoded Lion program that reproduces this transaction's mutations. */\n  readonly program: unknown;\n  readonly revision: number;\n  readonly timestampMs: number;\n}",
-    "JournalCheckpoint": "{\n  /** Content-addressed Prolly Merkle root when backed by a `BlockStore`. */\n  readonly prollyRoot?: ProllyRoot;\n  readonly revision: number;\n  /** Wire-encoded Lion snapshot program produced by `saveDatabase` (legacy/in-memory fallback). */\n  readonly snapshot?: unknown;\n  readonly timestampMs: number;\n}",
+    "IdempotencyRecord": "{\n  /** Canonical wire JSON of the original program for mismatch detection. */\n  readonly programWire: string;\n  /** Wire-encoded return value of the original commit. */\n  readonly result: unknown;\n  readonly revision: number;\n}",
+    "CommitReceipt": "{\n  readonly idempotencyKey: string;\n  readonly revision: number;\n  readonly value: unknown;\n}",
+    "JournalEntry": "{\n  readonly baseRevision: number;\n  /** Optional caller-supplied idempotency key for safe commit retries. */\n  readonly idempotencyKey?: string;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  /** Wire-encoded Lion program that reproduces this transaction's mutations. */\n  readonly program: unknown;\n  /** Wire-encoded return value (recorded when `idempotencyKey` is set). */\n  readonly result?: unknown;\n  readonly revision: number;\n  readonly timestampMs: number;\n}",
+    "JournalCheckpoint": "{\n  /** Persisted idempotency receipts up to `revision` so dedup survives compaction. */\n  readonly idempotency?: Readonly<Record<string, IdempotencyRecord>>;\n  /** Content-addressed Prolly Merkle root when backed by a `BlockStore`. */\n  readonly prollyRoot?: ProllyRoot;\n  readonly revision: number;\n  /** Wire-encoded Lion snapshot program produced by `saveDatabase` (legacy/in-memory fallback). */\n  readonly snapshot?: unknown;\n  readonly timestampMs: number;\n}",
     "JournalStore": "{\n  readonly append: (entry: JournalEntry) => Effect.Effect<void, LogicError>;\n  /** Optional group-commit batch append (falls back to sequential `append`). */\n  readonly appendBatch?: (\n    entries: readonly JournalEntry[]\n  ) => Effect.Effect<void, LogicError>;\n  /** Optional content-addressed block store enabling incremental Prolly checkpoints. */\n  readonly blockStore?: BlockStore | undefined;\n  readonly latestCheckpoint: (\n    atOrBeforeRevision?: number\n  ) => Effect.Effect<JournalCheckpoint | undefined, LogicError>;\n  readonly readRange: (\n    afterRevision: number,\n    upToRevision?: number\n  ) => Effect.Effect<readonly JournalEntry[], LogicError>;\n  readonly saveCheckpoint: (\n    checkpoint: JournalCheckpoint\n  ) => Effect.Effect<void, LogicError>;\n}",
-    "CommitOptions": "{\n  /** Optimistic concurrency check: fails with `ConflictError` if stale. */\n  readonly expectedRevision?: number;\n  readonly limits?: ExecutionLimits;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  readonly permissions?: DatabasePermissions;\n}",
-    "CommitResult": "{\n  readonly changed: boolean;\n  readonly entry: JournalEntry | undefined;\n  readonly metrics: ExecutionMetrics;\n  readonly revision: number;\n  readonly value: unknown;\n}",
+    "CommitOptions": "{\n  /** Optimistic concurrency check: fails with `ConflictError` if stale. */\n  readonly expectedRevision?: number;\n  /** Optional idempotency key: retries with the same program reuse the recorded receipt. */\n  readonly idempotencyKey?: string;\n  readonly limits?: ExecutionLimits;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  readonly permissions?: DatabasePermissions;\n}",
+    "CommitResult": "{\n  readonly changed: boolean;\n  /** True when this call reused a previously committed `idempotencyKey`. */\n  readonly deduplicated?: boolean;\n  readonly entry: JournalEntry | undefined;\n  readonly metrics: ExecutionMetrics;\n  readonly revision: number;\n  readonly value: unknown;\n}",
     "Branch": "{\n  readonly baseRevision: number;\n  readonly journal: JournaledDatabase;\n  readonly name: string;\n}",
     "ReplicaSyncResult": "{\n  readonly appliedEntries: number;\n  readonly fromRevision: number;\n  readonly toRevision: number;\n}"
   },
@@ -919,6 +925,11 @@
           "type": "number"
         },
         {
+          "name": "_idempotency",
+          "modifiers": "protected readonly",
+          "type": "Map<string, IdempotencyRecord>"
+        },
+        {
           "name": "_merkle",
           "modifiers": "protected readonly",
           "init": [
@@ -957,6 +968,11 @@
             [
               "revision",
               "number"
+            ],
+            [
+              "idempotency",
+              "Map<string, IdempotencyRecord>",
+              ["map/new"]
             ]
           ],
           "body": [
@@ -984,6 +1000,45 @@
               "this",
               "_revision",
               "revision"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "_idempotency",
+              "idempotency"
+            ]
+          ]
+        },
+        {
+          "doc": "Looks up the recorded receipt for a previously committed `idempotencyKey`.",
+          "name": "getReceipt",
+          "params": [
+            ["idempotencyKey", "string"]
+          ],
+          "returns": "Effect.Effect<CommitReceipt | undefined, EvaluationError>",
+          "body": [
+            "begin",
+            ["define", "rec", ["map/get", [".", "this", "_idempotency"], "idempotencyKey"]],
+            [
+              "if",
+              ["=", "rec", ["undefined"]],
+              ["return", ["effect/succeed", ["undefined"]]]
+            ],
+            [
+              "return",
+              [
+                "effect/map",
+                ["decodeWire", [".", "rec", "result"]],
+                [
+                  "lambda",
+                  ["value"],
+                  {
+                    "idempotencyKey": "idempotencyKey",
+                    "revision": [".", "rec", "revision"],
+                    "value": "value"
+                  }
+                ]
+              ]
             ]
           ]
         },
@@ -1342,7 +1397,7 @@
           ]
         },
         {
-          "doc": "Evaluates `program` as an atomic transaction. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`.",
+          "doc": "Evaluates `program` as an atomic transaction. - Deduplicates retries by `idempotencyKey`. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`.",
           "name": "commit",
           "params": [
             [
@@ -1366,6 +1421,11 @@
                 "effect/gen-self",
                 "this",
                 [
+                  "define",
+                  "pendingIdempotency",
+                  ["map/new", "string, IdempotencyRecord"]
+                ],
+                [
                   "define-destr",
                   "{ entry, exit }",
                   [
@@ -1387,7 +1447,8 @@
                       ],
                       [
                         "array/make"
-                      ]
+                      ],
+                      "pendingIdempotency"
                     ]
                   ]
                 ],
@@ -1459,12 +1520,91 @@
                   ]
                 ],
                 [
+                  "for-of",
+                  ["key", "rec"],
+                  "pendingIdempotency",
+                  ["map/set!", [".", "this", "_idempotency"], "key", "rec"]
+                ],
+                [
                   "return",
                   [
                     ".",
                     "exit",
                     "value"
                   ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "lookupIdempotent",
+          "params": [
+            ["idempotencyKey", "string"],
+            ["programWire", "string"],
+            ["extra?", "ReadonlyMap<string, IdempotencyRecord>"]
+          ],
+          "returns": "Effect.Effect<CommitResult | undefined, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "define",
+              "prior",
+              [
+                "??",
+                ["ts/opt-mcall", "extra", "get", "idempotencyKey"],
+                ["map/get", [".", "this", "_idempotency"], "idempotencyKey"]
+              ]
+            ],
+            [
+              "if",
+              ["=", "prior", ["undefined"]],
+              ["return", ["effect/succeed", ["undefined"]]]
+            ],
+            [
+              "if",
+              ["not", ["=", [".", "prior", "programWire"], "programWire"]],
+              [
+                "return",
+                [
+                  "effect/fail",
+                  [
+                    "new",
+                    "ConflictError",
+                    {
+                      "actual": [".", "this", "_revision"],
+                      "expected": [".", "prior", "revision"],
+                      "message": [
+                        "template",
+                        ["quote", "Idempotency key \""],
+                        "idempotencyKey",
+                        ["quote", "\" was already committed with a different program at revision "],
+                        [".", "prior", "revision"],
+                        ["quote", "."]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ],
+            ["define", "totalFacts", ["countBaseFacts", [".", "this", "_database"]]],
+            [
+              "return",
+              [
+                "effect/map",
+                ["decodeWire", [".", "prior", "result"]],
+                [
+                  "lambda",
+                  ["value"],
+                  {
+                    "changed": false,
+                    "deduplicated": true,
+                    "entry": ["undefined"],
+                    "metrics": { "durationMs": 0, "steps": 0, "totalFacts": "totalFacts" },
+                    "revision": [".", "prior", "revision"],
+                    "value": "value"
+                  }
                 ]
               ]
             ]
@@ -1545,6 +1685,97 @@
         },
         {
           "modifiers": "private",
+          "name": "checkTxPreconditions",
+          "params": [
+            ["opts", "CommitOptions"],
+            ["programWire", "string | undefined"],
+            ["baseRev", "number"],
+            ["pendingIdempotency", "Map<string, IdempotencyRecord>"]
+          ],
+          "returns": "Effect.Effect<Exit.Exit<CommitResult, EvaluationError> | undefined, never>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "if",
+                  [
+                    "and",
+                    ["not", ["=", [".", "opts", "idempotencyKey"], ["undefined"]]],
+                    ["not", ["=", "programWire", ["undefined"]]]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "hitExit",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "exit",
+                          [
+                            ".call",
+                            "this",
+                            "lookupIdempotent",
+                            [".", "opts", "idempotencyKey"],
+                            "programWire",
+                            "pendingIdempotency"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [".call", "Exit", "isFailure", "hitExit"],
+                      ["return", [".call", "Exit", "failCause", [".", "hitExit", "cause"]]]
+                    ],
+                    [
+                      "if",
+                      ["not", ["=", [".", "hitExit", "value"], ["undefined"]]],
+                      ["return", [".call", "Exit", "succeed", [".", "hitExit", "value"]]]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["hasRevisionConflict", [".", "opts", "expectedRevision"], "baseRev"],
+                  [
+                    "return",
+                    [
+                      ".call",
+                      "Exit",
+                      "fail",
+                      [
+                        "new",
+                        "ConflictError",
+                        {
+                          "actual": "baseRev",
+                          "expected": ["as", [".", "opts", "expectedRevision"], "number"],
+                          "message": [
+                            "template",
+                            ["quote", "Expected revision "],
+                            [".", "opts", "expectedRevision"],
+                            ["quote", ", but database is at revision "],
+                            "baseRev",
+                            ["quote", "."]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ],
+                ["return", ["undefined"]]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
           "name": "executeTx",
           "params": [
             [
@@ -1562,6 +1793,10 @@
             [
               "pendingEntries",
               "readonly JournalEntry[]"
+            ],
+            [
+              "pendingIdempotency",
+              "Map<string, IdempotencyRecord>"
             ]
           ],
           "returns": "Effect.Effect<\n    {\n      readonly entry?: JournalEntry;\n      readonly exit: Exit.Exit<CommitResult, EvaluationError>;\n    },\n    EvaluationError\n  >",
@@ -1573,188 +1808,39 @@
                 "effect/gen-self",
                 "this",
                 [
-                  "if",
+                  "define",
+                  "programWire",
                   [
-                    "hasRevisionConflict",
+                    "cond",
+                    [["=", [".", "opts", "idempotencyKey"], ["undefined"]], ["undefined"]],
+                    ["else", ["stringifyWire", "program"]]
+                  ]
+                ],
+                [
+                  "define",
+                  "pre",
+                  [
+                    "yield*",
                     [
-                      ".",
+                      ".call",
+                      "this",
+                      "checkTxPreconditions",
                       "opts",
-                      "expectedRevision"
-                    ],
-                    "baseRev"
-                  ],
-                  [
-                    "begin",
-                    [
-                      "return",
-                      [
-                        "object/spread",
-                        [
-                          "kv",
-                          "exit",
-                          [
-                            ".call",
-                            "Exit",
-                            "fail",
-                            [
-                              "new",
-                              "ConflictError",
-                              [
-                                "object/spread",
-                                [
-                                  "kv",
-                                  "actual",
-                                  "baseRev"
-                                ],
-                                [
-                                  "kv",
-                                  "expected",
-                                  [
-                                    "as",
-                                    [
-                                      ".",
-                                      "opts",
-                                      "expectedRevision"
-                                    ],
-                                    "number"
-                                  ]
-                                ],
-                                [
-                                  "kv",
-                                  "message",
-                                  [
-                                    "template",
-                                    [
-                                      "quote",
-                                      "Expected revision "
-                                    ],
-                                    [
-                                      ".",
-                                      "opts",
-                                      "expectedRevision"
-                                    ],
-                                    [
-                                      "quote",
-                                      ", but database is at revision "
-                                    ],
-                                    "baseRev",
-                                    [
-                                      "quote",
-                                      "."
-                                    ]
-                                  ]
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
+                      "programWire",
+                      "baseRev",
+                      "pendingIdempotency"
                     ]
                   ]
+                ],
+                [
+                  "if",
+                  ["not", ["=", "pre", ["undefined"]]],
+                  ["return", { "exit": "pre" }]
                 ],
                 [
                   "define",
                   "dbRevBefore",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "this",
-                      "_database"
-                    ],
-                    "revision"
-                  ]
-                ],
-                [
-                  "define",
-                  "runOptions",
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "database",
-                      [
-                        ".",
-                        "this",
-                        "_database"
-                      ]
-                    ],
-                    [
-                      "...",
-                      [
-                        "cond",
-                        [
-                          [
-                            "=",
-                            [
-                              ".",
-                              "opts",
-                              "limits"
-                            ],
-                            [
-                              "undefined"
-                            ]
-                          ],
-                          [
-                            "object/spread"
-                          ]
-                        ],
-                        [
-                          "else",
-                          [
-                            "object/spread",
-                            [
-                              "kv",
-                              "limits",
-                              [
-                                ".",
-                                "opts",
-                                "limits"
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "...",
-                      [
-                        "cond",
-                        [
-                          [
-                            "=",
-                            [
-                              ".",
-                              "opts",
-                              "permissions"
-                            ],
-                            [
-                              "undefined"
-                            ]
-                          ],
-                          [
-                            "object/spread"
-                          ]
-                        ],
-                        [
-                          "else",
-                          [
-                            "object/spread",
-                            [
-                              "kv",
-                              "permissions",
-                              [
-                                ".",
-                                "opts",
-                                "permissions"
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  "Omit<RunOptions, \"onMetrics\">"
+                  [".", [".", "this", "_database"], "revision"]
                 ],
                 [
                   "define",
@@ -1768,286 +1854,89 @@
                       [
                         "runWithMetrics",
                         "program",
-                        [
-                          ".",
-                          "this",
-                          "environment"
-                        ],
-                        "runOptions"
+                        [".", "this", "environment"],
+                        ["buildRunOptions", [".", "this", "_database"], "opts"]
                       ]
                     ]
                   ]
                 ],
                 [
                   "if",
-                  [
-                    ".call",
-                    "Exit",
-                    "isFailure",
-                    "outcome"
-                  ],
+                  [".call", "Exit", "isFailure", "outcome"],
                   [
                     "begin",
                     [
                       "if",
-                      [
-                        "not",
-                        [
-                          "=",
-                          [
-                            ".",
-                            [
-                              ".",
-                              "this",
-                              "_database"
-                            ],
-                            "revision"
-                          ],
-                          "dbRevBefore"
-                        ]
-                      ],
-                      [
-                        "begin",
-                        [
-                          "yield*",
-                          [
-                            ".call",
-                            "this",
-                            "replayWithPending",
-                            "pendingEntries"
-                          ]
-                        ]
-                      ]
+                      ["not", ["=", [".", [".", "this", "_database"], "revision"], "dbRevBefore"]],
+                      ["yield*", [".call", "this", "replayWithPending", "pendingEntries"]]
+                    ],
+                    ["return", { "exit": [".call", "Exit", "failCause", [".", "outcome", "cause"]] }]
+                  ]
+                ],
+                ["define-destr", "{ metrics, value }", ["metrics", "value"], [".", "outcome", "value"]],
+                [
+                  "if",
+                  ["=", [".", [".", "this", "_database"], "revision"], "dbRevBefore"],
+                  [
+                    "begin",
+                    [
+                      "recordIdempotent",
+                      "pendingIdempotency",
+                      [".", "opts", "idempotencyKey"],
+                      "programWire",
+                      ["encodeWire", "value"],
+                      "baseRev"
                     ],
                     [
                       "return",
-                      [
-                        "object/spread",
-                        [
-                          "kv",
-                          "exit",
-                          [
-                            ".call",
-                            "Exit",
-                            "failCause",
-                            [
-                              ".",
-                              "outcome",
-                              "cause"
-                            ]
-                          ]
+                      {
+                        "exit": [
+                          ".call",
+                          "Exit",
+                          "succeed",
+                          {
+                            "changed": false,
+                            "entry": ["undefined"],
+                            "metrics": "metrics",
+                            "revision": "baseRev",
+                            "value": "value"
+                          }
                         ]
-                      ]
+                      }
                     ]
                   ]
                 ],
                 [
                   "define-destr",
-                  "{ metrics, value }",
-                  [
-                    "metrics",
-                    "value"
-                  ],
-                  [
-                    ".",
-                    "outcome",
-                    "value"
-                  ]
+                  "{ encodedResult, entry }",
+                  ["encodedResult", "entry"],
+                  ["buildJournalEntry", "baseRev", "program", "value", "opts"]
                 ],
                 [
-                  "if",
-                  [
-                    "=",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "this",
-                        "_database"
-                      ],
-                      "revision"
-                    ],
-                    "dbRevBefore"
-                  ],
-                  [
-                    "begin",
-                    [
-                      "return",
-                      [
-                        "object/spread",
-                        [
-                          "kv",
-                          "exit",
-                          [
-                            ".call",
-                            "Exit",
-                            "succeed",
-                            [
-                              "object/spread",
-                              [
-                                "kv",
-                                "changed",
-                                false
-                              ],
-                              [
-                                "kv",
-                                "entry",
-                                [
-                                  "undefined"
-                                ]
-                              ],
-                              [
-                                "kv",
-                                "metrics",
-                                "metrics"
-                              ],
-                              [
-                                "kv",
-                                "revision",
-                                "baseRev"
-                              ],
-                              [
-                                "kv",
-                                "value",
-                                "value"
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "entry",
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "baseRevision",
-                      "baseRev"
-                    ],
-                    [
-                      "...",
-                      [
-                        "cond",
-                        [
-                          [
-                            "=",
-                            [
-                              ".",
-                              "opts",
-                              "meta"
-                            ],
-                            [
-                              "undefined"
-                            ]
-                          ],
-                          [
-                            "object/spread"
-                          ]
-                        ],
-                        [
-                          "else",
-                          [
-                            "object/spread",
-                            [
-                              "kv",
-                              "meta",
-                              [
-                                ".",
-                                "opts",
-                                "meta"
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "kv",
-                      "program",
-                      [
-                        "encodeWire",
-                        "program"
-                      ]
-                    ],
-                    [
-                      "kv",
-                      "revision",
-                      [
-                        "number/add",
-                        "baseRev",
-                        1
-                      ]
-                    ],
-                    [
-                      "kv",
-                      "timestampMs",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Date"
-                        ],
-                        "now"
-                      ]
-                    ]
-                  ],
-                  "JournalEntry"
+                  "recordIdempotent",
+                  "pendingIdempotency",
+                  [".", "opts", "idempotencyKey"],
+                  "programWire",
+                  "encodedResult",
+                  [".", "entry", "revision"]
                 ],
                 [
                   "return",
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "entry",
-                      "entry"
-                    ],
-                    [
-                      "kv",
-                      "exit",
-                      [
-                        ".call",
-                        "Exit",
-                        "succeed",
-                        [
-                          "object/spread",
-                          [
-                            "kv",
-                            "changed",
-                            true
-                          ],
-                          [
-                            "kv",
-                            "entry",
-                            "entry"
-                          ],
-                          [
-                            "kv",
-                            "metrics",
-                            "metrics"
-                          ],
-                          [
-                            "kv",
-                            "revision",
-                            [
-                              ".",
-                              "entry",
-                              "revision"
-                            ]
-                          ],
-                          [
-                            "kv",
-                            "value",
-                            "value"
-                          ]
-                        ]
-                      ]
+                  {
+                    "entry": "entry",
+                    "exit": [
+                      ".call",
+                      "Exit",
+                      "succeed",
+                      {
+                        "changed": true,
+                        "entry": "entry",
+                        "metrics": "metrics",
+                        "revision": [".", "entry", "revision"],
+                        "value": "value"
+                      }
                     ]
-                  ]
+                  }
                 ]
               ]
             ]
@@ -2085,6 +1974,11 @@
                     "array/make"
                   ],
                   "JournalEntry[]"
+                ],
+                [
+                  "define",
+                  "pendingIdempotency",
+                  ["map/new", "string, IdempotencyRecord"]
                 ],
                 [
                   "let",
@@ -2125,7 +2019,8 @@
                           ]
                         ],
                         "nextRev",
-                        "pendingEntries"
+                        "pendingEntries",
+                        "pendingIdempotency"
                       ]
                     ]
                   ],
@@ -2260,6 +2155,12 @@
                   ]
                 ],
                 [
+                  "for-of",
+                  ["key", "rec"],
+                  "pendingIdempotency",
+                  ["map/set!", [".", "this", "_idempotency"], "key", "rec"]
+                ],
+                [
                   "return",
                   "outcomes"
                 ]
@@ -2307,6 +2208,15 @@
                   ]
                 ],
                 [
+                  "define",
+                  "idempotency",
+                  [
+                    "cond",
+                    [["=", ["map/size", [".", "this", "_idempotency"]], 0], ["undefined"]],
+                    ["else", [".call", ["global", "Object"], "fromEntries", [".", "this", "_idempotency"]]]
+                  ]
+                ],
+                [
                   "let-decl",
                   "checkpoint",
                   "JournalCheckpoint"
@@ -2315,18 +2225,8 @@
                   "if",
                   [
                     "=",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "this",
-                        "store"
-                      ],
-                      "blockStore"
-                    ],
-                    [
-                      "undefined"
-                    ]
+                    [".", [".", "this", "store"], "blockStore"],
+                    ["undefined"]
                   ],
                   [
                     "begin",
@@ -2337,19 +2237,8 @@
                         "yield*",
                         [
                           "saveDatabase",
-                          [
-                            ".",
-                            "this",
-                            "_database"
-                          ],
-                          [
-                            "object/spread",
-                            [
-                              "kv",
-                              "isBound",
-                              "isBound"
-                            ]
-                          ]
+                          [".", "this", "_database"],
+                          ["object/spread", ["kv", "isBound", "isBound"]]
                         ]
                       ]
                     ],
@@ -2359,34 +2248,16 @@
                       [
                         "object/spread",
                         [
-                          "kv",
-                          "revision",
+                          "...",
                           [
-                            ".",
-                            "this",
-                            "_revision"
+                            "cond",
+                            [["=", "idempotency", ["undefined"]], ["object/spread"]],
+                            ["else", ["object/spread", ["kv", "idempotency", "idempotency"]]]
                           ]
                         ],
-                        [
-                          "kv",
-                          "snapshot",
-                          [
-                            "encodeWire",
-                            "snapshot"
-                          ]
-                        ],
-                        [
-                          "kv",
-                          "timestampMs",
-                          [
-                            ".call",
-                            [
-                              "global",
-                              "Date"
-                            ],
-                            "now"
-                          ]
-                        ]
+                        ["kv", "revision", [".", "this", "_revision"]],
+                        ["kv", "snapshot", ["encodeWire", "snapshot"]],
+                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]]
                       ]
                     ]
                   ],
@@ -2399,28 +2270,9 @@
                         "yield*",
                         [
                           "snapshotDatabaseToProlly",
-                          [
-                            ".",
-                            "this",
-                            "_database"
-                          ],
-                          [
-                            ".",
-                            [
-                              ".",
-                              "this",
-                              "store"
-                            ],
-                            "blockStore"
-                          ],
-                          [
-                            "object/spread",
-                            [
-                              "kv",
-                              "isBound",
-                              "isBound"
-                            ]
-                          ]
+                          [".", "this", "_database"],
+                          [".", [".", "this", "store"], "blockStore"],
+                          ["object/spread", ["kv", "isBound", "isBound"]]
                         ]
                       ]
                     ],
@@ -2430,31 +2282,16 @@
                       [
                         "object/spread",
                         [
-                          "kv",
-                          "prollyRoot",
-                          "prollyRoot"
-                        ],
-                        [
-                          "kv",
-                          "revision",
+                          "...",
                           [
-                            ".",
-                            "this",
-                            "_revision"
+                            "cond",
+                            [["=", "idempotency", ["undefined"]], ["object/spread"]],
+                            ["else", ["object/spread", ["kv", "idempotency", "idempotency"]]]
                           ]
                         ],
-                        [
-                          "kv",
-                          "timestampMs",
-                          [
-                            ".call",
-                            [
-                              "global",
-                              "Date"
-                            ],
-                            "now"
-                          ]
-                        ]
+                        ["kv", "prollyRoot", "prollyRoot"],
+                        ["kv", "revision", [".", "this", "_revision"]],
+                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]]
                       ]
                     ]
                   ]
@@ -2688,7 +2525,12 @@
                               "environment"
                             ],
                             "forkedDb",
-                            "baseRevision"
+                            "baseRevision",
+                            [
+                              "new",
+                              "Map",
+                              [".", "this", "_idempotency"]
+                            ]
                           ]
                         ],
                         [
@@ -3096,6 +2938,11 @@
                         ".",
                         "this",
                         "_database"
+                      ],
+                      [
+                        ".",
+                        "this",
+                        "_idempotency"
                       ]
                     ]
                   ]
@@ -3147,6 +2994,131 @@
     }
   ],
   "functions": [
+    {
+      "name": "buildRunOptions",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["opts", "CommitOptions"]
+      ],
+      "returns": "Omit<RunOptions, \"onMetrics\">",
+      "body": [
+        "object/spread",
+        ["kv", "database", "database"],
+        [
+          "...",
+          [
+            "cond",
+            [["=", [".", "opts", "limits"], ["undefined"]], ["object/spread"]],
+            ["else", ["object/spread", ["kv", "limits", [".", "opts", "limits"]]]]
+          ]
+        ],
+        [
+          "...",
+          [
+            "cond",
+            [["=", [".", "opts", "permissions"], ["undefined"]], ["object/spread"]],
+            ["else", ["object/spread", ["kv", "permissions", [".", "opts", "permissions"]]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildJournalEntry",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["baseRev", "number"],
+        ["program", "unknown"],
+        ["value", "unknown"],
+        ["opts", "CommitOptions"]
+      ],
+      "returns": "{ readonly encodedResult: unknown; readonly entry: JournalEntry }",
+      "body": [
+        "begin",
+        [
+          "define",
+          "encodedResult",
+          [
+            "cond",
+            [["=", [".", "opts", "idempotencyKey"], ["undefined"]], ["undefined"]],
+            ["else", ["encodeWire", "value"]]
+          ]
+        ],
+        [
+          "define",
+          "entry",
+          [
+            "object/spread",
+            ["kv", "baseRevision", "baseRev"],
+            [
+              "...",
+              [
+                "cond",
+                [["=", [".", "opts", "idempotencyKey"], ["undefined"]], ["object/spread"]],
+                ["else", ["object/spread", ["kv", "idempotencyKey", [".", "opts", "idempotencyKey"]]]]
+              ]
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [["=", [".", "opts", "meta"], ["undefined"]], ["object/spread"]],
+                ["else", ["object/spread", ["kv", "meta", [".", "opts", "meta"]]]]
+              ]
+            ],
+            ["kv", "program", ["encodeWire", "program"]],
+            [
+              "...",
+              [
+                "cond",
+                [["=", [".", "opts", "idempotencyKey"], ["undefined"]], ["object/spread"]],
+                ["else", ["object/spread", ["kv", "result", "encodedResult"]]]
+              ]
+            ],
+            ["kv", "revision", ["number/add", "baseRev", 1]],
+            ["kv", "timestampMs", [".call", ["global", "Date"], "now"]]
+          ],
+          "JournalEntry"
+        ],
+        ["return", { "encodedResult": "encodedResult", "entry": "entry" }]
+      ]
+    },
+    {
+      "name": "recordIdempotent",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["target", "Map<string, IdempotencyRecord>"],
+        ["idempotencyKey", "string | undefined"],
+        ["programWire", "string | undefined"],
+        ["encodedResult", "unknown"],
+        ["revision", "number"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "idempotencyKey", ["undefined"]]],
+            ["not", ["=", "programWire", ["undefined"]]]
+          ],
+          [
+            "map/set!",
+            "target",
+            "idempotencyKey",
+            {
+              "programWire": "programWire",
+              "result": "encodedResult",
+              "revision": "revision"
+            }
+          ]
+        ]
+      ]
+    },
     {
       "name": "selectLatestCheckpoint",
       "typeParams": "T extends { readonly revision: number }",
@@ -3262,76 +3234,42 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        [
-          "entries",
-          "readonly JournalEntry[]"
-        ],
-        [
-          "environment",
-          "Record<string, unknown>"
-        ],
-        [
-          "database",
-          "LogicDatabase"
-        ]
+        ["entries", "readonly JournalEntry[]"],
+        ["environment", "Record<string, unknown>"],
+        ["database", "LogicDatabase"],
+        ["idempotency?", "Map<string, IdempotencyRecord>"]
       ],
       "returns": "Effect.Effect<number | undefined, EvaluationError>",
       "body": [
         "effect/gen",
-        [
-          "let-decl",
-          "lastRevision",
-          "number | undefined"
-        ],
+        ["let-decl", "lastRevision", "number | undefined"],
         [
           "for-of",
           "entry",
           "entries",
+          ["define", "program", ["yield*", ["decodeWire", [".", "entry", "program"]]]],
+          ["yield*", ["run", "program", "environment", ["object/spread", ["kv", "database", "database"]]]],
           [
-            "define",
-            "program",
+            "if",
             [
-              "yield*",
-              [
-                "decodeWire",
-                [
-                  ".",
-                  "entry",
-                  "program"
-                ]
-              ]
+              "and",
+              ["not", ["=", "idempotency", ["undefined"]]],
+              ["not", ["=", [".", "entry", "idempotencyKey"], ["undefined"]]]
+            ],
+            [
+              "map/set!",
+              "idempotency",
+              [".", "entry", "idempotencyKey"],
+              {
+                "programWire": [".call", ["global", "JSON"], "stringify", [".", "entry", "program"]],
+                "result": [".", "entry", "result"],
+                "revision": [".", "entry", "revision"]
+              }
             ]
           ],
-          [
-            "yield*",
-            [
-              "run",
-              "program",
-              "environment",
-              [
-                "object/spread",
-                [
-                  "kv",
-                  "database",
-                  "database"
-                ]
-              ]
-            ]
-          ],
-          [
-            "set!",
-            "lastRevision",
-            [
-              ".",
-              "entry",
-              "revision"
-            ]
-          ]
+          ["set!", "lastRevision", [".", "entry", "revision"]]
         ],
-        [
-          "return",
-          "lastRevision"
-        ]
+        ["return", "lastRevision"]
       ]
     },
     {
@@ -3340,206 +3278,62 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        [
-          "store",
-          "JournalStore"
-        ],
-        [
-          "environment",
-          "Record<string, unknown>"
-        ],
-        [
-          "upToRevision?",
-          "number"
-        ]
+        ["store", "JournalStore"],
+        ["environment", "Record<string, unknown>"],
+        ["upToRevision?", "number"]
       ],
-      "returns": "Effect.Effect<\n  { readonly database: LogicDatabase; readonly revision: number },\n  EvaluationError\n>",
+      "returns": "Effect.Effect<\n  {\n    readonly database: LogicDatabase;\n    readonly idempotency: Map<string, IdempotencyRecord>;\n    readonly revision: number;\n  },\n  EvaluationError\n>",
       "body": [
         "effect/gen",
-        [
-          "define",
-          "checkpoint",
-          [
-            "yield*",
-            [
-              ".call",
-              "store",
-              "latestCheckpoint",
-              "upToRevision"
-            ]
-          ]
-        ],
-        [
-          "let",
-          "database",
-          [
-            "new",
-            "LogicDatabase"
-          ]
-        ],
-        [
-          "let",
-          "revision",
-          0
-        ],
+        ["define", "checkpoint", ["yield*", [".call", "store", "latestCheckpoint", "upToRevision"]]],
+        ["let", "database", ["new", "LogicDatabase"]],
+        ["let", "revision", 0],
+        ["define", "idempotency", ["map/new", "string, IdempotencyRecord"]],
         [
           "if",
-          [
-            "not",
-            [
-              "=",
-              "checkpoint",
-              [
-                "undefined"
-              ]
-            ]
-          ],
+          ["not", ["=", "checkpoint", ["undefined"]]],
           [
             "begin",
             [
               "if",
               [
                 "and",
-                [
-                  "not",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "checkpoint",
-                      "prollyRoot"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "store",
-                      "blockStore"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ]
+                ["not", ["=", [".", "checkpoint", "prollyRoot"], ["undefined"]]],
+                ["not", ["=", [".", "store", "blockStore"], ["undefined"]]]
+              ],
+              [
+                "set!",
+                "database",
+                ["yield*", ["loadDatabaseFromProlly", [".", "checkpoint", "prollyRoot"], [".", "store", "blockStore"], "environment"]]
               ],
               [
                 "begin",
-                [
-                  "set!",
-                  "database",
-                  [
-                    "yield*",
-                    [
-                      "loadDatabaseFromProlly",
-                      [
-                        ".",
-                        "checkpoint",
-                        "prollyRoot"
-                      ],
-                      [
-                        ".",
-                        "store",
-                        "blockStore"
-                      ],
-                      "environment"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "begin",
-                [
-                  "define",
-                  "snapshot",
-                  [
-                    "yield*",
-                    [
-                      "decodeWire",
-                      [
-                        ".",
-                        "checkpoint",
-                        "snapshot"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "database",
-                  [
-                    "yield*",
-                    [
-                      "loadDatabase",
-                      "snapshot",
-                      "environment"
-                    ]
-                  ]
-                ]
+                ["define", "snapshot", ["yield*", ["decodeWire", [".", "checkpoint", "snapshot"]]]],
+                ["set!", "database", ["yield*", ["loadDatabase", "snapshot", "environment"]]]
               ]
             ],
             [
-              "set!",
-              "revision",
+              "if",
+              ["not", ["=", [".", "checkpoint", "idempotency"], ["undefined"]]],
               [
-                ".",
-                "checkpoint",
-                "revision"
+                "for-of",
+                ["key", "rec"],
+                [".call", ["global", "Object"], "entries", [".", "checkpoint", "idempotency"]],
+                ["map/set!", "idempotency", "key", "rec"]
               ]
-            ]
+            ],
+            ["set!", "revision", [".", "checkpoint", "revision"]]
           ]
         ],
-        [
-          "define",
-          "entries",
-          [
-            "yield*",
-            [
-              ".call",
-              "store",
-              "readRange",
-              "revision",
-              "upToRevision"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "replayed",
-          [
-            "yield*",
-            [
-              "applyJournalEntries",
-              "entries",
-              "environment",
-              "database"
-            ]
-          ]
-        ],
+        ["define", "entries", ["yield*", [".call", "store", "readRange", "revision", "upToRevision"]]],
+        ["define", "replayed", ["yield*", ["applyJournalEntries", "entries", "environment", "database", "idempotency"]]],
         [
           "return",
           [
             "object/spread",
-            [
-              "kv",
-              "database",
-              "database"
-            ],
-            [
-              "kv",
-              "revision",
-              [
-                "??",
-                "replayed",
-                "revision"
-              ]
-            ]
+            ["kv", "database", "database"],
+            ["kv", "idempotency", "idempotency"],
+            ["kv", "revision", ["??", "replayed", "revision"]]
           ]
         ]
       ]
@@ -3549,43 +3343,21 @@
       "doc": "Opens a `JournaledDatabase` by loading the latest checkpoint in `store` and replaying any subsequent journal entries.",
       "runtimeOnly": true,
       "params": [
-        [
-          "store",
-          "JournalStore"
-        ],
-        [
-          "environment",
-          "Record<string, unknown>"
-        ]
+        ["store", "JournalStore"],
+        ["environment", "Record<string, unknown>"]
       ],
       "returns": "Effect.Effect<JournaledDatabase, EvaluationError>",
       "body": [
         ".call",
         "Effect",
         "map",
-        [
-          "replayIntoDatabase",
-          "store",
-          "environment"
-        ],
+        ["replayIntoDatabase", "store", "environment"],
         [
           "lambda",
-          [
-            "{ database, revision }"
-          ],
-          [
-            "new",
-            "JournaledDatabase",
-            "store",
-            "environment",
-            "database",
-            "revision"
-          ],
+          ["{ database, idempotency, revision }"],
+          ["new", "JournaledDatabase", "store", "environment", "database", "revision", "idempotency"],
           "",
-          [
-            "database",
-            "revision"
-          ]
+          ["database", "idempotency", "revision"]
         ]
       ]
     },
@@ -3594,48 +3366,22 @@
       "doc": "Opens a read-only SWMR `ReadReplica` hydrated from `store`.",
       "runtimeOnly": true,
       "params": [
-        [
-          "store",
-          "JournalStore"
-        ],
-        [
-          "environment",
-          "Record<string, unknown>"
-        ],
-        [
-          "upToRevision?",
-          "number"
-        ]
+        ["store", "JournalStore"],
+        ["environment", "Record<string, unknown>"],
+        ["upToRevision?", "number"]
       ],
       "returns": "Effect.Effect<ReadReplica, EvaluationError>",
       "body": [
         ".call",
         "Effect",
         "map",
-        [
-          "replayIntoDatabase",
-          "store",
-          "environment",
-          "upToRevision"
-        ],
+        ["replayIntoDatabase", "store", "environment", "upToRevision"],
         [
           "lambda",
-          [
-            "{ database, revision }"
-          ],
-          [
-            "new",
-            "ReadReplica",
-            "store",
-            "environment",
-            "database",
-            "revision"
-          ],
+          ["{ database, idempotency, revision }"],
+          ["new", "ReadReplica", "store", "environment", "database", "revision", "idempotency"],
           "",
-          [
-            "database",
-            "revision"
-          ]
+          ["database", "idempotency", "revision"]
         ]
       ]
     }

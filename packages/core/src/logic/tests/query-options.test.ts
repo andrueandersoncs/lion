@@ -1,7 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Arbitrary, Effect, Schema } from "effect";
 import { analyze } from "@/analysis/analyze";
 import { run } from "@/evaluation/evaluate";
+import { applyQueryOptions } from "@/logic/query-options";
+import { compareValues } from "@/logic/terms";
 import { stdlib } from "@/modules";
 
 const scores = [
@@ -149,4 +151,44 @@ describe("query options", () => {
       "options",
     ]);
   });
+
+  it.prop(
+    "bounded top-K selection matches full stable sort + slice for arbitrary rows, orders, offsets, and limits",
+    {
+      descending: Schema.Boolean,
+      limit: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 12 }))
+      ),
+      offset: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 8 }))
+      ),
+      rows: Arbitrary.array(
+        Arbitrary.schema(
+          Schema.Struct({
+            id: Schema.Int.check(
+              Schema.isBetween({ minimum: 0, maximum: 100 })
+            ),
+            score: Schema.Int.check(
+              Schema.isBetween({ minimum: -5, maximum: 5 })
+            ),
+          })
+        ),
+        { maxLength: 60, minLength: 0 }
+      ),
+    },
+    ({ descending, limit, offset, rows }) => {
+      const actual = applyQueryOptions(rows, {
+        limit,
+        offset,
+        order: [{ descending, name: "score" }],
+      });
+      const expected = [...rows]
+        .sort((a, b) => {
+          const cmp = compareValues(a.score, b.score);
+          return descending ? -cmp : cmp;
+        })
+        .slice(offset, offset + limit);
+      expect(actual).toEqual(expected);
+    }
+  );
 });

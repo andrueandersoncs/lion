@@ -38,12 +38,26 @@ import {
 import { TenantHost } from "./tenants.ts";
 
 const TENANT_ROUTE_PREFIX = "/v1/tenants/";
+const THREAD_ROUTE_PREFIX = "/v1/threads/";
+const COMMIT_RECEIPT_PREFIX = "/v1/commits/";
 
 const CORS_HEADERS = {
-  "access-control-allow-headers": "authorization, content-type",
+  "access-control-allow-headers":
+    "authorization, content-type, idempotency-key",
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-origin": "*",
 } as const;
+
+const headerString = (
+  req: http.IncomingMessage,
+  name: string
+): string | undefined => {
+  const raw = req.headers[name.toLowerCase()];
+  if (typeof raw === "string" && raw.trim() !== "") {
+    return raw.trim();
+  }
+  return undefined;
+};
 
 export interface LionServerOptions extends LionMcpOptions {
   /** Compact tenant journals before hibernating when `multiTenant: true` (default true). */
@@ -238,6 +252,36 @@ const handleOntologyGetRoute = async (
   }
 };
 
+const handleCommitReceiptRoute = async (
+  session: LionRuntimeSession,
+  pathname: string,
+  branch: string | undefined,
+  res: http.ServerResponse
+): Promise<boolean> => {
+  if (!pathname.startsWith(COMMIT_RECEIPT_PREFIX)) {
+    return false;
+  }
+  const key = decodeURIComponent(pathname.slice(COMMIT_RECEIPT_PREFIX.length));
+  const exit = await Effect.runPromiseExit(
+    session.getCommitReceipt(key, branch)
+  );
+  if (Exit.isFailure(exit)) {
+    const { message, tag } = extractErrorInfo(exit.cause);
+    sendJson(res, statusForErrorTag(tag), { error: message, tag });
+    return true;
+  }
+  if (exit.value === undefined) {
+    sendJson(res, 404, {
+      error: `No commit receipt found for idempotency key "${key}".`,
+      found: false,
+      tag: "NotFoundError",
+    });
+    return true;
+  }
+  sendJson(res, 200, exit.value);
+  return true;
+};
+
 const handleGetRoute = async (
   session: LionRuntimeSession,
   url: URL,
@@ -297,7 +341,7 @@ const handleGetRoute = async (
       return true;
     }
     default:
-      return false;
+      return handleCommitReceiptRoute(session, url.pathname, branch, res);
   }
 };
 
@@ -433,9 +477,12 @@ const handlePostRoute = async (
       const body = JSON.parse(await readBody(req)) as {
         readonly branch?: string;
         readonly expectedRevision?: number;
+        readonly idempotencyKey?: string;
         readonly meta?: Readonly<Record<string, unknown>>;
         readonly program: unknown;
       };
+      const idempotencyKey =
+        body.idempotencyKey ?? headerString(req, "idempotency-key");
       await handleEffect(
         res,
         session.commit(body.program, {
@@ -443,7 +490,25 @@ const handlePostRoute = async (
           ...(body.expectedRevision === undefined
             ? {}
             : { expectedRevision: body.expectedRevision }),
+          ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
           ...(body.meta === undefined ? {} : { meta: body.meta }),
+        })
+      );
+      return true;
+    }
+    case "/v1/preview-acts": {
+      const body = JSON.parse(await readBody(req)) as {
+        readonly branch?: string;
+        readonly program: unknown;
+        readonly wantRelation?: string;
+      };
+      await handleEffect(
+        res,
+        session.previewActs(body.program, {
+          ...(body.branch === undefined ? {} : { branch: body.branch }),
+          ...(body.wantRelation === undefined
+            ? {}
+            : { wantRelation: body.wantRelation }),
         })
       );
       return true;
@@ -534,6 +599,116 @@ const handlePostRoute = async (
   }
 };
 
+const handleAllocateThreadRoute = async (
+  tenantHost: TenantHost,
+  req: http.IncomingMessage,
+  res: http.ServerResponse
+): Promise<void> => {
+  const body = JSON.parse(await readBody(req)) as {
+    readonly actor?: string;
+    readonly forkState?: boolean;
+    readonly instance?: string;
+    readonly name?: string;
+    readonly parentThreadId?: string;
+  };
+  if (typeof body.parentThreadId === "string") {
+    const thread = await tenantHost.allocateChildThread({
+      ...(body.forkState === undefined ? {} : { forkState: body.forkState }),
+      ...(body.name === undefined ? {} : { name: body.name }),
+      parentThreadId: body.parentThreadId,
+    });
+    sendJson(res, 201, thread);
+    return;
+  }
+  if (typeof body.instance !== "string" || body.instance === "") {
+    sendJson(res, 400, {
+      error: "Allocating a root thread requires a non-empty `instance`.",
+      tag: "BadRequestError",
+    });
+    return;
+  }
+  const thread = await tenantHost.allocateRootThread({
+    ...(body.actor === undefined ? {} : { actor: body.actor }),
+    instance: body.instance,
+    ...(body.name === undefined ? {} : { name: body.name }),
+  });
+  sendJson(res, 201, thread);
+};
+
+const handleThreadActionRoute = async (
+  tenantHost: TenantHost,
+  method: string,
+  threadId: string,
+  subPath: string,
+  req: http.IncomingMessage,
+  res: http.ServerResponse
+): Promise<boolean> => {
+  if (method === "GET" && subPath === "/lineage") {
+    sendJson(res, 200, await tenantHost.getThreadLineage(threadId));
+    return true;
+  }
+  if (method !== "POST" || subPath !== "/merge") {
+    return false;
+  }
+  const body = await readOptionalJson(req);
+  const idempotencyKey =
+    typeof body.idempotencyKey === "string"
+      ? body.idempotencyKey
+      : headerString(req, "idempotency-key");
+  const requireBaseRevision =
+    typeof body.requireBaseRevision === "boolean"
+      ? body.requireBaseRevision
+      : undefined;
+  sendJson(
+    res,
+    200,
+    await tenantHost.mergeChildThread(threadId, {
+      ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
+      ...(requireBaseRevision === undefined ? {} : { requireBaseRevision }),
+    })
+  );
+  return true;
+};
+
+const handleThreadRoute = async (
+  tenantHost: TenantHost,
+  method: string,
+  url: URL,
+  req: http.IncomingMessage,
+  res: http.ServerResponse
+): Promise<boolean> => {
+  if (method === "GET" && url.pathname === "/v1/threads") {
+    const actor = url.searchParams.get("actor") ?? undefined;
+    const instance = url.searchParams.get("instance") ?? undefined;
+    const threads = await tenantHost.listThreads({
+      ...(actor === undefined ? {} : { actor }),
+      ...(instance === undefined ? {} : { instance }),
+    });
+    sendJson(res, 200, { threads });
+    return true;
+  }
+  if (method === "POST" && url.pathname === "/v1/threads") {
+    await handleAllocateThreadRoute(tenantHost, req, res);
+    return true;
+  }
+  if (!url.pathname.startsWith(THREAD_ROUTE_PREFIX)) {
+    return false;
+  }
+  const rest = url.pathname.slice(THREAD_ROUTE_PREFIX.length);
+  const slash = rest.indexOf("/");
+  if (slash <= 0) {
+    return false;
+  }
+  return handleThreadActionRoute(
+    tenantHost,
+    method,
+    decodeURIComponent(rest.slice(0, slash)),
+    rest.slice(slash),
+    req,
+    res
+  );
+};
+
 const handleTenantRoute = async (
   tenantHost: TenantHost,
   method: string,
@@ -541,6 +716,9 @@ const handleTenantRoute = async (
   req: http.IncomingMessage,
   res: http.ServerResponse
 ): Promise<boolean> => {
+  if (await handleThreadRoute(tenantHost, method, url, req, res)) {
+    return true;
+  }
   if (method === "GET" && url.pathname === "/v1/tenants") {
     sendJson(res, 200, await tenantHost.listTenants());
     return true;

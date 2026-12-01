@@ -6,6 +6,7 @@
  * - [prove] isNonNegativeInt accepts all integers n >= 0 and rejects all integers n < 0 (proved: true, proof/valid?: true)
  * - [prove] isValidAssert accepts null, some, none and rejects other values (proved: true, proof/valid?: true)
  * - [prove] validateKeyColumns rejects empty, unknown, and duplicate keys and accepts valid unique subsets (proved: true, proof/valid?: true)
+ * - [prove] useTopKSelection holds only when 0 < end < total (proved: true, proof/valid?: true)
  */
 
 export interface KeyValidationResult {
@@ -55,3 +56,7 @@ export const validateKeyColumns = (columns: readonly string[], key: readonly str
   }
   return (({ "kind": "ok" }) as unknown as KeyValidationResult);
 };
+
+/** Whether bounded top-K max-heap selection beats full sort for selecting `end` rows out of `total`. */
+export const useTopKSelection = (total: number, end: number): boolean =>
+  (end > 0) && (((end * 2) as unknown as number) < total);

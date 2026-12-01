@@ -13,14 +13,14 @@
       [".", "OpenTUI", "ScrollBoxRenderable"],
       "renderer",
       {
+        "border": true,
+        "gap": 2,
+        "height": "100%",
+        "padding": 1,
         "stickyScroll": true,
         "stickyStart": "bottom",
-        "width": "100%",
-        "height": "100%",
-        "border": true,
-        "title": "Messages",
-        "padding": 1,
-        "gap": 4
+        "title": "Lion Reactive Agent (behavior = rules(facts))",
+        "width": "100%"
       }
     ]
   ],
@@ -29,9 +29,7 @@
     "input-box",
     [
       [".", "OpenTUI", "Box"],
-      {
-        "border": true
-      },
+      { "border": true },
       [
         "define",
         "my-input",
@@ -62,300 +60,9 @@
         "()",
         "OpenTUI",
         "Box",
-        {
-          "border": true,
-          "title": "label"
-        },
+        { "border": true, "title": "label" },
         ["()", "OpenTUI", "Text", { "content": "text" }]
       ]
-    ]
-  ],
-  [
-    "define",
-    "file-read-tool",
-    [
-      "()",
-      "AI",
-      "tool",
-      {
-        "description": "Read a file",
-        "inputSchema": [
-          "()",
-          "Zod",
-          "object",
-          {
-            "path": [
-              "()",
-              ["()", "Zod", "string"],
-              "describe",
-              "Path string to the file to read. This is passed directly to the node.js fs.readFileSync function, so make sure it is formatted as expected."
-            ]
-          }
-        ],
-        "execute": [
-          "=>",
-          [
-            "lambda",
-            ["input", "options"],
-            ["()", "fs", "readFileSync", [".", "input", "path"], "utf8"]
-          ]
-        ]
-      }
-    ]
-  ],
-  [
-    "define",
-    "read-directory-tool",
-    [
-      "()",
-      "AI",
-      "tool",
-      {
-        "description": "Read a directory",
-        "inputSchema": [
-          "()",
-          "Zod",
-          "object",
-          {
-            "path": [
-              "()",
-              ["()", "Zod", "string"],
-              "describe",
-              "Path string to the directory to read. This is passed directly to the node.js fs.readdirSync function, so make sure it is formatted as expected."
-            ]
-          }
-        ],
-        "execute": [
-          "=>",
-          [
-            "lambda",
-            ["input", "options"],
-            ["()", "fs", "readdirSync", [".", "input", "path"]]
-          ]
-        ]
-      }
-    ]
-  ],
-  [
-    "define",
-    "edit-file-tool",
-    [
-      "()",
-      "AI",
-      "tool",
-      {
-        "description": "Edit a file by replacing exactly one matching string",
-        "inputSchema": [
-          "()",
-          "Zod",
-          "object",
-          {
-            "path": [
-              "()",
-              ["()", "Zod", "string"],
-              "describe",
-              "Path string to the file to edit. This is passed directly to the node.js fs.readFileSync and fs.writeFileSync functions, so make sure it is formatted as expected."
-            ],
-            "old-string": [
-              "()",
-              ["()", "Zod", "string"],
-              "describe",
-              "The exact string to replace. It must match exactly one occurrence in the file."
-            ],
-            "new-string": [
-              "()",
-              ["()", "Zod", "string"],
-              "describe",
-              "The replacement string to write in place of old-string."
-            ]
-          }
-        ],
-        "execute": [
-          "=>",
-          [
-            "lambda",
-            ["input", "options"],
-            [
-              "begin",
-              [
-                "define",
-                "contents",
-                ["()", "fs", "readFileSync", [".", "input", "path"], "utf8"]
-              ],
-              ["console/log", { "contents": "contents" }],
-              [
-                "define",
-                "parts",
-                ["()", "contents", "split", [".", "input", "old-string"]]
-              ],
-              ["console/log", { "parts": "parts" }],
-              [
-                "define",
-                "match-count",
-                ["number/subtract", [".", "parts", "length"], 1]
-              ],
-              ["console/log", { "match-count": "match-count" }],
-              [
-                "cond",
-                [
-                  ["boolean/not", ["number/equals?", "match-count", 1]],
-                  [
-                    "new",
-                    "Error",
-                    [
-                      "string/concat",
-                      "Expected exactly one match for old-string in file, found ",
-                      "match-count"
-                    ]
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "begin",
-                    [
-                      "define",
-                      "updated-contents",
-                      [
-                        "string/concat",
-                        [".", "parts", "0"],
-                        [".", "input", "new-string"],
-                        [".", "parts", "1"]
-                      ]
-                    ],
-                    [
-                      "()",
-                      "fs",
-                      "writeFileSync",
-                      [".", "input", "path"],
-                      "updated-contents"
-                    ],
-                    "updated-contents"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ]
-      }
-    ]
-  ],
-  [
-    "define",
-    "lion-check-tool",
-    [
-      "()",
-      "AI",
-      "tool",
-      {
-        "description": "Statically analyze, lint, and generate RFC 6902 auto-fix patches for a Lion JSON program without running it.",
-        "inputSchema": [
-          "()",
-          "Zod",
-          "object",
-          {
-            "programJson": [
-              "()",
-              ["()", "Zod", "string"],
-              "describe",
-              "Lion JSON program serialized as a JSON string."
-            ],
-            "applyFixes": ["()", ["()", "Zod", "boolean"], "optional"]
-          }
-        ],
-        "execute": [
-          "=>",
-          [
-            "lambda",
-            ["input", "options"],
-            [
-              "()",
-              "LionHost",
-              "checkLion",
-              [".", "input", "programJson"],
-              [".", "input", "applyFixes"]
-            ]
-          ]
-        ]
-      }
-    ]
-  ],
-  [
-    "define",
-    "memory-commit-tool",
-    [
-      "()",
-      "AI",
-      "tool",
-      {
-        "description": "Commit structured Lion facts or rules to the agent's journaled LogicDatabase (agent_note, agent_decision, supersedes).",
-        "inputSchema": [
-          "()",
-          "Zod",
-          "object",
-          {
-            "programJson": [
-              "()",
-              ["()", "Zod", "string"],
-              "describe",
-              "Lion JSON program (fact/rule/retract) to commit atomically."
-            ]
-          }
-        ],
-        "execute": [
-          "=>",
-          [
-            "lambda",
-            ["input", "options"],
-            ["()", "LionHost", "commitMemory", [".", "input", "programJson"]]
-          ]
-        ]
-      }
-    ]
-  ],
-  [
-    "define",
-    "memory-preview-tool",
-    [
-      "()",
-      "AI",
-      "tool",
-      {
-        "description": "Preview counterfactual changes against the agent's journaled Lion memory using assuming without mutating state.",
-        "inputSchema": [
-          "()",
-          "Zod",
-          "object",
-          {
-            "changesJson": [
-              "()",
-              ["()", "Zod", "string"],
-              "describe",
-              "JSON array of Lion fact/retract/rule change forms to assume."
-            ],
-            "goalJson": [
-              "()",
-              ["()", "Zod", "string"],
-              "describe",
-              "Lion find/query expression to evaluate under the assumed changes."
-            ]
-          }
-        ],
-        "execute": [
-          "=>",
-          [
-            "lambda",
-            ["input", "options"],
-            [
-              "()",
-              "LionHost",
-              "previewAssuming",
-              [".", "input", "changesJson"],
-              [".", "input", "goalJson"]
-            ]
-          ]
-        ]
-      }
     ]
   ],
   [
@@ -369,28 +76,69 @@
   ],
   [
     "define",
-    "render-message-step",
+    "render-act",
     [
       "lambda",
-      ["step"],
+      ["act"],
       [
-        "array/map",
-        [".", "step", "content"],
+        "cond",
         [
-          "lambda",
-          ["content"],
+          ["string/equals?", [".", "act", "kind"], "compact"],
           [
-            "match",
-            "content",
-            [],
-            ["lambda", ["content"], "Unknown content type"]
+            "add-message-box",
+            "Context Compacted",
+            ["object/json-stringify", [".", "act", "result"], null, 2]
+          ]
+        ],
+        [
+          ["string/equals?", [".", "act", "kind"], "tool"],
+          [
+            "add-message-box",
+            ["string/concat", "Tool · ", [".", "act", "id"]],
+            ["object/json-stringify", [".", "act", "result"], null, 2]
+          ]
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "render-turn-result",
+    [
+      "=>",
+      [
+        "lambda",
+        ["turn"],
+        [
+          "begin",
+          ["array/map", [".", "turn", "executedActs"], "render-act"],
+          [
+            "array/map",
+            [".", "turn", "unsafeTools"],
+            [
+              "lambda",
+              ["blocked"],
+              [
+                "add-message-box",
+                ["string/concat", "Policy Blocked · ", [".", "blocked", "id"]],
+                [".", "blocked", "reason"]
+              ]
+            ]
+          ],
+          [
+            "array/map",
+            [".", "turn", "assistantMessages"],
+            [
+              "lambda",
+              ["msg"],
+              ["add-message-box", "Assistant", [".", "msg", "content"]]
+            ]
           ]
         ]
       ]
     ]
   ],
-  ["define", "messages", ["[]"]],
-  ["define", "contents", ["[]"]],
   [
     "define",
     "on-user-submit",
@@ -399,232 +147,13 @@
       ["message"],
       [
         "begin",
-        [
-          "set!",
-          "messages",
-          [
-            "array/concat",
-            "messages",
-            ["array/make", { "role": "user", "content": "message" }]
-          ]
-        ],
-        [
-          "define",
-          "user-message-text",
-          [
-            "()",
-            "OpenTUI",
-            "Box",
-            {
-              "border": true,
-              "title": "User"
-            },
-            ["()", "OpenTUI", "Text", { "content": "message" }]
-          ]
-        ],
-        ["()", "message-box", "add", "user-message-text"],
+        ["add-message-box", "User", "message"],
         ["()", "my-input", "clear"],
         [
-          "define",
-          "handle-response",
-          [
-            "=>",
-            [
-              "lambda",
-              ["response"],
-              [
-                "begin",
-                [
-                  "set!",
-                  "messages",
-                  [
-                    "array/concat",
-                    "messages",
-                    [".", "response", "response.messages"]
-                  ]
-                ],
-                [
-                  "array/map",
-                  [".", "response", "steps"],
-                  [
-                    "lambda",
-                    ["step"],
-                    [
-                      "array/map",
-                      [".", "step", "content"],
-                      [
-                        "lambda",
-                        ["content"],
-                        [
-                          "match",
-                          "content",
-                          [
-                            [
-                              "schema/open",
-                              {
-                                "type": [
-                                  "func/partial",
-                                  "string/equals?",
-                                  "text"
-                                ]
-                              }
-                            ],
-                            [
-                              "lambda",
-                              ["c"],
-                              [
-                                "add-message-box",
-                                "Assistant",
-                                [".", "c", "text"]
-                              ]
-                            ]
-                          ],
-                          [
-                            [
-                              "schema/open",
-                              {
-                                "type": [
-                                  "func/partial",
-                                  "string/equals?",
-                                  "reasoning"
-                                ]
-                              }
-                            ],
-                            [
-                              "lambda",
-                              ["c"],
-                              [
-                                "add-message-box",
-                                "Reasoning",
-                                [".", "c", "text"]
-                              ]
-                            ]
-                          ],
-                          [
-                            [
-                              "schema/open",
-                              {
-                                "type": [
-                                  "func/partial",
-                                  "string/equals?",
-                                  "tool-call"
-                                ]
-                              }
-                            ],
-                            [
-                              "lambda",
-                              ["c"],
-                              [
-                                "add-message-box",
-                                "Tool Call",
-                                [
-                                  "object/json-stringify",
-                                  {
-                                    "name": [".", "c", "toolName"],
-                                    "input": [".", "c", "input"]
-                                  },
-                                  null,
-                                  2
-                                ]
-                              ]
-                            ]
-                          ],
-                          [
-                            [
-                              "schema/open",
-                              {
-                                "type": [
-                                  "func/partial",
-                                  "string/equals?",
-                                  "tool-result"
-                                ]
-                              }
-                            ],
-                            [
-                              "lambda",
-                              ["c"],
-                              [
-                                "add-message-box",
-                                "Tool Result",
-                                [
-                                  "match",
-                                  [".", "c", "output"],
-                                  ["value/string?", "value/identity"],
-                                  [
-                                    "value/array?",
-                                    [
-                                      "lambda",
-                                      ["output"],
-                                      [
-                                        "object/json-stringify",
-                                        "output",
-                                        null,
-                                        2
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "value/object?",
-                                    [
-                                      "lambda",
-                                      ["output"],
-                                      [
-                                        "object/json-stringify",
-                                        "output",
-                                        null,
-                                        2
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "lambda",
-                                    ["output"],
-                                    ["object/json-stringify", "output", null, 2]
-                                  ]
-                                ]
-                              ]
-                            ]
-                          ],
-                          [
-                            "lambda",
-                            ["c"],
-                            [
-                              "add-message-box",
-                              "Error",
-                              ["object/json-stringify", "c", null, 2]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
           "()",
-          [
-            "()",
-            "AI",
-            "generateText",
-            {
-              "model": "model",
-              "messages": "messages",
-              "stopWhen": ["()", "AI", "stepCountIs", 8],
-              "tools": {
-                "read-file": "file-read-tool",
-                "read-directory": "read-directory-tool",
-                "edit-file": "edit-file-tool",
-                "lion-check": "lion-check-tool",
-                "memory-commit": "memory-commit-tool",
-                "memory-preview": "memory-preview-tool"
-              }
-            }
-          ],
+          ["()", "LionHost", "submitUserMessage", "message"],
           "then",
-          "handle-response"
+          "render-turn-result"
         ]
       ]
     ]

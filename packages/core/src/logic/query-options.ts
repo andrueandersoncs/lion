@@ -11,9 +11,14 @@
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { AGGREGATORS } from "@/logic/aggregates";
-import { isNonNegativeInt as isCount, isValidAssert, repeatedIn, validateKeyColumns } from "@/logic/query-options-kernel";
+import { isNonNegativeInt as isCount, isValidAssert, repeatedIn, useTopKSelection, validateKeyColumns } from "@/logic/query-options-kernel";
 import { compareValues, type CustomMerge, isPlainObject, show } from "@/logic/terms";
 import { fitsForm } from "@/schemas/evaluation";
+
+interface IndexedRow {
+  readonly index: number;
+  readonly row: Record<string, unknown>;
+}
 
 interface SortKey {
   readonly descending: boolean;
@@ -301,9 +306,99 @@ const compareRows = (keys: readonly SortKey[]): (a: Record<string, unknown>, b: 
   return 0;
 };
 
+/** Stable comparator over indexed rows preserving original input order on ties. */
+const compareIndexed = (cmp: (a: Record<string, unknown>, b: Record<string, unknown>) => number): (a: IndexedRow, b: IndexedRow) => number =>
+  (a: IndexedRow, b: IndexedRow): number => {
+  const order = cmp(a.row, b.row);
+  return order !== 0 ? order : (a.index - b.index);
+};
+
+/** Restores the max-heap property upward from `idx`. */
+const siftUp = (heap: IndexedRow[], idx: number, less: (a: IndexedRow, b: IndexedRow) => number): void => {
+  let i = idx;
+  while (i > 0) {
+    const parent = Math.floor(((i - 1) / 2));
+    const cur = heap[i];
+    const par = heap[parent];
+    if ((cur === undefined) || (par === undefined) || (less(cur, par) <= 0)) {
+      break;
+    }
+    heap[i] = par;
+    heap[parent] = cur;
+    i = parent;
+  }
+};
+
+/** Restores the max-heap property downward from `idx`. */
+const siftDown = (heap: IndexedRow[], idx: number, less: (a: IndexedRow, b: IndexedRow) => number): void => {
+  let i = idx;
+  const len = (heap).length;
+  while (true) {
+    const left = (i * 2) + 1;
+    const right = left + 1;
+    let largest = i;
+    const leftItem = heap[left];
+    const largestItem = heap[largest];
+    if ((left < len) && (leftItem !== undefined) && (largestItem !== undefined) && (less(leftItem, largestItem) > 0)) {
+      largest = left;
+    }
+    const rightItem = heap[right];
+    const bestItem = heap[largest];
+    if ((right < len) && (rightItem !== undefined) && (bestItem !== undefined) && (less(rightItem, bestItem) > 0)) {
+      largest = right;
+    }
+    if (largest === i) {
+      break;
+    }
+    const cur = heap[i];
+    const swap = heap[largest];
+    if ((cur === undefined) || (swap === undefined)) {
+      break;
+    }
+    heap[i] = swap;
+    heap[largest] = cur;
+    i = largest;
+  }
+};
+
+/** Selects the smallest `k` rows in `O(N log K)` time and `O(K)` space using a bounded binary max-heap, preserving exact stability order of `Array.sort`. */
+const selectTopK = (rows: readonly Record<string, unknown>[], k: number, cmp: (a: Record<string, unknown>, b: Record<string, unknown>) => number): readonly Record<string, unknown>[] => {
+  const less = compareIndexed(cmp);
+  const heap: IndexedRow[] = [];
+  for (let index = 0; index < (rows).length; index += 1) {
+    const row = rows[index];
+    if (row === undefined) {
+      continue;
+    }
+    const item: IndexedRow = { index, row };
+    if ((heap).length < k) {
+      (heap).push(item);
+      siftUp(heap, ((heap).length - 1), less);
+    } else {
+      const top = heap[0];
+      if ((top !== undefined) && (less(item, top) < 0)) {
+        heap[0] = item;
+        siftDown(heap, 0, less);
+      }
+    }
+  }
+  heap.sort(less);
+  return (heap).map(((item) => item.row));
+};
+
 /** Sorts and pages a query's answers. Its assertion is checked before. */
 export const applyQueryOptions = (rows: readonly Record<string, unknown>[], options: QueryOptions): readonly Record<string, unknown>[] => {
-  const sorted = (options.order).length === 0 ? rows : [...(rows)].sort(compareRows(options.order));
   const start = options.offset ?? 0;
-  return sorted.slice(start, (options.limit === undefined ? undefined : (start + options.limit)));
+  const end = options.limit === undefined ? undefined : (start + options.limit);
+  if ((end !== undefined) && ((end === 0) || (start >= (rows).length))) {
+    return [];
+  }
+  if ((options.order).length === 0) {
+    return rows.slice(start, end);
+  }
+  const cmp = compareRows(options.order);
+  if ((end !== undefined) && useTopKSelection((rows).length, end)) {
+    return (selectTopK(rows, end, cmp)).slice(start, end);
+  }
+  return ([...(rows)].sort(cmp)).slice(start, end);
 };

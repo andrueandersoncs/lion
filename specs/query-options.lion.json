@@ -28,6 +28,7 @@
         "isNonNegativeInt as isCount",
         "isValidAssert",
         "repeatedIn",
+        "useTopKSelection",
         "validateKeyColumns"
       ]
     },
@@ -50,6 +51,7 @@
     }
   ],
   "interfaces": {
+    "private:IndexedRow": "{\n  readonly index: number;\n  readonly row: Record<string, unknown>;\n}",
     "private:SortKey": "{\n  readonly descending: boolean;\n  readonly name: string;\n}",
     "QueryOptions": "{\n  readonly assert?: Assertion;\n  readonly limit?: number;\n  readonly offset?: number;\n  readonly order: readonly SortKey[];\n}"
   },
@@ -3136,6 +3138,191 @@
       ]
     },
     {
+      "name": "compareIndexed",
+      "doc": "Stable comparator over indexed rows preserving original input order on ties.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cmp", "(a: Record<string, unknown>, b: Record<string, unknown>) => number"]
+      ],
+      "returns": "(a: IndexedRow, b: IndexedRow) => number",
+      "body": [
+        "lambda",
+        [["a", "IndexedRow"], ["b", "IndexedRow"]],
+        [
+          "begin",
+          ["define", "order", ["cmp", [".", "a", "row"], [".", "b", "row"]]],
+          [
+            "return",
+            [
+              "cond",
+              [["not", ["=", "order", 0]], "order"],
+              ["else", ["number/subtract", [".", "a", "index"], [".", "b", "index"]]]
+            ]
+          ]
+        ],
+        "number"
+      ]
+    },
+    {
+      "name": "siftUp",
+      "doc": "Restores the max-heap property upward from `idx`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["heap", "IndexedRow[]"],
+        ["idx", "number"],
+        ["less", "(a: IndexedRow, b: IndexedRow) => number"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["let", "i", "idx"],
+        [
+          "while",
+          ["number/greaterThan", "i", 0],
+          [
+            "define",
+            "parent",
+            ["number/floor", ["number/divide", ["number/subtract", "i", 1], 2]]
+          ],
+          ["define", "cur", ["index", "heap", "i"]],
+          ["define", "par", ["index", "heap", "parent"]],
+          [
+            "if",
+            [
+              "or",
+              ["=", "cur", ["undefined"]],
+              ["=", "par", ["undefined"]],
+              ["number/lessThanOrEqualTo", ["less", "cur", "par"], 0]
+            ],
+            ["break"]
+          ],
+          ["set-index!", "heap", "i", "par"],
+          ["set-index!", "heap", "parent", "cur"],
+          ["set!", "i", "parent"]
+        ]
+      ]
+    },
+    {
+      "name": "siftDown",
+      "doc": "Restores the max-heap property downward from `idx`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["heap", "IndexedRow[]"],
+        ["idx", "number"],
+        ["less", "(a: IndexedRow, b: IndexedRow) => number"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["let", "i", "idx"],
+        ["define", "len", ["array/length", "heap"]],
+        [
+          "while",
+          true,
+          ["define", "left", ["number/add", ["number/multiply", "i", 2], 1]],
+          ["define", "right", ["number/add", "left", 1]],
+          ["let", "largest", "i"],
+          ["define", "leftItem", ["index", "heap", "left"]],
+          ["define", "largestItem", ["index", "heap", "largest"]],
+          [
+            "if",
+            [
+              "and",
+              ["number/lessThan", "left", "len"],
+              ["not", ["=", "leftItem", ["undefined"]]],
+              ["not", ["=", "largestItem", ["undefined"]]],
+              ["number/greaterThan", ["less", "leftItem", "largestItem"], 0]
+            ],
+            ["set!", "largest", "left"]
+          ],
+          ["define", "rightItem", ["index", "heap", "right"]],
+          ["define", "bestItem", ["index", "heap", "largest"]],
+          [
+            "if",
+            [
+              "and",
+              ["number/lessThan", "right", "len"],
+              ["not", ["=", "rightItem", ["undefined"]]],
+              ["not", ["=", "bestItem", ["undefined"]]],
+              ["number/greaterThan", ["less", "rightItem", "bestItem"], 0]
+            ],
+            ["set!", "largest", "right"]
+          ],
+          ["if", ["=", "largest", "i"], ["break"]],
+          ["define", "cur", ["index", "heap", "i"]],
+          ["define", "swap", ["index", "heap", "largest"]],
+          [
+            "if",
+            ["or", ["=", "cur", ["undefined"]], ["=", "swap", ["undefined"]]],
+            ["break"]
+          ],
+          ["set-index!", "heap", "i", "swap"],
+          ["set-index!", "heap", "largest", "cur"],
+          ["set!", "i", "largest"]
+        ]
+      ]
+    },
+    {
+      "name": "selectTopK",
+      "doc": "Selects the smallest `k` rows in `O(N log K)` time and `O(K)` space using a bounded binary max-heap, preserving exact stability order of `Array.sort`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["rows", "readonly Record<string, unknown>[]"],
+        ["k", "number"],
+        ["cmp", "(a: Record<string, unknown>, b: Record<string, unknown>) => number"]
+      ],
+      "returns": "readonly Record<string, unknown>[]",
+      "body": [
+        "begin",
+        ["define", "less", ["compareIndexed", "cmp"]],
+        ["define", "heap", ["array/make"], "IndexedRow[]"],
+        [
+          "for-range",
+          "index",
+          0,
+          ["array/length", "rows"],
+          ["define", "row", ["index", "rows", "index"]],
+          ["if", ["=", "row", ["undefined"]], ["continue"]],
+          ["define", "item", { "index": "index", "row": "row" }, "IndexedRow"],
+          [
+            "if",
+            ["number/lessThan", ["array/length", "heap"], "k"],
+            [
+              "begin",
+              ["array/push!", "heap", "item"],
+              ["siftUp", "heap", ["number/subtract", ["array/length", "heap"], 1], "less"]
+            ],
+            [
+              "begin",
+              ["define", "top", ["index", "heap", 0]],
+              [
+                "if",
+                [
+                  "and",
+                  ["not", ["=", "top", ["undefined"]]],
+                  ["number/lessThan", ["less", "item", "top"], 0]
+                ],
+                [
+                  "begin",
+                  ["set-index!", "heap", 0, "item"],
+                  ["siftDown", "heap", 0, "less"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [".call", "heap", "sort", "less"],
+        [
+          "return",
+          ["array/map", "heap", ["lambda", ["item"], [".", "item", "row"]]]
+        ]
+      ]
+    },
+    {
       "name": "applyQueryOptions",
       "doc": "Sorts and pages a query's answers. Its assertion is checked before.",
       "runtimeOnly": true,
@@ -3154,93 +3341,49 @@
         "begin",
         [
           "define",
-          "sorted",
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  "array/length",
-                  [
-                    ".",
-                    "options",
-                    "order"
-                  ]
-                ],
-                0
-              ],
-              "rows"
-            ],
-            [
-              "else",
-              [
-                "array/sort-by",
-                "rows",
-                [
-                  "compareRows",
-                  [
-                    ".",
-                    "options",
-                    "order"
-                  ]
-                ]
-              ]
-            ]
-          ]
+          "start",
+          ["??", [".", "options", "offset"], 0]
         ],
         [
           "define",
-          "start",
+          "end",
           [
-            "??",
-            [
-              ".",
-              "options",
-              "offset"
-            ],
-            0
+            "cond",
+            [["=", [".", "options", "limit"], ["undefined"]], ["undefined"]],
+            ["else", ["number/add", "start", [".", "options", "limit"]]]
           ]
         ],
         [
-          "return",
+          "if",
           [
-            ".call",
-            "sorted",
-            "slice",
-            "start",
+            "and",
+            ["not", ["=", "end", ["undefined"]]],
             [
-              "cond",
-              [
-                [
-                  "=",
-                  [
-                    ".",
-                    "options",
-                    "limit"
-                  ],
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "else",
-                [
-                  "number/add",
-                  "start",
-                  [
-                    ".",
-                    "options",
-                    "limit"
-                  ]
-                ]
-              ]
+              "or",
+              ["=", "end", 0],
+              ["number/greaterThanOrEqualTo", "start", ["array/length", "rows"]]
             ]
-          ]
+          ],
+          ["return", ["array/make"]]
+        ],
+        [
+          "if",
+          ["=", ["array/length", [".", "options", "order"]], 0],
+          ["return", [".call", "rows", "slice", "start", "end"]]
+        ],
+        ["define", "cmp", ["compareRows", [".", "options", "order"]]],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "end", ["undefined"]]],
+            ["useTopKSelection", ["array/length", "rows"], "end"]
+          ],
+          ["return", [".call", ["selectTopK", "rows", "end", "cmp"], "slice", "start", "end"]]
+        ],
+        [
+          "return",
+          [".call", ["array/sort-by", "rows", "cmp"], "slice", "start", "end"]
         ]
       ]
     }

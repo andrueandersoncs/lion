@@ -97,6 +97,7 @@
     "./logic/quorum": "./dist/logic/quorum.mjs",
     "./logic/quorum-core": "./dist/logic/quorum-core.mjs",
     "./logic/reasons": "./dist/logic/reasons.mjs",
+    "./logic/reconcile": "./dist/logic/reconcile.mjs",
     "./logic/sat": "./dist/logic/sat.mjs",
     "./logic/sat-kernel": "./dist/logic/sat-kernel.mjs",
     "./logic/simp": "./dist/logic/simp.mjs",

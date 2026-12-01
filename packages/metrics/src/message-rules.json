@@ -4329,6 +4329,50 @@
         "quote",
         "each names a distinct symbolic invariant, BMC depth, rewrite rule, or propositional SAT input requirement"
       ]
+    ],
+    [
+      "stated",
+      "journal-idempotency",
+      "logic",
+      [
+        "quote",
+        "An idempotency key cannot be reused for a different program than the one already committed under it"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Idempotency key \"…\" was already committed with a different program at revision …."
+      ],
+      "journal-idempotency"
+    ],
+    [
+      "stated",
+      "reconcile-act-handler",
+      "logic",
+      [
+        "quote",
+        "Every proposed action kind must have a registered host handler, and trajectory rules must hold at every committed step"
+      ]
+    ],
+    [
+      "reads",
+      ["quote", "No act handler registered for kind \"…\" (act \"…\")."],
+      "reconcile-act-handler"
+    ],
+    [
+      "reads",
+      ["quote", "Trajectory rule \"…\" returned false."],
+      "reconcile-act-handler"
+    ],
+    [
+      "kept",
+      "reconcile-act-handler",
+      [
+        "quote",
+        "one names an unregistered act kind during reconciliation, the other a failed trajectory safety rule"
+      ]
     ]
   ]
 ]

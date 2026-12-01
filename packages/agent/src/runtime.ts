@@ -1,10 +1,18 @@
 /**
- * Durable Lion host runtime for `@lionlang/agent`:
- * - Journaled in-memory (or custom store) `JournaledDatabase` for structured
- *   agent memory (`agent_note`, `agent_decision`, `supersedes`, `active_decision`)
- * - Counterfactual `assuming` previews that never mutate journal state
- * - Static `analyze` + declarative `lint` + RFC 6902 `suggestFixes` / `applyJsonPatches`
+ * Declarative reactive runtime for `@lionlang/agent`:
+ * - Durable `JournaledDatabase` initialized with `harness.json` (append-only
+ *   conversation log, compaction checkpoints, safety policy, and structured
+ *   memory ontology: `agent_note`, `agent_decision`, `supersedes`, `active_decision`)
+ * - Pure-to-effectful reconciliation loop (`reconcileUntilIdle`, `previewActs`)
+ *   driven by Lion-derived `want_act` proposals (`compact`, `tool`, `infer`)
+ * - Effect-native injectable `ModelAdapter` and `WorkspaceAdapter` (real `fs`
+ *   or virtual in-memory workspace)
+ * - Bounded sliding-window context projection (`order: "-seq", limit`)
+ * - CoW subagent branching (`forkSubagent` / `mergeSubagent`)
+ * - Formal `proof/refines` verification proving the reactive phase graph
+ *   refines the external `ready <-> busy` agent contract
  */
+import fs from "node:fs";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import {
   applyJsonPatches,
@@ -15,75 +23,205 @@ import { lint } from "@lionlang/core/analysis/lint";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { relationBindings } from "@lionlang/core/logic/database";
 import {
+  type Branch,
   type JournaledDatabase,
   type JournalStore,
   MemoryJournalStore,
   openJournal,
 } from "@lionlang/core/logic/journal";
+import {
+  type ActHandlers,
+  type ActOutcome,
+  type ActPreview,
+  listProposedActs,
+  type ProposedAct,
+  previewActs,
+  quoteData,
+  reconcileUntilIdle,
+} from "@lionlang/core/logic/reconcile";
+import { watchQuery } from "@lionlang/core/logic/watch";
 import { stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Effect } from "effect";
+import harnessProgram from "./harness.json" with { type: "json" };
 
-const AGENT_MEMORY_SCHEMA: readonly unknown[] = [
-  "begin",
-  [
-    "relation",
-    "agent_note",
-    ["id", "topic", "content"],
-    {
-      certified: true,
-      description:
-        "Structured note recorded by the Lion agent during a session",
-      key: ["id"],
-      synonyms: ["note", "fact", "memory"],
-    },
-  ],
-  [
-    "relation",
-    "agent_decision",
-    ["id", "topic", "choice"],
-    {
-      certified: true,
-      description: "Design or tool choice recorded by the Lion agent",
-      key: ["id"],
-      synonyms: ["decision", "choice"],
-    },
-  ],
-  [
-    "relation",
-    "supersedes",
-    ["newer_id", "older_id"],
-    {
-      certified: true,
-      description: "Marks a newer agent decision as superseding an older one",
-      references: {
-        newer_id: ["agent_decision", "id"],
-        older_id: ["agent_decision", "id"],
-      },
-    },
-  ],
-  [
-    "relation",
-    "active_decision",
-    ["id", "topic", "choice"],
-    {
-      certified: true,
-      description: "Agent decisions currently in force (not superseded)",
-      references: {
-        id: ["agent_decision", "id"],
-      },
-    },
-  ],
-  [
-    "rule",
-    ["active_decision", "?id", "?topic", "?choice"],
-    ["agent_decision", "?id", "?topic", "?choice"],
-    ["not", ["supersedes", "?_", "?id"]],
-  ],
-];
+export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
 
 const parseJsonIfString = (input: unknown): unknown =>
   typeof input === "string" ? (JSON.parse(input) as unknown) : input;
+
+/** Rough deterministic token estimator (4 chars ≈ 1 token, minimum 1). */
+export const estimateTokens = (text: string): number =>
+  Math.max(1, Math.ceil(text.length / 4));
+
+export interface WorkspaceAdapter {
+  readonly editFile: (
+    path: string,
+    oldString: string,
+    newString: string
+  ) => Effect.Effect<string, Error>;
+  readonly readDirectory: (
+    path: string
+  ) => Effect.Effect<readonly string[], Error>;
+  readonly readFile: (path: string) => Effect.Effect<string, Error>;
+}
+
+export interface AgentContextMessage {
+  readonly content: string;
+  readonly role: string;
+  readonly seq: number;
+  readonly tokens: number;
+}
+
+export interface AgentToolCall {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly id: string;
+  readonly tool: string;
+}
+
+export interface AgentModelRequest {
+  readonly compactionSummary?: string;
+  readonly decisions: readonly {
+    readonly choice: string;
+    readonly id: string;
+    readonly topic: string;
+  }[];
+  readonly messages: readonly AgentContextMessage[];
+  readonly notes: readonly {
+    readonly content: string;
+    readonly id: string;
+    readonly topic: string;
+  }[];
+  readonly turnSeq: number;
+}
+
+export interface AgentModelResponse {
+  readonly reasoning?: string;
+  readonly text?: string;
+  readonly toolCalls?: readonly AgentToolCall[];
+}
+
+export interface ModelAdapter {
+  readonly generate: (
+    request: AgentModelRequest
+  ) => Effect.Effect<AgentModelResponse, Error>;
+  readonly summarize: (
+    messages: readonly AgentContextMessage[]
+  ) => Effect.Effect<string, Error>;
+}
+
+/** Real Node.js filesystem workspace adapter. */
+export const createNodeWorkspace = (): WorkspaceAdapter => ({
+  editFile: (path, oldString, newString) =>
+    Effect.try({
+      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+      try: () => {
+        const contents = fs.readFileSync(path, "utf8");
+        const parts = contents.split(oldString);
+        if (parts.length - 1 !== 1) {
+          throw new Error(
+            `Expected exactly one match for old-string in ${path}, found ${parts.length - 1}.`
+          );
+        }
+        const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
+        fs.writeFileSync(path, updated);
+        return updated;
+      },
+    }),
+  readDirectory: (path) =>
+    Effect.try({
+      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+      try: () => fs.readdirSync(path),
+    }),
+  readFile: (path) =>
+    Effect.try({
+      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+      try: () => fs.readFileSync(path, "utf8"),
+    }),
+});
+
+const normalizeMemoryPrefix = (prefix: string): string => {
+  if (prefix === "." || prefix === "" || prefix === "/") {
+    return "";
+  }
+  return prefix.endsWith("/") ? prefix : `${prefix}/`;
+};
+
+const listMemoryEntries = (
+  files: ReadonlyMap<string, string>,
+  prefix: string
+): readonly string[] => {
+  const normalized = normalizeMemoryPrefix(prefix);
+  const entries = new Set<string>();
+  for (const key of files.keys()) {
+    if (normalized !== "" && !key.startsWith(normalized)) {
+      continue;
+    }
+    const first = key.slice(normalized.length).split("/")[0];
+    if (first !== undefined && first !== "") {
+      entries.add(first);
+    }
+  }
+  return [...entries].sort();
+};
+
+/** Virtual in-memory workspace adapter (for sandboxes, edge runtimes, and tests). */
+export const createMemoryWorkspace = (
+  initialFiles: Readonly<Record<string, string>> = {}
+): WorkspaceAdapter & { readonly files: Map<string, string> } => {
+  const files = new Map<string, string>(Object.entries(initialFiles));
+  return {
+    editFile: (path, oldString, newString) =>
+      Effect.try({
+        catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+        try: () => {
+          const contents = files.get(path);
+          if (contents === undefined) {
+            throw new Error(`File not found: ${path}`);
+          }
+          const parts = contents.split(oldString);
+          if (parts.length - 1 !== 1) {
+            throw new Error(
+              `Expected exactly one match for old-string in ${path}, found ${parts.length - 1}.`
+            );
+          }
+          const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
+          files.set(path, updated);
+          return updated;
+        },
+      }),
+    files,
+    readDirectory: (prefix) =>
+      Effect.sync(() => listMemoryEntries(files, prefix)),
+    readFile: (path) =>
+      Effect.try({
+        catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+        try: () => {
+          const content = files.get(path);
+          if (content === undefined) {
+            throw new Error(`File not found: ${path}`);
+          }
+          return content;
+        },
+      }),
+  };
+};
+
+const defaultModelAdapter: ModelAdapter = {
+  generate: () =>
+    Effect.fail(
+      new Error(
+        "No ModelAdapter configured on AgentHost; supply `model` in createAgentHost options."
+      )
+    ),
+  summarize: (messages) =>
+    Effect.succeed(
+      `Summary of ${messages.length} turns: ${messages
+        .slice(-3)
+        .map((m) => `${m.role}: ${m.content.slice(0, 80)}`)
+        .join(" | ")}`
+    ),
+};
 
 export interface AgentCheckResult {
   readonly diagnostics: readonly {
@@ -96,18 +234,79 @@ export interface AgentCheckResult {
   readonly patches: readonly JsonPatchOp[];
 }
 
+export interface AgentStatus {
+  readonly activeTokens: number;
+  readonly compactionCutoff: number;
+  readonly pendingActs: readonly ProposedAct[];
+  readonly phase: string;
+  readonly revision: number;
+  readonly unsafeTools: readonly {
+    readonly id: string;
+    readonly reason: string;
+  }[];
+}
+
+export interface AgentTurnResult {
+  readonly assistantMessages: readonly AgentContextMessage[];
+  readonly executedActs: readonly ActOutcome[];
+  readonly phase: string;
+  readonly revision: number;
+  readonly status: "bounded" | "idle";
+  readonly steps: number;
+  readonly unsafeTools: readonly {
+    readonly id: string;
+    readonly reason: string;
+  }[];
+}
+
+export interface AgentContractVerification {
+  readonly refines: boolean;
+  readonly valid: boolean;
+}
+
+export interface AgentHostOptions {
+  readonly compactThreshold?: number;
+  readonly contextLimit?: number;
+  readonly model?: ModelAdapter;
+  readonly store?: JournalStore;
+  readonly workspace?: WorkspaceAdapter;
+}
+
 export interface AgentHost {
   readonly checkLion: (
     programOrJson: unknown,
     applyFixes?: boolean
   ) => AgentCheckResult;
-  readonly commitMemory: (programOrJson: unknown) => {
+  readonly commitMemory: (
+    programOrJson: unknown,
+    idempotencyKey?: string
+  ) => {
+    readonly deduplicated?: boolean;
     readonly error?: string;
     readonly ok: boolean;
     readonly revision: number;
     readonly value?: unknown;
   };
+  readonly forkSubagent: (name?: string) => Promise<{
+    readonly branch: Branch;
+    readonly host: AgentHost;
+  }>;
+  readonly getContext: (limit?: number) => {
+    readonly compactionSummary?: string;
+    readonly messages: readonly AgentContextMessage[];
+  };
+  readonly getStatus: () => AgentStatus;
   readonly journal: JournaledDatabase;
+  readonly mergeSubagent: (
+    branch: Branch,
+    options?: {
+      readonly idempotencyKey?: string;
+      readonly requireBaseRevision?: boolean;
+    }
+  ) => Promise<{
+    readonly changed: boolean;
+    readonly revision: number;
+  }>;
   readonly previewAssuming: (
     changesOrJson: unknown,
     goalOrJson: unknown
@@ -117,122 +316,691 @@ export interface AgentHost {
     readonly revision: number;
     readonly value?: unknown;
   };
+  readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;
   readonly queryMemory: (programOrJson: unknown) => {
     readonly error?: string;
     readonly ok: boolean;
     readonly revision: number;
     readonly value?: unknown;
   };
+  readonly submitUserMessage: (
+    text: string,
+    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }
+  ) => Promise<AgentTurnResult>;
+  readonly verifyContract: () => AgentContractVerification;
+  readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {
+    readonly status: AgentStatus;
+    readonly stop: () => void;
+  };
 }
 
-/** Creates a journaled Lion host bound into `agent.json`. */
-export const createAgentHost = (
-  store: JournalStore = new MemoryJournalStore()
-): Effect.Effect<AgentHost, unknown> =>
-  Effect.gen(function* () {
-    const journal = yield* openJournal(store, stdlib);
-    if (journal.revision === 0) {
-      yield* journal.commit(AGENT_MEMORY_SCHEMA);
+/**
+ * Lion `proof/refines` program proving that the concrete 4-phase reactive
+ * harness (`idle`, `compacting`, `inferring`, `tooling`) refines the abstract
+ * 2-state external Agent Contract (`ready <-> busy`) under stuttering.
+ */
+export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = [
+  "begin",
+  [
+    "define",
+    "harness_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["=", "action", "receive_user_infer"],
+            ["=", "s", "idle"],
+          ],
+          "inferring",
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "receive_user_compact"],
+            ["=", "s", "idle"],
+          ],
+          "compacting",
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_compact"],
+            ["=", "s", "compacting"],
+          ],
+          "inferring",
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "request_tool"],
+            ["=", "s", "inferring"],
+          ],
+          "tooling",
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_tool_infer"],
+            ["=", "s", "tooling"],
+          ],
+          "inferring",
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_tool_compact"],
+            ["=", "s", "tooling"],
+          ],
+          "compacting",
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_reply"],
+            ["=", "s", "inferring"],
+          ],
+          "idle",
+        ],
+        ["else", null],
+      ],
+    ],
+  ],
+  [
+    "define",
+    "ref_proof",
+    [
+      "proof/refines",
+      {
+        abstract: {
+          init: ["array/make", "ready"],
+          step: [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "ready"], ["=", "a2", "busy"]],
+              ["and", ["=", "a1", "busy"], ["=", "a2", "ready"]],
+            ],
+          ],
+        },
+        concrete: {
+          actions: [
+            "array/make",
+            "receive_user_infer",
+            "receive_user_compact",
+            "finish_compact",
+            "request_tool",
+            "finish_tool_infer",
+            "finish_tool_compact",
+            "finish_reply",
+          ],
+          init: ["array/make", "idle"],
+          step: "harness_step",
+        },
+        map: [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", "idle"], "ready"], ["else", "busy"]],
+        ],
+      },
+    ],
+  ],
+  {
+    refines: ["object/get", "ref_proof", "refines"],
+    valid: ["proof/valid?", "ref_proof"],
+  },
+];
+
+const isJournalStore = (
+  value: JournalStore | AgentHostOptions | undefined
+): value is JournalStore =>
+  typeof value === "object" &&
+  value !== null &&
+  "append" in value &&
+  "readRange" in value;
+
+const buildAgentHost = (
+  journal: JournaledDatabase,
+  options: {
+    readonly contextLimit: number;
+    readonly model: ModelAdapter;
+    readonly workspace: WorkspaceAdapter;
+  }
+): AgentHost => {
+  const nextMessageSeq = (): number => {
+    const rows = Effect.runSync(
+      journal.read(["find", "?s", ["latest_msg_seq", "?s"]])
+    ) as readonly number[];
+    return (rows[0] ?? 0) + 1;
+  };
+
+  const nextCompactionSeq = (): number => {
+    const rows = Effect.runSync(
+      journal.read([
+        "query",
+        ["compaction", "?seq", "?_u", "?_s", "?_t"],
+        { limit: 1, order: "-seq" },
+      ])
+    ) as readonly { readonly seq?: number }[];
+    return (rows[0]?.seq ?? 0) + 1;
+  };
+
+  const checkLion = (
+    programOrJson: unknown,
+    applyFixes = false
+  ): AgentCheckResult => {
+    const program = parseJsonIfString(programOrJson);
+    const declared = [...journal.database.relations.keys()];
+    const env = { ...stdlib, ...relationBindings(journal.database) };
+    const analyzed = flattenAnalysis(
+      analyze(program as LionExpressionType, env)
+    ).filter(
+      (node) => node.diagnostic !== undefined || node.warning !== undefined
+    );
+    const linted = Effect.runSync(lint(program, declared, journal.database));
+    const diagnostics = [
+      ...analyzed.map((d) => ({
+        at: d.pointer,
+        message: d.diagnostic ?? d.warning ?? "Analysis diagnostic",
+        source: "analyze" as const,
+      })),
+      ...linted.map((w) => ({
+        at: w.at,
+        message: w.warning,
+        source: "lint" as const,
+      })),
+    ];
+    const fixes = Effect.runSync(
+      suggestFixes(program, { declared, environment: env })
+    );
+    const patches = fixes.flatMap((fix) => fix.patch);
+    return {
+      diagnostics,
+      ok: diagnostics.length === 0,
+      ...(applyFixes && patches.length > 0
+        ? { patched: applyJsonPatches(program, patches) }
+        : {}),
+      patches,
+    };
+  };
+
+  const commitMemory = (programOrJson: unknown, idempotencyKey?: string) => {
+    try {
+      const program = parseJsonIfString(programOrJson);
+      const committed = Effect.runSync(
+        journal.commit(program, {
+          ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
+        })
+      );
+      return {
+        ...(committed.deduplicated === true ? { deduplicated: true } : {}),
+        ok: true,
+        revision: committed.revision,
+        value: committed.value,
+      };
+    } catch (err) {
+      return {
+        error: err instanceof Error ? err.message : String(err),
+        ok: false,
+        revision: journal.revision,
+      };
+    }
+  };
+
+  const queryMemory = (programOrJson: unknown) => {
+    try {
+      const program = parseJsonIfString(programOrJson);
+      const value = Effect.runSync(
+        run(program, stdlib, { database: journal.database })
+      );
+      return {
+        ok: true,
+        revision: journal.revision,
+        value,
+      };
+    } catch (err) {
+      return {
+        error: err instanceof Error ? err.message : String(err),
+        ok: false,
+        revision: journal.revision,
+      };
+    }
+  };
+
+  const previewAssuming = (changesOrJson: unknown, goalOrJson: unknown) => {
+    try {
+      const rawChanges = parseJsonIfString(changesOrJson);
+      const changes = Array.isArray(rawChanges) ? rawChanges : [rawChanges];
+      const goal = parseJsonIfString(goalOrJson);
+      const value = Effect.runSync(
+        journal.read(["assuming", ...changes, goal])
+      );
+      return {
+        ok: true,
+        revision: journal.revision,
+        value,
+      };
+    } catch (err) {
+      return {
+        error: err instanceof Error ? err.message : String(err),
+        ok: false,
+        revision: journal.revision,
+      };
+    }
+  };
+
+  const getContext = (limit = options.contextLimit) => {
+    const latestComp = Effect.runSync(
+      journal.read([
+        "query",
+        ["compaction", "?seq", "?up_to", "?summary", "?tokens"],
+        { limit: 1, order: "-seq" },
+      ])
+    ) as readonly { readonly summary?: string }[];
+    const rows = Effect.runSync(
+      journal.read([
+        "query",
+        ["active_message", "?seq", "?role", "?content", "?tokens"],
+        { limit, order: "-seq" },
+      ])
+    ) as readonly AgentContextMessage[];
+    const messages = [...rows].reverse();
+    const summary = latestComp[0]?.summary;
+    return {
+      ...(summary === undefined ? {} : { compactionSummary: summary }),
+      messages,
+    };
+  };
+
+  const getStatus = (): AgentStatus => {
+    const phases = Effect.runSync(
+      journal.read(["find", "?p", ["agent_phase", "?p"]])
+    ) as readonly string[];
+    const tokens = Effect.runSync(
+      journal.read(["find", "?t", ["active_tokens", "?t"]])
+    ) as readonly number[];
+    const cutoffs = Effect.runSync(
+      journal.read(["find", "?c", ["compaction_cutoff", "?c"]])
+    ) as readonly number[];
+    const unsafeTools = Effect.runSync(
+      journal.read([
+        "query",
+        ["unsafe_tool_request", "?id", "?reason"],
+        { order: "id" },
+      ])
+    ) as readonly { readonly id: string; readonly reason: string }[];
+    const pendingActs = Effect.runSync(listProposedActs(journal));
+    return {
+      activeTokens: tokens[0] ?? 0,
+      compactionCutoff: cutoffs[0] ?? 0,
+      pendingActs,
+      phase: phases[0] ?? "idle",
+      revision: journal.revision,
+      unsafeTools,
+    };
+  };
+
+  const runTool = (
+    tool: string,
+    args: Readonly<Record<string, unknown>>
+  ): Effect.Effect<unknown, Error> => {
+    switch (tool) {
+      case "read-file":
+        return options.workspace.readFile(String(args.path ?? ""));
+      case "read-directory":
+        return options.workspace.readDirectory(String(args.path ?? "."));
+      case "edit-file":
+        return options.workspace.editFile(
+          String(args.path ?? ""),
+          String(args["old-string"] ?? args.oldString ?? ""),
+          String(args["new-string"] ?? args.newString ?? "")
+        );
+      case "lion-check":
+        return Effect.succeed(
+          checkLion(args.programJson, args.applyFixes === true)
+        );
+      case "memory-commit":
+        return Effect.succeed(commitMemory(args.programJson));
+      case "memory-preview":
+        return Effect.succeed(previewAssuming(args.changesJson, args.goalJson));
+      default:
+        return Effect.fail(new Error(`Unknown tool "${tool}".`));
+    }
+  };
+
+  const handlers: ActHandlers = {
+    compact: (payload) =>
+      Effect.gen(function* () {
+        const upTo = Number(
+          (payload as { readonly up_to?: number }).up_to ?? 0
+        );
+        const rows = (yield* journal.read([
+          "query",
+          ["active_message", "?seq", "?role", "?content", "?tokens"],
+          { order: "seq" },
+        ])) as readonly AgentContextMessage[];
+        const covered = rows.filter((m) => m.seq <= upTo);
+        const summary = yield* options.model.summarize(covered);
+        return {
+          coveredUpTo: upTo,
+          summary,
+          tokens: estimateTokens(summary),
+        };
+      }),
+    infer: (payload) =>
+      Effect.gen(function* () {
+        const turnSeq = Number(
+          (payload as { readonly turn_seq?: number }).turn_seq ?? 0
+        );
+        const ctx = getContext();
+        const decisions = (yield* journal.read([
+          "query",
+          ["active_decision", "?id", "?topic", "?choice"],
+          { order: "id" },
+        ])) as readonly {
+          readonly choice: string;
+          readonly id: string;
+          readonly topic: string;
+        }[];
+        const notes = (yield* journal.read([
+          "query",
+          ["agent_note", "?id", "?topic", "?content"],
+          { order: "id" },
+        ])) as readonly {
+          readonly content: string;
+          readonly id: string;
+          readonly topic: string;
+        }[];
+        return yield* options.model.generate({
+          ...(ctx.compactionSummary === undefined
+            ? {}
+            : { compactionSummary: ctx.compactionSummary }),
+          decisions,
+          messages: ctx.messages,
+          notes,
+          turnSeq,
+        });
+      }),
+    tool: (payload) => {
+      const rec = payload as {
+        readonly args?: Record<string, unknown>;
+        readonly tool?: string;
+      };
+      return runTool(rec.tool ?? "", rec.args ?? {});
+    },
+  };
+
+  const buildFailedOutcome = (outcome: ActOutcome): unknown => {
+    const errMsg = outcome.error ?? "Act failed";
+    if (outcome.kind !== "tool") {
+      return ["fact", ["act_failed", outcome.id, quoteData(errMsg)]];
+    }
+    const seq = nextMessageSeq();
+    const content = `Tool error (${outcome.id}): ${errMsg}`;
+    return [
+      "begin",
+      [
+        "fact",
+        ["message", seq, "tool", quoteData(content), estimateTokens(content)],
+      ],
+      ["fact", ["act_failed", outcome.id, quoteData(errMsg)]],
+    ];
+  };
+
+  const buildInferOutcome = (outcome: ActOutcome): unknown => {
+    const res = (outcome.result ?? {}) as AgentModelResponse;
+    const turnSeq = Number(
+      (outcome.payload as { readonly turn_seq?: number }).turn_seq ?? 0
+    );
+    const forms: unknown[] = [];
+    let seq = nextMessageSeq();
+    if (typeof res.text === "string" && res.text.length > 0) {
+      forms.push([
+        "fact",
+        [
+          "message",
+          seq,
+          "assistant",
+          quoteData(res.text),
+          estimateTokens(res.text),
+        ],
+      ]);
+      seq += 1;
+    }
+    for (const call of res.toolCalls ?? []) {
+      forms.push([
+        "fact",
+        ["tool_request", call.id, turnSeq, call.tool, quoteData(call.args)],
+      ]);
+    }
+    forms.push(["fact", ["act_done", outcome.id, quoteData(res)]]);
+    return ["begin", ...forms];
+  };
+
+  const protocol = {
+    onResult: (outcome: ActOutcome): unknown => {
+      if (!outcome.ok) {
+        return buildFailedOutcome(outcome);
+      }
+      if (outcome.kind === "compact") {
+        const res = outcome.result as {
+          readonly coveredUpTo: number;
+          readonly summary: string;
+          readonly tokens: number;
+        };
+        return [
+          "begin",
+          [
+            "fact",
+            [
+              "compaction",
+              nextCompactionSeq(),
+              res.coveredUpTo,
+              quoteData(res.summary),
+              res.tokens,
+            ],
+          ],
+          ["fact", ["act_done", outcome.id, quoteData(res)]],
+        ];
+      }
+      if (outcome.kind === "tool") {
+        const text =
+          typeof outcome.result === "string"
+            ? outcome.result
+            : JSON.stringify(outcome.result ?? null);
+        return [
+          "begin",
+          [
+            "fact",
+            [
+              "message",
+              nextMessageSeq(),
+              "tool",
+              quoteData(text),
+              estimateTokens(text),
+            ],
+          ],
+          ["fact", ["act_done", outcome.id, quoteData(outcome.result ?? null)]],
+        ];
+      }
+      if (outcome.kind === "infer") {
+        return buildInferOutcome(outcome);
+      }
+      return [
+        "fact",
+        ["act_done", outcome.id, quoteData(outcome.result ?? null)],
+      ];
+    },
+  };
+
+  const submitUserMessage = async (
+    text: string,
+    submitOptions: {
+      readonly idempotencyKey?: string;
+      readonly maxSteps?: number;
+    } = {}
+  ): Promise<AgentTurnResult> => {
+    const beforeSeq = nextMessageSeq() - 1;
+    const existingReceipt =
+      submitOptions.idempotencyKey === undefined
+        ? undefined
+        : await Effect.runPromise(
+            journal.getReceipt(submitOptions.idempotencyKey)
+          );
+
+    if (existingReceipt === undefined) {
+      const userSeq = beforeSeq + 1;
+      const tokens = estimateTokens(text);
+      await Effect.runPromise(
+        journal.commit(
+          ["fact", ["message", userSeq, "user", quoteData(text), tokens]],
+          {
+            ...(submitOptions.idempotencyKey === undefined
+              ? {}
+              : { idempotencyKey: submitOptions.idempotencyKey }),
+          }
+        )
+      );
     }
 
-    const checkLion = (
-      programOrJson: unknown,
-      applyFixes = false
-    ): AgentCheckResult => {
-      const program = parseJsonIfString(programOrJson);
-      const declared = [...journal.database.relations.keys()];
-      const env = { ...stdlib, ...relationBindings(journal.database) };
-      const analyzed = flattenAnalysis(
-        analyze(program as LionExpressionType, env)
-      ).filter(
-        (node) => node.diagnostic !== undefined || node.warning !== undefined
-      );
-      const linted = Effect.runSync(lint(program, declared, journal.database));
-      const diagnostics = [
-        ...analyzed.map((d) => ({
-          at: d.pointer,
-          message: d.diagnostic ?? d.warning ?? "Analysis diagnostic",
-          source: "analyze" as const,
-        })),
-        ...linted.map((w) => ({
-          at: w.at,
-          message: w.warning,
-          source: "lint" as const,
-        })),
-      ];
-      const fixes = Effect.runSync(
-        suggestFixes(program, { declared, environment: env })
-      );
-      const patches = fixes.flatMap((fix) => fix.patch);
-      return {
-        diagnostics,
-        ok: diagnostics.length === 0,
-        ...(applyFixes && patches.length > 0
-          ? { patched: applyJsonPatches(program, patches) }
-          : {}),
-        patches,
-      };
-    };
+    const runResult = await Effect.runPromise(
+      reconcileUntilIdle(journal, handlers, {
+        maxSteps: submitOptions.maxSteps ?? 16,
+        protocol,
+      })
+    );
 
-    const commitMemory = (programOrJson: unknown) => {
-      try {
-        const program = parseJsonIfString(programOrJson);
-        const committed = Effect.runSync(journal.commit(program));
-        return {
-          ok: true,
-          revision: committed.revision,
-          value: committed.value,
-        };
-      } catch (err) {
-        return {
-          error: err instanceof Error ? err.message : String(err),
-          ok: false,
-          revision: journal.revision,
-        };
-      }
-    };
-
-    const queryMemory = (programOrJson: unknown) => {
-      try {
-        const program = parseJsonIfString(programOrJson);
-        const value = Effect.runSync(
-          run(program, stdlib, { database: journal.database })
-        );
-        return { ok: true, revision: journal.revision, value };
-      } catch (err) {
-        return {
-          error: err instanceof Error ? err.message : String(err),
-          ok: false,
-          revision: journal.revision,
-        };
-      }
-    };
-
-    const previewAssuming = (changesOrJson: unknown, goalOrJson: unknown) => {
-      try {
-        const rawChanges = parseJsonIfString(changesOrJson);
-        const changes = Array.isArray(rawChanges) ? rawChanges : [rawChanges];
-        const goal = parseJsonIfString(goalOrJson);
-        const value = Effect.runSync(
-          run(["assuming", ...changes, goal], stdlib, {
-            database: journal.database,
-          })
-        );
-        return { ok: true, revision: journal.revision, value };
-      } catch (err) {
-        return {
-          error: err instanceof Error ? err.message : String(err),
-          ok: false,
-          revision: journal.revision,
-        };
-      }
-    };
-
+    const allAfter = (await Effect.runPromise(
+      journal.read([
+        "query",
+        ["message", "?seq", "assistant", "?content", "?tokens"],
+        { order: "seq" },
+      ])
+    )) as readonly {
+      readonly content: string;
+      readonly seq: number;
+      readonly tokens: number;
+    }[];
+    const assistantMessages = allAfter
+      .filter((m) => m.seq > beforeSeq)
+      .map((m) => ({
+        content: m.content,
+        role: "assistant",
+        seq: m.seq,
+        tokens: m.tokens,
+      }));
+    const status = getStatus();
     return {
-      checkLion,
-      commitMemory,
-      journal,
-      previewAssuming,
-      queryMemory,
+      assistantMessages,
+      executedActs: runResult.executed,
+      phase: status.phase,
+      revision: runResult.revision,
+      status: runResult.status,
+      steps: runResult.steps,
+      unsafeTools: status.unsafeTools,
     };
+  };
+
+  const previewNextActs = (candidateProgram: unknown): Promise<ActPreview> =>
+    Effect.runPromise(previewActs(journal, candidateProgram));
+
+  const forkSubagent = async (name = "subagent") => {
+    const branch = await Effect.runPromise(journal.fork(name));
+    return {
+      branch,
+      host: buildAgentHost(branch.journal, options),
+    };
+  };
+
+  const mergeSubagent = async (
+    branch: Branch,
+    mergeOptions: {
+      readonly idempotencyKey?: string;
+      readonly requireBaseRevision?: boolean;
+    } = {}
+  ) => {
+    const res = await Effect.runPromise(
+      journal.merge(branch, {
+        ...(mergeOptions.requireBaseRevision === undefined
+          ? {}
+          : { requireBaseRevision: mergeOptions.requireBaseRevision }),
+      })
+    );
+    return {
+      changed: res.changed,
+      revision: res.revision,
+    };
+  };
+
+  const verifyContract = (): AgentContractVerification =>
+    Effect.runSync(
+      run(AGENT_CONTRACT_REFINEMENT_PROGRAM, stdlib)
+    ) as AgentContractVerification;
+
+  const watchStatus = (onUpdate: (status: AgentStatus) => void) => {
+    const watched = Effect.runSync(
+      watchQuery(
+        journal.database,
+        () =>
+          journal.read([
+            "query",
+            ["agent_phase", "?phase"],
+            { order: "phase" },
+          ]),
+        () => {
+          onUpdate(getStatus());
+        }
+      )
+    );
+    return {
+      status: getStatus(),
+      stop: watched.stop,
+    };
+  };
+
+  return {
+    checkLion,
+    commitMemory,
+    forkSubagent,
+    getContext,
+    getStatus,
+    journal,
+    mergeSubagent,
+    previewAssuming,
+    previewNextActs,
+    queryMemory,
+    submitUserMessage,
+    verifyContract,
+    watchStatus,
+  };
+};
+
+/** Creates a declarative, journaled Lion `AgentHost`. */
+export const createAgentHost = (
+  storeOrOptions?: JournalStore | AgentHostOptions
+): Effect.Effect<AgentHost, unknown> =>
+  Effect.gen(function* () {
+    const opts: AgentHostOptions = isJournalStore(storeOrOptions)
+      ? { store: storeOrOptions }
+      : (storeOrOptions ?? {});
+    const store = opts.store ?? new MemoryJournalStore();
+    const journal = yield* openJournal(store, stdlib);
+    if (journal.revision === 0) {
+      yield* journal.commit(AGENT_HARNESS_PROGRAM);
+      if (opts.compactThreshold !== undefined) {
+        yield* journal.commit([
+          "fact",
+          ["config", "compact_threshold", opts.compactThreshold],
+        ]);
+      }
+    }
+    return buildAgentHost(journal, {
+      contextLimit: opts.contextLimit ?? 40,
+      model: opts.model ?? defaultModelAdapter,
+      workspace: opts.workspace ?? createNodeWorkspace(),
+    });
   });

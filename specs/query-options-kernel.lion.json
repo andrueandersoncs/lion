@@ -275,6 +275,20 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "useTopKSelection",
+      "doc": "Whether bounded top-K max-heap selection beats full sort for selecting `end` rows out of `total`.",
+      "params": [
+        ["total", "number"],
+        ["end", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "end", 0],
+        ["number/lessThan", ["number/multiply", "end", 2], "total"]
+      ]
     }
   ],
   "theorems": [
@@ -475,6 +489,31 @@
             ""
           ],
           "ok"
+        ]
+      ]
+    },
+    {
+      "name": "useTopKSelection holds only when 0 < end < total",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?total", "?end"],
+          [
+            "and",
+            ["schema/fits?", "?total", "value/integer?"],
+            ["schema/fits?", "?end", "value/integer?"],
+            ["useTopKSelection", "?total", "?end"],
+            [
+              "not",
+              [
+                "and",
+                ["number/greaterThan", "?end", 0],
+                ["number/lessThan", "?end", "?total"]
+              ]
+            ]
+          ]
         ]
       ]
     }

@@ -5219,7 +5219,7 @@
     "kind": "tool",
     "program": [
       "string/includes",
-      ["repo/read", "packages/agent/src/agent.json"],
+      ["repo/read", "packages/agent/src/runtime.ts"],
       "\"edit-file\""
     ]
   },
@@ -5228,7 +5228,7 @@
     "kind": "tool",
     "program": [
       "string/includes",
-      ["repo/read", "packages/agent/src/agent.json"],
+      ["repo/read", "packages/agent/src/runtime.ts"],
       "\"read-directory\""
     ]
   },
@@ -5237,7 +5237,7 @@
     "kind": "tool",
     "program": [
       "string/includes",
-      ["repo/read", "packages/agent/src/agent.json"],
+      ["repo/read", "packages/agent/src/runtime.ts"],
       "\"read-file\""
     ]
   },

@@ -10708,7 +10708,7 @@ lion serve [--host <address>] [--port <number>] [--store <spec>] [--replica] [--
   [--peer <url>]... [--peer-sync-ms <ms>] [--auth-token <secret>]
 ```
 
-Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/schema`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/prolly/diff`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, `GET /v1/ontology/fks`, `GET /v1/ontology/join-path`, `POST /v1/ontology/search`, `POST /v1/ontology/answerable`, `GET /v1/ontology/ossie`, `POST /v1/ontology/ossie/import`, `GET /v1/quorum/status`, `POST /v1/quorum/elect`, `POST /v1/quorum/replicate`, `POST /v1/quorum/vote`, `POST /v1/quorum/append`, `POST /v1/quorum/snapshot`, `POST /v1/quorum/compact`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, and `/v1/tenants/:id/`.
+Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/schema`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit` (accepting `idempotencyKey` or an `Idempotency-Key` header), `GET /v1/commits/:key`, `POST /v1/preview-acts`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/prolly/diff`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, `GET /v1/ontology/fks`, `GET /v1/ontology/join-path`, `POST /v1/ontology/search`, `POST /v1/ontology/answerable`, `GET /v1/ontology/ossie`, `POST /v1/ontology/ossie/import`, `GET /v1/quorum/status`, `POST /v1/quorum/elect`, `POST /v1/quorum/replicate`, `POST /v1/quorum/vote`, `POST /v1/quorum/append`, `POST /v1/quorum/snapshot`, `POST /v1/quorum/compact`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, `/v1/tenants/:id/`, and hierarchical actor threads via `POST /v1/threads`, `GET /v1/threads`, `GET /v1/threads/:id/lineage`, and `POST /v1/threads/:id/merge`.
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
@@ -10918,7 +10918,11 @@ Evaluates `program` into a new `LogicDatabase` and returns an `Effect` of it.
 
 #### `@lionlang/core/logic/journal` — `openJournal`, `openReadReplica`
 
-WAL-backed `JournaledDatabase` with atomic transactions, optimistic concurrency (`expectedRevision`), WAL group commit (`commitBatch`), incremental Prolly checkpoints (`compact`), time-travel (`checkout`), CoW branching (`fork` / `merge`), revision-cached `merkleRoot()`, and single-writer multi-reader `ReadReplica`.
+WAL-backed `JournaledDatabase` with atomic transactions, optimistic concurrency (`expectedRevision`), durable `idempotencyKey` deduplication and `getReceipt(key)` lookup, WAL group commit (`commitBatch`), incremental Prolly checkpoints (`compact`), time-travel (`checkout`), CoW branching (`fork` / `merge`), revision-cached `merkleRoot()`, and single-writer multi-reader `ReadReplica`.
+
+#### `@lionlang/core/logic/reconcile` — `listProposedActs`, `previewActs`, `reconcileOnce`, `reconcileUntilIdle`, `startReconciler`, `checkTrajectory`, `replayTrajectory`
+
+Declarative pure-to-effectful reconciler over any `JournaledDatabase`: Lion rules derive desired actions in `want_act(id, kind, payload)`, `previewActs` inspects counterfactual action deltas via `assuming`, Effect-native handlers execute proposals and commit `act_done` / `act_failed` idempotently, and `checkTrajectory` / `replayTrajectory` verify safety rules across generated actor trajectories with deterministic replay.
 
 #### `@lionlang/core/logic/prolly` — `buildProllyTree`, `applyProllyMutations`, `diffProllyTrees`, `syncProllyTrees`, `snapshotDatabaseToProlly`, `loadDatabaseFromProlly`, `CachedBlockStore`
 
@@ -10938,7 +10942,7 @@ Out-of-core paged LSM Z-set relation spine backed by immutable Prolly SST runs, 
 
 #### `@lionlang/cli/client` — `LionClient`, `LionClientError`
 
-Zero-dependency typed HTTP + SSE client SDK for `lion serve` with lossless wire encoding for exact rationals, automatic OCC retry (`commitWithRetry`), multi-tenant scoping (`.tenant(id)`), streaming SSE `watch()` async iterators, CALM/Prolly sync, and hibernation controls.
+Zero-dependency typed HTTP + SSE client SDK for `lion serve` with lossless wire encoding for exact rationals, automatic OCC retry (`commitWithRetry`), idempotent commit receipts (`getCommitReceipt`), counterfactual act previews (`previewActs`), multi-tenant scoping (`.tenant(id)`), hierarchical actor threads (`allocateThread`, `listThreads`, `threadLineage`, `mergeThread`), streaming SSE `watch()` async iterators, CALM/Prolly sync, and hibernation controls.
 
 ### `@lionlang/core/logic/algorithms`
 

@@ -23,8 +23,10 @@ import type {
 } from "@lionlang/core/logic/ontology";
 import type { ProllyRoot } from "@lionlang/core/logic/prolly";
 import type { QuorumStatus } from "@lionlang/core/logic/quorum";
+import type { ActPreview } from "@lionlang/core/logic/reconcile";
 import { Effect } from "effect";
 import type { OssieBundle } from "./ossie";
+import type { MergeThreadResult, ThreadLineage, ThreadRecord } from "./tenants";
 
 const TRAILING_SLASHES = /\/+$/;
 
@@ -56,7 +58,15 @@ export class LionClientError extends Error {
 
 export interface LionCommitResult {
   readonly changed: boolean;
+  readonly deduplicated?: boolean;
   readonly metrics: Record<string, unknown>;
+  readonly revision: number;
+  readonly value: unknown;
+}
+
+export interface LionCommitReceipt {
+  readonly found: true;
+  readonly idempotencyKey: string;
   readonly revision: number;
   readonly value: unknown;
 }
@@ -243,10 +253,33 @@ export class LionClient {
     options: {
       readonly branch?: string;
       readonly expectedRevision?: number;
+      readonly idempotencyKey?: string;
       readonly meta?: Readonly<Record<string, unknown>>;
     } = {}
   ): Promise<LionCommitResult> {
     return this.requestJson("POST", "/v1/commit", { ...options, program });
+  }
+
+  getCommitReceipt(
+    idempotencyKey: string,
+    branch?: string
+  ): Promise<LionCommitReceipt> {
+    const query =
+      branch === undefined ? "" : `?branch=${encodeURIComponent(branch)}`;
+    return this.requestJson(
+      "GET",
+      `/v1/commits/${encodeURIComponent(idempotencyKey)}${query}`
+    );
+  }
+
+  previewActs(
+    program: unknown,
+    options: { readonly branch?: string; readonly wantRelation?: string } = {}
+  ): Promise<ActPreview & { readonly revision: number }> {
+    return this.requestJson("POST", "/v1/preview-acts", {
+      ...options,
+      program,
+    });
   }
 
   /**
@@ -534,6 +567,65 @@ export class LionClient {
 
   listTenants(): Promise<Record<string, unknown>> {
     return this.requestJson("GET", "/v1/tenants", undefined, true);
+  }
+
+  allocateThread(
+    options:
+      | {
+          readonly actor?: string;
+          readonly instance: string;
+          readonly name?: string;
+        }
+      | {
+          readonly forkState?: boolean;
+          readonly name?: string;
+          readonly parentThreadId: string;
+        }
+  ): Promise<ThreadRecord> {
+    return this.requestJson("POST", "/v1/threads", options, true);
+  }
+
+  listThreads(
+    filter: { readonly actor?: string; readonly instance?: string } = {}
+  ): Promise<{ readonly threads: readonly ThreadRecord[] }> {
+    const params = new URLSearchParams();
+    if (filter.actor !== undefined) {
+      params.set("actor", filter.actor);
+    }
+    if (filter.instance !== undefined) {
+      params.set("instance", filter.instance);
+    }
+    const qs = params.toString();
+    return this.requestJson(
+      "GET",
+      `/v1/threads${qs === "" ? "" : `?${qs}`}`,
+      undefined,
+      true
+    );
+  }
+
+  threadLineage(threadId: string): Promise<ThreadLineage> {
+    return this.requestJson(
+      "GET",
+      `/v1/threads/${encodeURIComponent(threadId)}/lineage`,
+      undefined,
+      true
+    );
+  }
+
+  mergeThread(
+    threadId: string,
+    options: {
+      readonly idempotencyKey?: string;
+      readonly requireBaseRevision?: boolean;
+    } = {}
+  ): Promise<MergeThreadResult> {
+    return this.requestJson(
+      "POST",
+      `/v1/threads/${encodeURIComponent(threadId)}/merge`,
+      options,
+      true
+    );
   }
 
   hibernate(tenantId = this.tenantId): Promise<Record<string, unknown>> {

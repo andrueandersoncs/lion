@@ -1,7 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Exit, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
-import { MemoryJournalStore, openJournal } from "@/logic/journal";
+import {
+  MemoryJournalStore,
+  openJournal,
+  openReadReplica,
+} from "@/logic/journal";
 import { saveDatabase } from "@/logic/snapshot";
 import { sameValue } from "@/logic/terms";
 import { safeStdlib } from "@/modules";
@@ -182,6 +186,115 @@ describe("incremental WAL journal, compaction, OCC, time-travel, and branching",
             database: main.database,
           })
         ).toEqual(yield* main.read(["find", "?x", ["node", "?x"]]));
+      })
+  );
+
+  it.effect.prop(
+    "deduplicates commits by idempotencyKey across retries, compaction, reopen, and replicas, and rejects payload mismatches",
+    {
+      a: smallInt,
+      b: smallInt,
+      compactBeforeRetry: Schema.Boolean,
+    },
+    ({ a, b, compactBeforeRetry }) =>
+      Effect.gen(function* () {
+        const store = new MemoryJournalStore();
+        const journal = yield* openJournal(store, safeStdlib);
+        yield* journal.commit([
+          "relation",
+          "event",
+          ["id", "val"],
+          { key: ["id"] },
+        ]);
+
+        const program = [
+          "begin",
+          ["fact", ["event", "e1", a]],
+          ["number/divide", a, 3],
+        ];
+        const first = yield* journal.commit(program, {
+          idempotencyKey: "req-1",
+        });
+        expect(first.changed).toBe(true);
+        expect(first.deduplicated).toBeUndefined();
+
+        // Advance revision with a second commit, then retry req-1 with stale expectedRevision.
+        yield* journal.commit(["fact", ["event", "e2", b]], {
+          idempotencyKey: "req-2",
+        });
+        if (compactBeforeRetry) {
+          yield* journal.compact();
+        }
+
+        // Reopen journal and verify idempotency survives compaction & reopen.
+        const reopened = yield* openJournal(store, safeStdlib);
+        const retry = yield* reopened.commit(program, {
+          expectedRevision: 0,
+          idempotencyKey: "req-1",
+        });
+        expect(retry.changed).toBe(false);
+        expect(retry.deduplicated).toBe(true);
+        expect(retry.revision).toBe(first.revision);
+        expect(sameValue(retry.value, first.value)).toBe(true);
+
+        // Receipt lookup agrees on both writer and SWMR read replica.
+        const writerReceipt = yield* reopened.getReceipt("req-1");
+        expect(writerReceipt?.revision).toBe(first.revision);
+        expect(sameValue(writerReceipt?.value, first.value)).toBe(true);
+
+        const replica = yield* openReadReplica(store, safeStdlib);
+        const replicaReceipt = yield* replica.getReceipt("req-1");
+        expect(replicaReceipt?.revision).toBe(first.revision);
+        expect(sameValue(replicaReceipt?.value, first.value)).toBe(true);
+
+        // Reusing an idempotencyKey with a different program fails with ConflictError.
+        const mismatch = yield* Effect.exit(
+          reopened.commit(["fact", ["event", "e1", a + 1]], {
+            idempotencyKey: "req-1",
+          })
+        );
+        expect(Exit.isFailure(mismatch)).toBe(true);
+        if (Exit.isFailure(mismatch)) {
+          const reason = mismatch.cause.reasons[0];
+          expect(reason?._tag).toBe("Fail");
+          if (reason?._tag === "Fail") {
+            expect((reason.error as { readonly _tag?: string })._tag).toBe(
+              "ConflictError"
+            );
+          }
+        }
+      })
+  );
+
+  it.effect.prop(
+    "deduplicates identical idempotencyKeys within a single commitBatch",
+    { a: smallInt },
+    ({ a }) =>
+      Effect.gen(function* () {
+        const store = new MemoryJournalStore();
+        const journal = yield* openJournal(store, safeStdlib);
+        yield* journal.commit(["relation", "item", ["v"]]);
+        const revBefore = journal.revision;
+
+        const prog = ["begin", ["fact", ["item", a]], a];
+        const exits = yield* journal.commitBatch([
+          { options: { idempotencyKey: "batch-k" }, program: prog },
+          { options: { idempotencyKey: "batch-k" }, program: prog },
+        ]);
+        const [firstExit, secondExit] = exits;
+        expect(firstExit).toBeDefined();
+        expect(secondExit).toBeDefined();
+        if (firstExit !== undefined && secondExit !== undefined) {
+          expect(Exit.isSuccess(firstExit)).toBe(true);
+          expect(Exit.isSuccess(secondExit)).toBe(true);
+          if (Exit.isSuccess(firstExit) && Exit.isSuccess(secondExit)) {
+            expect(firstExit.value.changed).toBe(true);
+            expect(secondExit.value.changed).toBe(false);
+            expect(secondExit.value.deduplicated).toBe(true);
+            expect(secondExit.value.revision).toBe(firstExit.value.revision);
+          }
+        }
+        expect(journal.revision).toBe(revBefore + 1);
       })
   );
 });

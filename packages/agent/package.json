@@ -6,10 +6,13 @@
   "scripts": {
     "build": "bun build src/index.ts --outdir dist --target bun",
     "dev": "bun run --watch src/index.ts",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@effect/vitest": "4.1.2",
+    "@types/bun": "latest",
+    "vitest": "^5.0.1"
   },
   "peerDependencies": {
     "typescript": "catalog:"

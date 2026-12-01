@@ -9,24 +9,44 @@
 import { Effect, Exit } from "effect";
 import { ConflictError, LogicError } from "@/errors/evaluation";
 import { run, type RunOptions, runWithMetrics } from "@/evaluation/evaluate";
-import type { DatabasePermissions, ExecutionLimits, ExecutionMetrics } from "@/evaluation/sandbox";
-import { decodeWire, encodeWire } from "@/evaluation/wire";
+import { countBaseFacts, type DatabasePermissions, type ExecutionLimits, type ExecutionMetrics } from "@/evaluation/sandbox";
+import { decodeWire, encodeWire, stringifyWire } from "@/evaluation/wire";
 import { copyOf, LogicDatabase } from "@/logic/database";
 import { entryInRange, forkedCheckpointCap, forkedOverlayAfter, forkedParentReadCap, hasRevisionConflict, shouldReadOverlay } from "@/logic/journal-kernel";
 import { type BlockStore, loadDatabaseFromProlly, MemoryBlockStore, type ProllyNode, type ProllyRoot, snapshotDatabaseToProlly } from "@/logic/prolly";
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import type { EvaluationError } from "@/types/evaluation";
 
+export interface IdempotencyRecord {
+  /** Canonical wire JSON of the original program for mismatch detection. */
+  readonly programWire: string;
+  /** Wire-encoded return value of the original commit. */
+  readonly result: unknown;
+  readonly revision: number;
+}
+
+export interface CommitReceipt {
+  readonly idempotencyKey: string;
+  readonly revision: number;
+  readonly value: unknown;
+}
+
 export interface JournalEntry {
   readonly baseRevision: number;
+  /** Optional caller-supplied idempotency key for safe commit retries. */
+  readonly idempotencyKey?: string;
   readonly meta?: Readonly<Record<string, unknown>>;
   /** Wire-encoded Lion program that reproduces this transaction's mutations. */
   readonly program: unknown;
+  /** Wire-encoded return value (recorded when `idempotencyKey` is set). */
+  readonly result?: unknown;
   readonly revision: number;
   readonly timestampMs: number;
 }
 
 export interface JournalCheckpoint {
+  /** Persisted idempotency receipts up to `revision` so dedup survives compaction. */
+  readonly idempotency?: Readonly<Record<string, IdempotencyRecord>>;
   /** Content-addressed Prolly Merkle root when backed by a `BlockStore`. */
   readonly prollyRoot?: ProllyRoot;
   readonly revision: number;
@@ -58,6 +78,8 @@ export interface JournalStore {
 export interface CommitOptions {
   /** Optimistic concurrency check: fails with `ConflictError` if stale. */
   readonly expectedRevision?: number;
+  /** Optional idempotency key: retries with the same program reuse the recorded receipt. */
+  readonly idempotencyKey?: string;
   readonly limits?: ExecutionLimits;
   readonly meta?: Readonly<Record<string, unknown>>;
   readonly permissions?: DatabasePermissions;
@@ -65,6 +87,8 @@ export interface CommitOptions {
 
 export interface CommitResult {
   readonly changed: boolean;
+  /** True when this call reused a previously committed `idempotencyKey`. */
+  readonly deduplicated?: boolean;
   readonly entry: JournalEntry | undefined;
   readonly metrics: ExecutionMetrics;
   readonly revision: number;
@@ -83,6 +107,21 @@ export interface ReplicaSyncResult {
   readonly toRevision: number;
 }
 
+const buildRunOptions = (database: LogicDatabase, opts: CommitOptions): Omit<RunOptions, "onMetrics"> =>
+  ({ database, ...((opts.limits === undefined ? {  } : { "limits": opts.limits })), ...((opts.permissions === undefined ? {  } : { "permissions": opts.permissions })) });
+
+const buildJournalEntry = (baseRev: number, program: unknown, value: unknown, opts: CommitOptions): { readonly encodedResult: unknown; readonly entry: JournalEntry } => {
+  const encodedResult = opts.idempotencyKey === undefined ? undefined : encodeWire(value);
+  const entry: JournalEntry = { "baseRevision": baseRev, ...((opts.idempotencyKey === undefined ? {  } : { "idempotencyKey": opts.idempotencyKey })), ...((opts.meta === undefined ? {  } : { "meta": opts.meta })), "program": encodeWire(program), ...((opts.idempotencyKey === undefined ? {  } : { "result": encodedResult })), "revision": baseRev + 1, "timestampMs": Date.now() };
+  return { encodedResult, entry };
+};
+
+const recordIdempotent = (target: Map<string, IdempotencyRecord>, idempotencyKey: string | undefined, programWire: string | undefined, encodedResult: unknown, revision: number): void => {
+  if ((idempotencyKey !== undefined) && (programWire !== undefined)) {
+    (target).set(idempotencyKey, { programWire, "result": encodedResult, revision });
+  }
+};
+
 export const selectLatestCheckpoint = <T extends { readonly revision: number }>(checkpoints: readonly T[], atOrBeforeRevision?: number): T | undefined => {
   let best: T | undefined;
   for (const cp of checkpoints) {
@@ -97,12 +136,15 @@ export const selectLatestCheckpoint = <T extends { readonly revision: number }>(
 const cloneDatabase = (source: LogicDatabase): LogicDatabase =>
   copyOf(source, [], true);
 
-const applyJournalEntries = (entries: readonly JournalEntry[], environment: Record<string, unknown>, database: LogicDatabase): Effect.Effect<number | undefined, EvaluationError> =>
+const applyJournalEntries = (entries: readonly JournalEntry[], environment: Record<string, unknown>, database: LogicDatabase, idempotency?: Map<string, IdempotencyRecord>): Effect.Effect<number | undefined, EvaluationError> =>
   Effect.gen(function* () {
   let lastRevision: number | undefined;
   for (const entry of entries) {
     const program = yield* decodeWire(entry.program);
     yield* run(program, environment, { database });
+    if ((idempotency !== undefined) && (entry.idempotencyKey !== undefined)) {
+      (idempotency).set(entry.idempotencyKey, { "programWire": JSON.stringify(entry.program), "result": entry.result, "revision": entry.revision });
+    }
     lastRevision = entry.revision;
   }
   return lastRevision;
@@ -110,13 +152,18 @@ const applyJournalEntries = (entries: readonly JournalEntry[], environment: Reco
 
 /** Rebuilds a `LogicDatabase` from a checkpoint and subsequent journal entries. */
 const replayIntoDatabase = (store: JournalStore, environment: Record<string, unknown>, upToRevision?: number): Effect.Effect<
-  { readonly database: LogicDatabase; readonly revision: number },
+  {
+    readonly database: LogicDatabase;
+    readonly idempotency: Map<string, IdempotencyRecord>;
+    readonly revision: number;
+  },
   EvaluationError
 > =>
   Effect.gen(function* () {
   const checkpoint = yield* store.latestCheckpoint(upToRevision);
   let database = new LogicDatabase();
   let revision = 0;
+  const idempotency = new Map<string, IdempotencyRecord>();
   if (checkpoint !== undefined) {
     if ((checkpoint.prollyRoot !== undefined) && (store.blockStore !== undefined)) {
       database = yield* loadDatabaseFromProlly(checkpoint.prollyRoot, store.blockStore, environment);
@@ -124,20 +171,25 @@ const replayIntoDatabase = (store: JournalStore, environment: Record<string, unk
       const snapshot = yield* decodeWire(checkpoint.snapshot);
       database = yield* loadDatabase(snapshot, environment);
     }
+    if (checkpoint.idempotency !== undefined) {
+      for (const [key, rec] of Object.entries(checkpoint.idempotency)) {
+        (idempotency).set(key, rec);
+      }
+    }
     revision = checkpoint.revision;
   }
   const entries = yield* store.readRange(revision, upToRevision);
-  const replayed = yield* applyJournalEntries(entries, environment, database);
-  return { database, "revision": replayed ?? revision };
+  const replayed = yield* applyJournalEntries(entries, environment, database, idempotency);
+  return { database, idempotency, "revision": replayed ?? revision };
 });
 
 /** Opens a `JournaledDatabase` by loading the latest checkpoint in `store` and replaying any subsequent journal entries. */
 export const openJournal = (store: JournalStore, environment: Record<string, unknown>): Effect.Effect<JournaledDatabase, EvaluationError> =>
-  Effect.map(replayIntoDatabase(store, environment), (({ database, revision }) => new JournaledDatabase(store, environment, database, revision)));
+  Effect.map(replayIntoDatabase(store, environment), (({ database, idempotency, revision }) => new JournaledDatabase(store, environment, database, revision, idempotency)));
 
 /** Opens a read-only SWMR `ReadReplica` hydrated from `store`. */
 export const openReadReplica = (store: JournalStore, environment: Record<string, unknown>, upToRevision?: number): Effect.Effect<ReadReplica, EvaluationError> =>
-  Effect.map(replayIntoDatabase(store, environment, upToRevision), (({ database, revision }) => new ReadReplica(store, environment, database, revision)));
+  Effect.map(replayIntoDatabase(store, environment, upToRevision), (({ database, idempotency, revision }) => new ReadReplica(store, environment, database, revision, idempotency)));
 
 /** Default in-memory `JournalStore` for tests, workers, and embedded hosts. */
 export class MemoryJournalStore implements JournalStore {
@@ -256,17 +308,29 @@ class JournalView {
 
   protected _revision: number;
 
+  protected readonly _idempotency: Map<string, IdempotencyRecord>;
+
   protected readonly _merkle = new MerkleTracker();
 
   readonly store: JournalStore;
 
   protected readonly environment: Record<string, unknown>;
 
-  constructor(store: JournalStore, environment: Record<string, unknown>, database: LogicDatabase, revision: number) {
+  constructor(store: JournalStore, environment: Record<string, unknown>, database: LogicDatabase, revision: number, idempotency: Map<string, IdempotencyRecord> = new Map()) {
     this.store = store;
     this.environment = environment;
     this._database = database;
     this._revision = revision;
+    this._idempotency = idempotency;
+  }
+
+  /** Looks up the recorded receipt for a previously committed `idempotencyKey`. */
+  getReceipt(idempotencyKey: string): Effect.Effect<CommitReceipt | undefined, EvaluationError> {
+    const rec = (this._idempotency).get(idempotencyKey);
+    if (rec === undefined) {
+      return Effect.succeed(undefined);
+    }
+    return Effect.map(decodeWire(rec.result), ((value) => ({ idempotencyKey, "revision": rec.revision, value })));
   }
 
   get database(): LogicDatabase {
@@ -316,10 +380,11 @@ export class JournaledDatabase extends JournalView {
 });
   }
 
-  /** Evaluates `program` as an atomic transaction. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`. */
+  /** Evaluates `program` as an atomic transaction. - Deduplicates retries by `idempotencyKey`. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`. */
   commit(program: unknown, options: CommitOptions = {  }): Effect.Effect<CommitResult, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
-  const { entry, exit } = yield* this.executeTx(program, options, this._revision, []);
+  const pendingIdempotency = new Map<string, IdempotencyRecord>();
+  const { entry, exit } = yield* this.executeTx(program, options, this._revision, [], pendingIdempotency);
   if (Exit.isFailure(exit)) {
     return yield* Effect.failCause(exit.cause);
   }
@@ -327,8 +392,23 @@ export class JournaledDatabase extends JournalView {
     yield* this.store.append(entry);
     this._revision = entry.revision;
   }
+  for (const [key, rec] of pendingIdempotency) {
+    (this._idempotency).set(key, rec);
+  }
   return exit.value;
 });
+  }
+
+  private lookupIdempotent(idempotencyKey: string, programWire: string, extra?: ReadonlyMap<string, IdempotencyRecord>): Effect.Effect<CommitResult | undefined, EvaluationError> {
+    const prior = extra?.get(idempotencyKey) ?? (this._idempotency).get(idempotencyKey);
+    if (prior === undefined) {
+      return Effect.succeed(undefined);
+    }
+    if (prior.programWire !== programWire) {
+      return Effect.fail(new ConflictError({ "actual": this._revision, "expected": prior.revision, "message": `Idempotency key "${idempotencyKey}" was already committed with a different program at revision ${prior.revision}.` }));
+    }
+    const totalFacts = countBaseFacts(this._database);
+    return Effect.map(decodeWire(prior.result), ((value) => ({ "changed": false, "deduplicated": true, "entry": undefined, "metrics": { "durationMs": 0, "steps": 0, totalFacts }, "revision": prior.revision, value })));
   }
 
   private replayWithPending(pendingEntries: readonly JournalEntry[]): Effect.Effect<void, EvaluationError> {
@@ -339,7 +419,25 @@ export class JournaledDatabase extends JournalView {
 });
   }
 
-  private executeTx(program: unknown, opts: CommitOptions, baseRev: number, pendingEntries: readonly JournalEntry[]): Effect.Effect<
+  private checkTxPreconditions(opts: CommitOptions, programWire: string | undefined, baseRev: number, pendingIdempotency: Map<string, IdempotencyRecord>): Effect.Effect<Exit.Exit<CommitResult, EvaluationError> | undefined, never> {
+    return Effect.gen({ self: this }, function* () {
+  if ((opts.idempotencyKey !== undefined) && (programWire !== undefined)) {
+    const hitExit = yield* Effect.exit(this.lookupIdempotent(opts.idempotencyKey, programWire, pendingIdempotency));
+    if (Exit.isFailure(hitExit)) {
+      return Exit.failCause(hitExit.cause);
+    }
+    if (hitExit.value !== undefined) {
+      return Exit.succeed(hitExit.value);
+    }
+  }
+  if (hasRevisionConflict(opts.expectedRevision, baseRev)) {
+    return Exit.fail(new ConflictError({ "actual": baseRev, "expected": (opts.expectedRevision as number), "message": `Expected revision ${opts.expectedRevision}, but database is at revision ${baseRev}.` }));
+  }
+  return undefined;
+});
+  }
+
+  private executeTx(program: unknown, opts: CommitOptions, baseRev: number, pendingEntries: readonly JournalEntry[], pendingIdempotency: Map<string, IdempotencyRecord>): Effect.Effect<
     {
       readonly entry?: JournalEntry;
       readonly exit: Exit.Exit<CommitResult, EvaluationError>;
@@ -347,12 +445,13 @@ export class JournaledDatabase extends JournalView {
     EvaluationError
   > {
     return Effect.gen({ self: this }, function* () {
-  if (hasRevisionConflict(opts.expectedRevision, baseRev)) {
-    return { "exit": Exit.fail(new ConflictError({ "actual": baseRev, "expected": opts.expectedRevision as number, "message": `Expected revision ${opts.expectedRevision}, but database is at revision ${baseRev}.` })) };
+  const programWire = opts.idempotencyKey === undefined ? undefined : stringifyWire(program);
+  const pre = yield* this.checkTxPreconditions(opts, programWire, baseRev, pendingIdempotency);
+  if (pre !== undefined) {
+    return { "exit": pre };
   }
   const dbRevBefore = this._database.revision;
-  const runOptions: Omit<RunOptions, "onMetrics"> = { "database": this._database, ...((opts.limits === undefined ? {  } : { "limits": opts.limits })), ...((opts.permissions === undefined ? {  } : { "permissions": opts.permissions })) };
-  const outcome = yield* Effect.exit(runWithMetrics(program, this.environment, runOptions));
+  const outcome = yield* Effect.exit(runWithMetrics(program, this.environment, buildRunOptions(this._database, opts)));
   if (Exit.isFailure(outcome)) {
     if (this._database.revision !== dbRevBefore) {
       yield* this.replayWithPending(pendingEntries);
@@ -361,9 +460,11 @@ export class JournaledDatabase extends JournalView {
   }
   const { metrics, value } = outcome.value;
   if (this._database.revision === dbRevBefore) {
+    recordIdempotent(pendingIdempotency, opts.idempotencyKey, programWire, encodeWire(value), baseRev);
     return { "exit": Exit.succeed({ "changed": false, "entry": undefined, metrics, "revision": baseRev, value }) };
   }
-  const entry: JournalEntry = { "baseRevision": baseRev, ...((opts.meta === undefined ? {  } : { "meta": opts.meta })), "program": encodeWire(program), "revision": baseRev + 1, "timestampMs": Date.now() };
+  const { encodedResult, entry } = buildJournalEntry(baseRev, program, value, opts);
+  recordIdempotent(pendingIdempotency, opts.idempotencyKey, programWire, encodedResult, entry.revision);
   return { entry, "exit": Exit.succeed({ "changed": true, entry, metrics, "revision": entry.revision, value }) };
 });
   }
@@ -379,9 +480,10 @@ export class JournaledDatabase extends JournalView {
     return Effect.gen({ self: this }, function* () {
   const outcomes: Exit.Exit<CommitResult, EvaluationError>[] = [];
   const pendingEntries: JournalEntry[] = [];
+  const pendingIdempotency = new Map<string, IdempotencyRecord>();
   let nextRev = this._revision;
   for (const item of items) {
-    const res = yield* this.executeTx(item.program, (item.options ?? {  }), nextRev, pendingEntries);
+    const res = yield* this.executeTx(item.program, (item.options ?? {  }), nextRev, pendingEntries, pendingIdempotency);
     outcomes.push(res.exit);
     if (res.entry !== undefined) {
       pendingEntries.push(res.entry);
@@ -398,6 +500,9 @@ export class JournaledDatabase extends JournalView {
     }
     this._revision = nextRev;
   }
+  for (const [key, rec] of pendingIdempotency) {
+    (this._idempotency).set(key, rec);
+  }
   return outcomes;
 });
   }
@@ -406,13 +511,14 @@ export class JournaledDatabase extends JournalView {
   compact(): Effect.Effect<JournalCheckpoint, LogicError> {
     return Effect.gen({ self: this }, function* () {
   const isBound = (name: string) => Object.hasOwn(this.environment, name);
+  const idempotency = (this._idempotency).size === 0 ? undefined : Object.fromEntries(this._idempotency);
   let checkpoint: JournalCheckpoint;
   if (this.store.blockStore === undefined) {
     const snapshot = yield* saveDatabase(this._database, { isBound });
-    checkpoint = { "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now() };
+    checkpoint = { ...((idempotency === undefined ? {  } : { idempotency })), "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now() };
   } else {
     const prollyRoot = yield* snapshotDatabaseToProlly(this._database, this.store.blockStore, { isBound });
-    checkpoint = { prollyRoot, "revision": this._revision, "timestampMs": Date.now() };
+    checkpoint = { ...((idempotency === undefined ? {  } : { idempotency })), prollyRoot, "revision": this._revision, "timestampMs": Date.now() };
   }
   yield* this.store.saveCheckpoint(checkpoint);
   return checkpoint;
@@ -436,7 +542,7 @@ export class JournaledDatabase extends JournalView {
   const baseRevision = this._revision;
   const forkedDb = cloneDatabase(this._database);
   const cowStore = new ForkedJournalStore(this.store, baseRevision, branchStore);
-  return { baseRevision, "journal": new JournaledDatabase(cowStore, this.environment, forkedDb, baseRevision), name };
+  return { baseRevision, "journal": new JournaledDatabase(cowStore, this.environment, forkedDb, baseRevision, new Map(this._idempotency)), name };
 }));
   }
 
@@ -466,7 +572,7 @@ export class ReadReplica extends JournalView {
     return Effect.gen({ self: this }, function* () {
   const fromRevision = this._revision;
   const entries = yield* this.store.readRange(fromRevision, upToRevision);
-  const replayed = yield* applyJournalEntries(entries, this.environment, this._database);
+  const replayed = yield* applyJournalEntries(entries, this.environment, this._database, this._idempotency);
   this._revision = replayed ?? fromRevision;
   return { "appliedEntries": entries.length, fromRevision, "toRevision": this._revision };
 });

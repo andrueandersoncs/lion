@@ -1,0 +1,322 @@
+[
+  "begin",
+  [
+    "relation",
+    "config",
+    ["key", "value"],
+    {
+      "certified": true,
+      "description": "Agent harness configuration values (e.g. compact_threshold, max_tool_steps)",
+      "key": ["key"]
+    }
+  ],
+  [
+    "relation",
+    "policy_blocked_prefix",
+    ["prefix"],
+    {
+      "certified": true,
+      "description": "Path fragments forbidden for workspace file tools",
+      "key": ["prefix"]
+    }
+  ],
+  [
+    "relation",
+    "message",
+    ["seq", "role", "content", "tokens"],
+    {
+      "certified": true,
+      "description": "Append-only conversation log for the agent thread",
+      "key": ["seq"],
+      "synonyms": ["msg", "turn", "history"]
+    }
+  ],
+  [
+    "relation",
+    "compaction",
+    ["seq", "covered_up_to", "summary", "tokens"],
+    {
+      "certified": true,
+      "description": "Durable context compaction checkpoint summarizing messages up to covered_up_to",
+      "key": ["seq"]
+    }
+  ],
+  [
+    "relation",
+    "tool_request",
+    ["id", "turn_seq", "tool", "args"],
+    {
+      "certified": true,
+      "description": "Tool invocation requested by an assistant inference turn",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "act_done",
+    ["id", "result"],
+    {
+      "certified": true,
+      "description": "Completed host act recorded idempotently in the durable journal",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "act_failed",
+    ["id", "error"],
+    {
+      "certified": true,
+      "description": "Failed host act recorded idempotently in the durable journal",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "agent_note",
+    ["id", "topic", "content"],
+    {
+      "certified": true,
+      "description": "Structured note recorded by the Lion agent during a session",
+      "key": ["id"],
+      "synonyms": ["note", "fact", "memory"]
+    }
+  ],
+  [
+    "relation",
+    "agent_decision",
+    ["id", "topic", "choice"],
+    {
+      "certified": true,
+      "description": "Design or tool choice recorded by the Lion agent",
+      "key": ["id"],
+      "synonyms": ["decision", "choice"]
+    }
+  ],
+  [
+    "relation",
+    "supersedes",
+    ["newer_id", "older_id"],
+    {
+      "certified": true,
+      "description": "Marks a newer agent decision as superseding an older one",
+      "references": {
+        "newer_id": ["agent_decision", "id"],
+        "older_id": ["agent_decision", "id"]
+      }
+    }
+  ],
+  [
+    "relation",
+    "active_decision",
+    ["id", "topic", "choice"],
+    {
+      "certified": true,
+      "description": "Agent decisions currently in force (not superseded)",
+      "references": {
+        "id": ["agent_decision", "id"]
+      }
+    }
+  ],
+  [
+    "rule",
+    ["active_decision", "?id", "?topic", "?choice"],
+    ["agent_decision", "?id", "?topic", "?choice"],
+    ["not", ["supersedes", "?_", "?id"]]
+  ],
+  [
+    "fact",
+    ["config", "compact_threshold", 4000],
+    ["config", "max_tool_steps", 8],
+    ["policy_blocked_prefix", ".."],
+    ["policy_blocked_prefix", ".git/"],
+    ["policy_blocked_prefix", "/etc/"]
+  ],
+  ["relation", "compaction_max", ["cutoff"]],
+  [
+    "rule",
+    ["compaction_max", ["aggregate/max", "?up_to"]],
+    ["compaction", "?_", "?up_to", "?_", "?_"]
+  ],
+  ["relation", "compaction_cutoff", ["cutoff"]],
+  [
+    "rule",
+    ["compaction_cutoff", 0],
+    ["not", ["compaction", "?_", "?_", "?_", "?_"]]
+  ],
+  ["rule", ["compaction_cutoff", "?c"], ["compaction_max", "?c"]],
+  ["relation", "active_message", ["seq", "role", "content", "tokens"]],
+  [
+    "rule",
+    ["active_message", "?seq", "?role", "?content", "?tokens"],
+    ["message", "?seq", "?role", "?content", "?tokens"],
+    ["compaction_cutoff", "?cut"],
+    ["number/greaterThan", "?seq", "?cut"]
+  ],
+  ["relation", "active_tokens_sum", ["total"]],
+  [
+    "rule",
+    ["active_tokens_sum", ["aggregate/sum", "?tok"]],
+    ["active_message", "?_", "?_", "?_", "?tok"]
+  ],
+  ["relation", "active_tokens", ["total"]],
+  [
+    "rule",
+    ["active_tokens", 0],
+    ["not", ["active_message", "?_", "?_", "?_", "?_"]]
+  ],
+  ["rule", ["active_tokens", "?t"], ["active_tokens_sum", "?t"]],
+  ["relation", "latest_msg_seq", ["seq"]],
+  [
+    "rule",
+    ["latest_msg_seq", ["aggregate/max", "?s"]],
+    ["message", "?s", "?_", "?_", "?_"]
+  ],
+  ["relation", "pending_tool", ["id", "turn_seq", "tool", "args"]],
+  [
+    "rule",
+    ["pending_tool", "?id", "?turn_seq", "?tool", "?args"],
+    ["tool_request", "?id", "?turn_seq", "?tool", "?args"],
+    ["not", ["act_done", "?id", "?_"]],
+    ["not", ["act_failed", "?id", "?_"]]
+  ],
+  ["relation", "unsafe_tool_request", ["id", "reason"]],
+  [
+    "rule",
+    [
+      "unsafe_tool_request",
+      "?id",
+      ["string/concat", "Blocked path policy: ", "?prefix"]
+    ],
+    ["tool_request", "?id", "?_", "?_", "?args"],
+    ["value/object?", "?args"],
+    ["object/has?", "?args", "path"],
+    ["=", "?p", ["object/get", "?args", "path"]],
+    ["value/string?", "?p"],
+    ["policy_blocked_prefix", "?prefix"],
+    ["string/includes", "?p", "?prefix"]
+  ],
+  ["relation", "safe_pending_tool", ["id", "turn_seq", "tool", "args"]],
+  [
+    "rule",
+    ["safe_pending_tool", "?id", "?turn_seq", "?tool", "?args"],
+    ["pending_tool", "?id", "?turn_seq", "?tool", "?args"],
+    ["not", ["unsafe_tool_request", "?id", "?_"]]
+  ],
+  ["relation", "needs_compaction", ["up_to", "tokens"]],
+  [
+    "rule",
+    ["needs_compaction", "?up_to", "?tokens"],
+    ["active_tokens", "?tokens"],
+    ["config", "compact_threshold", "?threshold"],
+    ["number/greaterThanOrEqualTo", "?tokens", "?threshold"],
+    ["latest_msg_seq", "?up_to"],
+    ["compaction_cutoff", "?cut"],
+    ["number/greaterThan", "?up_to", "?cut"],
+    [
+      "=",
+      "?cid",
+      ["string/concat", "compact:", ["object/json-stringify", "?up_to"]]
+    ],
+    ["not", ["act_done", "?cid", "?_"]],
+    ["not", ["act_failed", "?cid", "?_"]]
+  ],
+  ["relation", "awaiting_inference_role", ["role"]],
+  [
+    "fact",
+    ["awaiting_inference_role", "user"],
+    ["awaiting_inference_role", "tool"]
+  ],
+  ["relation", "needs_inference", ["turn_seq"]],
+  [
+    "rule",
+    ["needs_inference", "?seq"],
+    ["latest_msg_seq", "?seq"],
+    ["message", "?seq", "?role", "?_", "?_"],
+    ["awaiting_inference_role", "?role"],
+    ["not", ["needs_compaction", "?_", "?_"]],
+    ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
+    [
+      "=",
+      "?iid",
+      ["string/concat", "infer:", ["object/json-stringify", "?seq"]]
+    ],
+    ["not", ["act_done", "?iid", "?_"]],
+    ["not", ["act_failed", "?iid", "?_"]]
+  ],
+  ["relation", "agent_phase", ["phase"]],
+  ["rule", ["agent_phase", "compacting"], ["needs_compaction", "?_", "?_"]],
+  [
+    "rule",
+    ["agent_phase", "tooling"],
+    ["not", ["needs_compaction", "?_", "?_"]],
+    ["safe_pending_tool", "?_", "?_", "?_", "?_"]
+  ],
+  ["rule", ["agent_phase", "inferring"], ["needs_inference", "?_"]],
+  [
+    "rule",
+    ["agent_phase", "idle"],
+    ["not", ["needs_compaction", "?_", "?_"]],
+    ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
+    ["not", ["needs_inference", "?_"]]
+  ],
+  ["relation", "want_act", ["id", "kind", "payload"]],
+  [
+    "rule",
+    [
+      "want_act",
+      ["string/concat", "compact:", ["object/json-stringify", "?up_to"]],
+      "compact",
+      { "tokens": "?tokens", "up_to": "?up_to" }
+    ],
+    ["needs_compaction", "?up_to", "?tokens"]
+  ],
+  [
+    "rule",
+    [
+      "want_act",
+      "?id",
+      "tool",
+      { "args": "?args", "tool": "?tool", "turn_seq": "?turn_seq" }
+    ],
+    ["not", ["needs_compaction", "?_", "?_"]],
+    ["safe_pending_tool", "?id", "?turn_seq", "?tool", "?args"]
+  ],
+  [
+    "rule",
+    [
+      "want_act",
+      ["string/concat", "infer:", ["object/json-stringify", "?seq"]],
+      "infer",
+      { "turn_seq": "?seq" }
+    ],
+    ["needs_inference", "?seq"]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["want_act", "?id", "tool", "?_"],
+      ["unsafe_tool_request", "?id", "?_"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["want_act", "?_", "infer", "?_"],
+      ["needs_compaction", "?_", "?_"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["want_act", "?_", "infer", "?_"],
+      ["safe_pending_tool", "?_", "?_", "?_", "?_"]
+    ],
+    { "assert": "none" }
+  ]
+]

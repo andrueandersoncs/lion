@@ -78,6 +78,10 @@ import {
   type VoteRequest,
   type VoteResponse,
 } from "@lionlang/core/logic/quorum";
+import {
+  type ActPreview,
+  previewActs as previewActsInJournal,
+} from "@lionlang/core/logic/reconcile";
 import { spillRelation } from "@lionlang/core/logic/spine";
 import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
@@ -183,6 +187,11 @@ const TOOL_DEFINITIONS = [
           description:
             "Optional revision check; fails with ConflictError if stale.",
           type: "integer",
+        },
+        idempotencyKey: {
+          description:
+            "Optional idempotency key: retries with the same program reuse the recorded receipt.",
+          type: "string",
         },
         meta: {
           description: "Optional metadata attached to the journal entry.",
@@ -369,6 +378,7 @@ const replicaWriteError = (action: string) =>
 interface QueuedCommit {
   readonly options: {
     readonly expectedRevision?: number;
+    readonly idempotencyKey?: string;
     readonly meta?: Readonly<Record<string, unknown>>;
   };
   readonly program: unknown;
@@ -833,6 +843,9 @@ export class LionRuntimeSession {
         ...(entry.options.expectedRevision === undefined
           ? {}
           : { expectedRevision: entry.options.expectedRevision }),
+        ...(entry.options.idempotencyKey === undefined
+          ? {}
+          : { idempotencyKey: entry.options.idempotencyKey }),
         ...(this.limits === undefined ? {} : { limits: this.limits }),
         ...(entry.options.meta === undefined
           ? {}
@@ -856,6 +869,9 @@ export class LionRuntimeSession {
           if (Exit.isSuccess(exit)) {
             item.resolve({
               changed: exit.value.changed,
+              ...(exit.value.deduplicated === true
+                ? { deduplicated: true }
+                : {}),
               metrics: exit.value.metrics,
               revision: exit.value.revision,
               value: exit.value.value,
@@ -875,12 +891,16 @@ export class LionRuntimeSession {
 
   private buildCommitOptions(options: {
     readonly expectedRevision?: number;
+    readonly idempotencyKey?: string;
     readonly meta?: Readonly<Record<string, unknown>>;
   }) {
     return {
       ...(options.expectedRevision === undefined
         ? {}
         : { expectedRevision: options.expectedRevision }),
+      ...(options.idempotencyKey === undefined
+        ? {}
+        : { idempotencyKey: options.idempotencyKey }),
       ...(this.limits === undefined ? {} : { limits: this.limits }),
       ...(options.meta === undefined ? {} : { meta: options.meta }),
       ...(this.permissions === undefined
@@ -894,6 +914,7 @@ export class LionRuntimeSession {
     decoded: unknown,
     options: {
       readonly expectedRevision?: number;
+      readonly idempotencyKey?: string;
       readonly meta?: Readonly<Record<string, unknown>>;
     }
   ): Effect.Effect<Record<string, unknown>, unknown> {
@@ -922,6 +943,7 @@ export class LionRuntimeSession {
     decoded: unknown,
     options: {
       readonly expectedRevision?: number;
+      readonly idempotencyKey?: string;
       readonly meta?: Readonly<Record<string, unknown>>;
     }
   ): Effect.Effect<Record<string, unknown>, unknown> {
@@ -934,6 +956,9 @@ export class LionRuntimeSession {
               ...(options.expectedRevision === undefined
                 ? {}
                 : { expectedRevision: options.expectedRevision }),
+              ...(options.idempotencyKey === undefined
+                ? {}
+                : { idempotencyKey: options.idempotencyKey }),
               ...(options.meta === undefined ? {} : { meta: options.meta }),
             },
             program: decoded,
@@ -955,6 +980,7 @@ export class LionRuntimeSession {
     options: {
       readonly branch?: string;
       readonly expectedRevision?: number;
+      readonly idempotencyKey?: string;
       readonly meta?: Readonly<Record<string, unknown>>;
     } = {}
   ): Effect.Effect<Record<string, unknown>, unknown> {
@@ -985,9 +1011,67 @@ export class LionRuntimeSession {
       }
       return {
         changed: result.changed,
+        ...(result.deduplicated === true ? { deduplicated: true } : {}),
         metrics: result.metrics,
         revision: result.revision,
         value: result.value,
+      };
+    });
+  }
+
+  getCommitReceipt(
+    idempotencyKey: string,
+    branchName?: string
+  ): Effect.Effect<Record<string, unknown> | undefined, unknown> {
+    const self = this;
+    return Effect.gen(function* () {
+      const target = self.resolveReadable(branchName);
+      if (target === undefined) {
+        return yield* Effect.fail(new Error(`Unknown branch "${branchName}".`));
+      }
+      const receipt = yield* target.getReceipt(idempotencyKey);
+      if (receipt === undefined) {
+        return undefined;
+      }
+      return {
+        found: true,
+        idempotencyKey: receipt.idempotencyKey,
+        revision: receipt.revision,
+        value: receipt.value,
+      };
+    });
+  }
+
+  previewActs(
+    program: unknown,
+    options: {
+      readonly branch?: string;
+      readonly wantRelation?: string;
+    } = {}
+  ): Effect.Effect<ActPreview & { readonly revision: number }, unknown> {
+    const self = this;
+    return Effect.gen(function* () {
+      const target = self.resolveJournal(options.branch);
+      if (target === undefined) {
+        return yield* Effect.fail(
+          new Error(
+            options.branch === undefined
+              ? "previewActs requires a writer journal."
+              : `Unknown branch "${options.branch}".`
+          )
+        );
+      }
+      const decoded = yield* decodeWire(program);
+      const preview = yield* previewActsInJournal(
+        target,
+        decoded,
+        options.wantRelation === undefined
+          ? undefined
+          : { wantRelation: options.wantRelation }
+      );
+      return {
+        ...preview,
+        revision: target.revision,
       };
     });
   }
@@ -1870,6 +1954,7 @@ const dispatchTool = (
         typeof args.expectedRevision === "number"
           ? args.expectedRevision
           : undefined;
+      const idempotencyKey = optionalString(args.idempotencyKey);
       const meta =
         typeof args.meta === "object" && args.meta !== null
           ? (args.meta as Record<string, unknown>)
@@ -1877,6 +1962,7 @@ const dispatchTool = (
       return session.commit(args.program, {
         ...(branch === undefined ? {} : { branch }),
         ...(expectedRevision === undefined ? {} : { expectedRevision }),
+        ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
         ...(meta === undefined ? {} : { meta }),
       });
     }
