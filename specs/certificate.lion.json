@@ -1,0 +1,2122 @@
+{
+  "module": "certificate",
+  "target": "packages/core/src/logic/certificate.ts",
+  "description": "Linear arithmetic Farkas and cutting-plane proof certificate construction and independent verification.",
+  "imports": [
+    {
+      "from": "@/logic/certificate-kernel",
+      "fromSpec": "specs/certificate-kernel.lion.json",
+      "names": [
+        "combineRelation",
+        "isFalseConstant",
+        "isValidMultiplier",
+        "splitHighBound",
+        "splitLowBound",
+        "tightenConstant"
+      ],
+      "typeNames": ["CertRelation"]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "allVarsInteger",
+        "coefficientGcd",
+        "intBoundConstraint",
+        "relaxSorts",
+        "scaleToWhole",
+        "solve",
+        "sortsFor",
+        "cases as splitCases"
+      ],
+      "typeNames": ["Constraint", "Sort"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": ["isPlainObject"]
+    },
+    {
+      "from": "@/numbers/exact",
+      "names": [
+        "floor as floorRat",
+        "fromRational",
+        "isNumber",
+        "ratio",
+        "toRational"
+      ],
+      "typeNames": ["LionNumber"]
+    }
+  ],
+  "interfaces": {
+    "Line": "{\n  readonly constant: LionNumber;\n  readonly relation: \">=\" | \">\" | \"=\";\n  readonly sum: Readonly<Record<string, LionNumber>>;\n}",
+    "Step": "{\n  readonly from: readonly (readonly [number, LionNumber])[];\n  readonly tightened: boolean;\n}",
+    "Certificate": "{\n  readonly constraints: readonly Line[];\n  readonly sorts?: Readonly<Record<string, Sort>>;\n  readonly steps: readonly Step[];\n}",
+    "SplitCertificate": "{\n  readonly bound: LionNumber;\n  readonly constraints: readonly Line[];\n  readonly expr: Readonly<Record<string, LionNumber>>;\n  readonly high: ProofCertificate;\n  readonly kind: \"split\";\n  readonly low: ProofCertificate;\n  readonly sorts?: Readonly<Record<string, Sort>>;\n}",
+    "private:Whole": "{\n  readonly coefficients: ReadonlyMap<string, bigint>;\n  readonly constant: bigint;\n  readonly relation: \">=\" | \">\" | \"=\";\n}",
+    "private:Made": "extends Whole {\n  readonly at: number;\n}"
+  },
+  "types": {
+    "ProofCertificate": "Certificate | SplitCertificate"
+  },
+  "constants": [
+    {
+      "name": "MOST_LINES",
+      "doc": "The most lines a certificate may make, so that looking for one ends soon.",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 20000
+    },
+    {
+      "name": "MAX_SPLIT_DEPTH",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": 6
+    }
+  ],
+  "functions": [
+    {
+      "name": "wholeOf",
+      "doc": "A constraint as whole numbers: multiplied by a positive whole number.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["c", "Constraint"]],
+      "returns": "Whole",
+      "body": [
+        "object/spread",
+        ["...", ["scaleToWhole", [".", "c", "linear"]]],
+        [
+          "kv",
+          "relation",
+          ["as", [".", "c", "relation"], "Whole[\"relation\"]"]
+        ]
+      ]
+    },
+    {
+      "name": "combine",
+      "doc": "Lines added, each multiplied: what a step makes before tightening.",
+      "typeParams": "W extends Whole",
+      "runtimeOnly": true,
+      "params": [
+        ["lines", "readonly W[]"],
+        ["from", "readonly (readonly [number, bigint])[]"]
+      ],
+      "returns": "Whole",
+      "body": [
+        "begin",
+        ["define", "coefficients", ["new", "Map<string, bigint>"]],
+        ["let", "constant", ["ts/bigint", "0"]],
+        ["let", "relation", "=", "CertRelation"],
+        [
+          "for-of",
+          ["at", "m"],
+          "from",
+          ["define", "line", ["as", ["index", "lines", "at"], "W"]],
+          ["if", ["=", "m", ["ts/bigint", "0"]], ["begin", ["continue"]]],
+          [
+            "for-of",
+            ["name", "k"],
+            [".", "line", "coefficients"],
+            [
+              ".call",
+              "coefficients",
+              "set",
+              "name",
+              [
+                "number/add",
+                [
+                  "??",
+                  [".call", "coefficients", "get", "name"],
+                  ["ts/bigint", "0"]
+                ],
+                ["number/multiply", "m", "k"]
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "constant",
+            "+=",
+            ["number/multiply", "m", [".", "line", "constant"]]
+          ],
+          [
+            "set!",
+            "relation",
+            ["combineRelation", "relation", [".", "line", "relation"]]
+          ]
+        ],
+        [
+          "for-of",
+          ["name", "k"],
+          ["array/make", ["spread", "coefficients"]],
+          [
+            "if",
+            ["=", "k", ["ts/bigint", "0"]],
+            ["begin", [".call", "coefficients", "delete", "name"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "coefficients", "coefficients"],
+            ["kv", "constant", "constant"],
+            ["kv", "relation", "relation"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "tighten",
+      "doc": "A line over whole numbers tightened: a strict one made at least one, then divided by the greatest common divisor of its coefficients, its constant rounded down; an equation whose constant the divisor does not divide is false. Undefined for that false equation.",
+      "runtimeOnly": true,
+      "params": [["line", "Whole"]],
+      "returns": "Whole | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "relation",
+          [
+            "cond",
+            [["=", [".", "line", "relation"], ">"], ">="],
+            ["else", [".", "line", "relation"]]
+          ],
+          "CertRelation"
+        ],
+        ["define", "g", ["coefficientGcd", [".", "line", "coefficients"]]],
+        [
+          "if",
+          ["number/lessThanOrEqualTo", "g", ["ts/bigint", "1"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "coefficients", [".", "line", "coefficients"]],
+                [
+                  "kv",
+                  "constant",
+                  [
+                    "tightenConstant",
+                    [".", "line", "relation"],
+                    [".", "line", "constant"],
+                    "g"
+                  ]
+                ],
+                ["kv", "relation", "relation"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", "relation", "="],
+            [
+              "not",
+              [
+                "=",
+                ["number/remainder", [".", "line", "constant"], "g"],
+                ["ts/bigint", "0"]
+              ]
+            ]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "coefficients",
+              [
+                "new",
+                "Map",
+                [
+                  ".call",
+                  ["array/make", ["spread", [".", "line", "coefficients"]]],
+                  "map",
+                  [
+                    "lambda",
+                    ["[name, k]"],
+                    ["array/make", "name", ["number/divide", "k", "g"]],
+                    "",
+                    ["name", "k"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "constant",
+              [
+                "cond",
+                [
+                  ["=", "relation", "="],
+                  ["number/divide", [".", "line", "constant"], "g"]
+                ],
+                [
+                  "else",
+                  [
+                    "tightenConstant",
+                    [".", "line", "relation"],
+                    [".", "line", "constant"],
+                    "g"
+                  ]
+                ]
+              ]
+            ],
+            ["kv", "relation", "relation"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isFalse",
+      "doc": "Whether a line with no variables is false.",
+      "runtimeOnly": true,
+      "params": [["line", "Whole | undefined"]],
+      "returns": "",
+      "body": [
+        "begin",
+        ["if", ["=", "line", ["undefined"]], ["begin", ["return", true]]],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [".", [".", "line", "coefficients"], "size"],
+            0
+          ],
+          ["begin", ["return", false]]
+        ],
+        [
+          "return",
+          [
+            "isFalseConstant",
+            [".", "line", "relation"],
+            [".", "line", "constant"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "seedInitialLines",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["lines", "readonly Whole[]"],
+        ["given", "number"],
+        ["sorts", "ReadonlyMap<string, Sort>"],
+        ["make", "(from: (readonly [number, bigint])[]) => Made | \"false\""]
+      ],
+      "returns": "{ readonly current: Made[] } | { readonly falseAt: number }",
+      "body": [
+        "begin",
+        ["define", "current", ["array/make"], "Made[]"],
+        [
+          "for",
+          ["let", "at", 0],
+          ["number/lessThan", "at", "given"],
+          ["assign", "at", "+=", 1],
+          ["define", "line", ["as", ["index", "lines", "at"], "Whole"]],
+          [
+            "if",
+            ["isFalse", "line"],
+            ["begin", ["return", ["object/spread", ["kv", "falseAt", "at"]]]]
+          ],
+          [
+            "define",
+            "tightens",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "allVarsInteger",
+                  [".call", [".", "line", "coefficients"], "keys"],
+                  "sorts"
+                ],
+                [
+                  "number/greaterThan",
+                  [".", [".", "line", "coefficients"], "size"],
+                  0
+                ]
+              ],
+              [
+                "or",
+                ["=", [".", "line", "relation"], ">"],
+                [
+                  "not",
+                  [
+                    "=",
+                    ["?.", ["tighten", "line"], "constant"],
+                    [".", "line", "constant"]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["not", "tightens"],
+            [
+              "begin",
+              [
+                ".call",
+                "current",
+                "push",
+                ["object/spread", ["...", "line"], ["kv", "at", "at"]]
+              ],
+              ["continue"]
+            ]
+          ],
+          [
+            "define",
+            "made",
+            ["make", ["array/make", ["array/make", "at", ["ts/bigint", "1"]]]]
+          ],
+          [
+            "if",
+            ["=", "made", "false"],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "falseAt",
+                    ["number/subtract", [".", "lines", "length"], 1]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [".call", "current", "push", "made"]
+        ],
+        ["return", ["object/spread", ["kv", "current", "current"]]]
+      ]
+    },
+    {
+      "name": "refute",
+      "doc": "A certificate that the constraints, none of them \"not equal\", have no solution; undefined when elimination does not refute them.",
+      "runtimeOnly": true,
+      "params": [
+        ["constraints", "readonly Constraint[]"],
+        ["sorts", "ReadonlyMap<string, Sort>"]
+      ],
+      "returns": "Certificate | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            ".call",
+            "constraints",
+            "some",
+            ["lambda", ["c"], ["=", [".", "c", "relation"], "!="]]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "lines",
+          [".call", "constraints", "map", "wholeOf"],
+          "Whole[]"
+        ],
+        [
+          "define",
+          "steps",
+          ["array/make"],
+          "{ from: (readonly [number, bigint])[]; tightened: boolean }[]"
+        ],
+        [
+          "define",
+          "make",
+          [
+            "lambda",
+            [["from", "(readonly [number, bigint])[]"]],
+            [
+              "begin",
+              ["define", "combined", ["combine", "lines", "from"]],
+              [
+                "define",
+                "tightened",
+                [
+                  "cond",
+                  [
+                    [
+                      "allVarsInteger",
+                      [".call", [".", "combined", "coefficients"], "keys"],
+                      "sorts"
+                    ],
+                    ["tighten", "combined"]
+                  ],
+                  ["else", "combined"]
+                ]
+              ],
+              [
+                ".call",
+                "steps",
+                "push",
+                [
+                  "object/spread",
+                  ["kv", "from", "from"],
+                  ["kv", "tightened", ["not", ["=", "tightened", "combined"]]]
+                ]
+              ],
+              [".call", "lines", "push", ["??", "tightened", "combined"]],
+              [
+                "return",
+                [
+                  "cond",
+                  [
+                    [
+                      "or",
+                      ["=", "tightened", ["undefined"]],
+                      ["isFalse", "tightened"]
+                    ],
+                    "false"
+                  ],
+                  [
+                    "else",
+                    [
+                      "object/spread",
+                      ["...", "tightened"],
+                      [
+                        "kv",
+                        "at",
+                        ["number/subtract", [".", "lines", "length"], 1]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "Made | \"false\""
+          ]
+        ],
+        [
+          "define",
+          "seeded",
+          [
+            "seedInitialLines",
+            "lines",
+            [".", "constraints", "length"],
+            "sorts",
+            "make"
+          ]
+        ],
+        [
+          "if",
+          ["in-op", ["quote", "falseAt"], "seeded"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "finish",
+                [".", "constraints", "length"],
+                "lines",
+                "steps",
+                [".", "seeded", "falseAt"],
+                "sorts"
+              ]
+            ]
+          ]
+        ],
+        ["let-destr", "{ current }", ["current"], "seeded"],
+        [
+          "define",
+          "order",
+          [
+            "lambda",
+            [["names", "Iterable<string>"]],
+            [
+              ".call",
+              ["array/make", ["spread", ["new", "Set", "names"]]],
+              "sort",
+              [
+                "lambda",
+                ["a", "b"],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "real",
+                    [
+                      "lambda",
+                      [["n", "string"]],
+                      [
+                        "cond",
+                        [["=", [".call", "sorts", "get", "n"], "integer"], 1],
+                        ["else", 0]
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "or",
+                      ["number/subtract", ["real", "a"], ["real", "b"]],
+                      ["cond", [["number/lessThan", "a", "b"], -1], ["else", 1]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for",
+          null,
+          null,
+          null,
+          [
+            "define-destr",
+            "[name]",
+            ["name"],
+            [
+              "order",
+              [
+                ".call",
+                "current",
+                "flatMap",
+                [
+                  "lambda",
+                  ["l"],
+                  [
+                    "array/make",
+                    ["spread", [".call", [".", "l", "coefficients"], "keys"]]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["=", "name", ["undefined"]],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          ["define", "next", ["eliminate", "current", "name", "make"]],
+          [
+            "if",
+            ["=", "next", "false"],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "finish",
+                  [".", "constraints", "length"],
+                  "lines",
+                  "steps",
+                  ["number/subtract", [".", "lines", "length"], 1],
+                  "sorts"
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "or",
+              ["=", "next", ["undefined"]],
+              ["number/greaterThan", [".", "lines", "length"], "MOST_LINES"]
+            ],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          ["set!", "current", "next"]
+        ]
+      ]
+    },
+    {
+      "name": "eliminate",
+      "doc": "The lines without one variable, made from those with it.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["current", "readonly Made[]"],
+        ["name", "string"],
+        ["make", "(from: (readonly [number, bigint])[]) => Made | \"false\""]
+      ],
+      "returns": "Made[] | \"false\" | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "out",
+          [
+            ".call",
+            "current",
+            "filter",
+            [
+              "lambda",
+              ["l"],
+              ["not", [".call", [".", "l", "coefficients"], "has", "name"]]
+            ]
+          ],
+          "Made[]"
+        ],
+        [
+          "define",
+          "about",
+          [
+            ".call",
+            "current",
+            "filter",
+            [
+              "lambda",
+              ["l"],
+              [".call", [".", "l", "coefficients"], "has", "name"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "equation",
+          [
+            ".call",
+            "about",
+            "find",
+            ["lambda", ["l"], ["=", [".", "l", "relation"], "="]]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "equation", ["undefined"]]],
+          [
+            "begin",
+            [
+              "define",
+              "e",
+              [
+                "as",
+                [".call", [".", "equation", "coefficients"], "get", "name"],
+                "bigint"
+              ]
+            ],
+            [
+              "define",
+              "sign",
+              [
+                "cond",
+                [
+                  ["number/lessThan", "e", ["ts/bigint", "0"]],
+                  ["ts/bigint", "-1"]
+                ],
+                ["else", ["ts/bigint", "1"]]
+              ]
+            ],
+            [
+              "for-of",
+              "line",
+              "about",
+              ["if", ["=", "line", "equation"], ["begin", ["continue"]]],
+              [
+                "define",
+                "k",
+                [
+                  "as",
+                  [".call", [".", "line", "coefficients"], "get", "name"],
+                  "bigint"
+                ]
+              ],
+              [
+                "define",
+                "made",
+                [
+                  "make",
+                  [
+                    "array/make",
+                    [
+                      "array/make",
+                      [".", "line", "at"],
+                      ["number/multiply", "e", "sign"]
+                    ],
+                    [
+                      "array/make",
+                      [".", "equation", "at"],
+                      ["number/multiply", ["number/negate", "k"], "sign"]
+                    ]
+                  ]
+                ]
+              ],
+              ["if", ["=", "made", "false"], ["begin", ["return", "false"]]],
+              [".call", "out", "push", "made"]
+            ],
+            ["return", "out"]
+          ]
+        ],
+        [
+          "define",
+          "lower",
+          [
+            ".call",
+            "about",
+            "filter",
+            [
+              "lambda",
+              ["l"],
+              [
+                "number/greaterThan",
+                [
+                  "as",
+                  [".call", [".", "l", "coefficients"], "get", "name"],
+                  "bigint"
+                ],
+                ["ts/bigint", "0"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "upper",
+          [
+            ".call",
+            "about",
+            "filter",
+            [
+              "lambda",
+              ["l"],
+              [
+                "number/lessThan",
+                [
+                  "as",
+                  [".call", [".", "l", "coefficients"], "get", "name"],
+                  "bigint"
+                ],
+                ["ts/bigint", "0"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "l",
+          "lower",
+          [
+            "for-of",
+            "u",
+            "upper",
+            [
+              "define",
+              "a",
+              [
+                "as",
+                [".call", [".", "l", "coefficients"], "get", "name"],
+                "bigint"
+              ]
+            ],
+            [
+              "define",
+              "b",
+              [
+                "number/negate",
+                [
+                  "as",
+                  [".call", [".", "u", "coefficients"], "get", "name"],
+                  "bigint"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "made",
+              [
+                "make",
+                [
+                  "array/make",
+                  ["array/make", [".", "l", "at"], "b"],
+                  ["array/make", [".", "u", "at"], "a"]
+                ]
+              ]
+            ],
+            ["if", ["=", "made", "false"], ["begin", ["return", "false"]]],
+            [".call", "out", "push", "made"]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "whole",
+      "doc": "A whole number as the Lion number it is, written exactly however large.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["n", "bigint"]],
+      "returns": "",
+      "body": ["fromRational", ["ratio", "n"]]
+    },
+    {
+      "name": "finish",
+      "doc": "The certificate up to the false line, with only the steps that line needs; undefined when a number in it is too large to write exactly.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["given", "number"],
+        ["lines", "readonly Whole[]"],
+        [
+          "steps",
+          "readonly {\n    from: readonly (readonly [number, bigint])[];\n    tightened: boolean;\n  }[]"
+        ],
+        ["last", "number"],
+        ["sorts", "ReadonlyMap<string, Sort>"]
+      ],
+      "returns": "Certificate | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["number/lessThan", "last", "given"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "written",
+                [".call", "lines", "slice", 0, "given"],
+                [
+                  "array/make",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "from",
+                      ["array/make", ["array/make", "last", ["ts/bigint", "1"]]]
+                    ],
+                    ["kv", "tightened", false]
+                  ]
+                ],
+                "sorts"
+              ]
+            ]
+          ]
+        ],
+        ["define", "needed", ["new", "Set<number>"]],
+        [
+          "define",
+          "visit",
+          [
+            "lambda",
+            [["at", "number"]],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "or",
+                  ["number/lessThan", "at", "given"],
+                  [".call", "needed", "has", "at"]
+                ],
+                ["begin", ["return"]]
+              ],
+              [".call", "needed", "add", "at"],
+              [
+                "for-of",
+                ["from"],
+                [
+                  "??",
+                  [
+                    "?.",
+                    ["index", "steps", ["number/subtract", "at", "given"]],
+                    "from"
+                  ],
+                  ["array/make"]
+                ],
+                ["ts/call", ["global", "visit"], "from"]
+              ]
+            ]
+          ]
+        ],
+        ["visit", "last"],
+        [
+          "define",
+          "kept",
+          [
+            ".call",
+            ["array/make", ["spread", "needed"]],
+            "sort",
+            ["lambda", ["a", "b"], ["number/subtract", "a", "b"]]
+          ]
+        ],
+        ["define", "renumber", ["new", "Map<number, number>"]],
+        [
+          "for-of",
+          ["index", "at"],
+          [".call", "kept", "entries"],
+          [".call", "renumber", "set", "at", ["number/add", "given", "index"]]
+        ],
+        [
+          "define",
+          "at",
+          [
+            "lambda",
+            [["n", "number"]],
+            [
+              "cond",
+              [["number/lessThan", "n", "given"], "n"],
+              ["else", ["as", [".call", "renumber", "get", "n"], "number"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "written",
+            [".call", "lines", "slice", 0, "given"],
+            [
+              ".call",
+              "kept",
+              "map",
+              [
+                "lambda",
+                ["n"],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "step",
+                    [
+                      "as",
+                      ["index", "steps", ["number/subtract", "n", "given"]],
+                      "(typeof steps)[number]"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "from",
+                        [
+                          ".call",
+                          [".", "step", "from"],
+                          "map",
+                          [
+                            "lambda",
+                            ["[f, m]"],
+                            ["as", ["array/make", ["at", "f"], "m"], "const"],
+                            "",
+                            ["f", "m"]
+                          ]
+                        ]
+                      ],
+                      ["kv", "tightened", [".", "step", "tightened"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "sorts"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "toWholeLine",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["l", "Whole"]],
+      "returns": "Line",
+      "body": [
+        "object/spread",
+        ["kv", "constant", ["whole", [".", "l", "constant"]]],
+        ["kv", "relation", [".", "l", "relation"]],
+        [
+          "kv",
+          "sum",
+          [
+            ".call",
+            ["global", "Object"],
+            "fromEntries",
+            [
+              ".call",
+              ["array/make", ["spread", [".", "l", "coefficients"]]],
+              "map",
+              [
+                "lambda",
+                ["[name, k]"],
+                ["array/make", "name", ["whole", "k"]],
+                "",
+                ["name", "k"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "serializeSorts",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["sorts", "ReadonlyMap<string, Sort>"]],
+      "returns": "Readonly<Record<string, Sort>> | undefined",
+      "body": [
+        "cond",
+        [["=", [".", "sorts", "size"], 0], ["undefined"]],
+        ["else", [".call", ["global", "Object"], "fromEntries", "sorts"]]
+      ]
+    },
+    {
+      "name": "written",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["constraints", "readonly Whole[]"],
+        [
+          "steps",
+          "readonly {\n    from: readonly (readonly [number, bigint])[];\n    tightened: boolean;\n  }[]"
+        ],
+        ["sorts", "ReadonlyMap<string, Sort>"]
+      ],
+      "returns": "Certificate | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "needsSorts",
+          [".call", "steps", "some", ["lambda", ["s"], [".", "s", "tightened"]]]
+        ],
+        [
+          "define",
+          "sortMap",
+          [
+            "cond",
+            ["needsSorts", ["serializeSorts", "sorts"]],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "constraints",
+              [".call", "constraints", "map", "toWholeLine"]
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [["=", "sortMap", ["undefined"]], ["object/spread"]],
+                ["else", ["object/spread", ["kv", "sorts", "sortMap"]]]
+              ]
+            ],
+            [
+              "kv",
+              "steps",
+              [
+                ".call",
+                "steps",
+                "map",
+                [
+                  "lambda",
+                  ["s"],
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "from",
+                      [
+                        ".call",
+                        [".", "s", "from"],
+                        "map",
+                        [
+                          "lambda",
+                          ["[f, m]"],
+                          ["as", ["array/make", "f", ["whole", "m"]], "const"],
+                          "",
+                          ["f", "m"]
+                        ]
+                      ]
+                    ],
+                    ["kv", "tightened", [".", "s", "tightened"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "refuteWithSplits",
+      "doc": "Refutes constraints using Farkas/Chvátal-Gomory elimination first, and falls back to bounded integer branch-and-bound dichotomy splits (`expr <= b` vs `expr >= b + 1`) to certify Omega dark/grey shadow integer refutations.",
+      "runtimeOnly": true,
+      "params": [
+        ["constraints", "readonly Constraint[]"],
+        ["sorts", "ReadonlyMap<string, Sort>"],
+        ["depth", "", 0]
+      ],
+      "returns": "ProofCertificate | undefined",
+      "body": [
+        "begin",
+        ["define", "linear", ["refute", "constraints", "sorts"]],
+        [
+          "if",
+          ["not", ["=", "linear", ["undefined"]]],
+          ["begin", ["return", "linear"]]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["number/greaterThanOrEqualTo", "depth", "MAX_SPLIT_DEPTH"],
+            [
+              ".call",
+              "constraints",
+              "some",
+              ["lambda", ["c"], ["=", [".", "c", "relation"], "!="]]
+            ]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "intVars",
+          [
+            ".call",
+            [
+              ".call",
+              ["array/make", ["spread", "sorts"]],
+              "filter",
+              ["lambda", ["[, sort]"], ["=", "sort", "integer"], "", ["sort"]]
+            ],
+            "map",
+            ["lambda", ["[name]"], "name", "", ["name"]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "intVars", "length"], 0],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "relaxed",
+          ["solve", "constraints", ["relaxSorts", "sorts"]]
+        ],
+        [
+          "if",
+          ["=", "relaxed", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "splitVar",
+          [
+            ".call",
+            "intVars",
+            "find",
+            [
+              "lambda",
+              ["name"],
+              [
+                "begin",
+                ["define", "val", [".call", "relaxed", "get", "name"]],
+                [
+                  "return",
+                  [
+                    "and",
+                    ["not", ["=", "val", ["undefined"]]],
+                    [
+                      "number/greaterThan",
+                      [".", "val", "d"],
+                      ["ts/bigint", "1"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", "splitVar", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "bound",
+          [
+            "floorRat",
+            [
+              "as",
+              [".call", "relaxed", "get", "splitVar"],
+              "NonNullable<ReturnType<typeof relaxed.get>>"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "low",
+          [
+            "refuteWithSplits",
+            [
+              "array/make",
+              ["spread", "constraints"],
+              ["intBoundConstraint", "splitVar", "bound", false]
+            ],
+            "sorts",
+            ["number/add", "depth", 1]
+          ]
+        ],
+        [
+          "define",
+          "high",
+          [
+            "cond",
+            [["=", "low", ["undefined"]], ["undefined"]],
+            [
+              "else",
+              [
+                "refuteWithSplits",
+                [
+                  "array/make",
+                  ["spread", "constraints"],
+                  [
+                    "intBoundConstraint",
+                    "splitVar",
+                    ["number/add", "bound", ["ts/bigint", "1"]],
+                    true
+                  ]
+                ],
+                "sorts",
+                ["number/add", "depth", 1]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["=", "low", ["undefined"]], ["=", "high", ["undefined"]]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "sortMap", ["serializeSorts", "sorts"]],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "bound", ["whole", "bound"]],
+            [
+              "kv",
+              "constraints",
+              [
+                ".call",
+                "constraints",
+                "map",
+                ["lambda", ["c"], ["toWholeLine", ["wholeOf", "c"]]]
+              ]
+            ],
+            ["kv", "expr", ["object/spread", ["computed", "splitVar", 1]]],
+            ["kv", "high", "high"],
+            ["kv", "kind", "split"],
+            ["kv", "low", "low"],
+            [
+              "...",
+              [
+                "cond",
+                [["=", "sortMap", ["undefined"]], ["object/spread"]],
+                ["else", ["object/spread", ["kv", "sorts", "sortMap"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "refuteCases",
+      "doc": "Refutes each `!=`-split case of `constraints`, returning `undefined` if any case fails.",
+      "runtimeOnly": true,
+      "params": [
+        ["constraints", "readonly Constraint[]"],
+        ["sorts", "ReadonlyMap<string, Sort>"]
+      ],
+      "returns": "ProofCertificate[] | undefined",
+      "body": [
+        "begin",
+        ["define", "certs", ["array/make"], "ProofCertificate[]"],
+        [
+          "for-of",
+          "each",
+          ["splitCases", "constraints"],
+          [
+            "define",
+            "cert",
+            ["refuteWithSplits", "each", ["sortsFor", "each", "sorts"]]
+          ],
+          [
+            "if",
+            ["=", "cert", ["undefined"]],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          [".call", "certs", "push", "cert"]
+        ],
+        ["return", "certs"]
+      ]
+    },
+    {
+      "name": "contradictionCertificate",
+      "doc": "A minimal valid linear certificate for a trivially false (0 > 0) contradiction.",
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "Certificate",
+      "body": [
+        "object/spread",
+        [
+          "kv",
+          "constraints",
+          [
+            "array/make",
+            [
+              "object/spread",
+              ["kv", "constant", 0],
+              ["kv", "relation", ">"],
+              ["kv", "sum", ["object/spread"]]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "steps",
+          [
+            "array/make",
+            [
+              "object/spread",
+              ["kv", "from", ["array/make", ["array/make", 0, 1]]],
+              ["kv", "tightened", false]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseIntBig",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["v", "unknown"]],
+      "returns": "bigint | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["isNumber", "v"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "r", ["toRational", "v"]],
+        [
+          "return",
+          [
+            "cond",
+            [["=", [".", "r", "d"], ["ts/bigint", "1"]], [".", "r", "n"]],
+            ["else", ["undefined"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseCoeffMap",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["raw", "unknown"]],
+      "returns": "Map<string, bigint> | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["isPlainObject", "raw"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "coeffs", ["new", "Map<string, bigint>"]],
+        [
+          "for-of",
+          ["name", "val"],
+          [".call", ["global", "Object"], "entries", "raw"],
+          ["define", "k", ["parseIntBig", "val"]],
+          [
+            "if",
+            ["=", "k", ["undefined"]],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          [
+            "if",
+            ["not", ["=", "k", ["ts/bigint", "0"]]],
+            ["begin", [".call", "coeffs", "set", "name", "k"]]
+          ]
+        ],
+        ["return", "coeffs"]
+      ]
+    },
+    {
+      "name": "parseLine",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["raw", "unknown"]],
+      "returns": "Whole | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["isPlainObject", "raw"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "rel", [".", "raw", "relation"]],
+        [
+          "if",
+          [
+            "and",
+            ["and", ["not", ["=", "rel", ">="]], ["not", ["=", "rel", ">"]]],
+            ["not", ["=", "rel", "="]]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "c", ["parseIntBig", [".", "raw", "constant"]]],
+        ["define", "coefficients", ["parseCoeffMap", [".", "raw", "sum"]]],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "or",
+                ["=", "c", ["undefined"]],
+                ["=", "coefficients", ["undefined"]]
+              ],
+              ["undefined"]
+            ],
+            [
+              "else",
+              [
+                "object/spread",
+                ["kv", "coefficients", "coefficients"],
+                ["kv", "constant", "c"],
+                ["kv", "relation", "rel"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "sameWholeLine",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["a", "Whole"], ["b", "Whole"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              ["not", ["=", [".", "a", "relation"], [".", "b", "relation"]]],
+              ["not", ["=", [".", "a", "constant"], [".", "b", "constant"]]]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [".", [".", "a", "coefficients"], "size"],
+                [".", [".", "b", "coefficients"], "size"]
+              ]
+            ]
+          ],
+          ["begin", ["return", false]]
+        ],
+        [
+          "for-of",
+          ["name", "k"],
+          [".", "a", "coefficients"],
+          [
+            "if",
+            [
+              "not",
+              ["=", [".call", [".", "b", "coefficients"], "get", "name"], "k"]
+            ],
+            ["begin", ["return", false]]
+          ]
+        ],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "parseLines",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["raw", "unknown"]],
+      "returns": "Whole[] | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", [".call", ["global", "Array"], "isArray", "raw"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "lines", ["array/make"], "Whole[]"],
+        [
+          "for-of",
+          "item",
+          "raw",
+          ["define", "parsed", ["parseLine", "item"]],
+          [
+            "if",
+            ["=", "parsed", ["undefined"]],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          [".call", "lines", "push", "parsed"]
+        ],
+        ["return", "lines"]
+      ]
+    },
+    {
+      "name": "parseStepPair",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["pair", "unknown"], ["lines", "readonly Whole[]"]],
+      "returns": "readonly [number, bigint] | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "pair"]],
+            ["not", ["=", [".", "pair", "length"], 2]]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define-destr", "[rawAt, rawM]", ["rawAt", "rawM"], "pair"],
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              [
+                "or",
+                ["not", ["=", ["typeof", "rawAt"], "number"]],
+                ["not", [".call", ["global", "Number"], "isInteger", "rawAt"]]
+              ],
+              ["number/lessThan", "rawAt", 0]
+            ],
+            ["number/greaterThanOrEqualTo", "rawAt", [".", "lines", "length"]]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "line", ["index", "lines", "rawAt"]],
+        ["define", "m", ["parseIntBig", "rawM"]],
+        [
+          "if",
+          [
+            "or",
+            ["or", ["=", "line", ["undefined"]], ["=", "m", ["undefined"]]],
+            ["not", ["isValidMultiplier", [".", "line", "relation"], "m"]]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["return", ["array/make", "rawAt", "m"]]
+      ]
+    },
+    {
+      "name": "parseStepFrom",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["step", "unknown"], ["lines", "readonly Whole[]"]],
+      "returns": "| {\n      readonly from: readonly (readonly [number, bigint])[];\n      readonly tightened: boolean;\n    }\n  | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              [
+                "or",
+                ["not", ["=", ["typeof", "step"], "object"]],
+                ["=", "step", ["null"]]
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  ["global", "Array"],
+                  "isArray",
+                  [".", ["as", "step", "{ from?: unknown }"], "from"]
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  [".", ["as", "step", "{ tightened?: unknown }"], "tightened"]
+                ],
+                "boolean"
+              ]
+            ]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define-destr",
+          "{ from, tightened }",
+          ["from", "tightened"],
+          ["as", "step", "{ from: unknown[]; tightened: boolean }"]
+        ],
+        [
+          "define",
+          "parsedFrom",
+          ["array/make"],
+          "(readonly [number, bigint])[]"
+        ],
+        [
+          "for-of",
+          "pair",
+          "from",
+          ["define", "parsed", ["parseStepPair", "pair", "lines"]],
+          [
+            "if",
+            ["=", "parsed", ["undefined"]],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          [".call", "parsedFrom", "push", "parsed"]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "from", "parsedFrom"],
+            ["kv", "tightened", "tightened"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseCertSorts",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["raw", "unknown"]],
+      "returns": "ReadonlyMap<string, Sort> | null | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "raw", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "if",
+          ["not", ["isPlainObject", "raw"]],
+          ["begin", ["return", ["null"]]]
+        ],
+        ["define", "map", ["new", "Map<string, Sort>"]],
+        [
+          "for-of",
+          ["name", "sort"],
+          [".call", ["global", "Object"], "entries", "raw"],
+          [
+            "if",
+            [
+              "and",
+              ["not", ["=", "sort", "integer"]],
+              ["not", ["=", "sort", ["quote", "real"]]]
+            ],
+            ["begin", ["return", ["null"]]]
+          ],
+          [".call", "map", "set", "name", "sort"]
+        ],
+        ["return", "map"]
+      ]
+    },
+    {
+      "name": "checks",
+      "doc": "Whether a linear certificate proves its constraints have no solution, checked with whole numbers alone.",
+      "runtimeOnly": true,
+      "params": [["certificate", "Certificate"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                "and",
+                ["isPlainObject", "certificate"],
+                [
+                  ".call",
+                  ["global", "Array"],
+                  "isArray",
+                  [".", "certificate", "steps"]
+                ]
+              ]
+            ],
+            ["=", [".", [".", "certificate", "steps"], "length"], 0]
+          ],
+          ["begin", ["return", false]]
+        ],
+        ["define", "sorts", ["parseCertSorts", [".", "certificate", "sorts"]]],
+        [
+          "define",
+          "lines",
+          ["parseLines", [".", "certificate", "constraints"]]
+        ],
+        [
+          "if",
+          ["or", ["=", "sorts", ["null"]], ["=", "lines", ["undefined"]]],
+          ["begin", ["return", false]]
+        ],
+        [
+          "for",
+          ["let", "at", 0],
+          [
+            "number/lessThan",
+            "at",
+            [".", [".", "certificate", "steps"], "length"]
+          ],
+          ["assign", "at", "+=", 1],
+          [
+            "define",
+            "parsed",
+            [
+              "parseStepFrom",
+              ["index", [".", "certificate", "steps"], "at"],
+              "lines"
+            ]
+          ],
+          ["if", ["=", "parsed", ["undefined"]], ["begin", ["return", false]]],
+          ["define", "combined", ["combine", "lines", [".", "parsed", "from"]]],
+          [
+            "if",
+            [
+              "and",
+              [".", "parsed", "tightened"],
+              [
+                "not",
+                [
+                  "allVarsInteger",
+                  [".call", [".", "combined", "coefficients"], "keys"],
+                  "sorts"
+                ]
+              ]
+            ],
+            ["begin", ["return", false]]
+          ],
+          [
+            "define",
+            "next",
+            [
+              "cond",
+              [[".", "parsed", "tightened"], ["tighten", "combined"]],
+              ["else", "combined"]
+            ]
+          ],
+          [
+            "if",
+            ["=", "next", ["undefined"]],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "=",
+                  "at",
+                  [
+                    "number/subtract",
+                    [".", [".", "certificate", "steps"], "length"],
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [".call", "lines", "push", "next"]
+        ],
+        ["return", ["isFalse", [".call", "lines", "at", -1]]]
+      ]
+    },
+    {
+      "name": "parseBranchLines",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["branch", "unknown"], ["expectedLength", "number"]],
+      "returns": "Whole[] | undefined",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "and",
+              ["isPlainObject", "branch"],
+              [
+                ".call",
+                ["global", "Array"],
+                "isArray",
+                [".", "branch", "constraints"]
+              ]
+            ],
+            [
+              "=",
+              [".", [".", "branch", "constraints"], "length"],
+              "expectedLength"
+            ]
+          ],
+          ["parseLines", [".", "branch", "constraints"]]
+        ],
+        ["else", ["undefined"]]
+      ]
+    },
+    {
+      "name": "checkSplitCertificate",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["rec", "Record<string, unknown>"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "bound", ["parseIntBig", [".", "rec", "bound"]]],
+        ["define", "baseLines", ["parseLines", [".", "rec", "constraints"]]],
+        ["define", "pos", ["parseCoeffMap", [".", "rec", "expr"]]],
+        ["define", "sorts", ["parseCertSorts", [".", "rec", "sorts"]]],
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              [
+                "or",
+                [
+                  "or",
+                  [
+                    "or",
+                    ["=", "bound", ["undefined"]],
+                    ["=", "baseLines", ["undefined"]]
+                  ],
+                  ["=", "pos", ["undefined"]]
+                ],
+                ["=", [".", "pos", "size"], 0]
+              ],
+              ["=", "sorts", ["null"]]
+            ],
+            ["not", ["allVarsInteger", [".call", "pos", "keys"], "sorts"]]
+          ],
+          ["begin", ["return", false]]
+        ],
+        [
+          "define",
+          "lowExtra",
+          [
+            "object/spread",
+            [
+              "kv",
+              "coefficients",
+              [
+                "new",
+                "Map",
+                [
+                  ".call",
+                  ["array/make", ["spread", "pos"]],
+                  "map",
+                  [
+                    "lambda",
+                    ["[name, k]"],
+                    ["array/make", "name", ["number/negate", "k"]],
+                    "",
+                    ["name", "k"]
+                  ]
+                ]
+              ]
+            ],
+            ["kv", "constant", ["splitLowBound", "bound"]],
+            ["kv", "relation", ">="]
+          ],
+          "Whole"
+        ],
+        [
+          "define",
+          "highExtra",
+          [
+            "object/spread",
+            ["kv", "coefficients", "pos"],
+            ["kv", "constant", ["splitHighBound", "bound"]],
+            ["kv", "relation", ">="]
+          ],
+          "Whole"
+        ],
+        [
+          "define",
+          "lowLines",
+          [
+            "parseBranchLines",
+            [".", "rec", "low"],
+            ["number/add", [".", "baseLines", "length"], 1]
+          ]
+        ],
+        [
+          "define",
+          "highLines",
+          [
+            "parseBranchLines",
+            [".", "rec", "high"],
+            ["number/add", [".", "baseLines", "length"], 1]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["=", "lowLines", ["undefined"]],
+            ["=", "highLines", ["undefined"]]
+          ],
+          ["begin", ["return", false]]
+        ],
+        [
+          "define",
+          "basesMatch",
+          [
+            ".call",
+            "baseLines",
+            "every",
+            [
+              "lambda",
+              ["base", "i"],
+              [
+                "and",
+                [
+                  "sameWholeLine",
+                  ["as", ["index", "lowLines", "i"], "Whole"],
+                  "base"
+                ],
+                [
+                  "sameWholeLine",
+                  ["as", ["index", "highLines", "i"], "Whole"],
+                  "base"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  "basesMatch",
+                  [
+                    "sameWholeLine",
+                    [
+                      "as",
+                      ["index", "lowLines", [".", "baseLines", "length"]],
+                      "Whole"
+                    ],
+                    "lowExtra"
+                  ]
+                ],
+                [
+                  "sameWholeLine",
+                  [
+                    "as",
+                    ["index", "highLines", [".", "baseLines", "length"]],
+                    "Whole"
+                  ],
+                  "highExtra"
+                ]
+              ],
+              ["checksProof", [".", "rec", "low"]]
+            ],
+            ["checksProof", [".", "rec", "high"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checksProof",
+      "doc": "Checks either a linear Farkas/CG certificate or an integer dichotomy split tree.",
+      "runtimeOnly": true,
+      "params": [["cert", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["isPlainObject", "cert"]],
+          ["begin", ["return", false]]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["=", [".", "cert", "kind"], "split"],
+              ["checkSplitCertificate", "cert"]
+            ],
+            [
+              "else",
+              ["checks", ["as", ["as", "cert", "unknown"], "Certificate"]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "combineRelation is commutative and strict inequality dominates non-strict inequality",
+      "goal": [
+        "and",
+        ["=", ["combineRelation", ">", ">="], ">"],
+        ["=", ["combineRelation", ">=", ">"], ">"],
+        ["=", ["combineRelation", ">=", ">="], ">="],
+        ["=", ["combineRelation", "=", ">="], ">="]
+      ]
+    },
+    {
+      "name": "splitLowBound and splitHighBound satisfy integer dichotomy sum -1 for all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?b"],
+          [
+            "and",
+            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "number/add",
+                  ["splitLowBound", "?b"],
+                  ["splitHighBound", "?b"]
+                ],
+                -1
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

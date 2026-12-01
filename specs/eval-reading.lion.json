@@ -1,0 +1,413 @@
+{
+  "module": "eval-reading",
+  "target": "packages/core/src/evaluation/reading.ts",
+  "description": "Read-only program reader and AST traversal utilities for Lion expressions.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["ArithmeticError", "errorMessage", "LogicError"]
+    },
+    {
+      "from": "@/numbers/exact",
+      "names": ["DIGITS", "NotJson", "readNumberText"]
+    }
+  ],
+  "types": {
+    "private:Reviver": "(\n  this: unknown,\n  key: string,\n  value: unknown,\n  context?: { readonly source?: string }\n) => unknown"
+  },
+  "constants": [
+    {
+      "name": "TOKEN",
+      "doc": "A JSON string, which is skipped, or a JSON number, with its parts.",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\"(?:[^\"\\\\]|\\\\.)*\"|-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?",
+        "g"
+      ]
+    },
+    {
+      "name": "EXPONENT",
+      "doc": "Whether a number token reads exactly as the double `JSON.parse` makes of it: a decimal of at most 15 significant digits, as every double holds, that is neither too large nor too small for one.",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "[eE].*$"]
+    },
+    {
+      "name": "SIGN_AND_POINT",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "[-.]", "g"]
+    },
+    {
+      "name": "LEADING_ZEROS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "^0+"]
+    },
+    {
+      "name": "TRAILING_ZEROS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "0+$"]
+    },
+    {
+      "name": "exactly",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Reviver",
+      "value": [
+        "lambda",
+        ["_key", "value", "context"],
+        [
+          "begin",
+          [
+            "if",
+            [
+              "or",
+              ["not", ["=", ["typeof", "value"], "number"]],
+              ["=", ["?.", "context", "source"], ["undefined"]]
+            ],
+            ["begin", ["return", "value"]]
+          ],
+          ["define", "read", ["readNumberText", [".", "context", "source"]]],
+          [
+            "if",
+            ["=", "read", ["undefined"]],
+            ["begin", ["throw", ["new", "TooLong", [".", "context", "source"]]]]
+          ],
+          ["return", "read"]
+        ]
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "name": "TooLong",
+      "doc": "Raised by the reader for a number with more digits than text may write.",
+      "export": false,
+      "afterFunctions": true,
+      "extends": "Error"
+    }
+  ],
+  "functions": [
+    {
+      "name": "readsAsDouble",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["token", "string"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define",
+          "mantissa",
+          [
+            ".call",
+            [".call", "token", "replace", "EXPONENT", ""],
+            "replace",
+            "SIGN_AND_POINT",
+            ""
+          ]
+        ],
+        [
+          "define",
+          "significant",
+          [
+            ".call",
+            [".call", "mantissa", "replace", "LEADING_ZEROS", ""],
+            "replace",
+            "TRAILING_ZEROS",
+            ""
+          ]
+        ],
+        ["define", "value", ["ts/call", ["global", "Number"], "token"]],
+        [
+          "return",
+          [
+            "and",
+            [
+              "and",
+              ["number/lessThanOrEqualTo", [".", "significant", "length"], 15],
+              [".call", ["global", "Number"], "isFinite", "value"]
+            ],
+            ["or", ["not", ["=", "value", 0]], ["=", "significant", ""]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "needsDigits",
+      "doc": "Whether some number in the text needs its digits to be read exactly.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["text", "string"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          ["token"],
+          [".call", "text", "matchAll", "TOKEN"],
+          [
+            "if",
+            [
+              "not",
+              [
+                "or",
+                [".call", "token", "startsWith", "\""],
+                ["readsAsDouble", "token"]
+              ]
+            ],
+            ["begin", ["return", true]]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "placeOf",
+      "doc": "The line and column of a place in the text, counted from 1.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["text", "string"], ["at", "number"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define",
+          "before",
+          [".call", [".call", "text", "slice", 0, "at"], "split", "\n"]
+        ],
+        [
+          "return",
+          [
+            "template",
+            ["quote", "line "],
+            [".", "before", "length"],
+            ["quote", ", column "],
+            [
+              "number/add",
+              ["??", ["?.", [".call", "before", "at", -1], "length"], 0],
+              1
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readJson",
+      "doc": "The value JSON text writes, each number exactly as its digits write it, or a failure when the text is not JSON or writes a number with more digits than a number read from text may have.",
+      "runtimeOnly": true,
+      "params": [["text", "string"]],
+      "returns": "Effect.Effect<unknown, LogicError>",
+      "body": [
+        ".call",
+        "Effect",
+        "suspend",
+        [
+          "lambda",
+          [],
+          [
+            "begin",
+            [
+              "try",
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    [
+                      "cond",
+                      [
+                        ["needsDigits", "text"],
+                        [
+                          ".call",
+                          ["global", "JSON"],
+                          "parse",
+                          "text",
+                          ["as", "exactly", "Parameters<typeof JSON.parse>[1]"]
+                        ]
+                      ],
+                      ["else", [".call", ["global", "JSON"], "parse", "text"]]
+                    ]
+                  ]
+                ]
+              ],
+              "error",
+              [
+                "begin",
+                [
+                  "if",
+                  ["instanceof", "error", "TooLong"],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "at",
+                      [".call", "text", "indexOf", [".", "error", "message"]]
+                    ],
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "LogicError",
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "message",
+                              [
+                                "template",
+                                ["quote", "The number at "],
+                                ["placeOf", "text", "at"],
+                                ["quote", " has more than "],
+                                "DIGITS",
+                                [
+                                  "quote",
+                                  " digits, more than a number read from text may have."
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "fail",
+                    [
+                      "new",
+                      "LogicError",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "message",
+                          [
+                            "template",
+                            ["quote", "The text is not JSON: "],
+                            ["errorMessage", "error"]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "writeJson",
+      "doc": "A value as JSON text, each number with its digits, or a failure when it holds a fraction no decimal writes, such as 1/3.",
+      "runtimeOnly": true,
+      "params": [["value", "unknown"], ["space?", "number | string"]],
+      "returns": "Effect.Effect<string, ArithmeticError>",
+      "body": [
+        ".call",
+        "Effect",
+        "suspend",
+        [
+          "lambda",
+          [],
+          [
+            "begin",
+            [
+              "try",
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    [
+                      ".call",
+                      ["global", "JSON"],
+                      "stringify",
+                      [
+                        "cond",
+                        [["=", "value", ["undefined"]], ["null"]],
+                        ["else", "value"]
+                      ],
+                      ["null"],
+                      "space"
+                    ]
+                  ]
+                ]
+              ],
+              "error",
+              [
+                "begin",
+                [
+                  "if",
+                  ["instanceof", "error", "NotJson"],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "ArithmeticError",
+                          [
+                            "object/spread",
+                            ["kv", "message", [".", "error", "message"]]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["throw", "error"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "read AST depth is non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["number/add", "?n", 1], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

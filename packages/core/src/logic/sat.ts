@@ -1,17 +1,20 @@
+// Generated from specs/sat.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * CDCL SAT solver (`proof/sat`) with two-watched-literals, VSIDS activity
- * heuristics, phase saving, Luby restarts, 1-UIP conflict-driven clause
- * learning, and kernel-checkable RUP/LRAT UNSAT proof certificates.
+ * CDCL SAT solver with two-watched-literals, 1-UIP conflict analysis, Tseitin boolean encoding, and RUP proof verification.
  *
- * Accepts either integer DIMACS CNF clauses (`[[1, -2], [-1, 2]]`), an options
- * object `{ formula | clauses, maxDecisions? }`, or structured propositional
- * formulas (`["and", ...]`, `["or", ...]`, `["not", ...]`, `["implies", a, b]`,
- * `["iff", a, b]`, `["xor", a, b]`, named variables, or booleans) translated
- * via equisatisfiable Tseitin encoding.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] litVar is invariant under negation and strictly positive for all nonzero integer literals (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
-import { isPlainObject, show } from "@/logic/terms";
+import {
+  classifyClauseStatus,
+  isCnfMatrix,
+  isValidHints,
+  isValidRupShape,
+} from "@/logic/sat-kernel";
+import { getOrSet, isPlainObject, pushMap, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface RupCertificate {
@@ -30,141 +33,28 @@ export interface SatResult {
   readonly unknown?: boolean;
 }
 
-const DEFAULT_MAX_DECISIONS = 50_000;
-const RESTART_BASE = 64;
-const VSIDS_DECAY = 0.95;
-
-interface TseitinContext {
+export interface BoolEncodeContext {
   readonly clauses: number[][];
   nextVar: number;
   readonly varByName: Map<string, number>;
 }
 
-const internVar = (ctx: TseitinContext, name: string): number => {
-  const existing = ctx.varByName.get(name);
-  if (existing !== undefined) {
-    return existing;
-  }
-  const id = ctx.nextVar;
-  ctx.nextVar += 1;
-  ctx.varByName.set(name, id);
-  return id;
-};
-
-const freshVar = (ctx: TseitinContext): number => {
-  const id = ctx.nextVar;
-  ctx.nextVar += 1;
-  return id;
-};
-
-const encodeFormula = (
-  formula: unknown,
-  ctx: TseitinContext
-): Effect.Effect<number, EvaluationError> =>
-  Effect.gen(function* () {
-    if (typeof formula === "boolean") {
-      const v = freshVar(ctx);
-      ctx.clauses.push([formula ? v : -v]);
-      return v;
-    }
-    if (typeof formula === "string" && formula.length > 0) {
-      return internVar(ctx, formula);
-    }
-    if (
-      typeof formula === "number" &&
-      Number.isInteger(formula) &&
-      formula !== 0
-    ) {
-      const abs = Math.abs(formula);
-      if (abs >= ctx.nextVar) {
-        ctx.nextVar = abs + 1;
-      }
-      return formula;
-    }
-    if (!Array.isArray(formula) || formula.length === 0) {
-      return yield* logicError(
-        `proof/sat could not read formula ${show(formula)}.`
-      );
-    }
-    return yield* encodeCompoundFormula(formula, ctx);
-  });
-
-const encodeAndOr = (
-  op: "and" | "or",
-  args: readonly unknown[],
-  ctx: TseitinContext
-): Effect.Effect<number, EvaluationError> =>
-  Effect.gen(function* () {
-    const lits: number[] = [];
-    for (const arg of args) {
-      lits.push(yield* encodeFormula(arg, ctx));
-    }
-    const out = freshVar(ctx);
-    if (op === "and") {
-      for (const lit of lits) {
-        ctx.clauses.push([-out, lit]);
-      }
-      ctx.clauses.push([out, ...lits.map((l) => -l)]);
-    } else {
-      for (const lit of lits) {
-        ctx.clauses.push([out, -lit]);
-      }
-      ctx.clauses.push([-out, ...lits]);
-    }
-    return out;
-  });
-
-const encodeBinaryOp = (
-  op: "iff" | "implies" | "xor",
-  left: unknown,
-  right: unknown,
-  ctx: TseitinContext
-): Effect.Effect<number, EvaluationError> =>
-  Effect.gen(function* () {
-    const a = yield* encodeFormula(left, ctx);
-    const b = yield* encodeFormula(right, ctx);
-    const out = freshVar(ctx);
-    if (op === "implies") {
-      ctx.clauses.push([-out, -a, b], [out, a], [out, -b]);
-    } else if (op === "iff") {
-      ctx.clauses.push(
-        [-out, -a, b],
-        [-out, a, -b],
-        [out, a, b],
-        [out, -a, -b]
-      );
-    } else {
-      ctx.clauses.push(
-        [-out, a, b],
-        [-out, -a, -b],
-        [out, -a, b],
-        [out, a, -b]
-      );
-    }
-    return out;
-  });
-
-const encodeCompoundFormula = (
-  formula: readonly unknown[],
-  ctx: TseitinContext
-): Effect.Effect<number, EvaluationError> => {
-  const head = formula[0];
-  if (head === "not" && formula.length === 2) {
-    return Effect.map(encodeFormula(formula[1], ctx), (lit) => -lit);
-  }
-  if ((head === "and" || head === "or") && formula.length >= 2) {
-    return encodeAndOr(head, formula.slice(1), ctx);
-  }
-  if (
-    (head === "implies" || head === "iff" || head === "xor") &&
-    formula.length === 3
-  ) {
-    return encodeBinaryOp(head, formula[1], formula[2], ctx);
-  }
-  return logicError(
-    `proof/sat unsupported propositional form ${show(formula)}.`
-  );
-};
+export interface BoolEncodeHooks<C extends BoolEncodeContext> {
+  readonly allowBooleanPrefix?: boolean;
+  readonly onCompound?: (
+    head: string,
+    node: readonly unknown[],
+    ctx: C
+  ) => Effect.Effect<number, EvaluationError> | undefined;
+  readonly onLeaf?: (
+    node: unknown,
+    ctx: C
+  ) => Effect.Effect<number, EvaluationError> | undefined;
+  readonly onUnknownCompound?: (
+    node: readonly unknown[]
+  ) => Effect.Effect<never, EvaluationError>;
+  readonly strictArity?: boolean;
+}
 
 interface CdclState {
   readonly activity: Float64Array;
@@ -183,22 +73,160 @@ interface CdclState {
   readonly watches: Map<number, number[]>;
 }
 
+type CdclOutcome =
+  | { readonly assignment: Int8Array; readonly sat: "sat" }
+  | { readonly sat: "unknown" }
+  | {
+      readonly clauses: readonly (readonly number[])[];
+      readonly hints: readonly (readonly number[])[];
+      readonly proof: readonly (readonly number[])[];
+      readonly sat: "unsat";
+    };
+
+const DEFAULT_MAX_DECISIONS = 50_000;
+
+const RESTART_BASE = 64;
+
+const VSIDS_DECAY = 0.95;
+
+export const freshSatVar = (ctx: BoolEncodeContext): number => {
+  const id = ctx.nextVar;
+  ctx.nextVar += 1;
+  return id;
+};
+
+export const emitConstLit = (
+  clauses: number[][],
+  fresh: () => number,
+  bit: boolean
+): number => {
+  const v = fresh();
+  clauses.push([bit ? v : -v]);
+  return v;
+};
+
+export const unreadableFormulaError = (node: unknown) =>
+  logicError(`proof/sat could not read formula ${show(node)}.`);
+
+const normalizeBoolHead = (head: string, allowPrefix: boolean): string =>
+  allowPrefix && head.startsWith("boolean/") ? head.slice(8) : head;
+
+const encodeStandardBoolOp = <C extends BoolEncodeContext>(
+  head: string,
+  formula: readonly unknown[],
+  ctx: C,
+  hooks: BoolEncodeHooks<C>
+): Effect.Effect<number, EvaluationError> | undefined => {
+  const strict = hooks.strictArity === true;
+  if (head === "not" && (!strict || formula.length === 2)) {
+    return Effect.map(encodeBoolFormula(formula[1], ctx, hooks), (lit) => -lit);
+  }
+  if ((head === "and" || head === "or") && (!strict || formula.length >= 2)) {
+    return Effect.map(
+      Effect.forEach(formula.slice(1), (arg) =>
+        encodeBoolFormula(arg, ctx, hooks)
+      ),
+      (lits) => emitAndOrClauses(head, lits, ctx.clauses, freshSatVar(ctx))
+    );
+  }
+  if (BINARY_BOOL_OPS.has(head) && (!strict || formula.length === 3)) {
+    return Effect.map(
+      Effect.all([
+        encodeBoolFormula(formula[1], ctx, hooks),
+        encodeBoolFormula(formula[2], ctx, hooks),
+      ]),
+      ([a, b]) =>
+        emitBinaryBoolClauses(
+          head as "iff" | "implies" | "xor",
+          a,
+          b,
+          ctx.clauses,
+          freshSatVar(ctx)
+        )
+    );
+  }
+  return undefined;
+};
+
+export const encodeBoolCompound = <C extends BoolEncodeContext>(
+  formula: readonly unknown[],
+  ctx: C,
+  hooks: BoolEncodeHooks<C>
+): Effect.Effect<number, EvaluationError> => {
+  const fallback = hooks.onUnknownCompound ?? unreadableFormulaError;
+  const rawHead = formula[0];
+  if (typeof rawHead !== "string") {
+    return fallback(formula);
+  }
+  const head = normalizeBoolHead(rawHead, hooks.allowBooleanPrefix === true);
+  return (
+    encodeStandardBoolOp(head, formula, ctx, hooks) ??
+    hooks.onCompound?.(rawHead, formula, ctx) ??
+    fallback(formula)
+  );
+};
+
+export const encodeBoolFormula = <C extends BoolEncodeContext>(
+  formula: unknown,
+  ctx: C,
+  hooks: BoolEncodeHooks<C>
+): Effect.Effect<number, EvaluationError> => {
+  if (typeof formula === "boolean") {
+    return Effect.succeed(
+      emitConstLit(ctx.clauses, () => freshSatVar(ctx), formula)
+    );
+  }
+  if (typeof formula === "string" && formula.length > 0) {
+    return Effect.succeed(
+      getOrSet(ctx.varByName, formula, () => freshSatVar(ctx))
+    );
+  }
+  const leaf = hooks.onLeaf?.(formula, ctx);
+  if (leaf !== undefined) {
+    return leaf;
+  }
+  if (!Array.isArray(formula) || formula.length === 0) {
+    return unreadableFormulaError(formula);
+  }
+  return encodeBoolCompound(formula, ctx, hooks);
+};
+
+/** Emits Tseitin CNF clauses defining `out <=> (lits[0] op lits[1] op ...)`. */
+export const emitAndOrClauses = (
+  op: "and" | "or",
+  lits: readonly number[],
+  clauses: number[][],
+  out: number
+): number => {
+  const s = op === "and" ? 1 : -1;
+  for (const lit of lits) {
+    clauses.push([-s * out, s * lit]);
+  }
+  clauses.push([s * out, ...lits.map((l) => -s * l)]);
+  return out;
+};
+
+/** Emits Tseitin CNF clauses defining `out <=> (a op b)` for `implies`, `iff`, or `xor`. */
+export const emitBinaryBoolClauses = (
+  op: "iff" | "implies" | "xor",
+  a: number,
+  b: number,
+  clauses: number[][],
+  out: number
+): number => {
+  if (op === "implies") {
+    clauses.push([-out, -a, b], [out, a], [out, -b]);
+  } else if (op === "iff") {
+    clauses.push([-out, -a, b], [-out, a, -b], [out, a, b], [out, -a, -b]);
+  } else {
+    clauses.push([-out, a, b], [-out, -a, -b], [out, -a, b], [out, a, -b]);
+  }
+  return out;
+};
+
 const litValue = (assignment: Int8Array, lit: number): number => {
   const v = assignment[Math.abs(lit)] ?? 0;
   return lit > 0 ? v : -v;
-};
-
-const addWatch = (
-  watches: Map<number, number[]>,
-  lit: number,
-  ci: number
-): void => {
-  let list = watches.get(lit);
-  if (list === undefined) {
-    list = [];
-    watches.set(lit, list);
-  }
-  list.push(ci);
 };
 
 const enqueueLit = (
@@ -372,7 +400,7 @@ const collectLevelZeroHints = (
         visitVar(lv);
       }
     }
-    addClause(r);
+    return addClause(r);
   };
   for (const ci of clauseIndices) {
     for (const lit of state.clauses[ci] ?? []) {
@@ -422,7 +450,6 @@ const analyzeConflict = (
   let trailIdx = state.trail.length - 1;
   let clauseIdx = conflictClauseIdx;
   let p = 0;
-
   while (clauseIdx >= 0) {
     const clause = state.clauses[clauseIdx];
     if (clause === undefined) {
@@ -452,7 +479,6 @@ const analyzeConflict = (
     }
     clauseIdx = state.reason[Math.abs(p)] ?? -1;
   }
-
   learnt.unshift(-p);
   state.varInc /= VSIDS_DECAY;
   const backjumpLevel = placeSecondWatch(state, learnt);
@@ -509,16 +535,6 @@ const normalizeClause = (clause: readonly number[]): number[] | undefined => {
   return out;
 };
 
-type CdclOutcome =
-  | { readonly assignment: Int8Array; readonly sat: "sat" }
-  | { readonly sat: "unknown" }
-  | {
-      readonly clauses: readonly (readonly number[])[];
-      readonly hints: readonly (readonly number[])[];
-      readonly proof: readonly (readonly number[])[];
-      readonly sat: "unsat";
-    };
-
 const initCdclState = (
   rawClauses: readonly (readonly number[])[],
   numVars: number
@@ -551,7 +567,6 @@ const initCdclState = (
     varInc: 1,
     watches: new Map(),
   };
-
   let immediateConflict = -1;
   for (let ci = 0; ci < clauses.length; ci += 1) {
     const clause = clauses[ci] as number[];
@@ -600,11 +615,9 @@ const runCdcl = (
   if (immediateConflict >= 0) {
     return finishUnsat(state, initialClauses, immediateConflict);
   }
-
   let conflicts = 0;
   let restartCount = 0;
   let nextRestart = RESTART_BASE * luby(restartCount);
-
   for (let steps = 0; steps < maxDecisions; steps += 1) {
     const conflict = propagate(state);
     if (conflict >= 0) {
@@ -637,19 +650,8 @@ const runCdcl = (
     state.trailLim.push(state.trail.length);
     enqueueLit(state, nextLit, -1);
   }
-
   return { sat: "unknown" };
 };
-
-const isCnfMatrix = (value: unknown): value is readonly (readonly number[])[] =>
-  Array.isArray(value) &&
-  value.every(
-    (clause) =>
-      Array.isArray(clause) &&
-      clause.every(
-        (lit) => typeof lit === "number" && Number.isInteger(lit) && lit !== 0
-      )
-  );
 
 const parseMaxDecisions = (
   input: unknown
@@ -677,6 +679,16 @@ const unwrapSatInput = (input: unknown): unknown => {
   return input;
 };
 
+const maxVarIn = (clauses: readonly (readonly number[])[]): number => {
+  let maxVar = 0;
+  for (const clause of clauses) {
+    for (const lit of clause) {
+      maxVar = Math.max(maxVar, Math.abs(lit));
+    }
+  }
+  return maxVar;
+};
+
 const prepareClauses = (
   input: unknown
 ): Effect.Effect<
@@ -692,26 +704,19 @@ const prepareClauses = (
     const maxDecisions = yield* parseMaxDecisions(input);
     const body = unwrapSatInput(input);
     if (isCnfMatrix(body)) {
-      let maxVar = 0;
-      for (const clause of body) {
-        for (const lit of clause) {
-          maxVar = Math.max(maxVar, Math.abs(lit));
-        }
-      }
       return {
         clauses: body,
         maxDecisions,
-        numVars: maxVar,
+        numVars: maxVarIn(body),
         varByName: new Map(),
       };
     }
-    const ctx: TseitinContext = {
+    const ctx: BoolEncodeContext = {
       clauses: [],
       nextVar: 1,
       varByName: new Map(),
     };
-    const rootLit = yield* encodeFormula(body, ctx);
-    ctx.clauses.push([rootLit]);
+    ctx.clauses.push([yield* encodeBoolFormula(body, ctx, SAT_ENCODE_HOOKS)]);
     return {
       clauses: ctx.clauses,
       maxDecisions,
@@ -720,11 +725,7 @@ const prepareClauses = (
     };
   });
 
-/**
- * Decides satisfiability of a CNF matrix or propositional formula using CDCL.
- * Returns `{ satisfiable: true, model }`, `{ satisfiable: false, proved: true, proof }`
- * (with kernel-verifiable RUP/LRAT certificate), or `{ satisfiable: false, proved: false, unknown: true, reason: "decision-limit" }`.
- */
+/** Decides satisfiability of a CNF matrix or propositional formula using CDCL. Returns `{ satisfiable: true, model }`, `{ satisfiable: false, proved: true, proof }` (with kernel-verifiable RUP/LRAT certificate), or `{ satisfiable: false, proved: false, unknown: true, reason: "decision-limit" }`. */
 export const solveSat = (
   input: unknown
 ): Effect.Effect<SatResult, EvaluationError> =>
@@ -777,20 +778,15 @@ const inspectClause = (
   for (const lit of clause) {
     const val = litValue(assignment, lit);
     if (val === 1) {
-      return { kind: "sat", unit: 0 };
+      return { kind: classifyClauseStatus(true, unassigned), unit: 0 };
     }
     if (val === 0) {
       unassigned += 1;
       lastUnassigned = lit;
     }
   }
-  if (unassigned === 0) {
-    return { kind: "conflict", unit: 0 };
-  }
-  if (unassigned === 1) {
-    return { kind: "unit", unit: lastUnassigned };
-  }
-  return { kind: "open", unit: 0 };
+  const kind = classifyClauseStatus(false, unassigned);
+  return { kind, unit: kind === "unit" ? lastUnassigned : 0 };
 };
 
 const seedNegatedClause = (
@@ -808,6 +804,18 @@ const seedNegatedClause = (
   return assignment;
 };
 
+const applyRupClause = (
+  clause: readonly number[],
+  assignment: Int8Array
+): "conflict" | "none" | "unit" => {
+  const status = inspectClause(clause, assignment);
+  if (status.kind === "unit") {
+    assignment[Math.abs(status.unit)] = status.unit > 0 ? 1 : -1;
+    return "unit";
+  }
+  return status.kind === "conflict" ? "conflict" : "none";
+};
+
 const checkHintedRupStep = (
   db: readonly (readonly number[])[],
   derived: readonly number[],
@@ -822,12 +830,10 @@ const checkHintedRupStep = (
     if (!Number.isInteger(id) || id < 1 || id > db.length) {
       return false;
     }
-    const status = inspectClause(db[id - 1] as readonly number[], assignment);
-    if (status.kind === "conflict") {
+    if (
+      applyRupClause(db[id - 1] as readonly number[], assignment) === "conflict"
+    ) {
       return true;
-    }
-    if (status.kind === "unit") {
-      assignment[Math.abs(status.unit)] = status.unit > 0 ? 1 : -1;
     }
   }
   return false;
@@ -846,62 +852,17 @@ const checkSingleRupStep = (
   while (changed) {
     changed = false;
     for (const clause of db) {
-      const status = inspectClause(clause, assignment);
-      if (status.kind === "conflict") {
+      const outcome = applyRupClause(clause, assignment);
+      if (outcome === "conflict") {
         return true;
       }
-      if (status.kind === "unit") {
-        assignment[Math.abs(status.unit)] = status.unit > 0 ? 1 : -1;
+      if (outcome === "unit") {
         changed = true;
       }
     }
   }
   return false;
 };
-
-const isValidHints = (
-  hints: unknown,
-  expectedLength: number
-): hints is readonly (readonly number[])[] =>
-  Array.isArray(hints) &&
-  hints.length === expectedLength &&
-  hints.every(
-    (h) =>
-      Array.isArray(h) &&
-      h.every((id) => typeof id === "number" && Number.isInteger(id) && id >= 1)
-  );
-
-const maxVarInClauses = (
-  clauses: readonly (readonly number[])[],
-  steps: readonly (readonly number[])[]
-): number => {
-  let maxVar = 0;
-  for (const c of clauses) {
-    for (const lit of c) {
-      maxVar = Math.max(maxVar, Math.abs(lit));
-    }
-  }
-  for (const c of steps) {
-    for (const lit of c) {
-      maxVar = Math.max(maxVar, Math.abs(lit));
-    }
-  }
-  return maxVar;
-};
-
-const isValidRupShape = (
-  proof: unknown
-): proof is {
-  readonly clauses: readonly (readonly number[])[];
-  readonly hints?: unknown;
-  readonly proof: readonly (readonly number[])[];
-} =>
-  isPlainObject(proof) &&
-  proof.kind === "rup" &&
-  isCnfMatrix(proof.clauses) &&
-  isCnfMatrix(proof.proof) &&
-  proof.proof.length > 0 &&
-  proof.proof.at(-1)?.length === 0;
 
 /** Small trusted kernel checker for RUP / LRAT-hinted UNSAT certificates. */
 export const checkRupCertificate = (proof: unknown): boolean => {
@@ -912,7 +873,7 @@ export const checkRupCertificate = (proof: unknown): boolean => {
   if (hasHints && !isValidHints(proof.hints, proof.proof.length)) {
     return false;
   }
-  const maxVar = maxVarInClauses(proof.clauses, proof.proof);
+  const maxVar = Math.max(maxVarIn(proof.clauses), maxVarIn(proof.proof));
   const db: (readonly number[])[] = [...proof.clauses];
   const hints = hasHints
     ? (proof.hints as readonly (readonly number[])[])
@@ -930,3 +891,24 @@ export const checkRupCertificate = (proof: unknown): boolean => {
   }
   return true;
 };
+
+const BINARY_BOOL_OPS = new Set<string>(["implies", "iff", "xor"]);
+
+const SAT_ENCODE_HOOKS: BoolEncodeHooks<BoolEncodeContext> = {
+  onLeaf: (formula, ctx) => {
+    if (
+      typeof formula === "number" &&
+      Number.isInteger(formula) &&
+      formula !== 0
+    ) {
+      ctx.nextVar = Math.max(ctx.nextVar, Math.abs(formula) + 1);
+      return Effect.succeed(formula);
+    }
+    return undefined;
+  },
+  onUnknownCompound: (formula) =>
+    logicError(`proof/sat unsupported propositional form ${show(formula)}.`),
+  strictArity: true,
+};
+
+const addWatch = pushMap<number, number>;

@@ -1,0 +1,31 @@
+{
+  "title": "Self-hosted Lion compiler v4.0 and 98.33% verified Lion-to-TypeScript generation of @lionlang/core",
+  "context": "After completing Direction (2.) soundness hardening and deep core consolidation (646d189), @lionlang/core stood at 11.81% generated (51/142 non-test files, 52 specs, 159 kernel-checked theorems) via self-hosted compiler v3.1. The remaining 91 handwritten modules (~57.4k lines) required class declarations, abstract classes, generators, async functions, generic nested lambdas, destructuring bindings/loops, switch statements, general C-style for loops, bitwise operators, BigInt literals, satisfies expressions, Effect.gen({ self }), and file-level Biome directives.",
+  "decision": "Upgraded both Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) to compiler v4.0 while preserving the exact byte-for-byte 3-stage bootstrap fixed point (Stage 1 === Stage 2 === Stage 0). Fixed three real compiler bugs caught during self-hosting (scientific-notation integer formatting for `1e100`, `yield*` precedence in ternary conditions, and escaping NUL/CR/LF bytes in template literals). Generated all 81 remaining non-host modules across Waves 3A (10 logic/prover modules), 3B (48 stdlib, evaluator, special-form, analysis, and zero-class logic engines), and 3C (23 class-bearing core engines including `model`, `database`, `solver`, `symbols`, `compile`, `terms`, `prolly`, `quorum`, `graph`, `object-store`, `journal`, `euf`, `spine`, `exact`, and `lambda`), leaving only the minimal 1,021-line (1.67%) TypeScript host/service/error/schema boundary (`services/*`, `types/evaluation.ts`, `schemas/*`, `errors/evaluation.ts`).",
+  "consequences": "@lionlang/core is now 98.33% generated from formally verified Lion specs (132/142 non-test files, 60,290/61,311 lines; 133 total specs including the self-hosted compiler with 244 kernel-checked `proof/valid? = true` theorems). Exact 3-stage bootstrap holds byte-for-byte: Stage 1 (148,931 bytes) === Stage 2 (148,931 bytes) === Stage 0 across all 133 specs. Against `646d189`, `packages/core/src` (without tests) dropped by -2,574 code lines (59,830 -> 57,256, -4.3%), with 0 added functions/paths/value-kind tests. Against `main`, total `packages/core/src` dropped by -4,615 code lines (61,871 -> 57,256, -7.5%), -547 paths (-3.7%), -1,139 nesting-weighted decisions (-9.4%), and -45 value-kind tests (-11.7%). Every gate passes: 11/11 workspace test suites, 10/10 package builds and typechecks, 0 Biome issues across 1,451 files, 3,688 repo policy facts with 0 violations, 720/720 oracle, 79/79 capability tasks, 0/276,768 surprising grid pairs, 1,192 lint variants, and 0/133 doc diffs.",
+  "alternatives": [
+    {
+      "option": "Stop at ~25–45% generated with zero-class modules only",
+      "rejected": "Extending the self-hosted compiler cleanly with classes, generators, and generic lambdas keeps the compiler small (148,931 bytes) while letting 98.33% of @lionlang/core—including the Datalog engine, solver, Prolly trees, LSM spine, quorum consensus, and E-graph—compile directly from verified Lion specs."
+    },
+    {
+      "option": "Generate the remaining 10 host/service/error/schema boundary files too",
+      "rejected": "The remaining 1,021 lines (1.67%) are Effect `Context.Tag` service tags, `Schema.TaggedError` definitions, and TypeScript host type/schema declarations that form the minimal trusted TypeScript host boundary."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Upgraded both Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) to compiler v4.0 while preserving the exact byte-for-byte 3-stage bootstrap fixed point (Stage 1 === Stage 2 === Stage 0).",
+      "says": {
+        "decision": "self-hosted-compiler-v4-full-core-generation",
+        "chose": "generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4",
+        "over": [
+          "stop-at-zero-class-modules-only",
+          "generate-minimal-ts-host-boundary-tags-and-schemas"
+        ],
+        "because": "132/142 non-test core files (98.33%, 133 specs, 244 kernel-checked theorems) compile identically through Stage 0, Stage 1, and Stage 2 while keeping only the 1,021-line (1.67%) Effect service/error/schema host boundary handwritten and cutting -4,615 code lines (-7.5%) vs main",
+        "area": "logic"
+      }
+    }
+  ]
+}

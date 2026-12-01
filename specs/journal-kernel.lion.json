@@ -1,0 +1,272 @@
+{
+  "target": "packages/core/src/logic/journal-kernel.ts",
+  "description": "Verified write-ahead journal range-filtering, copy-on-write fork partition, checkpoint capping, and optimistic-concurrency conflict kernel.",
+  "functions": [
+    {
+      "name": "entryInRange",
+      "doc": "Whether a journal entry at `revision` falls within `(afterRevision, upToRevision]` (unbounded above when `upToRevision` is undefined).",
+      "nullAsUndefined": true,
+      "params": [
+        ["revision", "number"],
+        ["afterRevision", "number"],
+        ["upToRevision", "number | undefined"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "revision", "afterRevision"],
+        [
+          "or",
+          ["value/equals?", "upToRevision", null],
+          ["number/lessThanOrEqualTo", "revision", "upToRevision"]
+        ]
+      ]
+    },
+    {
+      "name": "forkedCheckpointCap",
+      "doc": "Upper revision cap when falling back from a forked overlay to its parent store's checkpoints.",
+      "nullAsUndefined": true,
+      "params": [
+        ["baseRevision", "number"],
+        ["atOrBeforeRevision", "number | undefined"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["value/equals?", "atOrBeforeRevision", null], "baseRevision"],
+        ["else", ["number/min", "atOrBeforeRevision", "baseRevision"]]
+      ]
+    },
+    {
+      "name": "forkedParentReadCap",
+      "doc": "Upper revision bound for reading the parent store on a forked branch, or -1 when `afterRevision >= baseRevision`.",
+      "nullAsUndefined": true,
+      "params": [
+        ["afterRevision", "number"],
+        ["baseRevision", "number"],
+        ["upToRevision", "number | undefined"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/greaterThanOrEqualTo", "afterRevision", "baseRevision"], -1],
+        [["value/equals?", "upToRevision", null], "baseRevision"],
+        ["else", ["number/min", "upToRevision", "baseRevision"]]
+      ]
+    },
+    {
+      "name": "forkedOverlayAfter",
+      "doc": "Exclusive lower revision bound for reading a forked branch's overlay store.",
+      "params": [["afterRevision", "number"], ["baseRevision", "number"]],
+      "returns": "number",
+      "body": ["number/max", "afterRevision", "baseRevision"]
+    },
+    {
+      "name": "shouldReadOverlay",
+      "doc": "Whether a forked range read `(afterRevision, upToRevision]` can contain entries in the overlay (`> baseRevision`).",
+      "nullAsUndefined": true,
+      "params": [
+        ["baseRevision", "number"],
+        ["upToRevision", "number | undefined"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "upToRevision", null],
+        ["number/greaterThan", "upToRevision", "baseRevision"]
+      ]
+    },
+    {
+      "name": "hasRevisionConflict",
+      "doc": "True when an optimistic concurrency `expectedRevision` is supplied and differs from `currentRevision`.",
+      "nullAsUndefined": true,
+      "params": [
+        ["expectedRevision", "number | undefined"],
+        ["currentRevision", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", ["value/equals?", "expectedRevision", null]],
+        ["not", ["=", "expectedRevision", "currentRevision"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "Forked WAL partition is exact and disjoint across parent and overlay for all revisions after >= 0, base >= 0, upTo >= after, r >= 0",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?after", "?base", "?upTo", "?r"],
+          [
+            "and",
+            ["schema/fits?", "?after", "value/integer?"],
+            ["schema/fits?", "?base", "value/integer?"],
+            ["schema/fits?", "?upTo", "value/integer?"],
+            ["schema/fits?", "?r", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?after", 0],
+            ["number/greaterThanOrEqualTo", "?base", 0],
+            ["number/greaterThanOrEqualTo", "?upTo", "?after"],
+            ["number/greaterThanOrEqualTo", "?r", 0],
+            [
+              "or",
+              [
+                "and",
+                ["number/lessThan", "?after", "?base"],
+                [
+                  "entryInRange",
+                  "?r",
+                  "?after",
+                  ["forkedParentReadCap", "?after", "?base", "?upTo"]
+                ],
+                ["shouldReadOverlay", "?base", "?upTo"],
+                [
+                  "entryInRange",
+                  "?r",
+                  ["forkedOverlayAfter", "?after", "?base"],
+                  "?upTo"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  ["entryInRange", "?r", "?after", "?upTo"],
+                  [
+                    "or",
+                    [
+                      "and",
+                      ["number/lessThan", "?after", "?base"],
+                      [
+                        "entryInRange",
+                        "?r",
+                        "?after",
+                        ["forkedParentReadCap", "?after", "?base", "?upTo"]
+                      ]
+                    ],
+                    [
+                      "and",
+                      ["shouldReadOverlay", "?base", "?upTo"],
+                      [
+                        "entryInRange",
+                        "?r",
+                        ["forkedOverlayAfter", "?after", "?base"],
+                        "?upTo"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "forkedCheckpointCap never exceeds baseRevision or atOrBeforeRevision and is exact below baseRevision",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?base", "?cap"],
+          [
+            "and",
+            ["schema/fits?", "?base", "value/integer?"],
+            ["schema/fits?", "?cap", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?base", 0],
+            ["number/greaterThanOrEqualTo", "?cap", 0],
+            [
+              "or",
+              [
+                "number/greaterThan",
+                ["forkedCheckpointCap", "?base", "?cap"],
+                "?base"
+              ],
+              [
+                "number/greaterThan",
+                ["forkedCheckpointCap", "?base", "?cap"],
+                "?cap"
+              ],
+              ["not", ["=", ["forkedCheckpointCap", "?base", null], "?base"]],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?cap", "?base"],
+                ["not", ["=", ["forkedCheckpointCap", "?base", "?cap"], "?cap"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Adjacent journal ranges (a, b] and (b, c] partition (a, c] disjointly for all integers a <= b <= c and r",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b", "?c", "?r"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?r", "value/integer?"],
+            ["number/lessThanOrEqualTo", "?a", "?b"],
+            ["number/lessThanOrEqualTo", "?b", "?c"],
+            [
+              "or",
+              [
+                "and",
+                ["entryInRange", "?r", "?a", "?b"],
+                ["entryInRange", "?r", "?b", "?c"]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  ["entryInRange", "?r", "?a", "?c"],
+                  [
+                    "or",
+                    ["entryInRange", "?r", "?a", "?b"],
+                    ["entryInRange", "?r", "?b", "?c"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hasRevisionConflict is false when absent or matching and true whenever expected differs from current",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?exp", "?cur"],
+          [
+            "and",
+            ["schema/fits?", "?exp", "value/integer?"],
+            ["schema/fits?", "?cur", "value/integer?"],
+            [
+              "or",
+              ["hasRevisionConflict", null, "?cur"],
+              ["hasRevisionConflict", "?cur", "?cur"],
+              [
+                "and",
+                ["not", ["=", "?exp", "?cur"]],
+                ["not", ["hasRevisionConflict", "?exp", "?cur"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

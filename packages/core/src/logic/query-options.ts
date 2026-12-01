@@ -1,24 +1,34 @@
+// Generated from specs/query-options.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Options for `["query", goal, options]`: sort, page, and assert on the
- * answers. Options are read as written, like a relation's column list.
+ * Options for `query`, `invariant`, `relation`, `retract`, and `define` forms: validation, sorting, paging, and assertion checking.
  *
- * An invariant, `["invariant", goal, {"assert": "none"}]`, is the same
- * assertion kept by the database, so it reads its option here too, and so
- * does a relation, whose options are its key and the schema of its rows.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isMergeLambdaForm accepts direct lambdas and closed lambda IIFEs while rejecting non-lambdas (proved: true, proof/valid?: true)
+ * - [prove] isNonEmptyString accepts trimmed non-empty strings and rejects whitespace-only or non-string values (proved: true, proof/valid?: true)
+ * - [prove] capitalizeForm uppercases the leading character of every Lion form name (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { AGGREGATORS } from "@/logic/aggregates";
-import { type CustomMerge, compareValues, render } from "@/logic/terms";
+import {
+  isNonNegativeInt as isCount,
+  isValidAssert,
+  repeatedIn,
+  validateKeyColumns,
+} from "@/logic/query-options-kernel";
+import {
+  type CustomMerge,
+  compareValues,
+  isPlainObject,
+  show,
+} from "@/logic/terms";
 import { fitsForm } from "@/schemas/evaluation";
 
 interface SortKey {
   readonly descending: boolean;
   readonly name: string;
 }
-
-/** A goal must have at least one answer ("some"), or none ("none"). */
-export type Assertion = "some" | "none";
 
 export interface QueryOptions {
   readonly assert?: Assertion;
@@ -27,14 +37,18 @@ export interface QueryOptions {
   readonly order: readonly SortKey[];
 }
 
+export type Assertion = "some" | "none";
+
 /** The options each form takes, and an options record to show in messages. */
 const FORMS = {
+  define: { example: '{"persist": true}', names: ["persist"] },
+  invariant: { example: '{"assert": "none"}', names: ["assert"] },
   query: {
-    names: ["order", "limit", "offset", "assert"],
     example: '{"order": "-points", "limit": 10}',
+    names: ["order", "limit", "offset", "assert"],
   },
-  invariant: { names: ["assert"], example: '{"assert": "none"}' },
   relation: {
+    example: '{"key": ["id"]}',
     names: [
       "key",
       "schema",
@@ -44,76 +58,72 @@ const FORMS = {
       "certified",
       "references",
     ],
-    example: '{"key": ["id"]}',
   },
   retract: {
-    names: ["where"],
     example: '{"where": ["source", "?s", "?_", "?_", "?_", "tertiary", "?_"]}',
-  },
-  define: {
-    names: ["persist"],
-    example: '{"persist": true}',
+    names: ["where"],
   },
 };
 
 /** Every option key accepted by any Lion form, derived from the canonical `FORMS` table. */
 export const FORM_OPTION_NAMES: readonly string[] = [
-  ...new Set(Object.values(FORMS).flatMap((form) => form.names)),
+  ...new Set(Object.values(FORMS).flatMap((form) => form.names)).values(),
 ];
-
-const fail = (message: string) => Effect.fail(new LogicError({ message }));
-
-const show = (value: unknown) => JSON.stringify(render(value));
-
-const isCount = (value: unknown) =>
-  typeof value === "number" && Number.isInteger(value) && value >= 0;
-
-/**
- * Reads the options record of a form, and fails with what is wrong with it:
- * it is not a record, it has an option the form does not take, or an option
- * has a value it cannot have.
- */
-export const readOptions = (form: keyof typeof FORMS, options: unknown) => {
-  const { example, names } = FORMS[form];
-  const subject = `${form[0]?.toUpperCase()}${form.slice(1)}`;
-  if (
-    typeof options !== "object" ||
-    options === null ||
-    Array.isArray(options)
-  ) {
-    return fail(
-      `${subject} options must be a record such as ${example}, but found ${show(options)}.`
-    );
-  }
-  const record = options as Record<string, unknown>;
-  const unknown = Object.keys(record).find((key) => !names.includes(key));
-  if (unknown !== undefined) {
-    const known =
-      names.length === 1
-        ? `The only ${form} option is "${names[0]}".`
-        : `${subject} options are ${names.map((name) => `"${name}"`).join(", ")}.`;
-    return fail(`Unknown ${form} option "${unknown}". ${known}`);
-  }
-  const count = ["limit", "offset"].find(
-    (name) => record[name] !== undefined && !isCount(record[name])
-  );
-  if (count !== undefined) {
-    return fail(
-      `The ${form} option "${count}" must be a whole number of at least 0, but found ${show(record[count])}.`
-    );
-  }
-  const { assert } = record;
-  return assert === undefined || assert === "some" || assert === "none"
-    ? Effect.succeed(record)
-    : fail(
-        `The ${form} option "assert" must be "some" or "none", but found ${show(assert)}.`
-      );
-};
 
 /** `"-points"` sorts by `?points` in descending order; a `?` is optional. */
 const SORT_KEY = /^(-?)\??([A-Za-z_][\w-]*)$/;
 
-const parseOrder = (order: unknown, outputs: readonly string[] | undefined) =>
+const MERGES = Object.keys(AGGREGATORS).map((kind) => `"aggregate/${kind}"`);
+
+const fail = (message: string): Effect.Effect<never, LogicError> =>
+  Effect.fail(new LogicError({ message }));
+
+/** Capitalizes the first character of a Lion form name for error messages. */
+const capitalizeForm = (form: string): string =>
+  `${(form.slice(0, 1)).toUpperCase()}${(form).slice(1)}`;
+
+/** Reads the options record of a form, and fails with what is wrong with it. */
+export const readOptions = (
+  form: keyof typeof FORMS,
+  options: unknown
+): Effect.Effect<Record<string, unknown>, LogicError> => {
+  const spec = FORMS[form];
+  const example = spec.example;
+  const names = spec.names;
+  const subject = capitalizeForm(form);
+  if (!isPlainObject(options)) {
+    return fail(
+      `${subject} options must be a record such as ${example}, but found ${show(options)}.`
+    );
+  }
+  const unknownKey = Object.keys(options).find((key) => !names.includes(key));
+  if (unknownKey !== undefined) {
+    const known =
+      names.length === 1
+        ? `The only ${form} option is "${names[0]}".`
+        : `${subject} options are ${(names.map((name) => `"${name}"`)).join(", ")}.`;
+    return fail(`Unknown ${form} option "${unknownKey}". ${known}`);
+  }
+  const count = ["limit", "offset"].find(
+    (name) => options[name] !== undefined && !isCount(options[name])
+  );
+  if (count !== undefined) {
+    return fail(
+      `The ${form} option "${count}" must be a whole number of at least 0, but found ${show(options[count])}.`
+    );
+  }
+  const assertVal = options.assert;
+  return isValidAssert(assertVal)
+    ? Effect.succeed(options)
+    : fail(
+        `The ${form} option "assert" must be "some" or "none", but found ${show(assertVal)}.`
+      );
+};
+
+const parseOrder = (
+  order: unknown,
+  outputs: readonly string[] | undefined
+): Effect.Effect<readonly SortKey[], LogicError> =>
   Effect.gen(function* () {
     const specs = typeof order === "string" ? [order] : order;
     if (
@@ -148,21 +158,9 @@ const parseOrder = (order: unknown, outputs: readonly string[] | undefined) =>
 export const parseQueryOptionsShape = (
   options: unknown
 ): Effect.Effect<QueryOptions, LogicError> =>
-  options === undefined
-    ? Effect.succeed({ order: [] })
-    : Effect.gen(function* () {
-        const { order, ...rest } = yield* readOptions("query", options);
-        return {
-          ...(rest as Omit<QueryOptions, "order">),
-          order: order === undefined ? [] : yield* parseOrder(order, undefined),
-        };
-      });
+  parseQueryOptions(options, undefined);
 
-/** The first name a list repeats. */
-const repeatedIn = (names: readonly string[]) =>
-  names.find((name, at) => names.indexOf(name) !== at);
-
-const repeats = (name: string, column: string, where: string) =>
+const repeats = (name: string, column: string, where: string): string =>
   `Relation "${name}" repeats the column "${column}"${where}.`;
 
 const noColumn = (
@@ -170,28 +168,25 @@ const noColumn = (
   column: string,
   use: "key" | "merge",
   columns: readonly string[]
-) =>
+): string =>
   `Relation "${name}" has no column "${column}" for its ${use}. Its columns are ${JSON.stringify(columns)}.`;
 
 const keyProblem = (
   name: string,
   columns: readonly string[],
   key: readonly string[]
-) => {
-  if (key.length === 0) {
+): string | undefined => {
+  const res = validateKeyColumns(columns, key);
+  if (res.kind === "empty") {
     return `Relation "${name}" needs at least one key column.`;
   }
-  const unknown = key.find((column) => !columns.includes(column));
-  if (unknown !== undefined) {
-    return noColumn(name, unknown, "key", columns);
+  if (res.kind === "unknown") {
+    return noColumn(name, res.column as string, "key", columns);
   }
-  const repeated = repeatedIn(key);
-  return repeated === undefined
-    ? undefined
-    : repeats(name, repeated, " in its key");
+  return res.kind === "repeated"
+    ? repeats(name, res.column as string, " in its key")
+    : undefined;
 };
-
-const MERGES = Object.keys(AGGREGATORS).map((kind) => `"aggregate/${kind}"`);
 
 /** True for an already-evaluated custom merge descriptor passed into `declareRelation`. */
 const isCustomMerge = (value: unknown): value is CustomMerge =>
@@ -206,8 +201,8 @@ export const isMergeLambdaForm = (
   value: unknown
 ): value is readonly unknown[] =>
   Array.isArray(value) &&
-  (value[0] === "lambda" ||
-    (Array.isArray(value[0]) && value[0][0] === "lambda"));
+  (value.at(0) === "lambda" ||
+    (Array.isArray(value.at(0)) && value.at(0).at(0) === "lambda"));
 
 const isValidMergeLambda = (value: unknown): boolean => {
   if (!isMergeLambdaForm(value)) {
@@ -232,7 +227,7 @@ const mergeProblem = (
   columns: readonly string[],
   key: readonly string[] | undefined,
   merge: readonly (readonly [string, unknown])[]
-) => {
+): string | undefined => {
   if (key === undefined) {
     return `Relation "${name}" merges the rows a key gets, so it needs a key, as in {"key": ["id"], "merge": {...}}.`;
   }
@@ -265,13 +260,11 @@ const isNonEmptyString = (value: unknown): value is string =>
 const parseReferences = (
   value: unknown
 ): Readonly<Record<string, readonly [string, string]>> | undefined => {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (!isPlainObject(value)) {
     return undefined;
   }
   const result: Record<string, readonly [string, string]> = {};
-  for (const [column, target] of Object.entries(
-    value as Record<string, unknown>
-  )) {
+  for (const [column, target] of Object.entries(value)) {
     if (
       !(
         Array.isArray(target) &&
@@ -287,52 +280,62 @@ const parseReferences = (
   return result;
 };
 
-const metadataProblem = (
+const parseRelationMetadata = (
   name: string,
-  raw: Record<string, unknown>,
-  parsedReferences:
-    | Readonly<Record<string, readonly [string, string]>>
-    | undefined
-): string | undefined => {
-  const { certified, description, references, synonyms } = raw;
-  if (!(description === undefined || typeof description === "string")) {
-    return `The description of "${name}" must be a string, but found ${show(description)}.`;
+  raw: Record<string, unknown>
+): Effect.Effect<
+  {
+    certified?: boolean;
+    description?: string;
+    references?: Readonly<Record<string, readonly [string, string]>>;
+    synonyms?: readonly string[];
+  },
+  LogicError
+> => {
+  const certified = raw.certified;
+  const description = raw.description;
+  const references = raw.references;
+  const synonyms = raw.synonyms;
+  const out: {
+    certified?: boolean;
+    description?: string;
+    references?: Readonly<Record<string, readonly [string, string]>>;
+    synonyms?: readonly string[];
+  } = {};
+  if (description !== undefined) {
+    if (typeof description !== "string") {
+      return fail(
+        `The description of "${name}" must be a string, but found ${show(description)}.`
+      );
+    }
+    out.description = description;
   }
-  if (
-    !(
-      synonyms === undefined ||
-      (Array.isArray(synonyms) && synonyms.every(isNonEmptyString))
-    )
-  ) {
-    return `The synonyms of "${name}" must be a list of non-empty strings, but found ${show(synonyms)}.`;
+  if (synonyms !== undefined) {
+    if (!(Array.isArray(synonyms) && synonyms.every(isNonEmptyString))) {
+      return fail(
+        `The synonyms of "${name}" must be a list of non-empty strings, but found ${show(synonyms)}.`
+      );
+    }
+    out.synonyms = synonyms;
   }
-  if (!(certified === undefined || typeof certified === "boolean")) {
-    return `The certified option of "${name}" must be true or false, but found ${show(certified)}.`;
+  if (certified !== undefined) {
+    if (typeof certified !== "boolean") {
+      return fail(
+        `The certified option of "${name}" must be true or false, but found ${show(certified)}.`
+      );
+    }
+    out.certified = certified;
   }
-  if (references !== undefined && parsedReferences === undefined) {
-    return `The references of "${name}" must map a column name to [relation, column], as in {"supplier_id": ["supplier", "id"]}, but found ${show(references)}.`;
+  if (references !== undefined) {
+    const parsedReferences = parseReferences(references);
+    if (parsedReferences === undefined) {
+      return fail(
+        `The references of "${name}" must map a column name to [relation, column], as in {"supplier_id": ["supplier", "id"]}, but found ${show(references)}.`
+      );
+    }
+    out.references = parsedReferences;
   }
-  return undefined;
-};
-
-const parseRelationMetadata = (name: string, raw: Record<string, unknown>) => {
-  const { certified, description, references, synonyms } = raw;
-  const parsedReferences =
-    references === undefined ? undefined : parseReferences(references);
-  const problem = metadataProblem(name, raw, parsedReferences);
-  if (problem !== undefined) {
-    return fail(problem);
-  }
-  return Effect.succeed({
-    ...(certified === undefined ? {} : { certified: certified as boolean }),
-    ...(description === undefined
-      ? {}
-      : { description: description as string }),
-    ...(parsedReferences === undefined ? {} : { references: parsedReferences }),
-    ...(synonyms === undefined
-      ? {}
-      : { synonyms: synonyms as readonly string[] }),
-  });
+  return Effect.succeed(out);
 };
 
 const referencesProblem = (
@@ -340,12 +343,10 @@ const referencesProblem = (
   columns: readonly string[],
   references: Readonly<Record<string, readonly [string, string]>>
 ): string | undefined => {
-  for (const column of Object.keys(references)) {
-    if (!columns.includes(column)) {
-      return `The references of "${name}" name "${column}", which is not one of its columns (${columns.join(", ")}).`;
-    }
-  }
-  return undefined;
+  const missing = Object.keys(references).find((col) => !columns.includes(col));
+  return missing === undefined
+    ? undefined
+    : `The references of "${name}" name "${missing}", which is not one of its columns (${(columns).join(", ")}).`;
 };
 
 /** Checks a relation's columns, key, merge, and references against each other; undefined if valid. */
@@ -357,31 +358,47 @@ export const validateRelationParts = (
   references?: Readonly<Record<string, readonly [string, string]>>
 ): string | undefined => {
   const repeated = repeatedIn(columns);
-  if (repeated !== undefined) {
-    return repeats(name, repeated, "");
-  }
-  const badKey = key === undefined ? undefined : keyProblem(name, columns, key);
-  if (badKey !== undefined) {
-    return badKey;
-  }
-  const badMerge =
-    merge === undefined || merge.length === 0
+  return (
+    (repeated === undefined ? undefined : repeats(name, repeated, "")) ??
+    (key === undefined ? undefined : keyProblem(name, columns, key)) ??
+    (merge === undefined || merge.length === 0
       ? undefined
-      : mergeProblem(name, columns, key, merge);
-  if (badMerge !== undefined) {
-    return badMerge;
-  }
-  return references === undefined
-    ? undefined
-    : referencesProblem(name, columns, references);
+      : mergeProblem(name, columns, key, merge)) ??
+    (references === undefined
+      ? undefined
+      : referencesProblem(name, columns, references))
+  );
 };
 
 /** Parses and validates a relation's options record (`key`, `schema`, `merge`, ontology metadata). */
-export const parseRelationOptions = (name: string, options: unknown) =>
+export const parseRelationOptions = (
+  name: string,
+  options: unknown
+): Effect.Effect<
+  {
+    readonly key: readonly string[] | undefined;
+    readonly merge:
+      | readonly (readonly [
+          string,
+          string | CustomMerge | readonly unknown[],
+        ])[]
+      | undefined;
+    readonly metadata: {
+      certified?: boolean;
+      description?: string;
+      references?: Readonly<Record<string, readonly [string, string]>>;
+      synonyms?: readonly string[];
+    };
+    readonly schema: string | undefined;
+  },
+  LogicError
+> =>
   Effect.gen(function* () {
     const raw =
       options === undefined ? {} : yield* readOptions("relation", options);
-    const { key: given, merge, schema } = raw;
+    const given = raw.key;
+    const merge = raw.merge;
+    const schema = raw.schema;
     const key = typeof given === "string" ? [given] : given;
     const isKey =
       Array.isArray(key) && key.every((column) => typeof column === "string");
@@ -395,20 +412,18 @@ export const parseRelationOptions = (name: string, options: unknown) =>
         `The schema of "${name}" must be the name of a declared schema, but found ${show(schema)}.`
       );
     }
-    const merges =
-      typeof merge === "object" && merge !== null && !Array.isArray(merge)
-        ? Object.entries(merge as Record<string, unknown>)
-        : undefined;
+    const merges = isPlainObject(merge) ? Object.entries(merge) : undefined;
     if (
-      !(
-        merge === undefined ||
-        merges?.every(
-          ([, kind]) =>
+      merge !== undefined &&
+      (merges === undefined ||
+        !merges.every((entry) => {
+          const kind = entry[1];
+          return (
             typeof kind === "string" ||
             isMergeLambdaForm(kind) ||
             isCustomMerge(kind)
-        )
-      )
+          );
+        }))
     ) {
       return yield* fail(
         `The merge of "${name}" must be a record from a column to the aggregate that joins its values, as in {"price": "aggregate/min"}, but found ${show(merge)}.`
@@ -433,7 +448,25 @@ export const parseRelationDeclaration = (
   name: string,
   columns: readonly string[],
   options: unknown
-) =>
+): Effect.Effect<
+  {
+    readonly key: readonly string[] | undefined;
+    readonly merge:
+      | readonly (readonly [
+          string,
+          string | CustomMerge | readonly unknown[],
+        ])[]
+      | undefined;
+    readonly metadata: {
+      certified?: boolean;
+      description?: string;
+      references?: Readonly<Record<string, readonly [string, string]>>;
+      synonyms?: readonly string[];
+    };
+    readonly schema: string | undefined;
+  },
+  LogicError
+> =>
   Effect.flatMap(parseRelationOptions(name, options), (parsed) => {
     const problem = validateRelationParts(
       name,
@@ -442,74 +475,82 @@ export const parseRelationDeclaration = (
       parsed.merge,
       parsed.metadata.references
     );
-    return problem === undefined ? Effect.succeed(parsed) : fail(problem);
+    if (problem === undefined) {
+      return Effect.succeed(parsed);
+    }
+    return fail(problem);
   });
 
 /** Reads a conditional retraction's options record (`{"where": goal}`). */
-export const parseRetractOptions = (options: unknown) =>
-  Effect.flatMap(readOptions("retract", options), ({ where }) =>
-    where === undefined
+export const parseRetractOptions = (
+  options: unknown
+): Effect.Effect<unknown, LogicError> =>
+  Effect.flatMap(readOptions("retract", options), (raw) =>
+    raw.where === undefined
       ? fail(
-          `Retract options need "where", such as {"where": ["source", "?s", "?_", "?_", "?_", "tertiary", "?_"]}.`
+          'Retract options need "where", such as {"where": ["source", "?s", "?_", "?_", "?_", "tertiary", "?_"]}.'
         )
-      : Effect.succeed(where)
+      : Effect.succeed(raw.where)
   );
 
 /** Reads a define form's optional options record (`{"persist": true}`). */
-export const parseDefineOptions = (options: unknown) =>
-  Effect.flatMap(readOptions("define", options), ({ persist }) =>
-    typeof persist === "boolean"
-      ? Effect.succeed({ persist })
+export const parseDefineOptions = (
+  options: unknown
+): Effect.Effect<{ readonly persist: boolean }, LogicError> =>
+  Effect.flatMap(readOptions("define", options), (raw) =>
+    typeof raw.persist === "boolean"
+      ? Effect.succeed({ persist: raw.persist })
       : fail(
-          `The define option "persist" must be true or false, but found ${show(persist)}.`
+          `The define option "persist" must be true or false, but found ${show(raw.persist)}.`
         )
   );
 
-/**
- * Reads an invariant's options record. Its one option, "assert", is required,
- * since an invariant with no assertion would check nothing.
- */
-export const parseInvariantOptions = (options: unknown) =>
-  Effect.flatMap(readOptions("invariant", options), ({ assert }) =>
-    assert === undefined
+/** Reads an invariant's options record. Its one option, "assert", is required. */
+export const parseInvariantOptions = (
+  options: unknown
+): Effect.Effect<Assertion, LogicError> =>
+  Effect.flatMap(readOptions("invariant", options), (raw) =>
+    raw.assert === undefined
       ? fail(
-          `An invariant needs the option "assert", set to "some" or "none", such as {"assert": "none"}.`
+          'An invariant needs the option "assert", set to "some" or "none", such as {"assert": "none"}.'
         )
-      : Effect.succeed(assert as Assertion)
+      : Effect.succeed(raw.assert as Assertion)
   );
 
 /** Reads and checks a query's options record. */
 export const parseQueryOptions = (
   options: unknown,
-  outputs: readonly string[]
+  outputs: readonly string[] | undefined
 ): Effect.Effect<QueryOptions, LogicError> =>
   options === undefined
     ? Effect.succeed({ order: [] })
     : Effect.gen(function* () {
-        const { order, ...rest } = yield* readOptions("query", options);
+        const raw = yield* readOptions("query", options);
+        const order =
+          raw.order === undefined ? [] : yield* parseOrder(raw.order, outputs);
         return {
-          ...(rest as Omit<QueryOptions, "order">),
-          order: order === undefined ? [] : yield* parseOrder(order, outputs),
+          ...(raw.assert === undefined
+            ? {}
+            : { assert: raw.assert as Assertion }),
+          ...(raw.limit === undefined ? {} : { limit: raw.limit as number }),
+          ...(raw.offset === undefined ? {} : { offset: raw.offset as number }),
+          order,
         };
       });
 
-/**
- * The answer a message shows as an example: the first in sort order, so the
- * message does not depend on the order the answers were found in.
- */
-export const exampleOf = (rows: readonly Record<string, unknown>[]) =>
+/** The answer a message shows as an example: the first in sort order. */
+export const exampleOf = (
+  rows: readonly Record<string, unknown>[]
+): Record<string, unknown> =>
   rows.reduce((least, row) => (compareValues(row, least) < 0 ? row : least));
 
-/**
- * Describes how a goal's answers break an assertion, or returns undefined.
- * `subject` names what made the assertion, such as "query" or "invariant".
- */
+/** Describes how a goal's answers break an assertion, or returns undefined. */
 export const assertionProblem = (
   subject: string,
   assert: Assertion | undefined,
   rows: readonly Record<string, unknown>[],
   goal: unknown
-) => {
+): string | undefined => {
   if (assert === "some" && rows.length === 0) {
     return `The ${subject} expected at least one answer but found none: ${show(goal)}.`;
   }
@@ -520,12 +561,14 @@ export const assertionProblem = (
 };
 
 const compareRows =
-  (keys: readonly SortKey[]) =>
+  (
+    keys: readonly SortKey[]
+  ): ((a: Record<string, unknown>, b: Record<string, unknown>) => number) =>
   (a: Record<string, unknown>, b: Record<string, unknown>) => {
-    for (const { descending, name } of keys) {
-      const order = compareValues(a[name], b[name]);
+    for (const key of keys) {
+      const order = compareValues(a[key.name], b[key.name]);
       if (order !== 0) {
-        return descending ? -order : order;
+        return key.descending ? -order : order;
       }
     }
     return 0;
@@ -535,7 +578,7 @@ const compareRows =
 export const applyQueryOptions = (
   rows: readonly Record<string, unknown>[],
   options: QueryOptions
-) => {
+): readonly Record<string, unknown>[] => {
   const sorted =
     options.order.length === 0
       ? rows

@@ -1,23 +1,43 @@
+// Generated from specs/euf.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Congruence closure (EUF), E-matching, and kernel-checkable congruence
- * refutation certificates for Lion's symbolic solver.
+ * Congruence closure E-graph with proof-producing union-find and E-matching pattern compilation.
  *
- * Implements a Nelson-Oppen / proof-producing E-graph:
- * - Tracks ground/symbolic terms (`var`, `const`, `app(fn, args...)`) in a
- *   union-find with a proof forest so any deduced equality `a = b` produces a
- *   minimal, linear-size `CongruenceCertificate`.
- * - Propagates congruence (`a_i = b_i => f(a_1..a_k) = f(b_1..b_k)`) to
- *   fixpoint.
- * - Supports bounded E-matching over universal rewrite rules (`lhs => rhs`)
- *   extracted from kernel-verified lemmas (`proof/prove` `{ using: [...] }`).
- * - `checkCongruenceCertificate` verifies certificates in the trusted kernel
- *   without ever invoking the solver.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] appTermId formats nullary, unary, and binary application terms deterministically (proved: true, proof/valid?: true)
  */
+
+import {
+  eqKey,
+  appTermId as eufAppTermId,
+  isStringPair,
+} from "@/logic/euf-kernel";
+import { isPlainObject } from "@/logic/terms";
 
 export interface EufAppNode {
   readonly args: readonly string[];
   readonly fn: string;
   readonly id: string;
+}
+
+export interface CongruenceCertificate {
+  readonly disequality: readonly [string, string];
+  readonly equalities: readonly (readonly [string, string])[];
+  readonly kind: "congruence";
+  readonly ruleDefs?: readonly RewriteRule[];
+  readonly rules?: readonly string[];
+  readonly steps: readonly CongruenceStep[];
+}
+
+export interface RewriteRule {
+  readonly lhs: PatternTerm;
+  readonly name: string;
+  readonly rhs: PatternTerm;
+}
+
+interface ProofEdge {
+  readonly from: string;
+  readonly reason: MergeReason;
+  readonly to: string;
 }
 
 export type CongruenceStep =
@@ -46,15 +66,6 @@ export type CongruenceStep =
       readonly subst: Readonly<Record<string, string>>;
     };
 
-export interface CongruenceCertificate {
-  readonly disequality: readonly [string, string];
-  readonly equalities: readonly (readonly [string, string])[];
-  readonly kind: "congruence";
-  readonly ruleDefs?: readonly RewriteRule[];
-  readonly rules?: readonly string[];
-  readonly steps: readonly CongruenceStep[];
-}
-
 export type PatternTerm =
   | { readonly kind: "pvar"; readonly name: string }
   | { readonly kind: "pconst"; readonly id: string }
@@ -63,12 +74,6 @@ export type PatternTerm =
       readonly fn: string;
       readonly kind: "papp";
     };
-
-export interface RewriteRule {
-  readonly lhs: PatternTerm;
-  readonly name: string;
-  readonly rhs: PatternTerm;
-}
 
 type MergeReason =
   | { readonly kind: "given" }
@@ -84,24 +89,22 @@ type MergeReason =
       readonly subst: Readonly<Record<string, string>>;
     };
 
-interface ProofEdge {
-  readonly from: string;
-  readonly reason: MergeReason;
-  readonly to: string;
-}
-
 const MAX_EMATCH_ROUNDS = 4;
+
 const MAX_TERMS = 2048;
 
-export const appTermId = (fn: string, args: readonly string[]): string =>
-  `${fn}(${args.join(",")})`;
+export const appTermId = eufAppTermId;
 
 /** Proof-producing E-graph with congruence closure and bounded E-matching. */
 export class EGraph {
   private readonly parent = new Map<string, string>();
+
   private readonly members = new Map<string, Set<string>>();
+
   private readonly apps = new Map<string, EufAppNode>();
+
   private readonly proofEdges = new Map<string, ProofEdge[]>();
+
   private readonly signatures = new Map<string, EufAppNode>();
 
   intern(id: string): string {
@@ -182,7 +185,7 @@ export class EGraph {
   }
 
   private sigKey(node: EufAppNode): string {
-    return `${node.fn}(${node.args.map((arg) => this.find(arg)).join(",")})`;
+    return `${node.fn}(${(node.args.map((arg) => this.find(arg))).join(",")})`;
   }
 
   /** Propagates congruence (`a_i = b_i => f(a) = f(b)`) to fixpoint. */
@@ -213,7 +216,24 @@ export class EGraph {
     }
   }
 
-  private matchPattern(
+  private matchAppArgs(
+    pArgs: readonly PatternTerm[],
+    tArgs: readonly string[],
+    subst: ReadonlyMap<string, string>
+  ): readonly ReadonlyMap<string, string>[] {
+    let current: readonly ReadonlyMap<string, string>[] = [subst];
+    for (let i = 0; i < pArgs.length; i += 1) {
+      const pArg = pArgs[i] as PatternTerm;
+      const tArg = tArgs[i] as string;
+      current = current.flatMap((s) => this.matchPattern(pArg, tArg, s));
+      if (current.length === 0) {
+        break;
+      }
+    }
+    return current;
+  }
+
+  matchPattern(
     pattern: PatternTerm,
     termId: string,
     subst: ReadonlyMap<string, string>
@@ -230,8 +250,7 @@ export class EGraph {
     if (pattern.kind === "pconst") {
       return this.areEqual(pattern.id, termId) ? [subst] : [];
     }
-    const root = this.find(termId);
-    const classMembers = this.members.get(root);
+    const classMembers = this.members.get(this.find(termId));
     if (classMembers === undefined) {
       return [];
     }
@@ -239,22 +258,12 @@ export class EGraph {
     for (const member of classMembers) {
       const app = this.apps.get(member);
       if (
-        app === undefined ||
-        app.fn !== pattern.fn ||
-        app.args.length !== pattern.args.length
+        app !== undefined &&
+        app.fn === pattern.fn &&
+        app.args.length === pattern.args.length
       ) {
-        continue;
+        results.push(...this.matchAppArgs(pattern.args, app.args, subst));
       }
-      let current: readonly ReadonlyMap<string, string>[] = [subst];
-      for (let i = 0; i < pattern.args.length; i += 1) {
-        const pArg = pattern.args[i] as PatternTerm;
-        const tArg = app.args[i] as string;
-        current = current.flatMap((s) => this.matchPattern(pArg, tArg, s));
-        if (current.length === 0) {
-          break;
-        }
-      }
-      results.push(...current);
     }
     return results;
   }
@@ -263,21 +272,12 @@ export class EGraph {
     pattern: PatternTerm,
     subst: ReadonlyMap<string, string>
   ): string | undefined {
-    if (pattern.kind === "pvar") {
-      return subst.get(pattern.name);
-    }
-    if (pattern.kind === "pconst") {
-      return this.intern(pattern.id);
-    }
-    const args: string[] = [];
-    for (const pArg of pattern.args) {
-      const id = this.instantiatePattern(pArg, subst);
-      if (id === undefined) {
-        return undefined;
-      }
-      args.push(id);
-    }
-    return this.internApp(pattern.fn, args);
+    return foldPattern(
+      pattern,
+      (name) => subst.get(name),
+      (id) => this.intern(id),
+      (fn, args) => this.internApp(fn, args)
+    );
   }
 
   private collectRuleMatches(
@@ -389,7 +389,7 @@ export class EGraph {
     out: CongruenceStep[],
     seen: Set<string>
   ): void {
-    const pairKey = `${a}\0${b}`;
+    const pairKey = `${a}\u0000${b}`;
     if (seen.has(pairKey)) {
       return;
     }
@@ -446,10 +446,7 @@ export class EGraph {
     }
   }
 
-  /**
-   * Produces a kernel-checkable `CongruenceCertificate` if any disequality
-   * `[lhs, rhs]` is refuted by congruence closure + E-matching.
-   */
+  /** Produces a kernel-checkable `CongruenceCertificate` if any disequality `[lhs, rhs]` is refuted by congruence closure + E-matching. */
   refute(
     equalities: readonly (readonly [string, string])[],
     disequalities: readonly (readonly [string, string])[],
@@ -478,8 +475,6 @@ export class EGraph {
   }
 }
 
-const eqKey = (a: string, b: string): string => `${a}\0${b}`;
-
 const checkCongruenceStep = (
   step: Extract<CongruenceStep, { readonly kind: "congruence" }>,
   proved: Set<string>
@@ -502,49 +497,83 @@ const checkCongruenceStep = (
   return true;
 };
 
-const renderPattern = (
+const foldPattern = (
   pattern: PatternTerm,
-  subst: Readonly<Record<string, string>>
+  onVar: (name: string) => string | undefined,
+  onConst: (id: string) => string,
+  onApp: (fn: string, args: readonly string[]) => string
 ): string | undefined => {
   if (pattern.kind === "pvar") {
-    return Object.hasOwn(subst, pattern.name) ? subst[pattern.name] : undefined;
+    return onVar(pattern.name);
   }
   if (pattern.kind === "pconst") {
-    return pattern.id;
+    return onConst(pattern.id);
   }
-  const rendered: string[] = [];
+  const args: string[] = [];
   for (const arg of pattern.args) {
-    const part = renderPattern(arg, subst);
+    const part = foldPattern(arg, onVar, onConst, onApp);
     if (part === undefined) {
       return undefined;
     }
-    rendered.push(part);
+    args.push(part);
   }
-  return appTermId(pattern.fn, rendered);
+  return onApp(pattern.fn, args);
 };
 
+/** Converts an SMT S-expression trigger pattern into an `EGraph` `PatternTerm`. */
+export const exprToPatternTerm = (
+  expr: unknown,
+  bound: ReadonlySet<string>
+): PatternTerm => {
+  if (typeof expr === "string") {
+    return bound.has(expr)
+      ? { kind: "pvar", name: expr }
+      : { id: expr, kind: "pconst" };
+  }
+  if (
+    Array.isArray(expr) &&
+    typeof expr[0] === "string" &&
+    !(expr.length === 2 && expr[0] === "quote")
+  ) {
+    return {
+      args: expr.slice(1).map((a) => exprToPatternTerm(a, bound)),
+      fn: expr[0],
+      kind: "papp",
+    };
+  }
+  return { id: JSON.stringify(expr), kind: "pconst" };
+};
+
+const renderPattern = (
+  pattern: PatternTerm,
+  subst: Readonly<Record<string, string>>
+): string | undefined =>
+  foldPattern(
+    pattern,
+    (name) => (Object.hasOwn(subst, name) ? subst[name] : undefined),
+    (id) => id,
+    appTermId
+  );
+
 const isStringRecord = (v: unknown): v is Readonly<Record<string, string>> =>
-  typeof v === "object" &&
-  v !== null &&
-  !Array.isArray(v) &&
+  isPlainObject(v) &&
   Object.values(v).every((item) => typeof item === "string");
 
 const isValidPatternTerm = (v: unknown): v is PatternTerm => {
-  if (typeof v !== "object" || v === null || Array.isArray(v)) {
+  if (!isPlainObject(v)) {
     return false;
   }
-  const p = v as Record<string, unknown>;
-  if (p.kind === "pvar") {
-    return typeof p.name === "string";
+  if (v.kind === "pvar") {
+    return typeof v.name === "string";
   }
-  if (p.kind === "pconst") {
-    return typeof p.id === "string";
+  if (v.kind === "pconst") {
+    return typeof v.id === "string";
   }
   return (
-    p.kind === "papp" &&
-    typeof p.fn === "string" &&
-    Array.isArray(p.args) &&
-    p.args.every(isValidPatternTerm)
+    v.kind === "papp" &&
+    typeof v.fn === "string" &&
+    Array.isArray(v.args) &&
+    v.args.every(isValidPatternTerm)
   );
 };
 
@@ -558,15 +587,14 @@ const parseRuleDefs = (
   if (!Array.isArray(raw)) {
     return undefined;
   }
-  for (const item of raw) {
-    if (typeof item !== "object" || item === null || Array.isArray(item)) {
-      return undefined;
-    }
-    const r = item as Record<string, unknown>;
+  for (const r of raw) {
     if (
-      typeof r.name !== "string" ||
-      !isValidPatternTerm(r.lhs) ||
-      !isValidPatternTerm(r.rhs)
+      !(
+        isPlainObject(r) &&
+        typeof r.name === "string" &&
+        isValidPatternTerm(r.lhs) &&
+        isValidPatternTerm(r.rhs)
+      )
     ) {
       return undefined;
     }
@@ -640,12 +668,6 @@ const checkSingleStep = (
   }
 };
 
-const isStringPair = (v: unknown): v is readonly [string, string] =>
-  Array.isArray(v) &&
-  v.length === 2 &&
-  typeof v[0] === "string" &&
-  typeof v[1] === "string";
-
 const parseEqualityGivens = (
   equalities: readonly unknown[]
 ): Set<string> | undefined => {
@@ -659,12 +681,9 @@ const parseEqualityGivens = (
   return givens;
 };
 
-/**
- * Trusted kernel checker for `CongruenceCertificate`: replays the proof steps
- * purely structurally without invoking the solver.
- */
+/** Trusted kernel checker for `CongruenceCertificate`: replays the proof steps purely structurally without invoking the solver. */
 export const checkCongruenceCertificate = (cert: unknown): boolean => {
-  if (typeof cert !== "object" || cert === null || Array.isArray(cert)) {
+  if (!isPlainObject(cert)) {
     return false;
   }
   const c = cert as Partial<CongruenceCertificate>;

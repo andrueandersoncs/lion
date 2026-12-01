@@ -1,0 +1,4230 @@
+{
+  "module": "compile",
+  "target": "packages/core/src/logic/compile.ts",
+  "description": "Datalog rule compiler lowering Lion logic forms into stratified join plans, bindings, aggregates, and negation.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["computesWithUnknown", "inventsIntoAggregate", "LogicError"]
+    },
+    {
+      "from": "@/logic/aggregates",
+      "names": ["aggregateCall"]
+    },
+    {
+      "from": "@/logic/listing",
+      "names": ["unlisted"]
+    },
+    {
+      "from": "@/logic/symbols",
+      "names": ["isInductiveSchema", "symbolic"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "Atom",
+        "callsOf",
+        "containsNestedLogic",
+        "DeferredCall",
+        "getOrSet",
+        "isForm",
+        "isGoal",
+        "isQuestion",
+        "isRelational",
+        "isWaitingForm",
+        "LogicForm",
+        "LogicValue",
+        "LogicVariable",
+        "logicKey",
+        "memoWeak",
+        "ownVariables",
+        "patternParts",
+        "render",
+        "replaceVariables",
+        "show",
+        "termVariables"
+      ],
+      "typeNames": ["Goal", "MergeKind", "RelationInfo"]
+    }
+  ],
+  "interfaces": {
+    "CompiledRule": "{\n  /** Head positions that hold an aggregate; empty for an ordinary rule. */\n  readonly aggregates: readonly number[];\n  readonly body: readonly Literal[];\n  /**\n   * The rule's evaluated head and goals, before compiling, so a snapshot can\n   * write the rule back out. Rules made by the query rewrite leave it out.\n   */\n  readonly definition?: readonly unknown[];\n  /**\n   * Set for a rule the query rewrite makes to say which arguments a\n   * goal-directed query asks a relation about.\n   */\n  readonly demand?: true;\n  /**\n   * Set for an equality rule: a head that says two values are the same,\n   * held as the two arguments of `head`, a call of `EQUALITY`. It adds no\n   * row. While the relations its body reads are derived, it makes an\n   * unknown the rules there invented take the value it equals.\n   */\n  readonly equates?: true;\n  /**\n   * Set for the rule that reads a relation's facts as candidates of its\n   * merge, which the relation's declaration, or the rules that aggregate\n   * into it, make. A snapshot writes the declaration and the rules, and not\n   * this rule.\n   */\n  readonly given?: true;\n  readonly head: Atom;\n  /**\n   * Set for a rule the rules that aggregate into a relation make: the rule\n   * that reads its facts as candidates.\n   */\n  readonly implied?: true;\n  /**\n   * Set for a rule whose head says `exists`. Such a rule adds every\n   * relation call of its head at once, for each answer of its body, and\n   * only when the head does not hold already.\n   */\n  readonly invents?: Invention;\n  /**\n   * Equal for rule forms a snapshot would write the same way, so adding a\n   * rule the database already holds changes nothing. Alternatives of one `or`\n   * share it. Undefined for rules that hold a value with no written form,\n   * such as a lambda that calls itself, and for rules made by the query\n   * rewrite.\n   */\n  readonly key?: string;\n  /** The rendered `rule` form. Alternatives of one `or` share it. */\n  readonly source: unknown;\n  /**\n   * The rule as written, when the merge a relation's rules aggregate with\n   * made its head give a candidate of that merge.\n   */\n  readonly written?: CompiledRule;\n}",
+    "Invention": "{\n  /**\n   * The head's relation calls as a body, with the variables `exists` lists\n   * free: an answer of the rule's body that has a match of it already holds\n   * the head, and invents nothing.\n   */\n  readonly check: readonly Literal[];\n  /** What `exists` says holds: a relation call, or an `and` of them. */\n  readonly goal: unknown;\n  /**\n   * Every relation call of the head, the first being the rule's `head`,\n   * with the unknown that `some` names in place of each listed variable.\n   */\n  readonly heads: readonly Atom[];\n  /** The variables `exists` lists, without the `?`. */\n  readonly names: readonly string[];\n}",
+    "CompiledQuery": "{\n  /** The goal's alternatives, each in the order the engine runs it. */\n  readonly bodies: readonly (readonly Literal[])[];\n  /** The variables an answer can bind, in the order the goal mentions them. */\n  readonly outputs: readonly string[];\n}",
+    "private:Plan": "{\n  readonly body: readonly Literal[];\n  readonly bound: ReadonlySet<string>;\n}",
+    "Origin": "{\n  /** Each column, named by `columnOf`, with the relation it belongs to. */\n  readonly columns: ReadonlyMap<string, string>;\n  readonly made: boolean;\n}"
+  },
+  "types": {
+    "Literal": "Exclude<Goal, boolean>",
+    "Define": "readonly [string, unknown, Literal]",
+    "private:Ready": "(term: unknown, asSchema?: boolean) => boolean"
+  },
+  "constants": [
+    {
+      "name": "singleHead",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "memoWeak",
+        [
+          "lambda",
+          [["rule", "CompiledRule"]],
+          ["array/make", [".", "rule", "head"]],
+          "readonly Atom[]"
+        ]
+      ]
+    },
+    {
+      "name": "MAX_ALTERNATIVES",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": 64
+    },
+    {
+      "name": "anonymous",
+      "export": false,
+      "mutable": true,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": 0
+    },
+    {
+      "name": "local",
+      "export": false,
+      "mutable": true,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": 0
+    },
+    {
+      "name": "NOWHERE",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Origin",
+      "value": [
+        "object/spread",
+        ["kv", "columns", ["new", "Map"]],
+        ["kv", "made", false]
+      ]
+    },
+    {
+      "name": "RENAMED",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "#\\d+$"]
+    },
+    {
+      "name": "PLANS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["new", "WeakMap<LogicValue, Map<string, readonly Plan[]>>"]
+    },
+    {
+      "name": "NOTHING",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "ReadonlySet<string>",
+      "value": ["new", "Set"]
+    },
+    {
+      "name": "EQUALITY",
+      "doc": "Where an equality rule's head stands: a relation named \"=\", which no program can declare, since \"=\" is the name of a form.",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "RelationInfo",
+      "value": [
+        "object/spread",
+        ["kv", "name", "="],
+        ["kv", "columns", ["array/make", ["quote", "left"], ["quote", "right"]]]
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "name": "Solved",
+      "extends": "LogicForm",
+      "fields": [
+        {
+          "name": "symbols",
+          "doc": "The variables the schema checks type, by name.",
+          "modifiers": "readonly",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "defines",
+          "doc": "The variables \"=\" gives values made of the symbols, in order, each with what it equals and the \"=\" that says so.",
+          "modifiers": "readonly",
+          "type": "readonly Define[]"
+        },
+        {
+          "name": "keeps",
+          "doc": "The variables the step binds, since something after it needs their values.",
+          "modifiers": "readonly",
+          "type": "readonly string[]"
+        },
+        {
+          "name": "inputs",
+          "doc": "The other variables its goals need, bound before it runs.",
+          "modifiers": "readonly",
+          "type": "readonly string[]"
+        }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [
+            ["literals", "readonly Literal[]"],
+            ["symbols", "readonly string[]"],
+            ["defines", "readonly Define[]"],
+            ["keeps", "readonly string[]"],
+            ["inputs", "readonly string[]"]
+          ],
+          "body": [
+            "begin",
+            ["super", "and", "literals"],
+            ["set-prop!", "this", "symbols", "symbols"],
+            ["set-prop!", "this", "defines", "defines"],
+            ["set-prop!", "this", "keeps", "keeps"],
+            ["set-prop!", "this", "inputs", "inputs"]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Problem",
+      "doc": "Why a goal cannot be compiled. `compiling` reports it as a LogicError.",
+      "export": false,
+      "afterFunctions": true,
+      "extends": "Error"
+    }
+  ],
+  "functions": [
+    {
+      "name": "headsOf",
+      "doc": "Every relation call a rule adds rows to.",
+      "runtimeOnly": true,
+      "params": [["rule", "CompiledRule"]],
+      "returns": "readonly Atom[]",
+      "body": [
+        "cond",
+        [
+          ["=", [".", "rule", "invents"], ["undefined"]],
+          ["singleHead", "rule"]
+        ],
+        ["else", [".", [".", "rule", "invents"], "heads"]]
+      ]
+    },
+    {
+      "name": "problem",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["message", "string"]],
+      "returns": "never",
+      "body": ["begin", ["throw", ["new", "Problem", "message"]]]
+    },
+    {
+      "name": "compiling",
+      "doc": "Runs the compiler, which fails with why a goal cannot be compiled.",
+      "typeParams": "A",
+      "runtimeOnly": true,
+      "params": [["compile", "() => A"]],
+      "returns": "",
+      "body": [
+        ".call",
+        "Effect",
+        "try",
+        [
+          "object/spread",
+          ["kv", "try", "compile"],
+          [
+            "kv",
+            "catch",
+            [
+              "lambda",
+              ["error"],
+              [
+                "begin",
+                [
+                  "if",
+                  ["instanceof", "error", "Problem"],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "new",
+                        "LogicError",
+                        [
+                          "object/spread",
+                          ["kv", "message", [".", "error", "message"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["throw", "error"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compilable",
+      "doc": "Runs the compiler, and gives undefined when a goal cannot be compiled.",
+      "typeParams": "A",
+      "runtimeOnly": true,
+      "params": [["compile", "() => A"]],
+      "returns": "A | undefined",
+      "body": [
+        "begin",
+        [
+          "try",
+          ["begin", ["return", ["compile"]]],
+          "error",
+          [
+            "begin",
+            [
+              "if",
+              ["instanceof", "error", "Problem"],
+              ["begin", ["return", ["undefined"]]]
+            ],
+            ["throw", "error"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "fresh",
+      "doc": "Gives an anonymous variable a name of its own, so its occurrences stay independent of each other, and of the variables of every other body.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["term", "unknown"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "and",
+              ["instanceof", "term", "LogicVariable"],
+              [".", "term", "anonymous"]
+            ]
+          ],
+          ["begin", ["return", "term"]]
+        ],
+        ["assign", "anonymous", "+=", 1],
+        [
+          "return",
+          ["new", "LogicVariable", ["template", ["quote", "_"], "anonymous"]]
+        ]
+      ]
+    },
+    {
+      "name": "unwrapWas",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["term", "unknown"]],
+      "returns": "unknown",
+      "body": [
+        "cond",
+        [
+          ["isForm", "term", "was"],
+          ["unwrapWas", ["index", [".", "term", "parts"], 0]]
+        ],
+        ["else", "term"]
+      ]
+    },
+    {
+      "name": "bindingPairs",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["literal", "Literal"]],
+      "returns": "readonly (readonly [\n  target: unknown,\n  source: unknown,\n  asSchema: boolean,\n])[]",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "[first, second]",
+          ["first", "second"],
+          [".", "literal", "parts"]
+        ],
+        [
+          "if",
+          ["isForm", "literal", "="],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make",
+                ["array/make", "first", "second", false],
+                ["array/make", "second", "first", false]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["isForm", "literal", "in"],
+          [
+            "begin",
+            ["return", ["array/make", ["array/make", "first", "second", false]]]
+          ]
+        ],
+        [
+          "if",
+          ["isForm", "literal", "schema/fits?"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make",
+                ["array/make", "second", "first", true],
+                ["array/make", "first", "second", false]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["array/make"]]
+      ]
+    },
+    {
+      "name": "isPlainRule",
+      "runtimeOnly": true,
+      "params": [["rule", "CompiledRule"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "and",
+          ["=", [".", [".", "rule", "aggregates"], "length"], 0],
+          ["=", [".", "rule", "invents"], ["undefined"]]
+        ],
+        ["not", ["=", [".", "rule", "equates"], true]]
+      ]
+    },
+    {
+      "name": "makesValues",
+      "runtimeOnly": true,
+      "params": [["rule", "CompiledRule"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["not", ["=", [".", "rule", "invents"], ["undefined"]]],
+        ["=", [".", "rule", "equates"], true]
+      ]
+    },
+    {
+      "name": "isBinder",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["goal", "unknown"]],
+      "returns": "goal is Atom | LogicForm",
+      "body": [
+        "begin",
+        ["define", "inner", ["unwrapWas", "goal"]],
+        [
+          "return",
+          [
+            "or",
+            ["instanceof", "inner", "Atom"],
+            ["isForm", "inner", "=", "in", "schema/fits?"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "holes",
+      "doc": "The variables a value binds when it is matched against a term: the term itself when it is a variable, and the variables that stand in a pattern, a record or list that waits, or for a schema, what a `schema` function waits to build. An anonymous variable inside a pattern fits any value and binds nothing.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["term", "unknown"],
+        ["asSchema", "boolean"],
+        ["inside", "", false]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "term", "LogicVariable"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [["and", "inside", [".", "term", "anonymous"]], ["array/make"]],
+                ["else", ["array/make", [".", "term", "name"]]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "parts", ["patternParts", "term", "asSchema"]],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "parts", ["undefined"]], ["array/make"]],
+            [
+              "else",
+              [
+                ".call",
+                "parts",
+                "flatMap",
+                ["lambda", ["part"], ["holes", "part", "asSchema", true]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "opened",
+      "doc": "The goal of an `exists`, with the variables it lists renamed apart from every other, so they are its own wherever it stands. A name that no program can write keeps them from meeting a variable of the program.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["exists", "LogicForm"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "[names, goal]",
+          ["names", "goal"],
+          ["as", [".", "exists", "parts"], "[readonly string[], unknown]"]
+        ],
+        ["assign", "local", "+=", 1],
+        [
+          "define",
+          "renamed",
+          [
+            "new",
+            "Map",
+            [
+              ".call",
+              "names",
+              "map",
+              [
+                "lambda",
+                ["name"],
+                [
+                  "array/make",
+                  "name",
+                  [
+                    "new",
+                    "LogicVariable",
+                    ["template", "name", ["quote", "#"], "local"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "replaceVariables",
+            "goal",
+            [
+              "lambda",
+              ["{ name }"],
+              [".call", "renamed", "get", "name"],
+              "",
+              ["name"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "prepare",
+      "doc": "Readies a goal to be expanded: names its anonymous variables, opens an `exists`, and takes a goal out from under two `not`s, where it is a goal of the body again instead of a question.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["goal", "unknown"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["isForm", "goal", "and", "or"],
+          ["begin", ["return", [".call", "goal", "map", "prepare"]]]
+        ],
+        [
+          "if",
+          ["isForm", "goal", ["quote", "exists"]],
+          ["begin", ["return", ["prepare", ["opened", "goal"]]]]
+        ],
+        [
+          "if",
+          ["isForm", "goal", "was"],
+          [
+            "begin",
+            ["define", "inner", ["index", [".", "goal", "parts"], 0]],
+            [
+              "if",
+              ["isForm", "inner", "and", "or"],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".call",
+                    "inner",
+                    "map",
+                    [
+                      "lambda",
+                      ["part"],
+                      [
+                        "prepare",
+                        ["new", "LogicForm", "was", ["array/make", "part"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["isForm", "inner", ["quote", "exists"]],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "prepare",
+                    [
+                      "new",
+                      "LogicForm",
+                      "was",
+                      ["array/make", ["opened", "inner"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["isForm", "inner", "was"],
+              ["begin", ["return", ["prepare", "inner"]]]
+            ],
+            [
+              "return",
+              ["new", "LogicForm", "was", ["array/make", ["prepare", "inner"]]]
+            ]
+          ]
+        ],
+        [
+          "define-destr",
+          "[inner]",
+          ["inner"],
+          [
+            "cond",
+            [["isForm", "goal", "not"], [".", "goal", "parts"]],
+            ["else", ["array/make"]]
+          ]
+        ],
+        [
+          "if",
+          ["isForm", "inner", "not"],
+          [
+            "begin",
+            ["return", ["prepare", ["index", [".", "inner", "parts"], 0]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["isBinder", "goal"], [".call", "goal", "map", "fresh"]],
+            ["else", "goal"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkNested",
+      "doc": "Logic values must be whole arguments, never inside a list or record.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["owner", "unknown"], ["terms", "readonly unknown[]"]],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "term",
+          "terms",
+          [
+            "if",
+            ["instanceof", "term", "DeferredCall"],
+            ["begin", ["checkNested", "owner", [".", "term", "parts"]]],
+            [
+              "if",
+              ["containsNestedLogic", "term"],
+              [
+                "begin",
+                [
+                  "problem",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "Logic variables must be direct arguments, not nested inside arrays or records: "
+                    ],
+                    ["show", "owner"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "alternatives",
+      "doc": "Expands a goal into alternatives, each a list of literals to satisfy. An `or` of relation goals gives one alternative for each. A choice between filters stays one test, so like the plain `or` it stops at the first filter that holds. A goal under `not` stays whole: it is a question.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["goal", "unknown"]],
+      "returns": "Literal[][]",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", ["typeof", "goal"], "boolean"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                ["goal", ["array/make", ["array/make"]]],
+                ["else", ["array/make"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["isGoal", "goal"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "problem",
+                [
+                  "template",
+                  ["quote", "Expected a goal but found "],
+                  ["show", "goal"],
+                  [
+                    "quote",
+                    ". Goals are relation calls, not/and/or/=/in forms, or function calls on logic variables."
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["isForm", "goal", "or"], ["isRelational", "goal"]],
+          [
+            "begin",
+            [
+              "return",
+              [".call", [".", "goal", "parts"], "flatMap", "alternatives"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["isForm", "goal", "and"]],
+          [
+            "begin",
+            [
+              "checkNested",
+              "goal",
+              [
+                "cond",
+                [["isBinder", "goal"], [".", "goal", "parts"]],
+                ["else", ["array/make", "goal"]]
+              ]
+            ],
+            [
+              "return",
+              ["array/make", ["array/make", ["as", "goal", "Literal"]]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ts/call-t",
+            [".", [".", "goal", "parts"], "reduce"],
+            "Literal[][]",
+            [
+              "lambda",
+              ["all", "part"],
+              [
+                "begin",
+                ["define", "expanded", ["alternatives", "part"]],
+                [
+                  "define",
+                  "combined",
+                  [
+                    ".call",
+                    "all",
+                    "flatMap",
+                    [
+                      "lambda",
+                      ["prefix"],
+                      [
+                        ".call",
+                        "expanded",
+                        "map",
+                        [
+                          "lambda",
+                          ["suffix"],
+                          [
+                            "array/make",
+                            ["spread", "prefix"],
+                            ["spread", "suffix"]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        [".", "combined", "length"],
+                        "MAX_ALTERNATIVES"
+                      ],
+                      [
+                        "problem",
+                        [
+                          "template",
+                          ["quote", "Goal expands to more than "],
+                          "MAX_ALTERNATIVES",
+                          [
+                            "quote",
+                            " alternatives; split it into separate rules."
+                          ]
+                        ]
+                      ]
+                    ],
+                    ["else", "combined"]
+                  ]
+                ]
+              ]
+            ],
+            ["array/make", ["array/make"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "wants",
+      "doc": "The variables a term needs bound before it can be evaluated. A question needs only the variables that `scope`, the body around it, can bind: the rest are the question's own. So does a form that waits, such as a `cond`, since it may ask questions when it runs.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["term", "unknown"], ["scope", "ReadonlySet<string>"]],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "term", "LogicVariable"],
+          ["begin", ["return", ["array/make", [".", "term", "name"]]]]
+        ],
+        [
+          "if",
+          ["not", ["instanceof", "term", "LogicValue"]],
+          ["begin", ["return", ["array/make"]]]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["isQuestion", "term"],
+            ["isForm", "term", ["quote", "exists"], ["quote", "some"]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [".", "term", "variables"],
+                "filter",
+                ["lambda", ["name"], [".call", "scope", "has", "name"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["isForm", "term", "=", "in", "schema/fits?"],
+          [
+            "begin",
+            [
+              "define-destr",
+              "[first, second]",
+              ["first", "second"],
+              [".", "term", "parts"]
+            ],
+            [
+              "define",
+              "asSchema",
+              ["=", [".", "term", "form"], "schema/fits?"]
+            ],
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    "cond",
+                    ["asSchema", ["wants", "first", "scope"]],
+                    ["else", ["needs", "first", false, "scope", true]]
+                  ]
+                ],
+                [
+                  "spread",
+                  [
+                    "cond",
+                    [
+                      ["=", [".", "term", "form"], "in"],
+                      ["wants", "second", "scope"]
+                    ],
+                    ["else", ["needs", "second", "asSchema", "scope", true]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "asks",
+          [
+            "and",
+            ["instanceof", "term", "DeferredCall"],
+            ["isWaitingForm", "term"]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [".", "term", "parts"],
+            "flatMap",
+            [
+              "lambda",
+              ["part"],
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["and", "asks", ["instanceof", "part", "LogicVariable"]],
+                    ["not", [".call", "scope", "has", [".", "part", "name"]]]
+                  ],
+                  ["array/make"]
+                ],
+                ["else", ["wants", "part", "scope"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "needs",
+      "doc": "The variables a pattern needs bound before a value can be matched against it: those of everything in it that is not itself a variable or a pattern. With `tested`, the pattern binds nothing, so its variables are needed too, except the anonymous ones.",
+      "export": false,
+      "functionDecl": true,
+      "runtimeOnly": true,
+      "params": [
+        ["term", "unknown"],
+        ["asSchema", "boolean"],
+        ["scope", "ReadonlySet<string>"],
+        ["tested", "", false]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "term", "LogicVariable"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["and", "tested", ["not", [".", "term", "anonymous"]]],
+                  ["array/make", [".", "term", "name"]]
+                ],
+                ["else", ["array/make"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "parts", ["patternParts", "term", "asSchema"]],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "parts", ["undefined"]], ["wants", "term", "scope"]],
+            [
+              "else",
+              [
+                ".call",
+                "parts",
+                "flatMap",
+                [
+                  "lambda",
+                  ["part"],
+                  ["needs", "part", "asSchema", "scope", "tested"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "questionsIn",
+      "doc": "The questions a term asks: goals with a relation in them, and finds.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["term", "unknown"]],
+      "returns": "readonly LogicValue[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["instanceof", "term", "LogicValue"]],
+            ["isForm", "term", ["quote", "some"]]
+          ],
+          ["begin", ["return", ["array/make"]]]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["isQuestion", "term"],
+                ["not", ["isForm", "term", "not", "was"]]
+              ],
+              ["array/make", "term"]
+            ],
+            [
+              "else",
+              [".call", [".", "term", "parts"], "flatMap", "questionsIn"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "binders",
+      "doc": "The variables a goal's relation goals, \"=\", \"in\", and \"schema/fits?\" can bind.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["goal", "unknown"]],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "goal", "Solved"],
+          ["begin", ["return", [".", "goal", "keeps"]]]
+        ],
+        [
+          "if",
+          ["isForm", "goal", "and", "or"],
+          [
+            "begin",
+            ["return", [".call", [".", "goal", "parts"], "flatMap", "binders"]]
+          ]
+        ],
+        [
+          "if",
+          ["isForm", "goal", ["quote", "exists"]],
+          [
+            "begin",
+            ["define", "own", ["ownVariables", "goal"]],
+            [
+              "return",
+              [
+                ".call",
+                ["binders", ["index", [".", "goal", "parts"], 1]],
+                "filter",
+                [
+                  "lambda",
+                  ["name"],
+                  ["not", [".call", "own", "includes", "name"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["isForm", "goal", "was"],
+          [
+            "begin",
+            ["return", ["binders", ["index", [".", "goal", "parts"], 0]]]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["isBinder", "goal"]],
+          ["begin", ["return", ["array/make"]]]
+        ],
+        [
+          "if",
+          ["isForm", "goal", "schema/fits?"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  "spread",
+                  ["holes", ["index", [".", "goal", "parts"], 1], true]
+                ],
+                [
+                  "spread",
+                  ["holes", ["index", [".", "goal", "parts"], 0], false]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [".", "goal", "parts"],
+            "flatMap",
+            [
+              "lambda",
+              ["part"],
+              ["holes", "part", ["instanceof", "goal", "Atom"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "scopeOf",
+      "doc": "The variables some literals can bind: the scope of the questions among them, whose other variables are their own.",
+      "runtimeOnly": true,
+      "params": [
+        ["literals", "readonly Literal[]"],
+        ["bound", "Iterable<string>", ["array/make"]]
+      ],
+      "returns": "ReadonlySet<string>",
+      "body": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["spread", "bound"],
+          ["spread", [".call", "literals", "flatMap", "binders"]]
+        ]
+      ]
+    },
+    {
+      "name": "isEvaluable",
+      "doc": "True when a term can be evaluated once the variables in `bound` are, in a body whose literals bind `scope`. A question in it waits only for the variables of the scope, since the rest are the question's own.",
+      "runtimeOnly": true,
+      "params": [
+        ["term", "unknown"],
+        ["bound", "ReadonlySet<string>"],
+        ["scope", "ReadonlySet<string>"]
+      ],
+      "returns": "",
+      "body": [
+        ".call",
+        ["wants", "term", "scope"],
+        "every",
+        ["lambda", ["name"], [".call", "bound", "has", "name"]]
+      ]
+    },
+    {
+      "name": "schemaFitReady",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["first", "unknown"],
+        ["second", "unknown"],
+        ["known", "Ready"],
+        ["free", "Ready"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["known", "first"],
+          [
+            "begin",
+            ["return", ["or", ["free", "second", true], ["known", "second"]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "and",
+            ["and", ["free", "first"], ["known", "second"]],
+            [
+              "cond",
+              [
+                ["instanceof", "second", "LogicValue"],
+                [
+                  "or",
+                  [
+                    "number/greaterThan",
+                    [".", [".", "second", "variables"], "length"],
+                    0
+                  ],
+                  ["not", ["instanceof", "first", "LogicVariable"]]
+                ]
+              ],
+              ["else", ["=", ["unlisted", "second"], ["undefined"]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formReady",
+      "doc": "Whether a goal that is not a relation goal can run: \"in\", \"=\", and schema/fits? bind a variable from what is known; anything else is a test, which needs every variable it waits for.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["literal", "Literal"], ["known", "Ready"], ["free", "Ready"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "[first, second]",
+          ["first", "second"],
+          [".", "literal", "parts"]
+        ],
+        [
+          "if",
+          ["isForm", "literal", "in"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "and",
+                ["known", "second"],
+                ["or", ["free", "first"], ["known", "first"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["isForm", "literal", "="],
+          [
+            "begin",
+            [
+              "define-destr",
+              "[left, right]",
+              ["left", "right"],
+              ["array/make", ["known", "first"], ["known", "second"]]
+            ],
+            [
+              "return",
+              [
+                "and",
+                [
+                  "and",
+                  ["or", "left", ["free", "first"]],
+                  ["or", "right", ["free", "second"]]
+                ],
+                ["or", "left", "right"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["isForm", "literal", "schema/fits?"],
+              ["schemaFitReady", "first", "second", "known", "free"]
+            ],
+            ["else", ["known", "literal"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isReady",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["literal", "Literal"],
+        ["bound", "ReadonlySet<string>"],
+        ["scope", "ReadonlySet<string>"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "inner", ["as", ["unwrapWas", "literal"], "Literal"]],
+        [
+          "if",
+          ["instanceof", "inner", "Solved"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [".", "inner", "inputs"],
+                "every",
+                ["lambda", ["name"], [".call", "bound", "has", "name"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "known",
+          [
+            "lambda",
+            [["term", "unknown"]],
+            ["isEvaluable", "term", "bound", "scope"]
+          ]
+        ],
+        [
+          "define",
+          "free",
+          [
+            "lambda",
+            [["term", "unknown"], ["asSchema", "", false]],
+            [
+              "and",
+              [
+                "or",
+                ["instanceof", "term", "LogicVariable"],
+                [
+                  "not",
+                  ["=", ["patternParts", "term", "asSchema"], ["undefined"]]
+                ]
+              ],
+              [
+                ".call",
+                ["needs", "term", "asSchema", "scope"],
+                "every",
+                ["lambda", ["name"], [".call", "bound", "has", "name"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["instanceof", "inner", "Atom"]],
+          ["begin", ["return", ["formReady", "inner", "known", "free"]]]
+        ],
+        [
+          "define",
+          "inputs",
+          [
+            "??",
+            ["?.", [".", [".", "inner", "relation"], "computed"], "inputs"],
+            0
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [".", "inner", "args"],
+            "every",
+            [
+              "lambda",
+              ["arg", "position"],
+              [
+                "or",
+                [
+                  "and",
+                  ["free", "arg", true],
+                  ["number/greaterThanOrEqualTo", "position", "inputs"]
+                ],
+                ["known", "arg"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bindVariables",
+      "doc": "Adds the variables a literal binds. With `fromData`, only variables whose values come from facts rather than from computation: bound by a relation goal, or by \"=\" or \"in\" from such variables or plain values.",
+      "runtimeOnly": true,
+      "params": [
+        ["literal", "Literal"],
+        ["bound", "Set<string>"],
+        ["fromData", "", false]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "inner", ["as", ["unwrapWas", "literal"], "Literal"]],
+        [
+          "if",
+          ["instanceof", "inner", "Solved"],
+          [
+            "begin",
+            [
+              "for-of",
+              "name",
+              [".", "inner", "keeps"],
+              [".call", "bound", "add", "name"]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "define",
+          "bind",
+          [
+            "lambda",
+            [["term", "unknown"], ["asSchema", "boolean"]],
+            [
+              "begin",
+              [
+                "for-of",
+                "name",
+                ["holes", "term", "asSchema"],
+                [".call", "bound", "add", "name"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["instanceof", "inner", "Atom"],
+          [
+            "begin",
+            ["for-of", "arg", [".", "inner", "args"], ["bind", "arg", true]],
+            ["return"]
+          ]
+        ],
+        [
+          "define",
+          "known",
+          [
+            "lambda",
+            [["term", "unknown"]],
+            [
+              "or",
+              ["not", "fromData"],
+              [
+                "cond",
+                [
+                  ["instanceof", "term", "LogicVariable"],
+                  [".call", "bound", "has", [".", "term", "name"]]
+                ],
+                ["else", ["not", ["instanceof", "term", "LogicValue"]]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "pairs", ["bindingPairs", "inner"]],
+        [
+          "define",
+          "ready",
+          [
+            ".call",
+            "pairs",
+            "map",
+            ["lambda", ["[, source]"], ["known", "source"], "", ["source"]]
+          ]
+        ],
+        [
+          "for-of",
+          ["destr", "[at, [target, , asSchema]]", ["at", "target", "asSchema"]],
+          [".call", "pairs", "entries"],
+          [
+            "if",
+            ["index", "ready", "at"],
+            ["begin", ["bind", "target", "asSchema"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "columnOf",
+      "doc": "Names a column of a relation, for the graph that follows values.",
+      "runtimeOnly": true,
+      "params": [["relation", "string"], ["position", "number"]],
+      "returns": "",
+      "body": ["template", "relation", ["quote", "\u0000"], "position"]
+    },
+    {
+      "name": "valueOrigins",
+      "doc": "Where the value of each variable a body binds comes from. A variable that a relation goal of the body binds is read from the columns it stands in, whatever binds it first, since its value is one those columns hold. Any other variable comes from the term \"=\", \"in\", or \"schema/fits?\" takes it from: taking a part of a value makes nothing new, and computing does.",
+      "runtimeOnly": true,
+      "params": [["body", "readonly Literal[]"]],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "origins", ["columnOrigins", "body"]],
+        [
+          "for-of",
+          "literal",
+          "body",
+          [
+            "if",
+            ["not", ["instanceof", "literal", "Solved"]],
+            ["begin", ["continue"]]
+          ],
+          [
+            "for-of",
+            "name",
+            [".", "literal", "keeps"],
+            [
+              ".call",
+              "origins",
+              "set",
+              "name",
+              [
+                "object/spread",
+                ["kv", "columns", ["new", "Map"]],
+                ["kv", "made", true]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "of",
+          ["lambda", [["term", "unknown"]], ["originOf", "term", "origins"]]
+        ],
+        [
+          "define",
+          "take",
+          [
+            "lambda",
+            [
+              ["pattern", "unknown"],
+              ["from", "Origin"],
+              ["asSchema", "", false]
+            ],
+            [
+              "begin",
+              [
+                "for-of",
+                "name",
+                ["holes", "pattern", "asSchema"],
+                [
+                  "if",
+                  ["not", [".call", "origins", "has", "name"]],
+                  ["begin", [".call", "origins", "set", "name", "from"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "literal",
+          "body",
+          [
+            "for-of",
+            ["target", "source", "asSchema"],
+            ["bindingPairs", "literal"],
+            [
+              "define",
+              "items",
+              [
+                "cond",
+                [
+                  ["isForm", "literal", "in"],
+                  ["patternParts", "source", false]
+                ],
+                ["else", ["undefined"]]
+              ]
+            ],
+            [
+              "take",
+              "target",
+              [
+                "cond",
+                [["=", "items", ["undefined"]], ["of", "source"]],
+                ["else", ["joined", [".call", "items", "map", "of"]]]
+              ],
+              "asSchema"
+            ]
+          ]
+        ],
+        ["return", "origins"]
+      ]
+    },
+    {
+      "name": "columnOrigins",
+      "doc": "The columns each variable a relation goal of the body binds stands in.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["body", "readonly Literal[]"]],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "origins", ["new", "Map<string, Origin>"]],
+        [
+          "for-of",
+          "raw",
+          "body",
+          ["define", "literal", ["unwrapWas", "raw"]],
+          [
+            "if",
+            ["not", ["instanceof", "literal", "Atom"]],
+            ["begin", ["continue"]]
+          ],
+          [
+            "define-destr",
+            "{ name: relation }",
+            ["relation"],
+            [".", "literal", "relation"]
+          ],
+          [
+            "for-of",
+            ["position", "arg"],
+            [".call", [".", "literal", "args"], "entries"],
+            [
+              "for-of",
+              "name",
+              ["holes", "arg", true],
+              [
+                "define",
+                "columns",
+                [
+                  "new",
+                  "Map",
+                  ["?.", [".call", "origins", "get", "name"], "columns"]
+                ]
+              ],
+              [
+                ".call",
+                "origins",
+                "set",
+                "name",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "columns",
+                    [
+                      ".call",
+                      "columns",
+                      "set",
+                      ["columnOf", "relation", "position"],
+                      "relation"
+                    ]
+                  ],
+                  ["kv", "made", false]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "origins"]
+      ]
+    },
+    {
+      "name": "joined",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["origins", "readonly Origin[]"]],
+      "returns": "Origin",
+      "body": [
+        "object/spread",
+        [
+          "kv",
+          "columns",
+          [
+            "new",
+            "Map",
+            [
+              ".call",
+              "origins",
+              "flatMap",
+              [
+                "lambda",
+                ["{ columns }"],
+                ["array/make", ["spread", "columns"]],
+                "",
+                ["columns"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "made",
+          [
+            ".call",
+            "origins",
+            "some",
+            ["lambda", ["{ made }"], "made", "", ["made"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "originOf",
+      "doc": "Where a term's value comes from, once the variables it needs have theirs: a variable's value comes from where the variable's does, a value written in the program from nowhere, and anything else is made from its variables.",
+      "runtimeOnly": true,
+      "params": [
+        ["term", "unknown"],
+        ["origins", "ReadonlyMap<string, Origin>"]
+      ],
+      "returns": "Origin",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "term", "LogicVariable"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "??",
+                [".call", "origins", "get", [".", "term", "name"]],
+                "NOWHERE"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["instanceof", "term", "LogicValue"]],
+          ["begin", ["return", "NOWHERE"]]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "...",
+              [
+                "joined",
+                [
+                  ".call",
+                  [".", "term", "variables"],
+                  "map",
+                  [
+                    "lambda",
+                    ["name"],
+                    ["??", [".call", "origins", "get", "name"], "NOWHERE"]
+                  ]
+                ]
+              ]
+            ],
+            ["kv", "made", true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "boundArguments",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["atom", "Atom"], ["bound", "ReadonlySet<string>"]],
+      "returns": "",
+      "body": [
+        ".",
+        [
+          ".call",
+          [".", "atom", "args"],
+          "filter",
+          [
+            "lambda",
+            ["arg"],
+            [
+              "or",
+              ["not", ["instanceof", "arg", "LogicVariable"]],
+              [".call", "bound", "has", [".", "arg", "name"]]
+            ]
+          ]
+        ],
+        "length"
+      ]
+    },
+    {
+      "name": "unlistedNote",
+      "doc": "Why a schema check could not bind the value it checks, when its schema is known and cannot list the values it allows.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["literal", "Literal"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["isForm", "literal", "schema/fits?"]],
+          ["begin", ["return", ""]]
+        ],
+        ["define", "schema", ["index", [".", "literal", "parts"], 1]],
+        [
+          "define",
+          "why",
+          [
+            "cond",
+            [["instanceof", "schema", "LogicValue"], ["undefined"]],
+            ["else", ["unlisted", "schema"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "why", ["undefined"]], ""],
+            ["else", ["template", ["quote", " "], "why"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "variableCall",
+      "doc": "A call whose function is a logic variable, somewhere in a term: what an array of variables, such as `[\"?a\", \"?b\"]`, reads as, since an array is always a call.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["term", "unknown"]],
+      "returns": "DeferredCall | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["instanceof", "term", "DeferredCall"],
+            ["instanceof", [".", "term", "fn"], "LogicVariable"]
+          ],
+          ["begin", ["return", "term"]]
+        ],
+        ["let", "parts", ["array/make"], "readonly unknown[]"],
+        [
+          "if",
+          ["instanceof", "term", "LogicValue"],
+          ["begin", ["set!", "parts", [".", "term", "parts"]]],
+          [
+            "if",
+            [".call", ["global", "Array"], "isArray", "term"],
+            ["begin", ["set!", "parts", "term"]]
+          ]
+        ],
+        [
+          "for-of",
+          "part",
+          "parts",
+          ["define", "found", ["variableCall", "part"]],
+          [
+            "if",
+            ["not", ["=", "found", ["undefined"]]],
+            ["begin", ["return", "found"]]
+          ]
+        ],
+        ["return"]
+      ]
+    },
+    {
+      "name": "listWrittenAsCall",
+      "doc": "That an array written as a list, such as `[\"?a\", \"?b\"]`, is a call of its first item, and how to write the list: the words the message of a goal that cannot run ends with, and the lint of a program read as data says. Each part is given as Lion writes it.",
+      "runtimeOnly": true,
+      "params": [
+        ["written", "string"],
+        ["head", "string"],
+        ["items", "readonly string[]"]
+      ],
+      "returns": "",
+      "body": [
+        "template",
+        "written",
+        ["quote", " calls "],
+        "head",
+        [
+          "quote",
+          ", since an array is always a call. To match a list, write [\"array/make\","
+        ],
+        [".call", "items", "join", ","],
+        ["quote", "]."]
+      ]
+    },
+    {
+      "name": "callNote",
+      "doc": "What a goal that cannot run says besides: when it holds a call of a logic variable, that the call is no list, and how to write the list.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["literal", "Literal"]],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "call", ["variableCall", "literal"]],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "call", ["undefined"]], ""],
+            [
+              "else",
+              [
+                "template",
+                ["quote", " "],
+                [
+                  "listWrittenAsCall",
+                  ["show", "call"],
+                  ["show", [".", "call", "fn"]],
+                  [
+                    ".call",
+                    [
+                      "array/make",
+                      [".", "call", "fn"],
+                      ["spread", [".", "call", "args"]]
+                    ],
+                    "map",
+                    "show"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "variableNames",
+      "doc": "Variables as the program wrote them, without what `exists` adds.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["names", "readonly string[]"]],
+      "returns": "",
+      "body": [
+        ".call",
+        [
+          "array/make",
+          [
+            "spread",
+            [
+              "new",
+              "Set",
+              [
+                ".call",
+                "names",
+                "map",
+                [
+                  "lambda",
+                  ["name"],
+                  [
+                    "template",
+                    ["quote", "?"],
+                    [".call", "name", "replace", "RENAMED", ""]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        "join",
+        ", "
+      ]
+    },
+    {
+      "name": "lists",
+      "doc": "True for a schema check that would bind the value it checks to each value its schema allows, because nothing has bound the value yet.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["literal", "Literal"],
+        ["bound", "ReadonlySet<string>"],
+        ["scope", "ReadonlySet<string>"]
+      ],
+      "returns": "",
+      "body": [
+        "and",
+        ["isForm", "literal", "schema/fits?"],
+        [
+          "not",
+          [
+            "isEvaluable",
+            ["index", [".", "literal", "parts"], 0],
+            "bound",
+            "scope"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "atomOf",
+      "doc": "The next literal that can run: the first filter that is ready, in the order written, or else the relation goal with the most known arguments, or else a schema check that lists the values its schema allows, which binds a value only where nothing else can.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["literal", "Literal"]],
+      "returns": "Atom | undefined",
+      "body": [
+        "begin",
+        ["define", "inner", ["unwrapWas", "literal"]],
+        [
+          "return",
+          [
+            "cond",
+            [["instanceof", "inner", "Atom"], "inner"],
+            ["else", ["undefined"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "nextReady",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["remaining", "readonly Literal[]"],
+        ["bound", "ReadonlySet<string>"],
+        ["scope", "ReadonlySet<string>"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define",
+          "ready",
+          [
+            ".call",
+            "remaining",
+            "filter",
+            ["lambda", ["literal"], ["isReady", "literal", "bound", "scope"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "??",
+            [
+              "??",
+              [
+                ".call",
+                "ready",
+                "find",
+                [
+                  "lambda",
+                  ["literal"],
+                  [
+                    "not",
+                    [
+                      "or",
+                      ["not", ["=", ["atomOf", "literal"], ["undefined"]]],
+                      ["lists", "literal", "bound", "scope"]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "ts/call-t",
+                [
+                  ".",
+                  [
+                    ".call",
+                    "ready",
+                    "filter",
+                    [
+                      "lambda",
+                      ["literal"],
+                      ["not", ["=", ["atomOf", "literal"], ["undefined"]]]
+                    ]
+                  ],
+                  "reduce"
+                ],
+                "Literal | undefined",
+                [
+                  "lambda",
+                  ["best", "literal"],
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        ["not", ["=", "best", ["undefined"]]],
+                        [
+                          "number/greaterThanOrEqualTo",
+                          [
+                            "boundArguments",
+                            ["as", ["atomOf", "best"], "Atom"],
+                            "bound"
+                          ],
+                          [
+                            "boundArguments",
+                            ["as", ["atomOf", "literal"], "Atom"],
+                            "bound"
+                          ]
+                        ]
+                      ],
+                      "best"
+                    ],
+                    ["else", "literal"]
+                  ]
+                ],
+                ["undefined"]
+              ]
+            ],
+            [
+              ".call",
+              "ready",
+              "find",
+              ["lambda", ["literal"], ["lists", "literal", "bound", "scope"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkQuestions",
+      "doc": "Checks that the questions some terms ask can be asked once `bound` is.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["terms", "readonly unknown[]"],
+        ["bound", "ReadonlySet<string>"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "question",
+          [".call", "terms", "flatMap", "questionsIn"],
+          [
+            "questionPlans",
+            "question",
+            ["lambda", ["name"], [".call", "bound", "has", "name"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "planLiterals",
+      "doc": "Orders literals so each one runs only after the variables it needs are bound: filters as early as possible, in the order written, then the most constrained relation. Fails when a literal can never run, or asks a question that cannot be asked.",
+      "runtimeOnly": true,
+      "params": [
+        ["literals", "readonly Literal[]"],
+        ["initiallyBound", "Iterable<string>", ["array/make"]],
+        ["needed?", "ReadonlySet<string>"]
+      ],
+      "returns": "Literal[]",
+      "body": [
+        "begin",
+        ["define", "remaining", ["array/make", ["spread", "literals"]]],
+        ["define", "ordered", ["array/make"], "Literal[]"],
+        ["define", "bound", ["new", "Set<string>", "initiallyBound"]],
+        ["define", "scope", ["scopeOf", "literals", "bound"]],
+        [
+          "for",
+          ["let-destr", "[stuck]", ["stuck"], "remaining"],
+          ["not", ["=", "stuck", ["undefined"]]],
+          ["assign", ["array/make", "stuck"], "=", "remaining"],
+          [
+            "define",
+            "next",
+            [
+              "??",
+              ["nextReady", "remaining", "bound", "scope"],
+              ["solvable", "remaining", "bound", "scope", "needed"]
+            ]
+          ],
+          [
+            "if",
+            ["=", "next", ["undefined"]],
+            [
+              "begin",
+              [
+                "define",
+                "unbound",
+                [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      "cond",
+                      [["isBinder", "stuck"], [".", "stuck", "parts"]],
+                      ["else", ["array/make", "stuck"]]
+                    ],
+                    "flatMap",
+                    ["lambda", ["part"], ["wants", "part", "scope"]]
+                  ],
+                  "filter",
+                  [
+                    "lambda",
+                    ["name"],
+                    [
+                      "not",
+                      [
+                        "or",
+                        [".call", "bound", "has", "name"],
+                        [".call", "name", "startsWith", "_"]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "problem",
+                  [
+                    "template",
+                    ["quote", "Unsafe goal "],
+                    ["show", "stuck"],
+                    ["quote", ": "],
+                    ["or", ["variableNames", "unbound"], "its inputs"],
+                    [
+                      "quote",
+                      " must first be bound by a relation, \"=\", \"in\", or \"schema/fits?\", or typed by a schema that says what kind its values are, such as value/integer?."
+                    ],
+                    ["unlistedNote", "stuck"],
+                    ["callNote", "stuck"]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["instanceof", "next", "Solved"],
+            [
+              "begin",
+              [
+                "for-of",
+                "literal",
+                [".", "next", "parts"],
+                [
+                  ".call",
+                  "remaining",
+                  "splice",
+                  [
+                    ".call",
+                    "remaining",
+                    "indexOf",
+                    ["as", "literal", "Literal"]
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "begin",
+              ["define", "unwrapped", ["as", ["unwrapWas", "next"], "Literal"]],
+              [
+                "checkQuestions",
+                [
+                  "cond",
+                  [
+                    ["instanceof", "unwrapped", "Atom"],
+                    [".", "unwrapped", "args"]
+                  ],
+                  ["else", ["array/make", "unwrapped"]]
+                ],
+                "bound"
+              ],
+              [
+                ".call",
+                "remaining",
+                "splice",
+                [".call", "remaining", "indexOf", "next"],
+                1
+              ]
+            ]
+          ],
+          [".call", "ordered", "push", "next"],
+          ["bindVariables", "next", "bound"]
+        ],
+        ["return", "ordered"]
+      ]
+    },
+    {
+      "name": "collectCallRoles",
+      "doc": "When nothing else can run: the variables that schema checks type and no goal binds, those \"=\" gives values made of them, and the goals about them, as one step the solver takes. It binds the variables `needed` holds, all of them when it is not given, and those the goals after it need. Undefined when no schema check types a variable it can solve for.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["term", "unknown"],
+        ["callHeads", "Set<string>"],
+        ["nonCallUses", "Set<string>"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "term", "LogicVariable"],
+          [
+            "begin",
+            [
+              "if",
+              ["not", [".", "term", "anonymous"]],
+              ["begin", [".call", "nonCallUses", "add", [".", "term", "name"]]]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["instanceof", "term", "DeferredCall"],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "and",
+                ["instanceof", [".", "term", "fn"], "LogicVariable"],
+                ["not", [".", [".", "term", "fn"], "anonymous"]]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "callHeads",
+                  "add",
+                  [".", [".", "term", "fn"], "name"]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "collectCallRoles",
+                  [".", "term", "fn"],
+                  "callHeads",
+                  "nonCallUses"
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "arg",
+              [".", "term", "args"],
+              ["collectCallRoles", "arg", "callHeads", "nonCallUses"]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["instanceof", "term", "LogicValue"],
+            [".call", ["global", "Array"], "isArray", "term"]
+          ],
+          [
+            "begin",
+            [
+              "for-of",
+              "part",
+              [
+                "cond",
+                [["instanceof", "term", "LogicValue"], [".", "term", "parts"]],
+                ["else", "term"]
+              ],
+              ["collectCallRoles", "part", "callHeads", "nonCallUses"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "uninterpretedFnVars",
+      "doc": "Unbound logic variables used purely in call-head position (`[\"?f\", ...]`) inside a closed solver step (`needed` does not ask for them): treated as uninterpreted functions for EUF congruence reasoning.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["remaining", "readonly Literal[]"],
+        ["bound", "ReadonlySet<string>"],
+        ["typed", "ReadonlySet<string>"],
+        ["needed", "ReadonlySet<string> | undefined"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "needed", ["undefined"]],
+          ["begin", ["return", ["array/make"]]]
+        ],
+        ["define", "callHeads", ["new", "Set<string>"]],
+        ["define", "nonCallUses", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "literal",
+          "remaining",
+          ["collectCallRoles", "literal", "callHeads", "nonCallUses"]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            ["array/make", ["spread", "callHeads"]],
+            "filter",
+            [
+              "lambda",
+              ["name"],
+              [
+                "not",
+                [
+                  "or",
+                  [
+                    "or",
+                    [
+                      "or",
+                      [".call", "bound", "has", "name"],
+                      [".call", "typed", "has", "name"]
+                    ],
+                    [".call", "nonCallUses", "has", "name"]
+                  ],
+                  [".call", "needed", "has", "name"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "solvable",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["remaining", "readonly Literal[]"],
+        ["bound", "ReadonlySet<string>"],
+        ["scope", "ReadonlySet<string>"],
+        ["needed", "ReadonlySet<string> | undefined"]
+      ],
+      "returns": "Solved | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "typing",
+          [
+            ".call",
+            "remaining",
+            "filter",
+            [
+              "lambda",
+              ["literal"],
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    [
+                      "and",
+                      ["isForm", "literal", "schema/fits?"],
+                      [
+                        "instanceof",
+                        ["index", [".", "literal", "parts"], 0],
+                        "LogicVariable"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        ".",
+                        ["index", [".", "literal", "parts"], 0],
+                        "anonymous"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "bound",
+                      "has",
+                      [".", ["index", [".", "literal", "parts"], 0], "name"]
+                    ]
+                  ]
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "instanceof",
+                      ["index", [".", "literal", "parts"], 1],
+                      "LogicValue"
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        [
+                          ".",
+                          ["index", [".", "literal", "parts"], 1],
+                          "variables"
+                        ],
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "or",
+                      [
+                        "=",
+                        ["symbolic", ["index", [".", "literal", "parts"], 1]],
+                        ["undefined"]
+                      ],
+                      [
+                        "isInductiveSchema",
+                        ["index", [".", "literal", "parts"], 1]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "literal is LogicForm"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "typedNames",
+          [
+            ".call",
+            "typing",
+            "map",
+            [
+              "lambda",
+              ["literal"],
+              [
+                ".",
+                [
+                  "as",
+                  ["index", [".", "literal", "parts"], 0],
+                  "LogicVariable"
+                ],
+                "name"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ufns",
+          [
+            "uninterpretedFnVars",
+            "remaining",
+            "bound",
+            ["new", "Set", "typedNames"],
+            "needed"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", [".", "typing", "length"], 0],
+            ["=", [".", "ufns", "length"], 0]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "symbols",
+          ["array/make", ["spread", "typedNames"], ["spread", "ufns"]]
+        ],
+        ["define", "made", ["new", "Set", "symbols"]],
+        [
+          "define",
+          "known",
+          [
+            "lambda",
+            [["term", "unknown"]],
+            [
+              ".call",
+              ["wants", "term", "scope"],
+              "every",
+              [
+                "lambda",
+                ["name"],
+                [
+                  "or",
+                  [".call", "bound", "has", "name"],
+                  [".call", "made", "has", "name"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "about",
+          [
+            "lambda",
+            [["term", "unknown"]],
+            [
+              "and",
+              ["instanceof", "term", "LogicValue"],
+              [
+                ".call",
+                [".", "term", "variables"],
+                "some",
+                ["lambda", ["name"], [".call", "made", "has", "name"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "defines", ["array/make"], "Define[]"],
+        ["define", "defining", ["array/make"], "Literal[]"],
+        [
+          "define",
+          "free",
+          [
+            "lambda",
+            [["term", "unknown"]],
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  ["instanceof", "term", "LogicVariable"],
+                  ["not", [".", "term", "anonymous"]]
+                ],
+                ["not", [".call", "bound", "has", [".", "term", "name"]]]
+              ],
+              ["not", [".call", "made", "has", [".", "term", "name"]]]
+            ],
+            "term is LogicVariable"
+          ]
+        ],
+        [
+          "define",
+          "defined",
+          [
+            "lambda",
+            [["literal", "Literal"]],
+            [
+              "begin",
+              [
+                "if",
+                ["not", ["isForm", "literal", "=", "in"]],
+                ["begin", ["return", ["undefined"]]]
+              ],
+              [
+                "define",
+                "pair",
+                [
+                  ".call",
+                  ["bindingPairs", "literal"],
+                  "find",
+                  [
+                    "lambda",
+                    ["[target, source]"],
+                    [
+                      "and",
+                      ["and", ["free", "target"], ["known", "source"]],
+                      ["about", "source"]
+                    ],
+                    "",
+                    ["target", "source"]
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "cond",
+                  [["=", "pair", ["undefined"]], ["undefined"]],
+                  [
+                    "else",
+                    [
+                      "array/make",
+                      [
+                        ".",
+                        ["as", ["index", "pair", 0], "LogicVariable"],
+                        "name"
+                      ],
+                      ["index", "pair", 1]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "readonly [string, unknown] | undefined"
+          ]
+        ],
+        [
+          "for",
+          ["let", "grew", true],
+          "grew",
+          null,
+          ["set!", "grew", false],
+          [
+            "for-of",
+            "literal",
+            "remaining",
+            [
+              "define",
+              "found",
+              [
+                "cond",
+                [[".call", "defining", "includes", "literal"], ["undefined"]],
+                ["else", ["defined", "literal"]]
+              ]
+            ],
+            [
+              "if",
+              ["not", ["=", "found", ["undefined"]]],
+              [
+                "begin",
+                [
+                  ".call",
+                  "defines",
+                  "push",
+                  ["array/make", ["spread", "found"], "literal"]
+                ],
+                [".call", "defining", "push", "literal"],
+                [".call", "made", "add", ["index", "found", 0]],
+                ["set!", "grew", true]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "constraints",
+          [
+            ".call",
+            "remaining",
+            "filter",
+            [
+              "lambda",
+              ["literal"],
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      "or",
+                      [
+                        ".call",
+                        "typing",
+                        "includes",
+                        ["as", "literal", "LogicForm"]
+                      ],
+                      [".call", "defining", "includes", "literal"]
+                    ]
+                  ],
+                  ["about", "literal"]
+                ],
+                ["known", "literal"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "group",
+          [
+            "array/make",
+            ["spread", "typing"],
+            ["spread", "defining"],
+            ["spread", "constraints"]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "group", "length"], 0],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "later",
+          [
+            ".call",
+            "remaining",
+            "filter",
+            [
+              "lambda",
+              ["literal"],
+              ["not", [".call", "group", "includes", "literal"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "keeps",
+          [
+            ".call",
+            ["array/make", ["spread", "made"]],
+            "filter",
+            [
+              "lambda",
+              ["name"],
+              [
+                "or",
+                [
+                  "or",
+                  ["=", "needed", ["undefined"]],
+                  [".call", "needed", "has", "name"]
+                ],
+                [
+                  ".call",
+                  "later",
+                  "some",
+                  [
+                    "lambda",
+                    ["literal"],
+                    [".call", [".", "literal", "variables"], "includes", "name"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "inputs",
+          [
+            ".call",
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  "new",
+                  "Set",
+                  [
+                    ".call",
+                    "group",
+                    "flatMap",
+                    ["lambda", ["literal"], ["wants", "literal", "scope"]]
+                  ]
+                ]
+              ]
+            ],
+            "filter",
+            [
+              "lambda",
+              ["name"],
+              [
+                "not",
+                [
+                  "or",
+                  [".call", "made", "has", "name"],
+                  [".call", "name", "startsWith", "_"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          ["new", "Solved", "group", "symbols", "defines", "keeps", "inputs"]
+        ]
+      ]
+    },
+    {
+      "name": "plan",
+      "doc": "A goal's alternatives, each planned, with the variables it binds.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["goal", "unknown"],
+        ["outer", "readonly string[]", ["array/make"]],
+        ["needed?", "ReadonlySet<string>"]
+      ],
+      "returns": "",
+      "body": [
+        ".call",
+        ["alternatives", ["prepare", "goal"]],
+        "map",
+        [
+          "lambda",
+          ["literals"],
+          [
+            "begin",
+            ["define", "body", ["planLiterals", "literals", "outer", "needed"]],
+            ["define", "bound", ["new", "Set", "outer"]],
+            [
+              "for-of",
+              "literal",
+              "body",
+              ["bindVariables", "literal", "bound"]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "body", "body"],
+                ["kv", "bound", "bound"]
+              ]
+            ]
+          ],
+          "Plan"
+        ]
+      ]
+    },
+    {
+      "name": "checkValues",
+      "doc": "Checks that values can be computed from a body's answers: no logic value hides in a list, the body binds every variable they need, and their questions can be asked. `unbound` words the message for missing variables.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["owner", "unknown"],
+        ["terms", "readonly unknown[]"],
+        ["bound", "ReadonlySet<string>"],
+        ["unbound", "(names: string) => string"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        ["checkNested", "owner", "terms"],
+        [
+          "define",
+          "missing",
+          [
+            ".call",
+            [
+              ".call",
+              "terms",
+              "flatMap",
+              ["lambda", ["term"], ["wants", "term", "bound"]]
+            ],
+            "filter",
+            ["lambda", ["name"], ["not", [".call", "bound", "has", "name"]]]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", "missing", "length"], 0],
+          ["begin", ["problem", ["unbound", ["variableNames", "missing"]]]]
+        ],
+        ["stmt", ["checkQuestions", "terms", "bound"]]
+      ]
+    },
+    {
+      "name": "planTemplate",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["question", "LogicValue"],
+        ["template", "unknown"],
+        ["goal", "unknown"],
+        ["outer", "readonly string[]"],
+        ["onUnsafe", "(text: string, names: string) => string"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "planned", ["plan", "goal", "outer"]],
+        [
+          "for-of",
+          ["destr", "{ bound }", ["bound"]],
+          "planned",
+          [
+            "checkValues",
+            "question",
+            ["array/make", "template"],
+            "bound",
+            ["lambda", ["names"], ["onUnsafe", ["show", "question"], "names"]]
+          ]
+        ],
+        ["return", "planned"]
+      ]
+    },
+    {
+      "name": "planQuestion",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["question", "LogicValue"], ["outer", "readonly string[]"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["isForm", "question", "assuming"],
+          ["begin", ["return", ["planAssuming", "question", "outer"]]]
+        ],
+        [
+          "if",
+          ["isForm", "question", ["quote", "why"]],
+          ["begin", ["return", ["planWhy", "question", "outer"]]]
+        ],
+        [
+          "if",
+          ["isForm", "question", "proof/prove", "proof/sensitivity"],
+          [
+            "begin",
+            ["define-destr", "[goal]", ["goal"], [".", "question", "parts"]],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["=", ["typeof", "goal"], "boolean"],
+                  [
+                    "array/make",
+                    [
+                      "object/spread",
+                      ["kv", "body", ["array/make"]],
+                      ["kv", "bound", ["new", "Set", "outer"]]
+                    ]
+                  ]
+                ],
+                ["else", ["plan", "goal", "outer", "NOTHING"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["isForm", "question", "proof/bounds", "proof/optimize"],
+          [
+            "begin",
+            [
+              "define",
+              "isOpt",
+              ["=", [".", "question", "form"], "proof/optimize"]
+            ],
+            [
+              "return",
+              [
+                "planTemplate",
+                "question",
+                [
+                  "cond",
+                  ["isOpt", ["index", [".", "question", "parts"], 1]],
+                  ["else", ["index", [".", "question", "parts"], 0]]
+                ],
+                [
+                  "cond",
+                  ["isOpt", ["index", [".", "question", "parts"], 2]],
+                  ["else", ["index", [".", "question", "parts"], 1]]
+                ],
+                "outer",
+                "unsafeBounds"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["isForm", "question", ["quote", "find"]]],
+          ["begin", ["return", ["plan", "question", "outer", "NOTHING"]]]
+        ],
+        [
+          "return",
+          [
+            "planTemplate",
+            "question",
+            ["index", [".", "question", "parts"], 0],
+            ["index", [".", "question", "parts"], 1],
+            "outer",
+            "unsafeFind"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "unsafeFind",
+      "runtimeOnly": true,
+      "params": [["findText", "string"], ["names", "string"]],
+      "returns": "",
+      "body": [
+        "template",
+        ["quote", "Unsafe find "],
+        "findText",
+        ["quote", ": its goal does not bind "],
+        "names",
+        ["quote", "."]
+      ]
+    },
+    {
+      "name": "unsafeBounds",
+      "runtimeOnly": true,
+      "params": [["boundsText", "string"], ["names", "string"]],
+      "returns": "",
+      "body": [
+        "template",
+        ["quote", "Unsafe proof/bounds "],
+        "boundsText",
+        ["quote", ": its goal does not bind "],
+        "names",
+        ["quote", "."]
+      ]
+    },
+    {
+      "name": "anonymousRuleHead",
+      "runtimeOnly": true,
+      "params": [["headText", "string"]],
+      "returns": "",
+      "body": [
+        "template",
+        ["quote", "A rule head cannot use the anonymous variable \"?_\": "],
+        "headText",
+        ["quote", "."]
+      ]
+    },
+    {
+      "name": "unsafeRuleHead",
+      "runtimeOnly": true,
+      "params": [["headText", "string"], ["names", "string"]],
+      "returns": "",
+      "body": [
+        "template",
+        ["quote", "Unsafe rule head "],
+        "headText",
+        ["quote", ": "],
+        "names",
+        [
+          "quote",
+          " never appears in a relation in the body. To say the head holds for some value nobody has given, list it in \"exists\": [\"exists\", ["
+        ],
+        [
+          ".call",
+          [
+            ".call",
+            [".call", "names", "split", ", "],
+            "map",
+            [
+              "lambda",
+              ["name"],
+              [".call", ["global", "JSON"], "stringify", "name"]
+            ]
+          ],
+          "join",
+          ", "
+        ],
+        ["quote", "], head]."]
+      ]
+    },
+    {
+      "name": "unsafeKnown",
+      "doc": "An `assuming` is asked of another database, so here it has nothing to match: the facts its changes state must be known when it is asked, and the questions of its expression must be ones that can be asked there, with the variables the rule or query around it binds. A rule it adds or takes back has variables of its own, and is checked when it is made.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["form", "\"assuming\" | \"why\""],
+        ["question", "LogicValue"],
+        ["names", "string"]
+      ],
+      "returns": "",
+      "body": [
+        "template",
+        ["quote", "Unsafe "],
+        "form",
+        ["quote", " "],
+        ["show", "question"],
+        ["quote", ": its inputs must be known, but "],
+        "names",
+        ["quote", " is not bound by the rule or query around it."]
+      ]
+    },
+    {
+      "name": "isWhereRetract",
+      "runtimeOnly": true,
+      "params": [["change", "LogicForm"]],
+      "returns": "",
+      "body": [
+        "and",
+        ["=", [".", "change", "form"], "retract"],
+        ["isForm", [".call", [".", "change", "parts"], "at", -1], "where"]
+      ]
+    },
+    {
+      "name": "whereTargetGoal",
+      "runtimeOnly": true,
+      "params": [["atom", "Atom"], ["whereGoal", "unknown"]],
+      "returns": "",
+      "body": [
+        "cond",
+        [["=", "whereGoal", true], "atom"],
+        [
+          "else",
+          ["new", "LogicForm", "and", ["array/make", "atom", "whereGoal"]]
+        ]
+      ]
+    },
+    {
+      "name": "planAssuming",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["question", "LogicValue"], ["outer", "readonly string[]"]],
+      "returns": "readonly Plan[]",
+      "body": [
+        "begin",
+        ["define", "bound", ["new", "Set", "outer"]],
+        [
+          "define",
+          "changes",
+          [
+            "as",
+            [
+              ".call",
+              [".", ["as", "question", "LogicForm"], "parts"],
+              "slice",
+              0,
+              -1
+            ],
+            "LogicForm[]"
+          ]
+        ],
+        [
+          "checkValues",
+          "question",
+          [
+            ".call",
+            "changes",
+            "flatMap",
+            [
+              "lambda",
+              ["change"],
+              [
+                "cond",
+                [
+                  [
+                    "or",
+                    ["=", [".", "change", "form"], ["quote", "rule"]],
+                    ["isWhereRetract", "change"]
+                  ],
+                  ["array/make"]
+                ],
+                [
+                  "else",
+                  [
+                    ".call",
+                    [".", "change", "parts"],
+                    "flatMap",
+                    [
+                      "lambda",
+                      ["part"],
+                      [
+                        "cond",
+                        [["instanceof", "part", "Atom"], [".", "part", "args"]],
+                        ["else", ["array/make"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "bound",
+          [
+            "lambda",
+            ["names"],
+            ["unsafeKnown", "assuming", "question", "names"]
+          ]
+        ],
+        [
+          "for-of",
+          "change",
+          "changes",
+          [
+            "if",
+            ["isWhereRetract", "change"],
+            [
+              "begin",
+              [
+                "define",
+                "whereGoal",
+                [
+                  "index",
+                  [
+                    ".",
+                    [
+                      "as",
+                      [".call", [".", "change", "parts"], "at", -1],
+                      "LogicForm"
+                    ],
+                    "parts"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "if",
+                ["not", ["=", "whereGoal", false]],
+                [
+                  "begin",
+                  [
+                    "for-of",
+                    "atom",
+                    [
+                      "as",
+                      [".call", [".", "change", "parts"], "slice", 0, -1],
+                      "readonly Atom[]"
+                    ],
+                    [
+                      "plan",
+                      ["whereTargetGoal", "atom", "whereGoal"],
+                      "outer",
+                      "NOTHING"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "checkQuestions",
+          [
+            "array/make",
+            [".call", [".", ["as", "question", "LogicForm"], "parts"], "at", -1]
+          ],
+          "bound"
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            [
+              "object/spread",
+              ["kv", "body", ["array/make"]],
+              ["kv", "bound", "bound"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "planWhy",
+      "doc": "A `why` explains one ground row, so every variable in the row's arguments must be bound by the rule or query around it.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["question", "LogicValue"], ["outer", "readonly string[]"]],
+      "returns": "readonly Plan[]",
+      "body": [
+        "begin",
+        ["define", "bound", ["new", "Set", "outer"]],
+        [
+          "define-destr",
+          "[atom]",
+          ["atom"],
+          ["as", [".", ["as", "question", "LogicForm"], "parts"], "[Atom]"]
+        ],
+        [
+          "checkValues",
+          "question",
+          [".", "atom", "args"],
+          "bound",
+          [
+            "lambda",
+            ["names"],
+            ["unsafeKnown", ["quote", "why"], "question", "names"]
+          ]
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            [
+              "object/spread",
+              ["kv", "body", ["array/make"]],
+              ["kv", "bound", "bound"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "questionPlans",
+      "doc": "How to answer a question, a find or a goal with a relation in it, for an answer that has bound some of its variables. Those variables are fixed and every other variable is the question's own, so the question plans like a query that starts with them bound. Fails when it cannot be asked.",
+      "runtimeOnly": true,
+      "params": [
+        ["question", "LogicValue"],
+        ["isBound", "(name: string) => boolean"]
+      ],
+      "returns": "readonly Plan[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "outer",
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                "new",
+                "Set",
+                [".call", [".", "question", "variables"], "filter", "isBound"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "plans",
+          ["getOrSet", "PLANS", "question", ["lambda", [], ["new", "Map"]]]
+        ],
+        [
+          "return",
+          [
+            "getOrSet",
+            "plans",
+            [".call", "outer", "join", " "],
+            ["lambda", [], ["planQuestion", "question", "outer"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "aggregatesOf",
+      "runtimeOnly": true,
+      "params": [["head", "Atom"]],
+      "returns": "",
+      "body": [
+        ".call",
+        [".", "head", "args"],
+        "flatMap",
+        [
+          "lambda",
+          ["arg", "position"],
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["instanceof", "arg", "DeferredCall"],
+                ["not", ["=", [".", "arg", "aggregate"], ["undefined"]]]
+              ],
+              ["array/make", "position"]
+            ],
+            ["else", ["array/make"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "merging",
+      "doc": "A head of a relation that merges what a key gets: each column it merges joins its values with its aggregate, as if the head said so. A head that aggregates there already keeps what it says, and must say the same.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["head", "Atom"]],
+      "returns": "Atom",
+      "body": [
+        "cond",
+        [
+          ["=", [".", [".", "head", "relation"], "merge"], ["undefined"]],
+          "head"
+        ],
+        [
+          "else",
+          ["withMerge", "head", [".", [".", "head", "relation"], "merge"]]
+        ]
+      ]
+    },
+    {
+      "name": "withMerge",
+      "doc": "A head whose merged columns join their values with the merge's aggregates. A column that aggregates already keeps what it says.",
+      "runtimeOnly": true,
+      "params": [
+        ["head", "Atom"],
+        ["merge", "readonly (readonly [number, MergeKind])[]"]
+      ],
+      "returns": "Atom",
+      "body": [
+        "begin",
+        ["define", "kinds", ["new", "Map", "merge"]],
+        [
+          "return",
+          [
+            "new",
+            "Atom",
+            [".", "head", "relation"],
+            [
+              ".call",
+              [".", "head", "args"],
+              "map",
+              [
+                "lambda",
+                ["arg", "position"],
+                [
+                  "begin",
+                  ["define", "kind", [".call", "kinds", "get", "position"]],
+                  [
+                    "return",
+                    [
+                      "cond",
+                      [
+                        [
+                          "or",
+                          ["=", "kind", ["undefined"]],
+                          [
+                            "and",
+                            ["instanceof", "arg", "DeferredCall"],
+                            [
+                              "not",
+                              ["=", [".", "arg", "aggregate"], ["undefined"]]
+                            ]
+                          ]
+                        ],
+                        "arg"
+                      ],
+                      ["else", ["aggregateCall", "kind", "arg"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "headParts",
+      "doc": "The relation calls and the \"=\" goals a head joins with \"and\".",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["goal", "unknown"]],
+      "returns": "{ calls: Atom[]; equals: LogicForm[] } | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "goal", "Atom"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "calls", ["array/make", "goal"]],
+                ["kv", "equals", ["array/make"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["isForm", "goal", "="],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "calls", ["array/make"]],
+                ["kv", "equals", ["array/make", "goal"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["isForm", "goal", "and"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "parts",
+          [
+            "object/spread",
+            ["kv", "calls", ["as", ["array/make"], "Atom[]"]],
+            ["kv", "equals", ["as", ["array/make"], "LogicForm[]"]]
+          ]
+        ],
+        [
+          "for-of",
+          "part",
+          [".", "goal", "parts"],
+          ["define", "inner", ["headParts", "part"]],
+          [
+            "if",
+            ["=", "inner", ["undefined"]],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          [
+            ".call",
+            [".", "parts", "calls"],
+            "push",
+            ["spread", [".", "inner", "calls"]]
+          ],
+          [
+            ".call",
+            [".", "parts", "equals"],
+            "push",
+            ["spread", [".", "inner", "equals"]]
+          ]
+        ],
+        ["return", "parts"]
+      ]
+    },
+    {
+      "name": "headOf",
+      "doc": "What a rule's head says: its relation calls, the values it says are the same, and the variables `exists` lists, for which the rule invents values. `exists` goes over relation calls only.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["head", "unknown"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "[invented, goal]",
+          ["invented", "goal"],
+          [
+            "cond",
+            [
+              ["isForm", "head", ["quote", "exists"]],
+              ["as", [".", "head", "parts"], "[readonly string[], unknown]"]
+            ],
+            ["else", ["array/make", ["array/make"], "head"]]
+          ]
+        ],
+        [
+          "define",
+          "parts",
+          [
+            "cond",
+            [["=", [".", "invented", "length"], 0], ["headParts", "goal"]],
+            [
+              "else",
+              [
+                "object/spread",
+                ["kv", "calls", ["callsOf", "goal"]],
+                ["kv", "equals", ["array/make"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", ["?.", "parts", "calls"], ["undefined"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "problem",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "A rule head must be a relation call or \"=\", an \"and\" of those, or \"exists\" over relation calls, but found "
+                  ],
+                  ["show", "head"],
+                  ["quote", "."]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "calls", [".", "parts", "calls"]],
+            ["kv", "equals", [".", "parts", "equals"]],
+            ["kv", "goal", "goal"],
+            ["kv", "invented", "invented"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "equalityGoals",
+      "doc": "The invariant an equality rule stands for: no answer of its body gives the two sides different values. Each \"=\" of the head gives one.",
+      "runtimeOnly": true,
+      "params": [["head", "unknown"], ["body", "readonly unknown[]"]],
+      "returns": "",
+      "body": [
+        ".call",
+        ["??", ["?.", ["headParts", "head"], "equals"], ["array/make"]],
+        "map",
+        [
+          "lambda",
+          ["equal"],
+          [
+            "new",
+            "LogicForm",
+            "and",
+            [
+              "array/make",
+              ["spread", "body"],
+              ["new", "LogicForm", "not", ["array/make", "equal"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "planHeld",
+      "doc": "Where an unknown can stand: as a whole argument, or inside a record or list, but not where something computes with it. Fails when the head computes with a variable that `exists` owns.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["head", "unknown"],
+        ["calls", "readonly Atom[]"],
+        ["bound", "ReadonlySet<string>"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define",
+          "check",
+          ["compilable", ["lambda", [], ["planLiterals", "calls", "bound"]]]
+        ],
+        [
+          "if",
+          ["=", "check", ["undefined"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "problem",
+                [
+                  "computesWithUnknown",
+                  ["template", ["quote", "Rule head "], ["show", "head"]],
+                  ["quote", "exists"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "check"]
+      ]
+    },
+    {
+      "name": "compileRule",
+      "runtimeOnly": true,
+      "params": [["head", "unknown"], ["body", "readonly unknown[]"]],
+      "returns": "",
+      "body": [
+        "compiling",
+        [
+          "lambda",
+          [],
+          [
+            "begin",
+            [
+              "define-destr",
+              "{ calls, equals, goal, invented }",
+              ["calls", "equals", "goal", "invented"],
+              ["headOf", "head"]
+            ],
+            [
+              "define",
+              "sides",
+              [
+                ".call",
+                "equals",
+                "map",
+                [
+                  "lambda",
+                  ["equal"],
+                  ["new", "Atom", "EQUALITY", [".", "equal", "parts"]]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "direct",
+              [
+                ".call",
+                ["array/make", ["spread", "calls"], ["spread", "sides"]],
+                "flatMap",
+                [
+                  "lambda",
+                  ["call"],
+                  [
+                    ".call",
+                    [".", "call", "args"],
+                    "flatMap",
+                    ["lambda", ["arg"], ["wants", "arg", "NOTHING"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "direct",
+                "some",
+                ["lambda", ["name"], [".call", "name", "startsWith", "_"]]
+              ],
+              ["begin", ["problem", ["anonymousRuleHead", ["show", "head"]]]]
+            ],
+            [
+              "define",
+              "heads",
+              [
+                ".call",
+                "calls",
+                "map",
+                [
+                  "lambda",
+                  ["call"],
+                  [
+                    "cond",
+                    [["=", [".", "invented", "length"], 0], "call"],
+                    [
+                      "else",
+                      [
+                        "as",
+                        [
+                          "replaceVariables",
+                          "call",
+                          [
+                            "lambda",
+                            ["variable"],
+                            [
+                              "cond",
+                              [
+                                [
+                                  ".call",
+                                  "invented",
+                                  "includes",
+                                  [".", "variable", "name"]
+                                ],
+                                [
+                                  "new",
+                                  "LogicForm",
+                                  ["quote", "some"],
+                                  ["array/make", "variable", "goal"]
+                                ]
+                              ],
+                              ["else", ["undefined"]]
+                            ]
+                          ]
+                        ],
+                        "Atom"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "aggregating",
+              [
+                ".call",
+                "heads",
+                "some",
+                [
+                  "lambda",
+                  ["call"],
+                  [
+                    "number/greaterThan",
+                    [".", ["aggregatesOf", "call"], "length"],
+                    0
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "planned",
+              [
+                "plan",
+                ["new", "LogicForm", "and", "body"],
+                ["array/make"],
+                [
+                  "cond",
+                  ["aggregating", ["undefined"]],
+                  [
+                    "else",
+                    [
+                      "new",
+                      "Set",
+                      [
+                        ".call",
+                        [
+                          "array/make",
+                          ["spread", "heads"],
+                          ["spread", "sides"]
+                        ],
+                        "flatMap",
+                        [
+                          "lambda",
+                          ["call"],
+                          [
+                            ".call",
+                            [".", "call", "args"],
+                            "flatMap",
+                            "termVariables"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              ["destr", "{ bound }", ["bound"]],
+              "planned",
+              [
+                "define",
+                "taken",
+                [
+                  ".call",
+                  "invented",
+                  "find",
+                  ["lambda", ["name"], [".call", "bound", "has", "name"]]
+                ]
+              ],
+              [
+                "if",
+                ["not", ["=", "taken", ["undefined"]]],
+                [
+                  "begin",
+                  [
+                    "problem",
+                    [
+                      "template",
+                      ["quote", "Rule head "],
+                      ["show", "head"],
+                      ["quote", " lists \"?"],
+                      "taken",
+                      [
+                        "quote",
+                        "\" in \"exists\", but the body binds it too. Give one of them another name."
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "checkValues",
+                "head",
+                [
+                  ".call",
+                  ["array/make", ["spread", "heads"], ["spread", "sides"]],
+                  "flatMap",
+                  ["lambda", ["call"], [".", "call", "args"]]
+                ],
+                "bound",
+                [
+                  "lambda",
+                  ["names"],
+                  ["unsafeRuleHead", ["show", "head"], "names"]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "aggregated",
+              [
+                ".call",
+                "heads",
+                "find",
+                [
+                  "lambda",
+                  ["call"],
+                  [
+                    "number/greaterThan",
+                    [".", ["aggregatesOf", "call"], "length"],
+                    0
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["number/greaterThan", [".", "invented", "length"], 0],
+                ["not", ["=", "aggregated", ["undefined"]]]
+              ],
+              [
+                "begin",
+                [
+                  "problem",
+                  [
+                    "inventsIntoAggregate",
+                    ["template", ["quote", "Rule head "], ["show", "head"]],
+                    [".", [".", "aggregated", "relation"], "name"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "definition",
+              ["array/make", "head", ["spread", "body"]]
+            ],
+            ["define", "key", ["logicKey", "definition"]],
+            [
+              "define",
+              "rule",
+              [
+                "object/spread",
+                ["kv", "definition", "definition"],
+                [
+                  "kv",
+                  "source",
+                  [
+                    "array/make",
+                    ["quote", "rule"],
+                    ["render", "head"],
+                    ["spread", [".call", "body", "map", "render"]]
+                  ]
+                ],
+                [
+                  "...",
+                  [
+                    "cond",
+                    [["=", "key", ["undefined"]], ["object/spread"]],
+                    ["else", ["object/spread", ["kv", "key", "key"]]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "makeRule",
+              [
+                "lambda",
+                [
+                  ["headAtom", "Atom"],
+                  ["literals", "readonly Literal[]"],
+                  ["extra?", "Partial<CompiledRule>"]
+                ],
+                [
+                  "object/spread",
+                  ["...", "rule"],
+                  ["kv", "aggregates", ["array/make"]],
+                  ["kv", "body", "literals"],
+                  ["kv", "head", "headAtom"],
+                  ["...", "extra"]
+                ],
+                "CompiledRule"
+              ]
+            ],
+            [
+              "if",
+              ["=", [".", "invented", "length"], 0],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".call",
+                    "planned",
+                    "flatMap",
+                    [
+                      "lambda",
+                      ["{ body: literals }"],
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          [
+                            ".call",
+                            [".call", "heads", "map", "merging"],
+                            "map",
+                            [
+                              "lambda",
+                              ["call"],
+                              [
+                                "makeRule",
+                                "call",
+                                "literals",
+                                [
+                                  "object/spread",
+                                  ["kv", "aggregates", ["aggregatesOf", "call"]]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "spread",
+                          [
+                            ".call",
+                            "sides",
+                            "map",
+                            [
+                              "lambda",
+                              ["side"],
+                              [
+                                "makeRule",
+                                "side",
+                                "literals",
+                                ["object/spread", ["kv", "equates", true]]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      "",
+                      ["literals"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                ".call",
+                "planned",
+                "map",
+                [
+                  "lambda",
+                  ["{ body: literals, bound }"],
+                  [
+                    "makeRule",
+                    ["as", ["index", "heads", 0], "Atom"],
+                    "literals",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "invents",
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "check",
+                            ["planHeld", "head", "calls", "bound"]
+                          ],
+                          ["kv", "goal", "goal"],
+                          ["kv", "heads", "heads"],
+                          ["kv", "names", "invented"]
+                        ]
+                      ]
+                    ]
+                  ],
+                  "",
+                  ["literals", "bound"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compileQuery",
+      "doc": "Compiles a goal for a query. An answer can bind the variables that the goal's own relation goals, \"=\", and \"in\" mention; a variable that only a question inside the goal mentions is the question's own.",
+      "runtimeOnly": true,
+      "params": [["goal", "unknown"]],
+      "returns": "",
+      "body": [
+        "compiling",
+        [
+          "lambda",
+          [],
+          [
+            "begin",
+            ["define", "bindable", ["new", "Set", ["binders", "goal"]]],
+            [
+              "define",
+              "outputs",
+              [
+                ".call",
+                [
+                  "array/make",
+                  ["spread", ["new", "Set", ["termVariables", "goal"]]]
+                ],
+                "filter",
+                [
+                  "lambda",
+                  ["name"],
+                  [
+                    "and",
+                    [".call", "bindable", "has", "name"],
+                    ["not", [".call", "name", "startsWith", "_"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "bodies",
+                  [
+                    ".call",
+                    ["plan", "goal", ["array/make"], ["new", "Set", "outputs"]],
+                    "map",
+                    ["lambda", ["{ body }"], "body", "", ["body"]]
+                  ]
+                ],
+                ["kv", "outputs", "outputs"]
+              ]
+            ]
+          ],
+          "CompiledQuery"
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "compiled rule literal count is non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["number/add", "?n", 1], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

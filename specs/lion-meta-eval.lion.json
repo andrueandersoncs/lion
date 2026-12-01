@@ -1,0 +1,763 @@
+{
+  "module": "lion-meta-eval",
+  "target": "packages/core/src/evaluation/meta-eval.ts",
+  "dynamicTypes": true,
+  "description": "Verified metacircular Pure Lion Core evaluator written in Lion, proved in Lion, and extracted to TypeScript.",
+  "imports": [
+    {
+      "from": "@/logic/terms",
+      "lionAliases": {
+        "isPlainObject": "value/object?",
+        "sameValue": "value/equals?"
+      },
+      "names": ["isPlainObject", "ownGet", "sameValue"]
+    }
+  ],
+  "types": {
+    "MetaEnv": "Readonly<Record<string, unknown>>"
+  },
+  "functions": [
+    {
+      "name": "evalArithOp",
+      "doc": "Evaluates core numeric binary/unary primitives.",
+      "export": false,
+      "params": [["head", "string"], ["args", "readonly unknown[]"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        ["define", "a", ["array/at", "args", 0, 0]],
+        ["define", "b", ["array/at", "args", 1, 0]],
+        [
+          "cond",
+          [
+            ["value/equals?", "head", ["quote", "number/add"]],
+            [
+              "array/reduce",
+              "args",
+              0,
+              ["lambda", ["acc", "v"], ["number/add", "acc", "v"]]
+            ]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/multiply"]],
+            [
+              "array/reduce",
+              "args",
+              1,
+              ["lambda", ["acc", "v"], ["number/multiply", "acc", "v"]]
+            ]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/subtract"]],
+            ["number/subtract", "a", "b"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/divide"]],
+            ["number/divide", "a", "b"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/remainder"]],
+            ["number/remainder", "a", "b"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/absolute"]],
+            ["number/absolute", "a"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/floor"]],
+            ["number/floor", "a"]
+          ],
+          ["else", null]
+        ]
+      ]
+    },
+    {
+      "name": "evalCmpOp",
+      "doc": "Evaluates numeric and value comparison primitives.",
+      "export": false,
+      "params": [["head", "string"], ["args", "readonly unknown[]"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        ["define", "a", ["array/at", "args", 0, null]],
+        ["define", "b", ["array/at", "args", 1, null]],
+        [
+          "cond",
+          [
+            [
+              "or",
+              ["value/equals?", "head", ["quote", "="]],
+              ["value/equals?", "head", ["quote", "value/equals?"]],
+              ["value/equals?", "head", ["quote", "number/equals?"]],
+              ["value/equals?", "head", ["quote", "string/equals?"]]
+            ],
+            ["sameValue", "a", "b"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/lessThan"]],
+            ["number/lessThan", "a", "b"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/lessThanOrEqualTo"]],
+            ["number/lessThanOrEqualTo", "a", "b"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/greaterThan"]],
+            ["number/greaterThan", "a", "b"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "number/greaterThanOrEqualTo"]],
+            ["number/greaterThanOrEqualTo", "a", "b"]
+          ],
+          [
+            [
+              "or",
+              ["value/equals?", "head", ["quote", "not"]],
+              ["value/equals?", "head", ["quote", "boolean/not"]]
+            ],
+            ["not", "a"]
+          ],
+          ["else", null]
+        ]
+      ]
+    },
+    {
+      "name": "evalDataOp",
+      "doc": "Evaluates core array, string, and object primitives.",
+      "export": false,
+      "params": [["head", "string"], ["args", "readonly unknown[]"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        ["define", "a", ["array/at", "args", 0, null]],
+        ["define", "b", ["array/at", "args", 1, null]],
+        ["define", "c", ["array/at", "args", 2, null]],
+        [
+          "cond",
+          [["value/equals?", "head", ["quote", "array/make"]], "args"],
+          [
+            ["value/equals?", "head", ["quote", "array/length"]],
+            ["array/length", "a"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "array/at"]],
+            ["array/at", "a", "b", "c"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "string/concat"]],
+            ["string/join", "args", ""]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "string/length"]],
+            ["string/length", "a"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "object/get"]],
+            ["object/get", "a", "b", "c"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "object/has?"]],
+            ["object/has?", "a", "b"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "object/keys"]],
+            ["object/keys", "a"]
+          ],
+          ["else", null]
+        ]
+      ]
+    },
+    {
+      "name": "builtinGroup",
+      "doc": "Maps a builtin operator name to its dispatch group in O(1).",
+      "export": false,
+      "params": [["head", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["value/equals?", "head", ["quote", "number/add"]], "arith"],
+        [["value/equals?", "head", ["quote", "number/subtract"]], "arith"],
+        [["value/equals?", "head", ["quote", "number/multiply"]], "arith"],
+        [["value/equals?", "head", ["quote", "number/divide"]], "arith"],
+        [["value/equals?", "head", ["quote", "number/remainder"]], "arith"],
+        [["value/equals?", "head", ["quote", "number/absolute"]], "arith"],
+        [["value/equals?", "head", ["quote", "number/floor"]], "arith"],
+        [["value/equals?", "head", ["quote", "array/make"]], "data"],
+        [["value/equals?", "head", ["quote", "array/length"]], "data"],
+        [["value/equals?", "head", ["quote", "array/at"]], "data"],
+        [["value/equals?", "head", ["quote", "string/concat"]], "data"],
+        [["value/equals?", "head", ["quote", "string/length"]], "data"],
+        [["value/equals?", "head", ["quote", "object/get"]], "data"],
+        [["value/equals?", "head", ["quote", "object/has?"]], "data"],
+        [["value/equals?", "head", ["quote", "object/keys"]], "data"],
+        ["else", "cmp"]
+      ]
+    },
+    {
+      "name": "evalBuiltin",
+      "doc": "Dispatches a Pure Lion Core builtin call.",
+      "export": false,
+      "params": [["head", "string"], ["args", "readonly unknown[]"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        ["define", "grp", ["builtinGroup", "head"]],
+        [
+          "cond",
+          [["value/equals?", "grp", "arith"], ["evalArithOp", "head", "args"]],
+          [["value/equals?", "grp", "data"], ["evalDataOp", "head", "args"]],
+          ["else", ["evalCmpOp", "head", "args"]]
+        ]
+      ]
+    },
+    {
+      "name": "bindParams",
+      "doc": "Extends an environment with parameter-argument bindings in a tail-recursive loop.",
+      "export": false,
+      "params": [
+        ["env", "unknown"],
+        ["params", "unknown"],
+        ["vals", "readonly unknown[]"],
+        ["idx", "number"]
+      ],
+      "returns": "MetaEnv",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "params"]],
+          ["object/merge", "env"]
+        ],
+        [
+          "else",
+          [
+            "bindParams",
+            [
+              "object/set",
+              "env",
+              ["array/at", "params", "idx", ""],
+              ["array/at", "vals", "idx", null]
+            ],
+            "params",
+            "vals",
+            ["number/add", "idx", 1]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evalBeginForms",
+      "doc": "Evaluates a sequence of forms in a `begin` block with lexical `define` bindings.",
+      "export": false,
+      "params": [
+        ["forms", "readonly unknown[]"],
+        ["idx", "number"],
+        ["env", "MetaEnv"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "forms"]],
+          null
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "form", ["array/at", "forms", "idx", null]],
+            [
+              "define",
+              "isLast",
+              ["=", ["number/add", "idx", 1], ["array/length", "forms"]]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["value/array?", "form"],
+                  ["=", ["array/length", "form"], 3],
+                  [
+                    "value/equals?",
+                    ["array/at", "form", 0, null],
+                    ["quote", "define"]
+                  ]
+                ],
+                [
+                  "begin",
+                  ["define", "defName", ["array/at", "form", 1, ""]],
+                  [
+                    "define",
+                    "defVal",
+                    ["metaEval", ["array/at", "form", 2, null], "env"]
+                  ],
+                  [
+                    "cond",
+                    ["isLast", "defVal"],
+                    [
+                      "else",
+                      [
+                        "evalBeginForms",
+                        "forms",
+                        ["number/add", "idx", 1],
+                        ["object/set", "env", "defName", "defVal"]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              ["isLast", ["metaEval", "form", "env"]],
+              [
+                "else",
+                ["evalBeginForms", "forms", ["number/add", "idx", 1], "env"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evalCondClauses",
+      "doc": "Evaluates `cond` clauses sequentially with short-circuiting.",
+      "export": false,
+      "params": [
+        ["clauses", "readonly unknown[]"],
+        ["idx", "number"],
+        ["env", "MetaEnv"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "clauses"]],
+          null
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "clause", ["array/at", "clauses", "idx", null]],
+            ["define", "testExpr", ["array/at", "clause", 0, null]],
+            ["define", "bodyExpr", ["array/at", "clause", 1, null]],
+            [
+              "cond",
+              [
+                ["value/equals?", "testExpr", ["quote", "else"]],
+                ["metaEval", "bodyExpr", "env"]
+              ],
+              [
+                ["value/equals?", ["metaEval", "testExpr", "env"], true],
+                ["metaEval", "bodyExpr", "env"]
+              ],
+              [
+                "else",
+                ["evalCondClauses", "clauses", ["number/add", "idx", 1], "env"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evalShortCircuit",
+      "doc": "Evaluates `and` / `or` with short-circuit boolean semantics.",
+      "export": false,
+      "params": [
+        ["args", "readonly unknown[]"],
+        ["idx", "number"],
+        ["env", "MetaEnv"],
+        ["stopOn", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "args"]],
+          ["not", "stopOn"]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "v",
+              ["metaEval", ["array/at", "args", "idx", null], "env"]
+            ],
+            [
+              "cond",
+              [["value/equals?", "v", "stopOn"], "stopOn"],
+              [
+                "else",
+                [
+                  "evalShortCircuit",
+                  "args",
+                  ["number/add", "idx", 1],
+                  "env",
+                  "stopOn"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evalRecord",
+      "doc": "Evaluates every field value of a Lion JSON record expression.",
+      "export": false,
+      "params": [["rec", "Record<string, unknown>"], ["env", "MetaEnv"]],
+      "returns": "unknown",
+      "body": [
+        "array/reduce",
+        ["object/keys", "rec"],
+        {},
+        [
+          "lambda",
+          ["acc", "k"],
+          [
+            "object/set",
+            "acc",
+            "k",
+            ["metaEval", ["object/get", "rec", "k", null], "env"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "applyMeta",
+      "doc": "Applies either a lexical closure value or a builtin operator to evaluated arguments.",
+      "export": false,
+      "params": [["fnVal", "unknown"], ["args", "readonly unknown[]"]],
+      "returns": "unknown",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            ["isPlainObject", "fnVal"],
+            ["value/equals?", ["object/get", "fnVal", "__closure", false], true]
+          ],
+          [
+            "metaEval",
+            ["object/get", "fnVal", "body", null],
+            [
+              "bindParams",
+              ["object/get", "fnVal", "env", {}],
+              ["object/get", "fnVal", "params", ["array/make"]],
+              "args",
+              0
+            ]
+          ]
+        ],
+        [["value/string?", "fnVal"], ["evalBuiltin", "fnVal", "args"]],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "evalForm",
+      "doc": "Evaluates a non-empty Lion array form (special form or function call).",
+      "export": false,
+      "params": [["form", "readonly unknown[]"], ["env", "MetaEnv"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        ["define", "head", ["array/at", "form", 0, null]],
+        ["define", "rest", ["array/slice", "form", 1]],
+        [
+          "cond",
+          [
+            ["value/equals?", "head", ["quote", "quote"]],
+            ["array/at", "rest", 0, null]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "begin"]],
+            ["evalBeginForms", "rest", 0, "env"]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "cond"]],
+            ["evalCondClauses", "rest", 0, "env"]
+          ],
+          [
+            [
+              "or",
+              ["value/equals?", "head", ["quote", "and"]],
+              ["value/equals?", "head", ["quote", "boolean/and"]]
+            ],
+            ["evalShortCircuit", "rest", 0, "env", false]
+          ],
+          [
+            [
+              "or",
+              ["value/equals?", "head", ["quote", "or"]],
+              ["value/equals?", "head", ["quote", "boolean/or"]]
+            ],
+            ["evalShortCircuit", "rest", 0, "env", true]
+          ],
+          [
+            ["value/equals?", "head", ["quote", "lambda"]],
+            {
+              "__closure": true,
+              "body": ["array/at", "rest", 1, null],
+              "env": "env",
+              "params": ["array/at", "rest", 0, ["array/make"]]
+            }
+          ],
+          [
+            "else",
+            [
+              "applyMeta",
+              ["metaEval", "head", "env"],
+              [
+                "array/map",
+                "rest",
+                ["lambda", ["arg"], ["metaEval", "arg", "env"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "metaEval",
+      "doc": "Evaluates a Pure Lion Core expression in lexical environment `env`.",
+      "params": [["expr", "unknown"], ["env", "MetaEnv"]],
+      "returns": "unknown",
+      "body": [
+        "cond",
+        [
+          ["value/string?", "expr"],
+          [
+            "cond",
+            [
+              ["object/has?", "env", "expr"],
+              ["object/get", "env", "expr", null]
+            ],
+            ["else", "expr"]
+          ]
+        ],
+        [
+          [
+            "and",
+            ["value/array?", "expr"],
+            ["number/greaterThan", ["array/length", "expr"], 0]
+          ],
+          ["evalForm", "expr", "env"]
+        ],
+        [["isPlainObject", "expr"], ["evalRecord", "expr", "env"]],
+        ["else", "expr"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "Integer literals self-evaluate: metaEval(x, {}) = x for all integers x",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?x"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            ["not", ["=", ["metaEval", "?x", {}], "?x"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Lexical define & shadowing: inner define overrides outer binding for all integers a, b",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "metaEval",
+                  [
+                    "array/make",
+                    ["quote", "begin"],
+                    ["array/make", ["quote", "define"], "x", "?a"],
+                    [
+                      "array/make",
+                      ["quote", "begin"],
+                      ["array/make", ["quote", "define"], "x", "?b"],
+                      "x"
+                    ]
+                  ],
+                  {}
+                ],
+                "?b"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Arithmetic soundness: metaEval(['number/add', a, b], {}) = a + b and subtract = a - b for all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "metaEval",
+                    ["array/make", ["quote", "number/add"], "?a", "?b"],
+                    {}
+                  ],
+                  ["number/add", "?a", "?b"]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "metaEval",
+                    ["array/make", ["quote", "number/subtract"], "?a", "?b"],
+                    {}
+                  ],
+                  ["number/subtract", "?a", "?b"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Closure beta-reduction soundness: ((lambda (x) (+ x k)) a) = a + k for all integers a, k",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?k"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?k", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "metaEval",
+                  [
+                    "array/make",
+                    [
+                      "array/make",
+                      ["quote", "lambda"],
+                      ["array/make", "x"],
+                      ["array/make", ["quote", "number/add"], "x", "?k"]
+                    ],
+                    "?a"
+                  ],
+                  {}
+                ],
+                ["number/add", "?a", "?k"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Curried lexical closure capture: (((lambda (x) (lambda (y) (+ x y))) a) b) = a + b for all integers a, b",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "metaEval",
+                  [
+                    "array/make",
+                    [
+                      "array/make",
+                      [
+                        "array/make",
+                        ["quote", "lambda"],
+                        ["array/make", "x"],
+                        [
+                          "array/make",
+                          ["quote", "lambda"],
+                          ["array/make", "y"],
+                          ["array/make", ["quote", "number/add"], "x", "y"]
+                        ]
+                      ],
+                      "?a"
+                    ],
+                    "?b"
+                  ],
+                  {}
+                ],
+                ["number/add", "?a", "?b"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "quote suppresses evaluation and cond selects the first true branch",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "metaEval",
+            [
+              "array/make",
+              ["quote", "quote"],
+              ["array/make", ["quote", "number/add"], 1, 2]
+            ],
+            {}
+          ],
+          ["array/make", ["quote", "number/add"], 1, 2]
+        ],
+        [
+          "=",
+          [
+            "metaEval",
+            [
+              "array/make",
+              ["quote", "cond"],
+              ["array/make", false, 10],
+              ["array/make", true, 20],
+              ["array/make", ["quote", "else"], 30]
+            ],
+            {}
+          ],
+          20
+        ]
+      ]
+    }
+  ]
+}

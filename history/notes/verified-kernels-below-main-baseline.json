@@ -1,0 +1,27 @@
+{
+  "title": "29 verified Lion kernels (112 theorems), guard-merging compiler, and core compacted below main baseline",
+  "context": "Magic-set rewriting helpers (`logic/magic.ts`), query option validation (`logic/query-options.ts`), and Farkas weight combination in PDR (`logic/pdr.ts`) remained hand-written; the self-hosted Lion-to-TypeScript compiler emitted separate consecutive guard `if` statements without De Morgan merging, hardcoded `number` casts inside `bigint` specs, and lacked receiver casts for `array/includes?`/`array/indexOf` on `readonly string[]` under `dynamicTypes`; and `@lionlang/core` still sat 1,125 code lines above `main`'s 61,871-line baseline due to repeated parameter lists and cross-file helper duplication across `logic/`.",
+  "decision": "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with consecutive guard merging and De Morgan normalization (`emitCondStatements`/`joinMergedCond`/`flushNegRun`), `bigint`-aware dynamic numeric casts (`numericDynType`), and `asSearchArray` receiver casts for `array/includes?`/`array/indexOf` (exact Stage-1 === Stage-2 bootstrap fixed point at 81,942 bytes matching Stage 0 across 29 specs / 112 kernel-checked theorems); extracted and wired `specs/magic-kernel.lion.json`, `specs/query-options-kernel.lion.json`, and `specs/pdr-kernel.lion.json` (+9 theorems) into `magic.ts`, `calm.ts`, `weights.ts`, `model.ts`, `database.ts`, `query-options.ts`, and `pdr.ts`; and compacted `@lionlang/core` across 21 `logic/` modules via local context bundles (`InductionProblem`, `DpllTState`, `BmcStepEnv`, `PdrEnv`, etc.) and cross-file deduplication (`isNonTrivialScc`, `findFairnessViolation`, `fitsUniformContainer`, `optionalFunctionField`, `isPlainObject`, `formDefName`).",
+  "consequences": "`packages/core/src` dropped by 1,135 code lines against `1b58a90` (62,996 -> 61,861, -1.8%) and crossed 10 code lines below `main`'s 61,871 baseline while every complexity metric moved down against `1b58a90` (-3 functions, -55 paths, -70 nesting-weighted decisions, -1 value-kind test), holding 29 verified specs / 112 kernel-checked theorems, zero semantic changes (28 forms, 184 library functions, 12 error kinds, 409 messages, 2,070 grid cells, 2 exceptions), and zero `policy` violations across 3,633 facts.",
+  "alternatives": [
+    {
+      "option": "Continue adding verified kernels without compacting the compiler output or deduplicating `@lionlang/core`",
+      "rejected": "Letting `@lionlang/core` grow monotonically violates Lion's complexity goal; teaching the self-hosted compiler guard merging and compacting duplicated logic keeps the growing verified-kernel corpus smaller than the pre-migration `main` baseline."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with consecutive guard merging and De Morgan normalization (`emitCondStatements`/`joinMergedCond`/`flushNegRun`), `bigint`-aware dynamic numeric casts (`numericDynType`), and `asSearchArray` receiver casts for `array/includes?`/`array/indexOf` (exact Stage-1 === Stage-2 bootstrap fixed point at 81,942 bytes matching Stage 0 across 29 specs / 112 kernel-checked theorems); extracted and wired `specs/magic-kernel.lion.json`, `specs/query-options-kernel.lion.json`, and `specs/pdr-kernel.lion.json` (+9 theorems) into `magic.ts`, `calm.ts`, `weights.ts`, `model.ts`, `database.ts`, `query-options.ts`, and `pdr.ts`; and compacted `@lionlang/core` across 21 `logic/` modules via local context bundles (`InductionProblem`, `DpllTState`, `BmcStepEnv`, `PdrEnv`, etc.) and cross-file deduplication (`isNonTrivialScc`, `findFairnessViolation`, `fitsUniformContainer`, `optionalFunctionField`, `isPlainObject`, `formDefName`).",
+      "says": {
+        "decision": "verified-kernels-below-main-baseline",
+        "chose": "merge-guards-in-compiler-extract-three-kernels-and-compact-core-below-main",
+        "over": [
+          "growing-core-lines-while-adding-verified-kernels",
+          "leaving-repeated-state-and-duplicate-helpers-across-logic-modules"
+        ],
+        "because": "guard-merging codegen and structural deduplication bring `@lionlang/core` to 61,861 code lines (-10 below `main`'s 61,871 baseline) while expanding verified coverage to 29 specs and 112 kernel-checked theorems",
+        "area": "logic"
+      }
+    }
+  ]
+}

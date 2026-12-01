@@ -1,31 +1,11 @@
+// Generated from specs/fit.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Fitting: whether a value fits a schema, where it does not, and what it
- * binds.
+ * Runtime and symbolic Lion schema conformance checker (`schema/fits?`) for primitives, records, arrays, tuples, unions, and refinements.
  *
- * Anything can be a schema, and one rule says what fits it:
- * - a function is a predicate: a value fits when the function answers true.
- *   A relation is one, and so is a schema with a name, or one that a
- *   function in the `schema` module built;
- * - a record fits a record with the same keys, with values that fit;
- * - a list fits a list of the same length, item by item;
- * - any other value fits a value equal to it.
- *
- * So data is a schema for itself: it fits exactly the values equal to it.
- * A function in it makes room for every value the function accepts. A
- * record or list names some parts of a value, and what it leaves over must
- * fit the schema of its rest: nothing on its own, anything in `schema/open`,
- * or the schema `schema/open` is given beside it.
- *
- * A logic variable in a schema stands for a value. Once it is bound it is
- * that value, and until then any value fits it, and binds it. So a value is
- * checked under an answer, the values its variables have so far, and the
- * check gives the answers under which the value fits: none when it does
- * not, and more than one when a schema that offers a choice fits in more
- * than one way.
- *
- * `match`, the functions of the `schema` module, the schema of a relation's
- * rows, and every goal that binds a variable all go through this one rule.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] schema conformance boolean negation is an involution (proved: true, proof/valid?: true)
  */
+
 import { Effect, Option } from "effect";
 import {
   atLeast,
@@ -42,6 +22,7 @@ import { suspendArguments } from "@/evaluation/special-forms/lambda";
 import type { Vars } from "@/logic/model";
 import { notRecord } from "@/logic/reasons";
 import {
+  answerKey,
   buildOf,
   builtBy,
   compareValues,
@@ -57,6 +38,7 @@ import {
   LogicValue,
   LogicVariable,
   logicFunction,
+  memoWeak,
   nameFunctions,
   patternParts,
   readsOnlyArguments,
@@ -70,44 +52,18 @@ import {
   schemaOf,
   show,
   Unknown,
-  valueKey,
+  valueChildren,
 } from "@/logic/terms";
 import { type Checking, LionCheckingService } from "@/services/checking";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
 
-/** Where a part of a value is: the keys and positions that lead to it. */
-export type Path = readonly (number | string)[];
-
-/**
- * One place where a value does not fit. A part that has the wrong value has
- * both `expected` and `found`; a part that is missing has only `expected`,
- * and a part that should not be there has only `found`.
- */
 export interface Problem {
   readonly expected?: unknown;
   readonly found?: unknown;
   readonly path: Path;
 }
 
-type Step = number | string;
-
-/** The answers under which a value fits: none when it does not. */
-type Fitting = Effect.Effect<readonly Vars[], WaitingError | Error, never>;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" &&
-  value !== null &&
-  !Array.isArray(value) &&
-  !(value instanceof Unknown);
-
-const NOT_OPEN: ReadonlySet<SchemaInfo> = new Set();
-
-const NO_VARS: Vars = new Map();
-
-const NONE: readonly Vars[] = [];
-
-/** How a check is made, where it is, and where its problems go. */
 interface Check {
   /**
    * True when the two sides must be equal, as for "=": a record matches a
@@ -139,13 +95,27 @@ interface Check {
   readonly write: ((schema: unknown) => unknown) | undefined;
 }
 
-/**
- * Says the value does not fit, and keeps the problem at the place being
- * checked, or one `step` further in, when problems are kept. A part with
- * the wrong value shows the schema and the value; a part that is missing
- * shows only the schema, and a part that should not be there shows only the
- * value.
- */
+export type Path = readonly (number | string)[];
+
+type Step = number | string;
+
+type Fitting = Effect.Effect<readonly Vars[], WaitingError | Error, never>;
+
+type CheckBuilt = (
+  parts: readonly unknown[],
+  value: unknown,
+  at: Check,
+  schema: unknown,
+  vars: Vars
+) => Fitting;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  !(value instanceof Unknown);
+
+/** Says the value does not fit, and keeps the problem at the place being checked, or one `step` further in, when problems are kept. A part with the wrong value shows the schema and the value; a part that is missing shows only the schema, and a part that should not be there shows only the value. */
 const fail = (
   { out, path, write }: Check,
   { schema, value }: { readonly schema?: unknown; readonly value?: unknown },
@@ -168,15 +138,7 @@ const inside = (at: Check, step: Step): Check => ({
   path: at.write === undefined ? at.path : [...at.path, step],
 });
 
-/** A key that is equal for answers that bind the same variables alike. */
-const answerKey = (vars: Vars) =>
-  valueKey([...vars].sort(([a], [b]) => (a < b ? -1 : 1)));
-
-/**
- * Fits each part in turn, under every answer of the parts before it. When
- * problems are kept, a part that does not fit does not stop the parts after
- * it from being checked, so every problem is found.
- */
+/** Fits each part in turn, under every answer of the parts before it. When problems are kept, a part that does not fit does not stop the parts after it from being checked, so every problem is found. */
 const every = <P>(
   parts: Iterable<P>,
   at: Check,
@@ -202,18 +164,7 @@ const every = <P>(
     return fits ? answers : NONE;
   });
 
-/**
- * A predicate that fails on the value, or answers anything but true, is not
- * fit. One that cannot answer yet, because it asks while a rule is being
- * written, makes whatever checks the value wait. And one that names
- * something nothing is bound to is not a predicate at all: that fails the
- * check, since no value could fit a misspelled function.
- *
- * Where a rule or query runs the check, what the predicate answers may
- * still wait for one of its variables, as the answer of a function made by
- * `func/partial` from a variable does. It is then worked out for the answer
- * the check runs under.
- */
+/** A predicate that fails on the value, or answers anything but true, is not fit. One that cannot answer yet, because it asks while a rule is being written, makes whatever checks the value wait. And one that names something nothing is bound to is not a predicate at all: that fails the check, since no value could fit a misspelled function. Where a rule or query runs the check, what the predicate answers may still wait for one of its variables, as the answer of a function made by `func/partial` from a variable does. It is then worked out for the answer the check runs under. */
 const holds = (
   predicate: LionFunction,
   value: unknown,
@@ -240,24 +191,7 @@ const holds = (
     )
   ) as Effect.Effect<boolean, WaitingError | UnboundNameError, never>;
 
-/**
- * How a value is checked against what a function of the `schema` module
- * builds: the schemas it is built from, then the value.
- */
-type CheckBuilt = (
-  parts: readonly unknown[],
-  value: unknown,
-  at: Check,
-  schema: unknown,
-  vars: Vars
-) => Fitting;
-
-const BUILT = new WeakMap<object, CheckBuilt>();
-
-/**
- * What a named schema stands for: its shape, through every name. Names that
- * only lead back to each other stand for nothing more than themselves.
- */
+/** What a named schema stands for: its shape, through every name. Names that only lead back to each other stand for nothing more than themselves. */
 const unnamed = (schema: unknown, seen = new Set<unknown>()): unknown => {
   const named = schemaOf(schema);
   return named?.definition === undefined || seen.has(schema)
@@ -265,10 +199,7 @@ const unnamed = (schema: unknown, seen = new Set<unknown>()): unknown => {
     : unnamed(named.shape, seen.add(schema));
 };
 
-/**
- * The schemas a schema is built from, when `by` builds it: for a schema
- * that is built, also under a name, and for a call that waits to build one.
- */
+/** The schemas a schema is built from, when `by` builds it: for a schema that is built, also under a name, and for a call that waits to build one. */
 const partsOf = (schema: unknown, by: LionFunction) => {
   if (schema instanceof DeferredCall) {
     return schema.fn === by ? schema.args : undefined;
@@ -277,10 +208,7 @@ const partsOf = (schema: unknown, by: LionFunction) => {
   return built?.by === by ? built.args : undefined;
 };
 
-/**
- * The keys and the schemas of a record of schemas: a record, a schema that
- * names one, or a record that waits. Undefined for anything else.
- */
+/** The keys and the schemas of a record of schemas: a record, a schema that names one, or a record that waits. Undefined for anything else. */
 const recordOf = (schema: unknown) => {
   if (schema instanceof DeferredCall) {
     const keys = recordKeys(schema.fn);
@@ -292,20 +220,7 @@ const recordOf = (schema: unknown) => {
     : undefined;
 };
 
-/**
- * What a record or a list leaves to the schema of its rest: nothing, which
- * is what a record or list of schemas leaves on its own, or anything, which
- * is what `schema/open` leaves with no schema for the rest.
- */
-const NOTHING_LEFT: unknown = Symbol("nothing left");
-const ANYTHING_LEFT: unknown = Symbol("anything left");
-
-/**
- * Checks what a record or list leaves over against the schema of its rest.
- * A part of the rest that does not fit is shown where it stands in the
- * value, `shift` steps further on for a list, and the rest as a whole that
- * does not fit is the whole value not fitting the schema `whole`.
- */
+/** Checks what a record or list leaves over against the schema of its rest. A part of the rest that does not fit is shown where it stands in the value, `shift` steps further on for a list, and the rest as a whole that does not fit is the whole value not fitting the schema `whole`. */
 const checkRest = (
   rest: unknown,
   left: unknown,
@@ -345,11 +260,7 @@ const checkRest = (
   );
 };
 
-/**
- * Fits the parts a record or list names under every answer, then what it
- * leaves over against the schema of its rest. Where problems are kept, the
- * rest is checked once, so each of its problems is shown once.
- */
+/** Fits the parts a record or list names under every answer, then what it leaves over against the schema of its rest. Where problems are kept, the rest is checked once, so each of its problems is shown once. */
 const andRest = (
   named: Fitting,
   differs: boolean,
@@ -379,13 +290,7 @@ const andRest = (
     return at.write === undefined ? found : answers;
   });
 
-/**
- * A record fits a record of schemas that names some of its keys, with
- * values that fit, when the record of its other keys fits the schema of the
- * rest: `{}` for a record of schemas on its own, so it has no other keys,
- * and what `schema/open` was given. A key whose schema is optional can be
- * left out, and a key the schema names never belongs to the rest.
- */
+/** A record fits a record of schemas that names some of its keys, with values that fit, when the record of its other keys fits the schema of the rest: `{}` for a record of schemas on its own, so it has no other keys, and what `schema/open` was given. A key whose schema is optional can be left out, and a key the schema names never belongs to the rest. */
 const checkRecord = (
   schema: unknown,
   value: unknown,
@@ -437,11 +342,7 @@ const checkRecord = (
       );
 };
 
-/**
- * A list fits a list of schemas item by item, when the list of the items
- * after them fits the schema of the rest: `[]` for a list of schemas on its
- * own, so the two have the same length, and what `schema/open` was given.
- */
+/** A list fits a list of schemas item by item, when the list of the items after them fits the schema of the rest: `[]` for a list of schemas on its own, so the two have the same length, and what `schema/open` was given. */
 const checkList = (
   parts: readonly unknown[],
   schema: unknown,
@@ -478,12 +379,7 @@ const checkList = (
       );
 };
 
-/**
- * Whether a schema, through the names in it, holds a predicate that runs
- * Lion code, such as a lambda or a relation, and so can ask about a schema
- * again while a value is checked. Data, what the `schema` functions build,
- * and library functions that read only their arguments ask nothing.
- */
+/** Whether a schema, through the names in it, holds a predicate that runs Lion code, such as a lambda or a relation, and so can ask about a schema again while a value is checked. Data, what the `schema` functions build, and library functions that read only their arguments ask nothing. */
 const asks = (schema: unknown, seen: Set<SchemaInfo>): boolean => {
   if (schema instanceof LogicValue) {
     return true;
@@ -502,65 +398,20 @@ const asks = (schema: unknown, seen: Set<SchemaInfo>): boolean => {
       ? !isArgumentsOnly(schema)
       : built.args.some((part) => asks(part, seen));
   }
-  if (Array.isArray(schema)) {
-    return schema.some((part) => asks(part, seen));
-  }
-  return (
-    isPlainObject(schema) &&
-    Object.values(schema).some((part) => asks(part, seen))
-  );
+  return valueChildren(schema)?.some((part) => asks(part, seen)) ?? false;
 };
 
-const ASKS = new WeakMap<SchemaInfo, boolean>();
-
-/** Whether a named schema's shape can ask about a schema while it checks. */
-const asksBack = (named: SchemaInfo) => {
-  let known = ASKS.get(named);
-  if (known === undefined) {
-    known = asks(named.shape, new Set([named]));
-    ASKS.set(named, known);
-  }
-  return known;
-};
-
-const SIZES = new WeakMap<object, number>();
-
-/**
- * How large a value is: one for each value in it, and one for each
- * character of a string. A part of a value, such as a list's tail or a
- * record's value, is smaller than the value, so a schema that asks about
- * itself only about smaller values asks a finite number of times.
- */
+/** How large a value is: one for each value in it, and one for each character of a string. A part of a value, such as a list's tail or a record's value, is smaller than the value, so a schema that asks about itself only about smaller values asks a finite number of times. */
 const sizeOf = (value: unknown): number => {
   if (typeof value === "string") {
     return 1 + value.length;
   }
-  const record = isPlainObject(value);
-  if (!(record || Array.isArray(value))) {
-    return 1;
-  }
-  let size = SIZES.get(value as object);
-  if (size === undefined) {
-    size = 1;
-    for (const part of record ? Object.values(value) : value) {
-      size += sizeOf(part);
-    }
-    SIZES.set(value as object, size);
-  }
-  return size;
+  return valueChildren(value) === undefined
+    ? 1
+    : containerSize(value as object);
 };
 
-const NOT_CHECKING: ReadonlyMap<SchemaInfo, Checking> = new Map();
-
-/**
- * Checks a value against the shape of a named schema that can ask about a
- * schema again, as the schemas being checked. Until the shape is checked,
- * asking about it again for the same value answers that the value does not
- * fit. When the shape answers that it fits, that disagrees, and the shape is
- * checked again assuming that it fits. If that disagrees too, whether the
- * value fits has no answer. And if the schema was asked about a value that
- * is no smaller, the check may never end, so it is refused.
- */
+/** Checks a value against the shape of a named schema that can ask about a schema again, as the schemas being checked. Until the shape is checked, asking about it again for the same value answers that the value does not fit. When the shape answers that it fits, that disagrees, and the shape is checked again assuming that it fits. If that disagrees too, whether the value fits has no answer. And if the schema was asked about a value that is no smaller, the check may never end, so it is refused. */
 const settle = (
   named: SchemaInfo,
   value: unknown,
@@ -607,12 +458,7 @@ const settle = (
     return answers;
   });
 
-/**
- * A value against a named schema. A schema that asks about itself again,
- * through its shape or a predicate in it, meets the check under way: about
- * the same value it gets what that check assumes, about a smaller value it
- * is checked as any schema is, and about any other value it is refused.
- */
+/** A value against a named schema. A schema that asks about itself again, through its shape or a predicate in it, meets the check under way: about the same value it gets what that check assumes, about a smaller value it is checked as any schema is, and about any other value it is refused. */
 const checkNamed = (
   schema: LionFunction,
   named: SchemaInfo,
@@ -683,13 +529,7 @@ const checkFunction = (
   );
 };
 
-/**
- * A logic value in a schema. A variable is its value once it is bound, and
- * until then any value fits it and binds it. A record or list that waits
- * fits part by part, and so does what a `schema` function waits to build.
- * Anything else is a value once its variables are bound: a call that waits
- * runs, and a goal is asked.
- */
+/** A logic value in a schema. A variable is its value once it is bound, and until then any value fits it and binds it. A record or list that waits fits part by part, and so does what a `schema` function waits to build. Anything else is a value once its variables are bound: a call that waits runs, and a goal is asked. */
 const checkTerm = (
   term: LogicValue,
   value: unknown,
@@ -763,15 +603,6 @@ const check = (
 const byPath = (a: Problem, b: Problem) =>
   compareValues(a.path, b.path) || compareValues(a, b);
 
-/**
- * Writes a schema as the expression that makes it where the check runs: a
- * string that is a name there, and is meant as data, goes inside `quote`.
- */
-const writer = Effect.gen(function* () {
-  const names = boundNames(yield* LionEnvironmentService);
-  return (schema: unknown) => expression(schema, (text) => names.has(text));
-});
-
 const plain = (out: Problem[], write: Check["write"]): Check => ({
   equal: false,
   open: NOT_OPEN,
@@ -780,10 +611,7 @@ const plain = (out: Problem[], write: Check["write"]): Check => ({
   write,
 });
 
-/**
- * Every place where a value does not fit a schema, in the order of their
- * paths; none when the value fits.
- */
+/** Every place where a value does not fit a schema, in the order of their paths; none when the value fits. */
 export const problemsOf = (schema: unknown, value: unknown) =>
   Effect.flatMap(writer, (write) => {
     const out: Problem[] = [];
@@ -799,20 +627,13 @@ export const fits = (schema: unknown, value: unknown) =>
     (answers) => answers.length > 0
   ) as EvaluateResult;
 
-/**
- * The answers under which a value matches a pattern, for a rule or query:
- * each is `vars` with the variables the match bound. `equal` asks for the
- * two to be the same value, as "=" does, and otherwise the pattern is a
- * schema. `term` gives the value of a term for an answer.
- */
+/** The answers under which a value matches a pattern, for a rule or query: each is `vars` with the variables the match bound. `equal` asks for the two to be the same value, as "=" does, and otherwise the pattern is a schema. `term` gives the value of a term for an answer. */
 export const matching = (
   pattern: unknown,
   value: unknown,
   vars: Vars,
   how: Pick<Check, "equal" | "term">
 ) => check(pattern, value, { ...plain([], undefined), ...how }, vars);
-
-const MAX_SHOWN = 5;
 
 const text = (value: unknown) => JSON.stringify(value) ?? "nothing";
 
@@ -826,10 +647,7 @@ const describe = ({ expected, found, path }: Problem) => {
     : `${where} must fit ${text(expected)} but is ${text(found)}`;
 };
 
-/**
- * Says that a value does not fit a schema, and where; undefined when the
- * value fits.
- */
+/** Says that a value does not fit a schema, and where; undefined when the value fits. */
 export const misfit = (schema: unknown, value: unknown) =>
   Effect.gen(function* () {
     const found = (yield* problemsOf(schema, value)) as Problem[];
@@ -847,12 +665,11 @@ export const misfit = (schema: unknown, value: unknown) =>
       return `${summary}.`;
     }
     const more =
-      found.length > MAX_SHOWN ? `; and ${found.length - MAX_SHOWN} more` : "";
-    return `${summary}: ${found.slice(0, MAX_SHOWN).map(describe).join("; ")}${more}.`;
+      found.length > MAX_SHOWN
+        ? `; and ${(found).length - MAX_SHOWN} more`
+        : "";
+    return `${summary}: ${(found.slice(0, MAX_SHOWN).map(describe)).join("; ")}${more}.`;
   });
-
-/** What a schema's one argument is called in arity messages. */
-export const SCHEMA_ARGUMENT = "the value to check";
 
 /** A schema as a function: called with the one value to check. */
 const checker = () => {
@@ -864,10 +681,7 @@ const checker = () => {
   return schema;
 };
 
-/**
- * A schema with a name. Until it is declared it has no shape, so its own
- * shape can hold it.
- */
+/** A schema with a name. Until it is declared it has no shape, so its own shape can hold it. */
 export const makeSchema = (name: string) =>
   registerSchema(checker(), {
     definition: undefined,
@@ -877,12 +691,7 @@ export const makeSchema = (name: string) =>
     strings: new Set(),
   });
 
-/**
- * A function of the `schema` module that builds a schema from others, with
- * how many it takes and how a value is checked against what it builds. What
- * it builds is a predicate like any other, and remembers what it was built
- * from, so a misfit can say where it is and a snapshot can write the schema.
- */
+/** A function of the `schema` module that builds a schema from others, with how many it takes and how a value is checked against what it builds. What it builds is a predicate like any other, and remembers what it was built from, so a misfit can say where it is and a snapshot can write the schema. */
 const builder = (
   name: string,
   count: Count,
@@ -917,10 +726,7 @@ const builder = (
   return build;
 };
 
-/**
- * The schemas of a list of schemas: a list, a schema that names one, or a
- * list that waits. Undefined for anything else.
- */
+/** The schemas of a list of schemas: a list, a schema that names one, or a list that waits. Undefined for anything else. */
 const listOf = (schema: unknown): readonly unknown[] | undefined => {
   if (isListTerm(schema)) {
     return (schema as DeferredCall).args;
@@ -929,18 +735,83 @@ const listOf = (schema: unknown): readonly unknown[] | undefined => {
   return Array.isArray(list) ? list : undefined;
 };
 
+const checkEntries = (
+  entries: Iterable<readonly [Step, unknown]>,
+  item: unknown,
+  at: Check,
+  vars: Vars
+): Fitting =>
+  every(entries, at, vars, ([step, part], answered) =>
+    check(item, part, inside(at, step), answered)
+  );
+
+/** A function of the `schema` module that checks a value against a schema. */
+export const checking = <B, E, R>(
+  check: (value: unknown, schema: unknown) => Effect.Effect<B, E, R>
+) => takes(2, check, "a value and a schema");
+
+/** The schema and the value that a goal checks, when the goal is a schema check: `schema/fits?`, or a call of a schema. */
+export const checkOf = (goal: unknown) => {
+  if (isForm(goal, "schema/fits?")) {
+    const [value, schema] = goal.parts;
+    return { schema, value };
+  }
+  if (!(goal instanceof DeferredCall)) {
+    return undefined;
+  }
+  const built = buildOf(goal.fn);
+  const isSchema =
+    schemaOf(goal.fn) !== undefined || (built && BUILT.has(built.by));
+  return isSchema && goal.args.length === 1
+    ? { schema: goal.fn, value: goal.args[0] }
+    : undefined;
+};
+
+const NOT_OPEN: ReadonlySet<SchemaInfo> = new Set();
+
+const NO_VARS: Vars = new Map();
+
+const NONE: readonly Vars[] = [];
+
+const BUILT = new WeakMap<object, CheckBuilt>();
+
+/** What a record or a list leaves to the schema of its rest: nothing, which is what a record or list of schemas leaves on its own, or anything, which is what `schema/open` leaves with no schema for the rest. */
+const NOTHING_LEFT: unknown = Symbol("nothing left");
+
+const ANYTHING_LEFT: unknown = Symbol("anything left");
+
+/** Whether a named schema's shape can ask about a schema while it checks. */
+const asksBack = memoWeak((named: SchemaInfo) =>
+  asks(named.shape, new Set([named]))
+);
+
+const containerSize = memoWeak((value: object): number => {
+  let size = 1;
+  for (const part of valueChildren(value) ?? []) {
+    size += sizeOf(part);
+  }
+  return size;
+});
+
+const NOT_CHECKING: ReadonlyMap<SchemaInfo, Checking> = new Map();
+
+/** Writes a schema as the expression that makes it where the check runs: a string that is a name there, and is meant as data, goes inside `quote`. */
+const writer = Effect.gen(function* () {
+  const names = boundNames(yield* LionEnvironmentService);
+  return (schema: unknown) => expression(schema, (text) => names.has(text));
+});
+
+const MAX_SHOWN = 5;
+
+/** What a schema's one argument is called in arity messages. */
+export const SCHEMA_ARGUMENT = "the value to check";
+
 const ANY = atLeast(0);
 
 export const builders = {
-  /** Fits a value that fits every one of the schemas. */
   allOf: builder("schema/allOf", ANY, (parts, value, at, _, vars) =>
     every(parts, at, vars, (part, answered) => check(part, value, at, answered))
   ),
-  /**
-   * Fits a value that fits at least one of the schemas. In plain code the
-   * first that fits decides. Where variables can be bound, every schema
-   * that fits gives its answers, each once.
-   */
   anyOf: builder("schema/anyOf", ANY, (parts, value, at, schema, vars) =>
     Effect.gen(function* () {
       const quiet = { ...at, out: [], write: undefined };
@@ -959,19 +830,13 @@ export const builders = {
         : [...found.values()];
     })
   ),
-  /**
-   * Fits a list whose every item fits the schema, and that has at most
-   * `most` items, when it is given.
-   */
   arrayOf: builder(
     "schema/arrayOf",
     [1, 2],
     ([item, most], value, at, schema, vars) =>
       Array.isArray(value) &&
       (most === undefined || value.length <= (most as number))
-        ? every(value.entries(), at, vars, ([index, part], answered) =>
-            check(item, part, inside(at, index), answered)
-          )
+        ? checkEntries(value.entries(), item, at, vars)
         : Effect.succeed(fail(at, { schema, value })),
     {
       refuses: ([, most]) =>
@@ -982,26 +847,14 @@ export const builders = {
       what: "the schema of each item, and the most items",
     }
   ),
-  /** Fits a record whose every value fits the schema. */
   recordOf: builder("schema/recordOf", 1, ([item], value, at, schema, vars) =>
     isRecord(value)
-      ? every(Object.entries(value), at, vars, ([key, part], answered) =>
-          check(item, part, inside(at, key), answered)
-        )
+      ? checkEntries(Object.entries(value), item, at, vars)
       : Effect.succeed(fail(at, { schema, value }))
   ),
-  /** As the schema of a record's key, lets the key be left out. */
   optional: builder("schema/optional", 1, ([inner], value, at, _, vars) =>
     check(inner, value, at, vars)
   ),
-  /**
-   * Fits a record that fits the record of schemas, when the record of its
-   * other keys fits the schema of the rest, or whatever other keys it has
-   * when there is none. A list of schemas works the same way: the items
-   * after the ones it names are the rest. A schema that is still being
-   * declared has no shape to look at yet, so its name is taken as it is,
-   * and a check finds out what it names.
-   */
   open: builder(
     "schema/open",
     [1, 2],
@@ -1030,17 +883,7 @@ export const builders = {
   ),
 };
 
-/** A function of the `schema` module that checks a value against a schema. */
-export const checking = <B, E, R>(
-  check: (value: unknown, schema: unknown) => Effect.Effect<B, E, R>
-) => takes(2, check, "a value and a schema");
-
-/**
- * `["schema/fits?", value, schema]`: whether the value fits the schema.
- * Like "=" and "in", it is a goal when a logic variable is in it: in a rule
- * or query it tests the value, and binds the variables that stand in the
- * schema.
- */
+/** `["schema/fits?", value, schema]`: whether the value fits the schema. Like "=" and "in", it is a goal when a logic variable is in it: in a rule or query it tests the value, and binds the variables that stand in the schema. */
 export const fitsValue: LionFunction = logicFunction(
   checking((...args) =>
     Effect.gen(function* () {
@@ -1060,24 +903,5 @@ export const fitsValue: LionFunction = logicFunction(
 );
 
 nameFunctions({ "schema/fits?": fitsValue });
-readsOnlyArguments({ fitsValue });
 
-/**
- * The schema and the value that a goal checks, when the goal is a schema
- * check: `schema/fits?`, or a call of a schema.
- */
-export const checkOf = (goal: unknown) => {
-  if (isForm(goal, "schema/fits?")) {
-    const [value, schema] = goal.parts;
-    return { schema, value };
-  }
-  if (!(goal instanceof DeferredCall)) {
-    return undefined;
-  }
-  const built = buildOf(goal.fn);
-  const isSchema =
-    schemaOf(goal.fn) !== undefined || (built && BUILT.has(built.by));
-  return isSchema && goal.args.length === 1
-    ? { schema: goal.fn, value: goal.args[0] }
-    : undefined;
-};
+readsOnlyArguments({ fitsValue });

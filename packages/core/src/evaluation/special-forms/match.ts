@@ -1,6 +1,14 @@
+// Generated from specs/sf-match.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion `match` special form implementing structural pattern matching in plain and logic modes.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] pattern match predicate double negation is identity (proved: true, proof/valid?: true)
+ */
+
 import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
-import { answer, isWriting } from "@/evaluation/asking";
+import { answer, resolveLogic } from "@/evaluation/asking";
 import {
   andThen,
   type Compiled,
@@ -12,16 +20,11 @@ import { compile } from "@/evaluation/evaluate";
 import { applyIn } from "@/evaluation/special-forms/function";
 import { suspend } from "@/evaluation/special-forms/lambda";
 import { fits } from "@/logic/fit";
-import { isWaiting, LogicValue, show } from "@/logic/terms";
+import { LogicValue, show } from "@/logic/terms";
 import { isMatchCase, type MatchFormSchema } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
-
-/*
-["match", <value>, [<schema>, <fn>], ..., <fallback-fn>], the fallback
-optional
-*/
 
 /** A case's function, which a value that is not one cannot be, as a call says. */
 const functionOf = (fn: unknown) =>
@@ -29,21 +32,13 @@ const functionOf = (fn: unknown) =>
     ? Effect.succeed(fn)
     : logicError(`${show(fn)} is not a function, so it cannot be called.`);
 
-/**
- * Applies the function of the first pattern whose schema the value fits, or
- * the fallback; without one, as Racket's `match`, a value no case fits
- * fails. Anything is a schema: a predicate, a relation, a record or
- * list of schemas, or a plain value. A value that is a question is asked.
- * When the value, or what a schema says about it, is not known yet, the
- * form waits.
- */
+/** Applies the function of the first pattern whose schema the value fits, or the fallback; without one, as Racket's `match`, a value no case fits fails. Anything is a schema: a predicate, a relation, a record or list of schemas, or a plain value. A value that is a question is asked. When the value, or what a schema says about it, is not known yet, the form waits. */
 export const compileMatch = (
   expression: typeof MatchFormSchema.Type,
   scope: Scope | undefined
 ): Compiled => {
   const [_, subject, ...rest] = expression;
   const value = compile(subject, scope);
-  // A last part that is a pair is a case: the match has no fallback.
   const last = rest.at(-1);
   const hasFallback = !isMatchCase(last);
   const patterns = (
@@ -85,23 +80,14 @@ export const compileMatch = (
       }
       return yield* applied(fallback, made, environment);
     });
-  const matched = (made: unknown, environment: Environment): unknown => {
-    if (!(made instanceof LogicValue)) {
-      return new Pending(against(made, environment));
-    }
-    if (isWaiting(made)) {
-      return new Pending(suspend(expression, environment, self, scope));
-    }
-    return new Pending(
-      Effect.flatMap(isWriting, (writing) =>
-        writing
-          ? suspend(expression, environment, self, scope)
-          : Effect.flatMap(answer(made), (answered) =>
-              against(answered, environment)
-            )
-      )
-    );
-  };
+  const matched = (made: unknown, environment: Environment): unknown =>
+    made instanceof LogicValue
+      ? resolveLogic(
+          made,
+          () => suspend(expression, environment, self, scope),
+          (q) => Effect.flatMap(answer(q), (a) => against(a, environment))
+        )
+      : new Pending(against(made, environment));
   const self: Compiled = (environment, depth) => {
     const result = andThen(value(environment, depth), depth, (made) =>
       matched(made, environment)

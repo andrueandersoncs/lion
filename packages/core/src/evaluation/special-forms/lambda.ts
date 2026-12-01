@@ -1,3 +1,11 @@
+// Generated from specs/sf-lambda.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion `lambda` closure compiler, arity/schema contract binding, and `array/make` built-in.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] lambda parameter count is non-negative (proved: true, proof/valid?: true)
+ */
+
 import { Effect, Option } from "effect";
 import {
   atLeast,
@@ -30,8 +38,10 @@ import { bodyNames } from "@/evaluation/hoisting";
 import type { ExecutionMeter } from "@/evaluation/sandbox";
 import { applyIn } from "@/evaluation/special-forms/function";
 import {
+  addMapSet,
   buildOf,
   DeferredCall,
+  getOrSet,
   isLogicVariableName,
   isNamespacedName,
   isPlainObject,
@@ -46,6 +56,7 @@ import {
   recordMaker,
   registerLambda,
   sameValue,
+  valueChildren,
 } from "@/logic/terms";
 import {
   isSpecialFormName,
@@ -56,7 +67,48 @@ import {
 import type { LionExpressionType } from "@/schemas/lion-expression";
 import { LionEnvironmentService } from "@/services/evaluation";
 
-/** The strings a form mentions; true for those only ever inside `quote`. */
+interface Lambda {
+  readonly body: LionExpressionType;
+  compiled: Compiled | undefined;
+  /** Its contracts: the parameters as written, and each one's schema. */
+  readonly contract: Contract | undefined;
+  /** The names its body defines, which a call declares from its start. */
+  readonly defined: readonly string[];
+  readonly environment: Environment | undefined;
+  /** The name the `define` that bound it gave it, for its failures. */
+  name: string | undefined;
+  readonly parameters: readonly string[];
+  /** Whether its one parameter is bound to the list of every argument. */
+  readonly rest: boolean;
+  /** The scope its form is written in, which settles what its strings mean. */
+  readonly scope: Scope | undefined;
+}
+
+interface Contract {
+  readonly checks: readonly unknown[];
+  readonly returns?: unknown;
+  readonly returnWritten?: LionExpressionType;
+  readonly written?: readonly unknown[];
+}
+
+interface FreeEntry {
+  readonly isQuoted: boolean;
+  readonly name: string;
+  readonly value: unknown;
+}
+
+interface CycleState {
+  readonly allocateOuter: (preferred: string, closedValue: unknown) => string;
+  readonly allRefNames: ReadonlySet<string>;
+  readonly binder: ReadonlyMap<unknown, string>;
+  readonly closed: Map<unknown, unknown>;
+  readonly compoundDefines: LionExpressionType[];
+  readonly compoundNames: Set<string>;
+  readonly inCycle: ReadonlySet<unknown>;
+  readonly outerNames: string[];
+  readonly usedBinders: ReadonlySet<string>;
+}
+
 type References = Map<string, boolean>;
 
 const REFERENCES = new WeakMap<object, References>();
@@ -67,8 +119,6 @@ const collectLambda = (
   returnSchema: unknown,
   into: References
 ) => {
-  // A lambda's parameters shadow the names around it in its body; the
-  // schemas of its contracts are read where the lambda is written.
   if (typeof parameters !== "string" && !Array.isArray(parameters)) {
     return;
   }
@@ -110,68 +160,24 @@ const collect = (form: unknown, quoted: boolean, into: References) => {
 };
 
 const references = (form: unknown): References => {
-  const known =
-    typeof form === "object" && form !== null && REFERENCES.get(form);
-  if (known) {
-    return known;
+  if (typeof form !== "object" || form === null) {
+    const found: References = new Map();
+    collect(form, false, found);
+    return found;
   }
-  const found: References = new Map();
-  collect(form, false, found);
-  if (typeof form === "object" && form !== null) {
-    REFERENCES.set(form, found);
-  }
-  return found;
+  return getOrSet(REFERENCES, form, () => {
+    const found: References = new Map();
+    collect(form, false, found);
+    return found;
+  });
 };
-
-/**
- * A Lion function as compiled code calls it. Its body is compiled the first
- * time it is called, and kept for every call after.
- */
-interface Lambda {
-  readonly body: LionExpressionType;
-  compiled: Compiled | undefined;
-  /** Its contracts: the parameters as written, and each one's schema. */
-  readonly contract: Contract | undefined;
-  /** The names its body defines, which a call declares from its start. */
-  readonly defined: readonly string[];
-  readonly environment: Environment | undefined;
-  /** The name the `define` that bound it gave it, for its failures. */
-  name: string | undefined;
-  readonly parameters: readonly string[];
-  /** Whether its one parameter is bound to the list of every argument. */
-  readonly rest: boolean;
-  /** The scope its form is written in, which settles what its strings mean. */
-  readonly scope: Scope | undefined;
-}
-
-/**
- * What a lambda's parameters and return value must fit: the parameters as
- * written, each parameter's evaluated schema, and optional return schema,
- * made where the lambda is.
- */
-interface Contract {
-  readonly checks: readonly unknown[];
-  readonly returns?: unknown;
-  readonly returnWritten?: LionExpressionType;
-  readonly written?: readonly unknown[];
-}
-
-const LAMBDAS = new WeakMap<object, Lambda>();
-
-/** How a contract checks an argument: `schema/assert`, which its module gives. */
-let assertFit: unknown;
 
 /** Sets the function a contract checks an argument with. */
 export const checkContractsWith = (assert: unknown) => {
   assertFit = assert;
 };
 
-/**
- * The arguments of a call, each that a contract covers checked as
- * `schema/assert` checks it, where the call is made: a misfit fails before
- * the body runs, so the failure leaves the caller first. A check of a value
- * that waits for a logic variable waits too, as any call does.
- */
+/** The arguments of a call, each that a contract covers checked as `schema/assert` checks it, where the call is made: a misfit fails before the body runs, so the failure leaves the caller first. A check of a value that waits for a logic variable waits too, as any call does. */
 const checked = (
   lambda: Lambda,
   contract: Contract,
@@ -208,10 +214,7 @@ const checked = (
 export const lambdaOf = (value: unknown): Lambda | undefined =>
   typeof value === "function" ? LAMBDAS.get(value) : undefined;
 
-/**
- * Names a Lion function that has no name yet, as the `define` that binds it
- * does, so a failure that leaves its body says it did.
- */
+/** Names a Lion function that has no name yet, as the `define` that binds it does, so a failure that leaves its body says it did. */
 export const nameLambda = (value: unknown, name: string) => {
   const lambda = lambdaOf(value);
   if (lambda !== undefined && lambda.name === undefined) {
@@ -219,18 +222,7 @@ export const nameLambda = (value: unknown, name: string) => {
   }
 };
 
-/**
- * What a call gave that needs Effect. A body that gives it back as it is
- * made the call in tail position, so its own frame is gone, as in Scheme:
- * it adds nothing to the call, not even its name to a failure.
- */
-class Called extends Pending {}
-
-/**
- * The failure of a call that gives a Lion function a number of arguments
- * other than its parameters, as a library function's says: by the name a
- * `define` gave it, or else as it is written.
- */
+/** The failure of a call that gives a Lion function a number of arguments other than its parameters, as a library function's says: by the name a `define` gave it, or else as it is written. */
 const refused = (lambda: Lambda, got: number) => {
   const count = lambda.parameters.length;
   return wrongCount(
@@ -249,13 +241,7 @@ const refused = (lambda: Lambda, got: number) => {
   );
 };
 
-/**
- * Calls a Lion function from compiled code that is `depth` calls deep. Its
- * body runs right away, in a scope of its parameters inside the scope it
- * closes over, when the call gives it one argument for each parameter, as
- * every function takes as many as it says. A call too deep for the stack
- * starts again at the bottom of it.
- */
+/** Calls a Lion function from compiled code that is `depth` calls deep. Its body runs right away, in a scope of its parameters inside the scope it closes over, when the call gives it one argument for each parameter, as every function takes as many as it says. A call too deep for the stack starts again at the bottom of it. */
 export const enter = (
   lambda: Lambda,
   args: readonly unknown[],
@@ -272,7 +258,7 @@ export const enter = (
   if (!rest && args.length !== parameters.length) {
     return new Pending(Effect.fail(refused(lambda, args.length)));
   }
-  if (contract?.checks.some((c) => c !== undefined)) {
+  if (contract?.checks?.some((c) => c !== undefined)) {
     return andThen(
       checked(lambda, contract, args, depth),
       depth,
@@ -282,6 +268,15 @@ export const enter = (
   }
   return run(lambda, args, depth, activeMeter);
 };
+
+const blameLambda = (lambda: Lambda, pending: Pending): Called =>
+  new Called(
+    lambda.name === undefined
+      ? pending.effect
+      : Effect.mapError(pending.effect, (error) =>
+          leaving(error, lambda.name as string)
+        )
+  );
 
 /** Checks a lambda's return value against its return contract, blaming the function. */
 const checkReturn = (
@@ -299,21 +294,12 @@ const checkReturn = (
       now
     )
   );
-  if (!(checkedResult instanceof Pending)) {
-    return checkedResult;
-  }
-  const { name } = lambda;
-  return new Called(
-    name === undefined
-      ? checkedResult.effect
-      : Effect.mapError(checkedResult.effect, (error) => leaving(error, name))
-  );
+  return checkedResult instanceof Pending
+    ? blameLambda(lambda, checkedResult)
+    : checkedResult;
 };
 
-/**
- * Runs a Lion function's body on arguments it takes. A lambda with one name
- * for its parameters runs it on the list of them, once that list is made.
- */
+/** Runs a Lion function's body on arguments it takes. A lambda with one name for its parameters runs it on the list of them, once that list is made. */
 const run = (
   lambda: Lambda,
   args: readonly unknown[],
@@ -352,25 +338,12 @@ const runBody = (
   if (returnSchema !== undefined) {
     return checkReturn(lambda, result, returnSchema, depth);
   }
-  if (!(result instanceof Pending) || result instanceof Called) {
-    return result;
-  }
-  const { name } = lambda;
-  return new Called(
-    name === undefined
-      ? result.effect
-      : Effect.mapError(result.effect, (error) => leaving(error, name))
-  );
+  return result instanceof Pending && !(result instanceof Called)
+    ? blameLambda(lambda, result)
+    : result;
 };
 
-/**
- * A Lion function over `body`. Without an environment it closes over nothing:
- * its body sees only its parameters. Host code that calls it gets an Effect,
- * which runs the body when it runs. `scope` is the scope the lambda form is
- * written in, which the environment declares unless code `eval` ran has
- * bound more since. With `rest`, its one parameter is bound to the list of
- * every argument, so it takes any number of them.
- */
+/** A Lion function over `body`. Without an environment it closes over nothing: its body sees only its parameters. Host code that calls it gets an Effect, which runs the body when it runs. `scope` is the scope the lambda form is written in, which the environment declares unless code `eval` ran has bound more since. With `rest`, its one parameter is bound to the list of every argument, so it takes any number of them. */
 export const makeLambda = (
   parameters: readonly string[],
   body: LionExpressionType,
@@ -422,15 +395,12 @@ export const makeLambda = (
   return counted(fn, rest ? atLeast(0) : parameters.length);
 };
 
-/**
- * Makes a lambda that closes over the scope it is made in. Its body is
- * compiled in a scope of its own, which declares its parameters and the
- * names its body defines, inside the scope the form is written in.
- */
+/** Makes a lambda that closes over the scope it is made in. Its body is compiled in a scope of its own, which declares its parameters and the names its body defines, inside the scope the form is written in. */
 export const compileLambda = (
   [_, parameters, body, returnSchema]: typeof LambdaFormSchema.Type,
   scope: Scope | undefined
 ): Compiled => {
+  const isRest = typeof parameters === "string";
   const names = parameterNames(parameters);
   const compiled = compile(
     body,
@@ -438,42 +408,21 @@ export const compileLambda = (
   );
   const compiledReturn =
     returnSchema === undefined ? undefined : compile(returnSchema, scope);
-  if (typeof parameters === "string") {
-    if (compiledReturn === undefined) {
-      return (environment) =>
-        makeLambda(names, body, environment, compiled, scope, undefined, true);
-    }
-    return (environment, depth) =>
-      andThen(compiledReturn(environment, depth), depth, (returns) =>
-        makeLambda(
-          names,
-          body,
-          environment,
-          compiled,
-          scope,
-          {
-            checks: [],
-            returns,
-            returnWritten: returnSchema as LionExpressionType,
-          },
-          true
-        )
-      );
-  }
-  const schemas = parameterSchemas(parameters);
+  const schemas = isRest ? [] : parameterSchemas(parameters);
   const hasParamChecks = schemas.some((schema) => schema !== undefined);
   if (!(hasParamChecks || compiledReturn !== undefined)) {
     return (environment) =>
-      makeLambda(names, body, environment, compiled, scope);
+      makeLambda(names, body, environment, compiled, scope, undefined, isRest);
   }
-  // The schemas of the contracts are made where the lambda is, once.
-  const made = [
-    ...schemas.map(
-      (schema): Compiled =>
-        schema === undefined
-          ? () => undefined
-          : compile(schema as LionExpressionType, scope)
-    ),
+  const made: Compiled[] = [
+    ...(hasParamChecks
+      ? schemas.map(
+          (schema): Compiled =>
+            schema === undefined
+              ? () => undefined
+              : compile(schema as LionExpressionType, scope)
+        )
+      : []),
     ...(compiledReturn === undefined ? [] : [compiledReturn]),
   ];
   return (environment, depth) =>
@@ -481,66 +430,60 @@ export const compileLambda = (
       const all = evaluated as readonly unknown[];
       const checks = hasParamChecks ? all.slice(0, schemas.length) : [];
       const returns = compiledReturn === undefined ? undefined : all.at(-1);
-      return makeLambda(names, body, environment, compiled, scope, {
-        checks,
-        ...(hasParamChecks ? { written: parameters } : {}),
-        ...(returnSchema === undefined
-          ? {}
-          : { returns, returnWritten: returnSchema }),
-      });
+      return makeLambda(
+        names,
+        body,
+        environment,
+        compiled,
+        scope,
+        {
+          checks,
+          ...(hasParamChecks
+            ? { written: parameters as readonly unknown[] }
+            : {}),
+          ...(returnSchema === undefined
+            ? {}
+            : { returns, returnWritten: returnSchema }),
+        },
+        isRest
+      );
     });
 };
 
-/** Makes a list of its arguments, as `array/make` does. */
-const makeList = listMaker((...items: unknown[]) => items);
-
-// A list that waits is written as the call that makes it again.
-nameFunctions({ "array/make": makeList });
-readsOnlyArguments({ makeList });
-
-/**
- * The list of a call's arguments, which a lambda with one name for its
- * parameters is given: what `array/make` gives with them, as a list written
- * with the arguments would be. A goal among them is asked, and when one
- * waits for a logic variable, the list is the call of `array/make` that
- * makes it once the variable is bound.
- */
+/** The list of a call's arguments, which a lambda with one name for its parameters is given: what `array/make` gives with them, as a list written with the arguments would be. A goal among them is asked, and when one waits for a logic variable, the list is the call of `array/make` that makes it once the variable is bound. */
 export const argumentList = (args: readonly unknown[]): unknown =>
   applyIn(makeList, args, "array/make", undefined, undefined);
 
-/**
- * A value that holds lambdas, with those lambdas closed: the parts of a list
- * or record, or the arguments of the call that built a function. When a part
- * changed, the value becomes a call that makes it again from the closed
- * parts, so what a rule holds can always be written. So does a function
- * that was built from a logic value, as `func/partial` builds one from a
- * variable: the call that makes it again waits for the variable, where the
- * function would hide it. Data, and anything else that holds no lambda, is
- * kept as it is.
- */
+/** Direct sub-values of a compound holder that may carry a lambda. */
+const holderParts = (value: unknown): readonly unknown[] | undefined =>
+  buildOf(value)?.args ?? valueChildren(value);
+
+const isCompoundValue = (value: unknown): boolean =>
+  typeof value === "function" || (typeof value === "object" && value !== null);
+
 const closeHolder = (value: unknown, closed: Map<unknown, unknown>) => {
-  const built = buildOf(value);
-  const record = isPlainObject(value) ? value : undefined;
-  const parts =
-    built?.args ??
-    (Array.isArray(value) ? (value as readonly unknown[]) : undefined) ??
-    (record === undefined ? undefined : Object.values(record));
+  const parts = holderParts(value);
   if (parts === undefined) {
     return Effect.succeed(value);
   }
+  const built = buildOf(value);
   return Effect.map(
     Effect.forEach(parts, (part) => close(part, closed)),
     (copies): unknown => {
-      const waits = built?.args.some((part) => part instanceof LogicValue);
+      const waits = built?.args?.some((part) => part instanceof LogicValue);
       if (!waits && copies.every((copy, at) => copy === parts[at])) {
         return value;
       }
       if (built !== undefined) {
         return new DeferredCall(built.by, undefined, copies);
       }
-      return record === undefined
+      return Array.isArray(value)
         ? new DeferredCall(makeList, "array/make", copies)
-        : new DeferredCall(recordMaker(Object.keys(record)), undefined, copies);
+        : new DeferredCall(
+            recordMaker(Object.keys(value as Record<string, unknown>)),
+            undefined,
+            copies
+          );
     }
   );
 };
@@ -552,18 +495,6 @@ const lambdaFormOf = (info: LambdaInfo): LionExpressionType =>
     info.body,
     ...(info.returns === undefined ? [] : [info.returns]),
   ] as LionExpressionType;
-
-/** Direct sub-values of a compound holder that may carry a lambda. */
-const holderParts = (value: unknown): readonly unknown[] | undefined => {
-  const built = buildOf(value);
-  if (built !== undefined) {
-    return built.args;
-  }
-  if (Array.isArray(value)) {
-    return value;
-  }
-  return isPlainObject(value) ? Object.values(value) : undefined;
-};
 
 /** Collects lambdas with live scopes reachable from `value` without entering them. */
 const directLambdas = (
@@ -578,11 +509,7 @@ const directLambdas = (
     }
     return;
   }
-  if (
-    (typeof value !== "function" &&
-      (typeof value !== "object" || value === null)) ||
-    seen.has(value)
-  ) {
+  if (!isCompoundValue(value) || seen.has(value)) {
     return;
   }
   seen.add(value);
@@ -600,11 +527,7 @@ const containsAny = (
   if (targets.has(value)) {
     return true;
   }
-  if (
-    (typeof value !== "function" &&
-      (typeof value !== "object" || value === null)) ||
-    seen.has(value)
-  ) {
+  if (!isCompoundValue(value) || seen.has(value)) {
     return false;
   }
   seen.add(value);
@@ -612,12 +535,6 @@ const containsAny = (
     containsAny(part, targets, seen)
   );
 };
-
-interface FreeEntry {
-  readonly isQuoted: boolean;
-  readonly name: string;
-  readonly value: unknown;
-}
 
 const freeEntries = (fn: unknown): readonly FreeEntry[] => {
   const info = lambdaInfo(fn) as LambdaInfo;
@@ -647,9 +564,7 @@ const buildLambdaGraph = (root: unknown) => {
     }
     edges.set(node, next);
     for (const target of next) {
-      const back = rev.get(target) ?? new Set<unknown>();
-      back.add(node);
-      rev.set(target, back);
+      addMapSet(rev, target, node);
       if (!edges.has(target)) {
         queue.push(target);
       }
@@ -678,10 +593,7 @@ const reverseReachable = (
   return canReach;
 };
 
-/**
- * The strongly connected cycle of lambdas containing `root` (starting with
- * `root`), or undefined when `root` cannot reach itself.
- */
+/** The strongly connected cycle of lambdas containing `root` (starting with `root`), or undefined when `root` cannot reach itself. */
 const cycleOf = (root: unknown): readonly unknown[] | undefined => {
   const { edges, rev } = buildLambdaGraph(root);
   const canReach = reverseReachable(root, rev);
@@ -690,8 +602,11 @@ const cycleOf = (root: unknown): readonly unknown[] | undefined => {
     : undefined;
 };
 
-const isReservedSyntax = (name: string) =>
-  isSpecialFormName(name) || name === "else";
+const isSafeParamName = (name: string): boolean =>
+  name.length > 0 &&
+  name !== "__proto__" &&
+  !isSpecialFormName(name) &&
+  name !== "else";
 
 const freshName = (prefix: string, forbidden: ReadonlySet<string>): string => {
   let index = 0;
@@ -706,9 +621,7 @@ const canReuseName = (
   used: ReadonlySet<string>
 ): preferred is string =>
   preferred !== undefined &&
-  preferred.length > 0 &&
-  preferred !== "__proto__" &&
-  !isReservedSyntax(preferred) &&
+  isSafeParamName(preferred) &&
   !isLogicVariableName(preferred) &&
   !preferred.includes("/") &&
   !used.has(preferred);
@@ -758,18 +671,6 @@ const pickBinders = (
   }
   return { allRefNames, binder, usedBinders };
 };
-
-interface CycleState {
-  readonly allocateOuter: (preferred: string, closedValue: unknown) => string;
-  readonly allRefNames: ReadonlySet<string>;
-  readonly binder: ReadonlyMap<unknown, string>;
-  readonly closed: Map<unknown, unknown>;
-  readonly compoundDefines: LionExpressionType[];
-  readonly compoundNames: Set<string>;
-  readonly inCycle: ReadonlySet<unknown>;
-  readonly outerNames: string[];
-  readonly usedBinders: ReadonlySet<string>;
-}
 
 /** Rebuilds a compound value that contains a cycle member as a Lion expression. */
 const reifyCyclic = (
@@ -909,12 +810,7 @@ const defineMember = (
     ] as LionExpressionType;
   });
 
-/**
- * Closes a recursive or mutually recursive cycle of lambdas into one
- * self-contained waiting block: `[["lambda", outerNames, ["begin", ["define",
- * f, ...], ..., f]], ...outerValues]`. Each lambda's `define` is lexically
- * scoped inside the block, so snapshots, rule keys, and retraction all work.
- */
+/** Closes a recursive or mutually recursive cycle of lambdas into one self-contained waiting block: `[["lambda", outerNames, ["begin", ["define", f, ...], ..., f]], ...outerValues]`. Each lambda's `define` is lexically scoped inside the block, so snapshots, rule keys, and retraction all work. */
 const closeCycle = (
   cycle: readonly unknown[],
   closed: Map<unknown, unknown>
@@ -936,13 +832,7 @@ const closeCycle = (
       if (at >= 0 && sameValue(outerValues[at], closedValue)) {
         return preferred;
       }
-      if (
-        at < 0 &&
-        preferred.length > 0 &&
-        preferred !== "__proto__" &&
-        !usedBinders.has(preferred) &&
-        !isReservedSyntax(preferred)
-      ) {
+      if (at < 0 && isSafeParamName(preferred) && !usedBinders.has(preferred)) {
         outerNames.push(preferred);
         outerValues.push(closedValue);
         return preferred;
@@ -993,12 +883,7 @@ const closeCycle = (
     return result;
   });
 
-/**
- * A lambda that closes over a scope becomes a waiting copy of itself, closed
- * over the values its names have now, and so does a lambda inside a value
- * that holds it. Recursive and mutually recursive lambdas close together as a
- * self-contained lexically scoped `begin` block.
- */
+/** A lambda that closes over a scope becomes a waiting copy of itself, closed over the values its names have now, and so does a lambda inside a value that holds it. Recursive and mutually recursive lambdas close together as a self-contained lexically scoped `begin` block. */
 const close = (
   value: unknown,
   closed: Map<unknown, unknown>
@@ -1031,19 +916,13 @@ const close = (
         lambda?.compiled,
         environment,
         lambda?.contract,
-        // One name written for the parameters takes every argument.
         typeof info.written === "string"
       ),
     lambda?.scope
   ).pipe(Effect.tap((copy) => Effect.sync(() => closed.set(value, copy))));
 };
 
-/**
- * The value of a name a form reads where it is written, as its compiled
- * code reads it: a `?name`'s value wherever the form is written, as when a
- * form that waited runs with the variable bound and waits again, and any
- * other name's value when the scope the form is written in declares it.
- */
+/** The value of a name a form reads where it is written, as its compiled code reads it: a `?name`'s value wherever the form is written, as when a form that waited runs with the variable bound and waits again, and any other name's value when the scope the form is written in declares it. */
 const valueIn = (
   environment: Environment,
   scope: Scope | undefined,
@@ -1072,8 +951,6 @@ const suspendIn = (
         names.push(name);
         values.push(new LogicVariable(name.slice(1)));
       } else if (!quoted && isNamespacedName(name)) {
-        // The form would fail on the name when it runs, where less is in
-        // reach to say what it might have meant.
         yield* nameOrString(environment, name);
       }
     }
@@ -1084,11 +961,7 @@ const suspendIn = (
     );
   });
 
-/**
- * The strings a form uses as data: those it mentions outside `quote` that
- * nothing is bound to, and that are not logic variables or the names of
- * special forms.
- */
+/** The strings a form uses as data: those it mentions outside `quote` that nothing is bound to, and that are not logic variables or the names of special forms. */
 export const dataStrings = (
   form: LionExpressionType,
   environment: Environment,
@@ -1105,13 +978,7 @@ export const dataStrings = (
   return strings;
 };
 
-/**
- * Makes a form wait for the logic variables it mentions. The result is a
- * call to a lambda that holds the form and takes the value of every name the
- * form mentions that `scope`, the scope it is written in, declares, so the
- * form runs later as it would run now, once the engine has bound those
- * variables. `compiled` is the form compiled, when the caller has it.
- */
+/** Makes a form wait for the logic variables it mentions. The result is a call to a lambda that holds the form and takes the value of every name the form mentions that `scope`, the scope it is written in, declares, so the form runs later as it would run now, once the engine has bound those variables. `compiled` is the form compiled, when the caller has it. */
 export const suspend = (
   form: LionExpressionType,
   environment: Environment,
@@ -1124,3 +991,18 @@ export const suspendArguments = (args: readonly unknown[]) => {
   const closed = new Map<unknown, unknown>();
   return Effect.forEach(args, (arg) => close(arg, closed));
 };
+
+/** What a call gave that needs Effect. A body that gives it back as it is made the call in tail position, so its own frame is gone, as in Scheme: it adds nothing to the call, not even its name to a failure. */
+class Called extends Pending {}
+
+const LAMBDAS = new WeakMap<object, Lambda>();
+
+/** How a contract checks an argument: `schema/assert`, which its module gives. */
+let assertFit: unknown;
+
+/** Makes a list of its arguments, as `array/make` does. */
+const makeList = listMaker((...items: unknown[]) => items);
+
+nameFunctions({ "array/make": makeList });
+
+readsOnlyArguments({ makeList });

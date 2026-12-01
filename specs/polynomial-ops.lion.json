@@ -1,0 +1,87 @@
+{
+  "module": "polynomial-ops",
+  "target": "packages/core/src/logic/polynomial-ops.ts",
+  "description": "Verified comparison operator reversal and sign-negation evaluation for polynomial & SMT solvers.",
+  "types": {
+    "CmpOp": "\"<\" | \"<=\" | \"=\" | \"!=\" | \">\" | \">=\"",
+    "PolyComparison": "\"=\" | \">\" | \">=\" | \"<\" | \"<=\""
+  },
+  "functions": [
+    {
+      "name": "flipOp",
+      "doc": "Reverses a comparison operator when both sides are multiplied by a negative scalar.",
+      "params": [["op", "PolyComparison"]],
+      "returns": "PolyComparison",
+      "body": [
+        "cond",
+        [["value/equals?", "op", "<"], ">"],
+        [["value/equals?", "op", "<="], ">="],
+        [["value/equals?", "op", ">"], "<"],
+        [["value/equals?", "op", ">="], "<="],
+        ["else", "="]
+      ]
+    },
+    {
+      "name": "evaluateCmp",
+      "doc": "Evaluates a comparison operator against a signed comparison result (cmp vs 0).",
+      "params": [["op", "CmpOp"], ["cmp", "number"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["value/equals?", "op", "="], ["value/equals?", "cmp", 0]],
+        [["value/equals?", "op", "!="], ["not", ["value/equals?", "cmp", 0]]],
+        [["value/equals?", "op", ">"], ["number/greaterThan", "cmp", 0]],
+        [
+          ["value/equals?", "op", ">="],
+          ["number/greaterThanOrEqualTo", "cmp", 0]
+        ],
+        [["value/equals?", "op", "<"], ["number/lessThan", "cmp", 0]],
+        ["else", ["number/lessThanOrEqualTo", "cmp", 0]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "flipOp is an involution: flipOp(flipOp(op)) = op for all operators",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?op"],
+          [
+            "and",
+            ["in", "?op", ["quote", ["=", "<", "<=", ">", ">="]]],
+            ["not", ["=", ["flipOp", ["flipOp", "?op"]], "?op"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "flipOp preserves equality",
+      "goal": ["=", ["flipOp", "="], "="]
+    },
+    {
+      "name": "Sign-negation equivalence: evaluateCmp(op, x) <=> evaluateCmp(flipOp(op), -x) for all op and all integers x",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?op", "?x"],
+          [
+            "and",
+            ["in", "?op", ["quote", ["=", "<", "<=", ">", ">="]]],
+            ["schema/fits?", "?x", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                ["evaluateCmp", "?op", "?x"],
+                ["evaluateCmp", ["flipOp", "?op"], ["number/subtract", 0, "?x"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

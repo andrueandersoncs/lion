@@ -1,26 +1,25 @@
+// Generated from specs/autofix.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Machine-applicable RFC 6902 JSON Patch quick-fixes derived from Lion static
- * analysis (`analyze`) and Lion-written lints (`lint`).
+ * Machine-applicable RFC 6902 JSON Patch quick-fixes derived from Lion static analysis (`analyze`) and Lion-written lints (`lint`).
  *
- * Designed for agent loops and IDEs: instead of burning an LLM retry turn to
- * fix deterministic mistakes (misspelled `module/name`, bare list pattern
- * `["?a", "?b"]`, multi-goal `query`/`find` missing `and`, bare logic variable
- * in a ground `fact`), callers can inspect or apply the returned patches directly.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] wrapMultiGoals wraps multi-goal query (with and without options) and find forms into explicit and-conjunctions (proved: true, proof/valid?: true)
+ * - [prove] replaceFix emits a single RFC 6902 replace op targeting the exact diagnostic pointer (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { analyze, flattenAnalysis } from "@/analysis/analyze";
+import {
+  type JsonPatchOp as AutofixJsonPatchOp,
+  applyJsonPatches as applyJsonPatchesKernel,
+  valueAtPointer,
+} from "@/analysis/autofix-patch";
 import { lint } from "@/analysis/lint";
 import { stdlib } from "@/modules";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 
-/** A single RFC 6902 JSON Patch operation. */
-export interface JsonPatchOp {
-  readonly op: "replace" | "add" | "remove";
-  readonly path: string;
-  readonly value?: unknown;
-}
+export type { JsonPatchOp } from "@/analysis/autofix-patch";
 
-/** A suggested auto-fix alongside the diagnostic that motivated it. */
 export interface AutoFix {
   readonly at: string;
   readonly message: string;
@@ -28,107 +27,23 @@ export interface AutoFix {
   readonly severity: "error" | "warning";
 }
 
+export interface SuggestFixesOptions {
+  /** Relations already declared in a persisted database (for lint checks). */
+  readonly declared?: readonly string[];
+  /** Environment bindings visible to the program (defaults to `stdlib`). */
+  readonly environment?: Readonly<Record<string, unknown>>;
+}
+
+type JsonPatchOp = AutofixJsonPatchOp;
+
 const DID_YOU_MEAN = /Did you mean "([^"]+)"\?/;
+
 const BARE_CALL_SUGGESTION = /Did you mean "([^"]+)"/;
 
-const decodePointer = (pointer: string): readonly string[] =>
-  pointer === ""
-    ? []
-    : pointer
-        .split("/")
-        .slice(1)
-        .map((segment) => segment.replaceAll("~1", "/").replaceAll("~0", "~"));
+/** Pure immutable RFC 6902 patch applier for Lion JSON programs (verified & extracted from specs/autofix-patch.lion.json). */
+export const applyJsonPatches = applyJsonPatchesKernel;
 
-const valueAtPointer = (root: unknown, pointer: string): unknown =>
-  decodePointer(pointer).reduce<unknown>((current, key) => {
-    if (Array.isArray(current)) {
-      return current[Number(key)];
-    }
-    if (typeof current === "object" && current !== null) {
-      return (current as Record<string, unknown>)[key];
-    }
-    return undefined;
-  }, root);
-
-const updateArrayAt = (
-  items: readonly unknown[],
-  head: string,
-  tail: readonly string[],
-  op: "replace" | "add" | "remove",
-  value: unknown
-): unknown[] => {
-  const index = head === "-" ? items.length : Number(head);
-  const copy = [...items];
-  if (tail.length > 0) {
-    copy[index] = setAtPointer(copy[index], tail, op, value);
-    return copy;
-  }
-  if (op === "remove") {
-    copy.splice(index, 1);
-  } else if (op === "add") {
-    copy.splice(index, 0, value);
-  } else {
-    copy[index] = value;
-  }
-  return copy;
-};
-
-const updateRecordAt = (
-  obj: Record<string, unknown>,
-  head: string,
-  tail: readonly string[],
-  op: "replace" | "add" | "remove",
-  value: unknown
-): Record<string, unknown> => {
-  const record = { ...obj };
-  if (tail.length > 0) {
-    record[head] = setAtPointer(record[head], tail, op, value);
-    return record;
-  }
-  if (op === "remove") {
-    delete record[head];
-  } else {
-    record[head] = value;
-  }
-  return record;
-};
-
-const setAtPointer = (
-  root: unknown,
-  segments: readonly string[],
-  op: "replace" | "add" | "remove",
-  value: unknown
-): unknown => {
-  if (segments.length === 0) {
-    return op === "remove" ? undefined : value;
-  }
-  const [head, ...tail] = segments as [string, ...string[]];
-  if (Array.isArray(root)) {
-    return updateArrayAt(root, head, tail, op, value);
-  }
-  if (typeof root === "object" && root !== null) {
-    return updateRecordAt(
-      root as Record<string, unknown>,
-      head,
-      tail,
-      op,
-      value
-    );
-  }
-  return root;
-};
-
-/** Pure immutable RFC 6902 patch applier for Lion JSON programs. */
-export const applyJsonPatches = (
-  program: unknown,
-  patches: readonly JsonPatchOp[]
-): unknown =>
-  patches.reduce(
-    (current, patch) =>
-      setAtPointer(current, decodePointer(patch.path), patch.op, patch.value),
-    program
-  );
-
+/** Builds a single RFC 6902 replace AutoFix record. */
 const replaceFix = (
   at: string,
   message: string,
@@ -141,21 +56,25 @@ const replaceFix = (
   severity,
 });
 
+/** Wraps multi-goal `query` or `find` forms in an explicit `["and", ...]` conjunction. */
 const wrapMultiGoals = (target: readonly unknown[]): unknown => {
-  if (target[0] === "query" && target.length >= 3) {
+  if (target.at(0) === "query" && target.length >= 3) {
     const last = target.at(-1);
     const hasOptions =
       typeof last === "object" && last !== null && !Array.isArray(last);
     const goals = hasOptions ? target.slice(1, -1) : target.slice(1);
-    return hasOptions
-      ? ["query", ["and", ...goals], last]
-      : ["query", ["and", ...goals]];
+    if (hasOptions) {
+      return ["query", ["and", ...goals], last];
+    }
+    return ["query", ["and", ...goals]];
   }
-  return target[0] === "find" && target.length >= 4
-    ? ["find", target[1], ["and", ...target.slice(2)]]
-    : undefined;
+  if (target.at(0) === "find" && target.length >= 4) {
+    return ["find", target.at(1), ["and", ...target.slice(2)]];
+  }
+  return undefined;
 };
 
+/** Maps a single lint warning at pointer `at` into a deterministic RFC 6902 quick-fix when applicable. */
 const fixForLint = (
   program: unknown,
   at: string,
@@ -179,47 +98,28 @@ const fixForLint = (
     : undefined;
 };
 
-export interface SuggestFixesOptions {
-  /** Relations already declared in a persisted database (for lint checks). */
-  readonly declared?: readonly string[];
-  /** Environment bindings visible to the program (defaults to `stdlib`). */
-  readonly environment?: Readonly<Record<string, unknown>>;
-}
-
+/** Extracts Did-you-mean replacement fixes from a flattened static-analysis node. */
 const fixFromNode = (
   node: ReturnType<typeof flattenAnalysis>[number]
 ): readonly AutoFix[] => {
-  if (typeof node.value !== "string") {
+  if (!(typeof node.value === "string")) {
     return [];
   }
   const out: AutoFix[] = [];
-  const errMatch =
-    node.diagnostic === undefined ? null : DID_YOU_MEAN.exec(node.diagnostic);
-  if (errMatch?.[1] !== undefined && node.diagnostic !== undefined) {
-    out.push({
-      at: node.pointer,
-      message: node.diagnostic,
-      patch: [{ op: "replace", path: node.pointer, value: errMatch[1] }],
-      severity: "error",
-    });
-  }
-  const warnMatch =
-    node.warning === undefined ? null : BARE_CALL_SUGGESTION.exec(node.warning);
-  if (warnMatch?.[1] !== undefined && node.warning !== undefined) {
-    out.push({
-      at: node.pointer,
-      message: node.warning,
-      patch: [{ op: "replace", path: node.pointer, value: warnMatch[1] }],
-      severity: "warning",
-    });
+  const checks = [
+    [node.diagnostic, DID_YOU_MEAN, "error"],
+    [node.warning, BARE_CALL_SUGGESTION, "warning"],
+  ] as const;
+  for (const [text, re, severity] of checks) {
+    const match = text === undefined ? null : re.exec(text);
+    if (match?.[1] !== undefined && text !== undefined) {
+      out.push(replaceFix(node.pointer, text, match[1], severity));
+    }
   }
   return out;
 };
 
-/**
- * Analyzes and lints `program`, returning deterministic RFC 6902 JSON Patch
- * quick-fixes for fixable errors and warnings.
- */
+/** Analyzes and lints `program`, returning deterministic RFC 6902 JSON Patch quick-fixes for fixable errors and warnings. */
 export const suggestFixes = (
   program: unknown,
   options: SuggestFixesOptions = {}
@@ -234,7 +134,6 @@ export const suggestFixes = (
         fixes.push(fix);
       }
     };
-
     const tree = analyze(
       program as LionExpressionType,
       options.environment ?? stdlib
@@ -244,13 +143,11 @@ export const suggestFixes = (
         push(fix);
       }
     }
-
     for (const item of lints) {
       const fix = fixForLint(program, item.at, item.warning);
       if (fix !== undefined) {
         push(fix);
       }
     }
-
     return fixes.sort((a, b) => a.at.localeCompare(b.at));
   });

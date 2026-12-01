@@ -1,19 +1,26 @@
+// Generated from specs/calc.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Lean-style structured equational and inequality reasoning chains (`proof/calc`).
+ * Lean-style structured equational and inequality reasoning chains (`proof/calc`). Verifies a chain step by step using `proof/smt` or `proof/simp`, tracks the composed transitive relation, reports the exact failing step index, and emits a kernel-verifiable `calc` certificate.
  *
- * Verifies a chain `t_0 op_1 t_1 op_2 t_2 ... op_n t_n` step by step using
- * `proof/smt`, `proof/simp`, or pre-verified certificates, tracks the composed
- * transitive relation (`=`, `<=`, `<`, `>=`, `>`), reports the exact failing
- * step index, and emits a kernel-verifiable `calc` certificate.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] buildCalcCertificate tags every certificate with kind 'calc' and preserves start, end, op, and steps (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
+import { checkCalcCertificate as checkCalcKernel } from "@/logic/calc-kernel";
+import {
+  type CalcOp,
+  composeCalcOp,
+  isValidCalcOp,
+  negateCalcOp,
+} from "@/logic/calc-ops";
 import { runSimplifier } from "@/logic/simp";
 import { solveSmt } from "@/logic/smt";
-import { isPlainObject, sameValue, show } from "@/logic/terms";
+import { isPlainObject, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
-export type CalcOp = "<" | "<=" | "=" | ">" | ">=";
+export type { CalcOp } from "@/logic/calc-ops";
 
 export interface CalcStepCertificate {
   readonly from: unknown;
@@ -42,44 +49,24 @@ export interface CalcResult {
   readonly to?: unknown;
 }
 
-const VALID_OPS = new Set<string>(["=", "<=", "<", ">=", ">"]);
-
-const NEGATE_CALC_OP: Readonly<Record<CalcOp, string>> = {
-  "<": ">=",
-  "<=": ">",
-  "=": "!=",
-  ">": "<=",
-  ">=": "<",
-};
-
-const CALC_COMPOSE_TABLE: Readonly<Record<string, CalcOp>> = {
-  "<=:<": "<",
-  "<=:<=": "<=",
-  "<:<": "<",
-  "<:<=": "<",
-  ">=:>": ">",
-  ">=:>=": ">=",
-  ">:>": ">",
-  ">:>=": ">",
-};
-
-/** Composes two transitive relations, or returns `undefined` if directions clash. */
-export const composeCalcOp = (a: CalcOp, b: CalcOp): CalcOp | undefined => {
-  if (a === "=") {
-    return b;
-  }
-  if (b === "=") {
-    return a;
-  }
-  return CALC_COMPOSE_TABLE[`${a}:${b}`];
-};
-
 interface ParsedStep {
   readonly by: unknown;
   readonly op: CalcOp;
   readonly to: unknown;
 }
 
+/** Small trusted kernel checker for `calc` proof certificates (verified & extracted from specs/calc-kernel.lion.json). */
+export const checkCalcCertificate = checkCalcKernel;
+
+/** Constructs a canonical `calc` certificate record from verified chain endpoints and steps. */
+const buildCalcCertificate = (
+  start: unknown,
+  end: unknown,
+  op: CalcOp,
+  steps: readonly CalcStepCertificate[]
+): CalcCertificate => ({ end, kind: "calc", op, start, steps });
+
+/** Parses and validates the `steps` array of a `proof/calc` specification. */
 const parseCalcSteps = (
   raw: unknown
 ): Effect.Effect<readonly ParsedStep[], EvaluationError> => {
@@ -96,14 +83,15 @@ const parseCalcSteps = (
       );
     }
     const op = item.op === undefined ? "=" : item.op;
-    if (typeof op !== "string" || !VALID_OPS.has(op)) {
+    if (!isValidCalcOp(op)) {
       return logicError(`proof/calc unsupported step operator ${show(op)}.`);
     }
-    out.push({ by: item.by, op: op as CalcOp, to: item.to });
+    out.push({ by: item.by, op, to: item.to });
   }
   return Effect.succeed(out);
 };
 
+/** Verifies a single equational `proof/calc` step via `runSimplifier`. */
 const verifyCalcSimpStep = (
   from: unknown,
   step: ParsedStep,
@@ -131,6 +119,7 @@ const verifyCalcSimpStep = (
   );
 };
 
+/** Verifies one step of a `proof/calc` chain using either `simp` or `proof/smt`. */
 const verifyCalcStep = (
   from: unknown,
   step: ParsedStep,
@@ -147,7 +136,7 @@ const verifyCalcStep = (
   if (isPlainObject(step.by) && "simp" in step.by) {
     return verifyCalcSimpStep(from, step, assumptions, step.by);
   }
-  const negated = [NEGATE_CALC_OP[step.op], from, step.to];
+  const negated = [negateCalcOp(step.op), from, step.to];
   const formula =
     assumptions.length > 0 ? ["and", ...assumptions, negated] : negated;
   const smtInput = vars === undefined ? formula : { formula, vars };
@@ -162,10 +151,7 @@ const verifyCalcStep = (
   });
 };
 
-/**
- * Evaluates `proof/calc`: verifies a transitive chain of equalities/inequalities
- * and produces a kernel-verifiable `calc` certificate.
- */
+/** Evaluates `proof/calc`: verifies a transitive chain of equalities/inequalities and produces a kernel-verifiable `calc` certificate. */
 export const runCalcProof = (
   spec: unknown
 ): Effect.Effect<CalcResult, EvaluationError> =>
@@ -183,7 +169,6 @@ export const runCalcProof = (
     const verifiedSteps: CalcStepCertificate[] = [];
     let current = spec.start;
     let combinedOp: CalcOp = "=";
-
     for (let i = 0; i < steps.length; i += 1) {
       const step = steps[i] as ParsedStep;
       const nextOp = composeCalcOp(combinedOp, step.op);
@@ -214,14 +199,12 @@ export const runCalcProof = (
       current = step.to;
       combinedOp = nextOp;
     }
-
-    const proof: CalcCertificate = {
-      end: current,
-      kind: "calc",
-      op: combinedOp,
-      start: spec.start,
-      steps: verifiedSteps,
-    };
+    const proof: CalcCertificate = buildCalcCertificate(
+      spec.start,
+      current,
+      combinedOp,
+      verifiedSteps
+    );
     return {
       end: current,
       op: combinedOp,
@@ -230,60 +213,3 @@ export const runCalcProof = (
       start: spec.start,
     };
   });
-
-const isCalcHeader = (cert: unknown): cert is Record<string, unknown> =>
-  isPlainObject(cert) &&
-  cert.kind === "calc" &&
-  typeof cert.op === "string" &&
-  VALID_OPS.has(cert.op) &&
-  "start" in cert &&
-  "end" in cert &&
-  Array.isArray(cert.steps) &&
-  cert.steps.length > 0;
-
-const checkSingleCalcStep = (
-  raw: unknown,
-  cur: unknown,
-  combined: CalcOp,
-  verifySubProof: (sub: unknown) => boolean
-): { readonly combined: CalcOp; readonly next: unknown } | undefined => {
-  if (
-    !isPlainObject(raw) ||
-    typeof raw.op !== "string" ||
-    !VALID_OPS.has(raw.op) ||
-    !("from" in raw) ||
-    !("to" in raw) ||
-    !("proof" in raw)
-  ) {
-    return undefined;
-  }
-  if (!sameValue(raw.from, cur)) {
-    return undefined;
-  }
-  const nextOp = composeCalcOp(combined, raw.op as CalcOp);
-  if (nextOp === undefined || !verifySubProof(raw.proof)) {
-    return undefined;
-  }
-  return { combined: nextOp, next: raw.to };
-};
-
-/** Small trusted kernel checker for `calc` proof certificates. */
-export const checkCalcCertificate = (
-  cert: unknown,
-  verifySubProof: (sub: unknown) => boolean
-): boolean => {
-  if (!isCalcHeader(cert)) {
-    return false;
-  }
-  let cur = cert.start;
-  let combined: CalcOp = "=";
-  for (const raw of cert.steps as readonly unknown[]) {
-    const res = checkSingleCalcStep(raw, cur, combined, verifySubProof);
-    if (res === undefined) {
-      return false;
-    }
-    cur = res.next;
-    combined = res.combined;
-  }
-  return sameValue(cur, cert.end) && combined === cert.op;
-};

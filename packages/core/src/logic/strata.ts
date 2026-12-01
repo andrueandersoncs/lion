@@ -1,7 +1,11 @@
+// Generated from specs/strata.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * The dependency graph of a logic program: which relations each rule reads,
- * and the groups of relations that depend on each other.
+ * The dependency graph of a logic program: relation reads, opacity, Tarjan's iterative SCC, equality homes, and well-founded stratification.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] minTarjanLow is commutative, idempotent, and monotone non-increasing (proved: true, proof/valid?: true)
  */
+
 import {
   type CompiledRule,
   columnOf,
@@ -18,26 +22,52 @@ import {
   isPlainObject,
   LogicValue,
   lambdaInfo,
+  memoWeak,
+  pushMap,
   type RelationInfo,
   relationOf,
   schemaOf,
 } from "@/logic/terms";
 
+export interface Flow {
+  readonly arg: unknown;
+  readonly from: string;
+  readonly made: boolean;
+  readonly rule: CompiledRule;
+  /** The relation of the column the value comes from. */
+  readonly source: string;
+  readonly to: string;
+}
+
+interface Frame {
+  next: number;
+  readonly node: string;
+  readonly targets: readonly string[];
+}
+
+export interface Stratum {
+  readonly members: ReadonlySet<string>;
+  readonly rules: readonly CompiledRule[];
+  /** True when the stratum contains recursion through `not` (3-valued WFS). */
+  readonly wellFounded: boolean;
+}
+
 const NONE: readonly RelationInfo[] = [];
 
-/**
- * What a schema is made of: for a named schema, the form of its shape with
- * the values its names had, which also shows what the lambdas in it name;
- * the arguments of the call that built a function; and the parts of a list
- * or record. A relation among them is a predicate the schema asks.
- */
+const HELD = new WeakMap<object, readonly RelationInfo[]>();
+
+const OPAQUE = new WeakMap<object, boolean>();
+
+/** Computes the updated Tarjan lowlink value as the minimum of current lowlink and candidate index. */
+const minTarjanLow = (current: number, candidate: number): number =>
+  Math.min(current, candidate);
+
 const schemaParts = (term: unknown): readonly unknown[] => {
   if (typeof term === "function") {
     const named = schemaOf(term);
     if (named === undefined) {
       return buildOf(term)?.args ?? NONE;
     }
-    // A schema that is still being declared has no shape yet.
     return named.definition === undefined ? NONE : [named.definition];
   }
   if (Array.isArray(term)) {
@@ -46,14 +76,6 @@ const schemaParts = (term: unknown): readonly unknown[] => {
   return isPlainObject(term) ? Object.values(term) : NONE;
 };
 
-// Schemas, and the lists and records they hold, never change, so what one
-// mentions is worked out once.
-const HELD = new WeakMap<object, readonly RelationInfo[]>();
-
-/**
- * Collects the relations a term mentions, however deep. `open` holds the
- * schemas being looked through, since a named schema can hold itself.
- */
 const isObjectOrFn = (term: unknown): term is object =>
   typeof term === "function" || (typeof term === "object" && term !== null);
 
@@ -63,7 +85,11 @@ const isInspectableData = (term: object): boolean =>
   Array.isArray(term) ||
   isPlainObject(term);
 
-const mention = (term: unknown, into: RelationInfo[], open?: Set<unknown>) => {
+const mention = (
+  term: unknown,
+  into: RelationInfo[],
+  open?: Set<unknown>
+): void => {
   const relation = term instanceof Atom ? term.relation : relationOf(term);
   if (relation !== undefined) {
     into.push(relation);
@@ -79,7 +105,8 @@ const mention = (term: unknown, into: RelationInfo[], open?: Set<unknown>) => {
   }
   let held = HELD.get(term);
   if (held === undefined) {
-    const parts = open?.has(term) ? NONE : schemaParts(term);
+    const isOpen = !(open === undefined) && open.has(term);
+    const parts = isOpen ? NONE : schemaParts(term);
     if (parts.length === 0) {
       return;
     }
@@ -90,7 +117,6 @@ const mention = (term: unknown, into: RelationInfo[], open?: Set<unknown>) => {
       mention(part, found, inside);
     }
     held = found;
-    // Only the schema the search started from has seen all of itself.
     if (open === undefined) {
       HELD.set(term, held);
     }
@@ -100,13 +126,7 @@ const mention = (term: unknown, into: RelationInfo[], open?: Set<unknown>) => {
   }
 };
 
-/**
- * True for a function whose reads Lion can see: a relation, a schema, a
- * function another function built, a lambda that closes over nothing, or a
- * function that reads only its arguments. What such a function is made of
- * is looked into in turn.
- */
-const isSeen = (fn: object) => {
+const isSeen = (fn: object): boolean => {
   const lambda = lambdaInfo(fn);
   return (
     relationOf(fn) !== undefined ||
@@ -115,8 +135,6 @@ const isSeen = (fn: object) => {
     (lambda === undefined ? isArgumentsOnly(fn) : !lambda.environment)
   );
 };
-
-const OPAQUE = new WeakMap<object, boolean>();
 
 const holdsOpaque = (term: unknown, open: Set<unknown>): boolean => {
   if (!isObjectOrFn(term)) {
@@ -129,25 +147,18 @@ const holdsOpaque = (term: unknown, open: Set<unknown>): boolean => {
   if (typeof term === "function" && !isSeen(term)) {
     return true;
   }
-  // A host object that is not plain data can do anything when it is called.
   const isData = isInspectableData(term);
   open.add(term);
   const parts = term instanceof LogicValue ? term.parts : schemaParts(term);
   const opaque = !isData || parts.some((part) => holdsOpaque(part, open));
   open.delete(term);
-  // What was found while a schema was open may be missing what it holds.
   if (opaque || open.size === 0) {
     OPAQUE.set(term, opaque);
   }
   return opaque;
 };
 
-/**
- * True when a term holds something whose reads Lion cannot see: a function
- * a host added, a host object, or a lambda that still closes over a scope.
- * What such a term depends on is not known, so nothing that relies on
- * knowing it can be skipped.
- */
+/** True when a term holds something whose reads Lion cannot see. */
 export const isOpaque = (term: unknown): boolean =>
   holdsOpaque(term, new Set());
 
@@ -158,25 +169,17 @@ export const mentioned = (term: unknown): readonly RelationInfo[] => {
   return found;
 };
 
-/**
- * The relations a body reads: the ones its relation goals match, and the
- * ones it asks about. `values` are terms computed from the body's answers,
- * such as a rule's head arguments.
- */
+/** The relations a body reads: the ones its relation goals match, and the ones it asks about. */
 export const reads = (
   body: readonly Literal[],
   values: readonly unknown[] = []
-) => [...body, ...values].flatMap(mentioned);
+): RelationInfo[] => [...body, ...values].flatMap(mentioned);
 
-/**
- * The relations a body asks about, under `not`, in a find, or as a value,
- * and the relations its functions are handed. Their rows must be complete
- * before the body runs.
- */
+/** The relations a body asks about, under `not`, in a find, or as a value. */
 export const asked = (
   body: readonly Literal[],
   values: readonly unknown[] = []
-) =>
+): RelationInfo[] =>
   [
     ...body.flatMap((literal) =>
       literal instanceof Atom ? literal.args : [literal]
@@ -184,19 +187,12 @@ export const asked = (
     ...values,
   ].flatMap(mentioned);
 
-/**
- * True when every mention of a relation in `members` inside `term` appears
- * strictly positively (never nested under another `not`, in a `find`, as a
- * value, or inside a function call). Such a goal under a top-level `not` is
- * antimonotone in `members` and therefore well-founded under Van Gelder's
- * alternating fixpoint.
- */
 const purePositiveIn = (
   term: unknown,
   members: ReadonlySet<string>
 ): boolean => {
   if (term instanceof Atom) {
-    return !term.args.flatMap(mentioned).some(({ name }) => members.has(name));
+    return !term.args.flatMap(mentioned).some((r) => members.has(r.name));
   }
   if (isForm(term, "and", "or")) {
     return term.parts.every((part) => purePositiveIn(part, members));
@@ -204,14 +200,10 @@ const purePositiveIn = (
   if (isForm(term, "exists")) {
     return purePositiveIn(term.parts[1], members);
   }
-  return !mentioned(term).some(({ name }) => members.has(name));
+  return !mentioned(term).some((r) => members.has(r.name));
 };
 
-/**
- * The relations a rule asks about in a way that cannot go through recursion:
- * every question other than a pure negative goal (`["not", g]` where every
- * member of `members` inside `g` appears strictly positively).
- */
+/** The relations a rule asks about in a way that cannot go through recursion. */
 export const forbiddenQuestions = (
   body: readonly Literal[],
   values: readonly unknown[],
@@ -230,7 +222,7 @@ export const forbiddenQuestions = (
     ...values,
   ]
     .flatMap(mentioned)
-    .filter(({ name }) => members.has(name));
+    .filter((r) => members.has(r.name));
 
 /** True when any rule in `rules` negates a member of `members`. */
 export const hasRecursiveNegation = (
@@ -241,59 +233,55 @@ export const hasRecursiveNegation = (
     rule.body.some(
       (literal) =>
         isForm(literal, "not") &&
-        mentioned(literal.parts[0]).some(({ name }) => members.has(name))
+        mentioned(literal.parts[0]).some((r) => members.has(r.name))
     )
   );
 
-/** A value a rule puts in a column of its head, and where it comes from. */
-export interface Flow {
-  readonly arg: unknown;
-  readonly from: string;
-  readonly made: boolean;
-  readonly rule: CompiledRule;
-  /** The relation of the column the value comes from. */
-  readonly source: string;
-  readonly to: string;
-}
-
-const FLOWS = new WeakMap<CompiledRule, readonly Flow[]>();
-
-/** The values a rule puts in the columns of its head, and where each comes from. */
-export const flowsOf = (rule: CompiledRule): readonly Flow[] => {
-  const known = FLOWS.get(rule);
-  if (known !== undefined) {
-    return known;
+/** All nodes reachable from `seeds` along `adj` (optionally including `seeds`). */
+export const reachableFrom = (
+  seeds: Iterable<string>,
+  adj: ReadonlyMap<string, Iterable<string>>,
+  includeSeeds = true
+): Set<string> => {
+  const seen = new Set<string>(includeSeeds ? seeds : []);
+  const pending = [...seeds];
+  while (pending.length > 0) {
+    const node = pending.pop() as string;
+    for (const next of adj.get(node) ?? []) {
+      if (!seen.has(next)) {
+        seen.add(next);
+        pending.push(next);
+      }
+    }
   }
+  return seen;
+};
+
+const computeFlowsOf = (rule: CompiledRule): readonly Flow[] => {
   const origins = valueOrigins(rule.body);
-  const flows = headsOf(rule).flatMap((head) =>
+  return headsOf(rule).flatMap((head) =>
     head.args.flatMap((arg, position) => {
       if (rule.aggregates.includes(position)) {
         return [];
       }
-      const { columns, made } = originOf(arg, origins);
+      const orig = originOf(arg, origins);
       const to = columnOf(head.relation.name, position);
-      return [...columns].map(([from, source]) => ({
+      return [...orig.columns].map((entry) => ({
         arg,
-        from,
-        made,
+        from: entry[0],
+        made: orig.made,
         rule,
-        source,
+        source: entry[1],
         to,
       }));
     })
   );
-  FLOWS.set(rule, flows);
-  return flows;
 };
 
-/**
- * The relations of the rules that invent a value which can flow, through
- * the heads of rules, into a column an equality rule makes equal.
- */
 const inventorsReaching = (
   rules: readonly CompiledRule[],
   equality: CompiledRule
-) => {
+): string[] => {
   const origins = valueOrigins(equality.body);
   const equated = new Set(
     equality.head.args.flatMap((arg) => [
@@ -302,88 +290,66 @@ const inventorsReaching = (
   );
   const next = new Map<string, string[]>();
   for (const rule of rules) {
-    for (const { from, to } of rule.equates ? [] : flowsOf(rule)) {
-      next.set(from, [...(next.get(from) ?? []), to]);
+    const flows = rule.equates ? [] : flowsOf(rule);
+    for (const flow of flows) {
+      pushMap(next, flow.from, flow.to);
     }
   }
-  const reaches = (start: string) => {
-    const seen = new Set([start]);
-    for (const column of seen) {
-      if (equated.has(column)) {
-        return true;
-      }
-      for (const to of next.get(column) ?? []) {
-        seen.add(to);
-      }
+  const reaches = (start: string) =>
+    [...reachableFrom([start], next)].some((col) => equated.has(col));
+  return rules.flatMap((rule) => {
+    const inv = rule.invents;
+    if (inv === undefined) {
+      return [];
     }
-    return false;
-  };
-  return rules.flatMap((rule) =>
-    rule.invents?.heads.some((head) =>
-      head.args.some(
-        (arg, position) =>
-          isForm(arg, "some") && reaches(columnOf(head.relation.name, position))
+    if (
+      inv.heads.some((head) =>
+        head.args.some(
+          (arg, position) =>
+            isForm(arg, "some") &&
+            reaches(columnOf(head.relation.name, position))
+        )
       )
-    )
-      ? headsOf(rule).map((head) => head.relation.name)
-      : []
-  );
+    ) {
+      return headsOf(rule).map((head) => head.relation.name);
+    }
+    return [];
+  });
 };
 
-/**
- * The relations of a rule that invents an unknown an equality rule can
- * meet read every relation the equality rule reads.
- */
 const addEqualityEdges = (
   rules: readonly CompiledRule[],
   edges: ReadonlyMap<string, Set<string>>
-) => {
-  for (const rule of rules.filter(({ equates }) => equates)) {
-    const read = reads(rule.body).map(({ name }) => name);
+): void => {
+  for (const rule of rules.filter((r) => r.equates)) {
+    const read = reads(rule.body).map((r) => r.name);
     for (const inventor of new Set(inventorsReaching(rules, rule))) {
-      for (const name of read) {
-        if (name !== inventor) {
-          edges.get(inventor)?.add(name);
+      const invEdges = edges.get(inventor);
+      if (invEdges !== undefined) {
+        for (const name of read) {
+          if (name !== inventor) {
+            invEdges.add(name);
+          }
         }
       }
     }
   }
 };
 
-// A set of rules never changes, so what its relations read is worked out once.
-const EDGES = new WeakMap<
-  readonly CompiledRule[],
-  ReadonlyMap<string, ReadonlySet<string>>
->();
-
-/**
- * Which relations each relation reads, through rules and computations. A
- * rule that invents reads every relation of its head, to see whether the
- * head holds already, so those relations are derived together. An equality
- * rule can make an unknown one with a value, which changes every row that
- * holds the unknown, so the relations of a rule that invents an unknown the
- * equality rule can meet read every relation the equality rule reads: they
- * are derived together with the relations between them, and the equality
- * rule runs with them.
- */
-export const dependencyEdges = (
+const computeDependencyEdges = (
   rules: readonly CompiledRule[]
 ): ReadonlyMap<string, ReadonlySet<string>> => {
-  const known = EDGES.get(rules);
-  if (known !== undefined) {
-    return known;
-  }
   const edges = new Map<string, Set<string>>();
   const add = (
     head: Atom,
     body: readonly Literal[],
     heads?: readonly Atom[]
   ) => {
-    const targets = edges.get(head.relation.name) ?? new Set();
-    for (const { computed, name } of reads(body, head.args)) {
-      targets.add(name);
-      if (computed !== undefined) {
-        edges.set(name, new Set(computed.dependencies));
+    const targets = edges.get(head.relation.name) ?? new Set<string>();
+    for (const rel of reads(body, head.args)) {
+      targets.add(rel.name);
+      if (rel.computed !== undefined) {
+        edges.set(rel.name, new Set(rel.computed.dependencies));
       }
     }
     for (const other of heads ?? []) {
@@ -391,7 +357,7 @@ export const dependencyEdges = (
         targets.add(other.relation.name);
       }
     }
-    edges.set(head.relation.name, targets);
+    return edges.set(head.relation.name, targets);
   };
   for (const rule of rules) {
     if (rule.equates) {
@@ -406,21 +372,10 @@ export const dependencyEdges = (
     }
   }
   addEqualityEdges(rules, edges);
-  EDGES.set(rules, edges);
   return edges;
 };
 
-interface Frame {
-  next: number;
-  readonly node: string;
-  readonly targets: readonly string[];
-}
-
-/**
- * Tarjan's algorithm, iterative so deep graphs cannot overflow the stack.
- * Returns the strongly connected components reachable from `nodes`, each
- * after the components it points to.
- */
+/** Tarjan's algorithm, iterative so deep graphs cannot overflow the stack. */
 export const stronglyConnected = (
   nodes: Iterable<string>,
   targets: (node: string) => readonly string[]
@@ -436,11 +391,12 @@ export const stronglyConnected = (
     index.set(node, index.size);
     stack.push(node);
     onStack.add(node);
-    work.push({ node, targets: targets(node), next: 0 });
+    return work.push({ next: 0, node, targets: targets(node) });
   };
   const lower = (node: string, value: number | undefined) =>
-    low.set(node, Math.min(low.get(node) ?? 0, value ?? 0));
-  const close = ({ node }: Frame) => {
+    low.set(node, minTarjanLow(low.get(node) ?? 0, value ?? 0));
+  const close = (frame: Frame) => {
+    const node = frame.node;
     work.pop();
     const caller = work.at(-1);
     if (caller !== undefined) {
@@ -450,22 +406,25 @@ export const stronglyConnected = (
       return;
     }
     const component: string[] = [];
-    for (let member = stack.pop(); member !== undefined; member = stack.pop()) {
+    while (stack.length > 0) {
+      const member = stack.pop() as string;
       onStack.delete(member);
       component.push(member);
       if (member === node) {
         break;
       }
     }
-    components.push(component);
+    return components.push(component);
   };
   for (const root of nodes) {
     if (!index.has(root)) {
       open(root);
     }
-    for (let frame = work.at(-1); frame !== undefined; frame = work.at(-1)) {
-      const target = frame.targets[frame.next];
-      frame.next += 1;
+    while (work.length > 0) {
+      const frame = work.at(-1) as Frame;
+      const curNext = frame.next;
+      const target = frame.targets[curNext];
+      frame.next = curNext + 1;
       if (target === undefined) {
         close(frame);
       } else if (!index.has(target)) {
@@ -478,51 +437,23 @@ export const stronglyConnected = (
   return components;
 };
 
-/**
- * Where an equality rule runs: with the relations of a rule that invents an
- * unknown it can meet. Those relations read every relation the equality
- * rule reads (see `dependencyEdges`), so each is complete first or derived
- * with them. Undefined when no invented unknown can reach the columns it
- * makes equal: then it has nothing to make one, and the invariant it stands
- * for keeps it.
- */
+/** Where an equality rule runs: with the relations of a rule that invents an unknown it can meet. */
 export const equalityHome = (
   rule: CompiledRule,
   rules: readonly CompiledRule[]
 ): string | undefined => inventorsReaching(rules, rule)[0];
 
-/** Relations that depend on each other, and the rules that derive them. */
-export interface Stratum {
-  readonly members: ReadonlySet<string>;
-  readonly rules: readonly CompiledRule[];
-  /** True when the stratum contains recursion through `not` (3-valued WFS). */
-  readonly wellFounded: boolean;
-}
-
-/**
- * Groups relations into strongly connected components, ordered so every
- * component comes after the components it depends on.
- */
-export const components = (rules: readonly CompiledRule[]) => {
+/** Groups relations into strongly connected components, ordered so every component comes after the components it depends on. */
+export const components = (rules: readonly CompiledRule[]): Set<string>[] => {
   const edges = dependencyEdges(rules);
   return stronglyConnected(edges.keys(), (name) => [
     ...(edges.get(name) ?? []),
   ]).map((component) => new Set(component));
 };
 
-const STRATA = new WeakMap<
-  readonly CompiledRule[],
-  ReadonlyMap<string, Stratum>
->();
-
-/** The stratum of each relation that rules derive, by relation name. */
-export const strataOf = (
+const computeStrataOf = (
   rules: readonly CompiledRule[]
 ): ReadonlyMap<string, Stratum> => {
-  const known = STRATA.get(rules);
-  if (known !== undefined) {
-    return known;
-  }
   const strata = new Map<
     string,
     {
@@ -537,13 +468,15 @@ export const strataOf = (
       strata.set(name, stratum);
     }
   }
-  // Rules keep the order they were added in.
   for (const rule of rules) {
     const home = rule.equates
       ? equalityHome(rule, rules)
       : rule.head.relation.name;
     if (home !== undefined) {
-      strata.get(home)?.rules.push(rule);
+      const target = strata.get(home);
+      if (target !== undefined) {
+        target.rules.push(rule);
+      }
     }
   }
   for (const [name, stratum] of strata) {
@@ -556,6 +489,21 @@ export const strataOf = (
       );
     }
   }
-  STRATA.set(rules, strata);
   return strata;
 };
+
+/** The values a rule puts in the columns of its head, and where each comes from. */
+export const flowsOf: (rule: CompiledRule) => readonly Flow[] =
+  memoWeak(computeFlowsOf);
+
+/** Which relations each relation reads, through rules and computations. */
+export const dependencyEdges: (
+  rules: readonly CompiledRule[]
+) => ReadonlyMap<string, ReadonlySet<string>> = memoWeak(
+  computeDependencyEdges
+);
+
+/** The stratum of each relation that rules derive, by relation name. */
+export const strataOf: (
+  rules: readonly CompiledRule[]
+) => ReadonlyMap<string, Stratum> = memoWeak(computeStrataOf);

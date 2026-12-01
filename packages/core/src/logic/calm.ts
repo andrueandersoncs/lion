@@ -1,40 +1,33 @@
+// Generated from specs/calm.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * CALM (Consistency As Logical Monotonicity) static analysis and
- * coordination-free lattice delta synchronization for Lion.
+ * CALM (Consistency As Logical Monotonicity) static analysis and coordination-free lattice delta synchronization for Lion.
  *
- * By the CALM theorem (Hellerstein & Alvaro), monotonic Datalog rules and
- * lattice-merged relations are confluent and converge without coordination
- * under arbitrary message reordering, duplication, and network partitions.
- * Non-monotonic operations (unmerged keyed upserts, `not` negation,
- * non-lattice aggregates, `assuming`, opaque host calls, `retract`, and
- * global invariants) are exact "points of order" requiring coordination.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] buildMonotonicDelta always tags payloads as version 1 lion-monotonic-delta preserving facts (proved: true, proof/valid?: true)
+ * - [prove] coordinationPointKey uniquely encodes target, kind, and reason (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { isLatticeMerge } from "@/logic/aggregates";
+import {
+  classifyNonMonotonicForm,
+  isDatabaseCoordinationFree,
+} from "@/logic/calm-kernel";
 import { type CompiledRule, headsOf } from "@/logic/compile";
 import { type LogicDatabase, writtenRules } from "@/logic/database";
-import { factsName, originalName } from "@/logic/magic";
+import { factsName, originalName } from "@/logic/magic-kernel";
 import { isOpaque, mentioned } from "@/logic/strata";
 import {
   Atom,
+  addMapSet,
   DeferredCall,
-  isForm,
   LogicForm,
   type RelationInfo,
 } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
-
-export type CoordinationKind =
-  | "assuming"
-  | "dependency"
-  | "invariant"
-  | "negation"
-  | "non-lattice-aggregate"
-  | "opaque-host"
-  | "unmerged-keyed-upsert";
 
 export interface CoordinationPoint {
   readonly kind: CoordinationKind;
@@ -60,6 +53,28 @@ export interface MonotonicDelta {
   readonly version: 1;
 }
 
+export type CoordinationKind =
+  | "assuming"
+  | "dependency"
+  | "invariant"
+  | "negation"
+  | "non-lattice-aggregate"
+  | "opaque-host"
+  | "unmerged-keyed-upsert";
+
+/** Constructs a versioned v1 MonotonicDelta payload from wire-encoded confluent facts. */
+const buildMonotonicDelta = (
+  facts: readonly (readonly unknown[])[]
+): MonotonicDelta => ({ facts, kind: "lion-monotonic-delta", version: 1 });
+
+/** Canonical deduplication key for a CALM coordination point. */
+const coordinationPointKey = (
+  target: string,
+  kind: CoordinationKind,
+  reason: string
+): string => `${target}${":"}${kind}${":"}${reason}`;
+
+/** Returns column labels for keyed relation merges that are custom functions not certified ACI. */
 const uncertifiedCustomMerges = (relation: RelationInfo): readonly string[] => {
   if (relation.merge === undefined) {
     return [];
@@ -73,6 +88,7 @@ const uncertifiedCustomMerges = (relation: RelationInfo): readonly string[] => {
   return bad;
 };
 
+/** Whether a relation has either no key or lattice merges on every non-key column. */
 const isLatticeKeyed = (relation: RelationInfo): boolean => {
   if (relation.key === undefined) {
     return true;
@@ -91,6 +107,7 @@ const isLatticeKeyed = (relation: RelationInfo): boolean => {
   return true;
 };
 
+/** Appends a deduplicated CALM coordination point. */
 const addPoint = (
   points: CoordinationPoint[],
   seen: Set<string>,
@@ -98,67 +115,55 @@ const addPoint = (
   kind: CoordinationKind,
   reason: string
 ): void => {
-  const key = `${target}:${kind}:${reason}`;
+  const key = coordinationPointKey(target, kind, reason);
   if (!seen.has(key)) {
     seen.add(key);
     points.push({ kind, reason, target });
   }
 };
 
+/** Recursively scans a compiled rule literal for negation, counterfactual assuming, or opaque host calls. */
 const scanLiteralForNonMonotonicity = (
   term: unknown,
   headName: string,
   points: CoordinationPoint[],
   seen: Set<string>
 ): void => {
-  if (isForm(term, "not")) {
-    addPoint(
-      points,
-      seen,
-      headName,
-      "negation",
-      `Rule for "${headName}" uses negation ("not").`
-    );
-    return;
-  }
-  if (isForm(term, "assuming")) {
-    addPoint(
-      points,
-      seen,
-      headName,
-      "assuming",
-      `Rule for "${headName}" evaluates counterfactual "assuming".`
-    );
-    return;
-  }
   if (term instanceof LogicForm) {
-    for (const part of term.parts) {
-      scanLiteralForNonMonotonicity(part, headName, points, seen);
-    }
-    return;
-  }
-  if (term instanceof DeferredCall) {
-    if (isOpaque(term)) {
+    const nonMono = classifyNonMonotonicForm(term.form);
+    if (nonMono !== undefined) {
       addPoint(
         points,
         seen,
         headName,
-        "opaque-host",
-        `Rule for "${headName}" calls an opaque host function.`
+        nonMono,
+        nonMono === "negation"
+          ? `Rule for "${headName}" uses negation ("not").`
+          : `Rule for "${headName}" evaluates counterfactual "assuming".`
       );
+      return;
     }
-    for (const arg of term.args) {
-      scanLiteralForNonMonotonicity(arg, headName, points, seen);
-    }
-    return;
+  } else if (term instanceof DeferredCall && isOpaque(term)) {
+    addPoint(
+      points,
+      seen,
+      headName,
+      "opaque-host",
+      `Rule for "${headName}" calls an opaque host function.`
+    );
   }
-  if (term instanceof Atom) {
-    for (const arg of term.args) {
-      scanLiteralForNonMonotonicity(arg, headName, points, seen);
-    }
+  let children: readonly unknown[] = [];
+  if (term instanceof LogicForm) {
+    children = term.parts;
+  } else if (term instanceof DeferredCall || term instanceof Atom) {
+    children = term.args;
+  }
+  for (const child of children) {
+    scanLiteralForNonMonotonicity(child, headName, points, seen);
   }
 };
 
+/** Checks aggregate positions in a rule head for non-lattice aggregators. */
 const checkHeadAggregates = (
   head: Atom,
   headName: string,
@@ -187,6 +192,7 @@ const checkHeadAggregates = (
   }
 };
 
+/** Analyzes one compiled Datalog rule for direct non-monotonicity and records head-to-body dependencies. */
 const analyzeRule = (
   rule: CompiledRule,
   deps: Map<string, Set<string>>,
@@ -204,22 +210,18 @@ const analyzeRule = (
     if (points.length > beforeLen) {
       coordinated.add(headName);
     }
-    let set = deps.get(headName);
-    if (set === undefined) {
-      set = new Set<string>();
-      deps.set(headName, set);
-    }
     for (const literal of rule.body) {
       for (const rel of mentioned(literal)) {
         const depName = originalName(rel.name);
         if (depName !== headName) {
-          set.add(depName);
+          addMapSet(deps, headName, depName);
         }
       }
     }
   }
 };
 
+/** Computes the fixed-point closure of coordinated relations along rule dependencies. */
 const propagateDependencies = (
   deps: ReadonlyMap<string, ReadonlySet<string>>,
   coordinated: Set<string>,
@@ -246,15 +248,11 @@ const propagateDependencies = (
   }
 };
 
-/**
- * Statically partitions a `LogicDatabase` into CALM-confluent (coordination-free)
- * relations and non-monotonic points of order that require coordination.
- */
+/** Statically partitions a `LogicDatabase` into CALM-confluent (coordination-free) relations and non-monotonic points of order that require coordination. */
 export const analyzeCalm = (database: LogicDatabase): CalmAnalysis => {
   const points: CoordinationPoint[] = [];
   const seen = new Set<string>();
   const coordinated = new Set<string>();
-
   for (const relation of database.relations.values()) {
     if (!isLatticeKeyed(relation)) {
       coordinated.add(relation.name);
@@ -263,7 +261,7 @@ export const analyzeCalm = (database: LogicDatabase): CalmAnalysis => {
         uncertified.length > 0
           ? {
               kind: "non-lattice-aggregate",
-              reason: `Keyed relation "${relation.name}" uses an uncertified custom merge on ${uncertified.map((c) => `"${c}"`).join(", ")} (not proved associative, commutative, and idempotent).`,
+              reason: `Keyed relation "${relation.name}" uses an uncertified custom merge on ${(uncertified.map((c) => `"${c}"`)).join(", ")} (not proved associative, commutative, and idempotent).`,
               target: relation.name,
             }
           : {
@@ -274,16 +272,13 @@ export const analyzeCalm = (database: LogicDatabase): CalmAnalysis => {
       );
     }
   }
-
   const deps = new Map<string, Set<string>>();
   for (const rule of writtenRules(database.rules)) {
     if (!rule.given) {
       analyzeRule(rule, deps, coordinated, points, seen);
     }
   }
-
   propagateDependencies(deps, coordinated, points);
-
   for (let i = 0; i < database.invariants.length; i += 1) {
     points.push({
       kind: "invariant",
@@ -291,24 +286,25 @@ export const analyzeCalm = (database: LogicDatabase): CalmAnalysis => {
       target: `invariant#${i + 1}`,
     });
   }
-
-  const allRelations = [...database.relations.keys()].sort();
+  const allRelations = [...[...database.relations.keys()]].sort();
   const confluentRelations = allRelations.filter(
     (name) => !coordinated.has(name)
   );
   const coordinatedRelations = allRelations.filter((name) =>
     coordinated.has(name)
   );
-
   return {
     confluentRelations,
     coordinatedRelations,
-    coordinationFree:
-      coordinatedRelations.length === 0 && database.invariants.length === 0,
+    coordinationFree: isDatabaseCoordinationFree(
+      coordinatedRelations.length,
+      database.invariants.length
+    ),
     points,
   };
 };
 
+/** Wire-encodes all stored tuples from the specified confluent relations. */
 const collectRelationFacts = (
   database: LogicDatabase,
   targets: readonly string[]
@@ -328,10 +324,7 @@ const collectRelationFacts = (
   return facts;
 };
 
-/**
- * Extracts a portable, wire-encoded `MonotonicDelta` from CALM-confluent
- * relations in `database`. Refuses any non-monotonic / coordinated relation.
- */
+/** Extracts a portable, wire-encoded `MonotonicDelta` from CALM-confluent relations in `database`. Refuses any non-monotonic / coordinated relation. */
 export const extractMonotonicDelta = (
   database: LogicDatabase,
   relations?: readonly string[]
@@ -340,7 +333,6 @@ export const extractMonotonicDelta = (
     const analysis = analyzeCalm(database);
     const confluentSet = new Set(analysis.confluentRelations);
     const targets = relations ?? analysis.confluentRelations;
-
     for (const name of targets) {
       if (!database.relations.has(name)) {
         return yield* Effect.fail(
@@ -355,21 +347,10 @@ export const extractMonotonicDelta = (
         );
       }
     }
-
-    return {
-      facts: collectRelationFacts(database, targets),
-      kind: "lion-monotonic-delta",
-      version: 1,
-    };
+    return buildMonotonicDelta(collectRelationFacts(database, targets));
   });
 
-/**
- * Merges a `MonotonicDelta` into `database` without coordination.
- *
- * Refuses any fact targeting a non-confluent relation. Because every target
- * relation is either an unkeyed grow-only set or a lattice-merged relation,
- * merging is commutative, associative, and idempotent.
- */
+/** Merges a `MonotonicDelta` into `database` without coordination. Refuses any fact targeting a non-confluent relation. */
 export const mergeMonotonicDelta = (
   database: LogicDatabase,
   delta: MonotonicDelta,
@@ -382,7 +363,6 @@ export const mergeMonotonicDelta = (
     const analysis = analyzeCalm(database);
     const confluentSet = new Set(analysis.confluentRelations);
     const decodedFacts: unknown[] = [];
-
     for (const raw of delta.facts) {
       const decoded = (yield* decodeWire(raw)) as readonly unknown[];
       const relName = decoded[0];
@@ -393,12 +373,9 @@ export const mergeMonotonicDelta = (
           })
         );
       }
-      // Quote every decoded argument so strings, lists, records, and exact
-      // rationals stay literal data regardless of scope bindings.
       const quotedArgs = decoded.slice(1).map((arg) => ["quote", arg]);
       decodedFacts.push([relName, ...quotedArgs]);
     }
-
     const revBefore = database.revision;
     yield* run(["fact", ...decodedFacts], environment, { database });
     return database.revision === revBefore ? 0 : decodedFacts.length;

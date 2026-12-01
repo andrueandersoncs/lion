@@ -1,0 +1,346 @@
+{
+  "module": "mod-lib-guard",
+  "target": "packages/core/src/modules/lib/guard.ts",
+  "description": "Typed argument guards and arity checkers for Lion stdlib primitives.",
+  "imports": [
+    {
+      "from": "effect",
+      "typeNames": ["SchemaAST"]
+    }
+  ],
+  "types": {
+    "Guard": "(value: unknown) => boolean"
+  },
+  "constants": [
+    {
+      "name": "ANY",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Guard",
+      "value": ["lambda", [], true]
+    },
+    {
+      "name": "DECLARED",
+      "doc": "Guards for schemas declared with a predicate, such as a Lion number, that the decoder gives back as they are.",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["new", "WeakMap<SchemaAST.AST, Guard>"]
+    },
+    {
+      "name": "OPTIONS",
+      "doc": "The options the decoder runs with when it is given none.",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "SchemaAST.ParseOptions",
+      "value": ["object/spread"]
+    },
+    {
+      "name": "KINDS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Partial<Record<SchemaAST.AST[\"_tag\"], Guard>>",
+      "value": [
+        "object/spread",
+        ["kv", "Any", "ANY"],
+        ["kv", "Unknown", "ANY"],
+        [
+          "kv",
+          "String",
+          ["lambda", ["value"], ["=", ["typeof", "value"], "string"]]
+        ],
+        [
+          "kv",
+          "Number",
+          ["lambda", ["value"], ["=", ["typeof", "value"], "number"]]
+        ],
+        [
+          "kv",
+          "Boolean",
+          ["lambda", ["value"], ["=", ["typeof", "value"], "boolean"]]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "guarded",
+      "doc": "A schema whose values the guard tells by `guard` alone.",
+      "typeParams": "S extends { readonly ast: SchemaAST.AST }",
+      "runtimeOnly": true,
+      "params": [["schema", "S"], ["guard", "Guard"]],
+      "returns": "S",
+      "body": [
+        "begin",
+        [".call", "DECLARED", "set", [".", "schema", "ast"], "guard"],
+        ["return", "schema"]
+      ]
+    },
+    {
+      "name": "passes",
+      "doc": "Whether a value passes a check, as the decoder runs it.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["check", "SchemaAST.Check<unknown>"],
+        ["value", "unknown"],
+        ["ast", "SchemaAST.AST"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["=", [".", "check", "_tag"], "FilterGroup"],
+          [
+            ".call",
+            [".", "check", "checks"],
+            "every",
+            ["lambda", ["each"], ["passes", "each", "value", "ast"]]
+          ]
+        ],
+        [
+          "else",
+          [
+            "=",
+            [".call", "check", "run", "value", "ast", "OPTIONS"],
+            ["undefined"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "listOf",
+      "doc": "A list with the given items first, each fitting its own guard, and then any number fitting `rest`, or none when there is no `rest`. When every guard accepts anything, the items are not looked at.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["items", "readonly Guard[]"], ["rest", "Guard | undefined"]],
+      "returns": "Guard",
+      "body": [
+        "begin",
+        [
+          "define",
+          "looks",
+          [
+            ".call",
+            ["array/make", ["spread", "items"], "rest"],
+            "some",
+            [
+              "lambda",
+              ["guard"],
+              ["and", "guard", ["not", ["=", "guard", "ANY"]]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "lambda",
+            ["value"],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "or",
+                    ["not", [".call", ["global", "Array"], "isArray", "value"]],
+                    [
+                      "number/lessThan",
+                      [".", "value", "length"],
+                      [".", "items", "length"]
+                    ]
+                  ],
+                  [
+                    "and",
+                    ["=", "rest", ["undefined"]],
+                    [
+                      "number/greaterThan",
+                      [".", "value", "length"],
+                      [".", "items", "length"]
+                    ]
+                  ]
+                ],
+                ["begin", ["return", false]]
+              ],
+              [
+                "for",
+                ["let", "at", 0],
+                [
+                  "and",
+                  "looks",
+                  ["number/lessThan", "at", [".", "value", "length"]]
+                ],
+                ["assign", "at", "+=", 1],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "ts/call",
+                      ["??", ["index", "items", "at"], ["as", "rest", "Guard"]],
+                      ["index", "value", "at"]
+                    ]
+                  ],
+                  ["begin", ["return", false]]
+                ]
+              ],
+              ["return", true]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "listGuard",
+      "doc": "The guard of a list's AST, or undefined for one the decoder rebuilds.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["ast", "SchemaAST.Arrays"]],
+      "returns": "Guard | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["number/greaterThan", [".", [".", "ast", "rest"], "length"], 1],
+            [
+              ".call",
+              [".", "ast", "elements"],
+              "some",
+              [
+                "lambda",
+                ["element"],
+                ["?.", [".", "element", "context"], "isOptional"]
+              ]
+            ]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "items",
+          [".call", [".", "ast", "elements"], "map", "guardOf"]
+        ],
+        [
+          "define",
+          "rest",
+          [
+            "cond",
+            [
+              ["=", ["index", [".", "ast", "rest"], 0], ["undefined"]],
+              ["undefined"]
+            ],
+            ["else", ["guardOf", ["index", [".", "ast", "rest"], 0]]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [".call", "items", "includes", ["undefined"]],
+            [
+              "and",
+              ["=", [".", [".", "ast", "rest"], "length"], 1],
+              ["not", "rest"]
+            ]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["return", ["listOf", ["as", "items", "Guard[]"], "rest"]]
+      ]
+    },
+    {
+      "name": "guardOf",
+      "doc": "A guard compiled from a schema's AST: true for exactly the values the schema's decoder accepts, for a schema whose decoder gives back a value equal to the one it was given. That is a schema with no transformation, made of strings, numbers, booleans, anything, and lists of those, each with any checks. Undefined for any other schema, such as a record, which the decoder copies key by key, or a schema that transforms. A check that throws makes the guard false, so the decoder runs it again and reports what it threw as the decoder does.",
+      "runtimeOnly": true,
+      "params": [["ast", "SchemaAST.AST"]],
+      "returns": "Guard | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", [".", "ast", "encoding"], ["undefined"]]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "kind",
+          [
+            "??",
+            [".call", "DECLARED", "get", "ast"],
+            [
+              "cond",
+              [
+                ["=", [".", "ast", "_tag"], ["quote", "Arrays"]],
+                ["listGuard", "ast"]
+              ],
+              ["else", ["index", "KINDS", [".", "ast", "_tag"]]]
+            ]
+          ]
+        ],
+        ["define", "checks", [".", "ast", "checks"]],
+        [
+          "if",
+          ["or", ["=", "kind", ["undefined"]], ["=", "checks", ["undefined"]]],
+          ["begin", ["return", "kind"]]
+        ],
+        [
+          "return",
+          [
+            "lambda",
+            ["value"],
+            [
+              "begin",
+              [
+                "try",
+                [
+                  "begin",
+                  [
+                    "return",
+                    [
+                      "and",
+                      ["kind", "value"],
+                      [
+                        ".call",
+                        "checks",
+                        "every",
+                        [
+                          "lambda",
+                          ["check"],
+                          ["passes", "check", "value", "ast"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "",
+                ["begin", ["return", false]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "guarded argument count is non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["number/add", "?n", 1], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

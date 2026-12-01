@@ -1,21 +1,25 @@
+// Generated from specs/wire.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Lossless JSON wire encoding for Lion values, including exact non-terminating
- * rationals (such as 1/3) and arbitrary-precision integers (such as 2^53 + 1).
+ * Lossless JSON wire encoding and decoding for Lion values, preserving exact non-terminating rationals and arbitrary-precision integers across JSON.
  *
- * Standard JSON values stay plain JSON. Any `Exact` number encodes as
- * `{"$lion/rational": ["n", "d"]}`. A plain user object whose sole key is one
- * of those wire tags is wrapped in `{"$lion/escaped": ...}`, guaranteeing a
- * total bijection over all Lion data values across plain `JSON.stringify` /
- * `JSON.parse` in any language.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isWireRationalOk accepts only status 'ok' and rejects every error status (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { readJson } from "@/evaluation/reading";
+import {
+  classifyWireKeys,
+  ESCAPED_TAG,
+  RATIONAL_TAG,
+  validateRationalPair,
+  wrapWireRecord,
+} from "@/evaluation/wire-kernel";
 import { DIGITS, Exact, fromRational, ratio } from "@/numbers/exact";
 
-const RATIONAL_TAG = "$lion/rational";
-const ESCAPED_TAG = "$lion/escaped";
-const INTEGER_TEXT = /^-?\d+$/;
+/** Whether a wire rational validation status represents a valid rational pair. */
+const isWireRationalOk = (status: string): boolean => status === "ok";
 
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" &&
@@ -23,20 +27,12 @@ const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
   !Array.isArray(value) &&
   !(value instanceof Exact);
 
-const isWireTaggedRecord = (record: Record<string, unknown>): boolean => {
-  const keys = Object.keys(record);
-  return (
-    keys.length === 1 && (keys[0] === RATIONAL_TAG || keys[0] === ESCAPED_TAG)
-  );
-};
-
-/**
- * Converts a Lion value into a plain JSON-safe value where every `Exact`
- * number is represented losslessly as `{"$lion/rational": ["n", "d"]}`.
- */
+/** Converts a Lion value into a plain JSON-safe value where every `Exact` number is represented losslessly as `{"$lion/rational": ["n", "d"]}`. */
 export const encodeWire = (value: unknown): unknown => {
   if (value instanceof Exact) {
-    return { [RATIONAL_TAG]: [value.n.toString(), value.d.toString()] };
+    const tagged: Record<string, unknown> = {};
+    tagged[RATIONAL_TAG] = [value.n.toString(), value.d.toString()];
+    return tagged;
   }
   if (Array.isArray(value)) {
     return value.map(encodeWire);
@@ -46,7 +42,7 @@ export const encodeWire = (value: unknown): unknown => {
     for (const [key, item] of Object.entries(value)) {
       out[key] = encodeWire(item);
     }
-    return isWireTaggedRecord(out) ? { [ESCAPED_TAG]: out } : out;
+    return wrapWireRecord(out);
   }
   return value;
 };
@@ -54,45 +50,24 @@ export const encodeWire = (value: unknown): unknown => {
 const decodeRationalPair = (
   pair: unknown
 ): Effect.Effect<unknown, LogicError> => {
-  if (
-    !Array.isArray(pair) ||
-    pair.length !== 2 ||
-    typeof pair[0] !== "string" ||
-    typeof pair[1] !== "string" ||
-    !INTEGER_TEXT.test(pair[0]) ||
-    !INTEGER_TEXT.test(pair[1])
-  ) {
-    return Effect.fail(
-      new LogicError({
-        message:
-          "Wire rational expects a two-string numerator and denominator pair.",
-      })
-    );
+  const status = validateRationalPair(pair, DIGITS);
+  if (!isWireRationalOk(status)) {
+    let message = "Wire rational denominator cannot be zero.";
+    if (status === "bad-pair") {
+      message =
+        "Wire rational expects a two-string numerator and denominator pair.";
+    } else if (status === "too-many-digits") {
+      message = `Wire rational exceeds the limit of ${DIGITS} digits.`;
+    }
+    return Effect.fail(new LogicError({ message }));
   }
-  const [nText, dText] = pair;
-  if (nText.length > DIGITS + 1 || dText.length > DIGITS + 1) {
-    return Effect.fail(
-      new LogicError({
-        message: `Wire rational exceeds the limit of ${DIGITS} digits.`,
-      })
-    );
-  }
-  const d = BigInt(dText);
-  if (d === 0n) {
-    return Effect.fail(
-      new LogicError({
-        message: "Wire rational denominator cannot be zero.",
-      })
-    );
-  }
-  return Effect.succeed(fromRational(ratio(BigInt(nText), d)));
+  const tuple = pair as readonly [string, string];
+  return Effect.succeed(
+    fromRational(ratio(BigInt(tuple[0]), BigInt(tuple[1])))
+  );
 };
 
-/**
- * Decodes a wire-encoded JSON value back into a Lion value, restoring
- * `{"$lion/rational": ["n", "d"]}` to exact Lion numbers and unwrapping
- * escaped records.
- */
+/** Decodes a wire-encoded JSON value back into a Lion value, restoring rationals and unwrapping escaped records. */
 export const decodeWire = (
   value: unknown
 ): Effect.Effect<unknown, LogicError> =>
@@ -103,11 +78,11 @@ export const decodeWire = (
     if (!isPlainRecord(value)) {
       return Effect.succeed(value);
     }
-    const keys = Object.keys(value);
-    if (keys.length === 1 && keys[0] === RATIONAL_TAG) {
+    const kind = classifyWireKeys(Object.keys(value));
+    if (kind === "rational") {
       return decodeRationalPair(value[RATIONAL_TAG]);
     }
-    if (keys.length === 1 && keys[0] === ESCAPED_TAG) {
+    if (kind === "escaped") {
       const inner = value[ESCAPED_TAG];
       if (!isPlainRecord(inner)) {
         return Effect.fail(
@@ -125,8 +100,11 @@ const decodeRecordEntries = (
   record: Record<string, unknown>
 ): Effect.Effect<Record<string, unknown>, LogicError> =>
   Effect.map(
-    Effect.forEach(Object.entries(record), ([key, item]) =>
-      Effect.map(decodeWire(item), (decoded) => [key, decoded] as const)
+    Effect.forEach(Object.entries(record), (entry) =>
+      Effect.map(
+        decodeWire(entry[1]),
+        (decoded) => [entry[0], decoded] as const
+      )
     ),
     (entries) => Object.fromEntries(entries)
   );

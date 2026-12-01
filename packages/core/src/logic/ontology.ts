@@ -1,12 +1,26 @@
+// Generated from specs/ontology.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Semantic ontology, foreign-key discovery, join-path routing, answerability
- * grading, and empty-result filter probing for Lion logic databases.
+ * Schema discovery, foreign-key inference, semantic relation scoring, query answerability, and certified ontology extraction.
  *
- * Pure and zero-I/O: operates directly on an in-memory `LogicDatabase`.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] flipFilterOp is an involution on comparison filter operators (proved: true, proof/valid?: true)
+ * - [prove] fkConfidence rewards named foreign-key targets over unnamed targets for all containment in [0, 1] (proved: true, proof/valid?: true)
  */
+
 import type { LogicDatabase } from "@/logic/database";
 import type { TupleSet } from "@/logic/model";
-import { type RelationInfo, render, valueKey } from "@/logic/terms";
+import {
+  answerabilityCoverage,
+  containmentRatio,
+  distinctRatio,
+  fkConfidence,
+  flipFilterOp,
+  isColumnUnique,
+  isSmallDenseValue,
+  scoreRelationParts,
+  shouldSkipSelfRef,
+} from "@/logic/ontology-kernel";
+import { pushMap, type RelationInfo, render, valueKey } from "@/logic/terms";
 
 export interface ColumnUniqueness {
   readonly column: string;
@@ -93,93 +107,61 @@ export interface EmptyFilterDiagnostic {
   readonly typeMismatches?: readonly unknown[];
 }
 
-const STOPWORDS = new Set([
-  "a",
-  "all",
-  "an",
-  "and",
-  "are",
-  "as",
-  "at",
-  "average",
-  "avg",
-  "be",
-  "between",
-  "by",
-  "can",
-  "could",
-  "count",
-  "do",
-  "does",
-  "each",
-  "find",
-  "for",
-  "from",
-  "get",
-  "had",
-  "has",
-  "have",
-  "how",
-  "in",
-  "is",
-  "least",
-  "list",
-  "many",
-  "max",
-  "min",
-  "most",
-  "not",
-  "of",
-  "on",
-  "or",
-  "our",
-  "per",
-  "should",
-  "show",
-  "sum",
-  "that",
-  "the",
-  "these",
-  "this",
-  "those",
-  "to",
-  "top",
-  "total",
-  "we",
-  "what",
-  "when",
-  "where",
-  "which",
-  "who",
-  "will",
-  "with",
-  "would",
-]);
+interface ColumnValues {
+  readonly distinctKeys: ReadonlySet<string>;
+  readonly nonNullCount: number;
+  readonly rawValues: readonly unknown[];
+}
 
-const SELF_REF_HINTS = [
-  "parent",
-  "manager",
-  "supervisor",
-  "owner",
-  "prev",
-  "next",
-  "root",
-  "ref",
-  "target",
-  "source",
-];
+interface TargetCandidate {
+  readonly column: string;
+  readonly relation: string;
+  readonly values: ColumnValues;
+}
+
+interface ExtractedFilter {
+  readonly column: string;
+  readonly columnIndex: number;
+  readonly operator: FilterOp;
+  readonly relation: string;
+  readonly value: unknown;
+}
+
+interface VarConstraint {
+  readonly operator: FilterOp;
+  readonly value: unknown;
+}
+
+interface FilterSummary {
+  readonly caseMatches: string[];
+  readonly numericRange:
+    | { readonly max: number; readonly min: number }
+    | undefined;
+  readonly sampleValues: unknown[];
+  readonly soloMatches: number;
+  readonly typeMismatches: unknown[];
+}
+
+type FilterOp = "=" | "<" | "<=" | ">" | ">=";
+
+const STOPWORDS = new Set(
+  "a,all,an,and,are,as,at,average,avg,be,between,by,can,could,count,do,does,each,find,for,from,get,had,has,have,how,in,is,least,list,many,max,min,most,not,of,on,or,our,per,should,show,sum,that,the,these,this,those,to,top,total,we,what,when,where,which,who,will,with,would".split(
+    ","
+  )
+);
+
+const SELF_REF_HINTS =
+  "parent,manager,supervisor,owner,prev,next,root,ref,target,source".split(",");
 
 const rowsOf = (
   database: LogicDatabase,
   relationName: string
 ): readonly (readonly unknown[])[] => {
-  const derived = database.model?.relations.get(relationName);
+  const derived = database.model?.relations?.get(relationName);
   const base: TupleSet | undefined = database.facts.get(relationName);
   const set = derived !== undefined && derived.size > 0 ? derived : base;
   return set === undefined ? [] : [...set.values()];
 };
-
-const WHITESPACE_RE = /\s+/;
 
 /** Splits camelCase, snake_case, kebab-case, and prose into lowercase tokens. */
 export const tokenizeIdentifier = (text: string): readonly string[] => {
@@ -191,18 +173,8 @@ export const tokenizeIdentifier = (text: string): readonly string[] => {
   return spaced.length === 0 ? [] : spaced.split(WHITESPACE_RE);
 };
 
-const isSmallDenseDomain = (values: readonly unknown[]): boolean => {
-  if (values.length === 0) {
-    return false;
-  }
-  return values.every(
-    (value) =>
-      typeof value === "number" &&
-      Number.isInteger(value) &&
-      value >= 0 &&
-      value <= 16
-  );
-};
+const isSmallDenseDomain = (values: readonly unknown[]): boolean =>
+  values.length > 0 && values.every(isSmallDenseValue);
 
 const columnNamesTarget = (column: string, targetRelation: string): boolean => {
   const colTokens = new Set(tokenizeIdentifier(column));
@@ -231,38 +203,25 @@ export const profileRelationUniqueness = (
   const rowCount = rows.length;
   const keySet = new Set(relation.key ?? []);
   const columns: ColumnUniqueness[] = relation.columns.map((column, index) => {
-    const distinct = new Set<string>();
-    let nullCount = 0;
-    for (const row of rows) {
-      const value = row[index];
-      if (value === null || value === undefined) {
-        nullCount += 1;
-      } else {
-        distinct.add(valueKey(value));
-      }
-    }
-    const nonNull = rowCount - nullCount;
-    const distinctCount = distinct.size;
-    const distinctRatio = nonNull === 0 ? 0 : distinctCount / nonNull;
+    const { distinctKeys, nonNullCount } = collectColumnValues(rows, index);
+    const distinctCount = distinctKeys.size;
+    const isKey = keySet.has(index);
     return {
       column,
       distinctCount,
-      distinctRatio,
-      isKey: keySet.has(index),
-      isUnique:
-        (relation.key?.length === 1 && keySet.has(index)) ||
-        (nonNull >= 2 && distinctCount === nonNull),
-      nullCount,
+      distinctRatio: distinctRatio(distinctCount, nonNullCount),
+      isKey,
+      isUnique: isColumnUnique(
+        relation.key?.length ?? 0,
+        isKey,
+        nonNullCount,
+        distinctCount
+      ),
+      nullCount: rowCount - nonNullCount,
     };
   });
   return { columns, relation: relationName, rowCount };
 };
-
-interface ColumnValues {
-  readonly distinctKeys: ReadonlySet<string>;
-  readonly nonNullCount: number;
-  readonly rawValues: readonly unknown[];
-}
 
 const collectColumnValues = (
   rows: readonly (readonly unknown[])[],
@@ -299,16 +258,14 @@ const measureContainment = (
     }
   }
   return {
-    containment: matched / source.distinctKeys.size,
+    containment: containmentRatio(
+      matched,
+      source.distinctKeys.size,
+      target.distinctKeys.size
+    ),
     joinMatches: matched,
   };
 };
-
-interface TargetCandidate {
-  readonly column: string;
-  readonly relation: string;
-  readonly values: ColumnValues;
-}
 
 const buildColumnCache = (
   database: LogicDatabase
@@ -317,11 +274,8 @@ const buildColumnCache = (
   for (const [name, relation] of database.relations) {
     const rows = rowsOf(database, name);
     const byColumn = new Map<string, ColumnValues>();
-    for (let i = 0; i < relation.columns.length; i += 1) {
-      const col = relation.columns[i];
-      if (col !== undefined) {
-        byColumn.set(col, collectColumnValues(rows, i));
-      }
+    for (const [i, col] of relation.columns.entries()) {
+      byColumn.set(col, collectColumnValues(rows, i));
     }
     cache.set(name, byColumn);
   }
@@ -372,8 +326,13 @@ const inferForeignKeysForColumn = (
       continue;
     }
     if (
-      target.relation === sourceRelation &&
-      (target.column === sourceColumn || !looksSelfReferential(sourceColumn))
+      shouldSkipSelfRef(
+        sourceRelation,
+        sourceColumn,
+        target.relation,
+        target.column,
+        looksSelfReferential(sourceColumn)
+      )
     ) {
       continue;
     }
@@ -386,7 +345,7 @@ const inferForeignKeysForColumn = (
       target.values
     );
     if (joinMatches >= 1 && containment >= minContainment) {
-      const confidence = Math.min(1, containment * (namedTarget ? 1 : 0.9));
+      const confidence = fkConfidence(containment, namedTarget);
       inferred.push({
         confidence,
         containment,
@@ -473,12 +432,7 @@ const collectInferredForeignKeys = (
   return edges;
 };
 
-/**
- * Discovers foreign-key edges across declared relations:
- * 1. Emits all declared `references` from `relation` metadata.
- * 2. Infers data-confirmed FKs where source values are contained in a unique/key
- *    target column, skipping dense `0..16` domains unless FK-named.
- */
+/** Discovers foreign-key edges across declared relations: 1. Emits all declared `references` from `relation` metadata. 2. Infers data-confirmed FKs where source values are contained in a unique/key target column, skipping dense `0..16` domains unless FK-named. */
 export const discoverForeignKeys = (
   database: LogicDatabase,
   options: DiscoverForeignKeysOptions = {}
@@ -523,11 +477,7 @@ export const findJoinPath = (
   }
   const edges = discoverForeignKeys(database, options);
   const adjacency = new Map<string, JoinHop[]>();
-  const pushHop = (hop: JoinHop) => {
-    const list = adjacency.get(hop.from) ?? [];
-    list.push(hop);
-    adjacency.set(hop.from, list);
-  };
+  const pushHop = (hop: JoinHop) => pushMap(adjacency, hop.from, hop);
   for (const edge of edges) {
     pushHop({
       direction: "forward",
@@ -546,7 +496,6 @@ export const findJoinPath = (
       toColumn: edge.fromColumn,
     });
   }
-
   const visited = new Set<string>([fromRelation]);
   const queue: { readonly node: string; readonly path: readonly JoinHop[] }[] =
     [{ node: fromRelation, path: [] }];
@@ -590,62 +539,48 @@ const scoreRelation = (
   queryLower: string,
   queryTokens: readonly string[]
 ): { readonly matchedFields: readonly string[]; readonly score: number } => {
-  let score = 0;
   const matchedFields: string[] = [];
-
-  if (relation.name.toLowerCase() === queryLower) {
-    score += 12;
+  const exactName = relation.name.toLowerCase() === queryLower;
+  const nameHits = exactName
+    ? 0
+    : tokenOverlap(queryTokens, tokenizeIdentifier(relation.name));
+  if (exactName || nameHits > 0) {
     matchedFields.push("name");
-  } else {
-    const nameHits = tokenOverlap(
-      queryTokens,
-      tokenizeIdentifier(relation.name)
-    );
-    if (nameHits > 0) {
-      score += nameHits * 5;
-      matchedFields.push("name");
-    }
   }
-
   const synonyms = relation.synonyms ?? [];
   const exactSynonym = synonyms.some((syn) => syn.toLowerCase() === queryLower);
-  if (exactSynonym) {
-    score += 10;
+  const synHits = exactSynonym
+    ? 0
+    : tokenOverlap(queryTokens, synonyms.flatMap(tokenizeIdentifier));
+  if (exactSynonym || synHits > 0) {
     matchedFields.push("synonyms");
-  } else {
-    const synTokens = synonyms.flatMap(tokenizeIdentifier);
-    const synHits = tokenOverlap(queryTokens, synTokens);
-    if (synHits > 0) {
-      score += synHits * 5;
-      matchedFields.push("synonyms");
-    }
   }
-
   const colHits = tokenOverlap(
     queryTokens,
     relation.columns.flatMap(tokenizeIdentifier)
   );
   if (colHits > 0) {
-    score += colHits * 3;
     matchedFields.push("columns");
   }
-
-  if (relation.description !== undefined) {
-    const descHits = tokenOverlap(
-      queryTokens,
-      tokenizeIdentifier(relation.description)
-    );
-    if (descHits > 0) {
-      score += descHits * 2;
-      matchedFields.push("description");
-    }
+  const descHits =
+    relation.description === undefined
+      ? 0
+      : tokenOverlap(queryTokens, tokenizeIdentifier(relation.description));
+  if (descHits > 0) {
+    matchedFields.push("description");
   }
-
-  if (score > 0 && relation.certified === true) {
-    score += 2;
-  }
-
-  return { matchedFields, score };
+  return {
+    matchedFields,
+    score: scoreRelationParts(
+      exactName,
+      nameHits,
+      exactSynonym,
+      synHits,
+      colHits,
+      descHits,
+      relation.certified === true
+    ),
+  };
 };
 
 const derivedRelationNames = (database: LogicDatabase): ReadonlySet<string> => {
@@ -674,10 +609,7 @@ const joinPathsFromAnchors = (
   return joinPaths;
 };
 
-/**
- * Searches declared relations, columns, descriptions, synonyms, and derived
- * rules with certified-relation boosting and optional join-path expansion.
- */
+/** Searches declared relations, columns, descriptions, synonyms, and derived rules with certified-relation boosting and optional join-path expansion. */
 export const searchOntology = (
   database: LogicDatabase,
   query: string,
@@ -691,7 +623,6 @@ export const searchOntology = (
   const derived = derivedRelationNames(database);
   const seen = options.seenRelations ?? [];
   const hits: OntologySearchHit[] = [];
-
   for (const relation of database.relations.values()) {
     const { matchedFields, score } = scoreRelation(
       relation,
@@ -716,7 +647,6 @@ export const searchOntology = (
       synonyms: [...(relation.synonyms ?? [])],
     });
   }
-
   hits.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   return options.limit === undefined ? hits : hits.slice(0, options.limit);
 };
@@ -738,10 +668,7 @@ const extractConcepts = (
   return concepts;
 };
 
-/**
- * Pre-flight answerability check: grades how well the database ontology covers
- * a natural-language question or explicit list of domain concepts.
- */
+/** Pre-flight answerability check: grades how well the database ontology covers a natural-language question or explicit list of domain concepts. */
 export const checkAnswerable = (
   database: LogicDatabase,
   input: string | readonly string[]
@@ -750,7 +677,6 @@ export const checkAnswerable = (
   const covered: ConceptCoverage[] = [];
   const missing: string[] = [];
   const suggested = new Set<string>();
-
   for (const concept of concepts) {
     const matches = searchOntology(database, concept, { limit: 3 });
     if (matches.length === 0) {
@@ -763,7 +689,6 @@ export const checkAnswerable = (
       }
     }
   }
-
   const suggestedRelations = [...suggested].sort();
   const joinPaths: (readonly JoinHop[])[] = [];
   for (let i = 0; i < suggestedRelations.length - 1; i += 1) {
@@ -776,8 +701,7 @@ export const checkAnswerable = (
       }
     }
   }
-
-  const coverage = concepts.length === 0 ? 1 : covered.length / concepts.length;
+  const coverage = answerabilityCoverage(covered.length, concepts.length);
   return {
     answerable: missing.length === 0,
     coverage,
@@ -787,14 +711,6 @@ export const checkAnswerable = (
     suggestedRelations,
   };
 };
-
-interface ExtractedFilter {
-  readonly column: string;
-  readonly columnIndex: number;
-  readonly operator: "=" | "<" | "<=" | ">" | ">=";
-  readonly relation: string;
-  readonly value: unknown;
-}
 
 const isVariableToken = (value: unknown): value is string =>
   typeof value === "string" && value.startsWith("?");
@@ -824,58 +740,10 @@ const extractGoalList = (expression: unknown): readonly unknown[] => {
   return [expression];
 };
 
-const COMPARISON_OPS: Readonly<Record<string, "=" | "<" | "<=" | ">" | ">=">> =
-  {
-    "=": "=",
-    "<": "<",
-    "<=": "<=",
-    ">": ">",
-    ">=": ">=",
-    "number/<": "<",
-    "number/<=": "<=",
-    "number/=": "=",
-    "number/>": ">",
-    "number/>=": ">=",
-    "number/equals?": "=",
-    "string/equals?": "=",
-    "value/equals?": "=",
-  };
-
-const FLIP_OP: Readonly<
-  Record<"<" | "<=" | "=" | ">" | ">=", "<" | "<=" | "=" | ">" | ">=">
-> = {
-  "<": ">",
-  "<=": ">=",
-  "=": "=",
-  ">": "<",
-  ">=": "<=",
-};
-
 const collectVariableConstraints = (
   goals: readonly unknown[]
-): Map<
-  string,
-  {
-    readonly operator: "=" | "<" | "<=" | ">" | ">=";
-    readonly value: unknown;
-  }[]
-> => {
-  const map = new Map<
-    string,
-    {
-      readonly operator: "=" | "<" | "<=" | ">" | ">=";
-      readonly value: unknown;
-    }[]
-  >();
-  const add = (
-    variable: string,
-    operator: "=" | "<" | "<=" | ">" | ">=",
-    value: unknown
-  ) => {
-    const list = map.get(variable) ?? [];
-    list.push({ operator, value });
-    map.set(variable, list);
-  };
+): Map<string, VarConstraint[]> => {
+  const map = new Map<string, VarConstraint[]>();
   for (const goal of goals) {
     if (
       !Array.isArray(goal) ||
@@ -889,9 +757,9 @@ const collectVariableConstraints = (
       continue;
     }
     if (isVariableToken(goal[1]) && isGroundLiteral(goal[2])) {
-      add(goal[1], op, goal[2]);
+      pushMap(map, goal[1], { operator: op, value: goal[2] });
     } else if (isGroundLiteral(goal[1]) && isVariableToken(goal[2])) {
-      add(goal[2], FLIP_OP[op], goal[1]);
+      pushMap(map, goal[2], { operator: flipFilterOp(op), value: goal[1] });
     }
   }
   return map;
@@ -900,13 +768,7 @@ const collectVariableConstraints = (
 const extractGoalFilters = (
   relation: RelationInfo,
   goal: readonly unknown[],
-  varConstraints: ReadonlyMap<
-    string,
-    {
-      readonly operator: "=" | "<" | "<=" | ">" | ">=";
-      readonly value: unknown;
-    }[]
-  >,
+  varConstraints: ReadonlyMap<string, VarConstraint[]>,
   filters: ExtractedFilter[]
 ): void => {
   for (let i = 0; i < relation.columns.length; i += 1) {
@@ -958,161 +820,130 @@ const extractFiltersFromQuery = (
 
 const matchesOperator = (
   actual: unknown,
-  operator: "=" | "<" | "<=" | ">" | ">=",
+  operator: FilterOp,
   expected: unknown
 ): boolean => {
   if (operator === "=") {
     return valueKey(actual) === valueKey(expected);
   }
-  if (typeof actual !== "number" || typeof expected !== "number") {
-    return false;
-  }
-  if (operator === "<") {
-    return actual < expected;
-  }
-  if (operator === "<=") {
-    return actual <= expected;
-  }
-  if (operator === ">") {
-    return actual > expected;
-  }
-  return actual >= expected;
+  return (
+    typeof actual === "number" &&
+    typeof expected === "number" &&
+    NUM_CMP[operator](actual, expected)
+  );
 };
 
 const buildFilterHint = (
   filter: ExtractedFilter,
-  caseMatches: readonly string[],
-  typeMismatches: readonly unknown[],
-  numericRange: { readonly max: number; readonly min: number } | undefined,
-  sampleValues: readonly unknown[]
+  summary: FilterSummary
 ): string => {
-  const base = `Column "${filter.column}" of "${filter.relation}" has no row matching ${filter.operator} ${JSON.stringify(render(filter.value))}`;
-  if (caseMatches.length > 0) {
-    return `${base}, but matches case-insensitively: ${JSON.stringify(caseMatches)}.`;
+  const base = `Column "${filter.column}" of "${filter.relation}" has no row matching ${filter.operator} ${(JSON).stringify(render(filter.value))}`;
+  if (summary.caseMatches.length > 0) {
+    return `${base}, but matches case-insensitively: ${(JSON).stringify(summary.caseMatches)}.`;
   }
-  if (typeMismatches.length > 0) {
-    return `${base}, but has type-mismatched value(s): ${JSON.stringify(typeMismatches)}.`;
+  if (summary.typeMismatches.length > 0) {
+    return `${base}, but has type-mismatched value(s): ${(JSON).stringify(summary.typeMismatches)}.`;
   }
-  if (numericRange !== undefined && typeof filter.value === "number") {
-    return `${base} (actual numeric range: ${numericRange.min}..${numericRange.max}).`;
+  if (summary.numericRange !== undefined && typeof filter.value === "number") {
+    return `${base} (actual numeric range: ${summary.numericRange.min}..${summary.numericRange.max}).`;
   }
-  return sampleValues.length > 0
-    ? `${base}. Sample values: ${JSON.stringify(sampleValues)}.`
+  return summary.sampleValues.length > 0
+    ? `${base}. Sample values: ${(JSON).stringify(summary.sampleValues)}.`
     : `${base} (relation has no rows).`;
 };
 
-const isTypeMismatch = (expected: unknown, cell: unknown): boolean =>
-  (typeof expected === "number" &&
-    typeof cell === "string" &&
-    cell === String(expected)) ||
-  (typeof expected === "string" &&
-    typeof cell === "number" &&
-    String(cell) === expected);
-
-const isCaseMismatch = (
+const recordDistinct = (
+  cell: unknown,
   expected: unknown,
   expectedLower: string | undefined,
-  cell: unknown
-): cell is string =>
-  expectedLower !== undefined &&
-  typeof cell === "string" &&
-  cell.toLowerCase() === expectedLower &&
-  cell !== expected;
-
-const recordDistinctCell = (
-  cell: unknown,
-  filterValue: unknown,
-  expectedLower: string | undefined,
-  sampleValues: unknown[],
-  caseMatches: string[],
-  typeMismatches: unknown[]
+  summary: FilterSummary
 ): void => {
-  if (sampleValues.length < 8) {
-    sampleValues.push(render(cell));
+  if (summary.sampleValues.length < 8) {
+    summary.sampleValues.push(render(cell));
   }
-  if (isCaseMismatch(filterValue, expectedLower, cell)) {
-    caseMatches.push(cell);
+  if (
+    expectedLower !== undefined &&
+    typeof cell === "string" &&
+    cell.toLowerCase() === expectedLower &&
+    cell !== expected
+  ) {
+    summary.caseMatches.push(cell);
   }
-  if (isTypeMismatch(filterValue, cell)) {
-    typeMismatches.push(cell);
+  if (
+    (typeof expected === "number" &&
+      typeof cell === "string" &&
+      cell === String(expected)) ||
+    (typeof expected === "string" &&
+      typeof cell === "number" &&
+      String(cell) === expected)
+  ) {
+    summary.typeMismatches.push(cell);
   }
 };
 
 const summarizeColumnForFilter = (
   rows: readonly (readonly unknown[])[],
   filter: ExtractedFilter
-) => {
-  let soloMatches = 0;
+): FilterSummary => {
+  const summary: {
+    caseMatches: string[];
+    numericRange: { readonly max: number; readonly min: number } | undefined;
+    sampleValues: unknown[];
+    soloMatches: number;
+    typeMismatches: unknown[];
+  } = {
+    caseMatches: [],
+    numericRange: undefined,
+    sampleValues: [],
+    soloMatches: 0,
+    typeMismatches: [],
+  };
   const distinctKeys = new Set<string>();
-  const sampleValues: unknown[] = [];
-  const caseMatches: string[] = [];
-  const typeMismatches: unknown[] = [];
   let minNum: number | undefined;
   let maxNum: number | undefined;
   const expectedLower =
     typeof filter.value === "string" ? filter.value.toLowerCase() : undefined;
-
   for (const row of rows) {
     const cell = row[filter.columnIndex];
     if (matchesOperator(cell, filter.operator, filter.value)) {
-      soloMatches += 1;
+      summary.soloMatches += 1;
     }
     const key = valueKey(cell);
     if (!distinctKeys.has(key)) {
       distinctKeys.add(key);
-      recordDistinctCell(
-        cell,
-        filter.value,
-        expectedLower,
-        sampleValues,
-        caseMatches,
-        typeMismatches
-      );
+      recordDistinct(cell, filter.value, expectedLower, summary);
     }
     if (typeof cell === "number" && Number.isFinite(cell)) {
       minNum = minNum === undefined ? cell : Math.min(minNum, cell);
       maxNum = maxNum === undefined ? cell : Math.max(maxNum, cell);
     }
   }
-  const numericRange =
-    minNum !== undefined && maxNum !== undefined
-      ? { max: maxNum, min: minNum }
-      : undefined;
-  return {
-    caseMatches,
-    numericRange,
-    sampleValues,
-    soloMatches,
-    typeMismatches,
-  };
+  if (minNum !== undefined && maxNum !== undefined) {
+    summary.numericRange = { max: maxNum, min: minNum };
+  }
+  return summary;
 };
 
 const diagnoseSingleFilter = (
   rows: readonly (readonly unknown[])[],
   filter: ExtractedFilter
 ): EmptyFilterDiagnostic => {
+  const summary = summarizeColumnForFilter(rows, filter);
   const {
     caseMatches,
     numericRange,
     sampleValues,
     soloMatches,
     typeMismatches,
-  } = summarizeColumnForFilter(rows, filter);
-
+  } = summary;
   return {
     ...(caseMatches.length === 0 ? {} : { caseMatches }),
     column: filter.column,
     expected: render(filter.value),
     hint:
       soloMatches === 0
-        ? buildFilterHint(
-            filter,
-            caseMatches,
-            typeMismatches,
-            numericRange,
-            sampleValues
-          )
-        : `Filter "${filter.relation}.${filter.column} ${filter.operator} ${JSON.stringify(render(filter.value))}" matched ${soloMatches} row(s) alone, so the combination of filters or joins eliminated all rows.`,
+        ? buildFilterHint(filter, summary)
+        : `Filter "${filter.relation}.${filter.column} ${filter.operator} ${(JSON).stringify(render(filter.value))}" matched ${soloMatches} row(s) alone, so the combination of filters or joins eliminated all rows.`,
     kind: soloMatches === 0 ? "empty-filter" : "conjunction-empty",
     ...(numericRange === undefined ? {} : { numericRange }),
     operator: filter.operator,
@@ -1123,11 +954,7 @@ const diagnoseSingleFilter = (
   };
 };
 
-/**
- * Probes an empty query by testing each single-relation literal filter on its
- * own and reporting case mismatches, type mismatches, numeric ranges, sample
- * values, or conjunction-only emptiness.
- */
+/** Probes an empty query by testing each single-relation literal filter on its own and reporting case mismatches, type mismatches, numeric ranges, sample values, or conjunction-only emptiness. */
 export const probeEmptyQuery = (
   database: LogicDatabase,
   query: unknown
@@ -1141,4 +968,31 @@ export const probeEmptyQuery = (
   );
   const zeroMatches = results.filter((diag) => diag.soloMatches === 0);
   return zeroMatches.length > 0 ? zeroMatches : results;
+};
+
+const WHITESPACE_RE = /\s+/;
+
+const COMPARISON_OPS: Readonly<Record<string, FilterOp>> = {
+  "=": "=",
+  "<": "<",
+  "<=": "<=",
+  ">": ">",
+  ">=": ">=",
+  "number/<": "<",
+  "number/<=": "<=",
+  "number/=": "=",
+  "number/>": ">",
+  "number/>=": ">=",
+  "number/equals?": "=",
+  "string/equals?": "=",
+  "value/equals?": "=",
+};
+
+const NUM_CMP: Readonly<
+  Record<Exclude<FilterOp, "=">, (a: number, b: number) => boolean>
+> = {
+  "<": (a, b) => a < b,
+  "<=": (a, b) => a <= b,
+  ">": (a, b) => a > b,
+  ">=": (a, b) => a >= b,
 };

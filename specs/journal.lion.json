@@ -1,0 +1,2063 @@
+{
+  "module": "journal",
+  "target": "packages/core/src/logic/journal.ts",
+  "description": "Append-only revisioned journal with optimistic concurrency, checkpoints, and copy-on-write branching.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect", "Exit"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["ConflictError", "LogicError"]
+    },
+    {
+      "from": "@/evaluation/evaluate",
+      "names": ["run", "runWithMetrics"],
+      "typeNames": ["RunOptions"]
+    },
+    {
+      "from": "@/evaluation/sandbox",
+      "typeNames": [
+        "DatabasePermissions",
+        "ExecutionLimits",
+        "ExecutionMetrics"
+      ]
+    },
+    {
+      "from": "@/evaluation/wire",
+      "names": ["decodeWire", "encodeWire"]
+    },
+    {
+      "from": "@/logic/database",
+      "names": ["copyOf", "LogicDatabase"]
+    },
+    {
+      "from": "@/logic/journal-kernel",
+      "fromSpec": "specs/journal-kernel.lion.json",
+      "names": [
+        "entryInRange",
+        "forkedCheckpointCap",
+        "forkedOverlayAfter",
+        "forkedParentReadCap",
+        "hasRevisionConflict",
+        "shouldReadOverlay"
+      ]
+    },
+    {
+      "from": "@/logic/prolly",
+      "names": [
+        "loadDatabaseFromProlly",
+        "MemoryBlockStore",
+        "snapshotDatabaseToProlly"
+      ],
+      "typeNames": ["BlockStore", "ProllyNode", "ProllyRoot"]
+    },
+    {
+      "from": "@/logic/snapshot",
+      "names": ["loadDatabase", "saveDatabase"]
+    },
+    {
+      "from": "@/types/evaluation",
+      "typeNames": ["EvaluationError"]
+    }
+  ],
+  "interfaces": {
+    "JournalEntry": "{\n  readonly baseRevision: number;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  /** Wire-encoded Lion program that reproduces this transaction's mutations. */\n  readonly program: unknown;\n  readonly revision: number;\n  readonly timestampMs: number;\n}",
+    "JournalCheckpoint": "{\n  /** Content-addressed Prolly Merkle root when backed by a `BlockStore`. */\n  readonly prollyRoot?: ProllyRoot;\n  readonly revision: number;\n  /** Wire-encoded Lion snapshot program produced by `saveDatabase` (legacy/in-memory fallback). */\n  readonly snapshot?: unknown;\n  readonly timestampMs: number;\n}",
+    "JournalStore": "{\n  readonly append: (entry: JournalEntry) => Effect.Effect<void, LogicError>;\n  /** Optional group-commit batch append (falls back to sequential `append`). */\n  readonly appendBatch?: (\n    entries: readonly JournalEntry[]\n  ) => Effect.Effect<void, LogicError>;\n  /** Optional content-addressed block store enabling incremental Prolly checkpoints. */\n  readonly blockStore?: BlockStore | undefined;\n  readonly latestCheckpoint: (\n    atOrBeforeRevision?: number\n  ) => Effect.Effect<JournalCheckpoint | undefined, LogicError>;\n  readonly readRange: (\n    afterRevision: number,\n    upToRevision?: number\n  ) => Effect.Effect<readonly JournalEntry[], LogicError>;\n  readonly saveCheckpoint: (\n    checkpoint: JournalCheckpoint\n  ) => Effect.Effect<void, LogicError>;\n}",
+    "CommitOptions": "{\n  /** Optimistic concurrency check: fails with `ConflictError` if stale. */\n  readonly expectedRevision?: number;\n  readonly limits?: ExecutionLimits;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  readonly permissions?: DatabasePermissions;\n}",
+    "CommitResult": "{\n  readonly changed: boolean;\n  readonly entry: JournalEntry | undefined;\n  readonly metrics: ExecutionMetrics;\n  readonly revision: number;\n  readonly value: unknown;\n}",
+    "Branch": "{\n  readonly baseRevision: number;\n  readonly journal: JournaledDatabase;\n  readonly name: string;\n}",
+    "ReplicaSyncResult": "{\n  readonly appliedEntries: number;\n  readonly fromRevision: number;\n  readonly toRevision: number;\n}"
+  },
+  "classes": [
+    {
+      "name": "MemoryJournalStore",
+      "doc": "Default in-memory `JournalStore` for tests, workers, and embedded hosts.",
+      "afterFunctions": true,
+      "implements": "JournalStore",
+      "fields": [
+        {
+          "name": "entries",
+          "modifiers": "private readonly",
+          "type": "JournalEntry[]",
+          "init": ["array/make"]
+        },
+        {
+          "name": "checkpoints",
+          "modifiers": "private readonly",
+          "type": "JournalCheckpoint[]",
+          "init": ["array/make"]
+        }
+      ],
+      "methods": [
+        {
+          "name": "append",
+          "params": [["entry", "JournalEntry"]],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "sync",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    [
+                      "stmt",
+                      [".call", [".", "this", "entries"], "push", "entry"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "latestCheckpoint",
+          "params": [["atOrBeforeRevision?", "number"]],
+          "returns": "Effect.Effect<JournalCheckpoint | undefined, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "sync",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "selectLatestCheckpoint",
+                    [".", "this", "checkpoints"],
+                    "atOrBeforeRevision"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "readRange",
+          "params": [["afterRevision", "number"], ["upToRevision?", "number"]],
+          "returns": "Effect.Effect<readonly JournalEntry[], LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "sync",
+                [
+                  "lambda",
+                  [],
+                  [
+                    ".call",
+                    [".", "this", "entries"],
+                    "filter",
+                    [
+                      "lambda",
+                      ["entry"],
+                      [
+                        "entryInRange",
+                        [".", "entry", "revision"],
+                        "afterRevision",
+                        "upToRevision"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "saveCheckpoint",
+          "params": [["checkpoint", "JournalCheckpoint"]],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "sync",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        [".", "this", "checkpoints"],
+                        "push",
+                        "checkpoint"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ForkedJournalStore",
+      "doc": "Copy-on-write `JournalStore` overlay for forked branches: reads parent history up to `baseRevision` without duplicating checkpoints or WAL entries, and writes all branch commits/checkpoints to `overlay`.",
+      "export": false,
+      "afterFunctions": true,
+      "implements": "JournalStore",
+      "fields": [
+        {
+          "name": "parent",
+          "modifiers": "private readonly",
+          "type": "JournalStore"
+        },
+        {
+          "name": "baseRevision",
+          "modifiers": "private readonly",
+          "type": "number"
+        },
+        {
+          "name": "overlay",
+          "modifiers": "private readonly",
+          "type": "JournalStore"
+        }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [
+            ["parent", "JournalStore"],
+            ["baseRevision", "number"],
+            ["overlay", "JournalStore"]
+          ],
+          "body": [
+            "begin",
+            ["set-prop!", "this", "parent", "parent"],
+            ["set-prop!", "this", "baseRevision", "baseRevision"],
+            ["set-prop!", "this", "overlay", "overlay"]
+          ]
+        },
+        {
+          "kind": "get",
+          "name": "blockStore",
+          "params": [],
+          "returns": "BlockStore | undefined",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "??",
+                [".", [".", "this", "overlay"], "blockStore"],
+                [".", [".", "this", "parent"], "blockStore"]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "append",
+          "params": [["entry", "JournalEntry"]],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            ["return", [".call", [".", "this", "overlay"], "append", "entry"]]
+          ]
+        },
+        {
+          "name": "latestCheckpoint",
+          "params": [["atOrBeforeRevision?", "number"]],
+          "returns": "Effect.Effect<JournalCheckpoint | undefined, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "overlayCp",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [".", "this", "overlay"],
+                      "latestCheckpoint",
+                      "atOrBeforeRevision"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["not", ["=", "overlayCp", ["undefined"]]],
+                  ["begin", ["return", "overlayCp"]]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [".", "this", "parent"],
+                      "latestCheckpoint",
+                      [
+                        "forkedCheckpointCap",
+                        [".", "this", "baseRevision"],
+                        "atOrBeforeRevision"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "readRange",
+          "params": [["afterRevision", "number"], ["upToRevision?", "number"]],
+          "returns": "Effect.Effect<readonly JournalEntry[], LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "parentCap",
+                  [
+                    "forkedParentReadCap",
+                    "afterRevision",
+                    [".", "this", "baseRevision"],
+                    "upToRevision"
+                  ]
+                ],
+                [
+                  "define",
+                  "parentEntries",
+                  [
+                    "cond",
+                    [
+                      ["number/greaterThanOrEqualTo", "parentCap", 0],
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          [".", "this", "parent"],
+                          "readRange",
+                          "afterRevision",
+                          "parentCap"
+                        ]
+                      ]
+                    ],
+                    ["else", ["array/make"]]
+                  ]
+                ],
+                [
+                  "define",
+                  "overlayEntries",
+                  [
+                    "cond",
+                    [
+                      [
+                        "shouldReadOverlay",
+                        [".", "this", "baseRevision"],
+                        "upToRevision"
+                      ],
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          [".", "this", "overlay"],
+                          "readRange",
+                          [
+                            "forkedOverlayAfter",
+                            "afterRevision",
+                            [".", "this", "baseRevision"]
+                          ],
+                          "upToRevision"
+                        ]
+                      ]
+                    ],
+                    ["else", ["array/make"]]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "array/make",
+                    ["spread", "parentEntries"],
+                    ["spread", "overlayEntries"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "saveCheckpoint",
+          "params": [["checkpoint", "JournalCheckpoint"]],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [".", "this", "overlay"],
+                "saveCheckpoint",
+                "checkpoint"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MerkleTracker",
+      "doc": "Shared revision-keyed Prolly Merkle root & block-fetch helper.",
+      "export": false,
+      "afterFunctions": true,
+      "fields": [
+        {
+          "name": "cached",
+          "modifiers": "private",
+          "type": "| { readonly dbRevision: number; readonly root: ProllyRoot }\n    | undefined"
+        },
+        {
+          "name": "blockStore",
+          "modifiers": "readonly",
+          "type": "BlockStore",
+          "init": ["new", "MemoryBlockStore"]
+        }
+      ],
+      "methods": [
+        {
+          "name": "invalidate",
+          "params": [],
+          "returns": "void",
+          "body": ["begin", ["set-prop!", "this", "cached", ["undefined"]]]
+        },
+        {
+          "name": "rootOf",
+          "params": [["database", "LogicDatabase"]],
+          "returns": "Effect.Effect<ProllyRoot, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["define", "dbRev", [".", "database", "revision"]],
+                [
+                  "if",
+                  [
+                    "and",
+                    ["not", ["=", [".", "this", "cached"], ["undefined"]]],
+                    ["=", [".", [".", "this", "cached"], "dbRevision"], "dbRev"]
+                  ],
+                  ["begin", ["return", [".", [".", "this", "cached"], "root"]]]
+                ],
+                [
+                  "define",
+                  "root",
+                  [
+                    "yield*",
+                    [
+                      "snapshotDatabaseToProlly",
+                      "database",
+                      [".", "this", "blockStore"]
+                    ]
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "cached",
+                  [
+                    "object/spread",
+                    ["kv", "dbRevision", "dbRev"],
+                    ["kv", "root", "root"]
+                  ]
+                ],
+                ["return", "root"]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "getBlocks",
+          "params": [
+            ["database", "LogicDatabase"],
+            ["hashes", "readonly string[]"]
+          ],
+          "returns": "Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["yield*", [".call", "this", "rootOf", "database"]],
+                [
+                  "define",
+                  "out",
+                  ["object/spread"],
+                  "Record<string, ProllyNode>"
+                ],
+                [
+                  "for-of",
+                  "hash",
+                  "hashes",
+                  [
+                    "define",
+                    "node",
+                    [
+                      "yield*",
+                      [".call", [".", "this", "blockStore"], "get", "hash"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["not", ["=", "node", ["undefined"]]],
+                    ["begin", ["set-index!", "out", "hash", "node"]]
+                  ]
+                ],
+                ["return", "out"]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "JournalView",
+      "doc": "Shared read-only view, Merkle root cache, and revision state for journaled DBs and replicas.",
+      "export": false,
+      "afterFunctions": true,
+      "fields": [
+        {
+          "name": "_database",
+          "modifiers": "protected",
+          "type": "LogicDatabase"
+        },
+        {
+          "name": "_revision",
+          "modifiers": "protected",
+          "type": "number"
+        },
+        {
+          "name": "_merkle",
+          "modifiers": "protected readonly",
+          "init": ["new", "MerkleTracker"]
+        },
+        {
+          "name": "store",
+          "modifiers": "readonly",
+          "type": "JournalStore"
+        },
+        {
+          "name": "environment",
+          "modifiers": "protected readonly",
+          "type": "Record<string, unknown>"
+        }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [
+            ["store", "JournalStore"],
+            ["environment", "Record<string, unknown>"],
+            ["database", "LogicDatabase"],
+            ["revision", "number"]
+          ],
+          "body": [
+            "begin",
+            ["set-prop!", "this", "store", "store"],
+            ["set-prop!", "this", "environment", "environment"],
+            ["set-prop!", "this", "_database", "database"],
+            ["set-prop!", "this", "_revision", "revision"]
+          ]
+        },
+        {
+          "kind": "get",
+          "name": "database",
+          "params": [],
+          "returns": "LogicDatabase",
+          "body": ["begin", ["return", [".", "this", "_database"]]]
+        },
+        {
+          "kind": "get",
+          "name": "revision",
+          "params": [],
+          "returns": "number",
+          "body": ["begin", ["return", [".", "this", "_revision"]]]
+        },
+        {
+          "kind": "get",
+          "name": "prollyBlockStore",
+          "params": [],
+          "returns": "BlockStore",
+          "body": [
+            "begin",
+            ["return", [".", [".", "this", "_merkle"], "blockStore"]]
+          ]
+        },
+        {
+          "doc": "Returns the order-independent Prolly Merkle root of the current database state, cached per database revision for O(1) repeated `ProofEnvelope` hashing and sync comparisons.",
+          "name": "merkleRoot",
+          "params": [],
+          "returns": "Effect.Effect<ProllyRoot, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [".", "this", "_merkle"],
+                "rootOf",
+                [".", "this", "_database"]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Fetches content-addressed Prolly nodes by hash for Merkle range sync.",
+          "name": "getProllyBlocks",
+          "params": [["hashes", "readonly string[]"]],
+          "returns": "Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [".", "this", "_merkle"],
+                "getBlocks",
+                [".", "this", "_database"],
+                "hashes"
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Evaluates a read-only expression against the current database state (queries, `find`, `why`, `proof/*`, `assuming`). Persistent mutations are blocked automatically.",
+          "name": "read",
+          "params": [
+            ["expression", "unknown"],
+            [
+              "options",
+              "Pick<RunOptions, \"limits\" | \"onMetrics\">",
+              ["object/spread"]
+            ]
+          ],
+          "returns": "Effect.Effect<unknown, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "run",
+                "expression",
+                [".", "this", "environment"],
+                [
+                  "object/spread",
+                  ["...", "options"],
+                  ["kv", "database", [".", "this", "_database"]],
+                  [
+                    "kv",
+                    "permissions",
+                    ["object/spread", ["kv", "readOnly", true]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "JournaledDatabase",
+      "doc": "A `LogicDatabase` backed by an append-only `JournalStore` with: - whole-transaction atomicity (multi-form `begin` rolls back on failure), - optimistic concurrency (`expectedRevision`), - checkpoint compaction (`compact()`), - time-travel reads (`checkout(revision)`), - persistent copy-on-write branching (`fork()`) and merging (`merge()`).",
+      "afterFunctions": true,
+      "extends": "JournalView",
+      "methods": [
+        {
+          "doc": "Replaces the live database state from a verified Prolly Merkle snapshot (used by Raft `InstallSnapshot` catch-up and crash recovery), persisting a compacted checkpoint into `this.store` so subsequent reopens start from the installed snapshot.",
+          "name": "installProllySnapshot",
+          "params": [
+            ["root", "ProllyRoot"],
+            ["blocks", "Readonly<Record<string, ProllyNode>>"],
+            ["revision", "number"]
+          ],
+          "returns": "Effect.Effect<void, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "for-of",
+                  ["hash", "node"],
+                  [".call", ["global", "Object"], "entries", "blocks"],
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [".", [".", "this", "_merkle"], "blockStore"],
+                      "put",
+                      "hash",
+                      "node"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [".", [".", "this", "store"], "blockStore"],
+                        ["undefined"]
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          [".", [".", "this", "store"], "blockStore"],
+                          "put",
+                          "hash",
+                          "node"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "restored",
+                  [
+                    "yield*",
+                    [
+                      "loadDatabaseFromProlly",
+                      "root",
+                      [".", [".", "this", "_merkle"], "blockStore"],
+                      [".", "this", "environment"]
+                    ]
+                  ]
+                ],
+                ["set-prop!", "this", "_database", "restored"],
+                [
+                  "set-prop!",
+                  "this",
+                  "_revision",
+                  [
+                    ".call",
+                    ["global", "Math"],
+                    "max",
+                    [".", "this", "_revision"],
+                    "revision"
+                  ]
+                ],
+                [".call", [".", "this", "_merkle"], "invalidate"],
+                ["yield*", [".call", "this", "compact"]]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Evaluates `program` as an atomic transaction. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`.",
+          "name": "commit",
+          "params": [
+            ["program", "unknown"],
+            ["options", "CommitOptions", ["object/spread"]]
+          ],
+          "returns": "Effect.Effect<CommitResult, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define-destr",
+                  "{ entry, exit }",
+                  ["entry", "exit"],
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "executeTx",
+                      "program",
+                      "options",
+                      [".", "this", "_revision"],
+                      ["array/make"]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [".call", "Exit", "isFailure", "exit"],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [".call", "Effect", "failCause", [".", "exit", "cause"]]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["not", ["=", "entry", ["undefined"]]],
+                  [
+                    "begin",
+                    [
+                      "yield*",
+                      [".call", [".", "this", "store"], "append", "entry"]
+                    ],
+                    [
+                      "set-prop!",
+                      "this",
+                      "_revision",
+                      [".", "entry", "revision"]
+                    ]
+                  ]
+                ],
+                ["return", [".", "exit", "value"]]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "replayWithPending",
+          "params": [["pendingEntries", "readonly JournalEntry[]"]],
+          "returns": "Effect.Effect<void, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "restored",
+                  [
+                    "yield*",
+                    [
+                      "replayIntoDatabase",
+                      [".", "this", "store"],
+                      [".", "this", "environment"],
+                      [".", "this", "_revision"]
+                    ]
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_database",
+                  [".", "restored", "database"]
+                ],
+                [
+                  "yield*",
+                  [
+                    "applyJournalEntries",
+                    "pendingEntries",
+                    [".", "this", "environment"],
+                    [".", "this", "_database"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "executeTx",
+          "params": [
+            ["program", "unknown"],
+            ["opts", "CommitOptions"],
+            ["baseRev", "number"],
+            ["pendingEntries", "readonly JournalEntry[]"]
+          ],
+          "returns": "Effect.Effect<\n    {\n      readonly entry?: JournalEntry;\n      readonly exit: Exit.Exit<CommitResult, EvaluationError>;\n    },\n    EvaluationError\n  >",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "if",
+                  [
+                    "hasRevisionConflict",
+                    [".", "opts", "expectedRevision"],
+                    "baseRev"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "exit",
+                          [
+                            ".call",
+                            "Exit",
+                            "fail",
+                            [
+                              "new",
+                              "ConflictError",
+                              [
+                                "object/spread",
+                                ["kv", "actual", "baseRev"],
+                                [
+                                  "kv",
+                                  "expected",
+                                  [
+                                    "as",
+                                    [".", "opts", "expectedRevision"],
+                                    "number"
+                                  ]
+                                ],
+                                [
+                                  "kv",
+                                  "message",
+                                  [
+                                    "template",
+                                    ["quote", "Expected revision "],
+                                    [".", "opts", "expectedRevision"],
+                                    ["quote", ", but database is at revision "],
+                                    "baseRev",
+                                    ["quote", "."]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "dbRevBefore",
+                  [".", [".", "this", "_database"], "revision"]
+                ],
+                [
+                  "define",
+                  "runOptions",
+                  [
+                    "object/spread",
+                    ["kv", "database", [".", "this", "_database"]],
+                    [
+                      "...",
+                      [
+                        "cond",
+                        [
+                          ["=", [".", "opts", "limits"], ["undefined"]],
+                          ["object/spread"]
+                        ],
+                        [
+                          "else",
+                          [
+                            "object/spread",
+                            ["kv", "limits", [".", "opts", "limits"]]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "...",
+                      [
+                        "cond",
+                        [
+                          ["=", [".", "opts", "permissions"], ["undefined"]],
+                          ["object/spread"]
+                        ],
+                        [
+                          "else",
+                          [
+                            "object/spread",
+                            ["kv", "permissions", [".", "opts", "permissions"]]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  "Omit<RunOptions, \"onMetrics\">"
+                ],
+                [
+                  "define",
+                  "outcome",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "exit",
+                      [
+                        "runWithMetrics",
+                        "program",
+                        [".", "this", "environment"],
+                        "runOptions"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [".call", "Exit", "isFailure", "outcome"],
+                  [
+                    "begin",
+                    [
+                      "if",
+                      [
+                        "not",
+                        [
+                          "=",
+                          [".", [".", "this", "_database"], "revision"],
+                          "dbRevBefore"
+                        ]
+                      ],
+                      [
+                        "begin",
+                        [
+                          "yield*",
+                          [
+                            ".call",
+                            "this",
+                            "replayWithPending",
+                            "pendingEntries"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "exit",
+                          [
+                            ".call",
+                            "Exit",
+                            "failCause",
+                            [".", "outcome", "cause"]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define-destr",
+                  "{ metrics, value }",
+                  ["metrics", "value"],
+                  [".", "outcome", "value"]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [".", [".", "this", "_database"], "revision"],
+                    "dbRevBefore"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "exit",
+                          [
+                            ".call",
+                            "Exit",
+                            "succeed",
+                            [
+                              "object/spread",
+                              ["kv", "changed", false],
+                              ["kv", "entry", ["undefined"]],
+                              ["kv", "metrics", "metrics"],
+                              ["kv", "revision", "baseRev"],
+                              ["kv", "value", "value"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "entry",
+                  [
+                    "object/spread",
+                    ["kv", "baseRevision", "baseRev"],
+                    [
+                      "...",
+                      [
+                        "cond",
+                        [
+                          ["=", [".", "opts", "meta"], ["undefined"]],
+                          ["object/spread"]
+                        ],
+                        [
+                          "else",
+                          [
+                            "object/spread",
+                            ["kv", "meta", [".", "opts", "meta"]]
+                          ]
+                        ]
+                      ]
+                    ],
+                    ["kv", "program", ["encodeWire", "program"]],
+                    ["kv", "revision", ["number/add", "baseRev", 1]],
+                    ["kv", "timestampMs", [".call", ["global", "Date"], "now"]]
+                  ],
+                  "JournalEntry"
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    ["kv", "entry", "entry"],
+                    [
+                      "kv",
+                      "exit",
+                      [
+                        ".call",
+                        "Exit",
+                        "succeed",
+                        [
+                          "object/spread",
+                          ["kv", "changed", true],
+                          ["kv", "entry", "entry"],
+                          ["kv", "metrics", "metrics"],
+                          ["kv", "revision", [".", "entry", "revision"]],
+                          ["kv", "value", "value"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Executes a group of transactions sequentially in memory (preserving per-item `expectedRevision` OCC and atomic rollback on individual failure) and flushes all committed entries in one batched WAL write (`appendBatch`).",
+          "name": "commitBatch",
+          "params": [
+            [
+              "items",
+              "readonly {\n      readonly options?: CommitOptions;\n      readonly program: unknown;\n    }[]"
+            ]
+          ],
+          "returns": "Effect.Effect<\n    readonly Exit.Exit<CommitResult, EvaluationError>[],\n    EvaluationError\n  >",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "outcomes",
+                  ["array/make"],
+                  "Exit.Exit<CommitResult, EvaluationError>[]"
+                ],
+                ["define", "pendingEntries", ["array/make"], "JournalEntry[]"],
+                ["let", "nextRev", [".", "this", "_revision"]],
+                [
+                  "for-of",
+                  "item",
+                  "items",
+                  [
+                    "define",
+                    "res",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "this",
+                        "executeTx",
+                        [".", "item", "program"],
+                        ["??", [".", "item", "options"], ["object/spread"]],
+                        "nextRev",
+                        "pendingEntries"
+                      ]
+                    ]
+                  ],
+                  [".call", "outcomes", "push", [".", "res", "exit"]],
+                  [
+                    "if",
+                    ["not", ["=", [".", "res", "entry"], ["undefined"]]],
+                    [
+                      "begin",
+                      [
+                        ".call",
+                        "pendingEntries",
+                        "push",
+                        [".", "res", "entry"]
+                      ],
+                      [
+                        "set!",
+                        "nextRev",
+                        [".", [".", "res", "entry"], "revision"]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["number/greaterThan", [".", "pendingEntries", "length"], 0],
+                  [
+                    "begin",
+                    [
+                      "if",
+                      [
+                        "=",
+                        [".", [".", "this", "store"], "appendBatch"],
+                        ["undefined"]
+                      ],
+                      [
+                        "begin",
+                        [
+                          "for-of",
+                          "entry",
+                          "pendingEntries",
+                          [
+                            "yield*",
+                            [".call", [".", "this", "store"], "append", "entry"]
+                          ]
+                        ]
+                      ],
+                      [
+                        "begin",
+                        [
+                          "yield*",
+                          [
+                            ".call",
+                            [".", "this", "store"],
+                            "appendBatch",
+                            "pendingEntries"
+                          ]
+                        ]
+                      ]
+                    ],
+                    ["set-prop!", "this", "_revision", "nextRev"]
+                  ]
+                ],
+                ["return", "outcomes"]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Saves a compacted checkpoint at the current revision. When `store` exposes a content-addressed `blockStore`, writes an incremental structurally shared Prolly checkpoint instead of a monolithic JSON blob.",
+          "name": "compact",
+          "params": [],
+          "returns": "Effect.Effect<JournalCheckpoint, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "isBound",
+                  [
+                    "lambda",
+                    [["name", "string"]],
+                    [
+                      ".call",
+                      ["global", "Object"],
+                      "hasOwn",
+                      [".", "this", "environment"],
+                      "name"
+                    ]
+                  ]
+                ],
+                ["let-decl", "checkpoint", "JournalCheckpoint"],
+                [
+                  "if",
+                  [
+                    "=",
+                    [".", [".", "this", "store"], "blockStore"],
+                    ["undefined"]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "snapshot",
+                      [
+                        "yield*",
+                        [
+                          "saveDatabase",
+                          [".", "this", "_database"],
+                          ["object/spread", ["kv", "isBound", "isBound"]]
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "checkpoint",
+                      [
+                        "object/spread",
+                        ["kv", "revision", [".", "this", "_revision"]],
+                        ["kv", "snapshot", ["encodeWire", "snapshot"]],
+                        [
+                          "kv",
+                          "timestampMs",
+                          [".call", ["global", "Date"], "now"]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "prollyRoot",
+                      [
+                        "yield*",
+                        [
+                          "snapshotDatabaseToProlly",
+                          [".", "this", "_database"],
+                          [".", [".", "this", "store"], "blockStore"],
+                          ["object/spread", ["kv", "isBound", "isBound"]]
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "checkpoint",
+                      [
+                        "object/spread",
+                        ["kv", "prollyRoot", "prollyRoot"],
+                        ["kv", "revision", [".", "this", "_revision"]],
+                        [
+                          "kv",
+                          "timestampMs",
+                          [".call", ["global", "Date"], "now"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    [".", "this", "store"],
+                    "saveCheckpoint",
+                    "checkpoint"
+                  ]
+                ],
+                ["return", "checkpoint"]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Reconstructs an isolated `LogicDatabase` at any historical revision.",
+          "name": "checkout",
+          "params": [["targetRevision", "number"]],
+          "returns": "Effect.Effect<LogicDatabase, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "if",
+                  [
+                    "or",
+                    ["number/lessThan", "targetRevision", 0],
+                    [
+                      "number/greaterThan",
+                      "targetRevision",
+                      [".", "this", "_revision"]
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "fail",
+                          [
+                            "new",
+                            "LogicError",
+                            [
+                              "object/spread",
+                              [
+                                "kv",
+                                "message",
+                                [
+                                  "template",
+                                  ["quote", "Revision "],
+                                  "targetRevision",
+                                  [
+                                    "quote",
+                                    " is out of range (current revision is "
+                                  ],
+                                  [".", "this", "_revision"],
+                                  ["quote", ")."]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define-destr",
+                  "{ database }",
+                  ["database"],
+                  [
+                    "yield*",
+                    [
+                      "replayIntoDatabase",
+                      [".", "this", "store"],
+                      [".", "this", "environment"],
+                      "targetRevision"
+                    ]
+                  ]
+                ],
+                ["return", "database"]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Creates an independent copy-on-write branch rooted at the current revision. Shares parent journal history up to `baseRevision` without serializing or reloading a snapshot, and writes new branch commits into `branchStore`.",
+          "name": "fork",
+          "params": [
+            ["name", "", ["quote", "branch"]],
+            ["branchStore", "JournalStore", ["new", "MemoryJournalStore"]]
+          ],
+          "returns": "Effect.Effect<Branch, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "sync",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    ["define", "baseRevision", [".", "this", "_revision"]],
+                    [
+                      "define",
+                      "forkedDb",
+                      ["cloneDatabase", [".", "this", "_database"]]
+                    ],
+                    [
+                      "define",
+                      "cowStore",
+                      [
+                        "new",
+                        "ForkedJournalStore",
+                        [".", "this", "store"],
+                        "baseRevision",
+                        "branchStore"
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "object/spread",
+                        ["kv", "baseRevision", "baseRevision"],
+                        [
+                          "kv",
+                          "journal",
+                          [
+                            "new",
+                            "JournaledDatabase",
+                            "cowStore",
+                            [".", "this", "environment"],
+                            "forkedDb",
+                            "baseRevision"
+                          ]
+                        ],
+                        ["kv", "name", "name"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Merges all commits made on `branch` since its `baseRevision` into this database as a single atomic transaction, checking optimistic concurrency unless `allowFastForwardOnly` is false.",
+          "name": "merge",
+          "params": [
+            ["branch", "Branch"],
+            [
+              "options",
+              "Pick<CommitOptions, \"limits\" | \"meta\" | \"permissions\"> & {\n      readonly requireBaseRevision?: boolean;\n    }",
+              ["object/spread"]
+            ]
+          ],
+          "returns": "Effect.Effect<CommitResult, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "entries",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [".", [".", "branch", "journal"], "store"],
+                      "readRange",
+                      [".", "branch", "baseRevision"]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "programs",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "forEach",
+                      "entries",
+                      [
+                        "lambda",
+                        ["entry"],
+                        ["decodeWire", [".", "entry", "program"]]
+                      ]
+                    ]
+                  ]
+                ],
+                ["let", "combined", ["null"], "unknown"],
+                [
+                  "if",
+                  ["=", [".", "programs", "length"], 1],
+                  ["begin", ["set!", "combined", ["index", "programs", 0]]],
+                  [
+                    "if",
+                    ["number/greaterThan", [".", "programs", "length"], 1],
+                    [
+                      "begin",
+                      [
+                        "set!",
+                        "combined",
+                        ["array/make", "begin", ["spread", "programs"]]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "expectedRevision",
+                  [
+                    "cond",
+                    [
+                      ["=", [".", "options", "requireBaseRevision"], false],
+                      ["undefined"]
+                    ],
+                    ["else", [".", "branch", "baseRevision"]]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "commit",
+                      "combined",
+                      [
+                        "object/spread",
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [
+                              ["=", "expectedRevision", ["undefined"]],
+                              ["object/spread"]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                ["kv", "expectedRevision", "expectedRevision"]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [
+                              ["=", [".", "options", "limits"], ["undefined"]],
+                              ["object/spread"]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                ["kv", "limits", [".", "options", "limits"]]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [
+                              ["=", [".", "options", "meta"], ["undefined"]],
+                              ["object/spread"]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                ["kv", "meta", [".", "options", "meta"]]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [
+                              [
+                                "=",
+                                [".", "options", "permissions"],
+                                ["undefined"]
+                              ],
+                              ["object/spread"]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "permissions",
+                                  [".", "options", "permissions"]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ReadReplica",
+      "doc": "Single-writer, multi-reader (SWMR) read-only replica backed by any shared `JournalStore` (Datomic / SlateDB pattern). Serves Datalog queries, `find`, `why`, `proof/*`, and `assuming` locally in memory with zero writer contention, and tails only new WAL entries via `sync()` into the incremental `weights.ts` engine.",
+      "afterFunctions": true,
+      "extends": "JournalView",
+      "methods": [
+        {
+          "doc": "Incrementally pulls newly committed WAL entries past `revision` and applies them to the local `LogicDatabase`.",
+          "name": "sync",
+          "params": [["upToRevision?", "number"]],
+          "returns": "Effect.Effect<ReplicaSyncResult, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["define", "fromRevision", [".", "this", "_revision"]],
+                [
+                  "define",
+                  "entries",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [".", "this", "store"],
+                      "readRange",
+                      "fromRevision",
+                      "upToRevision"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "replayed",
+                  [
+                    "yield*",
+                    [
+                      "applyJournalEntries",
+                      "entries",
+                      [".", "this", "environment"],
+                      [".", "this", "_database"]
+                    ]
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_revision",
+                  ["??", "replayed", "fromRevision"]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    ["kv", "appliedEntries", [".", "entries", "length"]],
+                    ["kv", "fromRevision", "fromRevision"],
+                    ["kv", "toRevision", [".", "this", "_revision"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "selectLatestCheckpoint",
+      "typeParams": "T extends { readonly revision: number }",
+      "runtimeOnly": true,
+      "params": [
+        ["checkpoints", "readonly T[]"],
+        ["atOrBeforeRevision?", "number"]
+      ],
+      "returns": "T | undefined",
+      "body": [
+        "begin",
+        ["let-decl", "best", "T | undefined"],
+        [
+          "for-of",
+          "cp",
+          "checkpoints",
+          [
+            "if",
+            [
+              "and",
+              [
+                "or",
+                ["=", "atOrBeforeRevision", ["undefined"]],
+                [
+                  "number/lessThanOrEqualTo",
+                  [".", "cp", "revision"],
+                  "atOrBeforeRevision"
+                ]
+              ],
+              [
+                "or",
+                ["=", "best", ["undefined"]],
+                [
+                  "number/greaterThan",
+                  [".", "cp", "revision"],
+                  [".", "best", "revision"]
+                ]
+              ]
+            ],
+            ["begin", ["set!", "best", "cp"]]
+          ]
+        ],
+        ["return", "best"]
+      ]
+    },
+    {
+      "name": "cloneDatabase",
+      "doc": "Shallow-clones a `LogicDatabase`'s base relations, schemas, persisted definitions, facts, rules, and invariants without snapshot serialization.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["source", "LogicDatabase"]],
+      "returns": "LogicDatabase",
+      "body": ["copyOf", "source", ["array/make"], true]
+    },
+    {
+      "name": "applyJournalEntries",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["entries", "readonly JournalEntry[]"],
+        ["environment", "Record<string, unknown>"],
+        ["database", "LogicDatabase"]
+      ],
+      "returns": "Effect.Effect<number | undefined, EvaluationError>",
+      "body": [
+        "effect/gen",
+        ["let-decl", "lastRevision", "number | undefined"],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "define",
+            "program",
+            ["yield*", ["decodeWire", [".", "entry", "program"]]]
+          ],
+          [
+            "yield*",
+            [
+              "run",
+              "program",
+              "environment",
+              ["object/spread", ["kv", "database", "database"]]
+            ]
+          ],
+          ["set!", "lastRevision", [".", "entry", "revision"]]
+        ],
+        ["return", "lastRevision"]
+      ]
+    },
+    {
+      "name": "replayIntoDatabase",
+      "doc": "Rebuilds a `LogicDatabase` from a checkpoint and subsequent journal entries.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["store", "JournalStore"],
+        ["environment", "Record<string, unknown>"],
+        ["upToRevision?", "number"]
+      ],
+      "returns": "Effect.Effect<\n  { readonly database: LogicDatabase; readonly revision: number },\n  EvaluationError\n>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "checkpoint",
+          ["yield*", [".call", "store", "latestCheckpoint", "upToRevision"]]
+        ],
+        ["let", "database", ["new", "LogicDatabase"]],
+        ["let", "revision", 0],
+        [
+          "if",
+          ["not", ["=", "checkpoint", ["undefined"]]],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  ["=", [".", "checkpoint", "prollyRoot"], ["undefined"]]
+                ],
+                ["not", ["=", [".", "store", "blockStore"], ["undefined"]]]
+              ],
+              [
+                "begin",
+                [
+                  "set!",
+                  "database",
+                  [
+                    "yield*",
+                    [
+                      "loadDatabaseFromProlly",
+                      [".", "checkpoint", "prollyRoot"],
+                      [".", "store", "blockStore"],
+                      "environment"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "snapshot",
+                  ["yield*", ["decodeWire", [".", "checkpoint", "snapshot"]]]
+                ],
+                [
+                  "set!",
+                  "database",
+                  ["yield*", ["loadDatabase", "snapshot", "environment"]]
+                ]
+              ]
+            ],
+            ["set!", "revision", [".", "checkpoint", "revision"]]
+          ]
+        ],
+        [
+          "define",
+          "entries",
+          [
+            "yield*",
+            [".call", "store", "readRange", "revision", "upToRevision"]
+          ]
+        ],
+        [
+          "define",
+          "replayed",
+          [
+            "yield*",
+            ["applyJournalEntries", "entries", "environment", "database"]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "database", "database"],
+            ["kv", "revision", ["??", "replayed", "revision"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "openJournal",
+      "doc": "Opens a `JournaledDatabase` by loading the latest checkpoint in `store` and replaying any subsequent journal entries.",
+      "runtimeOnly": true,
+      "params": [
+        ["store", "JournalStore"],
+        ["environment", "Record<string, unknown>"]
+      ],
+      "returns": "Effect.Effect<JournaledDatabase, EvaluationError>",
+      "body": [
+        ".call",
+        "Effect",
+        "map",
+        ["replayIntoDatabase", "store", "environment"],
+        [
+          "lambda",
+          ["{ database, revision }"],
+          [
+            "new",
+            "JournaledDatabase",
+            "store",
+            "environment",
+            "database",
+            "revision"
+          ],
+          "",
+          ["database", "revision"]
+        ]
+      ]
+    },
+    {
+      "name": "openReadReplica",
+      "doc": "Opens a read-only SWMR `ReadReplica` hydrated from `store`.",
+      "runtimeOnly": true,
+      "params": [
+        ["store", "JournalStore"],
+        ["environment", "Record<string, unknown>"],
+        ["upToRevision?", "number"]
+      ],
+      "returns": "Effect.Effect<ReadReplica, EvaluationError>",
+      "body": [
+        ".call",
+        "Effect",
+        "map",
+        ["replayIntoDatabase", "store", "environment", "upToRevision"],
+        [
+          "lambda",
+          ["{ database, revision }"],
+          [
+            "new",
+            "ReadReplica",
+            "store",
+            "environment",
+            "database",
+            "revision"
+          ],
+          "",
+          ["database", "revision"]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "hasRevisionConflict detects revision mismatch iff expected differs from current",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?e", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?e", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                ["hasRevisionConflict", "?e", "?c"],
+                ["not", ["=", "?e", "?c"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

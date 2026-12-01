@@ -1,15 +1,13 @@
+// Generated from specs/snapshot.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Snapshots write a logic database out as a Lion program: its relations,
- * schemas, facts, rules, and invariants as `relation`, `schema`, `fact`,
- * `rule`, and `invariant` forms. Evaluating the program into an empty
- * database rebuilds it, so a snapshot is both the save format and ordinary
- * Lion that can be read, edited, and run. The rules come before the facts,
- * which are written in one `fact` form, and the invariants come last, so
- * loading checks the facts and the invariants once, against the whole
- * program, as the database they were taken from was checked.
+ * Snapshots write a logic database out as a Lion program (`relation`, `schema`, `define`, `rule`, `fact`, `invariant`) that rebuilds it.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] assembleSnapshotProgram omits empty fact batches and puts facts before invariants when non-empty (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
-import { LogicError } from "@/errors/evaluation";
+import { errorMessage, LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
 import {
   LogicDatabase,
@@ -34,137 +32,186 @@ export interface SnapshotOptions {
   readonly isBound?: (name: string) => boolean;
 }
 
-// Strings that evaluate to something else are quoted: besides variable and
-// namespaced names, the relations' names and names bound in the environment.
-const writer = (
+/** Combines ordered declaration forms, optional batched facts, and invariants into a single `begin` snapshot program. */
+const assembleSnapshotProgram = (
+  headerForms: readonly unknown[],
+  facts: readonly unknown[],
+  invariants: readonly unknown[]
+): unknown[] =>
+  facts.length > 0
+    ? ["begin", ...headerForms, ["fact", ...facts], ...invariants]
+    : ["begin", ...headerForms, ...invariants];
+
+/** Builds a `Writer` that quotes strings bound by the database or host environment and rejects unwritable values. */
+export const snapshotWriter = (
   database: LogicDatabase,
-  { isBound = () => false }: SnapshotOptions
-): Writer => ({
-  data: quoted(
-    (text) =>
-      database.relations.has(text) ||
-      database.schemas.has(text) ||
-      database.definitions.has(text) ||
-      isBound(text)
-  ),
-  opaque: (item, callee) => {
-    throw new Unwritable(
-      typeof item === "function"
-        ? `${show(callee ?? item)} is a function a snapshot cannot write. It can write the functions the environment names, and lambdas`
-        : `${show(item)} is not data`
-    );
-  },
-});
+  options: SnapshotOptions = {},
+  onOpaque?: (item: unknown, callee?: unknown) => never
+): Writer => {
+  const isBound = options.isBound ?? (() => false);
+  return {
+    data: quoted(
+      (text) =>
+        database.relations.has(text) ||
+        database.schemas.has(text) ||
+        database.definitions.has(text) ||
+        isBound(text)
+    ),
+    opaque:
+      onOpaque ??
+      ((item, callee) => {
+        throw new Unwritable(
+          typeof item === "function"
+            ? `${show(callee ?? item)} is a function a snapshot cannot write. It can write the functions the environment names, and lambdas`
+            : `${show(item)} is not data`
+        );
+      }),
+  };
+};
 
 /** The `relation` form that declares a relation again: its key, merge, and metadata. */
-const relationForm = (
+export const relationForm = (
   relation: RelationInfo,
   goal: (item: unknown) => unknown
-) => relationDeclarationForm(relation, (kind) => goal(kind.closed ?? kind.fn));
+): unknown[] =>
+  relationDeclarationForm(relation, (kind) => goal(kind.closed ?? kind.fn));
 
-/**
- * A `schema` form for the schemas of each form that declared them. A shape
- * can name relations, the schemas declared before it, and the schemas
- * declared with it, so those are written together.
- */
-const schemaForms = (
+/** A `schema` form for each mutually recursive schema group in declaration order. */
+export const schemaGroupForms = (
   database: LogicDatabase,
   goal: (item: unknown) => unknown
-) => {
+): { readonly form: unknown[]; readonly group: readonly string[] }[] => {
   const written = new Set<string>();
-  const forms: unknown[] = [];
-  for (const schema of database.schemas.values()) {
-    const group = schemaOf(schema)?.group ?? [];
-    if (!group.some((name) => written.has(name))) {
-      forms.push([
-        "schema",
-        ...group.flatMap((name) => {
-          written.add(name);
-          return [name, goal(schemaOf(database.schemas.get(name))?.definition)];
-        }),
-      ]);
+  const forms: {
+    readonly form: unknown[];
+    readonly group: readonly string[];
+  }[] = [];
+  for (const sch of database.schemas.values()) {
+    const group = schemaOf(sch)?.group ?? [];
+    if (group.length > 0 && !group.some((name) => written.has(name))) {
+      forms.push({
+        form: [
+          "schema",
+          ...group.flatMap((name) => {
+            written.add(name);
+            return [
+              name,
+              goal(schemaOf(database.schemas.get(name))?.definition),
+            ];
+          }),
+        ],
+        group,
+      });
     }
   }
   return forms;
 };
 
-const hasCustomMerge = (relation: RelationInfo) =>
-  relation.merge?.some(([, kind]) => typeof kind !== "string") ?? false;
+/** True when a relation declares at least one custom function merge. */
+export const hasCustomMerge = (relation: RelationInfo): boolean =>
+  relation.merge?.some((entry) => typeof entry[1] !== "string") ?? false;
 
-const relationForms = (
+/** Structured snapshot forms shared by `saveDatabase` and Prolly checkpoints. */
+export const databaseSnapshotParts = (
   database: LogicDatabase,
-  goal: (item: unknown) => unknown,
-  custom: boolean
-) =>
-  [...database.relations.values()]
-    .filter((relation) => hasCustomMerge(relation) === custom)
-    .map((relation) => relationForm(relation, goal));
+  goal: (item: unknown) => unknown
+): {
+  readonly definitions: readonly {
+    readonly form: readonly [
+      "define",
+      string,
+      unknown,
+      { readonly persist: true },
+    ];
+    readonly name: string;
+  }[];
+  readonly invariants: readonly (readonly [
+    "invariant",
+    unknown,
+    { readonly assert: "none" | "some" },
+  ])[];
+  readonly relations: readonly {
+    readonly custom: boolean;
+    readonly form: unknown[];
+    readonly name: string;
+  }[];
+  readonly rules: unknown[][];
+  readonly schemas: {
+    readonly form: unknown[];
+    readonly group: readonly string[];
+  }[];
+} => {
+  const relations = [...database.relations.values()].map((relation) => ({
+    custom: hasCustomMerge(relation),
+    form: relationForm(relation, goal),
+    name: relation.name,
+  }));
+  const schemas = schemaGroupForms(database, goal);
+  const definitions = [...database.definitions].map((pair) => {
+    const name = pair[0];
+    const entry = pair[1];
+    return {
+      form: [
+        "define",
+        name,
+        goal(entry.definition),
+        { persist: true },
+      ] as const,
+      name,
+    };
+  });
+  const seen = new Set<unknown>();
+  const rules: unknown[][] = [];
+  for (const r of writtenRules(database.rules)) {
+    if (!(seen.has(r.source) || r.given)) {
+      seen.add(r.source);
+      rules.push(["rule", ...(r.definition ?? []).map(goal)]);
+    }
+  }
+  const invariants = database.invariants.map(
+    (inv) => ["invariant", goal(inv.goal), { assert: inv.assert }] as const
+  );
+  return { definitions, invariants, relations, rules, schemas };
+};
 
-/**
- * Writes a database as a Lion program that rebuilds it. Fails when a rule or
- * invariant holds a value with no written form, such as a function the
- * environment does not name.
- */
+/** Writes a database as a Lion program that rebuilds it. */
 export const saveDatabase = (
   database: LogicDatabase,
   options: SnapshotOptions = {}
 ): Effect.Effect<unknown[], LogicError> =>
   Effect.try({
+    catch: (error) =>
+      new LogicError({
+        message: `Cannot snapshot the database: ${errorMessage(error)}.`,
+      }),
     try: () => {
-      const written = writer(database, options);
+      const written = snapshotWriter(database, options);
       const goal = (item: unknown) => write(item, written);
-      const forms: unknown[] = [
-        ...relationForms(database, goal, false),
-        ...schemaForms(database, goal),
-        ...[...database.definitions].map(([name, entry]) => [
-          "define",
-          name,
-          goal(entry.definition),
-          { persist: true },
-        ]),
-        ...relationForms(database, goal, true),
+      const parts = databaseSnapshotParts(database, goal);
+      const headerForms: unknown[] = [
+        ...parts.relations.filter((r) => !r.custom).map((r) => r.form),
+        ...parts.schemas.map((s) => s.form),
+        ...parts.definitions.map((d) => d.form),
+        ...parts.relations.filter((r) => r.custom).map((r) => r.form),
+        ...parts.rules,
       ];
-      // Alternatives of one `or` share their source, so each rule form is
-      // written once.
-      const seen = new Set<unknown>();
-      for (const rule of writtenRules(database.rules)) {
-        // A relation's declaration makes the rule that merges its facts.
-        if (!(seen.has(rule.source) || rule.given)) {
-          seen.add(rule.source);
-          forms.push(["rule", ...(rule.definition ?? []).map(goal)]);
-        }
-      }
-      // Facts that hold only together, or only beside every rule, are one
-      // change, as one `fact` form is.
       const facts: unknown[] = [];
       for (const [name, rows] of database.facts) {
         for (const tuple of rows.values()) {
           facts.push([name, ...tuple.map(goal)]);
         }
       }
-      if (facts.length > 0) {
-        forms.push(["fact", ...facts]);
-      }
-      for (const invariant of database.invariants) {
-        forms.push([
-          "invariant",
-          goal(invariant.goal),
-          { assert: invariant.assert },
-        ]);
-      }
-      return ["begin", ...forms];
+      return assembleSnapshotProgram(headerForms, facts, parts.invariants);
     },
-    catch: (error) =>
-      new LogicError({
-        message: `Cannot snapshot the database: ${error instanceof Unwritable ? error.message : String(error)}.`,
-      }),
   });
 
 /** Evaluates a snapshot, or any Lion program, into a new database. */
 export const loadDatabase = (
   program: unknown,
   environment: Record<string, unknown>
-) => {
+): ReturnType<typeof run> extends Effect.Effect<unknown, infer E, infer R>
+  ? Effect.Effect<LogicDatabase, E, R>
+  : never => {
   const database = new LogicDatabase();
-  return run(program, environment, { database }).pipe(Effect.as(database));
+  return Effect.map(run(program, environment, { database }), () => database);
 };

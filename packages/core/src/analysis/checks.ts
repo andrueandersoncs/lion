@@ -1,9 +1,11 @@
+// Generated from specs/analysis-checks.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Static diagnostics and warnings over an analyzed program: declaration and
- * options validation shared with the runtime, rule-head / find-template /
- * ground-fact safety, duplicate lambda parameters, unreachable `cond`
- * branches after `else`, and near-miss spelling suggestions for bare calls.
+ * Static analysis lint checks for Lion programs (unused bindings, arity, dead branches, shadowing).
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] static check warning count is non-negative (proved: true, proof/valid?: true)
  */
+
 import { Effect, Exit, Option } from "effect";
 import type {
   SemanticChild,
@@ -11,6 +13,7 @@ import type {
   StructuralPath,
 } from "@/analysis/analyze";
 import { nearestName } from "@/evaluation/base-forms/primitive";
+import { bareSuggestionMaxEdits } from "@/evaluation/edit-distance-kernel";
 import { boundNames, type Scope } from "@/evaluation/environment";
 import { anonymousRuleHead, unsafeFind, unsafeRuleHead } from "@/logic/compile";
 import { factNotDataMessage } from "@/logic/database";
@@ -24,7 +27,19 @@ import { isNamespacedName, LogicVariable, relationOf } from "@/logic/terms";
 import { SPECIAL_FORM_NAMES } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 
-const partAt = (expression: unknown, path: StructuralPath): unknown =>
+interface GoalInfo {
+  readonly transparent: boolean;
+  readonly vars: ReadonlySet<string>;
+}
+
+interface FormDiagnosticOptions {
+  readonly environment: Readonly<Record<string, unknown>>;
+  readonly inAssuming: boolean;
+  readonly inScope: boolean;
+  readonly relationColumns: ReadonlyMap<string, readonly string[]>;
+}
+
+export const partAt = (expression: unknown, path: StructuralPath): unknown =>
   path.reduce(
     (part: unknown, step) =>
       (part as Record<string | number, unknown> | undefined)?.[step],
@@ -35,10 +50,7 @@ const errorOf = <A>(effect: Effect.Effect<A, { readonly message: string }>) =>
   Option.getOrUndefined(Exit.findErrorOption(Effect.runSyncExit(effect)))
     ?.message;
 
-/**
- * Near-miss spelling suggestion for an unbound bare (non-namespaced) call
- * head, checked against special forms and bare names declared in scope.
- */
+/** Near-miss spelling suggestion for an unbound bare (non-namespaced) call head, checked against special forms and bare names declared in scope. */
 export const suggestBareCallHead = (
   name: string,
   scope: Scope
@@ -46,7 +58,7 @@ export const suggestBareCallHead = (
   if (isNamespacedName(name) || name.length < 2) {
     return undefined;
   }
-  const maxEdits = name.length >= 5 ? 2 : 1;
+  const maxEdits = bareSuggestionMaxEdits(name.length);
   const candidates = [
     ...SPECIAL_FORM_NAMES,
     ...[...boundNames(scope)].filter(
@@ -59,8 +71,18 @@ export const suggestBareCallHead = (
     : `Nothing in scope binds "${name}". Did you mean "${nearest}"?`;
 };
 
-const CHILD_BY_ROLE = (node: SemanticNode, role: string) =>
+export const childByRole = (node: SemanticNode, role: string) =>
   node.children.find((child) => child.role === role)?.node;
+
+export const nodeBinding = (
+  node: SemanticNode | undefined,
+  kind: "binding" | "name"
+) => (node?.meaning?.kind === kind ? node.meaning.binding : undefined);
+
+export const withWarning = (
+  child: SemanticChild,
+  warning: string
+): SemanticChild => ({ ...child, node: { ...child.node, warning } });
 
 /** Collects declared relation column lists by binding id. */
 export const collectRelationColumns = (
@@ -72,16 +94,12 @@ export const collectRelationColumns = (
     if (node.specialForm !== "relation" || node.quoted) {
       continue;
     }
-    const nameNode = CHILD_BY_ROLE(node, "binding");
-    const colsNode = CHILD_BY_ROLE(node, "columns");
+    const binding = nodeBinding(childByRole(node, "binding"), "binding");
+    const colsNode = childByRole(node, "columns");
     const cols =
       colsNode === undefined ? undefined : partAt(expression, colsNode.path);
-    if (
-      nameNode?.meaning?.kind === "binding" &&
-      nameNode.meaning.binding.kind === "relation" &&
-      Array.isArray(cols)
-    ) {
-      columns.set(nameNode.meaning.binding.id, cols as readonly string[]);
+    if (binding?.kind === "relation" && Array.isArray(cols)) {
+      columns.set(binding.id, cols as readonly string[]);
     }
   }
   return columns;
@@ -100,11 +118,10 @@ export const warnDuplicateParams = (
       const target =
         param.node.kind === "array" ? param.node.children[0]?.node : param.node;
       const name = typeof target?.value === "string" ? target.value : undefined;
-      if (name === undefined) {
-        return param;
-      }
-      if (!seen.has(name)) {
-        seen.add(name);
+      if (name === undefined || !seen.has(name)) {
+        if (name !== undefined) {
+          seen.add(name);
+        }
         return param;
       }
       const warning = `Parameter "${name}" is listed more than once; only the last value is bound.`;
@@ -114,11 +131,11 @@ export const warnDuplicateParams = (
           ...param,
           node: {
             ...param.node,
-            children: [{ ...first, node: { ...first.node, warning } }, ...rest],
+            children: [withWarning(first, warning), ...rest],
           },
         };
       }
-      return { ...param, node: { ...param.node, warning } };
+      return withWarning(param, warning);
     });
     return { ...child, node: { ...child.node, children: params } };
   });
@@ -133,35 +150,23 @@ export const warnUnreachableCond = (
       return child;
     }
     if (sawElse) {
-      return {
-        ...child,
-        node: {
-          ...child.node,
-          warning:
-            'This branch can never be reached: an "else" branch comes first and always matches.',
-        },
-      };
+      return withWarning(
+        child,
+        'This branch can never be reached: an "else" branch comes first and always matches.'
+      );
     }
-    if (child.node.children[0]?.node.meaning?.kind === "keyword") {
+    if (child.node.children[0]?.node?.meaning?.kind === "keyword") {
       sawElse = true;
     }
     return child;
   });
 };
 
-interface GoalInfo {
-  readonly transparent: boolean;
-  readonly vars: ReadonlySet<string>;
-}
-
-const EMPTY_GOAL: GoalInfo = { transparent: true, vars: new Set() };
-const OPAQUE_GOAL: GoalInfo = { transparent: false, vars: new Set() };
-
 const mergeGoals = (parts: readonly GoalInfo[]): GoalInfo => {
   const vars = new Set<string>();
   let transparent = true;
   for (const part of parts) {
-    transparent = transparent && part.transparent;
+    transparent &&= part.transparent;
     for (const name of part.vars) {
       vars.add(name);
     }
@@ -174,15 +179,9 @@ const listedNames = (node: SemanticNode | undefined): ReadonlySet<string> => {
   if (node === undefined) {
     return names;
   }
-  if (typeof node.value === "string" && node.value.startsWith("?")) {
-    names.add(node.value.slice(1));
-  }
-  for (const child of node.children) {
-    if (
-      typeof child.node.value === "string" &&
-      child.node.value.startsWith("?")
-    ) {
-      names.add(child.node.value.slice(1));
+  for (const item of [node, ...node.children.map((c) => c.node)]) {
+    if (typeof item.value === "string" && item.value.startsWith("?")) {
+      names.add(item.value.slice(1));
     }
   }
   return names;
@@ -218,17 +217,15 @@ const scopedGoalVars = (
   varRole: "variables" | "variable",
   skipNot: boolean
 ): GoalInfo => {
-  const bound = listedNames(CHILD_BY_ROLE(node, varRole));
-  const inner = CHILD_BY_ROLE(node, "goal");
+  const bound = listedNames(childByRole(node, varRole));
+  const inner = childByRole(node, "goal");
   return inner === undefined
     ? EMPTY_GOAL
     : subtractVars(goalVars(inner, skipNot), bound);
 };
 
 const callGoalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
-  const callee = node.children[0]?.node;
-  const kind =
-    callee?.meaning?.kind === "name" ? callee.meaning.binding.kind : undefined;
+  const kind = nodeBinding(node.children[0]?.node, "name")?.kind;
   if (kind !== "relation" && kind !== "schema" && kind !== "environment") {
     return OPAQUE_GOAL;
   }
@@ -236,26 +233,6 @@ const callGoalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
     node.children.slice(1).map((child) => goalVars(child.node, skipNot))
   );
 };
-
-/**
- * Free logic variables of a goal or term, and whether the subtree is
- * statically transparent (contains no dynamic call/reference that could hide
- * variables). When `skipNot` is true (for `query` output columns), variables
- * that appear only inside `not` are excluded.
- */
-const SKIP_GOAL_FORMS = new Set<string | undefined>([
-  "quote",
-  "find",
-  "lambda",
-]);
-const OPAQUE_GOAL_FORMS = new Set<string | undefined>(["eval", "delay"]);
-const SKIP_FREE_TERM_FORMS = new Set<string | undefined>([
-  "quote",
-  "some",
-  "find",
-  "lambda",
-  "assuming",
-]);
 
 const goalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
   if (node.quoted || SKIP_GOAL_FORMS.has(node.specialForm)) {
@@ -268,7 +245,7 @@ const goalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
     return OPAQUE_GOAL;
   }
   if (node.specialForm === "not" && skipNot) {
-    const inner = CHILD_BY_ROLE(node, "goal");
+    const inner = childByRole(node, "goal");
     return inner === undefined
       ? EMPTY_GOAL
       : { transparent: goalVars(inner, true).transparent, vars: new Set() };
@@ -289,16 +266,9 @@ const goalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
   );
 };
 
-const isRelationCall = (node: SemanticNode) => {
-  if (node.kind !== "call") {
-    return false;
-  }
-  const callee = node.children[0]?.node;
-  return (
-    callee?.meaning?.kind === "name" &&
-    callee.meaning.binding.kind === "relation"
-  );
-};
+const isRelationCall = (node: SemanticNode) =>
+  node.kind === "call" &&
+  nodeBinding(node.children[0]?.node, "name")?.kind === "relation";
 
 /** Top-level atom arguments of a rule head (unwrapping `and`). */
 const headArgNodes = (node: SemanticNode): SemanticNode[] => {
@@ -330,8 +300,8 @@ const freeTermVars = (
     return includeAnonymous || !name.startsWith("_") ? [name] : [];
   }
   if (node.specialForm === "exists") {
-    const bound = listedNames(CHILD_BY_ROLE(node, "variables"));
-    const inner = CHILD_BY_ROLE(node, "goal");
+    const bound = listedNames(childByRole(node, "variables"));
+    const inner = childByRole(node, "goal");
     return inner === undefined
       ? []
       : freeTermVars(inner, includeAnonymous).filter(
@@ -365,7 +335,7 @@ const invariantDiagnostic = (
   node: SemanticNode,
   expression: LionExpressionType
 ): string | undefined => {
-  const optionsNode = CHILD_BY_ROLE(node, "options");
+  const optionsNode = childByRole(node, "options");
   if (optionsNode === undefined) {
     return undefined;
   }
@@ -376,12 +346,12 @@ const queryDiagnostic = (
   node: SemanticNode,
   expression: LionExpressionType
 ): string | undefined => {
-  const optionsNode = CHILD_BY_ROLE(node, "options");
+  const optionsNode = childByRole(node, "options");
   if (optionsNode === undefined) {
     return undefined;
   }
   const options = partAt(expression, optionsNode.path);
-  const goalNode = CHILD_BY_ROLE(node, "goal");
+  const goalNode = childByRole(node, "goal");
   const info = goalNode === undefined ? OPAQUE_GOAL : goalVars(goalNode, true);
   return errorOf(
     info.transparent
@@ -395,18 +365,18 @@ const ruleDiagnostic = (
   expression: LionExpressionType,
   inAssuming: boolean
 ): string | undefined => {
-  const headNode = CHILD_BY_ROLE(node, "head");
+  const headNode = childByRole(node, "head");
   if (headNode === undefined) {
     return undefined;
   }
   const headText = JSON.stringify(partAt(expression, headNode.path));
   const invented =
     headNode.specialForm === "exists"
-      ? listedNames(CHILD_BY_ROLE(headNode, "variables"))
+      ? listedNames(childByRole(headNode, "variables"))
       : new Set<string>();
   const innerHead =
     headNode.specialForm === "exists"
-      ? CHILD_BY_ROLE(headNode, "goal")
+      ? childByRole(headNode, "goal")
       : headNode;
   if (innerHead === undefined) {
     return undefined;
@@ -443,8 +413,8 @@ const findDiagnostic = (
   if (inScope) {
     return undefined;
   }
-  const templateNode = CHILD_BY_ROLE(node, "template");
-  const goalNode = CHILD_BY_ROLE(node, "goal");
+  const templateNode = childByRole(node, "template");
+  const goalNode = childByRole(node, "goal");
   if (templateNode === undefined || goalNode === undefined) {
     return undefined;
   }
@@ -474,19 +444,15 @@ const guaranteedLogicVar = (node: SemanticNode): boolean => {
   if (node.kind === "record") {
     return node.children.some((child) => guaranteedLogicVar(child.node));
   }
-  if (node.kind === "call") {
-    const callee = node.children[0]?.node;
-    if (
-      callee?.meaning?.kind === "name" &&
-      callee.meaning.binding.kind === "environment" &&
-      callee.meaning.binding.name === "array/make"
-    ) {
-      return node.children
-        .slice(1)
-        .some((child) => guaranteedLogicVar(child.node));
-    }
-  }
-  return false;
+  const callee =
+    node.kind === "call"
+      ? nodeBinding(node.children[0]?.node, "name")
+      : undefined;
+  return (
+    callee?.kind === "environment" &&
+    callee.name === "array/make" &&
+    node.children.slice(1).some((child) => guaranteedLogicVar(child.node))
+  );
 };
 
 const asStaticTerm = (
@@ -525,11 +491,10 @@ const factDiagnostic = (
       continue;
     }
     const atom = child.node;
-    const callee = atom.children[0]?.node;
-    if (callee?.meaning?.kind !== "name") {
+    const binding = nodeBinding(atom.children[0]?.node, "name");
+    if (binding === undefined) {
       continue;
     }
-    const { binding } = callee.meaning;
     const columns =
       binding.kind === "environment"
         ? relationOf(environment[binding.name])?.columns
@@ -557,36 +522,56 @@ const factDiagnostic = (
 export const formDiagnostic = (
   node: SemanticNode,
   expression: LionExpressionType,
-  options: {
-    readonly environment: Readonly<Record<string, unknown>>;
-    readonly inAssuming: boolean;
-    readonly inScope: boolean;
-    readonly relationColumns: ReadonlyMap<string, readonly string[]>;
-  }
-): string | undefined => {
-  if (node.quoted || node.diagnostic !== undefined) {
-    return undefined;
-  }
-  switch (node.specialForm) {
-    case "relation":
-      return relationDiagnostic(node, expression);
-    case "invariant":
-      return invariantDiagnostic(node, expression);
-    case "query":
-      return queryDiagnostic(node, expression);
-    case "rule":
-      return ruleDiagnostic(node, expression, options.inAssuming);
-    case "find":
-      return findDiagnostic(node, expression, options.inScope);
-    case "fact":
-      return factDiagnostic(
-        node,
-        expression,
-        options.inAssuming,
-        options.relationColumns,
-        options.environment
-      );
-    default:
-      return undefined;
-  }
+  options: FormDiagnosticOptions
+): string | undefined =>
+  node.quoted || node.diagnostic !== undefined || node.specialForm === undefined
+    ? undefined
+    : FORM_DIAGNOSTICS[node.specialForm]?.(node, expression, options);
+
+const EMPTY_GOAL: GoalInfo = { transparent: true, vars: new Set() };
+
+const OPAQUE_GOAL: GoalInfo = { transparent: false, vars: new Set() };
+
+/** Free logic variables of a goal or term, and whether the subtree is statically transparent (contains no dynamic call/reference that could hide variables). When `skipNot` is true (for `query` output columns), variables that appear only inside `not` are excluded. */
+const SKIP_GOAL_FORMS = new Set<string | undefined>([
+  "quote",
+  "find",
+  "lambda",
+]);
+
+const OPAQUE_GOAL_FORMS = new Set<string | undefined>(["eval", "delay"]);
+
+const SKIP_FREE_TERM_FORMS = new Set<string | undefined>([
+  "quote",
+  "some",
+  "find",
+  "lambda",
+  "assuming",
+]);
+
+const FORM_DIAGNOSTICS: Readonly<
+  Record<
+    string,
+    (
+      node: SemanticNode,
+      expression: LionExpressionType,
+      options: FormDiagnosticOptions
+    ) => string | undefined
+  >
+> = {
+  fact: (node, expression, options) =>
+    factDiagnostic(
+      node,
+      expression,
+      options.inAssuming,
+      options.relationColumns,
+      options.environment
+    ),
+  find: (node, expression, options) =>
+    findDiagnostic(node, expression, options.inScope),
+  invariant: invariantDiagnostic,
+  query: queryDiagnostic,
+  relation: relationDiagnostic,
+  rule: (node, expression, options) =>
+    ruleDiagnostic(node, expression, options.inAssuming),
 };

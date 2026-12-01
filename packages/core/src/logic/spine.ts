@@ -1,21 +1,22 @@
+// Generated from specs/spine.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Out-of-core paged LSM relation spine (`LsmSpine`) for Lion.
+ * LSM-tree / Z-set storage spine with memtable flushing, sorted runs, block cache, and pushdown probes.
  *
- * Inspired by Feldera's DBSP `Spine` and SlateDB's object-store LSM:
- * - Bounded in-memory Z-set memtable (`weight > 0` insertions, `weight < 0`
- *   retractions/tombstones) that automatically flushes into immutable,
- *   content-addressed Prolly SST runs in any `BlockStore`.
- * - Bounded LRU block cache (`CachedBlockStore`) keeping resident heap
- *   strictly capped regardless of total dataset size.
- * - Lazy paged secondary column indexes using O(log N + K) Prolly prefix scans.
- * - Tiered compaction summing Z-set weights and dropping cancelled tombstones.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] zsetWeightStep addition and retraction cancel to the original weight for all integers (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
-import { LogicError } from "@/errors/evaluation";
+import { errorMessage, LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import type { LogicDatabase } from "@/logic/database";
 import { type Tuple, TupleSet } from "@/logic/model";
-import { type ObjectStore, ObjectStoreBlockStore } from "@/logic/object-store";
+import {
+  type ObjectStore,
+  ObjectStoreBlockStore,
+  readJsonObject,
+  writeJsonObject,
+} from "@/logic/object-store";
 import {
   type BlockCacheStats,
   type BlockStore,
@@ -29,7 +30,17 @@ import {
   readProllyEntries,
   scanProllyRange,
 } from "@/logic/prolly";
-import { valueKey } from "@/logic/terms";
+import {
+  clampCompactionThreshold,
+  clampLiveWeight,
+  clampMaxCachedBlocks,
+  clampMemtableLimit,
+  retractWeightDelta,
+  shouldCompactRuns,
+  shouldFlushMemtable,
+  zsetWeightStep,
+} from "@/logic/spine-kernel";
+import { getOrSet, valueKey } from "@/logic/terms";
 
 export interface SpineEntry {
   readonly tuple: Tuple;
@@ -55,7 +66,6 @@ export interface SpineStats {
   readonly totalRunEntries: number;
 }
 
-/** Serializable pointer to a persisted `LsmSpine`'s immutable Prolly SST runs. */
 export interface SpineManifest {
   readonly kind: "lion-spine-manifest";
   readonly runs: readonly ProllyRoot[];
@@ -74,7 +84,9 @@ interface MemRow {
 }
 
 const DEFAULT_MEMTABLE_LIMIT = 256;
+
 const DEFAULT_COMPACTION_THRESHOLD = 4;
+
 const DEFAULT_MAX_CACHED_BLOCKS = 256;
 
 const encodeRow = (key: string, tuple: Tuple, weight: number): string =>
@@ -91,18 +103,13 @@ const decodeRow = (
 > =>
   Effect.gen(function* () {
     const parsed = yield* Effect.try({
-      catch: (error) =>
-        corruptSpineRow(error instanceof Error ? error.message : String(error)),
+      catch: (error) => corruptSpineRow(errorMessage(error)),
       try: () => JSON.parse(raw) as EncodedSpineRow,
     });
     const decoded = yield* decodeWire(parsed.t).pipe(
       Effect.mapError((err) => corruptSpineRow(err.message))
     );
-    return {
-      key: parsed.k,
-      tuple: decoded as Tuple,
-      weight: parsed.w,
-    };
+    return { key: parsed.k, tuple: decoded as Tuple, weight: parsed.w };
   });
 
 const projectKey = (positions: readonly number[], tuple: Tuple): string =>
@@ -118,8 +125,38 @@ const mergeWeight = (
   if (existing === undefined) {
     acc.set(key, { tuple, weight: delta });
   } else {
-    existing.weight += delta;
+    existing.weight = zsetWeightStep(existing.weight, delta);
   }
+};
+
+const mergeEncodedEntries = (
+  entries: readonly ProllyEntry[],
+  acc: Map<string, MemRow>
+): Effect.Effect<void, LogicError> =>
+  Effect.gen(function* () {
+    for (const entry of entries) {
+      const decoded = yield* decodeRow(entry.value);
+      mergeWeight(acc, decoded.key, decoded.tuple, decoded.weight);
+    }
+  });
+
+const invalidateDatabaseModel = (database: LogicDatabase): void => {
+  database.model = undefined;
+  database.goals.clear();
+};
+
+const requireRelationRows = (
+  database: LogicDatabase,
+  relationName: string
+): Effect.Effect<TupleSet, LogicError> => {
+  const rows = database.facts.get(relationName);
+  return rows === undefined
+    ? Effect.fail(
+        new LogicError({
+          message: `Relation "${relationName}" is not declared here.`,
+        })
+      )
+    : Effect.succeed(rows);
 };
 
 const entriesToLive = (
@@ -138,17 +175,133 @@ const entriesToLive = (
   return out;
 };
 
-/**
- * Paged LSM Z-set spine storing tuples across a bounded memtable and
- * immutable Prolly SST runs in any `BlockStore`.
- */
+/** Spills all base facts of `relationName` in `database` out of heap into a flushed `LsmSpine` backed by `backing`. */
+export const spillDatabaseRelation = (
+  database: LogicDatabase,
+  relationName: string,
+  backing: BlockStore = new MemoryBlockStore(),
+  options: SpineOptions = {}
+): Effect.Effect<LsmSpine, LogicError> =>
+  Effect.flatMap(requireRelationRows(database, relationName), (rows) =>
+    LsmSpine.fromTupleSet(rows, backing, options)
+  );
+
+/** Spills `relationName` into an attached `LsmSpine` and clears its in-memory `TupleSet` so Datalog queries can run transparently over out-of-core paged storage with O(log N + K) direct indexed lookups and demand hydration. */
+export const spillRelation = (
+  database: LogicDatabase,
+  relationName: string,
+  backing: BlockStore = new MemoryBlockStore(),
+  options: SpineOptions = {}
+): Effect.Effect<LsmSpine, LogicError> =>
+  Effect.gen(function* () {
+    const spine = yield* spillDatabaseRelation(
+      database,
+      relationName,
+      backing,
+      options
+    );
+    database.spines.set(relationName, spine);
+    database.hydratedSpines.delete(relationName);
+    database.facts.set(relationName, new TupleSet());
+    invalidateDatabaseModel(database);
+    return spine;
+  });
+
+/** Evicts hydrated tuples of spilled relations back out of `database.facts` (and clears derived models) so resident heap returns to bounded LRU cache. */
+export const evictSpilledRelations = (
+  database: LogicDatabase,
+  relationNames?: readonly string[]
+): number => {
+  const targets = relationNames ?? [...database.hydratedSpines];
+  let evicted = 0;
+  for (const name of targets) {
+    if (database.spines.has(name) && database.hydratedSpines.has(name)) {
+      database.facts.set(name, new TupleSet());
+      database.hydratedSpines.delete(name);
+      evicted += 1;
+    }
+  }
+  if (evicted > 0) {
+    invalidateDatabaseModel(database);
+  }
+  return evicted;
+};
+
+/** Hydrates a paged slice (matching `positions = values`, or all rows when omitted) from `spine` into `database`'s base facts for `relationName`. */
+export const hydrateRelationSlice = (
+  spine: LsmSpine,
+  database: LogicDatabase,
+  relationName: string,
+  filter?: {
+    readonly positions: readonly number[];
+    readonly values: readonly unknown[];
+  },
+  replace = false
+): Effect.Effect<number, LogicError> =>
+  Effect.gen(function* () {
+    const rows = yield* requireRelationRows(database, relationName);
+    const tuples =
+      filter === undefined
+        ? (yield* spine.scan()).map((e) => e.tuple)
+        : yield* spine.lookup(filter.positions, filter.values);
+    const target = replace ? new TupleSet() : rows;
+    let added = 0;
+    for (const tuple of tuples) {
+      if (target.add(tuple)) {
+        added += 1;
+      }
+    }
+    if (replace) {
+      database.facts.set(relationName, target);
+    }
+    if (added > 0 || replace) {
+      invalidateDatabaseModel(database);
+      database.revision += 1;
+    }
+    return added;
+  });
+
+export const saveSpineToObjectStore = (
+  spine: LsmSpine,
+  objectStore: ObjectStore,
+  path: string
+): Effect.Effect<SpineManifest, LogicError> =>
+  Effect.flatMap(spine.saveManifest(), (manifest) =>
+    Effect.as(writeJsonObject(objectStore, path, manifest), manifest)
+  );
+
+/** Loads an `LsmSpine` manifest from `objectStore` in O(1) backed by shared `blocks/` storage, or returns `undefined` if `path` does not exist. */
+export const loadSpineFromObjectStore = (
+  objectStore: ObjectStore,
+  path: string,
+  options: SpineOptions = {}
+): Effect.Effect<LsmSpine | undefined, LogicError> =>
+  Effect.map(
+    readJsonObject<SpineManifest>(objectStore, path, path, corruptSpineRow),
+    (manifest) =>
+      manifest === undefined
+        ? undefined
+        : LsmSpine.loadManifest(
+            manifest,
+            new ObjectStoreBlockStore(objectStore, "blocks/"),
+            options
+          )
+  );
+
+/** Paged LSM Z-set spine storing tuples across a bounded memtable and immutable Prolly SST runs in any `BlockStore`. */
 export class LsmSpine {
   readonly cache: CachedBlockStore;
+
   private readonly memtable = new Map<string, MemRow>();
+
   private runs: ProllyRoot[] = [];
+
   private readonly indexRuns = new Map<string, Map<string, ProllyRoot>>();
+
   private readonly memtableLimit: number;
+
   private readonly compactionThreshold: number;
+
   private readonly prollyOptions: ProllyOptions;
 
   constructor(
@@ -157,14 +310,12 @@ export class LsmSpine {
   ) {
     this.cache = new CachedBlockStore(
       backing,
-      options.maxCachedBlocks ?? DEFAULT_MAX_CACHED_BLOCKS
+      clampMaxCachedBlocks(options.maxCachedBlocks ?? DEFAULT_MAX_CACHED_BLOCKS)
     );
-    this.memtableLimit = Math.max(
-      1,
+    this.memtableLimit = clampMemtableLimit(
       options.memtableLimit ?? DEFAULT_MEMTABLE_LIMIT
     );
-    this.compactionThreshold = Math.max(
-      2,
+    this.compactionThreshold = clampCompactionThreshold(
       options.compactionThreshold ?? DEFAULT_COMPACTION_THRESHOLD
     );
     this.prollyOptions = options.prollyOptions ?? {};
@@ -204,120 +355,108 @@ export class LsmSpine {
 
   /** Adds `weight` (default 1) to `tuple`, flushing/compacting when thresholds trigger. */
   add(tuple: Tuple, weight = 1): Effect.Effect<void, LogicError> {
-    if (weight === 0) {
-      return Effect.void;
-    }
-    return this.applyBatch([{ tuple, weight }]);
+    return weight === 0 ? Effect.void : this.applyBatch([{ tuple, weight }]);
   }
 
   /** Retracts `weight` (default 1) from `tuple` by recording a negative Z-set delta. */
   remove(tuple: Tuple, weight = 1): Effect.Effect<void, LogicError> {
-    if (weight === 0) {
-      return Effect.void;
-    }
-    return this.applyBatch([{ tuple, weight: -Math.abs(weight) }]);
+    return this.add(tuple, retractWeightDelta(weight));
   }
 
   /** Applies a batch of Z-set weighted tuple mutations to the spine. */
   applyBatch(entries: readonly SpineEntry[]): Effect.Effect<void, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       for (const { tuple, weight } of entries) {
         if (weight === 0) {
           continue;
         }
         const key = valueKey(tuple);
-        mergeWeight(self.memtable, key, tuple, weight);
-        if (self.memtable.size >= self.memtableLimit) {
-          yield* self.flush();
+        mergeWeight(this.memtable, key, tuple, weight);
+        if (shouldFlushMemtable(this.memtable.size, this.memtableLimit)) {
+          yield* this.flush();
         }
+      }
+    });
+  }
+
+  private buildRun(
+    rows: Iterable<readonly [string, MemRow]>,
+    keep: (weight: number) => boolean
+  ): Effect.Effect<ProllyRoot | undefined, LogicError> {
+    const entries: ProllyEntry[] = [];
+    for (const [key, row] of rows) {
+      if (keep(row.weight)) {
+        entries.push({ key, value: encodeRow(key, row.tuple, row.weight) });
+      }
+    }
+    return entries.length === 0
+      ? Effect.succeed(undefined)
+      : buildProllyTree(entries, this.cache, this.prollyOptions);
+  }
+
+  private mergeRunsInto(
+    acc: Map<string, MemRow>,
+    entriesOf: (
+      run: ProllyRoot
+    ) => Effect.Effect<readonly ProllyEntry[], LogicError>
+  ): Effect.Effect<void, LogicError> {
+    return Effect.gen({ self: this }, function* () {
+      for (const run of this.runs) {
+        yield* mergeEncodedEntries(yield* entriesOf(run), acc);
       }
     });
   }
 
   /** Flushes the in-memory memtable into an immutable sorted Prolly SST run. */
   flush(): Effect.Effect<ProllyRoot | undefined, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self.memtable.size === 0) {
+    return Effect.gen({ self: this }, function* () {
+      if (this.memtable.size === 0) {
         return undefined;
       }
-      const entries: ProllyEntry[] = [];
-      for (const [key, row] of self.memtable) {
-        if (row.weight !== 0) {
-          entries.push({ key, value: encodeRow(key, row.tuple, row.weight) });
-        }
-      }
-      self.memtable.clear();
-      if (entries.length === 0) {
+      const rows = [...this.memtable];
+      this.memtable.clear();
+      const root = yield* this.buildRun(rows, (w) => w !== 0);
+      if (root === undefined) {
         return undefined;
       }
-      const root = yield* buildProllyTree(
-        entries,
-        self.cache,
-        self.prollyOptions
-      );
-      self.runs = [root, ...self.runs];
-      if (self.runs.length >= self.compactionThreshold) {
-        yield* self.compact();
+      this.runs = [root, ...this.runs];
+      if (shouldCompactRuns(this.runs.length, this.compactionThreshold)) {
+        yield* this.compact();
       }
       return root;
     });
   }
 
-  /**
-   * Merges all flushed SST runs into a single sorted Prolly run, summing
-   * Z-set weights and discarding cancelled (`weight <= 0`) tombstones.
-   */
+  /** Merges all flushed SST runs into a single sorted Prolly run, summing Z-set weights and discarding cancelled (`weight <= 0`) tombstones. */
   compact(): Effect.Effect<ProllyRoot | undefined, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self.runs.length <= 1) {
-        return self.runs[0];
+    return Effect.gen({ self: this }, function* () {
+      if (this.runs.length <= 1) {
+        return this.runs[0];
       }
       const merged = new Map<string, MemRow>();
-      for (const run of self.runs) {
-        const entries = yield* readProllyEntries(run, self.cache);
-        for (const entry of entries) {
-          const decoded = yield* decodeRow(entry.value);
-          mergeWeight(merged, decoded.key, decoded.tuple, decoded.weight);
-        }
-      }
-      const live: ProllyEntry[] = [];
-      for (const [key, row] of merged) {
-        if (row.weight > 0) {
-          live.push({ key, value: encodeRow(key, row.tuple, row.weight) });
-        }
-      }
-      self.indexRuns.clear();
-      if (live.length === 0) {
-        self.runs = [];
-        return undefined;
-      }
-      const compacted = yield* buildProllyTree(
-        live,
-        self.cache,
-        self.prollyOptions
+      yield* this.mergeRunsInto(merged, (run) =>
+        readProllyEntries(run, this.cache)
       );
-      self.runs = [compacted];
+      this.indexRuns.clear();
+      const compacted = yield* this.buildRun(merged, (w) => w > 0);
+      this.runs = compacted === undefined ? [] : [compacted];
       return compacted;
     });
   }
 
   /** Computes the net Z-set weight of `tuple` in O(runs * log N) block reads. */
   weightOf(tuple: Tuple): Effect.Effect<number, LogicError> {
-    const self = this;
     const key = valueKey(tuple);
-    return Effect.gen(function* () {
-      let total = self.memtable.get(key)?.weight ?? 0;
-      for (const run of self.runs) {
-        const raw = yield* getProllyEntry(run, key, self.cache);
+    return Effect.gen({ self: this }, function* () {
+      let total = this.memtable.get(key)?.weight ?? 0;
+      for (const run of this.runs) {
+        const raw = yield* getProllyEntry(run, key, this.cache);
         if (raw !== undefined) {
           const decoded = yield* decodeRow(raw);
-          total += decoded.weight;
+          total = zsetWeightStep(total, decoded.weight);
         }
       }
-      return Math.max(0, total);
+      return clampLiveWeight(total);
     });
   }
 
@@ -330,19 +469,14 @@ export class LsmSpine {
   scan(
     options: { readonly limit?: number } = {}
   ): Effect.Effect<readonly SpineEntry[], LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       const acc = new Map<string, MemRow>();
-      for (const [key, row] of self.memtable) {
+      for (const [key, row] of this.memtable) {
         acc.set(key, { tuple: row.tuple, weight: row.weight });
       }
-      for (const run of self.runs) {
-        const entries = yield* readProllyEntries(run, self.cache);
-        for (const entry of entries) {
-          const decoded = yield* decodeRow(entry.value);
-          mergeWeight(acc, decoded.key, decoded.tuple, decoded.weight);
-        }
-      }
+      yield* this.mergeRunsInto(acc, (run) =>
+        readProllyEntries(run, this.cache)
+      );
       return entriesToLive(acc, options.limit);
     });
   }
@@ -352,46 +486,37 @@ export class LsmSpine {
     positions: readonly number[],
     run: ProllyRoot
   ): Effect.Effect<ProllyRoot, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      let byRun = self.indexRuns.get(indexKey);
-      if (byRun === undefined) {
-        byRun = new Map<string, ProllyRoot>();
-        self.indexRuns.set(indexKey, byRun);
-      }
+    return Effect.gen({ self: this }, function* () {
+      const byRun = getOrSet(this.indexRuns, indexKey, () => new Map());
       const existing = byRun.get(run.hash);
       if (existing !== undefined) {
         return existing;
       }
-      const rawEntries = yield* readProllyEntries(run, self.cache);
+      const rawEntries = yield* readProllyEntries(run, this.cache);
       const indexed: ProllyEntry[] = [];
       for (const entry of rawEntries) {
         const decoded = yield* decodeRow(entry.value);
         const idxPrefix = projectKey(positions, decoded.tuple);
         indexed.push({
-          key: `${idxPrefix}\0${decoded.key}`,
+          key: `${idxPrefix}\u0000${decoded.key}`,
           value: entry.value,
         });
       }
       const idxRoot = yield* buildProllyTree(
         indexed,
-        self.cache,
-        self.prollyOptions
+        this.cache,
+        this.prollyOptions
       );
       byRun.set(run.hash, idxRoot);
       return idxRoot;
     });
   }
 
-  /**
-   * Paged index lookup matching tuples whose columns at `positions` equal
-   * `values`, reading only O(log N + K) Prolly blocks per run via prefix scan.
-   */
+  /** Paged index lookup matching tuples whose columns at `positions` equal `values`, reading only O(log N + K) Prolly blocks per run via prefix scan. */
   lookup(
     positions: readonly number[],
     values: readonly unknown[]
   ): Effect.Effect<readonly Tuple[], LogicError> {
-    const self = this;
     if (positions.length === 0) {
       return Effect.map(this.scan(), (entries) =>
         entries.map((entry) => entry.tuple)
@@ -399,24 +524,21 @@ export class LsmSpine {
     }
     const indexKey = positions.join(",");
     const targetPrefix = valueKey(values);
-    const scanPrefix = `${targetPrefix}\0`;
-    return Effect.gen(function* () {
+    const scanPrefix = `${targetPrefix}\u0000`;
+    return Effect.gen({ self: this }, function* () {
       const acc = new Map<string, MemRow>();
-      for (const [key, row] of self.memtable) {
+      for (const [key, row] of this.memtable) {
         if (projectKey(positions, row.tuple) === targetPrefix) {
           acc.set(key, { tuple: row.tuple, weight: row.weight });
         }
       }
-      for (const run of self.runs) {
-        const idxRun = yield* self.ensureIndexRun(indexKey, positions, run);
-        const matches = yield* scanProllyRange(idxRun, self.cache, {
-          prefix: scanPrefix,
-        });
-        for (const match of matches) {
-          const decoded = yield* decodeRow(match.value);
-          mergeWeight(acc, decoded.key, decoded.tuple, decoded.weight);
-        }
-      }
+      yield* this.mergeRunsInto(acc, (run) =>
+        Effect.flatMap(
+          this.ensureIndexRun(indexKey, positions, run),
+          (idxRun) =>
+            scanProllyRange(idxRun, this.cache, { prefix: scanPrefix })
+        )
+      );
       return entriesToLive(acc).map((entry) => entry.tuple);
     });
   }
@@ -452,161 +574,3 @@ export class LsmSpine {
     });
   }
 }
-
-/**
- * Spills all base facts of `relationName` in `database` out of heap into a
- * flushed `LsmSpine` backed by `backing`.
- */
-export const spillDatabaseRelation = (
-  database: LogicDatabase,
-  relationName: string,
-  backing: BlockStore = new MemoryBlockStore(),
-  options: SpineOptions = {}
-): Effect.Effect<LsmSpine, LogicError> => {
-  const rows = database.facts.get(relationName);
-  if (rows === undefined) {
-    return Effect.fail(
-      new LogicError({
-        message: `Relation "${relationName}" is not declared here.`,
-      })
-    );
-  }
-  return LsmSpine.fromTupleSet(rows, backing, options);
-};
-
-/**
- * Spills `relationName` into an attached `LsmSpine` and clears its in-memory
- * `TupleSet` so Datalog queries can run transparently over out-of-core paged
- * storage with O(log N + K) direct indexed lookups and demand hydration.
- */
-export const spillRelation = (
-  database: LogicDatabase,
-  relationName: string,
-  backing: BlockStore = new MemoryBlockStore(),
-  options: SpineOptions = {}
-): Effect.Effect<LsmSpine, LogicError> =>
-  Effect.gen(function* () {
-    const spine = yield* spillDatabaseRelation(
-      database,
-      relationName,
-      backing,
-      options
-    );
-    database.spines.set(relationName, spine);
-    database.hydratedSpines.delete(relationName);
-    database.facts.set(relationName, new TupleSet());
-    database.model = undefined;
-    database.goals.clear();
-    return spine;
-  });
-
-/**
- * Evicts hydrated tuples of spilled relations back out of `database.facts`
- * (and clears derived models) so resident heap returns to bounded LRU cache.
- */
-export const evictSpilledRelations = (
-  database: LogicDatabase,
-  relationNames?: readonly string[]
-): number => {
-  const targets = relationNames ?? [...database.hydratedSpines];
-  let evicted = 0;
-  for (const name of targets) {
-    if (database.spines.has(name) && database.hydratedSpines.has(name)) {
-      database.facts.set(name, new TupleSet());
-      database.hydratedSpines.delete(name);
-      evicted += 1;
-    }
-  }
-  if (evicted > 0) {
-    database.model = undefined;
-    database.goals.clear();
-  }
-  return evicted;
-};
-
-/**
- * Hydrates a paged slice (matching `positions = values`, or all rows when
- * omitted) from `spine` into `database`'s base facts for `relationName`.
- */
-export const hydrateRelationSlice = (
-  spine: LsmSpine,
-  database: LogicDatabase,
-  relationName: string,
-  filter?: {
-    readonly positions: readonly number[];
-    readonly values: readonly unknown[];
-  },
-  replace = false
-): Effect.Effect<number, LogicError> =>
-  Effect.gen(function* () {
-    const rows = database.facts.get(relationName);
-    if (rows === undefined) {
-      return yield* Effect.fail(
-        new LogicError({
-          message: `Relation "${relationName}" is not declared here.`,
-        })
-      );
-    }
-    const tuples =
-      filter === undefined
-        ? (yield* spine.scan()).map((e) => e.tuple)
-        : yield* spine.lookup(filter.positions, filter.values);
-    const target = replace ? new TupleSet() : rows;
-    let added = 0;
-    for (const tuple of tuples) {
-      if (target.add(tuple)) {
-        added += 1;
-      }
-    }
-    if (replace) {
-      database.facts.set(relationName, target);
-    }
-    if (added > 0 || replace) {
-      database.model = undefined;
-      database.goals.clear();
-      database.revision += 1;
-    }
-    return added;
-  });
-
-const spineEncoder = new TextEncoder();
-const spineDecoder = new TextDecoder();
-
-/**
- * Flushes `spine` and persists its tiny `SpineManifest` into `objectStore`
- * (e.g. `"spines/edges.json"`). Paired with `ObjectStoreBlockStore(objectStore, "blocks/")`,
- * its Prolly blocks are automatically protected by `sweepUnreferencedBlocks`.
- */
-export const saveSpineToObjectStore = (
-  spine: LsmSpine,
-  objectStore: ObjectStore,
-  path: string
-): Effect.Effect<SpineManifest, LogicError> =>
-  Effect.gen(function* () {
-    const manifest = yield* spine.saveManifest();
-    yield* objectStore.put(path, spineEncoder.encode(JSON.stringify(manifest)));
-    return manifest;
-  });
-
-/**
- * Loads an `LsmSpine` manifest from `objectStore` in O(1) backed by shared
- * `blocks/` storage, or returns `undefined` if `path` does not exist.
- */
-export const loadSpineFromObjectStore = (
-  objectStore: ObjectStore,
-  path: string,
-  options: SpineOptions = {}
-): Effect.Effect<LsmSpine | undefined, LogicError> =>
-  Effect.gen(function* () {
-    const bytes = yield* objectStore.get(path);
-    if (bytes === undefined) {
-      return undefined;
-    }
-    const manifest = yield* Effect.try({
-      catch: (error) =>
-        corruptSpineRow(error instanceof Error ? error.message : String(error)),
-      try: () => JSON.parse(spineDecoder.decode(bytes)) as SpineManifest,
-    });
-    const blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
-    return LsmSpine.loadManifest(manifest, blockStore, options);
-  });

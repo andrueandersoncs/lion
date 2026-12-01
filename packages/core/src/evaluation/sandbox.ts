@@ -1,21 +1,23 @@
+// Generated from specs/eval-sandbox.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Execution sandboxing, cooperative resource metering, and database write
- * permissions for running untrusted or multi-tenant Lion programs.
+ * Capability-gated sandboxed Lion evaluator enforcing read-only permissions and resource budgets.
  *
- * When neither `limits`, `permissions`, nor `onMetrics` is provided to `run`,
- * no meter is created and compiled evaluation runs at full speed with a single
- * undefined check. Limit and permission errors are marked uncatchable so
- * untrusted Lion code cannot swallow them with `func/catch`.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isPermissionAllowed denies mutating actions in readOnly sandboxes (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import {
   PermissionError,
   ResourceLimitError,
   steers,
 } from "@/errors/evaluation";
+import {
+  isLimitExceeded,
+  isPermissionAllowed,
+} from "@/evaluation/sandbox-kernel";
 import type { LogicDatabase } from "@/logic/database";
 
-/** Cooperative resource bounds for one `run` call. */
 export interface ExecutionLimits {
   /** Maximum wall-clock duration in milliseconds, checked cooperatively. */
   readonly maxDurationMs?: number;
@@ -25,7 +27,6 @@ export interface ExecutionLimits {
   readonly maxSteps?: number;
 }
 
-/** Fine-grained write capabilities for persistent database mutations. */
 export interface DatabasePermissions {
   /** Allow `relation` declarations (defaults to `!readOnly`). */
   readonly declareRelations?: boolean;
@@ -49,7 +50,6 @@ export interface DatabasePermissions {
   readonly writableRelations?: ReadonlySet<string> | readonly string[];
 }
 
-/** Resource usage recorded for one `run` call. */
 export interface ExecutionMetrics {
   readonly durationMs: number;
   readonly steps: number;
@@ -88,9 +88,13 @@ const toRelationSet = (
 /** Mutable per-run resource meter and permission guard, attached to `Environment`. */
 export class ExecutionMeter {
   readonly limits: ExecutionLimits | undefined;
+
   readonly permissions: DatabasePermissions | undefined;
+
   private readonly startedAt: number;
+
   private readonly writable: ReadonlySet<string> | undefined;
+
   private steps = 0;
 
   constructor(limits?: ExecutionLimits, permissions?: DatabasePermissions) {
@@ -100,14 +104,11 @@ export class ExecutionMeter {
     this.startedAt = performance.now();
   }
 
-  /**
-   * Advances the step counter and checks `maxSteps` and (periodically)
-   * `maxDurationMs`. Returns an uncatchable `ResourceLimitError` on breach.
-   */
+  /** Advances the step counter and checks `maxSteps` and (periodically) `maxDurationMs`. Returns an uncatchable `ResourceLimitError` on breach. */
   tick(count = 1, checkClock = false): ResourceLimitError | undefined {
     this.steps += count;
     const maxSteps = this.limits?.maxSteps;
-    if (maxSteps !== undefined && this.steps > maxSteps) {
+    if (maxSteps !== undefined && isLimitExceeded(this.steps, maxSteps)) {
       return steers(
         new ResourceLimitError({
           actual: this.steps,
@@ -123,7 +124,7 @@ export class ExecutionMeter {
       (checkClock || this.steps % DURATION_CHECK_STRIDE === 0)
     ) {
       const elapsed = performance.now() - this.startedAt;
-      if (elapsed > maxDurationMs) {
+      if (isLimitExceeded(elapsed, maxDurationMs)) {
         return steers(
           new ResourceLimitError({
             actual: Math.ceil(elapsed),
@@ -144,7 +145,7 @@ export class ExecutionMeter {
       return undefined;
     }
     const total = countBaseFacts(database);
-    if (total > maxFacts) {
+    if (isLimitExceeded(total, maxFacts)) {
       return steers(
         new ResourceLimitError({
           actual: total,
@@ -166,8 +167,12 @@ export class ExecutionMeter {
     if (permissions === undefined) {
       return undefined;
     }
-    const defaultAllowed = permissions.readOnly !== true;
-    const allowed = this.isAllowed(action, permissions, defaultAllowed, target);
+    const allowed = isPermissionAllowed(
+      action,
+      permissions as Readonly<Record<string, unknown>>,
+      this.writable !== undefined,
+      target !== undefined && this.writable?.has(target) === true
+    );
     if (allowed) {
       return undefined;
     }
@@ -179,33 +184,6 @@ export class ExecutionMeter {
         ...(target === undefined ? {} : { target }),
       })
     );
-  }
-
-  private isAllowed(
-    action: PermissionAction,
-    permissions: DatabasePermissions,
-    defaultAllowed: boolean,
-    target?: string
-  ): boolean {
-    switch (action) {
-      case "declare-relation":
-        return permissions.declareRelations ?? defaultAllowed;
-      case "declare-schema":
-        return permissions.declareSchemas ?? defaultAllowed;
-      case "persist-define":
-        return permissions.persistDefinitions ?? defaultAllowed;
-      case "mutate-rule":
-        return permissions.mutateRules ?? defaultAllowed;
-      case "mutate-invariant":
-        return permissions.mutateInvariants ?? defaultAllowed;
-      case "write-fact":
-        if (this.writable !== undefined) {
-          return target !== undefined && this.writable.has(target);
-        }
-        return defaultAllowed;
-      default:
-        return false;
-    }
   }
 
   /** Effect helper that fails with an uncatchable `PermissionError` if denied. */

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 257 questions have been decided, 128 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 426 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 270 questions have been decided, 141 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 439 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -263,6 +263,19 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-29 | [`smt-forall-pdr-complexity-14-and-public-ui-artifacts`](#smt-forall-pdr-complexity-14-and-public-ui-artifacts) | `forall-ematching-pdr-strengthening-ceiling-14-and-standalone-lion-ui-artifacts` | [SMT forall E-matching, CTI-guided PDR-lite invariant strengthening, complexity ceiling 14, and standalone public Lion UI artifacts](#smt-forall-pdr-complexity-14-and-public-ui-artifacts) |
 | 2026-11-30 | [`lean-tla-wave2-verification-engine`](#lean-tla-wave2-verification-engine) | `in-memory-kernel-checked-lean-tla-wave2` | [Lean 4 & TLA+ Wave 2: kernel claim binding, LRAT SAT, SMT bit-vectors/ADTs/extensionality, IC3/PDR with Farkas interpolation, symbolic ranking liveness, general LTL, proof/calc, and proof/trace](#lean-tla-wave2) |
 | 2026-11-30 | [`docs-source-format`](#docs-source-format) | `lion-programs-diataxis` | [Author all Lion documentation as Lion programs under Diátaxis in docs-model/](#lion-diataxis-docs) |
+| 2026-11-30 | [`verified-lion-to-typescript-self-hosting`](#verified-lion-to-typescript-self-hosting) | `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler` | [Proof-kernel soundness hardening, verified Lion-to-TypeScript extraction, and self-hosted compiler bootstrap](#self-hosting-verified-kernel) |
+| 2026-11-30 | [`conjunction-cases-proofs-and-full-verified-proof-kernel`](#conjunction-cases-proofs-and-full-verified-proof-kernel) | `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels` | [Conjunction proof certificates and five additional verified Lion-to-TypeScript proof-kernel modules](#complete-verified-proof-kernel) |
+| 2026-11-30 | [`lean-lion-ts-codegen-and-full-kinded-verifier-extraction`](#lean-lion-ts-codegen-and-full-kinded-verifier-extraction) | `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels` | [Lean Lion-to-TypeScript codegen, single-conjunct proof unwrapping, and four verified verifier/wire kernels](#lean-codegen-and-full-verifier-extraction) |
+| 2026-11-30 | [`hundred-verified-theorems-typed-params-and-core-deduplication`](#hundred-verified-theorems-typed-params-and-core-deduplication) | `extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates` | [100 verified Lion theorems across 25 specs, typed compiler params, and core deduplication](#hundred-theorems-and-core-deduplication) |
+| 2026-11-30 | [`prolly-kernel-type-aware-codegen-and-core-consolidation`](#prolly-kernel-type-aware-codegen-and-core-consolidation) | `upgrade-compiler-type-inference-extract-prolly-kernel-and-consolidate-logic-duplicates` | [Verified prolly-kernel, type-aware Lion->TS codegen, and core logic consolidation](#prolly-kernel-type-aware-codegen-and-core-consolidation) |
+| 2026-11-30 | [`verified-kernels-below-main-baseline`](#verified-kernels-below-main-baseline) | `merge-guards-in-compiler-extract-three-kernels-and-compact-core-below-main` | [29 verified Lion kernels (112 theorems), guard-merging compiler, and core compacted below main baseline](#verified-kernels-below-main-baseline) |
+| 2026-11-30 | [`verified-kernels-complexity-below-main`](#verified-kernels-complexity-below-main) | `upgrade-compiler-extract-four-kernels-and-consolidate-core-below-main` | [33 verified Lion kernels (124 theorems), compiler upgrades, and all core complexity metrics below main](#verified-kernels-complexity-below-main) |
+| 2026-11-30 | [`verified-kernels-37-specs-bootstrap-and-core-below-main`](#verified-kernels-37-specs-bootstrap-and-core-below-main) | `upgrade-tail-and-concat-codegen-extract-four-kernels-and-consolidate-core` | [37 verified Lion kernels (138 theorems), simultaneous tail-recursion & concat codegen, and deeper core complexity reduction](#verified-kernels-37-specs-bootstrap-and-core-below-main) |
+| 2026-11-30 | [`runtime-conformance-and-core-consolidation`](#runtime-conformance-and-core-consolidation) | `complete-weights-proof-trace-conformance-and-consolidate-core-cleanly` | [Weights proof/trace runtime conformance and behavior-preserving consolidation across @lionlang/core](#runtime-conformance-and-core-consolidation) |
+| 2026-11-30 | [`compiler-v3-and-wave1-whole-modules`](#compiler-v3-and-wave1-whole-modules) | `upgrade-self-hosted-compiler-to-v3-and-generate-whole-core-modules` | [Self-hosted Lion-to-TS compiler v3 lowering and Wave 1 whole-module generation](#compiler-v3-and-wave1-whole-modules) |
+| 2026-11-30 | [`wave2-whole-core-modules`](#wave2-whole-core-modules) | `generate-10-core-algorithmic-and-runtime-modules-from-lion` | [Wave 2 whole-module Lion generation across 10 core logic and evaluation modules](#wave2-whole-core-modules) |
+| 2026-12-01 | [`core-consolidation-before-wave3`](#core-consolidation-before-wave3) | `consolidate-all-four-core-clusters-before-wave3-lion-generation` | [Deep behavior-preserving consolidation across @lionlang/core before Wave 3 Lion generation](#core-consolidation-before-wave3) |
+| 2026-12-01 | [`self-hosted-compiler-v4-full-core-generation`](#self-hosted-compiler-v4-full-core-generation) | `generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4` | [Self-hosted Lion compiler v4.0 and 98.33% verified Lion-to-TypeScript generation of @lionlang/core](#self-hosted-compiler-v4-full-core-generation) |
 
 <a id="program-representation"></a>
 
@@ -6047,3 +6060,369 @@ Recorded 2026-11-30 in `history/notes/lion-diataxis-docs.json`.
 - Stated, not checked by running Lion: `lion-diataxis-docs-model` exists. "docs-model/schema.json defines the Diátaxis ontology and Datalog violation rules (doc_violation) enforcing non-empty pages, example coverage for special forms, stdlib functions, and form options, Reference coverage for all symbols, CLI commands, MCP tools, and HTTP routes, and release coverage."
 - Stated, not checked by running Lion: `lion-ui-docs-blocks` exists. "docs-model/render-repo.json computes README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md from Lion facts, while bun run docs evaluates every live example and @lionlang/ui widget block to emit docs/docs.html, docs/llms.txt, docs/llms-full.txt, README.md, packages/core/README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md."
 - Stated, not checked by running Lion: `proof-kernel-and-solvers-explanation` exists. "Running docs-model Datalog checks immediately surfaced two previously undocumented Reference form options (define persist and retract where) and verified Wave 2 proof docs and a new proof-kernel-and-solvers Explanation page."
+
+<a id="verified-lion-to-typescript-self-hosting"></a>
+
+## verified-lion-to-typescript-self-hosting
+
+Now: `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler`.
+
+- 2026-11-30 `verified-lion-to-typescript-self-hosting`: `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler` over `hand-written-unverified-kernel-typescript`, `reverse-extracting-semantics-from-typescript`: "Fixed all five kernel/Prolly soundness gaps with property tests, enforced a pure-kernel-boundary rule in policy/repo-invariants.json, built a verified Lion-to-TypeScript compiler (`bun run extract`) that refuses codegen unless every declared theorem proves and passes `proof/valid?`, migrated 13 core modules (`exact-math`, `certificate-kernel`, `calc-ops`, `calc-kernel`, `proof-kernel`, `trace-kernel`, `ltl-kernel`, `euf-kernel`, `polynomial-ops`, `quorum-core`, `autofix-patch`, `lion-meta-eval`, and `lion-compiler`, 61 kernel-checked theorems total) into `specs/*.lion.json`, and self-hosted the compiler itself with an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (`bun run extract --bootstrap`)." (`self-hosting-verified-kernel.json`)
+
+<a id="self-hosting-verified-kernel"></a>
+
+### Proof-kernel soundness hardening, verified Lion-to-TypeScript extraction, and self-hosted compiler bootstrap
+
+Recorded 2026-11-30 in `history/notes/self-hosting-verified-kernel.json`.
+
+**Context.** Formal auditing of Lion's proof kernel and solver pipeline revealed five soundness gaps (BMC SMT fallback defaulting reals to integer sort, tightened/split certificates omitting variable sorts, forged 0 > 0 DPLL(T) theory conflict certificates and unbound lemma certificates, ensureKernelProof masking invalid proofs, and Prolly snapshot closure drift on custom-merge relations). At the same time, formally verifying Lion's own implementation requires inverting the arrow: specifying core kernels in Lion, proving their invariants with proof/valid?, and compiling verified specs into TypeScript.
+
+**Decision.** Fixed all five kernel/Prolly soundness gaps with property tests, enforced a pure-kernel-boundary rule in policy/repo-invariants.json, built a verified Lion-to-TypeScript compiler (`bun run extract`) that refuses codegen unless every declared theorem proves and passes `proof/valid?`, migrated 13 core modules (`exact-math`, `certificate-kernel`, `calc-ops`, `calc-kernel`, `proof-kernel`, `trace-kernel`, `ltl-kernel`, `euf-kernel`, `polynomial-ops`, `quorum-core`, `autofix-patch`, `lion-meta-eval`, and `lion-compiler`, 61 kernel-checked theorems total) into `specs/*.lion.json`, and self-hosted the compiler itself with an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (`bun run extract --bootstrap`).
+
+**Consequences.** Every proof accepted by Lion's trusted kernel now enforces integer sorts on Chvatal-Gomory tightening and dichotomy splits, rejects forged DPLL(T) theory conflict certificates and masked kernel proofs, and checks calc, trace, induction, lemma, cases, exact rational arithmetic, and RFC 6902 patch kernels generated directly from verified Lion specifications. The self-hosted `lion-compiler.ts` reproduces itself identically (86,641 bytes) and matches Stage 0 across all 13 specs.
+
+**Alternatives considered.**
+
+- Attempt to extract Lion semantics backwards from 61,871 lines of hand-written TypeScript and Effect v4. Extracting sound semantics from arbitrary Effect v4 TypeScript is brittle and unverified; authoring core kernels directly in Lion, proving their theorems with `proof/valid?`, and generating strict zero-I/O TypeScript guarantees spec-to-implementation correspondence by construction.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `verified-lion-to-typescript-self-hosting`: `lion-specs-proved-with-proof-valid-and-self-hosted-ts-compiler`. "Fixed all five kernel/Prolly soundness gaps with property tests, enforced a pure-kernel-boundary rule in policy/repo-invariants.json, built a verified Lion-to-TypeScript compiler (`bun run extract`) that refuses codegen unless every declared theorem proves and passes `proof/valid?`, migrated 13 core modules (`exact-math`, `certificate-kernel`, `calc-ops`, `calc-kernel`, `proof-kernel`, `trace-kernel`, `ltl-kernel`, `euf-kernel`, `polynomial-ops`, `quorum-core`, `autofix-patch`, `lion-meta-eval`, and `lion-compiler`, 61 kernel-checked theorems total) into `specs/*.lion.json`, and self-hosted the compiler itself with an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (`bun run extract --bootstrap`)."
+
+<a id="conjunction-cases-proofs-and-full-verified-proof-kernel"></a>
+
+## conjunction-cases-proofs-and-full-verified-proof-kernel
+
+Now: `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels`.
+
+- 2026-11-30 `conjunction-cases-proofs-and-full-verified-proof-kernel`: `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels` over `leave-sat-smt-temporal-simp-calm-kernels-hand-written`, `work-around-uncheckable-conjunction-proofs-per-spec`: "Added `proveConjunction` in `packages/core/src/logic/proof.ts` so top-level conjunction goals assemble kernel-verifiable `{ kind: "cases", cases: [...] }` certificates when every conjunct proves and passes `proof/valid?`; fixed `dynamicTypes` return-coercion in both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` to preserve TypeScript `value is T` type predicates; and specified, formally verified, extracted, and wired five new zero-I/O kernel modules (`sat-kernel`, `smt-theory-kernel`, `temporal-kernel`, `simp-kernel`, and `calm-kernel`), bringing the verified self-hosted suite to 18 specs and 78 kernel-checked theorems while maintaining an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (86,925 bytes)." (`complete-verified-proof-kernel.json`)
+
+<a id="complete-verified-proof-kernel"></a>
+
+### Conjunction proof certificates and five additional verified Lion-to-TypeScript proof-kernel modules
+
+Recorded 2026-11-30 in `history/notes/complete-verified-proof-kernel.json`.
+
+**Context.** Milestone 1 established the self-hosted Lion-to-TypeScript compiler and 13 verified specs (61 theorems), leaving five remaining proof-kernel and static-analysis components hand-written in TypeScript: SAT RUP/CNF shape & clause-status classification, SMT theory axiom checkers (ADT disjointness/injectivity/acyclicity, McCarthy Read-over-Write arrays, array extensionality, bounded forall instantiation), TLA+ symbolic liveness & refinement accounting, term-rewriting pattern instantiation & structural path navigation/replacement (`proof/simp`), and CALM join-semilattice & coordination-point classification. Writing universally quantified conjunction theorems for those specs also exposed a prover gap where `proof/prove` on top-level `and` goals returned uncheckable `{ check: ... }` leaves instead of splitting into kernel-valid `{ kind: "cases", cases: [...] }` certificates.
+
+**Decision.** Added `proveConjunction` in `packages/core/src/logic/proof.ts` so top-level conjunction goals assemble kernel-verifiable `{ kind: "cases", cases: [...] }` certificates when every conjunct proves and passes `proof/valid?`; fixed `dynamicTypes` return-coercion in both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` to preserve TypeScript `value is T` type predicates; and specified, formally verified, extracted, and wired five new zero-I/O kernel modules (`sat-kernel`, `smt-theory-kernel`, `temporal-kernel`, `simp-kernel`, and `calm-kernel`), bringing the verified self-hosted suite to 18 specs and 78 kernel-checked theorems while maintaining an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (86,925 bytes).
+
+**Consequences.** All remaining SAT, SMT theory (ADT, McCarthy array, extensionality, forall instantiation), TLA+ symbolic liveness/refinement accounting, `proof/simp` pattern/path rewriting, and CALM lattice/coordination kernel checkers are now generated directly from formally proved Lion specifications and enforced under `pure_kernel_file` in `policy/repo-invariants.json`. Top-level conjunctions of quantified goals now produce directly `proof/valid?`-verified `cases` certificates.
+
+**Alternatives considered.**
+
+- Leave the remaining five proof-kernel checkers hand-written in TypeScript and split conjunction theorems manually in every spec. Splitting the prover's conjunction handling in `proof.ts` strengthens Lion itself for all users while enabling direct formal verification and code generation of the complete trusted proof kernel.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `conjunction-cases-proofs-and-full-verified-proof-kernel`: `prove-top-level-conjunctions-into-cases-and-extract-remaining-5-proof-kernels`. "Added `proveConjunction` in `packages/core/src/logic/proof.ts` so top-level conjunction goals assemble kernel-verifiable `{ kind: "cases", cases: [...] }` certificates when every conjunct proves and passes `proof/valid?`; fixed `dynamicTypes` return-coercion in both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` to preserve TypeScript `value is T` type predicates; and specified, formally verified, extracted, and wired five new zero-I/O kernel modules (`sat-kernel`, `smt-theory-kernel`, `temporal-kernel`, `simp-kernel`, and `calm-kernel`), bringing the verified self-hosted suite to 18 specs and 78 kernel-checked theorems while maintaining an exact byte-for-byte Stage 1 === Stage 2 bootstrap fixed point (86,925 bytes)."
+
+<a id="lean-lion-ts-codegen-and-full-kinded-verifier-extraction"></a>
+
+## lean-lion-ts-codegen-and-full-kinded-verifier-extraction
+
+Now: `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels`.
+
+- 2026-11-30 `lean-lion-ts-codegen-and-full-kinded-verifier-extraction`: `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels` over `verbose-inline-dynamic-casts-and-ternaries`, `leaving-sos-dpll-t-invariant-and-wire-verifiers-hand-written`: "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with static type-skipping (`alreadyTypedAs`, `isAtomicReturnOfType`), a shared `__get` helper for `dynamicTypes` 3-arg `object/get`, and literal property keys on `object/set`; extended `proveConjunction` in `packages/core/src/logic/proof.ts` to handle 1-element simplified `and` forms; and specified, formally verified, extracted, and wired four new zero-I/O kernels (`sos-kernel`, `dpll-t-kernel`, `invariant-cert-kernel`, and `wire-kernel`), bringing the verified suite to 22 specs and 92 kernel-checked theorems with an exact Stage-1 === Stage-2 bootstrap fixed point at 70,495 bytes (down 18.9% from 86,925 bytes)." (`lean-codegen-and-full-verifier-extraction.json`)
+
+<a id="lean-codegen-and-full-verifier-extraction"></a>
+
+### Lean Lion-to-TypeScript codegen, single-conjunct proof unwrapping, and four verified verifier/wire kernels
+
+Recorded 2026-11-30 in `history/notes/lean-codegen-and-full-verifier-extraction.json`.
+
+**Context.** In dynamicTypes mode, the self-hosted Lion-to-TypeScript compiler emitted redundant `as unknown as T` casts on statically known primitives/arrays and repeated verbose 6-line `Object.hasOwn(...) ? ... : fb` ternaries on every `object/get`, inflating generated file size and cyclomatic/cognitive complexity. Meanwhile, four core certificate-verification and wire-codec components remained hand-written in TypeScript (`sos`, `dpll-t`, `bmc`/`inductive-invariant`/`k-induction` in `proof.ts`, and JSON wire tag/rational validation in `wire.ts`), and `proveGoal` failed to unwrap 1-element simplified `and` conjunctions into kernel-valid certificates.
+
+**Decision.** Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with static type-skipping (`alreadyTypedAs`, `isAtomicReturnOfType`), a shared `__get` helper for `dynamicTypes` 3-arg `object/get`, and literal property keys on `object/set`; extended `proveConjunction` in `packages/core/src/logic/proof.ts` to handle 1-element simplified `and` forms; and specified, formally verified, extracted, and wired four new zero-I/O kernels (`sos-kernel`, `dpll-t-kernel`, `invariant-cert-kernel`, and `wire-kernel`), bringing the verified suite to 22 specs and 92 kernel-checked theorems with an exact Stage-1 === Stage-2 bootstrap fixed point at 70,495 bytes (down 18.9% from 86,925 bytes).
+
+**Consequences.** Every kinded proof verifier in `proof.ts`'s `KINDED_PROOF_VERIFIERS` table plus the JSON wire codec tag/rational validator is now backed by formally verified Lion specifications enforced under `pure_kernel_file` in `policy/repo-invariants.json`. Leaner compiler codegen offset almost the entire line footprint of adding four new modules (+36 code lines, -16 nesting-weighted decisions vs `812b5e1`) and cut `lion-compiler.ts` by 16.4 KB.
+
+**Alternatives considered.**
+
+- Continue emitting inline `Object.hasOwn` ternaries and unconditional casts in `dynamicTypes` mode. Each inline `object/get` added 6 lines and +1 cyclomatic branch, making generated TypeScript larger and more complex than the hand-written code it replaced.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lean-lion-ts-codegen-and-full-kinded-verifier-extraction`: `static-cast-elision-shared-get-helper-and-extract-sos-dpll-t-invariant-wire-kernels`. "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with static type-skipping (`alreadyTypedAs`, `isAtomicReturnOfType`), a shared `__get` helper for `dynamicTypes` 3-arg `object/get`, and literal property keys on `object/set`; extended `proveConjunction` in `packages/core/src/logic/proof.ts` to handle 1-element simplified `and` forms; and specified, formally verified, extracted, and wired four new zero-I/O kernels (`sos-kernel`, `dpll-t-kernel`, `invariant-cert-kernel`, and `wire-kernel`), bringing the verified suite to 22 specs and 92 kernel-checked theorems with an exact Stage-1 === Stage-2 bootstrap fixed point at 70,495 bytes (down 18.9% from 86,925 bytes)."
+
+<a id="hundred-verified-theorems-typed-params-and-core-deduplication"></a>
+
+## hundred-verified-theorems-typed-params-and-core-deduplication
+
+Now: `extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates`.
+
+- 2026-11-30 `hundred-verified-theorems-typed-params-and-core-deduplication`: `extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates` over `keeping-duplicate-calendar-and-bfs-implementations`, `emitting-casts-on-typed-parameters`: "Added parameter-type tracking (`paramTypes` / `paramMatchesType`) to both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json`; specified, formally proved, extracted, and wired `sandbox-kernel`, `envelope-kernel`, and `calendar-kernel` (including an unbounded 400-year Gregorian era theorem of 146,097 days and 7-periodicity of `floorMod`, reaching 25 verified specs and 100 kernel-checked theorems with exact Stage-1 === Stage-2 bootstrap fixed point at 71,861 bytes); and consolidated duplicate BFS path reconstruction, calendar math, opaque/value predicate wrappers, `optionsObjectError`, and `show` helpers across `@lionlang/core`." (`hundred-theorems-and-core-deduplication.json`)
+
+<a id="hundred-theorems-and-core-deduplication"></a>
+
+### 100 verified Lion theorems across 25 specs, typed compiler params, and core deduplication
+
+Recorded 2026-11-30 in `history/notes/hundred-theorems-and-core-deduplication.json`.
+
+**Context.** Three pure policy, audit, and arithmetic components (`evaluation/sandbox.ts`, `logic/envelope.ts`, and proleptic Gregorian calendar arithmetic duplicated across `modules/time.ts` and `logic/symbolic.ts`) remained hand-written, with `isAllowed` in `sandbox.ts` sitting at the cyclomatic complexity ceiling (14). Meanwhile, cross-file duplicate code existed in BFS path reconstruction (`ltl.ts`/`temporal.ts`), predicate maps (`symbols.ts`/`symbolic.ts`), `optionsObjectError` (`bmc.ts`/`simp.ts`/`temporal.ts`), and `show` (`query-options.ts`/`aggregates.ts`), and the Lion-to-TypeScript compiler still emitted casts on already-typed function parameters.
+
+**Decision.** Added parameter-type tracking (`paramTypes` / `paramMatchesType`) to both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json`; specified, formally proved, extracted, and wired `sandbox-kernel`, `envelope-kernel`, and `calendar-kernel` (including an unbounded 400-year Gregorian era theorem of 146,097 days and 7-periodicity of `floorMod`, reaching 25 verified specs and 100 kernel-checked theorems with exact Stage-1 === Stage-2 bootstrap fixed point at 71,861 bytes); and consolidated duplicate BFS path reconstruction, calendar math, opaque/value predicate wrappers, `optionsObjectError`, and `show` helpers across `@lionlang/core`.
+
+**Consequences.** Every complexity metric in `packages/core/src` moved downward against `ad8ffd4` (-11 code lines, -5 functions, -25 paths, -25 nesting-weighted decisions) while adding three formally verified modules and removing `isAllowed (14)` from the hardest-functions list. All 25 specs (100 theorems) verify with `proof/valid? = true`, zero drift, and zero `policy` violations across 3,608 facts.
+
+**Alternatives considered.**
+
+- Keep duplicate Gregorian calendar math in `modules/time.ts` and `logic/symbolic.ts` and duplicate BFS helpers in `ltl.ts` and `temporal.ts`. Extracting a single verified `calendar-kernel` under `numbers/` (reusing `exact-math.floorDiv`) and sharing `bfsParents`/`reconstructPath` from `ltl.ts` removes maintenance drift while shrinking core size and decision complexity.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `hundred-verified-theorems-typed-params-and-core-deduplication`: `extract-sandbox-envelope-calendar-kernels-and-consolidate-cross-file-duplicates`. "Added parameter-type tracking (`paramTypes` / `paramMatchesType`) to both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json`; specified, formally proved, extracted, and wired `sandbox-kernel`, `envelope-kernel`, and `calendar-kernel` (including an unbounded 400-year Gregorian era theorem of 146,097 days and 7-periodicity of `floorMod`, reaching 25 verified specs and 100 kernel-checked theorems with exact Stage-1 === Stage-2 bootstrap fixed point at 71,861 bytes); and consolidated duplicate BFS path reconstruction, calendar math, opaque/value predicate wrappers, `optionsObjectError`, and `show` helpers across `@lionlang/core`."
+
+<a id="prolly-kernel-type-aware-codegen-and-core-consolidation"></a>
+
+## prolly-kernel-type-aware-codegen-and-core-consolidation
+
+Now: `upgrade-compiler-type-inference-extract-prolly-kernel-and-consolidate-logic-duplicates`.
+
+- 2026-11-30 `prolly-kernel-type-aware-codegen-and-core-consolidation`: `upgrade-compiler-type-inference-extract-prolly-kernel-and-consolidate-logic-duplicates` over `keeping-redundant-dynamic-casts-in-generated-kernels`, `leaving-duplicate-logic-helpers-across-core`: "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with `number/min`/`number/max`, thousands-separator formatting (`groupThousands`), sound expression/local/sibling type inference (`inferExprType`, `fnReturns`, `emitBlockBody` local types), and single-variable tail-call `+=`/`-=` compaction (exact Stage-1 === Stage-2 bootstrap fixed point at 76,185 bytes matching Stage 0 across 26 specs / 103 kernel-checked theorems); extracted and wired `specs/prolly-kernel.lion.json` -> `packages/core/src/logic/prolly-kernel.ts` (3 unbounded/algebraic theorems); and consolidated structural duplicates across `prolly.ts`, `symbolic.ts`, `symbols.ts`, `induction.ts`, `proof.ts`, `inclusion.ts`, `errors/evaluation.ts` (`asLogicFailure`), `journal.ts`, and `object-store.ts`." (`prolly-kernel-type-aware-codegen-and-core-consolidation.json`)
+
+<a id="prolly-kernel-type-aware-codegen-and-core-consolidation"></a>
+
+### Verified prolly-kernel, type-aware Lion->TS codegen, and core logic consolidation
+
+Recorded 2026-11-30 in `history/notes/prolly-kernel-type-aware-codegen-and-core-consolidation.json`.
+
+**Context.** Content-defined Prolly-tree chunk-bound clamping, boundary splitting, and lexicographic key ordering in `logic/prolly.ts` remained hand-written alongside duplicated root-assembly and fact-encoding blocks; the self-hosted Lion-to-TypeScript compiler lacked `number/min`/`number/max`, numeric-separator formatting, sound expression-type inference, and single-variable tail-call compaction (causing redundant `as unknown as T` casts across all `dynamicTypes` specs); and `symbolic.ts`, `symbols.ts`, `induction.ts`, `proof.ts`, `inclusion.ts`, `journal.ts`, and `object-store.ts` carried repeated polynomial, rounding, record/list matching, guarded-induction, context-factory, error-wrapping, and checkpoint-selection logic.
+
+**Decision.** Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with `number/min`/`number/max`, thousands-separator formatting (`groupThousands`), sound expression/local/sibling type inference (`inferExprType`, `fnReturns`, `emitBlockBody` local types), and single-variable tail-call `+=`/`-=` compaction (exact Stage-1 === Stage-2 bootstrap fixed point at 76,185 bytes matching Stage 0 across 26 specs / 103 kernel-checked theorems); extracted and wired `specs/prolly-kernel.lion.json` -> `packages/core/src/logic/prolly-kernel.ts` (3 unbounded/algebraic theorems); and consolidated structural duplicates across `prolly.ts`, `symbolic.ts`, `symbols.ts`, `induction.ts`, `proof.ts`, `inclusion.ts`, `errors/evaluation.ts` (`asLogicFailure`), `journal.ts`, and `object-store.ts`.
+
+**Consequences.** Net complexity in `packages/core/src` moved down against `a50a892` (-54 code lines to 62,996, -33 paths, -55 nesting-weighted decisions, -5 value-kind tests) even while adding the verified 61-line `prolly-kernel.ts`, with zero change to semantic vocabulary (28 forms, 184 library functions, 12 error kinds, 409 messages, 2,070 grid cells, 2 exceptions) and zero `policy` violations across 3,613 facts.
+
+**Alternatives considered.**
+
+- Keep emitting `as unknown as T` on dynamicTypes expressions and leave duplicate helpers across `logic/`. Teaching the verified self-hosted compiler sound expression-type inference eliminates redundant casts across every current and future spec simultaneously, while consolidating shared helpers cuts code lines and decision nesting across the core engine.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `prolly-kernel-type-aware-codegen-and-core-consolidation`: `upgrade-compiler-type-inference-extract-prolly-kernel-and-consolidate-logic-duplicates`. "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with `number/min`/`number/max`, thousands-separator formatting (`groupThousands`), sound expression/local/sibling type inference (`inferExprType`, `fnReturns`, `emitBlockBody` local types), and single-variable tail-call `+=`/`-=` compaction (exact Stage-1 === Stage-2 bootstrap fixed point at 76,185 bytes matching Stage 0 across 26 specs / 103 kernel-checked theorems); extracted and wired `specs/prolly-kernel.lion.json` -> `packages/core/src/logic/prolly-kernel.ts` (3 unbounded/algebraic theorems); and consolidated structural duplicates across `prolly.ts`, `symbolic.ts`, `symbols.ts`, `induction.ts`, `proof.ts`, `inclusion.ts`, `errors/evaluation.ts` (`asLogicFailure`), `journal.ts`, and `object-store.ts`."
+
+<a id="verified-kernels-below-main-baseline"></a>
+
+## verified-kernels-below-main-baseline
+
+Now: `merge-guards-in-compiler-extract-three-kernels-and-compact-core-below-main`.
+
+- 2026-11-30 `verified-kernels-below-main-baseline`: `merge-guards-in-compiler-extract-three-kernels-and-compact-core-below-main` over `growing-core-lines-while-adding-verified-kernels`, `leaving-repeated-state-and-duplicate-helpers-across-logic-modules`: "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with consecutive guard merging and De Morgan normalization (`emitCondStatements`/`joinMergedCond`/`flushNegRun`), `bigint`-aware dynamic numeric casts (`numericDynType`), and `asSearchArray` receiver casts for `array/includes?`/`array/indexOf` (exact Stage-1 === Stage-2 bootstrap fixed point at 81,942 bytes matching Stage 0 across 29 specs / 112 kernel-checked theorems); extracted and wired `specs/magic-kernel.lion.json`, `specs/query-options-kernel.lion.json`, and `specs/pdr-kernel.lion.json` (+9 theorems) into `magic.ts`, `calm.ts`, `weights.ts`, `model.ts`, `database.ts`, `query-options.ts`, and `pdr.ts`; and compacted `@lionlang/core` across 21 `logic/` modules via local context bundles (`InductionProblem`, `DpllTState`, `BmcStepEnv`, `PdrEnv`, etc.) and cross-file deduplication (`isNonTrivialScc`, `findFairnessViolation`, `fitsUniformContainer`, `optionalFunctionField`, `isPlainObject`, `formDefName`)." (`verified-kernels-below-main-baseline.json`)
+
+<a id="verified-kernels-below-main-baseline"></a>
+
+### 29 verified Lion kernels (112 theorems), guard-merging compiler, and core compacted below main baseline
+
+Recorded 2026-11-30 in `history/notes/verified-kernels-below-main-baseline.json`.
+
+**Context.** Magic-set rewriting helpers (`logic/magic.ts`), query option validation (`logic/query-options.ts`), and Farkas weight combination in PDR (`logic/pdr.ts`) remained hand-written; the self-hosted Lion-to-TypeScript compiler emitted separate consecutive guard `if` statements without De Morgan merging, hardcoded `number` casts inside `bigint` specs, and lacked receiver casts for `array/includes?`/`array/indexOf` on `readonly string[]` under `dynamicTypes`; and `@lionlang/core` still sat 1,125 code lines above `main`'s 61,871-line baseline due to repeated parameter lists and cross-file helper duplication across `logic/`.
+
+**Decision.** Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with consecutive guard merging and De Morgan normalization (`emitCondStatements`/`joinMergedCond`/`flushNegRun`), `bigint`-aware dynamic numeric casts (`numericDynType`), and `asSearchArray` receiver casts for `array/includes?`/`array/indexOf` (exact Stage-1 === Stage-2 bootstrap fixed point at 81,942 bytes matching Stage 0 across 29 specs / 112 kernel-checked theorems); extracted and wired `specs/magic-kernel.lion.json`, `specs/query-options-kernel.lion.json`, and `specs/pdr-kernel.lion.json` (+9 theorems) into `magic.ts`, `calm.ts`, `weights.ts`, `model.ts`, `database.ts`, `query-options.ts`, and `pdr.ts`; and compacted `@lionlang/core` across 21 `logic/` modules via local context bundles (`InductionProblem`, `DpllTState`, `BmcStepEnv`, `PdrEnv`, etc.) and cross-file deduplication (`isNonTrivialScc`, `findFairnessViolation`, `fitsUniformContainer`, `optionalFunctionField`, `isPlainObject`, `formDefName`).
+
+**Consequences.** `packages/core/src` dropped by 1,135 code lines against `1b58a90` (62,996 -> 61,861, -1.8%) and crossed 10 code lines below `main`'s 61,871 baseline while every complexity metric moved down against `1b58a90` (-3 functions, -55 paths, -70 nesting-weighted decisions, -1 value-kind test), holding 29 verified specs / 112 kernel-checked theorems, zero semantic changes (28 forms, 184 library functions, 12 error kinds, 409 messages, 2,070 grid cells, 2 exceptions), and zero `policy` violations across 3,633 facts.
+
+**Alternatives considered.**
+
+- Continue adding verified kernels without compacting the compiler output or deduplicating `@lionlang/core`. Letting `@lionlang/core` grow monotonically violates Lion's complexity goal; teaching the self-hosted compiler guard merging and compacting duplicated logic keeps the growing verified-kernel corpus smaller than the pre-migration `main` baseline.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `verified-kernels-below-main-baseline`: `merge-guards-in-compiler-extract-three-kernels-and-compact-core-below-main`. "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with consecutive guard merging and De Morgan normalization (`emitCondStatements`/`joinMergedCond`/`flushNegRun`), `bigint`-aware dynamic numeric casts (`numericDynType`), and `asSearchArray` receiver casts for `array/includes?`/`array/indexOf` (exact Stage-1 === Stage-2 bootstrap fixed point at 81,942 bytes matching Stage 0 across 29 specs / 112 kernel-checked theorems); extracted and wired `specs/magic-kernel.lion.json`, `specs/query-options-kernel.lion.json`, and `specs/pdr-kernel.lion.json` (+9 theorems) into `magic.ts`, `calm.ts`, `weights.ts`, `model.ts`, `database.ts`, `query-options.ts`, and `pdr.ts`; and compacted `@lionlang/core` across 21 `logic/` modules via local context bundles (`InductionProblem`, `DpllTState`, `BmcStepEnv`, `PdrEnv`, etc.) and cross-file deduplication (`isNonTrivialScc`, `findFairnessViolation`, `fitsUniformContainer`, `optionalFunctionField`, `isPlainObject`, `formDefName`)."
+
+<a id="verified-kernels-complexity-below-main"></a>
+
+## verified-kernels-complexity-below-main
+
+Now: `upgrade-compiler-extract-four-kernels-and-consolidate-core-below-main`.
+
+- 2026-11-30 `verified-kernels-complexity-below-main`: `upgrade-compiler-extract-four-kernels-and-consolidate-core-below-main` over `emitting-per-file-object-get-helpers-and-nested-boolean-conds`, `leaving-paths-and-nesting-above-main-while-expanding-verified-kernels`: "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with shared `ownGet` import reuse, boolean `cond` expression flattening (`compileCondExpr`), and `fnParamTypes` sibling-call argument coercion (exact Stage-1 === Stage-2 bootstrap fixed point at 84,781 bytes matching Stage 0 across 33 specs / 124 kernel-checked theorems); upgraded `isNonNegativeInt` in `specs/query-options-kernel.lion.json` to a `value is number` type predicate; extracted, proved, and wired `specs/quantity-kernel.lion.json`, `specs/spine-kernel.lion.json`, `specs/aggregate-kernel.lion.json`, and `specs/graph-kernel.lion.json` (+12 kernel-checked theorems, registered as `pure_kernel_file` in `policy/repo-invariants.json`) into `modules/quantity.ts`, `logic/symbolic.ts`, `logic/spine.ts`, `logic/spine-pushdown.ts`, `logic/aggregates.ts`, and `modules/graph.ts` (and reused `validCivilDate` in `modules/time.ts` and `isNonNegativeInt` in `modules/graph.ts`); and consolidated shared helpers (`ownGet`, `pushMap`, `addMapSet`, `getMapMap` in `logic/terms.ts`; `errorMessage` in `errors/evaluation.ts`; `withDb` in `modules/proof.ts`; `onPattern` in `modules/string.ts`; `isObject` in `modules/object.ts`; `applyRupClause` in `logic/sat.ts`; `HOLDS_FORMS` in `logic/model.ts`; `tryStore` in `logic/object-store.ts`; and shared symbolic/quorum/weights/compile/database helpers)." (`verified-kernels-complexity-below-main.json`)
+
+<a id="verified-kernels-complexity-below-main"></a>
+
+### 33 verified Lion kernels (124 theorems), compiler upgrades, and all core complexity metrics below main
+
+Recorded 2026-11-30 in `history/notes/verified-kernels-complexity-below-main.json`.
+
+**Context.** Unit-exponent algebra (`modules/quantity.ts`, duplicated in `logic/symbolic.ts`), Z-set/LSM/pushdown arithmetic (`logic/spine.ts`, `logic/spine-pushdown.ts`), median/extremum-key comparison (`logic/aggregates.ts`, duplicated in `logic/symbolic.ts`), and binary-heap/PageRank/SCC/route helpers (`modules/graph.ts`) remained hand-written; the self-hosted Lion-to-TypeScript compiler emitted a local `__get` closure in every kernel using `object/get`, could not flatten boolean `cond` expressions into `||`/`&&`, and did not coerce sibling-call arguments to declared parameter types under `dynamicTypes`; and `@lionlang/core` still sat above `main` on `paths through functions` (+121) and `nesting-weighted decisions` (+39) due to repeated map-bucket, error-formatting, and module-wrapper boilerplate.
+
+**Decision.** Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with shared `ownGet` import reuse, boolean `cond` expression flattening (`compileCondExpr`), and `fnParamTypes` sibling-call argument coercion (exact Stage-1 === Stage-2 bootstrap fixed point at 84,781 bytes matching Stage 0 across 33 specs / 124 kernel-checked theorems); upgraded `isNonNegativeInt` in `specs/query-options-kernel.lion.json` to a `value is number` type predicate; extracted, proved, and wired `specs/quantity-kernel.lion.json`, `specs/spine-kernel.lion.json`, `specs/aggregate-kernel.lion.json`, and `specs/graph-kernel.lion.json` (+12 kernel-checked theorems, registered as `pure_kernel_file` in `policy/repo-invariants.json`) into `modules/quantity.ts`, `logic/symbolic.ts`, `logic/spine.ts`, `logic/spine-pushdown.ts`, `logic/aggregates.ts`, and `modules/graph.ts` (and reused `validCivilDate` in `modules/time.ts` and `isNonNegativeInt` in `modules/graph.ts`); and consolidated shared helpers (`ownGet`, `pushMap`, `addMapSet`, `getMapMap` in `logic/terms.ts`; `errorMessage` in `errors/evaluation.ts`; `withDb` in `modules/proof.ts`; `onPattern` in `modules/string.ts`; `isObject` in `modules/object.ts`; `applyRupClause` in `logic/sat.ts`; `HOLDS_FORMS` in `logic/model.ts`; `tryStore` in `logic/object-store.ts`; and shared symbolic/quorum/weights/compile/database helpers).
+
+**Consequences.** `packages/core/src` moved down on every complexity metric against `9a4f907` (-74 code lines, -25 functions, -124 paths, -161 nesting-weighted decisions, -26 value-kind tests) and crossed strictly below `main` on all four target metrics (61,787 code lines = -84 vs `main`, 14,900 paths = -3 vs `main`, 11,982 nesting-weighted decisions = -122 vs `main`, 350 value-kind tests = -35 vs `main`) while expanding verified coverage to 33 specs / 124 kernel-checked theorems with zero semantic changes (28 forms, 184 library functions, 12 error kinds, 409 messages, 2,070 grid cells, 2 exceptions) and zero `policy` violations across 3,661 facts.
+
+**Alternatives considered.**
+
+- Keep adding verified specs without eliminating compiler boilerplate or consolidating repeated map/error/wrapper helpers. Leaving local `__get` helpers in every kernel and duplicated map/error boilerplate in `core` kept decision paths and nesting above `main`; lifting those patterns into the compiler and shared helpers puts all four complexity metrics below `main` while growing verified coverage.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `verified-kernels-complexity-below-main`: `upgrade-compiler-extract-four-kernels-and-consolidate-core-below-main`. "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with shared `ownGet` import reuse, boolean `cond` expression flattening (`compileCondExpr`), and `fnParamTypes` sibling-call argument coercion (exact Stage-1 === Stage-2 bootstrap fixed point at 84,781 bytes matching Stage 0 across 33 specs / 124 kernel-checked theorems); upgraded `isNonNegativeInt` in `specs/query-options-kernel.lion.json` to a `value is number` type predicate; extracted, proved, and wired `specs/quantity-kernel.lion.json`, `specs/spine-kernel.lion.json`, `specs/aggregate-kernel.lion.json`, and `specs/graph-kernel.lion.json` (+12 kernel-checked theorems, registered as `pure_kernel_file` in `policy/repo-invariants.json`) into `modules/quantity.ts`, `logic/symbolic.ts`, `logic/spine.ts`, `logic/spine-pushdown.ts`, `logic/aggregates.ts`, and `modules/graph.ts` (and reused `validCivilDate` in `modules/time.ts` and `isNonNegativeInt` in `modules/graph.ts`); and consolidated shared helpers (`ownGet`, `pushMap`, `addMapSet`, `getMapMap` in `logic/terms.ts`; `errorMessage` in `errors/evaluation.ts`; `withDb` in `modules/proof.ts`; `onPattern` in `modules/string.ts`; `isObject` in `modules/object.ts`; `applyRupClause` in `logic/sat.ts`; `HOLDS_FORMS` in `logic/model.ts`; `tryStore` in `logic/object-store.ts`; and shared symbolic/quorum/weights/compile/database helpers)."
+
+<a id="verified-kernels-37-specs-bootstrap-and-core-below-main"></a>
+
+## verified-kernels-37-specs-bootstrap-and-core-below-main
+
+Now: `upgrade-tail-and-concat-codegen-extract-four-kernels-and-consolidate-core`.
+
+- 2026-11-30 `verified-kernels-37-specs-bootstrap-and-core-below-main`: `upgrade-tail-and-concat-codegen-extract-four-kernels-and-consolidate-core` over `keeping-next-temp-tail-shuffles-and-redundant-concat-spreads`, `growing-core-complexity-above-main-when-adding-four-kernels`: "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with simultaneous tuple destructuring `[a, b] = [e1, e2]` for multi-variable tail recursion, `array/make` unwrapping inside `array/concat`, flat boolean `cond` elimination (`isFlatBoolCond`) + `compileCondExpr` identity simplification, and `dynamicTypes` numeric casts for `number/min`/`number/max` (2-stage bootstrap fixed point converged at `Stage 1 (85,544 bytes) === Stage 2 (85,544 bytes)` matching Stage 0 across 37 specs / 138 kernel-checked theorems); authored, proved (`proof/valid?`), registered as `pure_kernel_file`, and wired `specs/journal-kernel.lion.json`, `specs/ontology-kernel.lion.json`, `specs/edit-distance-kernel.lion.json`, and `specs/weights-kernel.lion.json` (+14 unbounded kernel-checked theorems) into `journal.ts`, `ontology.ts`, `primitive.ts`, `checks.ts`, and `weights.ts`; reused verified `isCyclicScc` in `evaluation/profile.ts`, `valueAtPointer` in `analysis/lint.ts` (deleting duplicate `termAt`), and `isNonNegativeInt` in `bmc.ts` and `smt-theories.ts`; and consolidated `JournalView` + `executeTx` in `journal.ts`, extra-obligation loops + `decodeWitnessPair` in `bmc.ts`/`symbolic-temporal.ts`, `isTaggedArray` + `BITWISE_GATES` in `smt-theories.ts`, `assignId` + `cannotDecide` in `inclusion.ts`, and dispatch tables/helpers in `json-schema.ts`, `autofix.ts`, `checks.ts`, `ontology.ts`, `snapshot.ts`, `strata.ts`, and `weights.ts`." (`verified-kernels-37-specs-bootstrap-and-core-below-main.json`)
+
+<a id="verified-kernels-37-specs-bootstrap-and-core-below-main"></a>
+
+### 37 verified Lion kernels (138 theorems), simultaneous tail-recursion & concat codegen, and deeper core complexity reduction
+
+Recorded 2026-11-30 in `history/notes/verified-kernels-37-specs-bootstrap-and-core-below-main.json`.
+
+**Context.** Write-ahead journal range/fork partitioning (`logic/journal.ts`), ontology profiling/scoring/FK confidence (`logic/ontology.ts`), bounded Levenshtein edit distance (`evaluation/base-forms/primitive.ts`, `analysis/checks.ts`), and incremental maintenance stage/interval arithmetic (`logic/weights.ts`) remained hand-written; the self-hosted Lion-to-TypeScript compiler emitted `const __next_*` temporary shuffles for multi-variable tail recursion, redundant `...[x]` spreads for `array/concat` of `array/make`, statement blocks for flat boolean `cond` functions, and uncast `unknown` arguments to `Math.min`/`Math.max` under `dynamicTypes`; and `journal.ts`, `bmc.ts`, `ontology.ts`, `json-schema.ts`, `smt-theories.ts`, `symbolic-temporal.ts`, `inclusion.ts`, `autofix.ts`, `lint.ts`, and `checks.ts` still held duplicated helpers.
+
+**Decision.** Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with simultaneous tuple destructuring `[a, b] = [e1, e2]` for multi-variable tail recursion, `array/make` unwrapping inside `array/concat`, flat boolean `cond` elimination (`isFlatBoolCond`) + `compileCondExpr` identity simplification, and `dynamicTypes` numeric casts for `number/min`/`number/max` (2-stage bootstrap fixed point converged at `Stage 1 (85,544 bytes) === Stage 2 (85,544 bytes)` matching Stage 0 across 37 specs / 138 kernel-checked theorems); authored, proved (`proof/valid?`), registered as `pure_kernel_file`, and wired `specs/journal-kernel.lion.json`, `specs/ontology-kernel.lion.json`, `specs/edit-distance-kernel.lion.json`, and `specs/weights-kernel.lion.json` (+14 unbounded kernel-checked theorems) into `journal.ts`, `ontology.ts`, `primitive.ts`, `checks.ts`, and `weights.ts`; reused verified `isCyclicScc` in `evaluation/profile.ts`, `valueAtPointer` in `analysis/lint.ts` (deleting duplicate `termAt`), and `isNonNegativeInt` in `bmc.ts` and `smt-theories.ts`; and consolidated `JournalView` + `executeTx` in `journal.ts`, extra-obligation loops + `decodeWitnessPair` in `bmc.ts`/`symbolic-temporal.ts`, `isTaggedArray` + `BITWISE_GATES` in `smt-theories.ts`, `assignId` + `cannotDecide` in `inclusion.ts`, and dispatch tables/helpers in `json-schema.ts`, `autofix.ts`, `checks.ts`, `ontology.ts`, `snapshot.ts`, `strata.ts`, and `weights.ts`.
+
+**Consequences.** `packages/core/src` moved down against `1a7df6a` on code lines (61,787 -> 61,778, -9), paths (14,900 -> 14,869, -31), nesting-weighted decisions (11,982 -> 11,911, -71), and value-kind tests (350 -> 349, -1), deepening the lead below `main` across all four target metrics (-93 code lines, -34 paths, -193 nesting-weighted decisions, -36 value-kind tests) while expanding verified coverage to 37 specs / 138 kernel-checked theorems (`functions` grew +19 vs `1a7df6a` / +64 vs `main` from the 32 newly exported kernel functions), with zero semantic changes and zero `policy` violations across 3,687 facts.
+
+**Alternatives considered.**
+
+- Keep emitting `const __next_*` temporaries in tail-recursive kernels and leave duplicated journal/BMC/ontology/lint helpers in place. Teaching the self-hosted compiler simultaneous destructuring and `array/concat` unwrapping shrinks every tail-recursive kernel automatically, and consolidating duplicated helpers keeps `@lionlang/core` strictly smaller and simpler than `main` as verified coverage grows.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `verified-kernels-37-specs-bootstrap-and-core-below-main`: `upgrade-tail-and-concat-codegen-extract-four-kernels-and-consolidate-core`. "Upgraded both `extract-ts-core.ts` and self-hosted `specs/lion-compiler.lion.json` with simultaneous tuple destructuring `[a, b] = [e1, e2]` for multi-variable tail recursion, `array/make` unwrapping inside `array/concat`, flat boolean `cond` elimination (`isFlatBoolCond`) + `compileCondExpr` identity simplification, and `dynamicTypes` numeric casts for `number/min`/`number/max` (2-stage bootstrap fixed point converged at `Stage 1 (85,544 bytes) === Stage 2 (85,544 bytes)` matching Stage 0 across 37 specs / 138 kernel-checked theorems); authored, proved (`proof/valid?`), registered as `pure_kernel_file`, and wired `specs/journal-kernel.lion.json`, `specs/ontology-kernel.lion.json`, `specs/edit-distance-kernel.lion.json`, and `specs/weights-kernel.lion.json` (+14 unbounded kernel-checked theorems) into `journal.ts`, `ontology.ts`, `primitive.ts`, `checks.ts`, and `weights.ts`; reused verified `isCyclicScc` in `evaluation/profile.ts`, `valueAtPointer` in `analysis/lint.ts` (deleting duplicate `termAt`), and `isNonNegativeInt` in `bmc.ts` and `smt-theories.ts`; and consolidated `JournalView` + `executeTx` in `journal.ts`, extra-obligation loops + `decodeWitnessPair` in `bmc.ts`/`symbolic-temporal.ts`, `isTaggedArray` + `BITWISE_GATES` in `smt-theories.ts`, `assignId` + `cannotDecide` in `inclusion.ts`, and dispatch tables/helpers in `json-schema.ts`, `autofix.ts`, `checks.ts`, `ontology.ts`, `snapshot.ts`, `strata.ts`, and `weights.ts`."
+
+<a id="runtime-conformance-and-core-consolidation"></a>
+
+## runtime-conformance-and-core-consolidation
+
+Now: `complete-weights-proof-trace-conformance-and-consolidate-core-cleanly`.
+
+- 2026-11-30 `runtime-conformance-and-core-consolidation`: `complete-weights-proof-trace-conformance-and-consolidate-core-cleanly` over `over-abstracting-hand-written-typescript-before-compiler-upgrade`: "Added a randomized property-based live `proof/trace` + `proof/valid?` runtime conformance test for `logic/weights.ts` in `packages/core/src/logic/tests/runtime-conformance.test.ts` (completing all four core engines), and executed behavior-preserving consolidation across 50+ modules of `@lionlang/core` (unifying `BUILTINS` and lazy `boolMode` in `symbolic.ts`, sharing `sortsFor` + `intBoundConstraint` in `solver.ts`, sharing `rewriteInventedUnknowns` across `model.ts`/`weights.ts`, sharing `reachableFrom` across `strata.ts`/`maintain.ts`/`magic.ts`/`database.ts`, unifying `loadTransitionSystem`/`callBoolPredicate` in `temporal.ts`, sharing `bytesToBase64`/`base64ToBytes` across `encoding.ts`/`envelope.ts`, consolidating `evalFitAndGoals`/`subConsOf`/`appendProofCerts` in `induction.ts`, `applyJournalEntries` in `journal.ts`, `mergeEncodedEntries` in `spine.ts`, `goalProofForm` in `modules/proof.ts`, and removing trivial `Effect.gen` frames while preserving hot paths, public exports, verbatim error messages, and the `<= 14` core complexity ceiling)." (`runtime-conformance-and-core-consolidation.json`)
+
+<a id="runtime-conformance-and-core-consolidation"></a>
+
+### Weights proof/trace runtime conformance and behavior-preserving consolidation across @lionlang/core
+
+Recorded 2026-11-30 in `history/notes/runtime-conformance-and-core-consolidation.json`.
+
+**Context.** Three of the four stateful core engines (`LsmSpine`, `JournaledDatabase`, `QuorumNode`) had randomized live `proof/trace` + `proof/valid?` conformance tests, while `logic/weights.ts` lacked one; and across `@lionlang/core`, duplicated symbolic-op tables, solver/induction/proof/SMT/temporal/model/database/weights helpers, and single-yield `Effect.gen` wrappers inflated code lines, decision paths, nesting-weighted decisions, and value-kind checks.
+
+**Decision.** Added a randomized property-based live `proof/trace` + `proof/valid?` runtime conformance test for `logic/weights.ts` in `packages/core/src/logic/tests/runtime-conformance.test.ts` (completing all four core engines), and executed behavior-preserving consolidation across 50+ modules of `@lionlang/core` (unifying `BUILTINS` and lazy `boolMode` in `symbolic.ts`, sharing `sortsFor` + `intBoundConstraint` in `solver.ts`, sharing `rewriteInventedUnknowns` across `model.ts`/`weights.ts`, sharing `reachableFrom` across `strata.ts`/`maintain.ts`/`magic.ts`/`database.ts`, unifying `loadTransitionSystem`/`callBoolPredicate` in `temporal.ts`, sharing `bytesToBase64`/`base64ToBytes` across `encoding.ts`/`envelope.ts`, consolidating `evalFitAndGoals`/`subConsOf`/`appendProofCerts` in `induction.ts`, `applyJournalEntries` in `journal.ts`, `mergeEncodedEntries` in `spine.ts`, `goalProofForm` in `modules/proof.ts`, and removing trivial `Effect.gen` frames while preserving hot paths, public exports, verbatim error messages, and the `<= 14` core complexity ceiling).
+
+**Consequences.** `packages/core/src` moved down against `c08e894` on code lines (61,778 -> 60,203, -1,575 / -2.5%), paths through functions (14,869 -> 14,494, -375 / -2.5%), nesting-weighted decisions (11,911 -> 11,216, -695 / -5.8%), value-kind tests (349 -> 344, -5 / -1.4%), and messages (409 -> 408, -1 / -0.2%), and stands at -1,668 code lines (-2.7%), -409 paths (-2.7%), -888 nesting-weighted decisions (-7.3%), and -41 value-kind tests (-10.6%) below `main` (`functions` grew +101 vs `c08e894` / +165 vs `main` from extracted helpers keeping every function at complexity <= 14). All 37 verified specs / 138 kernel-checked theorems, 2-stage bootstrap (`Stage 1 === Stage 2` at 85,544 bytes), 3,691 repo policy facts, 720/720 oracle cases, 79/79 capability tasks, 276,768 pairs cells, and 133/133 docs comparisons pass with zero regressions.
+
+**Alternatives considered.**
+
+- Push TypeScript-only micro-deduplication past -3,500 LOC with single-use wrappers before upgrading the self-hosted Lion-to-TypeScript compiler. Further micro-wrappers in hand-written TypeScript would inflate function count and hurt readability without reducing semantic complexity; committing this clean consolidation milestone now lets us move directly to upgrading the self-hosted Lion-to-TypeScript compiler to generate whole `@lionlang/core` modules from verified Lion specs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `runtime-conformance-and-core-consolidation`: `complete-weights-proof-trace-conformance-and-consolidate-core-cleanly`. "Added a randomized property-based live `proof/trace` + `proof/valid?` runtime conformance test for `logic/weights.ts` in `packages/core/src/logic/tests/runtime-conformance.test.ts` (completing all four core engines), and executed behavior-preserving consolidation across 50+ modules of `@lionlang/core` (unifying `BUILTINS` and lazy `boolMode` in `symbolic.ts`, sharing `sortsFor` + `intBoundConstraint` in `solver.ts`, sharing `rewriteInventedUnknowns` across `model.ts`/`weights.ts`, sharing `reachableFrom` across `strata.ts`/`maintain.ts`/`magic.ts`/`database.ts`, unifying `loadTransitionSystem`/`callBoolPredicate` in `temporal.ts`, sharing `bytesToBase64`/`base64ToBytes` across `encoding.ts`/`envelope.ts`, consolidating `evalFitAndGoals`/`subConsOf`/`appendProofCerts` in `induction.ts`, `applyJournalEntries` in `journal.ts`, `mergeEncodedEntries` in `spine.ts`, `goalProofForm` in `modules/proof.ts`, and removing trivial `Effect.gen` frames while preserving hot paths, public exports, verbatim error messages, and the `<= 14` core complexity ceiling)."
+
+<a id="compiler-v3-and-wave1-whole-modules"></a>
+
+## compiler-v3-and-wave1-whole-modules
+
+Now: `upgrade-self-hosted-compiler-to-v3-and-generate-whole-core-modules`.
+
+- 2026-11-30 `compiler-v3-and-wave1-whole-modules`: `upgrade-self-hosted-compiler-to-v3-and-generate-whole-core-modules` over `restrict-extraction-to-small-pure-kernel-sidecars`: "Upgraded both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with v3 lowering for mutable containers (`Map`, `Set`, `WeakMap`, `array/push!`/`pop!`/`set!`/`sort-by`), structured statements (`let`/`set!`/`set-prop!`/`set-index!`, `if`/`else if`, `while`, `for-of`, `for-range`, `try`, `return`, `throw`, `continue`, `break`), `Effect` combinators (`effect/gen`, `yield*`, `succeed`/`fail`/`map`/`flatMap`/`forEach`/`try`/`sync`/`suspend`/`void`), host interop (`as`, `??`, `in-op`, `instanceof`, `typeof`, `new`, `regex`, `.`, `?.`, `.call`, `index`, `spread`, `template`, `object/spread` with `when`/`unless`), typed lambda parameters, optional/default parameters, `private:` interfaces/types, `reExports`, and `runtimeOnly` declarations (allowing pure helpers and kernel-checked theorems in the same spec to verify inside Lion while emitting the full module)." (`compiler-v3-and-wave1-whole-modules.json`)
+
+<a id="compiler-v3-and-wave1-whole-modules"></a>
+
+### Self-hosted Lion-to-TS compiler v3 lowering and Wave 1 whole-module generation
+
+Recorded 2026-11-30 in `history/notes/compiler-v3-and-wave1-whole-modules.json`.
+
+**Context.** Prior to this milestone, the self-hosted Lion-to-TypeScript compiler (`specs/lion-compiler.lion.json` and Stage 0 `packages/metrics/src/extract-ts-core.ts`) only lowered pure expression-oriented kernels (~5.0% of `@lionlang/core`), leaving stateful container, loop, and Effect modules hand-written in TypeScript.
+
+**Decision.** Upgraded both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with v3 lowering for mutable containers (`Map`, `Set`, `WeakMap`, `array/push!`/`pop!`/`set!`/`sort-by`), structured statements (`let`/`set!`/`set-prop!`/`set-index!`, `if`/`else if`, `while`, `for-of`, `for-range`, `try`, `return`, `throw`, `continue`, `break`), `Effect` combinators (`effect/gen`, `yield*`, `succeed`/`fail`/`map`/`flatMap`/`forEach`/`try`/`sync`/`suspend`/`void`), host interop (`as`, `??`, `in-op`, `instanceof`, `typeof`, `new`, `regex`, `.`, `?.`, `.call`, `index`, `spread`, `template`, `object/spread` with `when`/`unless`), typed lambda parameters, optional/default parameters, `private:` interfaces/types, `reExports`, and `runtimeOnly` declarations (allowing pure helpers and kernel-checked theorems in the same spec to verify inside Lion while emitting the full module). Generated the first five complete production `@lionlang/core` modules directly from verified Lion specs: `logic/calc.ts`, `analysis/autofix.ts`, `logic/calm.ts`, `logic/trace.ts`, and `logic/query-options.ts`.
+
+**Consequences.** Self-hosted bootstrap reaches exact byte-for-byte fixed point (`Stage 1 (115,346 bytes) === Stage 2 === Stage 0`) across 42 specs and 148 kernel-checked theorems (`proof/valid? = true`). Lion-generated coverage of `packages/core/src` rises from 5.0% to 7.79% (5,108 / 65,602 lines across 41/142 files). Against `be8c51c`, `packages/core/src` code lines changed by +75 (+0.1%, 60,203 -> 60,278; still -1,593 below `main`), functions +5 (5,533 -> 5,538), paths +11 (14,494 -> 14,505), nesting-weighted decisions +6 (11,216 -> 11,222), value-kind tests unchanged (344), messages unchanged (408), benchmarks 0.86x-1.14x, repo policy 3,690 facts with 0 violations, and full `@lionlang/core` (128 files / 866 tests) and `@lionlang/metrics` (28 files / 148 tests) suites pass.
+
+**Alternatives considered.**
+
+- Keep generating only tiny pure *-kernel.ts sidecar files and leave orchestration modules hand-written in TypeScript. Sidecar kernels cap generated coverage around 5% and split every module across two files; v3 lowering lets a single verified Lion spec own both the proved pure core and the complete production TypeScript module.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `compiler-v3-and-wave1-whole-modules`: `upgrade-self-hosted-compiler-to-v3-and-generate-whole-core-modules`. "Upgraded both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with v3 lowering for mutable containers (`Map`, `Set`, `WeakMap`, `array/push!`/`pop!`/`set!`/`sort-by`), structured statements (`let`/`set!`/`set-prop!`/`set-index!`, `if`/`else if`, `while`, `for-of`, `for-range`, `try`, `return`, `throw`, `continue`, `break`), `Effect` combinators (`effect/gen`, `yield*`, `succeed`/`fail`/`map`/`flatMap`/`forEach`/`try`/`sync`/`suspend`/`void`), host interop (`as`, `??`, `in-op`, `instanceof`, `typeof`, `new`, `regex`, `.`, `?.`, `.call`, `index`, `spread`, `template`, `object/spread` with `when`/`unless`), typed lambda parameters, optional/default parameters, `private:` interfaces/types, `reExports`, and `runtimeOnly` declarations (allowing pure helpers and kernel-checked theorems in the same spec to verify inside Lion while emitting the full module)."
+
+<a id="wave2-whole-core-modules"></a>
+
+## wave2-whole-core-modules
+
+Now: `generate-10-core-algorithmic-and-runtime-modules-from-lion`.
+
+- 2026-11-30 `wave2-whole-core-modules`: `generate-10-core-algorithmic-and-runtime-modules-from-lion` over `stop-whole-module-generation-after-wave1`: "Extended both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with `afterFunctions` module constants, `global` references, bare `catch` blocks, rest parameter lowering, and compound assignment (`*=`, `||=`, `&&=`) shorthands, then generated 10 complete production `@lionlang/core` modules directly from verified Lion specs: `logic/reasons.ts`, `logic/watch.ts`, `logic/algorithms.ts`, `evaluation/wire.ts`, `logic/snapshot.ts`, `logic/aggregates.ts`, `logic/spine-pushdown.ts`, `logic/inclusion.ts`, `logic/strata.ts`, and `logic/polynomial.ts`." (`wave2-whole-core-modules.json`)
+
+<a id="wave2-whole-core-modules"></a>
+
+### Wave 2 whole-module Lion generation across 10 core logic and evaluation modules
+
+Recorded 2026-11-30 in `history/notes/wave2-whole-core-modules.json`.
+
+**Context.** After upgrading the self-hosted Lion-to-TypeScript compiler to v3 and generating the first 5 complete `@lionlang/core` modules (7.79% generated), core algorithmic and runtime modules including Tarjan SCC stratification, exact multivariate polynomials, schema inclusion, lattice aggregates, semi-join spine pushdown, snapshots, query watchers, algorithms, schema reasons, and wire serialization remained hand-written TypeScript.
+
+**Decision.** Extended both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with `afterFunctions` module constants, `global` references, bare `catch` blocks, rest parameter lowering, and compound assignment (`*=`, `||=`, `&&=`) shorthands, then generated 10 complete production `@lionlang/core` modules directly from verified Lion specs: `logic/reasons.ts`, `logic/watch.ts`, `logic/algorithms.ts`, `evaluation/wire.ts`, `logic/snapshot.ts`, `logic/aggregates.ts`, `logic/spine-pushdown.ts`, `logic/inclusion.ts`, `logic/strata.ts`, and `logic/polynomial.ts`.
+
+**Consequences.** Self-hosted bootstrap reaches exact byte-for-byte fixed point (`Stage 1 (116,866 bytes) === Stage 2 === Stage 0`) across 52 specs and 159 kernel-checked theorems (`proof/valid? = true`). Lion-generated coverage of `packages/core/src` rises from 7.79% to 11.71% (7,685 / 65,626 lines across 51/142 files). Against `af81ffd`, `packages/core/src` code lines changed by +113 (+0.2%, 60,278 -> 60,391; still -1,480 below `main`), functions +10 (5,538 -> 5,548), paths +19 (14,505 -> 14,524), nesting-weighted decisions +19 (11,222 -> 11,241), value-kind tests unchanged (344), messages unchanged (408), benchmarks 0.88x-1.17x (`300 rules` 1.17x, `shortest distances by lattice recursion` 1.12x), repo policy 3,690 facts with 0 violations, and all 128/128 `@lionlang/core` test files (866 tests) pass.
+
+**Alternatives considered.**
+
+- Stop whole-module generation after the Wave 1 proof-tooling modules. Generating `strata.ts`, `polynomial.ts`, `inclusion.ts`, `aggregates.ts`, `spine-pushdown.ts`, `snapshot.ts`, and `wire.ts` proves the self-hosted v3 compiler handles Tarjan's SCC, exact BigInt/rational polynomial arithmetic, Effect pipelines, and WeakMap memoization with zero behavioral or performance regressions.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wave2-whole-core-modules`: `generate-10-core-algorithmic-and-runtime-modules-from-lion`. "Extended both Stage 0 (`extract-ts-core.ts`) and self-hosted Stage 1 (`specs/lion-compiler.lion.json`) compilers with `afterFunctions` module constants, `global` references, bare `catch` blocks, rest parameter lowering, and compound assignment (`*=`, `||=`, `&&=`) shorthands, then generated 10 complete production `@lionlang/core` modules directly from verified Lion specs: `logic/reasons.ts`, `logic/watch.ts`, `logic/algorithms.ts`, `evaluation/wire.ts`, `logic/snapshot.ts`, `logic/aggregates.ts`, `logic/spine-pushdown.ts`, `logic/inclusion.ts`, `logic/strata.ts`, and `logic/polynomial.ts`."
+
+<a id="core-consolidation-before-wave3"></a>
+
+## core-consolidation-before-wave3
+
+Now: `consolidate-all-four-core-clusters-before-wave3-lion-generation`.
+
+- 2026-12-01 `core-consolidation-before-wave3`: `consolidate-all-four-core-clusters-before-wave3-lion-generation` over `port-unconsolidated-modules-directly-into-lion-specs`, `delete-exported-pure-kernel-sidecar-files`: "Executed behavior-preserving structural consolidations across all 4 core clusters: unified SMT/SAT boolean Tseitin encoding and EUF E-matching (`sat.ts`, `euf.ts`, `smt-theories.ts`, `smt.ts`), unified symbolic value predicates, list/record fitting, and solver certificate/scaling helpers (`symbolic.ts`, `symbols.ts`, `solver.ts`, `certificate.ts`), unified solver step execution, binding-form direction tables, single-pass `testEach`, shared net-delta counters, and `TupleSet` cold-path compaction (`model.ts`, `compile.ts`, `database.ts`, `weights.ts`, `explain.ts`, `maintain.ts`), and eliminated boilerplate across proof/induction/BMC/PDR/simp, analysis (`lint.ts`, `analyze.ts`, `checks.ts`), evaluation `resolveLogic`, storage `Effect.gen({ self: this })` + `ObjectStore` JSON helpers, `json-schema.ts`, `modules/object.ts`, and `modules/time.ts`." (`core-consolidation-before-wave3.json`)
+
+<a id="core-consolidation-before-wave3"></a>
+
+### Deep behavior-preserving consolidation across @lionlang/core before Wave 3 Lion generation
+
+Recorded 2026-12-01 in `history/notes/core-consolidation-before-wave3.json`.
+
+**Context.** Before porting remaining large hand-written `@lionlang/core` modules into verified Lion specs in Wave 3+, duplicate code remained across the prover/induction/BMC/SMT/SAT/EUF layers, symbolic evaluation tables, linear solver/certificate arithmetic, Datalog engine (`model.ts`, `database.ts`, `weights.ts`, `compile.ts`, `explain.ts`, `maintain.ts`), analysis, evaluation special forms, storage/consensus (`object-store.ts`, `spine.ts`, `quorum.ts`, `journal.ts`, `prolly.ts`), and `modules/object.ts`.
+
+**Decision.** Executed behavior-preserving structural consolidations across all 4 core clusters: unified SMT/SAT boolean Tseitin encoding and EUF E-matching (`sat.ts`, `euf.ts`, `smt-theories.ts`, `smt.ts`), unified symbolic value predicates, list/record fitting, and solver certificate/scaling helpers (`symbolic.ts`, `symbols.ts`, `solver.ts`, `certificate.ts`), unified solver step execution, binding-form direction tables, single-pass `testEach`, shared net-delta counters, and `TupleSet` cold-path compaction (`model.ts`, `compile.ts`, `database.ts`, `weights.ts`, `explain.ts`, `maintain.ts`), and eliminated boilerplate across proof/induction/BMC/PDR/simp, analysis (`lint.ts`, `analyze.ts`, `checks.ts`), evaluation `resolveLogic`, storage `Effect.gen({ self: this })` + `ObjectStore` JSON helpers, `json-schema.ts`, `modules/object.ts`, and `modules/time.ts`.
+
+**Consequences.** Against `819a087`, `packages/core/src` (without tests) dropped by -561 code lines (60,391 -> 59,830, -0.9%), -168 paths (14,524 -> 14,356, -1.2%), -275 nesting-weighted decisions (11,241 -> 10,966, -2.4%), -4 value-kind tests (344 -> 340), -1 message (408 -> 407), and eliminated both `analyzeNode` (14 -> 6) and `refute` (14 -> 8) from the cyclomatic ceiling. Against `main`, total `packages/core/src` dropped by -2,041 code lines (61,871 -> 59,830, -3.3%; -4,680+ raw lines cut across existing non-test files offset by +3,359 lines in 35 newly added verified kernel files), -547 paths (-3.7%), -1,138 nesting-weighted decisions (-9.4%), and -45 value-kind tests (-11.7%). All semantic and formal gates pass: 720/720 oracle, 79/79 capability tasks, 0/276,768 surprising grid pairs, 0/133 doc diffs, 3,688 repo policy facts with 0 violations, 52/52 verified specs (159 theorems) at exact Stage 1 === Stage 2 === Stage 0 fixed point, and all workspace typechecks and tests pass.
+
+**Alternatives considered.**
+
+- Port un-consolidated modules directly into Lion specs in Wave 3. Consolidating first removes duplicate tables, encoders, net counters, and solver-step wrappers once in TypeScript so Wave 3+ Lion specs are smaller, simpler, and cleaner to prove.
+- Delete exported sidecar `*-kernel.ts` files to push total LOC lower before Wave 3. The 7 cycle-free sidecar kernels are declared as `pure_kernel_file` facts in `policy/repo-invariants.json` and exported in `packages/core/package.json`; preserving them respects documented package contracts while Wave 3+ whole-module generation progressively supersedes hand-written wrappers.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `core-consolidation-before-wave3`: `consolidate-all-four-core-clusters-before-wave3-lion-generation`. "Executed behavior-preserving structural consolidations across all 4 core clusters: unified SMT/SAT boolean Tseitin encoding and EUF E-matching (`sat.ts`, `euf.ts`, `smt-theories.ts`, `smt.ts`), unified symbolic value predicates, list/record fitting, and solver certificate/scaling helpers (`symbolic.ts`, `symbols.ts`, `solver.ts`, `certificate.ts`), unified solver step execution, binding-form direction tables, single-pass `testEach`, shared net-delta counters, and `TupleSet` cold-path compaction (`model.ts`, `compile.ts`, `database.ts`, `weights.ts`, `explain.ts`, `maintain.ts`), and eliminated boilerplate across proof/induction/BMC/PDR/simp, analysis (`lint.ts`, `analyze.ts`, `checks.ts`), evaluation `resolveLogic`, storage `Effect.gen({ self: this })` + `ObjectStore` JSON helpers, `json-schema.ts`, `modules/object.ts`, and `modules/time.ts`."
+
+<a id="self-hosted-compiler-v4-full-core-generation"></a>
+
+## self-hosted-compiler-v4-full-core-generation
+
+Now: `generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4`.
+
+- 2026-12-01 `self-hosted-compiler-v4-full-core-generation`: `generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4` over `stop-at-zero-class-modules-only`, `generate-minimal-ts-host-boundary-tags-and-schemas`: "Upgraded both Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) to compiler v4.0 while preserving the exact byte-for-byte 3-stage bootstrap fixed point (Stage 1 === Stage 2 === Stage 0)." (`self-hosted-compiler-v4-full-core-generation.json`)
+
+<a id="self-hosted-compiler-v4-full-core-generation"></a>
+
+### Self-hosted Lion compiler v4.0 and 98.33% verified Lion-to-TypeScript generation of @lionlang/core
+
+Recorded 2026-12-01 in `history/notes/self-hosted-compiler-v4-full-core-generation.json`.
+
+**Context.** After completing Direction (2.) soundness hardening and deep core consolidation (646d189), @lionlang/core stood at 11.81% generated (51/142 non-test files, 52 specs, 159 kernel-checked theorems) via self-hosted compiler v3.1. The remaining 91 handwritten modules (~57.4k lines) required class declarations, abstract classes, generators, async functions, generic nested lambdas, destructuring bindings/loops, switch statements, general C-style for loops, bitwise operators, BigInt literals, satisfies expressions, Effect.gen({ self }), and file-level Biome directives.
+
+**Decision.** Upgraded both Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) to compiler v4.0 while preserving the exact byte-for-byte 3-stage bootstrap fixed point (Stage 1 === Stage 2 === Stage 0). Fixed three real compiler bugs caught during self-hosting (scientific-notation integer formatting for `1e100`, `yield*` precedence in ternary conditions, and escaping NUL/CR/LF bytes in template literals). Generated all 81 remaining non-host modules across Waves 3A (10 logic/prover modules), 3B (48 stdlib, evaluator, special-form, analysis, and zero-class logic engines), and 3C (23 class-bearing core engines including `model`, `database`, `solver`, `symbols`, `compile`, `terms`, `prolly`, `quorum`, `graph`, `object-store`, `journal`, `euf`, `spine`, `exact`, and `lambda`), leaving only the minimal 1,021-line (1.67%) TypeScript host/service/error/schema boundary (`services/*`, `types/evaluation.ts`, `schemas/*`, `errors/evaluation.ts`).
+
+**Consequences.** @lionlang/core is now 98.33% generated from formally verified Lion specs (132/142 non-test files, 60,290/61,311 lines; 133 total specs including the self-hosted compiler with 244 kernel-checked `proof/valid? = true` theorems). Exact 3-stage bootstrap holds byte-for-byte: Stage 1 (148,931 bytes) === Stage 2 (148,931 bytes) === Stage 0 across all 133 specs. Against `646d189`, `packages/core/src` (without tests) dropped by -2,574 code lines (59,830 -> 57,256, -4.3%), with 0 added functions/paths/value-kind tests. Against `main`, total `packages/core/src` dropped by -4,615 code lines (61,871 -> 57,256, -7.5%), -547 paths (-3.7%), -1,139 nesting-weighted decisions (-9.4%), and -45 value-kind tests (-11.7%). Every gate passes: 11/11 workspace test suites, 10/10 package builds and typechecks, 0 Biome issues across 1,451 files, 3,688 repo policy facts with 0 violations, 720/720 oracle, 79/79 capability tasks, 0/276,768 surprising grid pairs, 1,192 lint variants, and 0/133 doc diffs.
+
+**Alternatives considered.**
+
+- Stop at ~25–45% generated with zero-class modules only. Extending the self-hosted compiler cleanly with classes, generators, and generic lambdas keeps the compiler small (148,931 bytes) while letting 98.33% of @lionlang/core—including the Datalog engine, solver, Prolly trees, LSM spine, quorum consensus, and E-graph—compile directly from verified Lion specs.
+- Generate the remaining 10 host/service/error/schema boundary files too. The remaining 1,021 lines (1.67%) are Effect `Context.Tag` service tags, `Schema.TaggedError` definitions, and TypeScript host type/schema declarations that form the minimal trusted TypeScript host boundary.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `self-hosted-compiler-v4-full-core-generation`: `generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4`. "Upgraded both Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) to compiler v4.0 while preserving the exact byte-for-byte 3-stage bootstrap fixed point (Stage 1 === Stage 2 === Stage 0)."

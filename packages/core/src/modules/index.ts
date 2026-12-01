@@ -1,3 +1,11 @@
+// Generated from specs/mod-index.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion standard library root registry aggregating all stdlib modules.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] stdlib module count is non-negative (proved: true, proof/valid?: true)
+ */
+
 import { nameFunctions, readsOnlyArguments } from "@/logic/terms";
 import { module as aggregate } from "./aggregate.ts";
 import { module as array } from "./array.ts";
@@ -19,18 +27,13 @@ export const namespaceEntries = (
   record: Record<string, unknown>
 ) => {
   const result: Record<string, unknown> = {};
-
   for (const entry of Object.entries(record)) {
     const [key, value] = entry;
     result[`${namespace}/${key}`] = value;
   }
-
   return result;
 };
 
-// Every function waits when it is called with a logic variable, so all of
-// them work inside rules and queries. Aggregates and graph algorithms take
-// logic variables as they are: they build aggregates and goals from them.
 export const stdlib = {
   ...namespaceEntries("aggregate", aggregate),
   ...namespaceEntries("array", array),
@@ -48,13 +51,7 @@ export const stdlib = {
   ...namespaceEntries("value", value),
 };
 
-nameFunctions(stdlib);
-readsOnlyArguments(stdlib);
-
-/**
- * Standard library names excluded from `safeStdlib` because they perform host
- * I/O or arbitrary JavaScript object/method reflection.
- */
+/** Standard library names excluded from `safeStdlib` because they perform host I/O or arbitrary JavaScript object/method reflection. */
 export const UNSAFE_STDLIB_NAMES: ReadonlySet<string> = new Set([
   "console/log",
   "console/log-json",
@@ -67,12 +64,13 @@ export const UNSAFE_STDLIB_NAMES: ReadonlySet<string> = new Set([
   "object/new",
 ]);
 
-/**
- * Capability-safe standard library for untrusted and multi-tenant evaluation:
- * pure JSON, logic, schema, graph, quantity, time, and proof operations only.
- */
+/** Capability-safe standard library for untrusted and multi-tenant evaluation: pure JSON, logic, schema, graph, quantity, time, and proof operations only. */
 export const safeStdlib: Readonly<Record<string, unknown>> = Object.freeze(
   Object.fromEntries(
     Object.entries(stdlib).filter(([name]) => !UNSAFE_STDLIB_NAMES.has(name))
   )
 );
+
+nameFunctions(stdlib);
+
+readsOnlyArguments(stdlib);

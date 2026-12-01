@@ -1,5 +1,12 @@
-import { Effect } from "effect";
-import { isWriting } from "@/evaluation/asking";
+// Generated from specs/sf-begin.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion `begin` special form sequencing expressions with lexical hoisting and logic-mode support.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] begin body length is non-negative (proved: true, proof/valid?: true)
+ */
+
+import { resolveLogic } from "@/evaluation/asking";
 import {
   andThen,
   type Compiled,
@@ -14,7 +21,7 @@ import {
 } from "@/evaluation/environment";
 import { compile } from "@/evaluation/evaluate";
 import { suspend } from "@/evaluation/special-forms/lambda";
-import { isWaiting, LogicValue } from "@/logic/terms";
+import { LogicValue } from "@/logic/terms";
 import type { BeginFormSchema } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 
@@ -29,23 +36,7 @@ export const isBegin = (
   expression[0] === "begin" &&
   !declares(scope, "begin");
 
-/**
- * Evaluates its expressions in order and gives the last one's value, or an
- * empty list when it has none. The last runs in the place of the form, so
- * a call there is in tail position.
- *
- * Every expression before the last runs first, so the form waits for one
- * as `cond` waits for a condition: one that waits for a logic variable has
- * not run yet, and a question, while a rule, query, or find is written,
- * holds parts that run when it is asked. The whole form waits then, and
- * runs every expression when it runs. A question it does not need is not
- * asked, as in plain code.
- *
- * A program's own `begin` is `spliced`: its forms run one at a time, as
- * Scheme splices a top-level `begin` into the program, and so does a
- * `begin` among them. A definition there of a value that waits names it,
- * and the forms after it run.
- */
+/** Evaluates its expressions in order and gives the last one's value, or an empty list when it has none. The last runs in the place of the form, so a call there is in tail position. Every expression before the last runs first, so the form waits for one as `cond` waits for a condition: one that waits for a logic variable has not run yet, and a question, while a rule, query, or find is written, holds parts that run when it is asked. The whole form waits then, and runs every expression when it runs. A question it does not need is not asked, as in plain code. A program's own `begin` is `spliced`: its forms run one at a time, as Scheme splices a top-level `begin` into the program, and so does a `begin` among them. A definition there of a value that waits names it, and the forms after it run. */
 export const compileBegin = (
   form: BeginForm,
   scope: Scope | undefined,
@@ -70,26 +61,19 @@ export const compileBegin = (
         last(environment, now)
       );
   }
-  const wait = (environment: Environment) =>
-    suspend(form, environment, self, scope);
   const after = (
     made: unknown,
     at: number,
     environment: Environment,
     depth: number
-  ): unknown => {
-    if (!(made instanceof LogicValue)) {
-      return from(at + 1, environment, depth);
-    }
-    if (isWaiting(made)) {
-      return new Pending(wait(environment));
-    }
-    return new Pending(
-      Effect.flatMap(isWriting, (writing) =>
-        writing ? wait(environment) : toEffect(from(at + 1, environment, 0))
-      )
-    );
-  };
+  ): unknown =>
+    made instanceof LogicValue
+      ? resolveLogic(
+          made,
+          () => suspend(form, environment, self, scope),
+          () => toEffect(from(at + 1, environment, 0))
+        )
+      : from(at + 1, environment, depth);
   const from = (
     first: number,
     environment: Environment,

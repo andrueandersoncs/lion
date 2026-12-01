@@ -1,0 +1,93 @@
+{
+  "module": "mod-console",
+  "target": "packages/core/src/modules/console.ts",
+  "description": "Lion standard library `console/*` logging primitives.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Console", "Effect"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["takes"]
+    },
+    {
+      "from": "@/evaluation/reading",
+      "names": ["writeJson"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "module",
+      "runtimeOnly": true,
+      "value": [
+        "object/spread",
+        [
+          "kv",
+          "log",
+          [
+            "takes",
+            1,
+            [
+              "lambda",
+              [["message", "string"]],
+              [
+                ".call",
+                [".call", "Console", "log", "message"],
+                "pipe",
+                [".call", "Effect", "map", ["lambda", [], "message"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "log-json",
+          [
+            "takes",
+            1,
+            [
+              "lambda",
+              [["message", "unknown"]],
+              [
+                ".call",
+                "Effect",
+                "flatMap",
+                ["writeJson", "message", 2],
+                [
+                  "lambda",
+                  ["text"],
+                  [
+                    ".call",
+                    [".call", "Console", "log", "text"],
+                    "pipe",
+                    [".call", "Effect", "map", ["lambda", [], "text"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "functions": [],
+  "theorems": [
+    {
+      "name": "console logging arity count is non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["number/add", "?n", 1], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

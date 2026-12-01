@@ -1,0 +1,230 @@
+{
+  "module": "graph-kernel",
+  "target": "packages/core/src/modules/graph-kernel.ts",
+  "description": "Verified binary-heap indexing, cyclic SCC characterization, deterministic route comparison, and PageRank base-mass conservation kernel.",
+  "functions": [
+    {
+      "name": "heapParent",
+      "doc": "Parent index of node `at >= 1` in a 0-indexed binary heap.",
+      "params": [["at", "number"]],
+      "returns": "number",
+      "body": [
+        "number/floor",
+        ["number/divide", ["number/subtract", "at", 1], 2]
+      ]
+    },
+    {
+      "name": "heapLeft",
+      "doc": "Left child index of node `at` in a 0-indexed binary heap.",
+      "params": [["at", "number"]],
+      "returns": "number",
+      "body": ["number/add", ["number/multiply", "at", 2], 1]
+    },
+    {
+      "name": "heapRight",
+      "doc": "Right child index of node `at` in a 0-indexed binary heap.",
+      "params": [["at", "number"]],
+      "returns": "number",
+      "body": ["number/add", ["number/multiply", "at", 2], 2]
+    },
+    {
+      "name": "isCyclicScc",
+      "doc": "True when a strongly connected component contains a directed cycle (size > 1, or size === 1 with a self-loop).",
+      "params": [["memberCount", "number"], ["hasSelfLoop", "boolean"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/greaterThan", "memberCount", 1],
+        ["and", ["=", "memberCount", 1], "hasSelfLoop"]
+      ]
+    },
+    {
+      "name": "prefersRoute",
+      "doc": "Deterministic tie-breaking comparator for shortest-path routes: lower cost wins, ties go to smaller path.",
+      "params": [["costOrder", "number"], ["tieOrder", "number"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/lessThan", "costOrder", 0],
+        ["and", ["=", "costOrder", 0], ["number/lessThan", "tieOrder", 0]]
+      ]
+    },
+    {
+      "name": "pageRankBaseMass",
+      "doc": "Uniform per-node PageRank teleport plus dangling-node mass `(1 - damping + damping * dangling) / count`.",
+      "params": [
+        ["damping", "number"],
+        ["dangling", "number"],
+        ["count", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "number/divide",
+        [
+          "number/add",
+          ["number/subtract", 1, "damping"],
+          ["number/multiply", "damping", "dangling"]
+        ],
+        "count"
+      ]
+    },
+    {
+      "name": "roundMicro",
+      "doc": "Rounds a number to 6 decimal places (`Math.round(value * 1_000_000) / 1_000_000`).",
+      "params": [["value", "number"]],
+      "returns": "number",
+      "body": [
+        "number/divide",
+        ["number/round", ["number/multiply", "value", 1000000]],
+        1000000
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "Binary heap parent/child bijection and strict sift-up descent hold for all non-negative integers i and at >= 1",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?i"],
+            [
+              "and",
+              ["schema/fits?", "?i", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?i", 0],
+              [
+                "or",
+                ["not", ["=", ["heapParent", ["heapLeft", "?i"]], "?i"]],
+                ["not", ["=", ["heapParent", ["heapRight", "?i"]], "?i"]],
+                [
+                  "not",
+                  ["number/lessThan", ["heapLeft", "?i"], ["heapRight", "?i"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?at"],
+            [
+              "and",
+              ["schema/fits?", "?at", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?at", 1],
+              [
+                "or",
+                ["number/lessThan", ["heapParent", "?at"], 0],
+                ["number/greaterThanOrEqualTo", ["heapParent", "?at"], "?at"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isCyclicScc characterizes cyclic SCCs exactly and prefersRoute is irreflexive and strictly asymmetric",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?n"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  ["isCyclicScc", "?n", false],
+                  ["number/greaterThan", "?n", 1]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["isCyclicScc", 1, true],
+        ["not", ["isCyclicScc", 0, true]],
+        ["not", ["prefersRoute", 0, 0]],
+        [
+          "not",
+          [
+            "exists",
+            ["?co", "?po"],
+            [
+              "and",
+              ["schema/fits?", "?co", "value/integer?"],
+              ["schema/fits?", "?po", "value/integer?"],
+              ["prefersRoute", "?co", "?po"],
+              [
+                "prefersRoute",
+                ["number/subtract", 0, "?co"],
+                ["number/subtract", 0, "?po"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "PageRank base mass is non-negative and conserves total teleport + dangling mass (1 - d + d * m) for damping = 0.85",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?m"],
+            [
+              "and",
+              ["schema/fits?", "?m", "value/number?"],
+              ["number/greaterThanOrEqualTo", "?m", 0],
+              ["number/lessThanOrEqualTo", "?m", 1],
+              [
+                "or",
+                ["number/lessThan", ["pageRankBaseMass", 0.85, "?m", 4], 0],
+                [
+                  "not",
+                  [
+                    "=",
+                    ["number/multiply", 4, ["pageRankBaseMass", 0.85, "?m", 4]],
+                    ["number/add", 0.15, ["number/multiply", 0.85, "?m"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?m"],
+            [
+              "and",
+              ["schema/fits?", "?m", "value/number?"],
+              ["number/greaterThanOrEqualTo", "?m", 0],
+              ["number/lessThanOrEqualTo", "?m", 1],
+              [
+                "not",
+                [
+                  "=",
+                  ["number/multiply", 10, ["pageRankBaseMass", 0.85, "?m", 10]],
+                  ["number/add", 0.15, ["number/multiply", 0.85, "?m"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

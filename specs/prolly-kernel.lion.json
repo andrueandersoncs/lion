@@ -1,0 +1,195 @@
+{
+  "module": "prolly-kernel",
+  "target": "packages/core/src/logic/prolly-kernel.ts",
+  "description": "Verified content-defined Prolly-tree chunk-bound clamping, boundary decision, and key-comparison kernel.",
+  "constants": [
+    {
+      "name": "DEFAULT_TARGET_CHUNK",
+      "type": "number",
+      "value": 32
+    },
+    {
+      "name": "DEFAULT_MIN_CHUNK",
+      "type": "number",
+      "value": 4
+    },
+    {
+      "name": "MAX_CHUNK_MULTIPLIER",
+      "type": "number",
+      "value": 4
+    },
+    {
+      "name": "HASH_MOD",
+      "type": "number",
+      "value": 2147483647
+    },
+    {
+      "name": "HASH_BASE",
+      "type": "number",
+      "value": 48271
+    }
+  ],
+  "interfaces": {
+    "ChunkBounds": "{\n  readonly minChunk: number;\n  readonly target: number;\n}"
+  },
+  "functions": [
+    {
+      "name": "clampChunkBounds",
+      "doc": "Clamps optional chunk-sizing parameters so `target >= 2` and `1 <= minChunk < target`.",
+      "params": [["rawTarget", "number"], ["rawMin", "number"]],
+      "returns": "ChunkBounds",
+      "body": [
+        "begin",
+        ["define", "target", ["number/max", 2, "rawTarget"]],
+        [
+          "define",
+          "minChunk",
+          [
+            "number/max",
+            1,
+            ["number/min", ["number/subtract", "target", 1], "rawMin"]
+          ]
+        ],
+        { "minChunk": "minChunk", "target": "target" }
+      ]
+    },
+    {
+      "name": "shouldSplitChunk",
+      "doc": "History-independent chunk-boundary decision from chunk length, bounds, and key hash.",
+      "params": [
+        ["chunkLen", "number"],
+        ["minChunk", "number"],
+        ["target", "number"],
+        ["keyHash", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["number/lessThan", "chunkLen", "minChunk"], false],
+        [
+          [
+            "number/greaterThanOrEqualTo",
+            "chunkLen",
+            ["number/multiply", "target", "MAX_CHUNK_MULTIPLIER"]
+          ],
+          true
+        ],
+        [
+          "else",
+          [
+            "number/lessThan",
+            "keyHash",
+            ["number/floor", ["number/divide", "HASH_MOD", "target"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compareKeys",
+      "doc": "Lexicographic total order (-1, 0, +1) on Prolly tree string keys.",
+      "params": [["a", "string"], ["b", "string"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["string/lessThan", "a", "b"], -1],
+        [["string/greaterThan", "a", "b"], 1],
+        ["else", 0]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampChunkBounds always enforces target >= 2 and 1 <= minChunk < target for all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?t", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?t", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              [
+                "number/lessThan",
+                ["object/get", ["clampChunkBounds", "?t", "?m"], "target"],
+                2
+              ],
+              [
+                "number/lessThan",
+                ["object/get", ["clampChunkBounds", "?t", "?m"], "minChunk"],
+                1
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                ["object/get", ["clampChunkBounds", "?t", "?m"], "minChunk"],
+                ["object/get", ["clampChunkBounds", "?t", "?m"], "target"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldSplitChunk never splits below minChunk and always splits at or above 4 * target for all integers",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?len", "?min", "?tgt", "?h"],
+            [
+              "and",
+              ["schema/fits?", "?len", "value/integer?"],
+              ["schema/fits?", "?min", "value/integer?"],
+              ["schema/fits?", "?tgt", "value/integer?"],
+              ["schema/fits?", "?h", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?tgt", 2],
+              ["number/lessThan", "?len", "?min"],
+              [
+                "not",
+                ["=", ["shouldSplitChunk", "?len", "?min", "?tgt", "?h"], false]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?len", "?min", "?tgt", "?h"],
+            [
+              "and",
+              ["schema/fits?", "?len", "value/integer?"],
+              ["schema/fits?", "?min", "value/integer?"],
+              ["schema/fits?", "?tgt", "value/integer?"],
+              ["schema/fits?", "?h", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?tgt", 2],
+              ["number/lessThan", "?min", "?tgt"],
+              [
+                "number/greaterThanOrEqualTo",
+                "?len",
+                ["number/multiply", "?tgt", 4]
+              ],
+              [
+                "not",
+                ["=", ["shouldSplitChunk", "?len", "?min", "?tgt", "?h"], true]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compareKeys is reflexive and antisymmetric on string keys",
+      "goal": [
+        "and",
+        ["=", ["compareKeys", "a", "a"], 0],
+        ["=", ["compareKeys", "a", "b"], -1],
+        ["=", ["compareKeys", "b", "a"], 1]
+      ]
+    }
+  ]
+}

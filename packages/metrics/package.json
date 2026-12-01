@@ -17,6 +17,7 @@
     "variants": "bun run variants.ts",
     "pairs": "bun run pairs.ts",
     "policy": "bun run policy.ts",
+    "extract": "bun run extract.ts",
     "mcp-repo": "bun run mcp-repo.ts",
     "skill-eval": "bun run skill-eval.ts",
     "capability": "bun run capability.ts",

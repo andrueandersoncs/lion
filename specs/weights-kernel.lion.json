@@ -1,0 +1,202 @@
+{
+  "target": "packages/core/src/logic/weights-kernel.ts",
+  "description": "Verified stage/level arithmetic, half-open answer-interval intersection, and internal-relation classification kernel for incremental Datalog maintenance.",
+  "functions": [
+    {
+      "name": "stageOf",
+      "doc": "The invention stage containing `level` (`Math.floor(level / 2**32)`).",
+      "params": [["level", "number"]],
+      "returns": "number",
+      "body": ["number/floor", ["number/divide", "level", 4294967296]]
+    },
+    {
+      "name": "endOf",
+      "doc": "The last level of `stage`, where rules that invent values are evaluated.",
+      "params": [["stage", "number"]],
+      "returns": "number",
+      "body": [
+        "number/subtract",
+        ["number/add", ["number/multiply", "stage", 4294967296], 4294967296],
+        1
+      ]
+    },
+    {
+      "name": "nextStageStart",
+      "doc": "The first level of the stage strictly following the stage of `level`.",
+      "params": [["level", "number"]],
+      "returns": "number",
+      "body": [
+        "number/multiply",
+        ["number/add", ["stageOf", "level"], 1],
+        4294967296
+      ]
+    },
+    {
+      "name": "intersectFrom",
+      "doc": "Lower bound of the intersection of two answer validity intervals.",
+      "params": [["since", "number"], ["seen", "number"]],
+      "returns": "number",
+      "body": ["number/max", "since", "seen"]
+    },
+    {
+      "name": "intersectUntil",
+      "doc": "Exclusive upper bound of the intersection of two answer validity intervals.",
+      "params": [["before", "number"], ["until", "number"]],
+      "returns": "number",
+      "body": ["number/min", "before", "until"]
+    },
+    {
+      "name": "intervalHoldsAt",
+      "doc": "Whether half-open validity interval `[from, until)` holds at `level`.",
+      "params": [["from", "number"], ["until", "number"], ["level", "number"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/lessThanOrEqualTo", "from", "level"],
+        ["number/lessThan", "level", "until"]
+      ]
+    },
+    {
+      "name": "candidateLevel",
+      "doc": "Derivation level of a candidate answer (`0` when no group row was read, else `from + 1`).",
+      "nullAsUndefined": true,
+      "params": [["from", "number | undefined"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["value/equals?", "from", null], 0],
+        ["else", ["number/add", "from", 1]]
+      ]
+    },
+    {
+      "name": "isHiddenRelation",
+      "doc": "True for internal maintenance relations (`\\u0000edge`, `\\u0000trigger^...`, `\\u0000match^...`).",
+      "params": [["relation", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/equals?", "relation", "\u0000edge"],
+        ["string/startsWith", "relation", "\u0000trigger^"],
+        ["string/startsWith", "relation", "\u0000match^"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "Stage boundaries partition non-negative levels cleanly and nextStageStart strictly advances every level into stage + 1",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?stage", "?level"],
+          [
+            "and",
+            ["schema/fits?", "?stage", "value/integer?"],
+            ["schema/fits?", "?level", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?stage", 0],
+            ["number/greaterThanOrEqualTo", "?level", 0],
+            [
+              "or",
+              ["not", ["=", ["stageOf", ["endOf", "?stage"]], "?stage"]],
+              [
+                "not",
+                [
+                  "=",
+                  ["stageOf", ["number/add", ["endOf", "?stage"], 1]],
+                  ["number/add", "?stage", 1]
+                ]
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                ["nextStageStart", "?level"],
+                "?level"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  ["nextStageStart", "?level"],
+                  ["number/add", ["endOf", ["stageOf", "?level"]], 1]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  ["stageOf", ["nextStageStart", "?level"]],
+                  ["number/add", ["stageOf", "?level"], 1]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Half-open answer interval intersection holds at level t iff both input intervals hold at t for all integers",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?af", "?au", "?bf", "?bu", "?t"],
+          [
+            "and",
+            ["schema/fits?", "?af", "value/integer?"],
+            ["schema/fits?", "?au", "value/integer?"],
+            ["schema/fits?", "?bf", "value/integer?"],
+            ["schema/fits?", "?bu", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "intervalHoldsAt",
+                  ["intersectFrom", "?af", "?bf"],
+                  ["intersectUntil", "?au", "?bu"],
+                  "?t"
+                ],
+                [
+                  "and",
+                  ["intervalHoldsAt", "?af", "?au", "?t"],
+                  ["intervalHoldsAt", "?bf", "?bu", "?t"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "candidateLevel strictly increases non-negative from levels and isHiddenRelation separates internal from user relations",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?f"],
+            [
+              "and",
+              ["schema/fits?", "?f", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?f", 0],
+              [
+                "or",
+                ["number/lessThanOrEqualTo", ["candidateLevel", "?f"], "?f"],
+                ["not", ["=", ["candidateLevel", null], 0]]
+              ]
+            ]
+          ]
+        ],
+        ["isHiddenRelation", "\u0000edge"],
+        ["isHiddenRelation", "\u0000trigger^0"],
+        ["isHiddenRelation", "\u0000match^1"],
+        ["not", ["isHiddenRelation", "edge"]],
+        ["not", ["isHiddenRelation", "path"]]
+      ]
+    }
+  ]
+}

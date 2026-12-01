@@ -1,0 +1,183 @@
+{
+  "module": "calc-ops",
+  "target": "packages/core/src/logic/calc-ops.ts",
+  "description": "Verified transitive operator composition, validation, and negation for proof/calc.",
+  "types": {
+    "CalcOp": "\"<\" | \"<=\" | \"=\" | \">\" | \">=\""
+  },
+  "functions": [
+    {
+      "name": "isValidCalcOp",
+      "doc": "Whether a value is one of the 5 supported transitive proof/calc operators.",
+      "params": [["op", "unknown"]],
+      "returns": "op is CalcOp",
+      "body": [
+        "or",
+        ["value/equals?", "op", "="],
+        ["value/equals?", "op", "<="],
+        ["value/equals?", "op", "<"],
+        ["value/equals?", "op", ">="],
+        ["value/equals?", "op", ">"]
+      ]
+    },
+    {
+      "name": "negateCalcOp",
+      "doc": "Returns the logical negation operator for a CalcOp.",
+      "params": [["op", "CalcOp"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["value/equals?", "op", "="], "!="],
+        [["value/equals?", "op", "<="], ">"],
+        [["value/equals?", "op", "<"], ">="],
+        [["value/equals?", "op", ">="], "<"],
+        ["else", "<="]
+      ]
+    },
+    {
+      "name": "composeNonEqPair",
+      "doc": "Lookup table for composing two non-equality transitive operators.",
+      "export": false,
+      "params": [["pair", "string"]],
+      "returns": "CalcOp | undefined",
+      "nullAsUndefined": true,
+      "body": [
+        "cond",
+        [["value/equals?", "pair", "<:<"], "<"],
+        [["value/equals?", "pair", "<:<="], "<"],
+        [["value/equals?", "pair", "<=:<"], "<"],
+        [["value/equals?", "pair", "<=:<="], "<="],
+        [["value/equals?", "pair", ">:>"], ">"],
+        [["value/equals?", "pair", ">:>="], ">"],
+        [["value/equals?", "pair", ">=:>"], ">"],
+        [["value/equals?", "pair", ">=:>="], ">="],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "composeCalcOp",
+      "doc": "Composes two transitive relations, or returns undefined if directions clash.",
+      "params": [["a", "CalcOp"], ["b", "CalcOp"]],
+      "returns": "CalcOp | undefined",
+      "nullAsUndefined": true,
+      "body": [
+        "cond",
+        [["value/equals?", "a", "="], "b"],
+        [["value/equals?", "b", "="], "a"],
+        ["else", ["composeNonEqPair", ["string/concat", "a", ":", "b"]]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "composeCalcOp left identity (= is left unit)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?op"],
+          [
+            "and",
+            ["in", "?op", ["quote", ["=", "<=", "<", ">=", ">"]]],
+            ["not", ["=", ["composeCalcOp", "=", "?op"], "?op"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "composeCalcOp right identity (= is right unit)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?op"],
+          [
+            "and",
+            ["in", "?op", ["quote", ["=", "<=", "<", ">=", ">"]]],
+            ["not", ["=", ["composeCalcOp", "?op", "="], "?op"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "composeCalcOp strictness absorption (< with <= yields <, > with >= yields >)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?op"],
+          [
+            "and",
+            ["in", "?op", ["quote", ["<", "<="]]],
+            [
+              "or",
+              ["not", ["=", ["composeCalcOp", "<", "?op"], "<"]],
+              ["not", ["=", ["composeCalcOp", "?op", "<"], "<"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "composeCalcOp rejects all clashing directions (<,<= vs >,>=)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["in", "?a", ["quote", ["<", "<="]]],
+            ["in", "?b", ["quote", [">", ">="]]],
+            [
+              "or",
+              ["not", ["=", ["composeCalcOp", "?a", "?b"], null]],
+              ["not", ["=", ["composeCalcOp", "?b", "?a"], null]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "composeCalcOp associativity across all 125 triples",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b", "?c"],
+          [
+            "and",
+            ["in", "?a", ["quote", ["=", "<=", "<", ">=", ">"]]],
+            ["in", "?b", ["quote", ["=", "<=", "<", ">=", ">"]]],
+            ["in", "?c", ["quote", ["=", "<=", "<", ">=", ">"]]],
+            ["not", ["=", ["composeCalcOp", "?a", "?b"], null]],
+            ["not", ["=", ["composeCalcOp", "?b", "?c"], null]],
+            [
+              "not",
+              [
+                "=",
+                ["composeCalcOp", ["composeCalcOp", "?a", "?b"], "?c"],
+                ["composeCalcOp", "?a", ["composeCalcOp", "?b", "?c"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "negateCalcOp maps every CalcOp to a distinct complement operator",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?op"],
+          [
+            "and",
+            ["in", "?op", ["quote", ["=", "<=", "<", ">=", ">"]]],
+            ["=", ["negateCalcOp", "?op"], "?op"]
+          ]
+        ]
+      ]
+    }
+  ]
+}

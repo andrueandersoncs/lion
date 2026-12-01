@@ -1,81 +1,84 @@
+// Generated from specs/inclusion.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Whether one schema includes another: every value the first allows fits
- * the second. A schema that lists its values is checked value by value, as
- * a schema check binds a value to each; any other stands for its values
- * symbolically, and the solver decides whether some value of its shape
- * fails the second schema. Anything the solver cannot decide is refused by
- * name, so every answer is exact.
+ * Decides exact schema inclusion (`schema/includes?`) by candidate listing or symbolic solving with strong-induction hypotheses.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] combineOpenSplit sums non-negative prefix and rest bounds and falls back to prefixLen otherwise (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
-import { LogicError } from "@/errors/evaluation";
+import { asLogicFailure, LogicError } from "@/errors/evaluation";
 import { fits } from "@/logic/fit";
 import { candidatesOf, unlisted } from "@/logic/listing";
-import { type Constraint, type Sort, satisfiable } from "@/logic/solver";
+import { type Sort, satisfiable, sortsFor as sortsOf } from "@/logic/solver";
 import {
   type Context,
   EMPTY_SCHEMA,
   fitsOf,
+  noEvalContext,
   shapeFor,
   withDefinitions,
 } from "@/logic/symbolic";
 import {
   ANY_REST_SCHEMA,
-  and,
   type Cases,
-  not,
   product,
   type Sym,
+  and as symAnd,
+  not as symNot,
   throughNames,
 } from "@/logic/symbols";
-import { buildOf, nameOf, schemaOf, show } from "@/logic/terms";
+import { buildOf, getOrSet, nameOf, schemaOf, show } from "@/logic/terms";
 
-const failure = (error: unknown) =>
-  error instanceof LogicError
-    ? error
-    : new LogicError({
-        message: error instanceof Error ? error.message : String(error),
-      });
+const MAX_INDUCTIVE_PAIRS: number = 32;
+
+const MAX_SPLIT: number = 8;
+
+const NO_SPLIT = { hasUnion: false, max: -1 };
+
+/** Combines open-list prefix length and optional rest split into total split metadata. */
+const combineOpenSplit = (
+  prefixLen: number,
+  restMax: number,
+  restHasUnion: boolean
+): { readonly hasUnion: boolean; readonly max: number } => ({
+  hasUnion: restHasUnion,
+  max: prefixLen >= 0 && restMax >= 0 ? prefixLen + restMax : prefixLen,
+});
 
 /** Whether a value fits a schema, as schema/fits? says. */
-const fitting = (schema: unknown, value: unknown) =>
+const fitting = (
+  schema: unknown,
+  value: unknown
+): Effect.Effect<boolean, Error> =>
   Effect.map(
     fits(schema, value) as unknown as Effect.Effect<unknown, Error>,
     (fit) => fit === true
   );
 
-/** Whether two schemas are written the same way. */
-const sameWritten = (a: unknown, b: unknown) => {
+const tryShow = (value: unknown): string | undefined => {
   try {
-    return show(a) === show(b);
+    return show(value);
   } catch {
-    return false;
+    return undefined;
   }
 };
 
-const sortsOf = (
-  constraints: readonly Constraint[],
-  sorts: ReadonlyMap<string, Sort>
-) =>
-  new Map(
-    constraints
-      .flatMap((c) => [...c.linear.coefficients.keys()])
-      .map((name) => [name, sorts.get(name) ?? "real"] as const)
-  );
+const sameSchema = (inner: unknown, outer: unknown): boolean => {
+  if (inner === outer) {
+    return true;
+  }
+  const a = tryShow(inner);
+  return a !== undefined && a === tryShow(outer);
+};
 
-const sameSchema = (inner: unknown, outer: unknown) =>
-  inner === outer || sameWritten(inner, outer);
-
-const MAX_INDUCTIVE_PAIRS = 32;
+const assignId = (ids: Map<unknown, number>, key: unknown): number =>
+  getOrSet(ids, key, () => ids.size);
 
 const schemaKey = (schema: unknown, ids: Map<unknown, number>): string => {
   const named = schemaOf(schema);
   if (named !== undefined) {
-    let id = ids.get(named);
-    if (id === undefined) {
-      id = ids.size;
-      ids.set(named, id);
-    }
-    return `n:${id}`;
+    return `n:${assignId(ids, named)}`;
   }
   if (schema === EMPTY_SCHEMA) {
     return "s:empty";
@@ -83,23 +86,11 @@ const schemaKey = (schema: unknown, ids: Map<unknown, number>): string => {
   if (schema === ANY_REST_SCHEMA) {
     return "s:any";
   }
-  try {
-    return `w:${show(schema)}`;
-  } catch {
-    let id = ids.get(schema);
-    if (id === undefined) {
-      id = ids.size;
-      ids.set(schema, id);
-    }
-    return `o:${id}`;
-  }
+  const text = tryShow(schema);
+  return text === undefined ? `o:${assignId(ids, schema)}` : `w:${text}`;
 };
 
-/**
- * Whether every value `inner` allows fits `outer`, under strong-induction
- * hypotheses `assumed` (mapping each pair key to the structural depth where
- * it was assumed; usable only at strictly greater depth).
- */
+/** Whether every value `inner` allows fits `outer` under strong-induction hypotheses. */
 const includesAt = (
   inner: unknown,
   outer: unknown,
@@ -134,25 +125,16 @@ const includesAt = (
     );
   }
   const nextAssumed = new Map(assumed);
-  if (addedAt === undefined) {
-    nextAssumed.set(key, baseDepth);
-  }
+  nextAssumed.set(key, baseDepth);
   return decided(inner, outer, nextAssumed, baseDepth, ids);
 };
 
-/**
- * Whether every value `inner` allows fits `outer`. A schema includes
- * itself, as one written the same way does, whatever it allows.
- */
+/** Whether every value `inner` allows fits `outer`. A schema includes itself, as one written the same way does, whatever it allows. */
 export const includes = (
   inner: unknown,
   outer: unknown
 ): Effect.Effect<boolean, LogicError> =>
   includesAt(inner, outer, new Map(), 0, new Map());
-
-const MAX_SPLIT = 8;
-
-const NO_SPLIT = { hasUnion: false, max: -1 } as const;
 
 const splitBuilt = (
   name: string | undefined,
@@ -179,11 +161,11 @@ const splitBuilt = (
     const prefix = throughNames(args[0]);
     const rest = args.length > 1 ? listSplitOf(args[1], seen) : undefined;
     const prefixLen = Array.isArray(prefix) ? prefix.length : -1;
-    const total =
-      prefixLen >= 0 && rest !== undefined && rest.max >= 0
-        ? prefixLen + rest.max
-        : prefixLen;
-    return { hasUnion: rest?.hasUnion ?? false, max: total };
+    return combineOpenSplit(
+      prefixLen,
+      rest?.max ?? -1,
+      rest?.hasUnion ?? false
+    );
   }
   return NO_SPLIT;
 };
@@ -191,7 +173,7 @@ const splitBuilt = (
 /** Largest fixed tuple or open-list prefix length mentioned inside an `anyOf` schema. */
 const listSplitOf = (
   schema: unknown,
-  seen = new Set<unknown>()
+  seen: Set<unknown> = new Set<unknown>()
 ): { readonly hasUnion: boolean; readonly max: number } => {
   const shape = throughNames(schema);
   if (
@@ -211,11 +193,7 @@ const listSplitOf = (
     : splitBuilt(nameOf(built.by), built.args, seen);
 };
 
-/**
- * Splits an unbounded list case into exact lengths up to `max` plus a tail of
- * length `> max`, so an `anyOf` partitioning by length (such as `[]` or
- * non-empty lists) is decided exactly.
- */
+/** Splits an unbounded list case into exact lengths up to `max` plus a tail of length `> max`. */
 const expandList = (
   sym: Extract<Sym, { kind: "list" }>,
   when: Cases[number]["when"],
@@ -232,29 +210,21 @@ const expandList = (
     for (let at = 0; at < needed; at += 1) {
       extras.push((yield* shapeFor(`${tag}#${at}`, sym.rest, context)).cases);
     }
-    const out: { when: Cases[number]["when"]; sym: Sym }[] = [];
-    for (let extra = 0; extra < needed; extra += 1) {
-      for (const { syms, when: extraWhen } of product(extras.slice(0, extra))) {
-        const both = and(when, extraWhen);
+    const out: { sym: Sym; when: Cases[number]["when"] }[] = [];
+    for (let extra = 0; extra < needed + 1; extra += 1) {
+      const rest = extra === needed ? { rest: sym.rest } : {};
+      for (const choice of product(extras.slice(0, extra))) {
+        const both = symAnd(when, choice.when);
         if (both.length > 0) {
           out.push({
-            sym: { items: [...sym.items, ...syms], kind: "list" },
+            sym: {
+              items: [...sym.items, ...choice.syms],
+              kind: "list",
+              ...rest,
+            },
             when: both,
           });
         }
-      }
-    }
-    for (const { syms, when: extraWhen } of product(extras)) {
-      const both = and(when, extraWhen);
-      if (both.length > 0) {
-        out.push({
-          sym: {
-            items: [...sym.items, ...syms],
-            kind: "list",
-            rest: sym.rest,
-          },
-          when: both,
-        });
       }
     }
     return out;
@@ -264,9 +234,9 @@ const expandCases = (
   cases: Cases,
   split: { readonly hasUnion: boolean; readonly max: number },
   context: Context
-) =>
+): Effect.Effect<{ sym: Sym; when: Cases[number]["when"] }[], Error> =>
   Effect.gen(function* () {
-    const expanded: { when: Cases[number]["when"]; sym: Sym }[] = [];
+    const expanded: { sym: Sym; when: Cases[number]["when"] }[] = [];
     for (const [at, each] of cases.entries()) {
       if (
         split.hasUnion &&
@@ -290,11 +260,14 @@ const expandCases = (
     return expanded;
   });
 
-const listedIncluded = (inner: unknown, outer: unknown) =>
+const listedIncluded = (
+  inner: unknown,
+  outer: unknown
+): Effect.Effect<boolean, Error> =>
   Effect.gen(function* () {
     const values = yield* Effect.try({
+      catch: asLogicFailure,
       try: () => candidatesOf(inner),
-      catch: failure,
     });
     for (const value of values) {
       if ((yield* fitting(inner, value)) && !(yield* fitting(outer, value))) {
@@ -311,8 +284,12 @@ const decided = (
   assumed: ReadonlyMap<string, number>,
   baseDepth: number,
   ids: Map<unknown, number>
-): Effect.Effect<boolean, LogicError> =>
-  Effect.gen(function* () {
+): Effect.Effect<boolean, LogicError> => {
+  const cannotDecide = (error: unknown) =>
+    new LogicError({
+      message: `schema/includes? cannot say whether every value ${show(inner)} allows fits ${show(outer)}: ${asLogicFailure(error).message}`,
+    });
+  const program = Effect.gen(function* () {
     if (
       inner !== ANY_REST_SCHEMA &&
       inner !== EMPTY_SCHEMA &&
@@ -321,26 +298,15 @@ const decided = (
       return yield* listedIncluded(inner, outer);
     }
     const sorts = new Map<string, Sort>();
-    const context: Context = {
-      atoms: new Map(),
-      broad: true,
-      checkIncludes: (a, b, step = 0) =>
-        includesAt(a, b, assumed, baseDepth + step, ids),
-      definitions: new Map(),
-      evaluate: (part) =>
-        Effect.fail(
-          new LogicError({ message: `${show(part)} has no value here.` })
-        ),
-      floors: new Map(),
-      sorts,
-      symbols: new Map(),
-    };
-    const { cases } = yield* shapeFor("value", inner, context);
+    const context = noEvalContext(sorts, (a, b, step) =>
+      includesAt(a, b, assumed, baseDepth + (step ?? 0), ids)
+    );
+    const shaped = yield* shapeFor("value", inner, context);
     const split = listSplitOf(outer);
-    const expanded = yield* expandCases(cases, split, context);
-    for (const { sym, when } of expanded) {
-      const fit = yield* fitsOf(sym, outer, context, 0);
-      for (const raw of and(when, not(fit))) {
+    const expanded = yield* expandCases(shaped.cases, split, context);
+    for (const item of expanded) {
+      const fit = yield* fitsOf(item.sym, outer, context, 0);
+      for (const raw of symAnd(item.when, symNot(fit))) {
         const constraints = withDefinitions(raw, context.definitions);
         if (satisfiable(constraints, sortsOf(constraints, sorts))) {
           return false;
@@ -348,18 +314,9 @@ const decided = (
       }
     }
     return true;
-  }).pipe(
-    Effect.mapError(
-      (error) =>
-        new LogicError({
-          message: `schema/includes? cannot say whether every value ${show(inner)} allows fits ${show(outer)}: ${failure(error).message}`,
-        })
-    ),
-    Effect.catchDefect((defect) =>
-      Effect.fail(
-        new LogicError({
-          message: `schema/includes? cannot say whether every value ${show(inner)} allows fits ${show(outer)}: ${failure(defect).message}`,
-        })
-      )
-    )
+  });
+  return program.pipe(
+    Effect.mapError(cannotDecide),
+    Effect.catchDefect((defect) => Effect.fail(cannotDecide(defect)))
   );
+};

@@ -1,29 +1,25 @@
+// Generated from specs/symbols.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Symbolic values, and the shapes schemas give them.
+ * Symbolic constraint AST, value shapes, polynomial arithmetic, and logical formula combinators.
  *
- * A symbolic value is what a variable that a schema types, and that no
- * goal binds, stands for: a number as a sum of the solver's variables, a
- * truth as the constraints under which it holds, a value as it is, or a
- * record or list of these. A schema that cannot list the values it allows
- * can still give them a shape: `value/integer?` stands for a whole number,
- * `value/number?` for any number, a record or list of schemas for a record
- * or list of what its parts stand for, `schema/anyOf` for any of its
- * schemas' shapes, and a list of at most so many items for a list of each
- * length up to that. `logic/symbolic.ts` works goals out on these values.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] symbolic polynomial integer addition is commutative (proved: true, proof/valid?: true)
  */
+
 import { LogicError } from "@/errors/evaluation";
 import { Delayed } from "@/evaluation/special-forms/delay";
 import {
-  flipOp,
   type NumberSym,
   numberSym,
   numeratorOf,
   type PolyComparison,
   polyMul,
   polySub,
-  sameLinear,
+  polySubstitute,
+  polyTrySub,
   solveUnivariateQuadratic,
 } from "@/logic/polynomial";
+import { flipOp } from "@/logic/polynomial-ops";
 import {
   isPredicate,
   listWithoutMost,
@@ -36,6 +32,8 @@ import {
   constant,
   fromNumber,
   type Linear,
+  meets,
+  meetsSign,
   minus,
   type Sort,
   times,
@@ -53,7 +51,9 @@ import {
   type SchemaInfo,
   sameValue,
   schemaOf,
+  show,
   Unknown,
+  valueKey,
 } from "@/logic/terms";
 import {
   add,
@@ -68,10 +68,82 @@ import {
   ZERO,
 } from "@/numbers/exact";
 
-/** Constraints that hold in any one of several ways: an `or` of `and`s. */
+interface Shaped {
+  readonly cases: readonly { readonly when: Formula; readonly sym: Sym }[];
+  /** True when some number in it is unknown, so it cannot simply be listed. */
+  readonly unknown: boolean;
+}
+
+interface ShapeCtx {
+  readonly broad: boolean;
+  readonly depth: number;
+  readonly seen: ReadonlyMap<SchemaInfo, number>;
+  readonly sorts: Map<string, Sort>;
+  readonly unfold?: { readonly depthLeft: number; readonly maxList: number };
+}
+
 export type Formula = readonly (readonly Constraint[])[];
 
+export type OpaqueKind =
+  | "string"
+  | "function"
+  | "symbol"
+  | "promise"
+  | "unknown";
+
+export type Sym =
+  | NumberSym
+  | { readonly kind: "truth"; readonly formula: Formula }
+  | { readonly kind: "value"; readonly value: unknown }
+  | {
+      readonly kind: "opaque";
+      readonly of: OpaqueKind;
+      readonly id: Linear;
+    }
+  | {
+      readonly kind: "record";
+      readonly fields: ReadonlyMap<string, Sym>;
+      /** Schema for any extra keys not in `fields`; undefined for an exact record. */
+      readonly rest?: unknown;
+    }
+  | {
+      readonly kind: "list";
+      readonly items: readonly Sym[];
+      /** Schema for zero or more trailing items; undefined for a fixed-length list. */
+      readonly rest?: unknown;
+      /** Strictly smaller inductive tail list (from structural list induction). */
+      readonly tail?: Extract<Sym, { readonly kind: "inductive" }>;
+    }
+  /**
+   * A strictly smaller sub-value fitting a recursive schema (or unbounded list)
+   * encountered during inductive inclusion or structural induction.
+   */
+  | {
+      readonly kind: "inductive";
+      readonly schema: unknown;
+      readonly depth: number;
+      readonly name: string;
+      readonly length?: Linear;
+    }
+  /**
+   * A lambda written where the solver runs, over values it works out: its
+   * body runs on the arguments it is given, in the scope it was written in.
+   */
+  | {
+      readonly kind: "closure";
+      readonly apply: (
+        args: readonly Sym[],
+        depth: number,
+        guard?: Formula
+      ) => unknown;
+      readonly info?: LambdaInfo;
+      readonly scope?: ReadonlyMap<string, Cases>;
+    };
+
+export type Cases = readonly { readonly when: Formula; readonly sym: Sym }[];
+
 export const TRUE: Formula = [[]];
+
 export const FALSE: Formula = [];
 
 /** The most ways a formula may hold, so that working it out ends soon. */
@@ -79,7 +151,7 @@ export const MOST_WAYS = 4096;
 
 export const tooManyWays = () =>
   new LogicError({
-    message: `The goals about values no goal binds split into more than ${MOST_WAYS.toLocaleString("en")} cases. Narrow the question.`,
+    message: `The goals about values no goal binds split into more than ${(MOST_WAYS).toLocaleString("en")} cases. Narrow the question.`,
   });
 
 const positive = (r: Rational): Rational => (r.n < 0n ? negate(r) : r);
@@ -99,11 +171,28 @@ const canonical = (c: Constraint): Constraint => {
   };
 };
 
-const linearText = (linear: Linear) =>
-  `${linear.constant.n}/${linear.constant.d}|${[...linear.coefficients]
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([name, k]) => `${name}:${k.n}/${k.d}`)
-    .join(",")}`;
+/** Formats an internal solver/variable name for user-facing display (`?x`). */
+export const cleanVar = (name: string) =>
+  `?${(name).replace(VAR_SUFFIX_RE, "")}`;
+
+/** Applies polynomial variable substitutions (`var -> poly`) to a `NumberSym`. */
+export const applyPolySubs = (
+  sym: NumberSym,
+  subs: ReadonlyMap<string, NumberSym> | undefined
+): NumberSym => {
+  if (subs === undefined || subs.size === 0) {
+    return sym;
+  }
+  let out = sym;
+  for (const [name, replacement] of subs) {
+    out = polySubstitute(out, name, replacement);
+  }
+  return out;
+};
+
+/** Canonical text for a linear expression, used for memoization and deduplication keys. */
+export const linearText = (linear: Linear) =>
+  `${linear.constant.n}/${linear.constant.d}|${([...linear.coefficients].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, k]) => `${name}:${k.n}/${k.d}`)).join(",")}`;
 
 const constraintKey = (c: Constraint) =>
   `${c.relation}|${linearText(c.linear)}`;
@@ -114,7 +203,9 @@ const negatedLinearText = (linear: Linear) =>
 /** A single constraint as a formula, simplifying constants immediately. */
 export const atom = (c: Constraint): Formula => {
   if (c.linear.coefficients.size === 0) {
-    return meetsValue(c, c.linear.constant) ? TRUE : FALSE;
+    return meetsSign(c.relation, compare(c.linear.constant, ZERO))
+      ? TRUE
+      : FALSE;
   }
   return [[canonical(c)]];
 };
@@ -159,7 +250,7 @@ const mergeConjunction = (
   const seen = new Set<string>();
   for (const raw of [...x, ...y]) {
     if (raw.linear.coefficients.size === 0) {
-      if (!meetsValue(raw, raw.linear.constant)) {
+      if (!meetsSign(raw.relation, compare(raw.linear.constant, ZERO))) {
         return undefined;
       }
       continue;
@@ -285,7 +376,6 @@ const negateNormalized = (a: readonly (readonly Constraint[])[]): Formula => {
   if (a.length === 1) {
     return (a[0] as readonly Constraint[]).map((c) => [opposite(c)]);
   }
-  // Factor out constraints common to every conjunction: !(c & R) = !c | !R.
   const maps = a.map(
     (conj) => new Map(conj.map((c) => [constraintKey(c), c] as const))
   );
@@ -307,8 +397,6 @@ const negateNormalized = (a: readonly (readonly Constraint[])[]): Formula => {
       negateNormalized(stripped)
     );
   }
-  // Shannon decomposition on any constraint appearing in both polarities:
-  // !((c & P) | (!c & Q)) = (c & !P) | (!c & !Q).
   const pivot = shannonPivot(maps);
   if (pivot !== undefined) {
     const { c, key, oppKey } = pivot;
@@ -335,17 +423,6 @@ const negateNormalized = (a: readonly (readonly Constraint[])[]): Formula => {
 
 export const not = (a: Formula): Formula => negateNormalized(normalized(a));
 
-/** Infinite atomic value kinds represented by an integer identity variable. */
-export type OpaqueKind =
-  | "string"
-  | "function"
-  | "symbol"
-  | "promise"
-  | "unknown";
-
-/** Sentinel schema meaning any value, used as the rest of open records/lists. */
-export const ANY_REST_SCHEMA = Symbol("any rest schema");
-
 /** The opaque kind of a concrete value, or undefined if it is another kind. */
 export const opaqueKindOf = (value: unknown): OpaqueKind | undefined => {
   if (typeof value === "string") {
@@ -365,59 +442,6 @@ export const opaqueKindOf = (value: unknown): OpaqueKind | undefined => {
   }
   return undefined;
 };
-
-/** What a symbolic value is: a number, a truth, a value, an opaque kind, or a record or list of these. */
-export type Sym =
-  | NumberSym
-  | { readonly kind: "truth"; readonly formula: Formula }
-  | { readonly kind: "value"; readonly value: unknown }
-  | {
-      readonly kind: "opaque";
-      readonly of: OpaqueKind;
-      readonly id: Linear;
-    }
-  | {
-      readonly kind: "record";
-      readonly fields: ReadonlyMap<string, Sym>;
-      /** Schema for any extra keys not in `fields`; undefined for an exact record. */
-      readonly rest?: unknown;
-    }
-  | {
-      readonly kind: "list";
-      readonly items: readonly Sym[];
-      /** Schema for zero or more trailing items; undefined for a fixed-length list. */
-      readonly rest?: unknown;
-      /** Strictly smaller inductive tail list (from structural list induction). */
-      readonly tail?: Extract<Sym, { readonly kind: "inductive" }>;
-    }
-  /**
-   * A strictly smaller sub-value fitting a recursive schema (or unbounded list)
-   * encountered during inductive inclusion or structural induction.
-   */
-  | {
-      readonly kind: "inductive";
-      readonly schema: unknown;
-      readonly depth: number;
-      readonly name: string;
-      readonly length?: Linear;
-    }
-  /**
-   * A lambda written where the solver runs, over values it works out: its
-   * body runs on the arguments it is given, in the scope it was written in.
-   */
-  | {
-      readonly kind: "closure";
-      readonly apply: (
-        args: readonly Sym[],
-        depth: number,
-        guard?: Formula
-      ) => unknown;
-      readonly info?: LambdaInfo;
-      readonly scope?: ReadonlyMap<string, Cases>;
-    };
-
-/** A value in each of several cases, each with when it holds. */
-export type Cases = readonly { readonly when: Formula; readonly sym: Sym }[];
 
 export const one = (sym: Sym): Cases => [{ sym, when: TRUE }];
 
@@ -480,31 +504,12 @@ export const compareNumbers = (
   op: PolyComparison,
   sorts?: ReadonlyMap<string, Sort>
 ): Formula | undefined => {
-  if (a.denominator === undefined && b.denominator === undefined) {
-    return polyFormula(polySub(a, b), op, sorts);
-  }
-  if (a.denominator !== undefined && b.denominator === undefined) {
-    const diff = polySub(numeratorOf(a), polyMul(b, numberSym(a.denominator)));
-    return polyFormula(
-      numberSym(diff.linear, diff.nonlinear, a.denominator),
-      op,
-      sorts
-    );
-  }
-  if (a.denominator === undefined && b.denominator !== undefined) {
-    const diff = polySub(polyMul(a, numberSym(b.denominator)), numeratorOf(b));
-    return polyFormula(
-      numberSym(diff.linear, diff.nonlinear, b.denominator),
-      op,
-      sorts
-    );
+  const direct = polyTrySub(a, b);
+  if (direct !== undefined) {
+    return polyFormula(direct, op, sorts);
   }
   const d1 = a.denominator as Linear;
   const d2 = b.denominator as Linear;
-  if (sameLinear(d1, d2)) {
-    const diff = polySub(numeratorOf(a), numeratorOf(b));
-    return polyFormula(numberSym(diff.linear, diff.nonlinear, d1), op, sorts);
-  }
   const diff = polySub(
     polyMul(numeratorOf(a), numberSym(d2)),
     polyMul(numeratorOf(b), numberSym(d1))
@@ -537,7 +542,11 @@ export const fromValue = (value: unknown): Sym => {
   return { kind: "value", value };
 };
 
-const concreteNumber = (sym: NumberSym, values: Values): unknown => {
+/** Evaluates a `NumberSym` (linear, polynomial, or ratio) at concrete variable values. */
+export const evalNumberSym = (
+  sym: NumberSym,
+  values: Values
+): Rational | undefined => {
   let total = valueAt(sym.linear, values);
   if (total === undefined) {
     return undefined;
@@ -560,9 +569,14 @@ const concreteNumber = (sym: NumberSym, values: Values): unknown => {
     if (den === undefined || compare(den, ZERO) === 0) {
       return undefined;
     }
-    return toNumber(divide(total, den));
+    return divide(total, den);
   }
-  return toNumber(total);
+  return total;
+};
+
+const concreteNumber = (sym: NumberSym, values: Values): unknown => {
+  const rat = evalNumberSym(sym, values);
+  return rat === undefined ? undefined : toNumber(rat);
 };
 
 /** The value a symbolic value has once its variables have values; undefined when one has none. */
@@ -572,10 +586,7 @@ export const concrete = (sym: Sym, values: Values): unknown => {
       return concreteNumber(sym, values);
     case "truth":
       return sym.formula.some((conjunction) =>
-        conjunction.every((c) => {
-          const value = valueAt(c.linear, values);
-          return value !== undefined && meetsValue(c, value);
-        })
+        conjunction.every((c) => meets(c, values))
       );
     case "value":
       return sym.value;
@@ -607,17 +618,23 @@ export const concrete = (sym: Sym, values: Values): unknown => {
   }
 };
 
-const meetsValue = (c: Constraint, value: Rational) => {
-  const sign = compare(value, ZERO);
-  switch (c.relation) {
-    case ">=":
-      return sign >= 0;
-    case ">":
-      return sign > 0;
-    case "=":
-      return sign === 0;
+/** Canonical structural key for a symbolic value (used for EUF and induction memoization). */
+export const symKey = (sym: Sym): string => {
+  switch (sym.kind) {
+    case "number":
+      return sym.nonlinear === undefined && sym.denominator === undefined
+        ? `n:${linearText(sym.linear)}`
+        : `o:${show(sym)}`;
+    case "inductive":
+      return `i:${sym.name}`;
+    case "value":
+      return `v:${valueKey(sym.value)}`;
+    case "list":
+      return `l:[${(sym.items.map(symKey)).join(",")}${sym.tail === undefined ? "" : `|${sym.tail.name}`}]`;
+    case "record":
+      return `r:{${([...sym.fields].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}:${symKey(v)}`)).join(",")}}`;
     default:
-      return sign !== 0;
+      return `o:${show(sym)}`;
   }
 };
 
@@ -706,12 +723,10 @@ const equalInductive = (a: Sym, b: Sym): Formula | undefined => {
   return undefined;
 };
 
-const equalRecord = (
+export const matchingRecordPairs = (
   a: Sym,
-  b: Sym,
-  atoms?: Map<unknown, number>,
-  sorts?: ReadonlyMap<string, Sort>
-): Formula | undefined => {
+  b: Sym
+): readonly (readonly [Sym, Sym])[] | undefined => {
   const [left, right] = [fieldsOf(a), fieldsOf(b)];
   if (
     left === undefined ||
@@ -719,36 +734,40 @@ const equalRecord = (
     left.size !== right.size ||
     ![...left.keys()].every((key) => right.has(key))
   ) {
-    return FALSE;
+    return undefined;
   }
-  let sofar: Formula = TRUE;
-  for (const [key, field] of left) {
-    const each = tryEqual(field, right.get(key) as Sym, atoms, sorts);
-    if (each === undefined) {
-      return undefined;
-    }
-    sofar = and(sofar, each);
-  }
-  return sofar;
+  return [...left.entries()].map(
+    ([key, field]) => [field, right.get(key) as Sym] as const
+  );
 };
 
-const equalList = (
+export const matchingListPairs = (
   a: Sym,
-  b: Sym,
-  atoms?: Map<unknown, number>,
-  sorts?: ReadonlyMap<string, Sort>
-): Formula | undefined => {
+  b: Sym
+): readonly (readonly [Sym, Sym])[] | undefined => {
   const [left, right] = [itemsOf(a), itemsOf(b)];
   if (
     left === undefined ||
     right === undefined ||
     left.length !== right.length
   ) {
+    return undefined;
+  }
+  return left.map((item, at) => [item, right[at] as Sym] as const);
+};
+
+const equalPairs = (
+  pairs: readonly (readonly [Sym, Sym])[] | undefined,
+  atoms?: Map<unknown, number>,
+  sorts?: ReadonlyMap<string, Sort>,
+  subs?: ReadonlyMap<string, NumberSym>
+): Formula | undefined => {
+  if (pairs === undefined) {
     return FALSE;
   }
   let sofar: Formula = TRUE;
-  for (let at = 0; at < left.length; at += 1) {
-    const each = tryEqual(left[at] as Sym, right[at] as Sym, atoms, sorts);
+  for (const [l, r] of pairs) {
+    const each = tryEqual(l, r, atoms, sorts, subs);
     if (each === undefined) {
       return undefined;
     }
@@ -760,30 +779,32 @@ const equalList = (
 const equalNumber = (
   a: NumberSym,
   b: NumberSym,
-  sorts?: ReadonlyMap<string, Sort>
-): Formula | undefined =>
-  a.nonlinear === undefined &&
-  b.nonlinear === undefined &&
-  a.denominator === undefined &&
-  b.denominator === undefined
-    ? atom({ linear: minus(a.linear, b.linear), relation: "=" })
-    : compareNumbers(a, b, "=", sorts);
+  sorts?: ReadonlyMap<string, Sort>,
+  subs?: ReadonlyMap<string, NumberSym>
+): Formula | undefined => {
+  const pa = applyPolySubs(a, subs);
+  const pb = applyPolySubs(b, subs);
+  return pa.nonlinear === undefined &&
+    pb.nonlinear === undefined &&
+    pa.denominator === undefined &&
+    pb.denominator === undefined
+    ? atom({ linear: minus(pa.linear, pb.linear), relation: "=" })
+    : compareNumbers(pa, pb, "=", sorts);
+};
 
-/**
- * The formula that two symbolic values are the same value, or undefined when
- * equality involves a nonlinear polynomial that cannot be decided.
- */
+/** The formula that two symbolic values are the same value, or undefined when equality involves a nonlinear polynomial that cannot be decided. */
 const tryEqualCompound = (
   a: Sym,
   b: Sym,
   atoms?: Map<unknown, number>,
-  sorts?: ReadonlyMap<string, Sort>
+  sorts?: ReadonlyMap<string, Sort>,
+  subs?: ReadonlyMap<string, NumberSym>
 ): Formula | undefined => {
   if (a.kind === "record" || b.kind === "record") {
-    return equalRecord(a, b, atoms, sorts);
+    return equalPairs(matchingRecordPairs(a, b), atoms, sorts, subs);
   }
   if (a.kind === "list" || b.kind === "list") {
-    return equalList(a, b, atoms, sorts);
+    return equalPairs(matchingListPairs(a, b), atoms, sorts, subs);
   }
   return a.kind === "value" && b.kind === "value" && sameValue(a.value, b.value)
     ? TRUE
@@ -794,10 +815,11 @@ export const tryEqual = (
   a: Sym,
   b: Sym,
   atoms?: Map<unknown, number>,
-  sorts?: ReadonlyMap<string, Sort>
+  sorts?: ReadonlyMap<string, Sort>,
+  subs?: ReadonlyMap<string, NumberSym>
 ): Formula | undefined => {
   if (a.kind === "number" && b.kind === "number") {
-    return equalNumber(a, b, sorts);
+    return equalNumber(a, b, sorts, subs);
   }
   if (a.kind === "truth" && b.kind === "truth") {
     return or(and(a.formula, b.formula), and(not(a.formula), not(b.formula)));
@@ -812,12 +834,15 @@ export const tryEqual = (
   if (b.kind === "opaque") {
     return equalOpaque(b, a, atoms);
   }
-  return tryEqualCompound(a, b, atoms, sorts);
+  return tryEqualCompound(a, b, atoms, sorts, subs);
 };
 
 /** The formula that two symbolic values are the same value (for linear values). */
 export const solverRefusedMessage = (what: string) =>
   `The solver cannot reason about ${what}: it decides sums of numbers times known numbers, comparisons of them, and equality of values.`;
+
+export const refusedError = (what: string) =>
+  new LogicError({ message: solverRefusedMessage(what) });
 
 export const equal = (
   a: Sym,
@@ -828,35 +853,66 @@ export const equal = (
   const result = tryEqual(a, b, atoms, sorts);
   if (result === undefined) {
     const op = "number/multiply";
-    throw new LogicError({
-      message: solverRefusedMessage(`${op} of two unknowns`),
-    });
+    throw refusedError(`${op} of two unknowns`);
   }
   return result;
 };
 
-export const fieldsOf = (sym: Sym): ReadonlyMap<string, Sym> | undefined => {
+/** Record fields of a symbolic value (preserving open `rest` when present). */
+export const fieldsWithRest = (
+  sym: Sym
+):
+  | { readonly fields: ReadonlyMap<string, Sym>; readonly rest?: unknown }
+  | undefined => {
   if (sym.kind === "record") {
-    return sym.rest === undefined ? sym.fields : undefined;
+    return sym.rest === undefined
+      ? { fields: sym.fields }
+      : { fields: sym.fields, rest: sym.rest };
   }
   if (sym.kind === "value" && isPlainObject(sym.value)) {
-    return new Map(
-      Object.entries(sym.value).map(([key, value]) => [key, fromValue(value)])
-    );
+    return {
+      fields: new Map(
+        Object.entries(sym.value).map(([key, value]) => [key, fromValue(value)])
+      ),
+    };
+  }
+  return undefined;
+};
+
+export const fieldsOf = (sym: Sym): ReadonlyMap<string, Sym> | undefined => {
+  const rec = fieldsWithRest(sym);
+  return rec === undefined || rec.rest !== undefined ? undefined : rec.fields;
+};
+
+/** The inner schema of a `schema/optional`, or undefined for any other schema. */
+export const optionalInner = (schema: unknown): unknown => {
+  const built = buildOf(throughNames(schema));
+  return built !== undefined && nameOf(built.by) === "schema/optional"
+    ? built.args[0]
+    : undefined;
+};
+
+/** List items of a symbolic value (preserving open `rest` when present). */
+export const itemsWithRest = (
+  sym: Sym
+): { readonly items: readonly Sym[]; readonly rest?: unknown } | undefined => {
+  if (sym.kind === "list") {
+    if (sym.tail !== undefined) {
+      return undefined;
+    }
+    return sym.rest === undefined
+      ? { items: sym.items }
+      : { items: sym.items, rest: sym.rest };
+  }
+  if (sym.kind === "value" && Array.isArray(sym.value)) {
+    return { items: sym.value.map(fromValue) };
   }
   return undefined;
 };
 
 export const itemsOf = (sym: Sym): readonly Sym[] | undefined => {
-  if (sym.kind === "list") {
-    return sym.rest === undefined && sym.tail === undefined
-      ? sym.items
-      : undefined;
-  }
-  if (sym.kind === "value" && Array.isArray(sym.value)) {
-    return sym.value.map(fromValue);
-  }
-  return undefined;
+  const list = itemsWithRest(sym);
+  return list === undefined || list.rest !== undefined ? undefined : list.items;
 };
 
 /** Every way of choosing one case of each, with when all of them hold. */
@@ -872,7 +928,6 @@ export const product = (
         if (both.length > 0) {
           next.push({ syms: [...sofar.syms, sym], when: both });
         }
-        // Stops at the first way past the most, before making the rest.
         if (next.length > MOST_WAYS) {
           throw tooManyWays();
         }
@@ -924,33 +979,6 @@ export const throughNames = (
   return throughNames(named.shape, seen);
 };
 
-// Shapes: what a schema stands for when it cannot list its values.
-
-/** A schema that cannot give its values a shape, and why. */
-export class Shapeless {
-  readonly why: string;
-  constructor(why: string) {
-    this.why = why;
-  }
-}
-
-/** A shape in each of several cases, with the sorts of its numbers. */
-interface Shaped {
-  readonly cases: readonly { readonly when: Formula; readonly sym: Sym }[];
-  /** True when some number in it is unknown, so it cannot simply be listed. */
-  readonly unknown: boolean;
-}
-
-const MOST_SHAPES = 4096;
-
-const OPAQUE_PREDICATES: Readonly<Record<string, OpaqueKind>> = {
-  "value/function?": "function",
-  "value/promise?": "promise",
-  "value/string?": "string",
-  "value/symbol?": "symbol",
-  "value/unknown?": "unknown",
-};
-
 const opaqueShape = (
   of: OpaqueKind,
   path: string,
@@ -984,10 +1012,7 @@ const anyShape = (path: string, sorts: Map<string, Sort>): Shaped => {
       { sym: fromValue(undefined), when: TRUE },
       { sym: numberSym(variable(`${path}#num`)), when: TRUE },
       ...opaques,
-      {
-        sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA },
-        when: TRUE,
-      },
+      { sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA }, when: TRUE },
       {
         sym: { fields: new Map(), kind: "record", rest: ANY_REST_SCHEMA },
         when: TRUE,
@@ -997,13 +1022,6 @@ const anyShape = (path: string, sorts: Map<string, Sort>): Shaped => {
   };
 };
 
-/**
- * What a schema stands for as symbolic values, with a fresh variable of
- * the solver for each number it leaves open, named by where it stands under
- * `path`. With `broad`, also represents opaque kinds, `value/any?`, open
- * schemas without a rest, and unbounded lists/records for `schema/includes?`.
- * Fails, saying why, when the schema cannot give its values a shape.
- */
 const broadPredicateShape = (
   name: string,
   path: string,
@@ -1013,35 +1031,10 @@ const broadPredicateShape = (
   if (opaque !== undefined) {
     return opaqueShape(opaque, path, sorts);
   }
-  if (name === "value/undefined?") {
-    return {
-      cases: [{ sym: fromValue(undefined), when: TRUE }],
-      unknown: false,
-    };
-  }
-  if (name === "value/array?") {
-    return {
-      cases: [
-        {
-          sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA },
-          when: TRUE,
-        },
-      ],
-      unknown: true,
-    };
-  }
-  if (name === "value/object?") {
-    return {
-      cases: [
-        {
-          sym: { fields: new Map(), kind: "record", rest: ANY_REST_SCHEMA },
-          when: TRUE,
-        },
-      ],
-      unknown: true,
-    };
-  }
-  return name === "value/any?" ? anyShape(path, sorts) : undefined;
+  return (
+    BROAD_SHAPES[name] ??
+    (name === "value/any?" ? anyShape(path, sorts) : undefined)
+  );
 };
 
 const schemaChildren = (schema: unknown): readonly unknown[] => {
@@ -1125,7 +1118,7 @@ const shapeInhabited = (
   }
   const named = schemaOf(schema);
   if (named !== undefined) {
-    return named.definition === undefined ? true : alive.has(named);
+    return named.definition === undefined || alive.has(named);
   }
   if (typeof schema === "function") {
     return fnSchemaInhabited(schema as (...args: never[]) => unknown, alive);
@@ -1134,21 +1127,15 @@ const shapeInhabited = (
     return schema.every((item) => shapeInhabited(item, alive));
   }
   if (isPlainObject(schema)) {
-    return Object.values(schema).every((value) => {
-      const built = buildOf(throughNames(value));
-      return (
-        (built !== undefined && nameOf(built.by) === "schema/optional") ||
-        shapeInhabited(value, alive)
-      );
-    });
+    return Object.values(schema).every(
+      (value) =>
+        optionalInner(value) !== undefined || shapeInhabited(value, alive)
+    );
   }
   return true;
 };
 
-/**
- * True when a positive schema structurally allows no finite values (least
- * fixed point is empty), such as `["schema", "Void", {"next": "Void"}]`.
- */
+/** True when a positive schema structurally allows no finite values (least fixed point is empty), such as `["schema", "Void", {"next": "Void"}]`. */
 export const isStructurallyUninhabited = (schema: unknown): boolean => {
   const named = new Set<SchemaInfo>();
   collectNamed(schema, named);
@@ -1200,31 +1187,20 @@ export const isRecursiveNamedSchema = (
     return false;
   }
   visited.add(schema);
-  if (typeof schema === "function") {
-    return (
-      buildOf(schema)?.args.some((arg) =>
-        isRecursiveNamedSchema(arg, seen, visited)
-      ) ?? false
-    );
-  }
-  if (Array.isArray(schema)) {
-    return schema.some((item) => isRecursiveNamedSchema(item, seen, visited));
-  }
-  if (isPlainObject(schema)) {
-    return Object.values(schema).some((value) =>
-      isRecursiveNamedSchema(value, seen, visited)
-    );
-  }
-  return false;
+  return schemaChildren(schema).some((child) =>
+    isRecursiveNamedSchema(child, seen, visited)
+  );
 };
+
+const unknownShape = (sym: Sym): Shaped => ({
+  cases: [{ sym, when: TRUE }],
+  unknown: true,
+});
 
 const shapeFunction = (
   schema: (...args: never[]) => unknown,
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad: boolean,
-  depth: number
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
   const allowed = allowedBy(schema);
   if (allowed !== undefined) {
@@ -1235,33 +1211,22 @@ const shapeFunction = (
   }
   const name = nameOf(schema);
   if (name === "value/integer?" || name === "value/number?") {
-    const sort: Sort = name === "value/integer?" ? "integer" : "real";
-    sorts.set(path, sort);
-    return {
-      cases: [{ sym: numberSym(variable(path)), when: TRUE }],
-      unknown: true,
-    };
+    ctx.sorts.set(path, name === "value/integer?" ? "integer" : "real");
+    return unknownShape(numberSym(variable(path)));
   }
-  if (broad && name !== undefined) {
-    const broadShape = broadPredicateShape(name, path, sorts);
+  if (ctx.broad && name !== undefined) {
+    const broadShape = broadPredicateShape(name, path, ctx.sorts);
     if (broadShape !== undefined) {
       return broadShape;
     }
   }
   const built = buildOf(schema);
-  if (built !== undefined) {
-    return shapeBuilt(
-      nameOf(built.by),
-      schema,
-      built.args,
-      path,
-      sorts,
-      seen,
-      broad,
-      depth
-    );
+  if (built === undefined) {
+    return ctx.unfold === undefined
+      ? new Shapeless(isPredicate(schema))
+      : EMPTY_SHAPED;
   }
-  return new Shapeless(isPredicate(schema));
+  return shapeBuilt(nameOf(built.by), schema, built.args, path, ctx);
 };
 
 const toSeenMap = (
@@ -1273,6 +1238,71 @@ const toSeenMap = (
         [...(seen as ReadonlySet<SchemaInfo>)].map((info) => [info, 0] as const)
       );
 
+const shapeNamed = (
+  named: SchemaInfo,
+  schema: unknown,
+  path: string,
+  ctx: ShapeCtx
+): Shaped | Shapeless => {
+  if (ctx.unfold !== undefined) {
+    if (named.shape === undefined || ctx.unfold.depthLeft <= 0) {
+      return EMPTY_SHAPED;
+    }
+    return shapeInner(named.shape, path, {
+      ...ctx,
+      unfold: { ...ctx.unfold, depthLeft: ctx.unfold.depthLeft - 1 },
+    });
+  }
+  if (named.definition === undefined) {
+    return new Shapeless(`"${named.name}" is still being declared`);
+  }
+  if (ctx.broad && isStructurallyUninhabited(schema)) {
+    return EMPTY_SHAPED;
+  }
+  const openedAt = ctx.seen.get(named);
+  if (openedAt !== undefined) {
+    if (!ctx.broad) {
+      return new Shapeless(namesItself(named.name));
+    }
+    if (ctx.depth <= openedAt) {
+      return EMPTY_SHAPED;
+    }
+    return unknownShape({
+      depth: ctx.depth,
+      kind: "inductive",
+      name: path,
+      schema,
+    });
+  }
+  const next = new Map(ctx.seen);
+  next.set(named, ctx.depth);
+  return shapeInner(named.shape, path, { ...ctx, seen: next });
+};
+
+const shapeInner = (
+  schema: unknown,
+  path: string,
+  ctx: ShapeCtx
+): Shaped | Shapeless => {
+  if (schema === ANY_REST_SCHEMA) {
+    return anyShape(path, ctx.sorts);
+  }
+  const named = schemaOf(schema);
+  if (named !== undefined) {
+    return shapeNamed(named, schema, path, ctx);
+  }
+  if (typeof schema === "function") {
+    return shapeFunction(schema as (...args: never[]) => unknown, path, ctx);
+  }
+  if (isPlainObject(schema)) {
+    return shapeRecord(Object.entries(schema), undefined, path, ctx);
+  }
+  if (Array.isArray(schema)) {
+    return shapeListInner(schema, path, ctx);
+  }
+  return { cases: [{ sym: fromValue(schema), when: TRUE }], unknown: false };
+};
+
 export const shapeOf = (
   schema: unknown,
   path: string,
@@ -1280,120 +1310,52 @@ export const shapeOf = (
   seen: ReadonlySet<SchemaInfo> | ReadonlyMap<SchemaInfo, number>,
   broad = false,
   depth = 0
-): Shaped | Shapeless => {
-  const seenMap = toSeenMap(seen);
-  if (schema === ANY_REST_SCHEMA) {
-    return anyShape(path, sorts);
-  }
-  const named = schemaOf(schema);
-  if (named !== undefined) {
-    if (named.definition === undefined) {
-      return new Shapeless(`"${named.name}" is still being declared`);
-    }
-    if (broad && isStructurallyUninhabited(schema)) {
-      return { cases: [], unknown: false };
-    }
-    const openedAt = seenMap.get(named);
-    if (openedAt !== undefined) {
-      if (!broad) {
-        return new Shapeless(namesItself(named.name));
-      }
-      if (depth <= openedAt) {
-        // Unguarded self-cycle has no finite derivation under least fixed point.
-        return { cases: [], unknown: false };
-      }
-      return {
-        cases: [
-          {
-            sym: { depth, kind: "inductive", name: path, schema },
-            when: TRUE,
-          },
-        ],
-        unknown: true,
-      };
-    }
-    const next = new Map(seenMap);
-    next.set(named, depth);
-    return shapeOf(named.shape, path, sorts, next, broad, depth);
-  }
-  if (typeof schema === "function") {
-    return shapeFunction(
-      schema as (...args: never[]) => unknown,
-      path,
-      sorts,
-      seenMap,
-      broad,
-      depth
-    );
-  }
-  if (isPlainObject(schema)) {
-    return shapeRecord(
-      Object.entries(schema),
-      undefined,
-      path,
-      sorts,
-      seenMap,
-      broad,
-      depth
-    );
-  }
-  if (Array.isArray(schema)) {
-    return shapeList(schema, path, sorts, seenMap, broad, depth);
-  }
-  return { cases: [{ sym: fromValue(schema), when: TRUE }], unknown: false };
+): Shaped | Shapeless =>
+  shapeInner(schema, path, { broad, depth, seen: toSeenMap(seen), sorts });
+
+/** Bounded unfolding of a recursive or list schema for fast counterexample search. */
+export const boundedShapeOf = (
+  schema: unknown,
+  path: string,
+  sorts: Map<string, Sort>,
+  depthLeft: number,
+  maxList = depthLeft
+): Cases => {
+  const res = shapeInner(schema, path, {
+    broad: false,
+    depth: 0,
+    seen: new Map(),
+    sorts,
+    unfold: { depthLeft, maxList },
+  });
+  return res instanceof Shapeless ? [] : res.cases;
 };
 
 export const combine = (
   parts: readonly Shaped[],
   build: (syms: Sym[]) => Sym
-): Shaped => {
-  let out: { when: Formula; syms: Sym[] }[] = [{ syms: [], when: TRUE }];
-  for (const part of parts) {
-    out = out.flatMap((sofar) =>
-      part.cases.map((each) => ({
-        syms: [...sofar.syms, each.sym],
-        when: and(sofar.when, each.when),
-      }))
-    );
-    if (out.length > MOST_SHAPES) {
-      throw tooManyWays();
-    }
-  }
-  return {
-    cases: out.map(({ syms, when }) => ({ sym: build(syms), when })),
-    unknown: parts.some((part) => part.unknown),
-  };
-};
+): Shaped => ({
+  cases: product(parts.map((part) => part.cases)).map(({ syms, when }) => ({
+    sym: build(syms),
+    when,
+  })),
+  unknown: parts.some((part) => part.unknown),
+});
 
 const shapeRecord = (
   fields: readonly (readonly [string, unknown])[],
   rest: Shaped | undefined,
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
   const parts: Shaped[] = [];
-  const optional: boolean[] = [];
+  const childCtx = { ...ctx, depth: ctx.depth + 1 };
   for (const [key, part] of fields) {
-    const built = buildOf(throughNames(part));
-    const inner =
-      built !== undefined && nameOf(built.by) === "schema/optional"
-        ? built.args[0]
-        : undefined;
-    const shaped = shapeOf(
-      inner ?? part,
-      `${path}.${key}`,
-      sorts,
-      seen,
-      broad,
-      depth + 1
-    );
+    const inner = optionalInner(part);
+    const shaped = shapeInner(inner ?? part, `${path}.${key}`, childCtx);
     if (shaped instanceof Shapeless) {
       return shaped;
     }
-    // An optional key is there or not: a missing one is a case of its own.
     parts.push(
       inner === undefined
         ? shaped
@@ -1405,7 +1367,6 @@ const shapeRecord = (
             unknown: shaped.unknown,
           }
     );
-    optional.push(inner !== undefined);
   }
   const keys = fields.map(([key]) => key);
   const record = combine(parts, (syms) => ({
@@ -1434,27 +1395,15 @@ const shapeRecord = (
   }));
 };
 
-const MISSING = Symbol("missing");
-
-export const shapeList = (
+const shapeListInner = (
   items: readonly unknown[],
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlySet<SchemaInfo> | ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
-  const seenMap = toSeenMap(seen);
   const parts: Shaped[] = [];
+  const childCtx = { ...ctx, depth: ctx.depth + 1 };
   for (const [at, item] of items.entries()) {
-    const shaped = shapeOf(
-      item,
-      `${path}.${at}`,
-      sorts,
-      seenMap,
-      broad,
-      depth + 1
-    );
+    const shaped = shapeInner(item, `${path}.${at}`, childCtx);
     if (shaped instanceof Shapeless) {
       return shaped;
     }
@@ -1463,10 +1412,17 @@ export const shapeList = (
   return combine(parts, (syms) => ({ items: syms, kind: "list" }));
 };
 
-/**
- * The cases of every shape, as one shape; the first that cannot stand, when
- * one cannot. The shapes are made one at a time, so none after it is.
- */
+export const shapeList = (
+  items: readonly unknown[],
+  path: string,
+  sorts: Map<string, Sort>,
+  seen: ReadonlySet<SchemaInfo> | ReadonlyMap<SchemaInfo, number>,
+  broad = false,
+  depth = 0
+): Shaped | Shapeless =>
+  shapeListInner(items, path, { broad, depth, seen: toSeenMap(seen), sorts });
+
+/** The cases of every shape, as one shape; the first that cannot stand, when one cannot. The shapes are made one at a time, so none after it is. */
 const union = (shapes: Iterable<Shaped | Shapeless>): Shaped | Shapeless => {
   const cases: { when: Formula; sym: Sym }[] = [];
   let unknown = false;
@@ -1486,13 +1442,10 @@ const union = (shapes: Iterable<Shaped | Shapeless>): Shaped | Shapeless => {
 function* shapesOf(
   parts: readonly unknown[],
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Generator<Shaped | Shapeless> {
   for (const [at, part] of parts.entries()) {
-    yield shapeOf(part, `${path}/${at}`, sorts, seen, broad, depth);
+    yield shapeInner(part, `${path}/${at}`, ctx);
   }
 }
 
@@ -1500,108 +1453,83 @@ function* listsUpTo(
   item: unknown,
   most: number,
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Generator<Shaped | Shapeless> {
   for (let length = 0; length <= most; length += 1) {
-    const items = Array.from({ length }, () => item);
-    yield shapeList(items, `${path}#${length}`, sorts, seen, broad, depth);
+    yield shapeListInner(
+      Array.from({ length }, () => item),
+      `${path}#${length}`,
+      ctx
+    );
   }
 }
 
-/**
- * The first part of a schema/allOf that gives a shape gives it; the others are
- * checked. In broad mode, prefers an exact/narrow shape before a broad one so
- * `allOf(value/any?, value/integer?)` shapes directly as an integer.
- */
+/** The first part of a schema/allOf that gives a shape gives it; the others are checked. In broad mode, prefers an exact/narrow shape before a broad one so `allOf(value/any?, value/integer?)` shapes directly as an integer. */
 const shapeAll = (
   parts: readonly unknown[],
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
-  for (const part of parts) {
-    const shaped = shapeOf(part, path, sorts, seen, false, depth);
-    if (!(shaped instanceof Shapeless)) {
-      return shaped;
-    }
-  }
-  if (broad) {
+  for (const broad of ctx.broad ? [false, true] : [false]) {
     for (const part of parts) {
-      const shaped = shapeOf(part, path, sorts, seen, true, depth);
-      if (!(shaped instanceof Shapeless)) {
+      const shaped = shapeInner(part, path, { ...ctx, broad });
+      if (
+        !(shaped instanceof Shapeless) &&
+        (ctx.unfold === undefined || shaped.cases.length > 0)
+      ) {
         return shaped;
       }
     }
   }
-  return new Shapeless("no part of schema/allOf says what kind its values are");
+  return ctx.unfold === undefined
+    ? new Shapeless("no part of schema/allOf says what kind its values are")
+    : EMPTY_SHAPED;
 };
 
 const shapeOpen = (
   schema: unknown,
   [shape, ...rest]: readonly unknown[],
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
-  if (rest.length === 0 && !broad) {
+  if (rest.length === 0 && !ctx.broad) {
     return new Shapeless(openWithoutRest(schema));
   }
   const items = throughNames(shape);
   if (isPlainObject(items)) {
     const entries = Object.entries(items);
-    const hasRequired = entries.some(([, part]) => {
-      const built = buildOf(throughNames(part));
-      return !(built !== undefined && nameOf(built.by) === "schema/optional");
-    });
-    const restDepth = depth + (hasRequired ? 1 : 0);
-    const restShape: Shaped | Shapeless =
+    const hasRequired = entries.some(
+      ([, part]) => optionalInner(part) === undefined
+    );
+    const restShape =
       rest.length === 0
-        ? {
-            cases: [
-              {
-                sym: {
-                  fields: new Map(),
-                  kind: "record",
-                  rest: ANY_REST_SCHEMA,
-                },
-                when: TRUE,
-              },
-            ],
-            unknown: true,
-          }
-        : shapeOf(rest[0], `${path}.~`, sorts, seen, broad, restDepth);
-    if (restShape instanceof Shapeless) {
-      return restShape;
-    }
-    return shapeRecord(entries, restShape, path, sorts, seen, broad, depth);
+        ? unknownShape({
+            fields: new Map(),
+            kind: "record",
+            rest: ANY_REST_SCHEMA,
+          })
+        : shapeInner(rest[0], `${path}.~`, {
+            ...ctx,
+            depth: ctx.depth + (hasRequired ? 1 : 0),
+          });
+    return restShape instanceof Shapeless
+      ? restShape
+      : shapeRecord(entries, restShape, path, ctx);
   }
   if (!Array.isArray(items)) {
     return new Shapeless(notAShape(shape));
   }
-  const restDepth = depth + (items.length > 0 ? 1 : 0);
-  const restShape: Shaped | Shapeless =
+  const restShape =
     rest.length === 0
-      ? {
-          cases: [
-            {
-              sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA },
-              when: TRUE,
-            },
-          ],
-          unknown: true,
-        }
-      : shapeOf(rest[0], `${path}.~`, sorts, seen, broad, restDepth);
+      ? unknownShape({ items: [], kind: "list", rest: ANY_REST_SCHEMA })
+      : shapeInner(rest[0], `${path}.~`, {
+          ...ctx,
+          depth: ctx.depth + (items.length > 0 ? 1 : 0),
+        });
   if (restShape instanceof Shapeless) {
     return restShape;
   }
-  const named = shapeList(items, path, sorts, seen, broad, depth);
+  const named = shapeListInner(items, path, ctx);
   if (named instanceof Shapeless) {
     return named;
   }
@@ -1615,64 +1543,90 @@ const shapeOpen = (
   }));
 };
 
+const boundedArrayOf = (
+  item: unknown,
+  path: string,
+  ctx: ShapeCtx,
+  unfold: NonNullable<ShapeCtx["unfold"]>
+): Shaped => {
+  const out: { readonly sym: Sym; readonly when: Formula }[] = [];
+  const elemCtx: ShapeCtx = {
+    ...ctx,
+    unfold: { ...unfold, depthLeft: Math.max(1, unfold.depthLeft - 1) },
+  };
+  for (let len = 0; len <= unfold.maxList; len += 1) {
+    const itemCases: Cases[] = [];
+    let ways = 1;
+    for (let i = 0; i < len; i += 1) {
+      const each = shapeInner(item, `${path}#${len}.${i}`, elemCtx);
+      const cases = each instanceof Shapeless ? [] : each.cases;
+      ways *= cases.length;
+      if (ways > 32) {
+        return { cases: out, unknown: true };
+      }
+      itemCases.push(cases);
+    }
+    for (const { syms, when } of product(itemCases)) {
+      out.push({ sym: { items: syms, kind: "list" }, when });
+    }
+  }
+  return { cases: out, unknown: true };
+};
+
+const shapeArrayOf = (
+  schema: unknown,
+  [item, most]: readonly unknown[],
+  path: string,
+  ctx: ShapeCtx
+): Shaped | Shapeless => {
+  if (most !== undefined) {
+    return union(listsUpTo(item, most as number, path, ctx));
+  }
+  if (ctx.unfold !== undefined) {
+    return boundedArrayOf(item, path, ctx, ctx.unfold);
+  }
+  return ctx.broad
+    ? unknownShape({ items: [], kind: "list", rest: item })
+    : new Shapeless(listWithoutMost(schema, item));
+};
+
 const shapeBuilt = (
   name: string | undefined,
   schema: unknown,
   args: readonly unknown[],
   path: string,
-  sorts: Map<string, Sort>,
-  seen: ReadonlyMap<SchemaInfo, number>,
-  broad = false,
-  depth = 0
+  ctx: ShapeCtx
 ): Shaped | Shapeless => {
   switch (name) {
     case "schema/anyOf":
-      return union(shapesOf(args, path, sorts, seen, broad, depth));
+      return union(shapesOf(args, path, ctx));
     case "schema/allOf":
-      return shapeAll(args, path, sorts, seen, broad, depth);
+      return shapeAll(args, path, ctx);
     case "schema/optional":
-      return shapeOf(args[0], path, sorts, seen, broad, depth);
-    case "schema/arrayOf": {
-      const [item, most] = args;
-      if (most === undefined) {
-        return broad
-          ? {
-              cases: [
-                { sym: { items: [], kind: "list", rest: item }, when: TRUE },
-              ],
-              unknown: true,
-            }
-          : new Shapeless(listWithoutMost(schema, item));
-      }
-      return union(
-        listsUpTo(item, most as number, path, sorts, seen, broad, depth)
-      );
-    }
+      return shapeInner(args[0], path, ctx);
+    case "schema/arrayOf":
+      return shapeArrayOf(schema, args, path, ctx);
     case "schema/recordOf":
-      return broad
-        ? {
-            cases: [
-              {
-                sym: { fields: new Map(), kind: "record", rest: args[0] },
-                when: TRUE,
-              },
-            ],
-            unknown: true,
-          }
+      if (ctx.unfold !== undefined) {
+        return EMPTY_SHAPED;
+      }
+      return ctx.broad
+        ? unknownShape({ fields: new Map(), kind: "record", rest: args[0] })
         : new Shapeless(`${name} does not say what kind its values are`);
     case "schema/open":
-      return shapeOpen(schema, args, path, sorts, seen, broad, depth);
+      return ctx.unfold === undefined
+        ? shapeOpen(schema, args, path, ctx)
+        : EMPTY_SHAPED;
     default:
-      return new Shapeless(
-        `${name ?? "this schema"} does not say what kind its values are`
-      );
+      return ctx.unfold === undefined
+        ? new Shapeless(
+            `${name ?? "this schema"} does not say what kind its values are`
+          )
+        : EMPTY_SHAPED;
   }
 };
 
-/**
- * True when `schema` is an inductive schema that cannot be given a fixed finite
- * shape without unfolding: a recursive named schema or an unbounded `schema/arrayOf`.
- */
+/** True when `schema` is an inductive schema that cannot be given a fixed finite shape without unfolding: a recursive named schema or an unbounded `schema/arrayOf`. */
 export const isInductiveSchema = (schema: unknown): boolean => {
   if (isRecursiveNamedSchema(schema)) {
     return true;
@@ -1685,10 +1639,7 @@ export const isInductiveSchema = (schema: unknown): boolean => {
   );
 };
 
-/**
- * Why a schema cannot stand for symbolic values, or undefined when it can
- * and leaves some number open, so a variable it types is solved for.
- */
+/** Why a schema cannot stand for symbolic values, or undefined when it can and leaves some number open, so a variable it types is solved for. */
 export const symbolic = (schema: unknown): string | undefined => {
   try {
     const shaped = shapeOf(schema, "v", new Map(), new Set());
@@ -1700,3 +1651,54 @@ export const symbolic = (schema: unknown): string | undefined => {
     return error instanceof LogicError ? error.message : String(error);
   }
 };
+
+/** A schema that cannot give its values a shape, and why. */
+export class Shapeless {
+  readonly why: string;
+
+  constructor(why: string) {
+    this.why = why;
+  }
+}
+
+const VAR_SUFFIX_RE = /#\d+$/;
+
+/** Sentinel schema meaning any value, used as the rest of open records/lists. */
+export const ANY_REST_SCHEMA = Symbol("any rest schema");
+
+const MOST_SHAPES = 4096;
+
+export const OPAQUE_PREDICATES: Readonly<Record<string, OpaqueKind>> = {
+  "value/function?": "function",
+  "value/promise?": "promise",
+  "value/string?": "string",
+  "value/symbol?": "symbol",
+  "value/unknown?": "unknown",
+};
+
+/** What a schema stands for as symbolic values, with a fresh variable of the solver for each number it leaves open, named by where it stands under `path`. With `broad`, also represents opaque kinds, `value/any?`, open schemas without a rest, and unbounded lists/records for `schema/includes?`. Fails, saying why, when the schema cannot give its values a shape. */
+const BROAD_SHAPES: Readonly<Record<string, Shaped>> = {
+  "value/array?": {
+    cases: [
+      { sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA }, when: TRUE },
+    ],
+    unknown: true,
+  },
+  "value/object?": {
+    cases: [
+      {
+        sym: { fields: new Map(), kind: "record", rest: ANY_REST_SCHEMA },
+        when: TRUE,
+      },
+    ],
+    unknown: true,
+  },
+  "value/undefined?": {
+    cases: [{ sym: fromValue(undefined), when: TRUE }],
+    unknown: false,
+  },
+};
+
+const EMPTY_SHAPED: Shaped = { cases: [], unknown: false };
+
+const MISSING = Symbol("missing");

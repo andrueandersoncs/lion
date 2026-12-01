@@ -1,0 +1,1666 @@
+{
+  "module": "spine",
+  "target": "packages/core/src/logic/spine.ts",
+  "description": "LSM-tree / Z-set storage spine with memtable flushing, sorted runs, block cache, and pushdown probes.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["errorMessage", "LogicError"]
+    },
+    {
+      "from": "@/evaluation/wire",
+      "names": ["decodeWire", "encodeWire"]
+    },
+    {
+      "from": "@/logic/database",
+      "typeNames": ["LogicDatabase"]
+    },
+    {
+      "from": "@/logic/model",
+      "names": ["TupleSet"],
+      "typeNames": ["Tuple"]
+    },
+    {
+      "from": "@/logic/object-store",
+      "names": ["ObjectStoreBlockStore", "readJsonObject", "writeJsonObject"],
+      "typeNames": ["ObjectStore"]
+    },
+    {
+      "from": "@/logic/prolly",
+      "names": [
+        "buildProllyTree",
+        "CachedBlockStore",
+        "getProllyEntry",
+        "MemoryBlockStore",
+        "readProllyEntries",
+        "scanProllyRange"
+      ],
+      "typeNames": [
+        "BlockCacheStats",
+        "BlockStore",
+        "ProllyEntry",
+        "ProllyOptions",
+        "ProllyRoot"
+      ]
+    },
+    {
+      "from": "@/logic/spine-kernel",
+      "fromSpec": "specs/spine-kernel.lion.json",
+      "names": [
+        "clampCompactionThreshold",
+        "clampLiveWeight",
+        "clampMaxCachedBlocks",
+        "clampMemtableLimit",
+        "retractWeightDelta",
+        "shouldCompactRuns",
+        "shouldFlushMemtable",
+        "zsetWeightStep"
+      ]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": ["getOrSet", "valueKey"]
+    }
+  ],
+  "interfaces": {
+    "SpineEntry": "{\n  readonly tuple: Tuple;\n  readonly weight: number;\n}",
+    "SpineOptions": "{\n  /** Merge runs automatically once `runCount >= compactionThreshold` (default 4). */\n  readonly compactionThreshold?: number;\n  /** Maximum Prolly blocks kept resident in the LRU cache (default 256). */\n  readonly maxCachedBlocks?: number;\n  /** Flush the memtable once it holds this many distinct keys (default 256). */\n  readonly memtableLimit?: number;\n  /** Chunk sizing options forwarded to the underlying Prolly SST runs. */\n  readonly prollyOptions?: ProllyOptions;\n}",
+    "SpineStats": "{\n  readonly cache: BlockCacheStats;\n  readonly indexCount: number;\n  readonly memtableSize: number;\n  readonly runCount: number;\n  readonly totalRunEntries: number;\n}",
+    "SpineManifest": "{\n  readonly kind: \"lion-spine-manifest\";\n  readonly runs: readonly ProllyRoot[];\n  readonly version: 1;\n}",
+    "private:EncodedSpineRow": "{\n  readonly k: string;\n  readonly t: unknown;\n  readonly w: number;\n}",
+    "private:MemRow": "{\n  readonly tuple: Tuple;\n  weight: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_MEMTABLE_LIMIT",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 256
+    },
+    {
+      "name": "DEFAULT_COMPACTION_THRESHOLD",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 4
+    },
+    {
+      "name": "DEFAULT_MAX_CACHED_BLOCKS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 256
+    }
+  ],
+  "classes": [
+    {
+      "name": "LsmSpine",
+      "doc": "Paged LSM Z-set spine storing tuples across a bounded memtable and immutable Prolly SST runs in any `BlockStore`.",
+      "afterFunctions": true,
+      "fields": [
+        {
+          "name": "cache",
+          "modifiers": "readonly",
+          "type": "CachedBlockStore"
+        },
+        {
+          "name": "memtable",
+          "modifiers": "private readonly",
+          "init": ["new", "Map<string, MemRow>"]
+        },
+        {
+          "name": "runs",
+          "modifiers": "private",
+          "type": "ProllyRoot[]",
+          "init": ["array/make"]
+        },
+        {
+          "name": "indexRuns",
+          "modifiers": "private readonly",
+          "init": ["new", "Map<string, Map<string, ProllyRoot>>"]
+        },
+        {
+          "name": "memtableLimit",
+          "modifiers": "private readonly",
+          "type": "number"
+        },
+        {
+          "name": "compactionThreshold",
+          "modifiers": "private readonly",
+          "type": "number"
+        },
+        {
+          "name": "prollyOptions",
+          "modifiers": "private readonly",
+          "type": "ProllyOptions"
+        }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [
+            ["backing", "BlockStore", ["new", "MemoryBlockStore"]],
+            ["options", "SpineOptions", ["object/spread"]]
+          ],
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "cache",
+              [
+                "new",
+                "CachedBlockStore",
+                "backing",
+                [
+                  "clampMaxCachedBlocks",
+                  [
+                    "??",
+                    [".", "options", "maxCachedBlocks"],
+                    "DEFAULT_MAX_CACHED_BLOCKS"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "memtableLimit",
+              [
+                "clampMemtableLimit",
+                [
+                  "??",
+                  [".", "options", "memtableLimit"],
+                  "DEFAULT_MEMTABLE_LIMIT"
+                ]
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "compactionThreshold",
+              [
+                "clampCompactionThreshold",
+                [
+                  "??",
+                  [".", "options", "compactionThreshold"],
+                  "DEFAULT_COMPACTION_THRESHOLD"
+                ]
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "prollyOptions",
+              ["??", [".", "options", "prollyOptions"], ["object/spread"]]
+            ]
+          ]
+        },
+        {
+          "doc": "Builds a spine populated from an existing in-memory `TupleSet`.",
+          "modifiers": "static",
+          "name": "fromTupleSet",
+          "params": [
+            ["tuples", "TupleSet"],
+            ["backing", "BlockStore", ["new", "MemoryBlockStore"]],
+            ["options", "SpineOptions", ["object/spread"]]
+          ],
+          "returns": "Effect.Effect<LsmSpine, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen",
+                ["define", "spine", ["new", "LsmSpine", "backing", "options"]],
+                ["define", "batch", ["array/make"], "SpineEntry[]"],
+                [
+                  "for-of",
+                  ["key", "tuple"],
+                  [".call", "tuples", "keyed"],
+                  [
+                    ".call",
+                    "batch",
+                    "push",
+                    [
+                      "object/spread",
+                      ["kv", "tuple", "tuple"],
+                      ["kv", "weight", [".call", "tuples", "weightOf", "key"]]
+                    ]
+                  ]
+                ],
+                ["yield*", [".call", "spine", "applyBatch", "batch"]],
+                ["yield*", [".call", "spine", "flush"]],
+                ["return", "spine"]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "stats",
+          "params": [],
+          "returns": "SpineStats",
+          "body": [
+            "begin",
+            ["let", "totalRunEntries", 0],
+            [
+              "for-of",
+              "run",
+              [".", "this", "runs"],
+              ["assign", "totalRunEntries", "+=", [".", "run", "count"]]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "cache", [".call", [".", "this", "cache"], "stats"]],
+                ["kv", "indexCount", [".", [".", "this", "indexRuns"], "size"]],
+                [
+                  "kv",
+                  "memtableSize",
+                  [".", [".", "this", "memtable"], "size"]
+                ],
+                ["kv", "runCount", [".", [".", "this", "runs"], "length"]],
+                ["kv", "totalRunEntries", "totalRunEntries"]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Adds `weight` (default 1) to `tuple`, flushing/compacting when thresholds trigger.",
+          "name": "add",
+          "params": [["tuple", "Tuple"], ["weight", "", 1]],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [["=", "weight", 0], [".", "Effect", "void"]],
+                [
+                  "else",
+                  [
+                    ".call",
+                    "this",
+                    "applyBatch",
+                    [
+                      "array/make",
+                      [
+                        "object/spread",
+                        ["kv", "tuple", "tuple"],
+                        ["kv", "weight", "weight"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Retracts `weight` (default 1) from `tuple` by recording a negative Z-set delta.",
+          "name": "remove",
+          "params": [["tuple", "Tuple"], ["weight", "", 1]],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "this",
+                "add",
+                "tuple",
+                ["retractWeightDelta", "weight"]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Applies a batch of Z-set weighted tuple mutations to the spine.",
+          "name": "applyBatch",
+          "params": [["entries", "readonly SpineEntry[]"]],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "for-of",
+                  ["destr", "{ tuple, weight }", ["tuple", "weight"]],
+                  "entries",
+                  ["if", ["=", "weight", 0], ["begin", ["continue"]]],
+                  ["define", "key", ["valueKey", "tuple"]],
+                  [
+                    "mergeWeight",
+                    [".", "this", "memtable"],
+                    "key",
+                    "tuple",
+                    "weight"
+                  ],
+                  [
+                    "if",
+                    [
+                      "shouldFlushMemtable",
+                      [".", [".", "this", "memtable"], "size"],
+                      [".", "this", "memtableLimit"]
+                    ],
+                    ["begin", ["yield*", [".call", "this", "flush"]]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "buildRun",
+          "params": [
+            ["rows", "Iterable<readonly [string, MemRow]>"],
+            ["keep", "(weight: number) => boolean"]
+          ],
+          "returns": "Effect.Effect<ProllyRoot | undefined, LogicError>",
+          "body": [
+            "begin",
+            ["define", "entries", ["array/make"], "ProllyEntry[]"],
+            [
+              "for-of",
+              ["key", "row"],
+              "rows",
+              [
+                "if",
+                ["keep", [".", "row", "weight"]],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "entries",
+                    "push",
+                    [
+                      "object/spread",
+                      ["kv", "key", "key"],
+                      [
+                        "kv",
+                        "value",
+                        [
+                          "encodeRow",
+                          "key",
+                          [".", "row", "tuple"],
+                          [".", "row", "weight"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["=", [".", "entries", "length"], 0],
+                  [".call", "Effect", "succeed", ["undefined"]]
+                ],
+                [
+                  "else",
+                  [
+                    "buildProllyTree",
+                    "entries",
+                    [".", "this", "cache"],
+                    [".", "this", "prollyOptions"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "mergeRunsInto",
+          "params": [
+            ["acc", "Map<string, MemRow>"],
+            [
+              "entriesOf",
+              "(\n      run: ProllyRoot\n    ) => Effect.Effect<readonly ProllyEntry[], LogicError>"
+            ]
+          ],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "for-of",
+                  "run",
+                  [".", "this", "runs"],
+                  [
+                    "yield*",
+                    [
+                      "mergeEncodedEntries",
+                      ["yield*", ["entriesOf", "run"]],
+                      "acc"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Flushes the in-memory memtable into an immutable sorted Prolly SST run.",
+          "name": "flush",
+          "params": [],
+          "returns": "Effect.Effect<ProllyRoot | undefined, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "if",
+                  ["=", [".", [".", "this", "memtable"], "size"], 0],
+                  ["begin", ["return", ["undefined"]]]
+                ],
+                [
+                  "define",
+                  "rows",
+                  ["array/make", ["spread", [".", "this", "memtable"]]]
+                ],
+                [".call", [".", "this", "memtable"], "clear"],
+                [
+                  "define",
+                  "root",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "buildRun",
+                      "rows",
+                      ["lambda", ["w"], ["not", ["=", "w", 0]]]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["=", "root", ["undefined"]],
+                  ["begin", ["return", ["undefined"]]]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "runs",
+                  ["array/make", "root", ["spread", [".", "this", "runs"]]]
+                ],
+                [
+                  "if",
+                  [
+                    "shouldCompactRuns",
+                    [".", [".", "this", "runs"], "length"],
+                    [".", "this", "compactionThreshold"]
+                  ],
+                  ["begin", ["yield*", [".call", "this", "compact"]]]
+                ],
+                ["return", "root"]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Merges all flushed SST runs into a single sorted Prolly run, summing Z-set weights and discarding cancelled (`weight <= 0`) tombstones.",
+          "name": "compact",
+          "params": [],
+          "returns": "Effect.Effect<ProllyRoot | undefined, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "if",
+                  [
+                    "number/lessThanOrEqualTo",
+                    [".", [".", "this", "runs"], "length"],
+                    1
+                  ],
+                  ["begin", ["return", ["index", [".", "this", "runs"], 0]]]
+                ],
+                ["define", "merged", ["new", "Map<string, MemRow>"]],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "mergeRunsInto",
+                    "merged",
+                    [
+                      "lambda",
+                      ["run"],
+                      ["readProllyEntries", "run", [".", "this", "cache"]]
+                    ]
+                  ]
+                ],
+                [".call", [".", "this", "indexRuns"], "clear"],
+                [
+                  "define",
+                  "compacted",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "buildRun",
+                      "merged",
+                      ["lambda", ["w"], ["number/greaterThan", "w", 0]]
+                    ]
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "runs",
+                  [
+                    "cond",
+                    [["=", "compacted", ["undefined"]], ["array/make"]],
+                    ["else", ["array/make", "compacted"]]
+                  ]
+                ],
+                ["return", "compacted"]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Computes the net Z-set weight of `tuple` in O(runs * log N) block reads.",
+          "name": "weightOf",
+          "params": [["tuple", "Tuple"]],
+          "returns": "Effect.Effect<number, LogicError>",
+          "body": [
+            "begin",
+            ["define", "key", ["valueKey", "tuple"]],
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "let",
+                  "total",
+                  [
+                    "??",
+                    [
+                      "?.",
+                      [".call", [".", "this", "memtable"], "get", "key"],
+                      "weight"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "for-of",
+                  "run",
+                  [".", "this", "runs"],
+                  [
+                    "define",
+                    "raw",
+                    [
+                      "yield*",
+                      ["getProllyEntry", "run", "key", [".", "this", "cache"]]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["not", ["=", "raw", ["undefined"]]],
+                    [
+                      "begin",
+                      ["define", "decoded", ["yield*", ["decodeRow", "raw"]]],
+                      [
+                        "set!",
+                        "total",
+                        ["zsetWeightStep", "total", [".", "decoded", "weight"]]
+                      ]
+                    ]
+                  ]
+                ],
+                ["return", ["clampLiveWeight", "total"]]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Returns true when `tuple` has positive net weight in the spine.",
+          "name": "has",
+          "params": [["tuple", "Tuple"]],
+          "returns": "Effect.Effect<boolean, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "map",
+                [".call", "this", "weightOf", "tuple"],
+                ["lambda", ["w"], ["number/greaterThan", "w", 0]]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Streams all live tuples (net weight > 0) across memtable and all runs.",
+          "name": "scan",
+          "params": [
+            ["options", "{ readonly limit?: number }", ["object/spread"]]
+          ],
+          "returns": "Effect.Effect<readonly SpineEntry[], LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["define", "acc", ["new", "Map<string, MemRow>"]],
+                [
+                  "for-of",
+                  ["key", "row"],
+                  [".", "this", "memtable"],
+                  [
+                    ".call",
+                    "acc",
+                    "set",
+                    "key",
+                    [
+                      "object/spread",
+                      ["kv", "tuple", [".", "row", "tuple"]],
+                      ["kv", "weight", [".", "row", "weight"]]
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "mergeRunsInto",
+                    "acc",
+                    [
+                      "lambda",
+                      ["run"],
+                      ["readProllyEntries", "run", [".", "this", "cache"]]
+                    ]
+                  ]
+                ],
+                ["return", ["entriesToLive", "acc", [".", "options", "limit"]]]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "ensureIndexRun",
+          "params": [
+            ["indexKey", "string"],
+            ["positions", "readonly number[]"],
+            ["run", "ProllyRoot"]
+          ],
+          "returns": "Effect.Effect<ProllyRoot, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "byRun",
+                  [
+                    "getOrSet",
+                    [".", "this", "indexRuns"],
+                    "indexKey",
+                    ["lambda", [], ["new", "Map"]]
+                  ]
+                ],
+                [
+                  "define",
+                  "existing",
+                  [".call", "byRun", "get", [".", "run", "hash"]]
+                ],
+                [
+                  "if",
+                  ["not", ["=", "existing", ["undefined"]]],
+                  ["begin", ["return", "existing"]]
+                ],
+                [
+                  "define",
+                  "rawEntries",
+                  [
+                    "yield*",
+                    ["readProllyEntries", "run", [".", "this", "cache"]]
+                  ]
+                ],
+                ["define", "indexed", ["array/make"], "ProllyEntry[]"],
+                [
+                  "for-of",
+                  "entry",
+                  "rawEntries",
+                  [
+                    "define",
+                    "decoded",
+                    ["yield*", ["decodeRow", [".", "entry", "value"]]]
+                  ],
+                  [
+                    "define",
+                    "idxPrefix",
+                    ["projectKey", "positions", [".", "decoded", "tuple"]]
+                  ],
+                  [
+                    ".call",
+                    "indexed",
+                    "push",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "key",
+                        [
+                          "template",
+                          "idxPrefix",
+                          ["quote", "\u0000"],
+                          [".", "decoded", "key"]
+                        ]
+                      ],
+                      ["kv", "value", [".", "entry", "value"]]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "idxRoot",
+                  [
+                    "yield*",
+                    [
+                      "buildProllyTree",
+                      "indexed",
+                      [".", "this", "cache"],
+                      [".", "this", "prollyOptions"]
+                    ]
+                  ]
+                ],
+                [".call", "byRun", "set", [".", "run", "hash"], "idxRoot"],
+                ["return", "idxRoot"]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Paged index lookup matching tuples whose columns at `positions` equal `values`, reading only O(log N + K) Prolly blocks per run via prefix scan.",
+          "name": "lookup",
+          "params": [
+            ["positions", "readonly number[]"],
+            ["values", "readonly unknown[]"]
+          ],
+          "returns": "Effect.Effect<readonly Tuple[], LogicError>",
+          "body": [
+            "begin",
+            [
+              "if",
+              ["=", [".", "positions", "length"], 0],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "map",
+                    [".call", "this", "scan"],
+                    [
+                      "lambda",
+                      ["entries"],
+                      [
+                        ".call",
+                        "entries",
+                        "map",
+                        ["lambda", ["entry"], [".", "entry", "tuple"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "indexKey", [".call", "positions", "join", ","]],
+            ["define", "targetPrefix", ["valueKey", "values"]],
+            [
+              "define",
+              "scanPrefix",
+              ["template", "targetPrefix", ["quote", "\u0000"]]
+            ],
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["define", "acc", ["new", "Map<string, MemRow>"]],
+                [
+                  "for-of",
+                  ["key", "row"],
+                  [".", "this", "memtable"],
+                  [
+                    "if",
+                    [
+                      "=",
+                      ["projectKey", "positions", [".", "row", "tuple"]],
+                      "targetPrefix"
+                    ],
+                    [
+                      "begin",
+                      [
+                        ".call",
+                        "acc",
+                        "set",
+                        "key",
+                        [
+                          "object/spread",
+                          ["kv", "tuple", [".", "row", "tuple"]],
+                          ["kv", "weight", [".", "row", "weight"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "mergeRunsInto",
+                    "acc",
+                    [
+                      "lambda",
+                      ["run"],
+                      [
+                        ".call",
+                        "Effect",
+                        "flatMap",
+                        [
+                          ".call",
+                          "this",
+                          "ensureIndexRun",
+                          "indexKey",
+                          "positions",
+                          "run"
+                        ],
+                        [
+                          "lambda",
+                          ["idxRun"],
+                          [
+                            "scanProllyRange",
+                            "idxRun",
+                            [".", "this", "cache"],
+                            ["object/spread", ["kv", "prefix", "scanPrefix"]]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    ["entriesToLive", "acc"],
+                    "map",
+                    ["lambda", ["entry"], [".", "entry", "tuple"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Restores an `LsmSpine` from a persisted `SpineManifest` in O(1) without reading tuples.",
+          "modifiers": "static",
+          "name": "loadManifest",
+          "params": [
+            ["manifest", "SpineManifest"],
+            ["backing", "BlockStore"],
+            ["options", "SpineOptions", ["object/spread"]]
+          ],
+          "returns": "LsmSpine",
+          "body": [
+            "begin",
+            ["define", "spine", ["new", "LsmSpine", "backing", "options"]],
+            [
+              "set-prop!",
+              "spine",
+              "runs",
+              ["array/make", ["spread", [".", "manifest", "runs"]]]
+            ],
+            ["return", "spine"]
+          ]
+        },
+        {
+          "doc": "Flushes any buffered memtable rows and returns a serializable `SpineManifest`.",
+          "name": "saveManifest",
+          "params": [],
+          "returns": "Effect.Effect<SpineManifest, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "map",
+                [".call", "this", "flush"],
+                [
+                  "lambda",
+                  [],
+                  [
+                    "object/spread",
+                    ["kv", "kind", ["as", "lion-spine-manifest", "const"]],
+                    [
+                      "kv",
+                      "runs",
+                      ["array/make", ["spread", [".", "this", "runs"]]]
+                    ],
+                    ["kv", "version", ["as", 1, "const"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Materializes all live tuples in this spine into an in-memory `TupleSet`.",
+          "name": "toTupleSet",
+          "params": [],
+          "returns": "Effect.Effect<TupleSet, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "map",
+                [".call", "this", "scan"],
+                [
+                  "lambda",
+                  ["entries"],
+                  [
+                    "begin",
+                    ["define", "set", ["new", "TupleSet"]],
+                    [
+                      "for-of",
+                      "entry",
+                      "entries",
+                      [
+                        ".call",
+                        "set",
+                        "weigh",
+                        ["valueKey", [".", "entry", "tuple"]],
+                        [".", "entry", "tuple"],
+                        [".", "entry", "weight"]
+                      ]
+                    ],
+                    ["return", "set"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "encodeRow",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["key", "string"], ["tuple", "Tuple"], ["weight", "number"]],
+      "returns": "string",
+      "body": [
+        ".call",
+        ["global", "JSON"],
+        "stringify",
+        [
+          "object/spread",
+          ["kv", "k", "key"],
+          ["kv", "t", ["encodeWire", "tuple"]],
+          ["kv", "w", "weight"]
+        ]
+      ]
+    },
+    {
+      "name": "corruptSpineRow",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["detail", "string"]],
+      "returns": "",
+      "body": [
+        "new",
+        "LogicError",
+        [
+          "object/spread",
+          [
+            "kv",
+            "message",
+            [
+              "template",
+              ["quote", "Corrupt spine row: "],
+              "detail",
+              ["quote", "."]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "decodeRow",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["raw", "string"]],
+      "returns": "Effect.Effect<\n  { readonly key: string; readonly tuple: Tuple; readonly weight: number },\n  LogicError\n>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "parsed",
+          [
+            "yield*",
+            [
+              ".call",
+              "Effect",
+              "try",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "catch",
+                  [
+                    "lambda",
+                    ["error"],
+                    ["corruptSpineRow", ["errorMessage", "error"]]
+                  ]
+                ],
+                [
+                  "kv",
+                  "try",
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "as",
+                      [".call", ["global", "JSON"], "parse", "raw"],
+                      "EncodedSpineRow"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "decoded",
+          [
+            "yield*",
+            [
+              ".call",
+              ["decodeWire", [".", "parsed", "t"]],
+              "pipe",
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                [
+                  "lambda",
+                  ["err"],
+                  ["corruptSpineRow", [".", "err", "message"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "key", [".", "parsed", "k"]],
+            ["kv", "tuple", ["as", "decoded", "Tuple"]],
+            ["kv", "weight", [".", "parsed", "w"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "projectKey",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["positions", "readonly number[]"], ["tuple", "Tuple"]],
+      "returns": "string",
+      "body": [
+        "valueKey",
+        [
+          ".call",
+          "positions",
+          "map",
+          ["lambda", ["pos"], ["index", "tuple", "pos"]]
+        ]
+      ]
+    },
+    {
+      "name": "mergeWeight",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["acc", "Map<string, MemRow>"],
+        ["key", "string"],
+        ["tuple", "Tuple"],
+        ["delta", "number"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["define", "existing", [".call", "acc", "get", "key"]],
+        [
+          "if",
+          ["=", "existing", ["undefined"]],
+          [
+            "begin",
+            [
+              ".call",
+              "acc",
+              "set",
+              "key",
+              [
+                "object/spread",
+                ["kv", "tuple", "tuple"],
+                ["kv", "weight", "delta"]
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "set-prop!",
+              "existing",
+              "weight",
+              ["zsetWeightStep", [".", "existing", "weight"], "delta"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mergeEncodedEntries",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["entries", "readonly ProllyEntry[]"],
+        ["acc", "Map<string, MemRow>"]
+      ],
+      "returns": "Effect.Effect<void, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "define",
+            "decoded",
+            ["yield*", ["decodeRow", [".", "entry", "value"]]]
+          ],
+          [
+            "mergeWeight",
+            "acc",
+            [".", "decoded", "key"],
+            [".", "decoded", "tuple"],
+            [".", "decoded", "weight"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "invalidateDatabaseModel",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"]],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["set-prop!", "database", "model", ["undefined"]],
+        ["stmt", [".call", [".", "database", "goals"], "clear"]]
+      ]
+    },
+    {
+      "name": "requireRelationRows",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"], ["relationName", "string"]],
+      "returns": "Effect.Effect<TupleSet, LogicError>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "rows",
+          [".call", [".", "database", "facts"], "get", "relationName"]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["=", "rows", ["undefined"]],
+              [
+                ".call",
+                "Effect",
+                "fail",
+                [
+                  "new",
+                  "LogicError",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "message",
+                      [
+                        "template",
+                        ["quote", "Relation \""],
+                        "relationName",
+                        ["quote", "\" is not declared here."]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["else", [".call", "Effect", "succeed", "rows"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "entriesToLive",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["acc", "ReadonlyMap<string, MemRow>"], ["limit?", "number"]],
+      "returns": "SpineEntry[]",
+      "body": [
+        "begin",
+        ["define", "out", ["array/make"], "SpineEntry[]"],
+        [
+          "for-of",
+          "row",
+          [".call", "acc", "values"],
+          [
+            "if",
+            ["number/greaterThan", [".", "row", "weight"], 0],
+            [
+              "begin",
+              [
+                ".call",
+                "out",
+                "push",
+                [
+                  "object/spread",
+                  ["kv", "tuple", [".", "row", "tuple"]],
+                  ["kv", "weight", [".", "row", "weight"]]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  ["not", ["=", "limit", ["undefined"]]],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [".", "out", "length"],
+                    "limit"
+                  ]
+                ],
+                ["begin", ["break"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "spillDatabaseRelation",
+      "doc": "Spills all base facts of `relationName` in `database` out of heap into a flushed `LsmSpine` backed by `backing`.",
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relationName", "string"],
+        ["backing", "BlockStore", ["new", "MemoryBlockStore"]],
+        ["options", "SpineOptions", ["object/spread"]]
+      ],
+      "returns": "Effect.Effect<LsmSpine, LogicError>",
+      "body": [
+        ".call",
+        "Effect",
+        "flatMap",
+        ["requireRelationRows", "database", "relationName"],
+        [
+          "lambda",
+          ["rows"],
+          [".call", "LsmSpine", "fromTupleSet", "rows", "backing", "options"]
+        ]
+      ]
+    },
+    {
+      "name": "spillRelation",
+      "doc": "Spills `relationName` into an attached `LsmSpine` and clears its in-memory `TupleSet` so Datalog queries can run transparently over out-of-core paged storage with O(log N + K) direct indexed lookups and demand hydration.",
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relationName", "string"],
+        ["backing", "BlockStore", ["new", "MemoryBlockStore"]],
+        ["options", "SpineOptions", ["object/spread"]]
+      ],
+      "returns": "Effect.Effect<LsmSpine, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "spine",
+          [
+            "yield*",
+            [
+              "spillDatabaseRelation",
+              "database",
+              "relationName",
+              "backing",
+              "options"
+            ]
+          ]
+        ],
+        [".call", [".", "database", "spines"], "set", "relationName", "spine"],
+        [
+          ".call",
+          [".", "database", "hydratedSpines"],
+          "delete",
+          "relationName"
+        ],
+        [
+          ".call",
+          [".", "database", "facts"],
+          "set",
+          "relationName",
+          ["new", "TupleSet"]
+        ],
+        ["invalidateDatabaseModel", "database"],
+        ["return", "spine"]
+      ]
+    },
+    {
+      "name": "evictSpilledRelations",
+      "doc": "Evicts hydrated tuples of spilled relations back out of `database.facts` (and clears derived models) so resident heap returns to bounded LRU cache.",
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relationNames?", "readonly string[]"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "targets",
+          [
+            "??",
+            "relationNames",
+            ["array/make", ["spread", [".", "database", "hydratedSpines"]]]
+          ]
+        ],
+        ["let", "evicted", 0],
+        [
+          "for-of",
+          "name",
+          "targets",
+          [
+            "if",
+            [
+              "and",
+              [".call", [".", "database", "spines"], "has", "name"],
+              [".call", [".", "database", "hydratedSpines"], "has", "name"]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                [".", "database", "facts"],
+                "set",
+                "name",
+                ["new", "TupleSet"]
+              ],
+              [".call", [".", "database", "hydratedSpines"], "delete", "name"],
+              ["assign", "evicted", "+=", 1]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", "evicted", 0],
+          ["begin", ["invalidateDatabaseModel", "database"]]
+        ],
+        ["return", "evicted"]
+      ]
+    },
+    {
+      "name": "hydrateRelationSlice",
+      "doc": "Hydrates a paged slice (matching `positions = values`, or all rows when omitted) from `spine` into `database`'s base facts for `relationName`.",
+      "runtimeOnly": true,
+      "params": [
+        ["spine", "LsmSpine"],
+        ["database", "LogicDatabase"],
+        ["relationName", "string"],
+        [
+          "filter?",
+          "{\n    readonly positions: readonly number[];\n    readonly values: readonly unknown[];\n  }"
+        ],
+        ["replace", "", false]
+      ],
+      "returns": "Effect.Effect<number, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "rows",
+          ["yield*", ["requireRelationRows", "database", "relationName"]]
+        ],
+        [
+          "define",
+          "tuples",
+          [
+            "cond",
+            [
+              ["=", "filter", ["undefined"]],
+              [
+                ".call",
+                ["yield*", [".call", "spine", "scan"]],
+                "map",
+                ["lambda", ["e"], [".", "e", "tuple"]]
+              ]
+            ],
+            [
+              "else",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "spine",
+                  "lookup",
+                  [".", "filter", "positions"],
+                  [".", "filter", "values"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "target",
+          ["cond", ["replace", ["new", "TupleSet"]], ["else", "rows"]]
+        ],
+        ["let", "added", 0],
+        [
+          "for-of",
+          "tuple",
+          "tuples",
+          [
+            "if",
+            [".call", "target", "add", "tuple"],
+            ["begin", ["assign", "added", "+=", 1]]
+          ]
+        ],
+        [
+          "if",
+          "replace",
+          [
+            "begin",
+            [
+              ".call",
+              [".", "database", "facts"],
+              "set",
+              "relationName",
+              "target"
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["number/greaterThan", "added", 0], "replace"],
+          [
+            "begin",
+            ["invalidateDatabaseModel", "database"],
+            ["assign", [".", "database", "revision"], "+=", 1]
+          ]
+        ],
+        ["return", "added"]
+      ]
+    },
+    {
+      "name": "saveSpineToObjectStore",
+      "runtimeOnly": true,
+      "params": [
+        ["spine", "LsmSpine"],
+        ["objectStore", "ObjectStore"],
+        ["path", "string"]
+      ],
+      "returns": "Effect.Effect<SpineManifest, LogicError>",
+      "body": [
+        ".call",
+        "Effect",
+        "flatMap",
+        [".call", "spine", "saveManifest"],
+        [
+          "lambda",
+          ["manifest"],
+          [
+            ".call",
+            "Effect",
+            "as",
+            ["writeJsonObject", "objectStore", "path", "manifest"],
+            "manifest"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "loadSpineFromObjectStore",
+      "doc": "Loads an `LsmSpine` manifest from `objectStore` in O(1) backed by shared `blocks/` storage, or returns `undefined` if `path` does not exist.",
+      "runtimeOnly": true,
+      "params": [
+        ["objectStore", "ObjectStore"],
+        ["path", "string"],
+        ["options", "SpineOptions", ["object/spread"]]
+      ],
+      "returns": "Effect.Effect<LsmSpine | undefined, LogicError>",
+      "body": [
+        ".call",
+        "Effect",
+        "map",
+        [
+          "ts/call-t",
+          "readJsonObject",
+          "SpineManifest",
+          "objectStore",
+          "path",
+          "path",
+          "corruptSpineRow"
+        ],
+        [
+          "lambda",
+          ["manifest"],
+          [
+            "cond",
+            [["=", "manifest", ["undefined"]], ["undefined"]],
+            [
+              "else",
+              [
+                ".call",
+                "LsmSpine",
+                "loadManifest",
+                "manifest",
+                ["new", "ObjectStoreBlockStore", "objectStore", "blocks/"],
+                "options"
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "zsetWeightStep addition and retraction cancel to the original weight for all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?w", "?d"],
+          [
+            "and",
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?d", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "zsetWeightStep",
+                  ["zsetWeightStep", "?w", "?d"],
+                  ["number/subtract", 0, "?d"]
+                ],
+                "?w"
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

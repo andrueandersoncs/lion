@@ -1,0 +1,209 @@
+{
+  "target": "packages/core/src/logic/magic-kernel.ts",
+  "description": "Verified magic-sets adornment encoding and mangled-relation name bijection kernel.",
+  "constants": [
+    {
+      "name": "REWRITTEN_PREFIX",
+      "type": "string",
+      "doc": "Prefix for magic-sets rewritten relation names (cannot appear in Lion identifiers).",
+      "value": "\u0000"
+    },
+    {
+      "name": "MAGIC_TAG",
+      "type": "string",
+      "doc": "Tag distinguishing magic guard relations from adorned rule copies.",
+      "value": "magic^"
+    },
+    {
+      "name": "FACTS_PREFIX",
+      "type": "string",
+      "doc": "Prefix for base-fact shadow relations read by rewritten rules.",
+      "value": "\u0000facts^"
+    }
+  ],
+  "functions": [
+    {
+      "name": "adornmentKey",
+      "doc": "Encodes a boolean bound/free adornment vector into a compact `b`/`f` key string.",
+      "params": [["adornment", "readonly boolean[]"]],
+      "returns": "string",
+      "body": [
+        "string/join",
+        [
+          "array/map",
+          "adornment",
+          ["lambda", ["bound"], ["cond", ["bound", "b"], ["else", "f"]]]
+        ],
+        ""
+      ]
+    },
+    {
+      "name": "adornedName",
+      "doc": "Builds the mangled relation name for an adorned copy of `relation`.",
+      "params": [["relation", "string"], ["adornment", "readonly boolean[]"]],
+      "returns": "string",
+      "body": [
+        "string/concat",
+        "REWRITTEN_PREFIX",
+        "relation",
+        "^",
+        ["adornmentKey", "adornment"]
+      ]
+    },
+    {
+      "name": "magicName",
+      "doc": "Builds the mangled relation name for the magic guard relation of `relation`.",
+      "params": [["relation", "string"], ["adornment", "readonly boolean[]"]],
+      "returns": "string",
+      "body": [
+        "string/concat",
+        "REWRITTEN_PREFIX",
+        "MAGIC_TAG",
+        "relation",
+        "^",
+        ["adornmentKey", "adornment"]
+      ]
+    },
+    {
+      "name": "factsName",
+      "doc": "The name a rewritten rule reads a relation's base facts under.",
+      "params": [["relation", "string"]],
+      "returns": "string",
+      "body": ["string/concat", "FACTS_PREFIX", "relation"]
+    },
+    {
+      "name": "factsOf",
+      "doc": "The relation whose facts a name from `factsName` reads, or undefined.",
+      "nullAsUndefined": true,
+      "params": [["name", "string"]],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["string/startsWith", "name", "FACTS_PREFIX"],
+          ["string/slice", "name", ["string/length", "FACTS_PREFIX"]]
+        ],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "originalName",
+      "doc": "Recovers the original user relation name from a plain, adorned, or magic relation name.",
+      "params": [["name", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "cond",
+          [["not", ["string/startsWith", "name", "REWRITTEN_PREFIX"]], "name"],
+          [
+            "else",
+            [
+              "begin",
+              [
+                "define",
+                "inner",
+                ["string/slice", "name", ["string/length", "REWRITTEN_PREFIX"]]
+              ],
+              [
+                "define",
+                "relation",
+                [
+                  "cond",
+                  [
+                    ["string/startsWith", "inner", "MAGIC_TAG"],
+                    ["string/slice", "inner", ["string/length", "MAGIC_TAG"]]
+                  ],
+                  ["else", "inner"]
+                ]
+              ],
+              ["define", "parts", ["string/split", "relation", "^"]],
+              [
+                "cond",
+                [
+                  ["number/greaterThan", ["array/length", "parts"], 1],
+                  [
+                    "string/join",
+                    [
+                      "array/slice",
+                      "parts",
+                      0,
+                      ["number/subtract", ["array/length", "parts"], 1]
+                    ],
+                    "^"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "string/slice",
+                    "relation",
+                    0,
+                    ["number/subtract", ["string/length", "relation"], 1]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "originalName is an exact left-inverse of adornedName and magicName and preserves plain names",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "originalName",
+            ["adornedName", "path", ["array/make", true, false]]
+          ],
+          "path"
+        ],
+        [
+          "=",
+          ["originalName", ["magicName", "path", ["array/make", true, false]]],
+          "path"
+        ],
+        [
+          "=",
+          [
+            "originalName",
+            ["adornedName", "ns/a^b", ["array/make", false, true]]
+          ],
+          "ns/a^b"
+        ],
+        [
+          "=",
+          ["originalName", ["magicName", "ns/a^b", ["array/make", true]]],
+          "ns/a^b"
+        ],
+        ["=", ["originalName", "edge"], "edge"]
+      ]
+    },
+    {
+      "name": "factsOf is an exact left-inverse of factsName and rejects non-fact names",
+      "kind": "prove",
+      "goal": [
+        "and",
+        ["=", ["factsOf", ["factsName", "edge"]], "edge"],
+        ["=", ["factsOf", ["factsName", "a/b^c"]], "a/b^c"],
+        ["=", ["factsOf", "edge"], null],
+        ["=", ["factsOf", ["adornedName", "edge", ["array/make", true]]], null]
+      ]
+    },
+    {
+      "name": "adornmentKey encodes bound/free flags as b/f preserving length",
+      "kind": "prove",
+      "goal": [
+        "and",
+        ["=", ["adornmentKey", ["array/make"]], ""],
+        ["=", ["adornmentKey", ["array/make", true]], "b"],
+        ["=", ["adornmentKey", ["array/make", false, true, true]], "fbb"]
+      ]
+    }
+  ]
+}

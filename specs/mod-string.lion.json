@@ -1,0 +1,711 @@
+{
+  "module": "mod-string",
+  "target": "packages/core/src/modules/string.ts",
+  "description": "Lion standard library `string/*` string manipulation, slicing, formatting, and search.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect", "Schema", "String as Str"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["atLeast", "errorMessage", "logicError"]
+    },
+    {
+      "from": "@/modules/lib/encoding",
+      "names": ["base64DecodeUtf8", "base64EncodeUtf8", "sha256Sync"]
+    },
+    {
+      "from": "@/modules/lib/numerals",
+      "names": ["numbersIn"]
+    },
+    {
+      "from": "@/modules/lib/shared",
+      "names": ["combining", "over", "overEffect", "slicing"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "SAFE_FLAGS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "^[ims]*$"]
+    },
+    {
+      "name": "SINGLE_QUOTES",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "[‘’‚‛′]", "g"]
+    },
+    {
+      "name": "DOUBLE_QUOTES",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "[“”„‟″]", "g"]
+    },
+    {
+      "name": "DASHES",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "[\\u2010-\\u2015\\u2212]", "g"]
+    },
+    {
+      "name": "ELLIPSIS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "…", "g"]
+    },
+    {
+      "name": "WHITESPACE",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "\\s+", "g"]
+    },
+    {
+      "name": "module",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "object/spread",
+        ["kv", "symbol", ["ts/call", ["global", "Symbol"], "string"]],
+        ["kv", "equals?", ["onTwo", ["lambda", ["a", "b"], ["=", "a", "b"]]]],
+        [
+          "kv",
+          "lessThan",
+          ["onTwo", ["lambda", ["a", "b"], ["number/lessThan", "a", "b"]]]
+        ],
+        [
+          "kv",
+          "greaterThan",
+          ["onTwo", ["lambda", ["a", "b"], ["number/greaterThan", "a", "b"]]]
+        ],
+        [
+          "kv",
+          "lessThanOrEqualTo",
+          [
+            "onTwo",
+            ["lambda", ["a", "b"], ["number/lessThanOrEqualTo", "a", "b"]]
+          ]
+        ],
+        [
+          "kv",
+          "greaterThanOrEqualTo",
+          [
+            "onTwo",
+            ["lambda", ["a", "b"], ["number/greaterThanOrEqualTo", "a", "b"]]
+          ]
+        ],
+        [
+          "kv",
+          "length",
+          [
+            "over",
+            ["array/make", [".", "Schema", "String"]],
+            [".", "Str", "length"]
+          ]
+        ],
+        [
+          "kv",
+          "concat",
+          [
+            "combining",
+            [".", "Schema", "String"],
+            [
+              "lambda",
+              ["texts"],
+              [".call", "Effect", "succeed", [".call", "texts", "join", ""]]
+            ],
+            ["atLeast", 0],
+            ""
+          ]
+        ],
+        [
+          "kv",
+          "startsWith",
+          [
+            "onTwo",
+            [
+              "lambda",
+              ["text", "search"],
+              [".call", "text", "startsWith", "search"]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "endsWith",
+          [
+            "onTwo",
+            [
+              "lambda",
+              ["text", "search"],
+              [".call", "text", "endsWith", "search"]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "includes",
+          [
+            "onTwo",
+            [
+              "lambda",
+              ["text", "search"],
+              [".call", "text", "includes", "search"]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "indexOf",
+          [
+            "onTwo",
+            [
+              "lambda",
+              ["text", "search"],
+              [".call", "text", "indexOf", "search"]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "join",
+          [
+            "over",
+            [
+              "array/make",
+              [".call", "Schema", "Array", [".", "Schema", "String"]],
+              [".", "Schema", "String"],
+              [".", "Schema", "String"]
+            ],
+            [
+              "lambda",
+              ["texts", "between", ["before", "", ["global", "between"]]],
+              [
+                "cond",
+                [
+                  ["number/lessThan", [".", "texts", "length"], 2],
+                  [".call", "texts", "join", ""]
+                ],
+                [
+                  "else",
+                  [
+                    "template",
+                    [
+                      ".call",
+                      [".call", "texts", "slice", 0, -1],
+                      "join",
+                      "between"
+                    ],
+                    "before",
+                    [".call", "texts", "at", -1]
+                  ]
+                ]
+              ]
+            ],
+            2
+          ]
+        ],
+        [
+          "kv",
+          "split",
+          [
+            "onTwo",
+            [
+              "lambda",
+              ["text", "separator"],
+              [".call", "text", "split", "separator"],
+              "string[]"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "chars",
+          [
+            "over",
+            ["array/make", [".", "Schema", "String"]],
+            [
+              "lambda",
+              ["text"],
+              [".call", ["global", "Array"], "from", "text"],
+              "string[]"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "trim",
+          [
+            "over",
+            ["array/make", [".", "Schema", "String"]],
+            ["lambda", ["text"], [".call", "text", "trim"]]
+          ]
+        ],
+        [
+          "kv",
+          "toLowerCase",
+          [
+            "over",
+            ["array/make", [".", "Schema", "String"]],
+            ["lambda", ["text"], [".call", "text", "toLowerCase"]]
+          ]
+        ],
+        [
+          "kv",
+          "toUpperCase",
+          [
+            "over",
+            ["array/make", [".", "Schema", "String"]],
+            ["lambda", ["text"], [".call", "text", "toUpperCase"]]
+          ]
+        ],
+        [
+          "kv",
+          "replaceAll",
+          [
+            "over",
+            [
+              "array/make",
+              [".", "Schema", "String"],
+              [".", "Schema", "String"],
+              [".", "Schema", "String"]
+            ],
+            [
+              "lambda",
+              ["text", "search", "replacement"],
+              [
+                ".call",
+                "text",
+                "replaceAll",
+                "search",
+                ["lambda", [], "replacement"]
+              ]
+            ]
+          ]
+        ],
+        ["kv", "slice", ["slicing", [".", "Schema", "String"]]],
+        [
+          "kv",
+          "padStart",
+          [
+            "padding",
+            [
+              "lambda",
+              ["text", "length", "fill"],
+              [".call", "text", "padStart", "length", "fill"]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "padEnd",
+          [
+            "padding",
+            [
+              "lambda",
+              ["text", "length", "fill"],
+              [".call", "text", "padEnd", "length", "fill"]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "matches?",
+          [
+            "onPattern",
+            "string/matches?",
+            false,
+            ["lambda", ["text", "re"], [".call", "re", "test", "text"]]
+          ]
+        ],
+        [
+          "kv",
+          "match",
+          [
+            "onPattern",
+            "string/match",
+            false,
+            [
+              "lambda",
+              ["text", "re"],
+              [
+                "begin",
+                ["define", "found", [".call", "re", "exec", "text"]],
+                [
+                  "return",
+                  [
+                    "cond",
+                    [["=", "found", ["null"]], ["null"]],
+                    ["else", ["matchRecord", "found"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "matchAll",
+          [
+            "onPattern",
+            "string/matchAll",
+            true,
+            [
+              "lambda",
+              ["text", "re"],
+              [
+                ".call",
+                ["global", "Array"],
+                "from",
+                [".call", "text", "matchAll", "re"],
+                "matchRecord"
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "normalize",
+          ["over", ["array/make", [".", "Schema", "String"]], "normalizeText"]
+        ],
+        [
+          "kv",
+          "numbers",
+          [
+            "over",
+            [
+              "array/make",
+              [".", "Schema", "String"],
+              [".", "Schema", "String"]
+            ],
+            "numbersIn",
+            1
+          ]
+        ],
+        [
+          "kv",
+          "sha256",
+          ["over", ["array/make", [".", "Schema", "String"]], "sha256Sync"]
+        ],
+        [
+          "kv",
+          "base64-encode",
+          [
+            "over",
+            ["array/make", [".", "Schema", "String"]],
+            "base64EncodeUtf8"
+          ]
+        ],
+        [
+          "kv",
+          "base64-decode",
+          [
+            "overEffect",
+            ["array/make", [".", "Schema", "String"]],
+            [
+              "lambda",
+              ["encoded"],
+              [
+                "begin",
+                ["define", "decoded", ["base64DecodeUtf8", "encoded"]],
+                [
+                  "return",
+                  [
+                    "cond",
+                    [
+                      ["=", "decoded", ["undefined"]],
+                      [
+                        "logicError",
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "string/base64-decode expects valid Base64 UTF-8 text, but found "
+                          ],
+                          [".call", ["global", "JSON"], "stringify", "encoded"],
+                          ["quote", "."]
+                        ]
+                      ]
+                    ],
+                    ["else", [".call", "Effect", "succeed", "decoded"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "onTwo",
+      "export": false,
+      "typeParams": "A",
+      "runtimeOnly": true,
+      "params": [["operate", "(text: string, other: string) => A"]],
+      "returns": "",
+      "body": [
+        "over",
+        ["array/make", [".", "Schema", "String"], [".", "Schema", "String"]],
+        "operate"
+      ]
+    },
+    {
+      "name": "padding",
+      "doc": "Text made as long as `length` with copies of `fill`, as JavaScript pads.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["pad", "(text: string, length: number, fill: string) => string"]
+      ],
+      "returns": "",
+      "body": [
+        "over",
+        [
+          "array/make",
+          [".", "Schema", "String"],
+          [".", "Schema", "Int"],
+          [".", "Schema", "String"]
+        ],
+        "pad"
+      ]
+    },
+    {
+      "name": "compilePattern",
+      "doc": "Compiles a Unicode RegExp with only the stateless flags `i`, `m`, `s`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["pattern", "string"],
+        ["flags", "string"],
+        ["global", "boolean"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", [".call", "SAFE_FLAGS", "test", "flags"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "logicError",
+                [
+                  "template",
+                  "name",
+                  [
+                    "quote",
+                    " accepts only flags from \"i\", \"m\", \"s\", but found "
+                  ],
+                  [".call", ["global", "JSON"], "stringify", "flags"],
+                  ["quote", "."]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "uniqueFlags",
+          [
+            ".call",
+            ["array/make", ["spread", ["new", "Set", "flags"]]],
+            "join",
+            ""
+          ]
+        ],
+        [
+          "define",
+          "effective",
+          [
+            "template",
+            ["cond", ["global", "g"], ["else", ""]],
+            ["quote", "u"],
+            "uniqueFlags"
+          ]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                ["new", "RegExp", "pattern", "effective"]
+              ]
+            ]
+          ],
+          "error",
+          [
+            "begin",
+            [
+              "return",
+              [
+                "logicError",
+                [
+                  "template",
+                  "name",
+                  ["quote", ": invalid pattern "],
+                  [".call", ["global", "JSON"], "stringify", "pattern"],
+                  ["quote", ": "],
+                  ["errorMessage", "error"],
+                  ["quote", "."]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "onPattern",
+      "export": false,
+      "typeParams": "A",
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["global", "boolean"],
+        ["run", "(text: string, re: RegExp) => A"]
+      ],
+      "returns": "",
+      "body": [
+        "overEffect",
+        [
+          "array/make",
+          [".", "Schema", "String"],
+          [".", "Schema", "String"],
+          [".", "Schema", "String"]
+        ],
+        [
+          "lambda",
+          ["text", "pattern", ["flags", "", ""]],
+          [
+            ".call",
+            "Effect",
+            "map",
+            ["compilePattern", "name", "pattern", "flags", "global"],
+            ["lambda", ["re"], ["run", "text", "re"]]
+          ]
+        ],
+        2
+      ]
+    },
+    {
+      "name": "matchRecord",
+      "doc": "Converts a RegExp match into pure JSON data (null for unmatched optional groups).",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["found", "RegExpMatchArray"]],
+      "returns": "",
+      "body": [
+        "object/spread",
+        ["kv", "match", ["??", ["index", "found", 0], ""]],
+        ["kv", "index", ["??", [".", "found", "index"], 0]],
+        [
+          "kv",
+          "groups",
+          [
+            ".call",
+            [".call", "found", "slice", 1],
+            "map",
+            ["lambda", ["group"], ["??", "group", ["null"]]]
+          ]
+        ],
+        [
+          "kv",
+          "named",
+          [
+            ".call",
+            ["global", "Object"],
+            "fromEntries",
+            [
+              ".call",
+              [
+                ".call",
+                ["global", "Object"],
+                "entries",
+                ["??", [".", "found", "groups"], ["object/spread"]]
+              ],
+              "map",
+              [
+                "lambda",
+                ["[key, value]"],
+                ["array/make", "key", ["??", "value", ["null"]]],
+                "",
+                ["key", "value"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeText",
+      "doc": "Canonical text normalization for quote verification and entity matching: NFKC, typographic quotes/dashes/ellipsis to ASCII, collapsed single spaces, and trimmed ends.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["text", "string"]],
+      "returns": "",
+      "body": [
+        ".call",
+        [
+          ".call",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".call",
+                  [".call", "text", "normalize", "NFKC"],
+                  "replace",
+                  "SINGLE_QUOTES",
+                  "'"
+                ],
+                "replace",
+                "DOUBLE_QUOTES",
+                "\""
+              ],
+              "replace",
+              "DASHES",
+              "-"
+            ],
+            "replace",
+            "ELLIPSIS",
+            "..."
+          ],
+          "replace",
+          "WHITESPACE",
+          " "
+        ],
+        "trim"
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "string/concat with empty string is left and right identity",
+      "goal": [
+        "and",
+        ["=", ["string/concat", "", "lion"], "lion"],
+        ["=", ["string/concat", "lion", ""], "lion"],
+        ["=", ["string/length", ""], 0]
+      ]
+    }
+  ]
+}

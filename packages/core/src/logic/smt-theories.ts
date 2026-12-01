@@ -1,17 +1,26 @@
+// Generated from specs/smt-theories.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Extended SMT theories for `proof/smt`:
- * - Fixed-width bit-vector bit-blasting (`bv/const`, `bv/add`, `bv/sub`,
- *   `bv/and`, `bv/or`, `bv/xor`, `bv/not`, `bv/shl`, `bv/lshr`, `bv/eq`,
- *   `bv/ult`, `bv/ule`) directly into Tseitin SAT clauses (producing RUP/LRAT proofs).
- * - Algebraic Datatype (ADT) theory: constructor injectivity, disjointness,
- *   and acyclicity (occurs-check) with kernel-verifiable `adt-axiom` certificates.
- * - Existential Skolemization (`exists` and negated `forall`).
- * - E-graph-modulo trigger matching for `forall` E-matching.
+ * SMT theory solvers and certificate checkers for algebraic data types (ADTs), arrays (read-over-write/extensionality), and universally quantified E-matching.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] hasValidArrayOps accepts select/store array theory ops and rejects empty op names (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
-import { logicError } from "@/errors/evaluation";
-import type { EGraph } from "@/logic/euf";
-import { isPlainObject, show } from "@/logic/terms";
+import { type EGraph, exprToPatternTerm } from "@/logic/euf";
+import { isNonNegativeInt } from "@/logic/query-options-kernel";
+import {
+  emitAndOrClauses,
+  emitBinaryBoolClauses,
+  emitConstLit,
+  unreadableFormulaError,
+} from "@/logic/sat";
+import {
+  checkAdtAxiomCertificate as checkAdtAxiomKernel,
+  occursStrictlyInside,
+  substituteBoundVars,
+} from "@/logic/smt-theory-kernel";
+import { getOrSet } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface AdtAxiomCertificate {
@@ -28,68 +37,49 @@ export interface BvContext {
   readonly widths: Map<string, number>;
 }
 
+export interface AdtConflict {
+  readonly certificate: AdtAxiomCertificate;
+  readonly injectivityEqualities?: readonly (readonly [unknown, unknown])[];
+  readonly kind: "contradiction" | "injectivity";
+  readonly satLit: number;
+}
+
 const DEFAULT_BV_WIDTH = 8;
+
 const MAX_BV_WIDTH = 64;
 
-const BV_VALUE_OPS = new Set([
-  "bv/add",
-  "bv/and",
-  "bv/const",
-  "bv/lshr",
-  "bv/not",
-  "bv/or",
-  "bv/shl",
-  "bv/sub",
-  "bv/xor",
-]);
+export const isValidBvWidth = (w: unknown): w is number =>
+  typeof w === "number" && Number.isInteger(w) && w >= 1 && w <= MAX_BV_WIDTH;
 
-const BV_PRED_OPS = new Set(["bv/eq", "bv/ule", "bv/ult"]);
+const isTaggedArray = (
+  node: unknown,
+  ops: ReadonlySet<string>
+): node is readonly [string, ...unknown[]] =>
+  Array.isArray(node) && typeof node[0] === "string" && ops.has(node[0]);
 
 export const isBvPredicate = (node: unknown): node is readonly unknown[] =>
-  Array.isArray(node) &&
-  typeof node[0] === "string" &&
-  BV_PRED_OPS.has(node[0]);
+  isTaggedArray(node, BV_PRED_OPS);
 
 export const isBvExpr = (node: unknown): boolean =>
-  Array.isArray(node) &&
-  typeof node[0] === "string" &&
-  BV_VALUE_OPS.has(node[0]);
+  isTaggedArray(node, BV_VALUE_OPS);
 
-const constBit = (ctx: BvContext, bit: boolean): number => {
-  const v = ctx.freshVar();
-  ctx.clauses.push([bit ? v : -v]);
-  return v;
-};
+const constBit = (ctx: BvContext, bit: boolean): number =>
+  emitConstLit(ctx.clauses, ctx.freshVar, bit);
 
-const gateAnd = (ctx: BvContext, a: number, b: number): number => {
-  const out = ctx.freshVar();
-  ctx.clauses.push([-out, a], [-out, b], [out, -a, -b]);
-  return out;
-};
+const gateAll = (ctx: BvContext, lits: readonly number[]): number =>
+  emitAndOrClauses("and", lits, ctx.clauses, ctx.freshVar());
 
-const gateOr = (ctx: BvContext, a: number, b: number): number => {
-  const out = ctx.freshVar();
-  ctx.clauses.push([out, -a], [out, -b], [-out, a, b]);
-  return out;
-};
+const gateAnd = (ctx: BvContext, a: number, b: number): number =>
+  gateAll(ctx, [a, b]);
 
-const gateXor = (ctx: BvContext, a: number, b: number): number => {
-  const out = ctx.freshVar();
-  ctx.clauses.push([-out, a, b], [-out, -a, -b], [out, -a, b], [out, a, -b]);
-  return out;
-};
+const gateOr = (ctx: BvContext, a: number, b: number): number =>
+  emitAndOrClauses("or", [a, b], ctx.clauses, ctx.freshVar());
+
+const gateXor = (ctx: BvContext, a: number, b: number): number =>
+  emitBinaryBoolClauses("xor", a, b, ctx.clauses, ctx.freshVar());
 
 const gateIff = (ctx: BvContext, a: number, b: number): number =>
   -gateXor(ctx, a, b);
-
-const gateAll = (ctx: BvContext, lits: readonly number[]): number => {
-  const out = ctx.freshVar();
-  for (const l of lits) {
-    ctx.clauses.push([-out, l]);
-  }
-  ctx.clauses.push([out, ...lits.map((l) => -l)]);
-  return out;
-};
 
 const bvConstBits = (
   ctx: BvContext,
@@ -110,19 +100,11 @@ const bvVarBits = (
   ctx: BvContext,
   name: string,
   width: number
-): readonly number[] => {
-  const existing = ctx.varBits.get(name);
-  if (existing !== undefined) {
-    return existing;
-  }
-  const bits: number[] = [];
-  for (let i = 0; i < width; i += 1) {
-    bits.push(ctx.freshVar());
-  }
-  ctx.varBits.set(name, bits);
-  ctx.widths.set(name, width);
-  return bits;
-};
+): readonly number[] =>
+  getOrSet(ctx.varBits, name, () => {
+    ctx.widths.set(name, width);
+    return Array.from({ length: width }, () => ctx.freshVar());
+  });
 
 const bvRippleAdd = (
   ctx: BvContext,
@@ -149,13 +131,7 @@ const inferBvWidth = (expr: unknown, ctx: BvContext): number => {
   if (!Array.isArray(expr) || typeof expr[0] !== "string") {
     return DEFAULT_BV_WIDTH;
   }
-  if (
-    expr[0] === "bv/const" &&
-    typeof expr[2] === "number" &&
-    Number.isInteger(expr[2]) &&
-    expr[2] >= 1 &&
-    expr[2] <= MAX_BV_WIDTH
-  ) {
+  if (expr[0] === "bv/const" && isValidBvWidth(expr[2])) {
     return expr[2];
   }
   for (let i = 1; i < expr.length; i += 1) {
@@ -173,24 +149,18 @@ const blastBvBinary = (
   b: readonly number[],
   ctx: BvContext
 ): readonly number[] => {
-  if (op === "bv/and") {
-    return a.map((ai, i) => gateAnd(ctx, ai, b[i] as number));
+  const gate = BITWISE_GATES[op];
+  if (gate !== undefined) {
+    return a.map((ai, i) => gate(ctx, ai, b[i] as number));
   }
-  if (op === "bv/or") {
-    return a.map((ai, i) => gateOr(ctx, ai, b[i] as number));
-  }
-  if (op === "bv/xor") {
-    return a.map((ai, i) => gateXor(ctx, ai, b[i] as number));
-  }
-  if (op === "bv/add") {
-    return bvRippleAdd(ctx, a, b, constBit(ctx, false));
-  }
-  return bvRippleAdd(
-    ctx,
-    a,
-    b.map((bi) => -bi),
-    constBit(ctx, true)
-  );
+  return op === "bv/add"
+    ? bvRippleAdd(ctx, a, b, constBit(ctx, false))
+    : bvRippleAdd(
+        ctx,
+        a,
+        b.map((bi) => -bi),
+        constBit(ctx, true)
+      );
 };
 
 const blastBvShift = (
@@ -207,20 +177,10 @@ const blastBvShift = (
   });
 };
 
-const BV_BINARY_OPS = new Set([
-  "bv/add",
-  "bv/and",
-  "bv/or",
-  "bv/sub",
-  "bv/xor",
-]);
-
 const isValidShift = (op: string, expr: readonly unknown[]): boolean =>
   (op === "bv/shl" || op === "bv/lshr") &&
   expr.length === 3 &&
-  typeof expr[2] === "number" &&
-  Number.isInteger(expr[2]) &&
-  expr[2] >= 0;
+  isNonNegativeInt(expr[2]);
 
 const blastBvCompound = (
   op: string,
@@ -229,11 +189,7 @@ const blastBvCompound = (
   ctx: BvContext
 ): Effect.Effect<readonly number[], EvaluationError> => {
   if (op === "bv/const" && typeof expr[1] === "number") {
-    const rawW = expr[2];
-    const w =
-      typeof rawW === "number" && rawW >= 1 && rawW <= MAX_BV_WIDTH
-        ? rawW
-        : width;
+    const w = isValidBvWidth(expr[2]) ? expr[2] : width;
     return Effect.succeed(bvConstBits(ctx, expr[1], w));
   }
   if (op === "bv/not" && expr.length === 2) {
@@ -254,7 +210,7 @@ const blastBvCompound = (
       return blastBvBinary(op, a, b, ctx);
     });
   }
-  return logicError(`proof/sat could not read formula ${show(expr)}.`);
+  return unreadableFormulaError(expr);
 };
 
 export const blastBvExpr = (
@@ -269,7 +225,7 @@ export const blastBvExpr = (
     return Effect.succeed(bvVarBits(ctx, expr, width));
   }
   if (!Array.isArray(expr) || typeof expr[0] !== "string") {
-    return logicError(`proof/sat could not read formula ${show(expr)}.`);
+    return unreadableFormulaError(expr);
   }
   return blastBvCompound(expr[0], expr, width, ctx);
 };
@@ -334,36 +290,6 @@ export const decodeBvModel = (
   return out;
 };
 
-/** Checks whether `needle` occurs strictly inside `haystack` (ADT occurs-check). */
-const occursStrictlyInside = (needle: string, haystack: unknown): boolean => {
-  if (!Array.isArray(haystack) || haystack.length < 2) {
-    return false;
-  }
-  for (let i = 1; i < haystack.length; i += 1) {
-    const arg = haystack[i];
-    if (arg === needle || occursStrictlyInside(needle, arg)) {
-      return true;
-    }
-  }
-  return false;
-};
-
-/** Checks whether an expression is an application of one of the declared ADT constructors. */
-const isCtorApp = (
-  expr: unknown,
-  constructors: ReadonlySet<string>
-): expr is readonly [string, ...unknown[]] =>
-  Array.isArray(expr) &&
-  typeof expr[0] === "string" &&
-  constructors.has(expr[0]);
-
-export interface AdtConflict {
-  readonly certificate: AdtAxiomCertificate;
-  readonly injectivityEqualities?: readonly (readonly [unknown, unknown])[];
-  readonly kind: "contradiction" | "injectivity";
-  readonly satLit: number;
-}
-
 const checkCtorVsCtor = (
   lhs: readonly [string, ...unknown[]],
   rhs: readonly [string, ...unknown[]],
@@ -418,10 +344,7 @@ const checkAdtAcyclicity = (
     : undefined;
 };
 
-/**
- * Checks ADT axioms (disjointness, acyclicity, injectivity) over asserted equalities.
- * `constructors` contains user-declared ADT constructors plus built-in `cons`/`nil`/`pair`.
- */
+/** Checks ADT axioms (disjointness, acyclicity, injectivity) over asserted equalities. `constructors` contains user-declared ADT constructors plus built-in `cons`/`nil`/`pair`. */
 export const checkAdtEqualities = (
   equalities: readonly {
     readonly lhs: unknown;
@@ -454,39 +377,6 @@ export const checkAdtEqualities = (
   return undefined;
 };
 
-const isCtorArray = (v: unknown): v is readonly [string, ...unknown[]] =>
-  Array.isArray(v) && typeof v[0] === "string";
-
-const checkAdtDisjoint = (lhs: unknown, rhs: unknown): boolean =>
-  isCtorArray(lhs) &&
-  isCtorArray(rhs) &&
-  (lhs[0] !== rhs[0] || lhs.length !== rhs.length);
-
-const checkAdtInjective = (lhs: unknown, rhs: unknown): boolean =>
-  isCtorArray(lhs) &&
-  isCtorArray(rhs) &&
-  lhs[0] === rhs[0] &&
-  lhs.length === rhs.length &&
-  lhs.length >= 2;
-
-const checkAdtAcyclic = (lhs: unknown, rhs: unknown): boolean =>
-  (typeof lhs === "string" && occursStrictlyInside(lhs, rhs)) ||
-  (typeof rhs === "string" && occursStrictlyInside(rhs, lhs));
-
-/** Trusted kernel checker for `adt-axiom` (disjointness, injectivity, acyclicity) certificates. */
-export const checkAdtAxiomCertificate = (cert: unknown): boolean => {
-  if (!isPlainObject(cert) || cert.kind !== "adt-axiom") {
-    return false;
-  }
-  if (cert.rule === "disjointness") {
-    return checkAdtDisjoint(cert.lhs, cert.rhs);
-  }
-  if (cert.rule === "injectivity") {
-    return checkAdtInjective(cert.lhs, cert.rhs);
-  }
-  return cert.rule === "acyclicity" && checkAdtAcyclic(cert.lhs, cert.rhs);
-};
-
 const buildSkolemSubst = (
   vars: readonly unknown[],
   counter: { value: number }
@@ -500,13 +390,6 @@ const buildSkolemSubst = (
   }
   return subst;
 };
-
-const SKOLEM_DISTRIBUTE_OPS = new Set([
-  "and",
-  "boolean/and",
-  "boolean/or",
-  "or",
-]);
 
 const isSkolemizableQuantifier = (
   node: readonly unknown[],
@@ -538,7 +421,7 @@ export const skolemizeFormula = (
   if (isSkolemizableQuantifier(node, polarity)) {
     const subst = buildSkolemSubst(node[1] as readonly unknown[], counter);
     return skolemizeFormula(
-      replaceBoundVars(node[2], subst),
+      substituteBoundVars(node[2], Object.keys(subst), subst),
       counter,
       polarity
     );
@@ -559,78 +442,45 @@ export const skolemizeFormula = (
   return node;
 };
 
-const replaceBoundVars = (
-  expr: unknown,
-  subst: Readonly<Record<string, string>>
-): unknown => {
-  if (typeof expr === "string" && Object.hasOwn(subst, expr)) {
-    return subst[expr];
-  }
-  if (!Array.isArray(expr) || expr[0] === "quote") {
-    return expr;
-  }
-  return expr.map((item) => replaceBoundVars(item, subst));
-};
-
-const matchAppArgs = (
-  pArgs: readonly unknown[],
-  tArgs: readonly string[],
-  bound: ReadonlySet<string>,
-  graph: EGraph,
-  exprById: ReadonlyMap<string, unknown>,
-  subst: ReadonlyMap<string, string>
-): readonly ReadonlyMap<string, string>[] => {
-  let cur: readonly ReadonlyMap<string, string>[] = [subst];
-  for (let i = 0; i < pArgs.length; i += 1) {
-    const pArg = pArgs[i];
-    const tArg = tArgs[i] as string;
-    cur = cur.flatMap((s) =>
-      matchTriggerModuloEGraph(pArg, tArg, bound, graph, exprById, s)
-    );
-    if (cur.length === 0) {
-      break;
-    }
-  }
-  return cur;
-};
-
-/**
- * Matches a trigger pattern against terms in an active `EGraph` modulo congruence
- * equivalence classes, returning substitutions mapping bound vars to concrete AST expressions.
- */
+/** Matches a trigger pattern against terms in an active `EGraph` modulo congruence equivalence classes, returning substitutions mapping bound vars to term IDs. */
 export const matchTriggerModuloEGraph = (
   pattern: unknown,
   termId: string,
   bound: ReadonlySet<string>,
   graph: EGraph,
-  exprById: ReadonlyMap<string, unknown>,
   subst: ReadonlyMap<string, string>
-): readonly ReadonlyMap<string, string>[] => {
-  if (typeof pattern === "string" && bound.has(pattern)) {
-    const existing = subst.get(pattern);
-    if (existing !== undefined) {
-      return graph.areEqual(existing, termId) ? [subst] : [];
-    }
-    const next = new Map(subst);
-    next.set(pattern, termId);
-    return [next];
-  }
-  if (!Array.isArray(pattern) || typeof pattern[0] !== "string") {
-    const key = typeof pattern === "string" ? pattern : JSON.stringify(pattern);
-    return graph.areEqual(key, termId) ? [subst] : [];
-  }
-  const fn = pattern[0];
-  const pArgs = pattern.slice(1);
-  const out: ReadonlyMap<string, string>[] = [];
-  for (const member of graph.getClassMembers(termId)) {
-    const app = graph.getApp(member);
-    if (
-      app !== undefined &&
-      app.fn === fn &&
-      app.args.length === pArgs.length
-    ) {
-      out.push(...matchAppArgs(pArgs, app.args, bound, graph, exprById, subst));
-    }
-  }
-  return out;
-};
+): readonly ReadonlyMap<string, string>[] =>
+  graph.matchPattern(exprToPatternTerm(pattern, bound), termId, subst);
+
+const BV_PRED_OPS = new Set(["bv/eq", "bv/ule", "bv/ult"]);
+
+const BITWISE_GATES: Readonly<
+  Record<string, (ctx: BvContext, a: number, b: number) => number>
+> = { "bv/and": gateAnd, "bv/or": gateOr, "bv/xor": gateXor };
+
+const BV_BINARY_OPS = new Set([
+  ...Object.keys(BITWISE_GATES),
+  "bv/add",
+  "bv/sub",
+]);
+
+const BV_VALUE_OPS = new Set([
+  ...BV_BINARY_OPS,
+  "bv/const",
+  "bv/lshr",
+  "bv/not",
+  "bv/shl",
+]);
+
+/** Checks whether an expression is an application of one of the declared ADT constructors. */
+const isCtorApp = isTaggedArray;
+
+/** Trusted kernel checker for `adt-axiom` (disjointness, injectivity, acyclicity) certificates. */
+export const checkAdtAxiomCertificate = checkAdtAxiomKernel;
+
+const SKOLEM_DISTRIBUTE_OPS = new Set([
+  "and",
+  "boolean/and",
+  "boolean/or",
+  "or",
+]);

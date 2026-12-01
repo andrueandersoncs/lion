@@ -1,0 +1,1543 @@
+{
+  "module": "query-options",
+  "target": "packages/core/src/logic/query-options.ts",
+  "description": "Options for `query`, `invariant`, `relation`, `retract`, and `define` forms: validation, sorting, paging, and assertion checking.",
+  "imports": [
+    { "from": "effect", "names": ["Effect"] },
+    { "from": "@/errors/evaluation", "names": ["LogicError"] },
+    { "from": "@/logic/aggregates", "names": ["AGGREGATORS"] },
+    {
+      "from": "@/logic/query-options-kernel",
+      "names": [
+        "isNonNegativeInt as isCount",
+        "isValidAssert",
+        "repeatedIn",
+        "validateKeyColumns"
+      ]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": ["compareValues", "isPlainObject", "show"],
+      "typeNames": ["CustomMerge"]
+    },
+    { "from": "@/schemas/evaluation", "names": ["fitsForm"] }
+  ],
+  "interfaces": {
+    "private:SortKey": "{\n  readonly descending: boolean;\n  readonly name: string;\n}",
+    "QueryOptions": "{\n  readonly assert?: Assertion;\n  readonly limit?: number;\n  readonly offset?: number;\n  readonly order: readonly SortKey[];\n}"
+  },
+  "types": {
+    "Assertion": "\"some\" | \"none\""
+  },
+  "constants": [
+    {
+      "name": "FORMS",
+      "doc": "The options each form takes, and an options record to show in messages.",
+      "export": false,
+      "value": {
+        "define": {
+          "example": "{\"persist\": true}",
+          "names": ["array/make", "persist"]
+        },
+        "invariant": {
+          "example": "{\"assert\": \"none\"}",
+          "names": ["array/make", "assert"]
+        },
+        "query": {
+          "example": "{\"order\": \"-points\", \"limit\": 10}",
+          "names": ["array/make", "order", "limit", "offset", "assert"]
+        },
+        "relation": {
+          "example": "{\"key\": [\"id\"]}",
+          "names": [
+            "array/make",
+            "key",
+            "schema",
+            "merge",
+            "description",
+            "synonyms",
+            "certified",
+            "references"
+          ]
+        },
+        "retract": {
+          "example": "{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}",
+          "names": ["array/make", "where"]
+        }
+      }
+    },
+    {
+      "name": "FORM_OPTION_NAMES",
+      "doc": "Every option key accepted by any Lion form, derived from the canonical `FORMS` table.",
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "set/values",
+        [
+          "set/from",
+          [
+            "array/flat-map",
+            ["object/values", "FORMS"],
+            ["lambda", ["form"], [".", "form", "names"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "SORT_KEY",
+      "doc": "`\"-points\"` sorts by `?points` in descending order; a `?` is optional.",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "^(-?)\\??([A-Za-z_][\\w-]*)$"]
+    },
+    {
+      "name": "MERGES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "array/map",
+        ["object/keys", "AGGREGATORS"],
+        ["lambda", ["kind"], ["template", "\"aggregate/", "kind", "\""]]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "fail",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["message", "string"]],
+      "returns": "Effect.Effect<never, LogicError>",
+      "body": ["effect/fail", ["new", "LogicError", { "message": "message" }]]
+    },
+    {
+      "name": "capitalizeForm",
+      "doc": "Capitalizes the first character of a Lion form name for error messages.",
+      "export": false,
+      "params": [["form", "string"]],
+      "returns": "string",
+      "body": [
+        "string/concat",
+        ["string/toUpperCase", ["string/slice", "form", 0, 1]],
+        ["string/slice", "form", 1]
+      ]
+    },
+    {
+      "name": "readOptions",
+      "doc": "Reads the options record of a form, and fails with what is wrong with it.",
+      "runtimeOnly": true,
+      "params": [["form", "keyof typeof FORMS"], ["options", "unknown"]],
+      "returns": "Effect.Effect<Record<string, unknown>, LogicError>",
+      "body": [
+        "begin",
+        ["define", "spec", ["index", "FORMS", "form"]],
+        ["define", "example", [".", "spec", "example"]],
+        ["define", "names", [".", "spec", "names"]],
+        ["define", "subject", ["capitalizeForm", "form"]],
+        [
+          "if",
+          ["not", ["isPlainObject", "options"]],
+          [
+            "return",
+            [
+              "fail",
+              [
+                "template",
+                "subject",
+                " options must be a record such as ",
+                "example",
+                ", but found ",
+                ["show", "options"],
+                "."
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "unknownKey",
+          [
+            "array/find",
+            ["object/keys", "options"],
+            ["lambda", ["key"], ["not", ["array/includes?", "names", "key"]]]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "unknownKey", ["undefined"]]],
+          [
+            "begin",
+            [
+              "define",
+              "known",
+              [
+                "cond",
+                [
+                  ["=", ["array/length", "names"], 1],
+                  [
+                    "template",
+                    "The only ",
+                    "form",
+                    " option is \"",
+                    ["index", "names", 0],
+                    "\"."
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "template",
+                    "subject",
+                    " options are ",
+                    [
+                      "string/join",
+                      [
+                        "array/map",
+                        "names",
+                        ["lambda", ["name"], ["template", "\"", "name", "\""]]
+                      ],
+                      ", "
+                    ],
+                    "."
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "fail",
+                [
+                  "template",
+                  "Unknown ",
+                  "form",
+                  " option \"",
+                  "unknownKey",
+                  "\". ",
+                  "known"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "count",
+          [
+            "array/find",
+            ["array/make", "limit", "offset"],
+            [
+              "lambda",
+              ["name"],
+              [
+                "and",
+                ["not", ["=", ["index", "options", "name"], ["undefined"]]],
+                ["not", ["isCount", ["index", "options", "name"]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "count", ["undefined"]]],
+          [
+            "return",
+            [
+              "fail",
+              [
+                "template",
+                "The ",
+                "form",
+                " option \"",
+                "count",
+                "\" must be a whole number of at least 0, but found ",
+                ["show", ["index", "options", "count"]],
+                "."
+              ]
+            ]
+          ]
+        ],
+        ["define", "assertVal", [".", "options", "assert"]],
+        [
+          "return",
+          [
+            "cond",
+            [["isValidAssert", "assertVal"], ["effect/succeed", "options"]],
+            [
+              "else",
+              [
+                "fail",
+                [
+                  "template",
+                  "The ",
+                  "form",
+                  " option \"assert\" must be \"some\" or \"none\", but found ",
+                  ["show", "assertVal"],
+                  "."
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseOrder",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["order", "unknown"],
+        ["outputs", "readonly string[] | undefined"]
+      ],
+      "returns": "Effect.Effect<readonly SortKey[], LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "specs",
+          [
+            "cond",
+            [["=", ["typeof", "order"], "string"], ["array/make", "order"]],
+            ["else", "order"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "and",
+              ["value/array?", "specs"],
+              [
+                "array/every?",
+                "specs",
+                ["lambda", ["spec"], ["=", ["typeof", "spec"], "string"]]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "yield*",
+              [
+                "fail",
+                [
+                  "template",
+                  "The query option \"order\" must be a variable name or a list of them, such as [\"-points\", \"name\"], but found ",
+                  ["show", "order"],
+                  "."
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "keys", ["array/make"], "SortKey[]"],
+        [
+          "for-of",
+          "spec",
+          "specs",
+          ["define", "match", [".call", "SORT_KEY", "exec", "spec"]],
+          ["define", "name", ["?.", "match", "[2]"]],
+          [
+            "if",
+            [
+              "or",
+              ["=", "name", ["undefined"]],
+              [
+                "and",
+                ["not", ["=", "outputs", ["undefined"]]],
+                ["not", ["array/includes?", "outputs", "name"]]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "available",
+                [
+                  "cond",
+                  [["=", "outputs", ["undefined"]], "none"],
+                  [
+                    "else",
+                    [
+                      "or",
+                      [
+                        "string/join",
+                        [
+                          "array/map",
+                          "outputs",
+                          ["lambda", ["output"], ["template", "?", "output"]]
+                        ],
+                        ", "
+                      ],
+                      "none"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "yield*",
+                  [
+                    "fail",
+                    [
+                      "template",
+                      "Cannot order by ",
+                      ["object/json-stringify", "spec"],
+                      ": the query's variables are ",
+                      "available",
+                      "."
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "array/push!",
+            "keys",
+            {
+              "descending": ["=", ["?.", "match", "[1]"], "-"],
+              "name": "name"
+            }
+          ]
+        ],
+        ["return", "keys"]
+      ]
+    },
+    {
+      "name": "parseQueryOptionsShape",
+      "doc": "Checks a query's options shape and sort-key syntax without requiring goal variables.",
+      "runtimeOnly": true,
+      "params": [["options", "unknown"]],
+      "returns": "Effect.Effect<QueryOptions, LogicError>",
+      "body": ["parseQueryOptions", "options", ["undefined"]]
+    },
+    {
+      "name": "repeats",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["name", "string"], ["column", "string"], ["where", "string"]],
+      "returns": "string",
+      "body": [
+        "template",
+        "Relation \"",
+        "name",
+        "\" repeats the column \"",
+        "column",
+        "\"",
+        "where",
+        "."
+      ]
+    },
+    {
+      "name": "noColumn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["column", "string"],
+        ["use", "\"key\" | \"merge\""],
+        ["columns", "readonly string[]"]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        "Relation \"",
+        "name",
+        "\" has no column \"",
+        "column",
+        "\" for its ",
+        "use",
+        ". Its columns are ",
+        ["object/json-stringify", "columns"],
+        "."
+      ]
+    },
+    {
+      "name": "keyProblem",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["columns", "readonly string[]"],
+        ["key", "readonly string[]"]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        ["define", "res", ["validateKeyColumns", "columns", "key"]],
+        [
+          "if",
+          ["=", [".", "res", "kind"], "empty"],
+          [
+            "return",
+            [
+              "template",
+              "Relation \"",
+              "name",
+              "\" needs at least one key column."
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "res", "kind"], "unknown"],
+          [
+            "return",
+            [
+              "noColumn",
+              "name",
+              ["as", [".", "res", "column"], "string"],
+              ["quote", "key"],
+              "columns"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["=", [".", "res", "kind"], "repeated"],
+              [
+                "repeats",
+                "name",
+                ["as", [".", "res", "column"], "string"],
+                " in its key"
+              ]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isCustomMerge",
+      "doc": "True for an already-evaluated custom merge descriptor passed into `declareRelation`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "value is CustomMerge",
+      "body": [
+        "and",
+        ["=", ["typeof", "value"], "object"],
+        ["not", ["=", "value", ["null"]]],
+        ["in-op", "fn", "value"],
+        ["in-op", "id", "value"],
+        ["in-op", "aci", "value"]
+      ]
+    },
+    {
+      "name": "isMergeLambdaForm",
+      "doc": "True for an inline lambda (or closed lambda IIFE) in a relation's `merge` option.",
+      "params": [["value", "unknown"]],
+      "returns": "value is readonly unknown[]",
+      "body": [
+        "and",
+        ["value/array?", "value"],
+        [
+          "or",
+          ["=", ["array/at", "value", 0], "lambda"],
+          [
+            "and",
+            ["value/array?", ["array/at", "value", 0]],
+            ["=", ["array/at", ["array/at", "value", 0], 0], "lambda"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidMergeLambda",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["if", ["not", ["isMergeLambdaForm", "value"]], ["return", false]],
+        ["let", "inner", ["undefined"], "unknown"],
+        [
+          "if",
+          ["=", ["index", "value", 0], "lambda"],
+          ["set!", "inner", "value"],
+          [
+            "if",
+            ["value/array?", ["index", "value", 0]],
+            ["set!", "inner", ["index", ["index", "value", 0], 2]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "and",
+            ["value/array?", "inner"],
+            ["fitsForm", "lambda", "inner"],
+            ["value/array?", ["index", "inner", 1]],
+            ["=", ["array/length", ["index", "inner", 1]], 2]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mergeProblem",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["columns", "readonly string[]"],
+        ["key", "readonly string[] | undefined"],
+        ["merge", "readonly (readonly [string, unknown])[]"]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "key", ["undefined"]],
+          [
+            "return",
+            [
+              "template",
+              "Relation \"",
+              "name",
+              "\" merges the rows a key gets, so it needs a key, as in {\"key\": [\"id\"], \"merge\": {...}}."
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          ["column", "kind"],
+          "merge",
+          [
+            "if",
+            ["not", ["array/includes?", "columns", "column"]],
+            [
+              "return",
+              ["noColumn", "name", "column", ["quote", "merge"], "columns"]
+            ]
+          ],
+          [
+            "if",
+            ["array/includes?", "key", "column"],
+            [
+              "return",
+              [
+                "template",
+                "Relation \"",
+                "name",
+                "\" cannot merge \"",
+                "column",
+                "\": it is part of the key, and the key says which rows merge."
+              ]
+            ]
+          ],
+          ["if", ["isCustomMerge", "kind"], ["continue"]],
+          [
+            "if",
+            ["isMergeLambdaForm", "kind"],
+            [
+              "begin",
+              [
+                "if",
+                ["not", ["isValidMergeLambda", "kind"]],
+                [
+                  "return",
+                  [
+                    "template",
+                    "Relation \"",
+                    "name",
+                    "\" merges \"",
+                    "column",
+                    "\" with ",
+                    ["show", "kind"],
+                    ", but a merge lambda must take 2 parameters."
+                  ]
+                ]
+              ],
+              ["continue"]
+            ]
+          ],
+          [
+            "if",
+            [
+              "or",
+              ["not", ["=", ["typeof", "kind"], "string"]],
+              [
+                "not",
+                ["array/includes?", "MERGES", ["object/json-stringify", "kind"]]
+              ]
+            ],
+            [
+              "return",
+              [
+                "template",
+                "Relation \"",
+                "name",
+                "\" merges \"",
+                "column",
+                "\" with ",
+                ["object/json-stringify", "kind"],
+                ", but a merge combines values with an aggregate, such as \"aggregate/sum\" or \"aggregate/min\"."
+              ]
+            ]
+          ]
+        ],
+        ["return"]
+      ]
+    },
+    {
+      "name": "isNonEmptyString",
+      "export": false,
+      "params": [["value", "unknown"]],
+      "returns": "value is string",
+      "body": [
+        "and",
+        ["value/string?", "value"],
+        ["number/greaterThan", ["string/length", ["string/trim", "value"]], 0]
+      ]
+    },
+    {
+      "name": "parseReferences",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "Readonly<Record<string, readonly [string, string]>> | undefined",
+      "body": [
+        "begin",
+        ["if", ["not", ["isPlainObject", "value"]], ["return", ["undefined"]]],
+        ["define", "result", {}, "Record<string, readonly [string, string]>"],
+        [
+          "for-of",
+          ["column", "target"],
+          ["object/entries", "value"],
+          [
+            "if",
+            [
+              "not",
+              [
+                "and",
+                ["value/array?", "target"],
+                ["=", ["array/length", "target"], 2],
+                ["isNonEmptyString", ["index", "target", 0]],
+                ["isNonEmptyString", ["index", "target", 1]]
+              ]
+            ],
+            ["return", ["undefined"]]
+          ],
+          [
+            "set-index!",
+            "result",
+            "column",
+            ["array/make", ["index", "target", 0], ["index", "target", 1]]
+          ]
+        ],
+        ["return", "result"]
+      ]
+    },
+    {
+      "name": "parseRelationMetadata",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["name", "string"], ["raw", "Record<string, unknown>"]],
+      "returns": "Effect.Effect<{ certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }, LogicError>",
+      "body": [
+        "begin",
+        ["define", "certified", [".", "raw", "certified"]],
+        ["define", "description", [".", "raw", "description"]],
+        ["define", "references", [".", "raw", "references"]],
+        ["define", "synonyms", [".", "raw", "synonyms"]],
+        [
+          "define",
+          "out",
+          {},
+          "{ certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }"
+        ],
+        [
+          "if",
+          ["not", ["=", "description", ["undefined"]]],
+          [
+            "begin",
+            [
+              "if",
+              ["not", ["=", ["typeof", "description"], "string"]],
+              [
+                "return",
+                [
+                  "fail",
+                  [
+                    "template",
+                    "The description of \"",
+                    "name",
+                    "\" must be a string, but found ",
+                    ["show", "description"],
+                    "."
+                  ]
+                ]
+              ]
+            ],
+            ["set-prop!", "out", "description", "description"]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "synonyms", ["undefined"]]],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "not",
+                [
+                  "and",
+                  ["value/array?", "synonyms"],
+                  ["array/every?", "synonyms", "isNonEmptyString"]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "fail",
+                  [
+                    "template",
+                    "The synonyms of \"",
+                    "name",
+                    "\" must be a list of non-empty strings, but found ",
+                    ["show", "synonyms"],
+                    "."
+                  ]
+                ]
+              ]
+            ],
+            ["set-prop!", "out", "synonyms", "synonyms"]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "certified", ["undefined"]]],
+          [
+            "begin",
+            [
+              "if",
+              ["not", ["=", ["typeof", "certified"], "boolean"]],
+              [
+                "return",
+                [
+                  "fail",
+                  [
+                    "template",
+                    "The certified option of \"",
+                    "name",
+                    "\" must be true or false, but found ",
+                    ["show", "certified"],
+                    "."
+                  ]
+                ]
+              ]
+            ],
+            ["set-prop!", "out", "certified", "certified"]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "references", ["undefined"]]],
+          [
+            "begin",
+            ["define", "parsedReferences", ["parseReferences", "references"]],
+            [
+              "if",
+              ["=", "parsedReferences", ["undefined"]],
+              [
+                "return",
+                [
+                  "fail",
+                  [
+                    "template",
+                    "The references of \"",
+                    "name",
+                    "\" must map a column name to [relation, column], as in {\"supplier_id\": [\"supplier\", \"id\"]}, but found ",
+                    ["show", "references"],
+                    "."
+                  ]
+                ]
+              ]
+            ],
+            ["set-prop!", "out", "references", "parsedReferences"]
+          ]
+        ],
+        ["return", ["effect/succeed", "out"]]
+      ]
+    },
+    {
+      "name": "referencesProblem",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["columns", "readonly string[]"],
+        ["references", "Readonly<Record<string, readonly [string, string]>>"]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "missing",
+          [
+            "array/find",
+            ["object/keys", "references"],
+            ["lambda", ["col"], ["not", ["array/includes?", "columns", "col"]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "missing", ["undefined"]], ["undefined"]],
+            [
+              "else",
+              [
+                "template",
+                "The references of \"",
+                "name",
+                "\" name \"",
+                "missing",
+                "\", which is not one of its columns (",
+                ["string/join", "columns", ", "],
+                ")."
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "validateRelationParts",
+      "doc": "Checks a relation's columns, key, merge, and references against each other; undefined if valid.",
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["columns", "readonly string[]"],
+        ["key?", "readonly string[]"],
+        ["merge?", "readonly (readonly [string, unknown])[]"],
+        ["references?", "Readonly<Record<string, readonly [string, string]>>"]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        ["define", "repeated", ["repeatedIn", "columns"]],
+        [
+          "return",
+          [
+            "??",
+            [
+              "??",
+              [
+                "??",
+                [
+                  "cond",
+                  [["=", "repeated", ["undefined"]], ["undefined"]],
+                  ["else", ["repeats", "name", "repeated", ""]]
+                ],
+                [
+                  "cond",
+                  [["=", "key", ["undefined"]], ["undefined"]],
+                  ["else", ["keyProblem", "name", "columns", "key"]]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "or",
+                    ["=", "merge", ["undefined"]],
+                    ["=", ["array/length", "merge"], 0]
+                  ],
+                  ["undefined"]
+                ],
+                ["else", ["mergeProblem", "name", "columns", "key", "merge"]]
+              ]
+            ],
+            [
+              "cond",
+              [["=", "references", ["undefined"]], ["undefined"]],
+              ["else", ["referencesProblem", "name", "columns", "references"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseRelationOptions",
+      "doc": "Parses and validates a relation's options record (`key`, `schema`, `merge`, ontology metadata).",
+      "runtimeOnly": true,
+      "params": [["name", "string"], ["options", "unknown"]],
+      "returns": "Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "raw",
+          [
+            "cond",
+            [["=", "options", ["undefined"]], {}],
+            ["else", ["yield*", ["readOptions", "relation", "options"]]]
+          ]
+        ],
+        ["define", "given", [".", "raw", "key"]],
+        ["define", "merge", [".", "raw", "merge"]],
+        ["define", "schema", [".", "raw", "schema"]],
+        [
+          "define",
+          "key",
+          [
+            "cond",
+            [["=", ["typeof", "given"], "string"], ["array/make", "given"]],
+            ["else", "given"]
+          ]
+        ],
+        [
+          "define",
+          "isKey",
+          [
+            "and",
+            ["value/array?", "key"],
+            [
+              "array/every?",
+              "key",
+              ["lambda", ["column"], ["=", ["typeof", "column"], "string"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["or", ["=", "key", ["undefined"]], "isKey"]],
+          [
+            "return",
+            [
+              "yield*",
+              [
+                "fail",
+                [
+                  "template",
+                  "The key of \"",
+                  "name",
+                  "\" must be a column name or a list of them, but found ",
+                  ["show", "given"],
+                  "."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "or",
+              ["=", "schema", ["undefined"]],
+              ["=", ["typeof", "schema"], "string"]
+            ]
+          ],
+          [
+            "return",
+            [
+              "yield*",
+              [
+                "fail",
+                [
+                  "template",
+                  "The schema of \"",
+                  "name",
+                  "\" must be the name of a declared schema, but found ",
+                  ["show", "schema"],
+                  "."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "merges",
+          [
+            "cond",
+            [["isPlainObject", "merge"], ["object/entries", "merge"]],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "merge", ["undefined"]]],
+            [
+              "or",
+              ["=", "merges", ["undefined"]],
+              [
+                "not",
+                [
+                  "array/every?",
+                  "merges",
+                  [
+                    "lambda",
+                    ["entry"],
+                    [
+                      "begin",
+                      ["define", "kind", ["index", "entry", 1]],
+                      [
+                        "or",
+                        ["=", ["typeof", "kind"], "string"],
+                        ["isMergeLambdaForm", "kind"],
+                        ["isCustomMerge", "kind"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "yield*",
+              [
+                "fail",
+                [
+                  "template",
+                  "The merge of \"",
+                  "name",
+                  "\" must be a record from a column to the aggregate that joins its values, as in {\"price\": \"aggregate/min\"}, but found ",
+                  ["show", "merge"],
+                  "."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "metadata",
+          ["yield*", ["parseRelationMetadata", "name", "raw"]]
+        ],
+        [
+          "return",
+          {
+            "key": ["as", "key", "readonly string[] | undefined"],
+            "merge": [
+              "as",
+              "merges",
+              "readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined"
+            ],
+            "metadata": "metadata",
+            "schema": "schema"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "parseRelationDeclaration",
+      "doc": "Validates a relation declaration's options, columns, key, merge, and references together.",
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["columns", "readonly string[]"],
+        ["options", "unknown"]
+      ],
+      "returns": "Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError>",
+      "body": [
+        "effect/flatMap",
+        ["parseRelationOptions", "name", "options"],
+        [
+          "lambda",
+          ["parsed"],
+          [
+            "begin",
+            [
+              "define",
+              "problem",
+              [
+                "validateRelationParts",
+                "name",
+                "columns",
+                [".", "parsed", "key"],
+                [".", "parsed", "merge"],
+                [".", [".", "parsed", "metadata"], "references"]
+              ]
+            ],
+            [
+              "cond",
+              [["=", "problem", ["undefined"]], ["effect/succeed", "parsed"]],
+              ["else", ["fail", "problem"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseRetractOptions",
+      "doc": "Reads a conditional retraction's options record (`{\"where\": goal}`).",
+      "runtimeOnly": true,
+      "params": [["options", "unknown"]],
+      "returns": "Effect.Effect<unknown, LogicError>",
+      "body": [
+        "effect/flatMap",
+        ["readOptions", "retract", "options"],
+        [
+          "lambda",
+          ["raw"],
+          [
+            "cond",
+            [
+              ["=", [".", "raw", "where"], ["undefined"]],
+              [
+                "fail",
+                "Retract options need \"where\", such as {\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}."
+              ]
+            ],
+            ["else", ["effect/succeed", [".", "raw", "where"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseDefineOptions",
+      "doc": "Reads a define form's optional options record (`{\"persist\": true}`).",
+      "runtimeOnly": true,
+      "params": [["options", "unknown"]],
+      "returns": "Effect.Effect<{ readonly persist: boolean }, LogicError>",
+      "body": [
+        "effect/flatMap",
+        ["readOptions", "define", "options"],
+        [
+          "lambda",
+          ["raw"],
+          [
+            "cond",
+            [
+              ["=", ["typeof", [".", "raw", "persist"]], "boolean"],
+              ["effect/succeed", { "persist": [".", "raw", "persist"] }]
+            ],
+            [
+              "else",
+              [
+                "fail",
+                [
+                  "template",
+                  "The define option \"persist\" must be true or false, but found ",
+                  ["show", [".", "raw", "persist"]],
+                  "."
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseInvariantOptions",
+      "doc": "Reads an invariant's options record. Its one option, \"assert\", is required.",
+      "runtimeOnly": true,
+      "params": [["options", "unknown"]],
+      "returns": "Effect.Effect<Assertion, LogicError>",
+      "body": [
+        "effect/flatMap",
+        ["readOptions", "invariant", "options"],
+        [
+          "lambda",
+          ["raw"],
+          [
+            "cond",
+            [
+              ["=", [".", "raw", "assert"], ["undefined"]],
+              [
+                "fail",
+                "An invariant needs the option \"assert\", set to \"some\" or \"none\", such as {\"assert\": \"none\"}."
+              ]
+            ],
+            [
+              "else",
+              ["effect/succeed", ["as", [".", "raw", "assert"], "Assertion"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseQueryOptions",
+      "doc": "Reads and checks a query's options record.",
+      "runtimeOnly": true,
+      "params": [
+        ["options", "unknown"],
+        ["outputs", "readonly string[] | undefined"]
+      ],
+      "returns": "Effect.Effect<QueryOptions, LogicError>",
+      "body": [
+        "cond",
+        [
+          ["=", "options", ["undefined"]],
+          ["effect/succeed", { "order": ["array/make"] }]
+        ],
+        [
+          "else",
+          [
+            "effect/gen",
+            ["define", "raw", ["yield*", ["readOptions", "query", "options"]]],
+            [
+              "define",
+              "order",
+              [
+                "cond",
+                [["=", [".", "raw", "order"], ["undefined"]], ["array/make"]],
+                [
+                  "else",
+                  ["yield*", ["parseOrder", [".", "raw", "order"], "outputs"]]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "unless",
+                  ["=", [".", "raw", "assert"], ["undefined"]],
+                  "assert",
+                  ["as", [".", "raw", "assert"], "Assertion"]
+                ],
+                [
+                  "unless",
+                  ["=", [".", "raw", "limit"], ["undefined"]],
+                  "limit",
+                  ["as", [".", "raw", "limit"], "number"]
+                ],
+                [
+                  "unless",
+                  ["=", [".", "raw", "offset"], ["undefined"]],
+                  "offset",
+                  ["as", [".", "raw", "offset"], "number"]
+                ],
+                ["kv", "order", "order"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "exampleOf",
+      "doc": "The answer a message shows as an example: the first in sort order.",
+      "runtimeOnly": true,
+      "params": [["rows", "readonly Record<string, unknown>[]"]],
+      "returns": "Record<string, unknown>",
+      "body": [
+        ".call",
+        "rows",
+        "reduce",
+        [
+          "lambda",
+          ["least", "row"],
+          [
+            "cond",
+            [["number/lessThan", ["compareValues", "row", "least"], 0], "row"],
+            ["else", "least"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "assertionProblem",
+      "doc": "Describes how a goal's answers break an assertion, or returns undefined.",
+      "runtimeOnly": true,
+      "params": [
+        ["subject", "string"],
+        ["assert", "Assertion | undefined"],
+        ["rows", "readonly Record<string, unknown>[]"],
+        ["goal", "unknown"]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["and", ["=", "assert", "some"], ["=", ["array/length", "rows"], 0]],
+          [
+            "return",
+            [
+              "template",
+              "The ",
+              "subject",
+              " expected at least one answer but found none: ",
+              ["show", "goal"],
+              "."
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", "assert", "none"],
+            ["number/greaterThan", ["array/length", "rows"], 0]
+          ],
+          [
+            "return",
+            [
+              "template",
+              "The ",
+              "subject",
+              " expected no answers but found ",
+              ["array/length", "rows"],
+              ", such as ",
+              ["object/json-stringify", ["exampleOf", "rows"]],
+              ": ",
+              ["show", "goal"],
+              "."
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "compareRows",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["keys", "readonly SortKey[]"]],
+      "returns": "(a: Record<string, unknown>, b: Record<string, unknown>) => number",
+      "body": [
+        "lambda",
+        [["a", "Record<string, unknown>"], ["b", "Record<string, unknown>"]],
+        [
+          "begin",
+          [
+            "for-of",
+            "key",
+            "keys",
+            [
+              "define",
+              "order",
+              [
+                "compareValues",
+                ["index", "a", [".", "key", "name"]],
+                ["index", "b", [".", "key", "name"]]
+              ]
+            ],
+            [
+              "if",
+              ["not", ["=", "order", 0]],
+              [
+                "return",
+                [
+                  "cond",
+                  [[".", "key", "descending"], ["number/negate", "order"]],
+                  ["else", "order"]
+                ]
+              ]
+            ]
+          ],
+          ["return", 0]
+        ]
+      ]
+    },
+    {
+      "name": "applyQueryOptions",
+      "doc": "Sorts and pages a query's answers. Its assertion is checked before.",
+      "runtimeOnly": true,
+      "params": [
+        ["rows", "readonly Record<string, unknown>[]"],
+        ["options", "QueryOptions"]
+      ],
+      "returns": "readonly Record<string, unknown>[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "sorted",
+          [
+            "cond",
+            [["=", ["array/length", [".", "options", "order"]], 0], "rows"],
+            [
+              "else",
+              [
+                "array/sort-by",
+                "rows",
+                ["compareRows", [".", "options", "order"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "start", ["??", [".", "options", "offset"], 0]],
+        [
+          "return",
+          [
+            ".call",
+            "sorted",
+            "slice",
+            "start",
+            [
+              "cond",
+              [["=", [".", "options", "limit"], ["undefined"]], ["undefined"]],
+              ["else", ["number/add", "start", [".", "options", "limit"]]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isMergeLambdaForm accepts direct lambdas and closed lambda IIFEs while rejecting non-lambdas",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isMergeLambdaForm",
+            ["array/make", "lambda", ["array/make", "a", "b"], "a"]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isMergeLambdaForm",
+            [
+              "array/make",
+              [
+                "array/make",
+                "lambda",
+                ["array/make"],
+                ["array/make", "lambda", ["array/make", "a", "b"], "a"]
+              ]
+            ]
+          ],
+          true
+        ],
+        ["=", ["isMergeLambdaForm", "aggregate/sum"], false],
+        ["=", ["isMergeLambdaForm", ["array/make", "quote", "x"]], false]
+      ]
+    },
+    {
+      "name": "isNonEmptyString accepts trimmed non-empty strings and rejects whitespace-only or non-string values",
+      "goal": [
+        "and",
+        ["=", ["isNonEmptyString", "id"], true],
+        ["=", ["isNonEmptyString", "   "], false],
+        ["=", ["isNonEmptyString", ""], false],
+        ["=", ["isNonEmptyString", 42], false]
+      ]
+    },
+    {
+      "name": "capitalizeForm uppercases the leading character of every Lion form name",
+      "goal": [
+        "and",
+        ["=", ["capitalizeForm", "query"], "Query"],
+        ["=", ["capitalizeForm", "relation"], "Relation"],
+        ["=", ["capitalizeForm", "invariant"], "Invariant"]
+      ]
+    }
+  ]
+}

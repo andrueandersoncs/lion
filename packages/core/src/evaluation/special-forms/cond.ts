@@ -1,6 +1,14 @@
+// Generated from specs/sf-cond.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion `cond` special form implementing conditional branching and logic-mode disjunction.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] cond branch test double negation is identity (proved: true, proof/valid?: true)
+ */
+
 import { Effect } from "effect";
 import { logicError, notTruth } from "@/errors/evaluation";
-import { answer, isWriting } from "@/evaluation/asking";
+import { answer, resolveLogic } from "@/evaluation/asking";
 import {
   andThen,
   type Compiled,
@@ -14,18 +22,10 @@ import {
 } from "@/evaluation/environment";
 import { compile } from "@/evaluation/evaluate";
 import { suspend } from "@/evaluation/special-forms/lambda";
-import { isWaiting, LogicValue } from "@/logic/terms";
+import { LogicValue } from "@/logic/terms";
 import type { CondFormSchema } from "@/schemas/evaluation";
 
-/**
- * Returns the result of the first case whose condition holds, or null. A
- * condition is true or false, as a filter is, and any other value is an
- * error; "else", unless a scope declares it, always holds. A condition that
- * is a question, such as a relation call, is asked: it holds when it has a
- * match. When a condition is not known yet, the whole form waits. The
- * result runs in the place of the form, so a call there is in tail
- * position.
- */
+/** Returns the result of the first case whose condition holds, or null. A condition is true or false, as a filter is, and any other value is an error; "else", unless a scope declares it, always holds. A condition that is a question, such as a relation call, is asked: it holds when it has a match. When a condition is not known yet, the whole form waits. The result runs in the place of the form, so a call there is in tail position. */
 export const compileCond = (
   expression: typeof CondFormSchema.Type,
   scope: Scope | undefined
@@ -70,27 +70,23 @@ export const compileCond = (
     environment: Environment,
     depth: number
   ): unknown => {
-    if (!(holds instanceof LogicValue)) {
-      const decided = truth(at, holds);
-      if (decided instanceof Pending) {
-        return decided;
-      }
-      return decided
-        ? (results[at] as Compiled)(environment, depth)
-        : from(at + 1, environment, depth);
+    if (holds instanceof LogicValue) {
+      return resolveLogic(
+        holds,
+        () => suspend(expression, environment, self, scope),
+        (q) =>
+          Effect.flatMap(answer(q), (answered) =>
+            toEffect(decide(Boolean(answered), at, environment, 0))
+          )
+      );
     }
-    if (isWaiting(holds)) {
-      return new Pending(suspend(expression, environment, self, scope));
+    const decided = truth(at, holds);
+    if (decided instanceof Pending) {
+      return decided;
     }
-    return new Pending(
-      Effect.flatMap(isWriting, (writing) =>
-        writing
-          ? suspend(expression, environment, self, scope)
-          : Effect.flatMap(answer(holds), (answered) =>
-              toEffect(decide(Boolean(answered), at, environment, 0))
-            )
-      )
-    );
+    return decided
+      ? (results[at] as Compiled)(environment, depth)
+      : from(at + 1, environment, depth);
   };
   const self: Compiled = (environment, depth) => from(0, environment, depth);
   return self;

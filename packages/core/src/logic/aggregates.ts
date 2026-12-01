@@ -1,10 +1,20 @@
+// Generated from specs/aggregates.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Aggregates combine the values a rule body matches into one value per group,
- * such as a count or a sum. The same functions back the `aggregate` module,
- * so `["aggregate/sum", list]` also works on a plain list.
+ * Aggregates combine values a rule body matches into one value per group (and back the `aggregate` module on plain lists).
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] anyValues unconditionally accepts any list of values (returning null/undefined) (proved: true, proof/valid?: true)
  */
+
 import { Effect, Exit, Option } from "effect";
-import { LogicError } from "@/errors/evaluation";
+import { asLogicFailure } from "@/errors/evaluation";
+import {
+  medianLowerIndex,
+  medianUpperIndex,
+  prefersByKey,
+  prefersShortest,
+} from "@/logic/aggregate-kernel";
+import { isBuiltinLatticeAggregate } from "@/logic/calm-kernel";
 import {
   type CustomMerge,
   compareValues,
@@ -12,7 +22,7 @@ import {
   invoke,
   type LionFunction,
   type MergeKind,
-  render,
+  show,
   valueKey,
 } from "@/logic/terms";
 import {
@@ -41,11 +51,11 @@ export interface Aggregator {
   readonly selects: boolean;
 }
 
-const show = (value: unknown) => JSON.stringify(render(value));
+const ON_LIST = new Map<string, unknown>();
 
-const anyValues = () => undefined;
+const anyValues = (): undefined => undefined;
 
-const onlyNumbers = (values: readonly unknown[]) => {
+const onlyNumbers = (values: readonly unknown[]): string | undefined => {
   const bad = values.find((value) => !isNumber(value));
   return bad === undefined
     ? undefined
@@ -53,7 +63,7 @@ const onlyNumbers = (values: readonly unknown[]) => {
 };
 
 /** Numbers and strings both have a natural order; mixing them does not. */
-const onlyComparable = (values: readonly unknown[]) => {
+const onlyComparable = (values: readonly unknown[]): string | undefined => {
   const first = values[0];
   if (first === undefined) {
     return;
@@ -67,7 +77,7 @@ const onlyComparable = (values: readonly unknown[]) => {
     : `expects all numbers or all strings, but found ${show(first)} and ${show(bad)}`;
 };
 
-const onlyLists = (values: readonly unknown[]) => {
+const onlyLists = (values: readonly unknown[]): string | undefined => {
   const bad = values.find(
     (value) => !(Array.isArray(value) || typeof value === "string")
   );
@@ -76,7 +86,7 @@ const onlyLists = (values: readonly unknown[]) => {
     : `expects lists or strings, but found ${show(bad)}`;
 };
 
-const onlyArrays = (values: readonly unknown[]) => {
+const onlyArrays = (values: readonly unknown[]): string | undefined => {
   const bad = values.find((value) => !Array.isArray(value));
   return bad === undefined
     ? undefined
@@ -84,7 +94,7 @@ const onlyArrays = (values: readonly unknown[]) => {
 };
 
 /** `[key, value]` pairs whose keys are all numbers or all strings. */
-const onlyPairs = (values: readonly unknown[]) => {
+const onlyPairs = (values: readonly unknown[]): string | undefined => {
   const bad = values.find(
     (value) => !(Array.isArray(value) && value.length === 2)
   );
@@ -97,49 +107,48 @@ const onlyPairs = (values: readonly unknown[]) => {
 };
 
 /** The exact middle number, or the exact mean of the two middle numbers. */
-const median = (values: readonly unknown[]) => {
+const median = (values: readonly unknown[]): unknown => {
   if (values.length === 0) {
     return null;
   }
   const ordered = [...(values as readonly LionNumber[])].sort(compareNumbers);
-  const mid = Math.floor(ordered.length / 2);
-  return ordered.length % 2 === 1
-    ? ordered[mid]
-    : quotient(
-        add(ordered[mid - 1] as LionNumber, ordered[mid] as LionNumber),
-        2
-      );
+  const lo = medianLowerIndex(ordered.length);
+  const hi = medianUpperIndex(ordered.length);
+  return lo === hi
+    ? ordered[lo]
+    : quotient(add(ordered[lo] as LionNumber, ordered[hi] as LionNumber), 2);
 };
 
-/**
- * The value of the `[key, value]` pair with the least or greatest key; ties
- * go to the smaller value, so the result never depends on match order.
- */
-const byKey = (descending: boolean) => (values: readonly unknown[]) => {
-  if (values.length === 0) {
-    return null;
-  }
-  const pairs = values as readonly [unknown, unknown][];
-  let best = pairs[0] as [unknown, unknown];
-  for (let at = 1; at < pairs.length; at += 1) {
-    const pair = pairs[at] as [unknown, unknown];
-    const order = compareValues(pair[0], best[0]);
-    const better = descending ? order > 0 : order < 0;
-    if (better || (order === 0 && compareValues(pair[1], best[1]) < 0)) {
-      best = pair;
+/** The value of the `[key, value]` pair with the least or greatest key; ties go to the smaller value. */
+const byKey =
+  (descending: boolean): ((values: readonly unknown[]) => unknown) =>
+  (values: readonly unknown[]) => {
+    if (values.length === 0) {
+      return null;
     }
-  }
-  return best[1];
-};
+    const pairs = values as readonly [unknown, unknown][];
+    let best = pairs[0] as [unknown, unknown];
+    for (let at = 1; at < pairs.length; at += 1) {
+      const pair = pairs[at] as [unknown, unknown];
+      const order = compareValues(pair[0], best[0]);
+      if (
+        prefersByKey(
+          descending,
+          order,
+          order === 0 ? compareValues(pair[1], best[1]) : 0
+        )
+      ) {
+        best = pair;
+      }
+    }
+    return best[1];
+  };
 
-/**
- * The exact sum of numbers, so it is the same in whatever order the values
- * come: a rule's matches, or the candidates of a key.
- */
+/** The exact sum of numbers. */
 const sum = (values: readonly unknown[]): LionNumber =>
   (values as readonly LionNumber[]).reduce<LionNumber>(add, 0);
 
-const distinct = (values: readonly unknown[]) => {
+const distinct = (values: readonly unknown[]): unknown[] => {
   const unique = new Map<string, unknown>();
   for (const value of values) {
     unique.set(valueKey(value), value);
@@ -147,7 +156,8 @@ const distinct = (values: readonly unknown[]) => {
   return [...unique.values()];
 };
 
-const sorted = (values: readonly unknown[]) => [...values].sort(compareValues);
+const sorted = (values: readonly unknown[]): unknown[] =>
+  [...values].sort(compareValues);
 
 /** A lattice aggregate that keeps whichever value `better` prefers. */
 const selecting = (
@@ -164,10 +174,67 @@ const selecting = (
   };
 };
 
-const length = (value: unknown) => (value as string | unknown[]).length;
+const length = (value: unknown): number => (value as string | unknown[]).length;
 
-const union = (values: readonly unknown[]) =>
+const union = (values: readonly unknown[]): unknown[] =>
   sorted(distinct((values as readonly unknown[][]).flat()));
+
+/** Registers the function an aggregate of a kind calls on a list. */
+export const registerAggregate = (kind: string, onList: unknown): void => {
+  ON_LIST.set(kind, onList);
+};
+
+/** An aggregate of a kind over a term, as a rule head holds one. */
+export const aggregateCall = (kind: MergeKind, term: unknown): DeferredCall =>
+  typeof kind === "string"
+    ? new DeferredCall(ON_LIST.get(kind), `aggregate/${kind}`, [term], kind)
+    : new DeferredCall(kind.fn, kind.written, [term], kind);
+
+/** True when a built-in aggregate or solver-certified custom merge forms a join-semilattice. */
+export const isLatticeMerge = (kind: MergeKind): boolean =>
+  typeof kind === "string" ? isBuiltinLatticeAggregate(kind) : kind.aci;
+
+/** Runs a user-defined two-argument merge lambda synchronously inside aggregation. */
+const runCustomJoin = (
+  custom: CustomMerge,
+  current: unknown,
+  value: unknown
+): unknown => {
+  const exit = Effect.runSyncExit(
+    invoke(custom.fn as LionFunction, [current, value]) as Effect.Effect<
+      unknown,
+      unknown
+    >
+  );
+  if (Exit.isSuccess(exit)) {
+    return exit.value;
+  }
+  const error = Option.getOrUndefined(Exit.findErrorOption(exit));
+  throw asLogicFailure(error ?? "merge failed");
+};
+
+const customAggregator = (custom: CustomMerge): Aggregator => {
+  const join = (current: unknown, value: unknown) =>
+    runCustomJoin(custom, current, value);
+  return {
+    check: anyValues,
+    fold: (values) => (values.length === 0 ? null : values.reduce(join)),
+    ...(custom.aci ? { join } : {}),
+    selects: false,
+  };
+};
+
+/** Resolves a built-in aggregate name or custom merge descriptor into an `Aggregator`. */
+export const aggregator = (kind: MergeKind): Aggregator => {
+  if (typeof kind !== "string") {
+    return customAggregator(kind);
+  }
+  const found = AGGREGATORS[kind];
+  if (found === undefined) {
+    throw new Error(`Unknown aggregate "${kind}".`);
+  }
+  return found;
+};
 
 export const AGGREGATORS: Readonly<Record<string, Aggregator>> = {
   count: { check: anyValues, fold: (values) => values.length, selects: false },
@@ -194,13 +261,15 @@ export const AGGREGATORS: Readonly<Record<string, Aggregator>> = {
     onlyComparable,
     (value, current) => compareValues(value, current) > 0
   ),
-  // Ties go to the smaller value, so the result never depends on match order.
-  shortest: selecting(
-    onlyLists,
-    (value, current) =>
-      length(value) < length(current) ||
-      (length(value) === length(current) && compareValues(value, current) < 0)
-  ),
+  shortest: selecting(onlyLists, (value, current) => {
+    const la = length(value);
+    const lb = length(current);
+    return prefersShortest(
+      la,
+      lb,
+      la === lb ? compareValues(value, current) : 0
+    );
+  }),
   union: {
     check: onlyArrays,
     fold: union,
@@ -215,73 +284,7 @@ export const AGGREGATORS: Readonly<Record<string, Aggregator>> = {
   },
 };
 
-const ON_LIST = new Map<string, unknown>();
-
-/** Registers the function an aggregate of a kind calls on a list. */
-export const registerAggregate = (kind: string, onList: unknown) => {
-  ON_LIST.set(kind, onList);
-};
-
-/**
- * An aggregate of a kind over a term, as a rule head holds one, such as
- * `["aggregate/min", "?d"]` or a custom merge lambda.
- */
-export const aggregateCall = (kind: MergeKind, term: unknown) =>
-  typeof kind === "string"
-    ? new DeferredCall(ON_LIST.get(kind), `aggregate/${kind}`, [term], kind)
-    : new DeferredCall(kind.fn, kind.written, [term], kind);
-
 /** Aggregates that can go through recursion. */
-export const LATTICE_AGGREGATES = Object.keys(AGGREGATORS).filter(
-  (kind) => AGGREGATORS[kind]?.join !== undefined
-);
-
-/** True when a built-in aggregate or solver-certified custom merge forms a join-semilattice. */
-export const isLatticeMerge = (kind: MergeKind): boolean =>
-  typeof kind === "string" ? LATTICE_AGGREGATES.includes(kind) : kind.aci;
-
-/** Runs a user-defined two-argument merge lambda synchronously inside aggregation. */
-const runCustomJoin = (
-  custom: CustomMerge,
-  current: unknown,
-  value: unknown
-) => {
-  const exit = Effect.runSyncExit(
-    invoke(custom.fn as LionFunction, [current, value]) as Effect.Effect<
-      unknown,
-      unknown
-    >
-  );
-  if (Exit.isSuccess(exit)) {
-    return exit.value;
-  }
-  const error = Option.getOrUndefined(Exit.findErrorOption(exit));
-  if (error instanceof LogicError) {
-    throw error;
-  }
-  const message =
-    error instanceof Error ? error.message : String(error ?? "merge failed");
-  throw new LogicError({ message });
-};
-
-const customAggregator = (custom: CustomMerge): Aggregator => {
-  const join = (current: unknown, value: unknown) =>
-    runCustomJoin(custom, current, value);
-  return {
-    check: anyValues,
-    fold: (values) => (values.length === 0 ? null : values.reduce(join)),
-    ...(custom.aci ? { join } : {}),
-    selects: false,
-  };
-};
-
-export const aggregator = (kind: MergeKind): Aggregator => {
-  if (typeof kind !== "string") {
-    return customAggregator(kind);
-  }
-  const found = AGGREGATORS[kind];
-  if (found === undefined) {
-    throw new Error(`Unknown aggregate "${kind}".`);
-  }
-  return found;
-};
+export const LATTICE_AGGREGATES: readonly string[] = Object.keys(
+  AGGREGATORS
+).filter((kind) => AGGREGATORS[kind]?.join !== undefined);

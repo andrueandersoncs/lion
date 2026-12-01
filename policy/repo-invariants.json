@@ -75,6 +75,20 @@
   ],
   [
     "relation",
+    "pure_kernel_file",
+    ["path"],
+    {
+      "certified": true,
+      "description": "Trusted proof-kernel and exact-math source modules in @lionlang/core that must never import the evaluator or analysis layers",
+      "key": ["path"],
+      "references": {
+        "path": ["source_file", "path"]
+      },
+      "synonyms": ["trusted_kernel_module"]
+    }
+  ],
+  [
+    "relation",
     "pkg_version_source",
     ["pkg", "source", "version"],
     {
@@ -352,6 +366,51 @@
     ["forbidden_layer_edge", "types", "logic"],
     ["forbidden_layer_edge", "types", "modules"],
     ["forbidden_layer_edge", "types", "analysis"],
+    ["pure_kernel_file", "packages/core/src/numbers/exact.ts"],
+    ["pure_kernel_file", "packages/core/src/numbers/exact-math.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/certificate.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/certificate-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/sat.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/euf.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/euf-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/polynomial.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/ltl.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/ltl-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/trace-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calc.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calc-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calc-ops.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/proof-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/polynomial-ops.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/quorum-core.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/sat-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/smt-theory-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/temporal-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/simp-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calm-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/dpll-t-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/invariant-cert-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/sos-kernel.ts"],
+    [
+      "pure_kernel_file",
+      "packages/core/src/evaluation/edit-distance-kernel.ts"
+    ],
+    ["pure_kernel_file", "packages/core/src/evaluation/wire-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/evaluation/sandbox-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/aggregate-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/envelope-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/journal-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/magic-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/ontology-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/pdr-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/prolly-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/query-options-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/spine-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/weights-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/modules/graph-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/modules/quantity-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/numbers/calendar-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
     ["complexity_ceiling", 14]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
@@ -566,5 +625,12 @@
     ],
     ["core_message", "?text"],
     ["not", ["read_message", "?text"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "pure-kernel-boundary", "?path", "?target"],
+    ["pure_kernel_file", "?path"],
+    ["file_import", "?path", "?target", "?to_layer"],
+    ["in", "?to_layer", ["quote", ["evaluation", "analysis", "modules"]]]
   ]
 ]

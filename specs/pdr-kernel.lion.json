@@ -1,0 +1,203 @@
+{
+  "target": "packages/core/src/logic/pdr-kernel.ts",
+  "description": "Verified IC3/PDR Farkas-certificate guard, B-side partitioning predicate, and monotone Farkas weight accumulation kernel.",
+  "dynamicTypes": true,
+  "imports": [
+    {
+      "from": "@/logic/certificate",
+      "typeNames": ["Certificate"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": ["isPlainObject", "ownGet"],
+      "lionAliases": {
+        "isPlainObject": "value/object?"
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "isFarkasCert",
+      "doc": "Type guard verifying that an unknown value has the structure of a non-empty Farkas `Certificate`.",
+      "params": [["value", "unknown"]],
+      "returns": "value is Certificate",
+      "body": [
+        "and",
+        ["isPlainObject", "value"],
+        ["value/array?", ["object/get", "value", "constraints", null]],
+        ["value/array?", ["object/get", "value", "steps", null]],
+        [
+          "number/greaterThan",
+          ["array/length", ["object/get", "value", "steps", ["array/make"]]],
+          0
+        ]
+      ]
+    },
+    {
+      "name": "isBSideSum",
+      "doc": "Whether a non-empty linear constraint sum mentions only next-state (`bPrefix`) variables in `fields`.",
+      "params": [
+        ["sum", "Readonly<Record<string, unknown>>"],
+        ["bPrefix", "string"],
+        ["fields", "readonly string[]"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "keys", ["object/keys", "sum"]],
+        ["define", "prefLen", ["string/length", "bPrefix"]],
+        [
+          "and",
+          ["number/greaterThan", ["array/length", "keys"], 0],
+          [
+            "array/every?",
+            "keys",
+            [
+              "lambda",
+              ["k"],
+              [
+                "and",
+                ["string/startsWith", "k", "bPrefix"],
+                ["array/includes?", "fields", ["string/slice", "k", "prefLen"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "farkasWeightStep",
+      "doc": "Accumulates a non-negative Farkas backpropagation weight `current + parentWeight * multiplier`.",
+      "numericMode": "bigint",
+      "params": [
+        ["current", "bigint"],
+        ["parentWeight", "bigint"],
+        ["multiplier", "bigint"]
+      ],
+      "returns": "bigint",
+      "body": [
+        "number/add",
+        "current",
+        ["number/multiply", "parentWeight", "multiplier"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isFarkasCert accepts non-empty Farkas certificates and rejects malformed or empty ones",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isFarkasCert",
+            {
+              "constraints": ["array/make"],
+              "steps": ["array/make", { "from": ["array/make"] }]
+            }
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isFarkasCert",
+            { "constraints": ["array/make"], "steps": ["array/make"] }
+          ],
+          false
+        ],
+        ["=", ["isFarkasCert", null], false],
+        ["=", ["isFarkasCert", ["array/make", 1]], false]
+      ]
+    },
+    {
+      "name": "isBSideSum accepts only non-empty sums over bPrefix-prefixed declared fields",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isBSideSum",
+            { "s_next_x": 1, "s_next_y": -1 },
+            "s_next_",
+            ["array/make", "x", "y"]
+          ],
+          true
+        ],
+        ["=", ["isBSideSum", {}, "s_next_", ["array/make", "x"]], false],
+        [
+          "=",
+          [
+            "isBSideSum",
+            { "s_x": 1, "s_next_x": -1 },
+            "s_next_",
+            ["array/make", "x"]
+          ],
+          false
+        ],
+        [
+          "=",
+          ["isBSideSum", { "s_next_z": 1 }, "s_next_", ["array/make", "x"]],
+          false
+        ]
+      ]
+    },
+    {
+      "name": "farkasWeightStep preserves identity at zero weight or multiplier and is monotone for all non-negative integers",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?cur", "?w"],
+            [
+              "and",
+              ["schema/fits?", "?cur", "value/integer?"],
+              ["schema/fits?", "?w", "value/integer?"],
+              ["not", ["=", ["farkasWeightStep", "?cur", "?w", 0], "?cur"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?cur", "?m"],
+            [
+              "and",
+              ["schema/fits?", "?cur", "value/integer?"],
+              ["schema/fits?", "?m", "value/integer?"],
+              ["not", ["=", ["farkasWeightStep", "?cur", 0, "?m"], "?cur"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?cur", "?w"],
+            [
+              "and",
+              ["schema/fits?", "?cur", "value/integer?"],
+              ["schema/fits?", "?w", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?cur", 0],
+              ["number/greaterThanOrEqualTo", "?w", 0],
+              [
+                "not",
+                [
+                  "number/greaterThanOrEqualTo",
+                  ["farkasWeightStep", "?cur", "?w", 3],
+                  "?cur"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

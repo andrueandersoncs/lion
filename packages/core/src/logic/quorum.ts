@@ -1,19 +1,11 @@
+// Generated from specs/quorum.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * In-memory Raft-style Quorum WAL consensus for `JournaledDatabase`, with
- * pluggable crash-durable `QuorumStateStore` persistence and Prolly Merkle
- * `InstallSnapshot` log compaction and catch-up.
+ * Raft-style quorum consensus coordinator with leader election, log replication, and verified vote safety.
  *
- * Complements Lion's CALM layer:
- * - Confluent (monotone / ACI-lattice) relations sync coordination-free via
- *   Prolly Merkle diffs (`syncProllyTrees` + `mergeMonotonicDelta`).
- * - Coordinated relations (`not`, aggregates, retractions, invariants) require
- *   a single linearizable order across replicas.
- *
- * Keeps `@lionlang/core` strictly in-memory with zero I/O via pluggable
- * `QuorumTransport` and `QuorumStateStore` interfaces, enabling deterministic
- * partition/failover/crash-restart verification in tests and durable HTTP peer
- * replication in `lion serve`.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] quorum intersection: any two quorums of a cluster of size n >= 1 strictly exceed n in combined size (proved: true, proof/valid?: true)
  */
+
 import { Effect, Exit } from "effect";
 import { ConflictError, LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
@@ -22,17 +14,19 @@ import type {
   CommitResult,
   JournaledDatabase,
 } from "@/logic/journal";
-import type { ObjectStore } from "@/logic/object-store";
+import {
+  type ObjectStore,
+  readJsonObject,
+  writeJsonObject,
+} from "@/logic/object-store";
 import {
   collectProllyBlockHashes,
   type ProllyNode,
   type ProllyRoot,
 } from "@/logic/prolly";
+import { canGrantVote, quorumSizeOf } from "@/logic/quorum-core";
 import type { EvaluationError } from "@/types/evaluation";
 
-export type QuorumRole = "candidate" | "follower" | "leader";
-
-/** One replicated WAL entry carrying a wire-encoded Lion transaction program. */
 export interface QuorumLogEntry {
   readonly index: number;
   readonly meta?: Readonly<Record<string, unknown>>;
@@ -82,7 +76,6 @@ export interface InstallSnapshotResponse {
   readonly term: number;
 }
 
-/** Durable Raft consensus metadata persisted across crashes and restarts. */
 export interface PersistedQuorumState {
   readonly commitIndex: number;
   readonly log: readonly QuorumLogEntry[];
@@ -94,7 +87,6 @@ export interface PersistedQuorumState {
   readonly votedFor: string | undefined;
 }
 
-/** Pluggable durable storage adapter for Raft term, vote, WAL, and snapshot metadata. */
 export interface QuorumStateStore {
   readonly load: () => Effect.Effect<
     PersistedQuorumState | undefined,
@@ -105,74 +97,6 @@ export interface QuorumStateStore {
   ) => Effect.Effect<void, LogicError>;
 }
 
-/** Pure in-memory `QuorumStateStore` for deterministic crash-restart tests. */
-export class MemoryQuorumStateStore implements QuorumStateStore {
-  private state: PersistedQuorumState | undefined;
-
-  load(): Effect.Effect<PersistedQuorumState | undefined, LogicError> {
-    return Effect.sync(() =>
-      this.state === undefined
-        ? undefined
-        : (JSON.parse(JSON.stringify(this.state)) as PersistedQuorumState)
-    );
-  }
-
-  save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
-    return Effect.sync(() => {
-      this.state = JSON.parse(JSON.stringify(state)) as PersistedQuorumState;
-    });
-  }
-}
-
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
-/**
- * Persists `QuorumNode` Raft state (`term`, `votedFor`, `log`, `commitIndex`,
- * and Prolly snapshot pointers) into any `ObjectStore` (such as
- * `MemoryObjectStore`, `FileObjectStore`, or `SqliteObjectStore`).
- */
-export class ObjectStoreQuorumStateStore implements QuorumStateStore {
-  private readonly store: ObjectStore;
-  private readonly path: string;
-
-  constructor(store: ObjectStore, nodeId: string, prefix = "quorum") {
-    this.store = store;
-    const cleanPrefix = prefix.replace(/^\/+|\/+$/g, "");
-    const safeNode = nodeId.replace(/[^a-zA-Z0-9._-]/g, "_");
-    this.path =
-      cleanPrefix === ""
-        ? `quorum-${safeNode}.json`
-        : `${cleanPrefix}/${safeNode}.json`;
-  }
-
-  load(): Effect.Effect<PersistedQuorumState | undefined, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const bytes = yield* self.store.get(self.path);
-      if (bytes === undefined) {
-        return undefined;
-      }
-      return yield* Effect.try({
-        catch: (error) =>
-          new LogicError({
-            message: `Invalid persisted quorum state at "${self.path}": ${error instanceof Error ? error.message : String(error)}.`,
-          }),
-        try: () => JSON.parse(decoder.decode(bytes)) as PersistedQuorumState,
-      });
-    });
-  }
-
-  save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
-    const bytes = encoder.encode(JSON.stringify(state));
-    return this.store.put(this.path, bytes);
-  }
-}
-
-/**
- * Transport adapter for Raft RPCs. Returning `undefined` signals that the peer
- * is unreachable, partitioned, or timed out.
- */
 export interface QuorumTransport {
   readonly appendEntries: (
     peerId: string,
@@ -228,69 +152,121 @@ export interface QuorumNodeOptions {
   readonly transport: QuorumTransport;
 }
 
+export type QuorumRole = "candidate" | "follower" | "leader";
+
+const cloneState = (state: PersistedQuorumState): PersistedQuorumState =>
+  JSON.parse(JSON.stringify(state)) as PersistedQuorumState;
+
 const uniquePeers = (
   nodeId: string,
   peers: readonly string[]
 ): readonly string[] => [...new Set([nodeId, ...peers])].sort();
 
-const isLogAtLeastAsUpToDate = (
-  candidateTerm: number,
-  candidateIndex: number,
-  localTerm: number,
-  localIndex: number
-): boolean =>
-  candidateTerm > localTerm ||
-  (candidateTerm === localTerm && candidateIndex >= localIndex);
+/** Pure in-memory `QuorumStateStore` for deterministic crash-restart tests. */
+export class MemoryQuorumStateStore implements QuorumStateStore {
+  private state: PersistedQuorumState | undefined;
 
-/**
- * One consensus replica wrapping a `JournaledDatabase`.
- *
- * Enforces Raft's five core safety properties across partitions and crashes:
- * 1. Election Safety: at most one leader per term (`term` + `votedFor` persisted).
- * 2. Leader Append-Only: a leader never overwrites or deletes its own entries.
- * 3. Log Matching: identical `(index, term)` implies identical log prefix.
- * 4. Leader Completeness: committed entries survive every subsequent election.
- * 5. State Machine Safety: every node applies the same committed WAL / Prolly
- *    snapshot sequence.
- */
+  load(): Effect.Effect<PersistedQuorumState | undefined, LogicError> {
+    return Effect.sync(() =>
+      this.state === undefined ? undefined : cloneState(this.state)
+    );
+  }
+
+  save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
+    return Effect.sync(() => {
+      this.state = cloneState(state);
+    });
+  }
+}
+
+/** Persists `QuorumNode` Raft state (`term`, `votedFor`, `log`, `commitIndex`, and Prolly snapshot pointers) into any `ObjectStore` (such as `MemoryObjectStore`, `FileObjectStore`, or `SqliteObjectStore`). */
+export class ObjectStoreQuorumStateStore implements QuorumStateStore {
+  private readonly store: ObjectStore;
+
+  private readonly path: string;
+
+  constructor(store: ObjectStore, nodeId: string, prefix = "quorum") {
+    this.store = store;
+    const cleanPrefix = prefix.replace(/^\/+|\/+$/g, "");
+    const safeNode = nodeId.replace(/[^a-zA-Z0-9._-]/g, "_");
+    this.path =
+      cleanPrefix === ""
+        ? `quorum-${safeNode}.json`
+        : `${cleanPrefix}/${safeNode}.json`;
+  }
+
+  load(): Effect.Effect<PersistedQuorumState | undefined, LogicError> {
+    return readJsonObject<PersistedQuorumState>(
+      this.store,
+      this.path,
+      this.path,
+      (detail) =>
+        new LogicError({
+          message: `Invalid persisted quorum state at "${this.path}": ${detail}.`,
+        })
+    );
+  }
+
+  save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
+    return writeJsonObject(this.store, this.path, state);
+  }
+}
+
+/** One consensus replica wrapping a `JournaledDatabase`. Enforces Raft's five core safety properties across partitions and crashes: 1. Election Safety: at most one leader per term (`term` + `votedFor` persisted). 2. Leader Append-Only: a leader never overwrites or deletes its own entries. 3. Log Matching: identical `(index, term)` implies identical log prefix. 4. Leader Completeness: committed entries survive every subsequent election. 5. State Machine Safety: every node applies the same committed WAL / Prolly snapshot sequence. */
 export class QuorumNode {
   readonly nodeId: string;
+
   readonly peers: readonly string[];
+
   readonly remotePeers: readonly string[];
+
   readonly quorumSize: number;
+
   readonly journal: JournaledDatabase;
+
   private readonly transport: QuorumTransport;
+
   private readonly stateStore: QuorumStateStore | undefined;
 
   private _term = 0;
+
   private _votedFor: string | undefined;
+
   private _role: QuorumRole = "follower";
+
   private _leaderId: string | undefined;
+
   private readonly _log: QuorumLogEntry[] = [];
+
   private _commitIndex = 0;
+
   private _lastApplied = 0;
+
   private _snapshotIndex = 0;
+
   private _snapshotTerm = 0;
+
   private _snapshotRoot: ProllyRoot | undefined;
+
   private _snapshotBlocks: Readonly<Record<string, ProllyNode>> | undefined;
+
   private readonly _nextIndex = new Map<string, number>();
+
   private readonly _matchIndex = new Map<string, number>();
+
   private _lastCommitResult: CommitResult | undefined;
 
   constructor(options: QuorumNodeOptions) {
     this.nodeId = options.nodeId;
     this.peers = uniquePeers(options.nodeId, options.peers);
     this.remotePeers = this.peers.filter((peer) => peer !== options.nodeId);
-    this.quorumSize = Math.floor(this.peers.length / 2) + 1;
+    this.quorumSize = quorumSizeOf(this.peers.length);
     this.journal = options.journal;
     this.transport = options.transport;
     this.stateStore = options.stateStore;
   }
 
-  /**
-   * Opens a `QuorumNode`, recovering persisted Raft `term`, `votedFor`, log,
-   * Prolly snapshot, and committed state from `options.stateStore` when present.
-   */
+  /** Opens a `QuorumNode`, recovering persisted Raft `term`, `votedFor`, log, Prolly snapshot, and committed state from `options.stateStore` when present. */
   static open(
     options: QuorumNodeOptions
   ): Effect.Effect<QuorumNode, EvaluationError> {
@@ -392,6 +368,32 @@ export class QuorumNode {
     return this.entryAt(index)?.term;
   }
 
+  private snapshotFields() {
+    return {
+      snapshotIndex: this._snapshotIndex,
+      ...(this._snapshotRoot === undefined
+        ? {}
+        : { snapshotRoot: this._snapshotRoot }),
+      snapshotTerm: this._snapshotTerm,
+    };
+  }
+
+  private replicationReply(success: boolean) {
+    return { matchIndex: this.lastLogIndex(), success, term: this._term };
+  }
+
+  private acceptLeaderTerm(term: number, leaderId: string): boolean {
+    if (term < this._term) {
+      return false;
+    }
+    if (term > this._term || this._role !== "follower") {
+      this.stepDown(term, leaderId);
+    } else {
+      this._leaderId = leaderId;
+    }
+    return true;
+  }
+
   status(): QuorumStatus {
     return {
       commitIndex: this._commitIndex,
@@ -404,11 +406,7 @@ export class QuorumNode {
       quorumSize: this.quorumSize,
       revision: this.journal.revision,
       role: this._role,
-      snapshotIndex: this._snapshotIndex,
-      ...(this._snapshotRoot === undefined
-        ? {}
-        : { snapshotRoot: this._snapshotRoot }),
-      snapshotTerm: this._snapshotTerm,
+      ...this.snapshotFields(),
       term: this._term,
       votedFor: this._votedFor,
     };
@@ -421,11 +419,7 @@ export class QuorumNode {
       ...(this._snapshotBlocks === undefined
         ? {}
         : { snapshotBlocks: this._snapshotBlocks }),
-      snapshotIndex: this._snapshotIndex,
-      ...(this._snapshotRoot === undefined
-        ? {}
-        : { snapshotRoot: this._snapshotRoot }),
-      snapshotTerm: this._snapshotTerm,
+      ...this.snapshotFields(),
       term: this._term,
       votedFor: this._votedFor,
     };
@@ -452,18 +446,20 @@ export class QuorumNode {
     if (request.term < this._term) {
       return { term: this._term, voteGranted: false };
     }
-    if (request.term > this._term) {
-      this.stepDown(request.term);
-    }
-    const canVote =
-      this._votedFor === undefined || this._votedFor === request.candidateId;
-    const upToDate = isLogAtLeastAsUpToDate(
+    const granted = canGrantVote(
+      this._term,
+      this._votedFor,
+      request.term,
+      request.candidateId,
       request.lastLogTerm,
       request.lastLogIndex,
       this.lastLogTerm(),
       this.lastLogIndex()
     );
-    if (canVote && upToDate) {
+    if (request.term > this._term) {
+      this.stepDown(request.term);
+    }
+    if (granted) {
       this._votedFor = request.candidateId;
       return { term: this._term, voteGranted: true };
     }
@@ -474,10 +470,9 @@ export class QuorumNode {
   handleRequestVoteDurable(
     request: VoteRequest
   ): Effect.Effect<VoteResponse, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const response = self.handleRequestVote(request);
-      yield* self.persistState();
+    return Effect.gen({ self: this }, function* () {
+      const response = this.handleRequestVote(request);
+      yield* this.persistState();
       return response;
     });
   }
@@ -502,68 +497,63 @@ export class QuorumNode {
 
   /** Applies any committed WAL entries not yet reflected in `this.journal`. */
   applyCommitted(): Effect.Effect<number, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       let applied = 0;
-      while (self._lastApplied < self._commitIndex) {
-        const nextIdx = self._lastApplied + 1;
-        const entry = self.entryAt(nextIdx);
+      while (this._lastApplied < this._commitIndex) {
+        const nextIdx = this._lastApplied + 1;
+        const entry = this.entryAt(nextIdx);
         if (entry === undefined) {
           break;
         }
         const program = yield* decodeWire(entry.program);
-        const result = yield* self.journal.commit(program, {
+        const result = yield* this.journal.commit(program, {
           ...(entry.meta === undefined ? {} : { meta: entry.meta }),
         });
-        self._lastApplied = nextIdx;
-        self._lastCommitResult = result;
+        this._lastApplied = nextIdx;
+        this._lastCommitResult = result;
         applied += 1;
       }
       return applied;
     });
   }
 
-  /**
-   * Compacts the committed WAL prefix `1..upToIndex` into a content-addressed
-   * Prolly Merkle snapshot and trims compacted entries from the in-memory log.
-   */
+  /** Compacts the committed WAL prefix `1..upToIndex` into a content-addressed Prolly Merkle snapshot and trims compacted entries from the in-memory log. */
   compactLog(
     upToIndex?: number
   ): Effect.Effect<QuorumCompactResult, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const target = upToIndex ?? self._lastApplied;
-      if (target > self._lastApplied) {
+    return Effect.gen({ self: this }, function* () {
+      const target = upToIndex ?? this._lastApplied;
+      if (target > this._lastApplied) {
         return yield* Effect.fail(
           new LogicError({
-            message: `Cannot compact quorum log to index ${target} past lastApplied (${self._lastApplied}).`,
+            message: `Cannot compact quorum log to index ${target} past lastApplied (${this._lastApplied}).`,
           })
         );
       }
-      if (target <= self._snapshotIndex) {
-        const root = self._snapshotRoot ?? (yield* self.journal.merkleRoot());
+      if (target <= this._snapshotIndex) {
+        const root = this._snapshotRoot ?? (yield* this.journal.merkleRoot());
         return {
-          blockCount: Object.keys(self._snapshotBlocks ?? {}).length,
-          snapshotIndex: self._snapshotIndex,
+          blockCount: Object.keys(this._snapshotBlocks ?? {}).length,
+          snapshotIndex: this._snapshotIndex,
           snapshotRoot: root,
-          snapshotTerm: self._snapshotTerm,
+          snapshotTerm: this._snapshotTerm,
           trimmedEntries: 0,
         };
       }
-      const snapTerm = self.termAt(target) ?? self._term;
-      const root = yield* self.journal.merkleRoot();
+      const snapTerm = this.termAt(target) ?? this._term;
+      const root = yield* this.journal.merkleRoot();
       const hashes = yield* collectProllyBlockHashes(
         root,
-        self.journal.prollyBlockStore
+        this.journal.prollyBlockStore
       );
-      const blocks = yield* self.journal.getProllyBlocks([...hashes]);
-      const trimCount = target - self._snapshotIndex;
-      self._log.splice(0, trimCount);
-      self._snapshotIndex = target;
-      self._snapshotTerm = snapTerm;
-      self._snapshotRoot = root;
-      self._snapshotBlocks = blocks;
-      yield* self.persistState();
+      const blocks = yield* this.journal.getProllyBlocks([...hashes]);
+      const trimCount = target - this._snapshotIndex;
+      this._log.splice(0, trimCount);
+      this._snapshotIndex = target;
+      this._snapshotTerm = snapTerm;
+      this._snapshotRoot = root;
+      this._snapshotBlocks = blocks;
+      yield* this.persistState();
       return {
         blockCount: Object.keys(blocks).length,
         snapshotIndex: target,
@@ -578,63 +568,43 @@ export class QuorumNode {
   handleInstallSnapshot(
     request: InstallSnapshotRequest
   ): Effect.Effect<InstallSnapshotResponse, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (request.term < self._term) {
-        return {
-          matchIndex: self.lastLogIndex(),
-          success: false,
-          term: self._term,
-        };
+    return Effect.gen({ self: this }, function* () {
+      if (!this.acceptLeaderTerm(request.term, request.leaderId)) {
+        return this.replicationReply(false);
       }
-      if (request.term > self._term || self._role !== "follower") {
-        self.stepDown(request.term, request.leaderId);
-      } else {
-        self._leaderId = request.leaderId;
+      if (request.lastIncludedIndex <= this._snapshotIndex) {
+        yield* this.persistState();
+        return this.replicationReply(true);
       }
-      if (request.lastIncludedIndex <= self._snapshotIndex) {
-        yield* self.persistState();
-        return {
-          matchIndex: self.lastLogIndex(),
-          success: true,
-          term: self._term,
-        };
-      }
-
-      yield* self.journal.installProllySnapshot(
+      yield* this.journal.installProllySnapshot(
         request.root,
         request.blocks,
         request.lastIncludedIndex
       );
-
-      const matching = self.entryAt(request.lastIncludedIndex);
+      const matching = this.entryAt(request.lastIncludedIndex);
       if (
         matching !== undefined &&
         matching.term === request.lastIncludedTerm
       ) {
-        const dropCount = request.lastIncludedIndex - self._snapshotIndex;
-        self._log.splice(0, dropCount);
+        const dropCount = request.lastIncludedIndex - this._snapshotIndex;
+        this._log.splice(0, dropCount);
       } else {
-        self._log.length = 0;
+        this._log.length = 0;
       }
-      self._snapshotIndex = request.lastIncludedIndex;
-      self._snapshotTerm = request.lastIncludedTerm;
-      self._snapshotRoot = request.root;
-      self._snapshotBlocks = request.blocks;
-      self._commitIndex = Math.max(
-        self._commitIndex,
+      this._snapshotIndex = request.lastIncludedIndex;
+      this._snapshotTerm = request.lastIncludedTerm;
+      this._snapshotRoot = request.root;
+      this._snapshotBlocks = request.blocks;
+      this._commitIndex = Math.max(
+        this._commitIndex,
         request.lastIncludedIndex
       );
-      self._lastApplied = Math.max(
-        self._lastApplied,
+      this._lastApplied = Math.max(
+        this._lastApplied,
         request.lastIncludedIndex
       );
-      yield* self.persistState();
-      return {
-        matchIndex: self.lastLogIndex(),
-        success: true,
-        term: self._term,
-      };
+      yield* this.persistState();
+      return this.replicationReply(true);
     });
   }
 
@@ -642,100 +612,88 @@ export class QuorumNode {
   handleAppendEntries(
     request: AppendEntriesRequest
   ): Effect.Effect<AppendEntriesResponse, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (request.term < self._term) {
-        return {
-          matchIndex: self.lastLogIndex(),
-          success: false,
-          term: self._term,
-        };
+    return Effect.gen({ self: this }, function* () {
+      if (!this.acceptLeaderTerm(request.term, request.leaderId)) {
+        return this.replicationReply(false);
       }
-      if (request.term > self._term || self._role !== "follower") {
-        self.stepDown(request.term, request.leaderId);
-      } else {
-        self._leaderId = request.leaderId;
-      }
-
       if (request.prevLogIndex > 0) {
-        const prevTerm = self.termAt(request.prevLogIndex);
+        const prevTerm = this.termAt(request.prevLogIndex);
         if (prevTerm === undefined || prevTerm !== request.prevLogTerm) {
-          yield* self.persistState();
+          yield* this.persistState();
           return {
             matchIndex: Math.min(
-              self.lastLogIndex(),
-              Math.max(self._snapshotIndex, request.prevLogIndex - 1)
+              this.lastLogIndex(),
+              Math.max(this._snapshotIndex, request.prevLogIndex - 1)
             ),
             success: false,
-            term: self._term,
+            term: this._term,
           };
         }
       }
-
-      self.mergeEntries(request.entries);
-      if (request.leaderCommit > self._commitIndex) {
-        self._commitIndex = Math.min(request.leaderCommit, self.lastLogIndex());
+      this.mergeEntries(request.entries);
+      if (request.leaderCommit > this._commitIndex) {
+        this._commitIndex = Math.min(request.leaderCommit, this.lastLogIndex());
       }
-      yield* self.persistState();
-      yield* self.applyCommitted();
-      return {
-        matchIndex: self.lastLogIndex(),
-        success: true,
-        term: self._term,
-      };
+      yield* this.persistState();
+      yield* this.applyCommitted();
+      return this.replicationReply(true);
     });
   }
 
   /** Starts a leader election for `term + 1`; returns `true` if elected leader. */
   startElection(): Effect.Effect<boolean, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      self._term += 1;
-      const electionTerm = self._term;
-      self._role = "candidate";
-      self._votedFor = self.nodeId;
-      self._leaderId = undefined;
-      yield* self.persistState();
-
+    return Effect.gen({ self: this }, function* () {
+      this._term += 1;
+      const electionTerm = this._term;
+      this._role = "candidate";
+      this._votedFor = this.nodeId;
+      this._leaderId = undefined;
+      yield* this.persistState();
       let votes = 1;
       const request: VoteRequest = {
-        candidateId: self.nodeId,
-        lastLogIndex: self.lastLogIndex(),
-        lastLogTerm: self.lastLogTerm(),
+        candidateId: this.nodeId,
+        lastLogIndex: this.lastLogIndex(),
+        lastLogTerm: this.lastLogTerm(),
         term: electionTerm,
       };
-
-      for (const peerId of self.remotePeers) {
-        const response = yield* self.transport.requestVote(peerId, request);
+      for (const peerId of this.remotePeers) {
+        const response = yield* this.transport.requestVote(peerId, request);
         if (response === undefined) {
           continue;
         }
-        if (response.term > self._term) {
-          self.stepDown(response.term);
-          yield* self.persistState();
+        if (response.term > this._term) {
+          this.stepDown(response.term);
+          yield* this.persistState();
           return false;
         }
         if (response.voteGranted && response.term === electionTerm) {
           votes += 1;
         }
       }
-
       if (
-        self._role === "candidate" &&
-        self._term === electionTerm &&
-        votes >= self.quorumSize
+        this._role === "candidate" &&
+        this._term === electionTerm &&
+        votes >= this.quorumSize
       ) {
-        self._role = "leader";
-        self._leaderId = self.nodeId;
-        const nextIdx = self.lastLogIndex() + 1;
-        for (const peerId of self.remotePeers) {
-          self._nextIndex.set(peerId, nextIdx);
-          self._matchIndex.set(peerId, 0);
+        this._role = "leader";
+        this._leaderId = this.nodeId;
+        const nextIdx = this.lastLogIndex() + 1;
+        for (const peerId of this.remotePeers) {
+          this._nextIndex.set(peerId, nextIdx);
+          this._matchIndex.set(peerId, 0);
         }
         return true;
       }
       return false;
     });
+  }
+
+  private checkPeerTerm(term: number): Effect.Effect<boolean, LogicError> {
+    if (term <= this._term) {
+      return Effect.succeed(false);
+    }
+    this.stepDown(term);
+    return Effect.as(this.persistState(), true);
   }
 
   private sendSnapshotToPeer(
@@ -745,37 +703,32 @@ export class QuorumNode {
     | { readonly status: "done" | "stop" },
     LogicError
   > {
-    const self = this;
-    return Effect.gen(function* () {
+    return Effect.gen({ self: this }, function* () {
       if (
-        self._snapshotRoot === undefined ||
-        self.transport.installSnapshot === undefined
+        this._snapshotRoot === undefined ||
+        this.transport.installSnapshot === undefined
       ) {
         return { status: "stop" as const };
       }
-      const response = yield* self.transport.installSnapshot(peerId, {
-        blocks: self._snapshotBlocks ?? {},
-        lastIncludedIndex: self._snapshotIndex,
-        lastIncludedTerm: self._snapshotTerm,
-        leaderId: self.nodeId,
-        root: self._snapshotRoot,
-        term: self._term,
+      const response = yield* this.transport.installSnapshot(peerId, {
+        blocks: this._snapshotBlocks ?? {},
+        lastIncludedIndex: this._snapshotIndex,
+        lastIncludedTerm: this._snapshotTerm,
+        leaderId: this.nodeId,
+        root: this._snapshotRoot,
+        term: this._term,
       });
-      if (response === undefined) {
+      if (
+        response === undefined ||
+        (yield* this.checkPeerTerm(response.term)) ||
+        !response.success
+      ) {
         return { status: "stop" as const };
       }
-      if (response.term > self._term) {
-        self.stepDown(response.term);
-        yield* self.persistState();
-        return { status: "stop" as const };
-      }
-      if (!response.success) {
-        return { status: "stop" as const };
-      }
-      const matched = Math.max(response.matchIndex, self._snapshotIndex);
-      self._matchIndex.set(peerId, matched);
-      self._nextIndex.set(peerId, matched + 1);
-      return matched >= self.lastLogIndex()
+      const matched = Math.max(response.matchIndex, this._snapshotIndex);
+      this._matchIndex.set(peerId, matched);
+      this._nextIndex.set(peerId, matched + 1);
+      return matched >= this.lastLogIndex()
         ? { status: "done" as const }
         : { nextIdx: matched + 1, status: "retry" as const };
     });
@@ -789,55 +742,51 @@ export class QuorumNode {
     | { readonly status: "done" | "stop" },
     LogicError
   > {
-    const self = this;
-    return Effect.gen(function* () {
-      const prevLogIndex = Math.max(self._snapshotIndex, nextIdx - 1);
-      const prevLogTerm = self.termAt(prevLogIndex) ?? 0;
-      const sliceStart = Math.max(0, prevLogIndex - self._snapshotIndex);
-      const response = yield* self.transport.appendEntries(peerId, {
-        entries: self._log.slice(sliceStart),
-        leaderCommit: self._commitIndex,
-        leaderId: self.nodeId,
+    return Effect.gen({ self: this }, function* () {
+      const prevLogIndex = Math.max(this._snapshotIndex, nextIdx - 1);
+      const prevLogTerm = this.termAt(prevLogIndex) ?? 0;
+      const sliceStart = Math.max(0, prevLogIndex - this._snapshotIndex);
+      const response = yield* this.transport.appendEntries(peerId, {
+        entries: this._log.slice(sliceStart),
+        leaderCommit: this._commitIndex,
+        leaderId: this.nodeId,
         prevLogIndex,
         prevLogTerm,
-        term: self._term,
+        term: this._term,
       });
-      if (response === undefined) {
-        return { status: "stop" as const };
-      }
-      if (response.term > self._term) {
-        self.stepDown(response.term);
-        yield* self.persistState();
+      if (
+        response === undefined ||
+        (yield* this.checkPeerTerm(response.term))
+      ) {
         return { status: "stop" as const };
       }
       if (response.success) {
-        self._matchIndex.set(peerId, response.matchIndex);
-        self._nextIndex.set(peerId, response.matchIndex + 1);
+        this._matchIndex.set(peerId, response.matchIndex);
+        this._nextIndex.set(peerId, response.matchIndex + 1);
         return { status: "done" as const };
       }
       const decremented = Math.max(
         1,
         Math.min(prevLogIndex, response.matchIndex + 1)
       );
-      self._nextIndex.set(peerId, decremented);
+      this._nextIndex.set(peerId, decremented);
       return { nextIdx: decremented, status: "retry" as const };
     });
   }
 
   private replicateToPeer(peerId: string): Effect.Effect<boolean, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      let nextIdx = self._nextIndex.get(peerId) ?? self.lastLogIndex() + 1;
-      const maxSteps = self._log.length + 3;
+    return Effect.gen({ self: this }, function* () {
+      let nextIdx = this._nextIndex.get(peerId) ?? this.lastLogIndex() + 1;
+      const maxSteps = this._log.length + 3;
       for (let step = 0; step < maxSteps; step += 1) {
-        if (self._role !== "leader") {
+        if (this._role !== "leader") {
           return false;
         }
         const needsSnap =
-          nextIdx <= self._snapshotIndex && self._snapshotIndex > 0;
+          nextIdx <= this._snapshotIndex && this._snapshotIndex > 0;
         const outcome = needsSnap
-          ? yield* self.sendSnapshotToPeer(peerId)
-          : yield* self.sendAppendToPeer(peerId, nextIdx);
+          ? yield* this.sendSnapshotToPeer(peerId)
+          : yield* this.sendAppendToPeer(peerId, nextIdx);
         if (outcome.status !== "retry") {
           return outcome.status === "done";
         }
@@ -865,132 +814,98 @@ export class QuorumNode {
     }
   }
 
-  /**
-   * Replicates uncommitted entries and leader commit state to every reachable
-   * peer, advancing `commitIndex` once a majority quorum acknowledges an entry
-   * from the current term.
-   */
-  replicateAll(): Effect.Effect<number, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self._role !== "leader") {
-        return 0;
-      }
+  private replicatePeers(): Effect.Effect<number, LogicError> {
+    return Effect.gen({ self: this }, function* () {
       let acks = 1;
-      for (const peerId of self.remotePeers) {
-        const ok = yield* self.replicateToPeer(peerId);
-        if (ok) {
-          acks += 1;
-        }
-        if (self._role !== "leader") {
+      for (const peerId of this.remotePeers) {
+        const ok = yield* this.replicateToPeer(peerId);
+        if (this._role !== "leader") {
           return 0;
         }
-      }
-      const beforeCommit = self._commitIndex;
-      self.advanceLeaderCommit();
-      if (self._commitIndex > beforeCommit) {
-        yield* self.persistState();
-      }
-      yield* self.applyCommitted();
-      if (self._commitIndex > beforeCommit) {
-        for (const peerId of self.remotePeers) {
-          yield* self.replicateToPeer(peerId);
+        if (ok) {
+          acks += 1;
         }
       }
       return acks;
     });
   }
 
-  private verifyQuorumReachable(): Effect.Effect<boolean, LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self.remotePeers.length === 0) {
-        return true;
+  private conflict(message: string): Effect.Effect<never, ConflictError> {
+    return Effect.fail(
+      new ConflictError({ actual: this._term, expected: this._term, message })
+    );
+  }
+
+  /** Replicates uncommitted entries and leader commit state to every reachable peer, advancing `commitIndex` once a majority quorum acknowledges an entry from the current term. */
+  replicateAll(): Effect.Effect<number, EvaluationError> {
+    return Effect.gen({ self: this }, function* () {
+      if (this._role !== "leader") {
+        return 0;
       }
-      let reachable = 1;
-      for (const peerId of self.remotePeers) {
-        const ok = yield* self.replicateToPeer(peerId);
-        if (self._role !== "leader") {
-          return false;
-        }
-        if (ok) {
-          reachable += 1;
-        }
+      const acks = yield* this.replicatePeers();
+      if (acks === 0) {
+        return 0;
       }
-      return reachable >= self.quorumSize;
+      const beforeCommit = this._commitIndex;
+      this.advanceLeaderCommit();
+      if (this._commitIndex > beforeCommit) {
+        yield* this.persistState();
+      }
+      yield* this.applyCommitted();
+      if (this._commitIndex > beforeCommit) {
+        yield* this.replicatePeers();
+      }
+      return acks;
     });
   }
 
-  /**
-   * Executes a linearizable quorum commit on the leader:
-   * 1. Validates leadership and pre-checks majority reachability.
-   * 2. Dry-runs `program` on a copy-on-write fork so invalid transactions fail
-   *    fast without polluting the WAL and read-only expressions skip the WAL.
-   * 3. Appends to the WAL, persists state, replicates to a majority quorum,
-   *    and applies cleanly.
-   */
+  /** Executes a linearizable quorum commit on the leader: 1. Validates leadership and pre-checks majority reachability. 2. Dry-runs `program` on a copy-on-write fork so invalid transactions fail fast without polluting the WAL and read-only expressions skip the WAL. 3. Appends to the WAL, persists state, replicates to a majority quorum, and applies cleanly. */
   commit(
     program: unknown,
     options: CommitOptions = {}
   ): Effect.Effect<QuorumCommitResult, EvaluationError> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self._role !== "leader") {
-        return yield* Effect.fail(
-          new ConflictError({
-            actual: self._term,
-            expected: self._term,
-            message: `Node "${self.nodeId}" is not the quorum leader.`,
-          })
+    return Effect.gen({ self: this }, function* () {
+      if (this._role !== "leader") {
+        return yield* this.conflict(
+          `Node "${this.nodeId}" is not the quorum leader.`
         );
       }
-
-      const reachable = yield* self.verifyQuorumReachable();
-      if (!reachable || self._role !== "leader") {
-        return yield* Effect.fail(
-          new ConflictError({
-            actual: self._term,
-            expected: self._term,
-            message: `Quorum unreachable on node "${self.nodeId}" (requires ${self.quorumSize} of ${self.peers.length}).`,
-          })
+      const reachable =
+        this.remotePeers.length === 0 ||
+        (yield* this.replicatePeers()) >= this.quorumSize;
+      if (!reachable || this._role !== "leader") {
+        return yield* this.conflict(
+          `Quorum unreachable on node "${this.nodeId}" (requires ${this.quorumSize} of ${this.peers.length}).`
         );
       }
-
-      const preview = yield* self.journal.fork("__quorum_preview");
+      const preview = yield* this.journal.fork("__quorum_preview");
       const previewResult = yield* preview.journal.commit(program, options);
       if (!previewResult.changed) {
         return {
           ...previewResult,
-          commitIndex: self._commitIndex,
-          index: self.lastLogIndex(),
-          term: self._term,
+          commitIndex: this._commitIndex,
+          index: this.lastLogIndex(),
+          term: this._term,
         };
       }
-
       const entry: QuorumLogEntry = {
-        index: self.lastLogIndex() + 1,
+        index: this.lastLogIndex() + 1,
         ...(options.meta === undefined ? {} : { meta: options.meta }),
         program: encodeWire(program),
-        term: self._term,
+        term: this._term,
       };
-      self._log.push(entry);
-      yield* self.persistState();
-
-      yield* self.replicateAll();
-      if (self._role !== "leader" || self._commitIndex < entry.index) {
-        return yield* Effect.fail(
-          new ConflictError({
-            actual: self._term,
-            expected: self._term,
-            message: `Quorum commit failed at index ${entry.index} on node "${self.nodeId}".`,
-          })
+      this._log.push(entry);
+      yield* this.persistState();
+      yield* this.replicateAll();
+      if (this._role !== "leader" || this._commitIndex < entry.index) {
+        return yield* this.conflict(
+          `Quorum commit failed at index ${entry.index} on node "${this.nodeId}".`
         );
       }
-
-      const applied = self._lastCommitResult ?? previewResult;
+      const applied = this._lastCommitResult ?? previewResult;
       return {
         ...applied,
-        commitIndex: self._commitIndex,
+        commitIndex: this._commitIndex,
         index: entry.index,
         term: entry.term,
       };
@@ -998,13 +913,10 @@ export class QuorumNode {
   }
 }
 
-/**
- * Deterministic in-memory network simulator for `QuorumNode` clusters.
- * Supports arbitrary symmetric/asymmetric network partitions, crash-restarts
- * (re-registering a recovered node), and instant heal.
- */
+/** Deterministic in-memory network simulator for `QuorumNode` clusters. Supports arbitrary symmetric/asymmetric network partitions, crash-restarts (re-registering a recovered node), and instant heal. */
 export class InMemoryQuorumNetwork {
   private readonly nodes = new Map<string, QuorumNode>();
+
   private readonly blocked = new Set<string>();
 
   register(node: QuorumNode): void {
@@ -1058,50 +970,27 @@ export class InMemoryQuorumNetwork {
 
   /** Returns a `QuorumTransport` bound to `senderId`. */
   transportFor(senderId: string): QuorumTransport {
-    const self = this;
+    const deliver = <A, E>(
+      peerId: string,
+      call: (target: QuorumNode) => Effect.Effect<A, E>
+    ): Effect.Effect<A | undefined, never> =>
+      Effect.gen({ self: this }, function* () {
+        const target = this.nodes.get(peerId);
+        if (target === undefined || !this.canDeliver(senderId, peerId)) {
+          return undefined;
+        }
+        const outcome = yield* Effect.exit(call(target));
+        return Exit.isSuccess(outcome) && this.canDeliver(peerId, senderId)
+          ? outcome.value
+          : undefined;
+      });
     return {
       appendEntries: (peerId, request) =>
-        Effect.gen(function* () {
-          const target = self.nodes.get(peerId);
-          if (target === undefined || !self.canDeliver(senderId, peerId)) {
-            return undefined;
-          }
-          const outcome = yield* Effect.exit(
-            target.handleAppendEntries(request)
-          );
-          if (Exit.isFailure(outcome)) {
-            return undefined;
-          }
-          return self.canDeliver(peerId, senderId) ? outcome.value : undefined;
-        }),
+        deliver(peerId, (target) => target.handleAppendEntries(request)),
       installSnapshot: (peerId, request) =>
-        Effect.gen(function* () {
-          const target = self.nodes.get(peerId);
-          if (target === undefined || !self.canDeliver(senderId, peerId)) {
-            return undefined;
-          }
-          const outcome = yield* Effect.exit(
-            target.handleInstallSnapshot(request)
-          );
-          if (Exit.isFailure(outcome)) {
-            return undefined;
-          }
-          return self.canDeliver(peerId, senderId) ? outcome.value : undefined;
-        }),
+        deliver(peerId, (target) => target.handleInstallSnapshot(request)),
       requestVote: (peerId, request) =>
-        Effect.gen(function* () {
-          const target = self.nodes.get(peerId);
-          if (target === undefined || !self.canDeliver(senderId, peerId)) {
-            return undefined;
-          }
-          const outcome = yield* Effect.exit(
-            target.handleRequestVoteDurable(request)
-          );
-          if (Exit.isFailure(outcome)) {
-            return undefined;
-          }
-          return self.canDeliver(peerId, senderId) ? outcome.value : undefined;
-        }),
+        deliver(peerId, (target) => target.handleRequestVoteDurable(request)),
     };
   }
 }

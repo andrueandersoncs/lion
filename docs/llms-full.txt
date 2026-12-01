@@ -4236,6 +4236,7 @@ Result:
         {"constant":-2,"relation":">","sum":{"x":1}},
         {"constant":3,"relation":">","sum":{"x":-1}}
       ],
+      "sorts": {"x":"integer"},
       "steps": [
         {"from":[[0,1]],"tightened":true},
         {"from":[[1,1]],"tightened":true},

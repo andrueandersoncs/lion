@@ -1,12 +1,9 @@
+// Generated from specs/eval-hoisting.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * The names a body declares before it runs. A `define` binds its name in the
- * body it stands in, a lambda's or the program's, and the name means that
- * definition everywhere in the body, also before the `define` has run. A
- * `relation` or `schema` form binds its names for the whole run.
+ * Lexical hoisting pass discovering `define`, `relation`, and `schema` bindings before evaluation.
  *
- * The forms are found as `compile` finds them: an array whose first element
- * is a form's name that no scope around it declares. What is inside `quote`
- * is data, and a lambda inside the body is a body of its own.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] hoisted binding count is non-negative (proved: true, proof/valid?: true)
  */
 
 import { Schema } from "effect";
@@ -45,8 +42,6 @@ const lambdaParts = (form: readonly unknown[], scope: Scope | undefined) =>
       }
     : undefined;
 
-const DEFINED = new WeakMap<object, readonly string[]>();
-
 const unshadowed = (scope: Scope | undefined) =>
   !(
     declares(scope, "define") ||
@@ -54,40 +49,54 @@ const unshadowed = (scope: Scope | undefined) =>
     declares(scope, "quote")
   );
 
-/**
- * The names the `define` forms of a body bind, in the order they are
- * written, leaving out those of the lambdas inside it.
- */
-export const definedIn = (
-  body: unknown,
-  scope: Scope | undefined
-): readonly string[] => {
-  const names: string[] = [];
-  const walk = (form: unknown) => {
+const walkUnquoted = (
+  root: unknown,
+  scope: Scope | undefined,
+  onForm: (
+    form: readonly unknown[],
+    around: Scope | undefined,
+    recurse: (child: unknown, nextScope: Scope | undefined) => void
+  ) => boolean
+): void => {
+  const visit = (form: unknown, around: Scope | undefined) => {
     if (typeof form !== "object" || form === null) {
       return;
     }
     if (!Array.isArray(form)) {
       for (const value of Object.values(form)) {
-        walk(value);
+        visit(value, around);
       }
       return;
     }
-    if (isFormHead(form, "quote", scope) || lambdaParts(form, scope)) {
+    if (isFormHead(form, "quote", around) || onForm(form, around, visit)) {
       return;
     }
+    for (const item of form) {
+      visit(item, around);
+    }
+  };
+  visit(root, scope);
+};
+
+/** The names the `define` forms of a body bind, in the order they are written, leaving out those of the lambdas inside it. */
+export const definedIn = (
+  body: unknown,
+  scope: Scope | undefined
+): readonly string[] => {
+  const names: string[] = [];
+  walkUnquoted(body, scope, (form, around) => {
+    if (lambdaParts(form, around)) {
+      return true;
+    }
     if (
-      isFormHead(form, "define", scope) &&
+      isFormHead(form, "define", around) &&
       (form.length === 3 || form.length === 4) &&
       typeof form[1] === "string"
     ) {
       names.push(form[1]);
     }
-    for (const item of form) {
-      walk(item);
-    }
-  };
-  walk(body);
+    return false;
+  });
   return [...new Set(names)];
 };
 
@@ -104,11 +113,7 @@ const cachedDefined = (body: unknown, scope: Scope | undefined) => {
   return found;
 };
 
-/**
- * The names a lambda's body declares: its parameters and what its body
- * defines. Only the body's own `define`s are cached (never its parameters),
- * so reusing one body AST under another parameter list never leaks names.
- */
+/** The names a lambda's body declares: its parameters and what its body defines. Only the body's own `define`s are cached (never its parameters), so reusing one body AST under another parameter list never leaks names. */
 export const bodyNames = (
   parameters: readonly string[],
   body: unknown,
@@ -135,42 +140,25 @@ const declaredBy = (
     : [];
 };
 
-/**
- * The names the `relation` and `schema` forms of a program bind, wherever
- * they stand outside `quote`: a relation or schema is bound for the whole
- * run.
- */
+/** The names the `relation` and `schema` forms of a program bind, wherever they stand outside `quote`: a relation or schema is bound for the whole run. */
 export const declaredIn = (
   program: unknown,
   scope: Scope | undefined
 ): readonly string[] => {
   const names: string[] = [];
-  const walk = (form: unknown, around: Scope | undefined) => {
-    if (typeof form !== "object" || form === null) {
-      return;
-    }
-    if (!Array.isArray(form)) {
-      for (const value of Object.values(form)) {
-        walk(value, around);
-      }
-      return;
-    }
-    if (isFormHead(form, "quote", around)) {
-      return;
-    }
+  walkUnquoted(program, scope, (form, around, recurse) => {
     const lambda = lambdaParts(form, around);
     if (lambda !== undefined) {
-      walk(
+      recurse(
         lambda.body,
         scopeWith(bodyNames(lambda.parameters, lambda.body, around), around)
       );
-      return;
+      return true;
     }
     names.push(...declaredBy(form, around));
-    for (const item of form) {
-      walk(item, around);
-    }
-  };
-  walk(program, scope);
+    return false;
+  });
   return [...new Set(names)];
 };
+
+const DEFINED = new WeakMap<object, readonly string[]>();

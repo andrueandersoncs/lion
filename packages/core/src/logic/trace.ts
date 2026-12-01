@@ -1,18 +1,17 @@
+// Generated from specs/trace.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Runtime & WAL trace conformance validation (`proof/trace`).
+ * Runtime & WAL trace conformance validation (`proof/trace`). Validates a concrete execution trace against a TLA+-style Lion transition spec and emits a kernel-checkable `trace` certificate.
  *
- * Checks whether a concrete execution trace (an array of states or
- * `{ state, action? }` events, such as snapshots extracted from Lion's
- * `JournaledDatabase` or Raft `quorum` WAL) is a valid behavior of a TLA+-style
- * specification `{ init, next | actions, invariant?, actionProperty?, map?, stuttering? }`.
- *
- * Reconstructs the firing action at every transition and emits a
- * kernel-checkable `trace` certificate on success or exact failure attribution.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] buildTraceCertificate preserves length, step split, and matchedActions with kind 'trace' (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
+import { optionsObjectError } from "@/logic/bmc";
 import { isPlainObject, sameValue, show } from "@/logic/terms";
+import { checkTraceCertificate as checkTraceKernel } from "@/logic/trace-kernel";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface TraceStepRecord {
@@ -28,6 +27,20 @@ export interface TraceCertificate {
   readonly matchedActions: readonly string[];
   readonly proved: true;
   readonly stutteringSteps: number;
+}
+
+interface ParsedTraceSpec {
+  readonly actionPropFn: unknown | undefined;
+  readonly actions: Readonly<Record<string, unknown>> | undefined;
+  readonly entries: readonly {
+    readonly action?: string;
+    readonly state: unknown;
+  }[];
+  readonly initFn: unknown;
+  readonly invFn: unknown | undefined;
+  readonly mapFn: unknown | undefined;
+  readonly nextFn: unknown | undefined;
+  readonly stuttering: boolean;
 }
 
 export type TraceResult =
@@ -48,6 +61,25 @@ export type TraceResult =
       readonly valid: false;
     };
 
+/** Trusted kernel verifier for `kind: "trace"` certificates (verified & extracted from specs/trace-kernel.lion.json). */
+export const checkTraceCertificate = checkTraceKernel;
+
+/** Builds a canonical `kind: "trace"` proof certificate from step counts and matched actions. */
+const buildTraceCertificate = (
+  length: number,
+  abstractSteps: number,
+  stutteringSteps: number,
+  matchedActions: readonly string[]
+): TraceCertificate => ({
+  abstractSteps,
+  kind: "trace",
+  length,
+  matchedActions,
+  proved: true,
+  stutteringSteps,
+});
+
+/** Evaluates a user-provided Lion predicate and enforces a boolean return value. */
 const evalBoolFn = (
   fn: unknown,
   args: readonly unknown[],
@@ -63,6 +95,7 @@ const evalBoolFn = (
     return out;
   });
 
+/** Normalizes a raw non-empty trace array into `{ state, action? }` entries. */
 const normalizeTraceEntries = (
   raw: unknown
 ): Effect.Effect<
@@ -88,6 +121,7 @@ const normalizeTraceEntries = (
   );
 };
 
+/** Validates the optional `actions` map of named transition predicates. */
 const parseActionsMap = (
   raw: unknown
 ): Effect.Effect<
@@ -112,6 +146,7 @@ const parseActionsMap = (
   return Effect.succeed(raw);
 };
 
+/** Tries named action predicates (hinted action first) and returns the first firing action name. */
 const matchNamedActions = (
   prev: unknown,
   cur: unknown,
@@ -119,24 +154,26 @@ const matchNamedActions = (
   actions: Readonly<Record<string, unknown>>
 ): Effect.Effect<string | undefined, EvaluationError> =>
   Effect.gen(function* () {
-    if (hintAction !== undefined && Object.hasOwn(actions, hintAction)) {
-      const ok = yield* evalBoolFn(
-        actions[hintAction],
-        [prev, cur],
-        `proof/trace actions.${hintAction}`
-      );
-      if (ok) {
-        return hintAction;
-      }
-    }
-    for (const [name, fn] of Object.entries(actions)) {
-      if (yield* evalBoolFn(fn, [prev, cur], `proof/trace actions.${name}`)) {
+    const names = Object.keys(actions);
+    const ordered =
+      hintAction !== undefined && Object.hasOwn(actions, hintAction)
+        ? [hintAction, ...names.filter((n) => n !== hintAction)]
+        : names;
+    for (const name of ordered) {
+      if (
+        yield* evalBoolFn(
+          actions[name],
+          [prev, cur],
+          `proof/trace actions.${name}`
+        )
+      ) {
         return name;
       }
     }
     return undefined;
   });
 
+/** Matches a single concrete transition `(prev, cur)` against named actions, `next`, or stuttering. */
 const matchStep = (
   prev: unknown,
   cur: unknown,
@@ -170,28 +207,29 @@ const matchStep = (
     return { action: "", matched: false, stutter: false };
   });
 
-interface ParsedTraceSpec {
-  readonly actionPropFn: unknown | undefined;
-  readonly actions: Readonly<Record<string, unknown>> | undefined;
-  readonly entries: readonly {
-    readonly action?: string;
-    readonly state: unknown;
-  }[];
-  readonly initFn: unknown;
-  readonly invFn: unknown | undefined;
-  readonly mapFn: unknown | undefined;
-  readonly nextFn: unknown | undefined;
-  readonly stuttering: boolean;
-}
+/** Constructs a structured failure result for `proof/trace`. */
+const failTrace = (
+  failedAt: number,
+  reason: "action-property" | "init" | "invariant" | "step",
+  state: unknown,
+  hasNext = false,
+  nextState?: unknown
+): TraceResult => ({
+  failedAt,
+  ...(hasNext ? { nextState } : {}),
+  proved: false,
+  reason,
+  state,
+  valid: false,
+});
 
+/** Parses and validates a `proof/trace` specification object. */
 const parseTraceSpec = (
   spec: unknown
 ): Effect.Effect<ParsedTraceSpec, EvaluationError> =>
   Effect.gen(function* () {
     if (!isPlainObject(spec)) {
-      return yield* logicError(
-        `proof/trace expects an options object, but found ${show(spec)}.`
-      );
+      return yield* optionsObjectError("proof/trace", spec);
     }
     const entries = yield* normalizeTraceEntries(spec.trace);
     const initFn = spec.init;
@@ -222,6 +260,7 @@ const parseTraceSpec = (
     };
   });
 
+/** Checks a single trace step against transition, actionProperty, and invariant predicates. */
 const checkTraceTransition = (
   parsed: ParsedTraceSpec,
   prev: unknown,
@@ -243,17 +282,7 @@ const checkTraceTransition = (
       parsed.stuttering
     );
     if (!stepRes.matched) {
-      return {
-        failure: {
-          failedAt: index,
-          nextState: cur,
-          proved: false,
-          reason: "step" as const,
-          state: prev,
-          valid: false,
-        },
-        ok: false,
-      };
+      return { failure: failTrace(index, "step", prev, true, cur), ok: false };
     }
     if (
       parsed.actionPropFn !== undefined &&
@@ -264,14 +293,7 @@ const checkTraceTransition = (
       ))
     ) {
       return {
-        failure: {
-          failedAt: index,
-          nextState: cur,
-          proved: false,
-          reason: "action-property" as const,
-          state: prev,
-          valid: false,
-        },
+        failure: failTrace(index, "action-property", prev, true, cur),
         ok: false,
       };
     }
@@ -279,23 +301,12 @@ const checkTraceTransition = (
       parsed.invFn !== undefined &&
       !(yield* evalBoolFn(parsed.invFn, [cur], "proof/trace invariant"))
     ) {
-      return {
-        failure: {
-          failedAt: index,
-          proved: false,
-          reason: "invariant" as const,
-          state: cur,
-          valid: false,
-        },
-        ok: false,
-      };
+      return { failure: failTrace(index, "invariant", cur), ok: false };
     }
     return { action: stepRes.action, ok: true, stutter: stepRes.stutter };
   });
 
-/**
- * Validates a concrete execution trace against a Lion transition spec.
- */
+/** Validates a concrete execution trace against a Lion transition spec. */
 export const validateTrace = (
   spec: unknown
 ): Effect.Effect<TraceResult, EvaluationError> =>
@@ -309,33 +320,18 @@ export const validateTrace = (
           : yield* call(parsed.mapFn, entry.state)
       );
     }
-
     if (!(yield* evalBoolFn(parsed.initFn, [states[0]], "proof/trace init"))) {
-      return {
-        failedAt: 0,
-        proved: false,
-        reason: "init",
-        state: states[0],
-        valid: false,
-      };
+      return failTrace(0, "init", states[0]);
     }
     if (
       parsed.invFn !== undefined &&
       !(yield* evalBoolFn(parsed.invFn, [states[0]], "proof/trace invariant"))
     ) {
-      return {
-        failedAt: 0,
-        proved: false,
-        reason: "invariant",
-        state: states[0],
-        valid: false,
-      };
+      return failTrace(0, "invariant", states[0]);
     }
-
     const matchedActions: string[] = [];
     let stutteringSteps = 0;
     let abstractSteps = 0;
-
     for (let i = 1; i < states.length; i += 1) {
       const checked = yield* checkTraceTransition(
         parsed,
@@ -354,15 +350,12 @@ export const validateTrace = (
         abstractSteps += 1;
       }
     }
-
-    const proof: TraceCertificate = {
+    const proof: TraceCertificate = buildTraceCertificate(
+      states.length,
       abstractSteps,
-      kind: "trace",
-      length: states.length,
-      matchedActions,
-      proved: true,
       stutteringSteps,
-    };
+      matchedActions
+    );
     return {
       matchedActions,
       proof,
@@ -372,28 +365,3 @@ export const validateTrace = (
       valid: true,
     };
   });
-
-const isNonNegInt = (v: unknown): v is number =>
-  typeof v === "number" && Number.isInteger(v) && v >= 0;
-
-/** Trusted kernel verifier for `kind: "trace"` certificates. */
-export const checkTraceCertificate = (cert: unknown): boolean => {
-  if (
-    !isPlainObject(cert) ||
-    cert.kind !== "trace" ||
-    cert.proved !== true ||
-    !isNonNegInt(cert.length) ||
-    cert.length < 1 ||
-    !isNonNegInt(cert.abstractSteps) ||
-    !isNonNegInt(cert.stutteringSteps) ||
-    !Array.isArray(cert.matchedActions) ||
-    !cert.matchedActions.every((a) => typeof a === "string")
-  ) {
-    return false;
-  }
-  const totalSteps = cert.length - 1;
-  return (
-    cert.matchedActions.length === totalSteps &&
-    cert.abstractSteps + cert.stutteringSteps === totalSteps
-  );
-};

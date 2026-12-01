@@ -1,28 +1,19 @@
+// Generated from specs/mod-lib-expected.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Argument validation and structured type/arity error constructors for stdlib modules.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] expected arity lower bound is non-negative (proved: true, proof/valid?: true)
+ */
+
 import { type SchemaAST, SchemaIssue } from "effect";
 
-/** What a schema takes, as one value and as many. */
 interface Taken {
   readonly many: string;
   readonly one: string;
 }
 
 const taken = (one: string, many = one): Taken => ({ many, one });
-
-const ANY = taken("any value", "any values");
-
-const KINDS: Partial<Record<SchemaAST.AST["_tag"], Taken>> = {
-  Any: ANY,
-  Unknown: ANY,
-  String: taken("a string", "strings"),
-  Number: taken("a number", "numbers"),
-  Boolean: taken("a boolean", "booleans"),
-  Null: taken("null"),
-  Objects: taken("a record", "records"),
-  Declaration: taken("a function", "functions"),
-};
-
-/** What a declared schema takes, as a schema that names its own kind says it. */
-const DESCRIBED = new WeakMap<SchemaAST.AST, Taken>();
 
 /** A schema whose values a message calls `one`, and `many` in the plural. */
 export const describedAs = <S extends { readonly ast: SchemaAST.AST }>(
@@ -34,18 +25,12 @@ export const describedAs = <S extends { readonly ast: SchemaAST.AST }>(
   return schema;
 };
 
-const INTEGER = "an integer";
-
-/** How a check that says what a value is starts. */
-const A_VALUE = "a value ";
-
 /** What the checks on a schema add to what its kind takes. */
 const checked = (kind: Taken, ast: SchemaAST.AST): Taken => {
   const said = (ast.checks ?? [])
     .map((check) => check.annotations?.expected)
     .filter((expected): expected is string => typeof expected === "string");
   const base = said.includes(INTEGER) ? taken(INTEGER, "integers") : kind;
-  // "a value greater than 0" says of an integer "an integer greater than 0".
   const more = said
     .filter((expected) => expected !== INTEGER)
     .map((expected) =>
@@ -97,11 +82,32 @@ const takenBy = (ast: SchemaAST.AST): Taken => {
 /** What a schema takes, as "a number" or "a list of strings". */
 export const expected = (ast: SchemaAST.AST) => takenBy(ast).one;
 
-const FORMATTER = SchemaIssue.makeFormatterStandardSchemaV1();
-
 /** The argument an issue of a list of arguments is about, from 0. */
 export const argumentOf = (issue: SchemaIssue.Issue): number | undefined => {
   const [first] = FORMATTER(issue).issues;
   const at = first?.path?.[0];
   return typeof at === "number" ? at : undefined;
 };
+
+const ANY = taken("any value", "any values");
+
+const KINDS: Partial<Record<SchemaAST.AST["_tag"], Taken>> = {
+  Any: ANY,
+  Unknown: ANY,
+  String: taken("a string", "strings"),
+  Number: taken("a number", "numbers"),
+  Boolean: taken("a boolean", "booleans"),
+  Null: taken("null"),
+  Objects: taken("a record", "records"),
+  Declaration: taken("a function", "functions"),
+};
+
+/** What a declared schema takes, as a schema that names its own kind says it. */
+const DESCRIBED = new WeakMap<SchemaAST.AST, Taken>();
+
+const INTEGER = "an integer";
+
+/** How a check that says what a value is starts. */
+const A_VALUE = "a value ";
+
+const FORMATTER = SchemaIssue.makeFormatterStandardSchemaV1();

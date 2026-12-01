@@ -1,27 +1,125 @@
+// Generated from specs/ltl.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * General Linear Temporal Logic (LTL / TLA+) model checking over finite
- * labeled transition systems with Weak Fairness (`WF`) and Strong Fairness (`SF`).
+ * Linear Temporal Logic (LTL) parser, NNF/tableau/Büchi automaton compiler, and nested-DFS product model checker.
  *
- * Supported formula constructors:
- * - `["always", P]` (`[]P`)
- * - `["eventually", P]` (`<>P`)
- * - `["leads-to", P, Q]` (`[](P => <>Q)`)
- * - `["until", P, Q]` (`P U Q`)
- * - `["weak-until", P, Q]` (`P W Q`)
- * - `["next", P]` (`X P`)
- * - `["and", ...]`, `["or", ...]`, `["not", P]`, `["implies", A, B]`
- * - Atomic state predicates (function, relation, string/number/boolean literal)
- *
- * Algorithm: negates `φ` to Negation Normal Form (NNF), builds a Generalized
- * Büchi Automaton (GBA) via tableau expansion, forms the synchronous product
- * with the transition system, and runs Tarjan + Emerson-Lei fair-SCC elimination
- * enforcing BOTH all GBA acceptance sets AND all `WF`/`SF` fairness constraints.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] dualOp swaps conjunction and disjunction under negation and is identity otherwise (proved: true, proof/valid?: true)
+ * - [prove] dualTemporalOp is an involution on until/release under negation (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
-import { logicError } from "@/errors/evaluation";
+import { LogicError } from "@/errors/evaluation";
+import {
+  dualOp,
+  dualTemporalOp,
+  isValidProductEdgeIndices,
+} from "@/logic/ltl-kernel";
 import { stronglyConnected } from "@/logic/strata";
-import { isPlainObject, show } from "@/logic/terms";
+import { addMapSet, isPlainObject, pushMap, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
+
+export interface ParsedLtl {
+  readonly atoms: readonly unknown[];
+  readonly nnfNegated: NnfFormula;
+}
+
+interface GbaNode {
+  readonly id: number;
+  readonly incoming: Set<number>;
+  readonly next: Map<string, NnfFormula>;
+  readonly now: Map<string, NnfFormula>;
+}
+
+interface Gba {
+  readonly acceptSets: readonly ReadonlySet<number>[];
+  readonly initial: readonly number[];
+  readonly nodes: readonly GbaNode[];
+  readonly transitions: ReadonlyMap<number, readonly number[]>;
+}
+
+interface TableauWork {
+  readonly incoming: Set<number>;
+  readonly newForms: NnfFormula[];
+  readonly next: Map<string, NnfFormula>;
+  readonly now: Map<string, NnfFormula>;
+}
+
+export interface LtlEdge {
+  readonly action: string;
+  readonly from: number;
+  readonly to: number;
+}
+
+export interface LtlCheckInput {
+  readonly atomMatches: readonly ReadonlySet<number>[];
+  readonly edges: readonly LtlEdge[];
+  readonly initial: readonly number[];
+  readonly nnfNegated: NnfFormula;
+  readonly sf: readonly string[];
+  readonly states: readonly unknown[];
+  readonly stuttering: boolean;
+  readonly wf: readonly string[];
+}
+
+export interface LtlCertificate {
+  readonly acceptSets: readonly (readonly number[])[];
+  readonly actions: readonly string[];
+  readonly checkedStates: number;
+  readonly checkedTransitions: number;
+  readonly edges: readonly (readonly [number, number, number])[];
+  readonly enabledByAction?: Readonly<Record<string, readonly number[]>>;
+  readonly initial: readonly number[];
+  readonly kind: "ltl";
+  readonly origState?: readonly number[];
+  readonly productStates: number;
+  readonly proved: true;
+  readonly sf: readonly string[];
+  readonly stuttering: boolean;
+  readonly wf: readonly string[];
+}
+
+export interface LtlLasso {
+  readonly cycle: readonly unknown[];
+  readonly cycleActions: readonly string[];
+  readonly kind: "lasso";
+  readonly prefix: readonly unknown[];
+  readonly prefixActions: readonly string[];
+}
+
+interface ProductGraph {
+  readonly acceptSets: readonly ReadonlySet<number>[];
+  readonly adj: Map<number, { readonly action: string; readonly to: number }[]>;
+  readonly edges: {
+    readonly action: string;
+    readonly from: number;
+    readonly to: number;
+  }[];
+  readonly initial: number[];
+  readonly origState: number[];
+  readonly size: number;
+}
+
+export interface FairSccEnv {
+  readonly acceptSets?: readonly ReadonlySet<number>[];
+  readonly adj: ReadonlyMap<
+    number,
+    readonly { readonly action: string; readonly to: number }[]
+  >;
+  readonly eliminated?: {
+    readonly action: string;
+    readonly rule: "sf" | "wf";
+    readonly size: number;
+  }[];
+  readonly enabledByAction: ReadonlyMap<string, ReadonlySet<number>>;
+  readonly origState?: readonly number[];
+  readonly sf: readonly string[];
+  readonly wf: readonly string[];
+}
+
+export interface BfsNode {
+  readonly action?: string;
+  readonly parent?: number;
+}
 
 export type NnfFormula =
   | { readonly kind: "true" }
@@ -49,10 +147,16 @@ export type NnfFormula =
       readonly right: NnfFormula;
     };
 
-export interface ParsedLtl {
-  readonly atoms: readonly unknown[];
-  readonly nnfNegated: NnfFormula;
-}
+export type LtlCheckResult =
+  | (LtlCertificate & { readonly holds: true })
+  | {
+      readonly checkedStates: number;
+      readonly checkedTransitions: number;
+      readonly counterexample: LtlLasso;
+      readonly holds: false;
+      readonly kind: "ltl";
+      readonly proved: false;
+    };
 
 const nnfKey = (f: NnfFormula): string => {
   switch (f.kind) {
@@ -86,145 +190,103 @@ const foldBinary = (
       items[0] as NnfFormula
     );
 
-const dualOp = (op: "and" | "or", neg: boolean): "and" | "or" => {
-  if (!neg) {
-    return op;
-  }
-  return op === "and" ? "or" : "and";
-};
-
-const parseListConnective = (
-  op: "and" | "or",
-  items: readonly unknown[],
-  neg: boolean,
-  atoms: unknown[]
-): Effect.Effect<NnfFormula, EvaluationError> =>
-  Effect.gen(function* () {
-    const parts: NnfFormula[] = [];
-    for (const item of items) {
-      parts.push(yield* parseNnf(item, neg, atoms));
-    }
-    return foldBinary(dualOp(op, neg), parts);
-  });
-
-const parseTemporalUnary = (
-  head: "always" | "eventually" | "next" | "not",
+const parseUnaryNnf = (
+  head: string,
   arg: unknown,
   neg: boolean,
   atoms: unknown[]
-): Effect.Effect<NnfFormula, EvaluationError> =>
-  Effect.gen(function* () {
-    if (head === "not") {
-      return yield* parseNnf(arg, !neg, atoms);
-    }
-    const sub = yield* parseNnf(arg, neg, atoms);
-    if (head === "next") {
-      return { kind: "next", sub };
-    }
+): NnfFormula | undefined => {
+  if (head === "not") {
+    return parseNnfSync(arg, !neg, atoms);
+  }
+  if (head === "next") {
+    return { kind: "next", sub: parseNnfSync(arg, neg, atoms) };
+  }
+  if (head === "always" || head === "eventually") {
+    const sub = parseNnfSync(arg, neg, atoms);
     const isUntil = head === "always" ? neg : !neg;
     return isUntil
       ? { kind: "until", left: { kind: "true" }, right: sub }
       : { kind: "release", left: { kind: "false" }, right: sub };
-  });
+  }
+  return undefined;
+};
 
-const parseTemporalBinary = (
-  head: "implies" | "leads-to" | "until" | "weak-until",
+const parseBinaryNnf = (
+  head: string,
   a: unknown,
   b: unknown,
   neg: boolean,
   atoms: unknown[]
-): Effect.Effect<NnfFormula, EvaluationError> =>
-  Effect.gen(function* () {
-    if (head === "implies") {
-      return yield* parseNnf(["or", ["not", a], b], neg, atoms);
-    }
-    if (head === "leads-to") {
-      return yield* parseNnf(
-        ["always", ["implies", a, ["eventually", b]]],
-        neg,
-        atoms
-      );
-    }
-    if (head === "weak-until") {
-      return yield* parseNnf(
-        ["or", ["until", a, b], ["always", a]],
-        neg,
-        atoms
-      );
-    }
-    const left = yield* parseNnf(a, neg, atoms);
-    const right = yield* parseNnf(b, neg, atoms);
-    return neg
-      ? { kind: "release", left, right }
-      : { kind: "until", left, right };
-  });
+): NnfFormula | undefined => {
+  if (head === "implies") {
+    return parseNnfSync(["or", ["not", a], b], neg, atoms);
+  }
+  if (head === "leads-to") {
+    return parseNnfSync(
+      ["always", ["implies", a, ["eventually", b]]],
+      neg,
+      atoms
+    );
+  }
+  if (head === "weak-until") {
+    return parseNnfSync(["or", ["until", a, b], ["always", a]], neg, atoms);
+  }
+  if (head === "until") {
+    return {
+      kind: dualTemporalOp("until", neg),
+      left: parseNnfSync(a, neg, atoms),
+      right: parseNnfSync(b, neg, atoms),
+    };
+  }
+  return undefined;
+};
 
-const UNARY_LTL_OPS = new Set(["always", "eventually", "next", "not"]);
-const BINARY_LTL_OPS = new Set(["implies", "leads-to", "until", "weak-until"]);
-
-const parseNnf = (
+const parseNnfSync = (
   raw: unknown,
   neg: boolean,
   atoms: unknown[]
-): Effect.Effect<NnfFormula, EvaluationError> => {
+): NnfFormula => {
   if (typeof raw === "boolean") {
-    const val = neg ? !raw : raw;
-    return Effect.succeed({ kind: val ? "true" : "false" } as const);
+    return { kind: raw === neg ? "false" : "true" };
   }
   if (!Array.isArray(raw) || raw.length === 0 || typeof raw[0] !== "string") {
     const id = atoms.length;
     atoms.push(raw);
-    return Effect.succeed({ id, kind: "atom", neg } as const);
+    return { id, kind: "atom", neg };
   }
-  const head = raw[0];
+  const [head, a, b] = raw;
   if ((head === "and" || head === "or") && raw.length >= 2) {
-    return parseListConnective(head, raw.slice(1), neg, atoms);
-  }
-  if (UNARY_LTL_OPS.has(head) && raw.length === 2) {
-    return parseTemporalUnary(
-      head as "always" | "eventually" | "next" | "not",
-      raw[1],
-      neg,
-      atoms
+    return foldBinary(
+      dualOp(head, neg),
+      raw.slice(1).map((item) => parseNnfSync(item, neg, atoms))
     );
   }
-  if (BINARY_LTL_OPS.has(head) && raw.length === 3) {
-    return parseTemporalBinary(
-      head as "implies" | "leads-to" | "until" | "weak-until",
-      raw[1],
-      raw[2],
-      neg,
-      atoms
-    );
+  let parsed: NnfFormula | undefined;
+  if (raw.length === 2) {
+    parsed = parseUnaryNnf(head, a, neg, atoms);
+  } else if (raw.length === 3) {
+    parsed = parseBinaryNnf(head, a, b, neg, atoms);
   }
-  return logicError(
-    `proof/liveness unsupported temporal formula ${show(raw)}.`
-  );
+  if (parsed !== undefined) {
+    return parsed;
+  }
+  throw new LogicError({
+    message: `proof/liveness unsupported temporal formula ${show(raw)}.`,
+  });
 };
 
 /** Parses an LTL formula into its negated NNF and collected atomic predicates. */
 export const parseNegatedLtl = (
   formula: unknown
 ): Effect.Effect<ParsedLtl, EvaluationError> =>
-  Effect.gen(function* () {
-    const atoms: unknown[] = [];
-    const nnfNegated = yield* parseNnf(formula, true, atoms);
-    return { atoms, nnfNegated };
+  Effect.try({
+    catch: (error) => error as EvaluationError,
+    try: () => {
+      const atoms: unknown[] = [];
+      return { atoms, nnfNegated: parseNnfSync(formula, true, atoms) };
+    },
   });
-
-interface GbaNode {
-  readonly id: number;
-  readonly incoming: Set<number>;
-  readonly next: Map<string, NnfFormula>;
-  readonly now: Map<string, NnfFormula>;
-}
-
-interface Gba {
-  readonly acceptSets: readonly ReadonlySet<number>[];
-  readonly initial: readonly number[];
-  readonly nodes: readonly GbaNode[];
-  readonly transitions: ReadonlyMap<number, readonly number[]>;
-}
 
 const collectUntilSubformulas = (
   f: NnfFormula,
@@ -259,13 +321,6 @@ const contradictsNow = (
   }
   return false;
 };
-
-interface TableauWork {
-  readonly incoming: Set<number>;
-  readonly newForms: NnfFormula[];
-  readonly next: Map<string, NnfFormula>;
-  readonly now: Map<string, NnfFormula>;
-}
 
 const cloneWork = (w: TableauWork): TableauWork => ({
   incoming: new Set(w.incoming),
@@ -393,7 +448,6 @@ const expandTableau = (root: NnfFormula): Gba => {
     },
   ];
   const MAX_GBA_NODES = 256;
-
   while (stack.length > 0 && nodes.length < MAX_GBA_NODES) {
     const cur = stack.pop() as TableauWork;
     if (cur.newForms.length === 0) {
@@ -402,7 +456,6 @@ const expandTableau = (root: NnfFormula): Gba => {
       stepTableauWork(cur, stack);
     }
   }
-
   const initial: number[] = [];
   const transitions = new Map<number, number[]>();
   for (const node of nodes) {
@@ -410,9 +463,7 @@ const expandTableau = (root: NnfFormula): Gba => {
       if (src === -1) {
         initial.push(node.id);
       } else {
-        const list = transitions.get(src) ?? [];
-        list.push(node.id);
-        transitions.set(src, list);
+        pushMap(transitions, src, node.id);
       }
     }
   }
@@ -441,79 +492,32 @@ const gbaNodeMatchesState = (
   return true;
 };
 
-export interface LtlEdge {
-  readonly action: string;
-  readonly from: number;
-  readonly to: number;
-}
+/** Builds an adjacency map from an indexed edge list. */
+export const buildTransitionAdj = (
+  edges: readonly LtlEdge[]
+): Map<number, LtlEdge[]> => {
+  const adj = new Map<number, LtlEdge[]>();
+  for (const e of edges) {
+    pushMap(adj, e.from, e);
+  }
+  return adj;
+};
 
-export interface LtlCheckInput {
-  readonly atomMatches: readonly ReadonlySet<number>[];
-  readonly edges: readonly LtlEdge[];
-  readonly initial: readonly number[];
-  readonly nnfNegated: NnfFormula;
-  readonly sf: readonly string[];
-  readonly states: readonly unknown[];
-  readonly stuttering: boolean;
-  readonly wf: readonly string[];
-}
-
-export interface LtlCertificate {
-  readonly acceptSets: readonly (readonly number[])[];
-  readonly actions: readonly string[];
-  readonly checkedStates: number;
-  readonly checkedTransitions: number;
-  readonly edges: readonly (readonly [number, number, number])[];
-  readonly enabledByAction?: Readonly<Record<string, readonly number[]>>;
-  readonly initial: readonly number[];
-  readonly kind: "ltl";
-  readonly origState?: readonly number[];
-  readonly productStates: number;
-  readonly proved: true;
-  readonly sf: readonly string[];
-  readonly stuttering: boolean;
-  readonly wf: readonly string[];
-}
-
-export interface LtlLasso {
-  readonly cycle: readonly unknown[];
-  readonly cycleActions: readonly string[];
-  readonly kind: "lasso";
-  readonly prefix: readonly unknown[];
-  readonly prefixActions: readonly string[];
-}
-
-export type LtlCheckResult =
-  | (LtlCertificate & { readonly holds: true })
-  | {
-      readonly checkedStates: number;
-      readonly checkedTransitions: number;
-      readonly counterexample: LtlLasso;
-      readonly holds: false;
-      readonly kind: "ltl";
-      readonly proved: false;
-    };
-
-interface ProductGraph {
-  readonly acceptSets: readonly ReadonlySet<number>[];
-  readonly adj: Map<number, { readonly action: string; readonly to: number }[]>;
-  readonly edges: {
-    readonly action: string;
-    readonly from: number;
-    readonly to: number;
-  }[];
-  readonly initial: number[];
-  readonly origState: number[];
-  readonly size: number;
-}
+/** Computes for each action the states where `⟨action⟩_vars` (non-stuttering) is enabled. */
+export const computeEnabledSets = (
+  edges: readonly LtlEdge[]
+): Map<string, Set<number>> => {
+  const enabled = new Map<string, Set<number>>();
+  for (const e of edges) {
+    if (e.from !== e.to) {
+      addMapSet(enabled, e.action, e.from);
+    }
+  }
+  return enabled;
+};
 
 const buildSystemAdj = (input: LtlCheckInput): Map<number, LtlEdge[]> => {
-  const sysAdj = new Map<number, LtlEdge[]>();
-  for (const e of input.edges) {
-    const list = sysAdj.get(e.from) ?? [];
-    list.push(e);
-    sysAdj.set(e.from, list);
-  }
+  const sysAdj = buildTransitionAdj(input.edges);
   if (!input.stuttering) {
     return sysAdj;
   }
@@ -548,7 +552,6 @@ const buildProductGraph = (input: LtlCheckInput, gba: Gba): ProductGraph => {
   const gbaOf: number[] = [];
   const queue: number[] = [];
   const initial: number[] = [];
-
   const intern = (s: number, q: number): number => {
     const key = `${s}|${q}`;
     const existing = pairToId.get(key);
@@ -562,7 +565,6 @@ const buildProductGraph = (input: LtlCheckInput, gba: Gba): ProductGraph => {
     queue.push(id);
     return id;
   };
-
   for (const s0 of input.initial) {
     for (const q0 of gba.initial) {
       const node = gba.nodes[q0];
@@ -574,7 +576,6 @@ const buildProductGraph = (input: LtlCheckInput, gba: Gba): ProductGraph => {
       }
     }
   }
-
   const edges: {
     readonly action: string;
     readonly from: number;
@@ -604,7 +605,6 @@ const buildProductGraph = (input: LtlCheckInput, gba: Gba): ProductGraph => {
     }
     adj.set(pid, out);
   }
-
   return {
     acceptSets: liftAcceptSets(gba, gbaOf),
     adj,
@@ -615,12 +615,10 @@ const buildProductGraph = (input: LtlCheckInput, gba: Gba): ProductGraph => {
   };
 };
 
-const isNonTrivialProductScc = (
+/** True when `members` has at least one cycle (size > 1 or an internal self-loop). */
+export const isNonTrivialScc = (
   members: ReadonlySet<number>,
-  adj: ReadonlyMap<
-    number,
-    readonly { readonly action: string; readonly to: number }[]
-  >
+  adj: ReadonlyMap<number, readonly { readonly to: number }[]>
 ): boolean => {
   if (members.size > 1) {
     return true;
@@ -633,18 +631,21 @@ const isNonTrivialProductScc = (
   return false;
 };
 
-const actionsTakenInScc = (
+/** Collects all non-stuttering actions taken by edges wholly inside `members`. */
+export const actionsTakenInScc = (
   members: ReadonlySet<number>,
   adj: ReadonlyMap<
     number,
     readonly { readonly action: string; readonly to: number }[]
   >,
-  origState: readonly number[]
+  origState?: readonly number[]
 ): Set<string> => {
   const taken = new Set<string>();
   for (const u of members) {
     for (const e of adj.get(u) ?? []) {
-      if (members.has(e.to) && origState[u] !== origState[e.to]) {
+      const changed =
+        origState === undefined ? u !== e.to : origState[u] !== origState[e.to];
+      if (changed && members.has(e.to)) {
         taken.add(e.action);
       }
     }
@@ -652,13 +653,14 @@ const actionsTakenInScc = (
   return taken;
 };
 
-const findFairnessIssue = (
+/** Checks whether SCC `members` violates any `WF(a)` or `SF(a)` constraint. */
+export const findFairnessViolation = (
   members: ReadonlySet<number>,
   taken: ReadonlySet<string>,
   enabledByAction: ReadonlyMap<string, ReadonlySet<number>>,
   wf: readonly string[],
   sf: readonly string[]
-): { readonly action: string; readonly kind: "sf" | "wf" } | undefined => {
+): { readonly action: string; readonly rule: "sf" | "wf" } | undefined => {
   const wfFail = wf.find((a) => {
     const en = enabledByAction.get(a);
     return (
@@ -666,7 +668,7 @@ const findFairnessIssue = (
     );
   });
   if (wfFail !== undefined) {
-    return { action: wfFail, kind: "wf" };
+    return { action: wfFail, rule: "wf" };
   }
   const sfFail = sf.find((a) => {
     const en = enabledByAction.get(a);
@@ -674,55 +676,50 @@ const findFairnessIssue = (
       !taken.has(a) && en !== undefined && [...members].some((u) => en.has(u))
     );
   });
-  return sfFail === undefined ? undefined : { action: sfFail, kind: "sf" };
+  return sfFail === undefined ? undefined : { action: sfFail, rule: "sf" };
 };
 
-const findProductFairAcceptingScc = (
+/** Emerson-Lei fair-SCC search over `subset`, enforcing optional GBA acceptance sets and all `WF`/`SF` constraints (recording eliminations if requested). */
+export const findFairAcceptingScc = (
   subset: ReadonlySet<number>,
-  adj: ReadonlyMap<
-    number,
-    readonly { readonly action: string; readonly to: number }[]
-  >,
-  acceptSets: readonly ReadonlySet<number>[],
-  enabledByAction: ReadonlyMap<string, ReadonlySet<number>>,
-  wf: readonly string[],
-  sf: readonly string[],
-  origState: readonly number[]
+  env: FairSccEnv
 ): ReadonlySet<number> | undefined => {
   if (subset.size === 0) {
     return undefined;
   }
-  const sccs = stronglyConnected([...subset].map(String), (id) => {
-    const u = Number(id);
-    return (adj.get(u) ?? [])
+  const sccs = stronglyConnected([...subset].map(String), (id) =>
+    (env.adj.get(Number(id)) ?? [])
       .filter((e) => subset.has(e.to))
-      .map((e) => String(e.to));
-  });
+      .map((e) => String(e.to))
+  );
   for (const raw of sccs) {
     const members = new Set(raw.map(Number));
-    const missesAccept = acceptSets.some(
-      (acc) => ![...members].some((u) => acc.has(u))
-    );
-    if (!isNonTrivialProductScc(members, adj) || missesAccept) {
+    const missesAccept =
+      env.acceptSets?.some((acc) => ![...members].some((u) => acc.has(u))) ??
+      false;
+    if (!isNonTrivialScc(members, env.adj) || missesAccept) {
       continue;
     }
-    const taken = actionsTakenInScc(members, adj, origState);
-    const issue = findFairnessIssue(members, taken, enabledByAction, wf, sf);
+    const taken = actionsTakenInScc(members, env.adj, env.origState);
+    const issue = findFairnessViolation(
+      members,
+      taken,
+      env.enabledByAction,
+      env.wf,
+      env.sf
+    );
     if (issue === undefined) {
       return members;
     }
-    if (issue.kind === "sf") {
-      const en = enabledByAction.get(issue.action) as ReadonlySet<number>;
-      const pruned = new Set([...members].filter((u) => !en.has(u)));
-      const sub = findProductFairAcceptingScc(
-        pruned,
-        adj,
-        acceptSets,
-        enabledByAction,
-        wf,
-        sf,
-        origState
-      );
+    env.eliminated?.push({
+      action: issue.action,
+      rule: issue.rule,
+      size: members.size,
+    });
+    if (issue.rule === "sf") {
+      const en = env.enabledByAction.get(issue.action);
+      const pruned = new Set([...members].filter((u) => !en?.has(u)));
+      const sub = findFairAcceptingScc(pruned, env);
       if (sub !== undefined) {
         return sub;
       }
@@ -731,18 +728,16 @@ const findProductFairAcceptingScc = (
   return undefined;
 };
 
-const bfsProduct = (
+/** Computes reachable node indices and shortest BFS parent pointers from `seeds`. */
+export const bfsParents = (
   seeds: readonly number[],
   adj: ReadonlyMap<
     number,
     readonly { readonly action: string; readonly to: number }[]
   >,
   allowed?: ReadonlySet<number>
-): Map<number, { readonly action?: string; readonly parent?: number }> => {
-  const seen = new Map<
-    number,
-    { readonly action?: string; readonly parent?: number }
-  >();
+): Map<number, BfsNode> => {
+  const seen = new Map<number, BfsNode>();
   const queue: number[] = [];
   for (const s of seeds) {
     if ((allowed === undefined || allowed.has(s)) && !seen.has(s)) {
@@ -761,11 +756,9 @@ const bfsProduct = (
   return seen;
 };
 
-const traceProductPath = (
-  parents: ReadonlyMap<
-    number,
-    { readonly action?: string; readonly parent?: number }
-  >,
+/** Reconstructs the state path and action labels from BFS parent pointers. */
+export const reconstructPath = (
+  parents: ReadonlyMap<number, BfsNode>,
   target: number
 ): { readonly actions: string[]; readonly nodes: number[] } => {
   const nodes: number[] = [];
@@ -784,23 +777,32 @@ const traceProductPath = (
   return { actions, nodes };
 };
 
+/** Finds a shortest path from `start` to `goal` within `allowed`. */
+export const shortestPath = (
+  start: number,
+  goal: number,
+  adj: ReadonlyMap<
+    number,
+    readonly { readonly action: string; readonly to: number }[]
+  >,
+  allowed?: ReadonlySet<number>
+): { readonly actions: string[]; readonly nodes: number[] } =>
+  reconstructPath(bfsParents([start], adj, allowed), goal);
+
 const buildProductLasso = (
   scc: ReadonlySet<number>,
   product: ProductGraph,
   states: readonly unknown[]
 ): LtlLasso => {
   const entry = scc.values().next().value as number;
-  const fromInit = bfsProduct(product.initial, product.adj);
-  const pre = traceProductPath(fromInit, entry);
-
-  // Build cycle starting at entry that visits a representative of each accept set
+  const pre = reconstructPath(bfsParents(product.initial, product.adj), entry);
   const cycleNodes: number[] = [entry];
   const cycleActions: string[] = [];
   let cur = entry;
   for (const acc of product.acceptSets) {
     const target = [...scc].find((u) => acc.has(u));
     if (target !== undefined && target !== cur) {
-      const seg = traceProductPath(bfsProduct([cur], product.adj, scc), target);
+      const seg = shortestPath(cur, target, product.adj, scc);
       cycleNodes.push(...seg.nodes.slice(1));
       cycleActions.push(...seg.actions);
       cur = target;
@@ -812,10 +814,7 @@ const buildProductLasso = (
   if (backEdge === undefined) {
     const firstHop = (product.adj.get(cur) ?? []).find((e) => scc.has(e.to));
     if (firstHop !== undefined) {
-      const seg = traceProductPath(
-        bfsProduct([firstHop.to], product.adj, scc),
-        entry
-      );
+      const seg = shortestPath(firstHop.to, entry, product.adj, scc);
       cycleNodes.push(firstHop.to, ...seg.nodes.slice(1));
       cycleActions.push(firstHop.action, ...seg.actions);
     }
@@ -836,17 +835,8 @@ const computeEnabledProductSets = (
   inputEdges: readonly LtlEdge[],
   product: ProductGraph
 ): Map<string, Set<number>> => {
-  const sysEnabled = new Map<string, Set<number>>();
-  for (const e of inputEdges) {
-    if (e.from === e.to) {
-      continue;
-    }
-    const set = sysEnabled.get(e.action) ?? new Set<number>();
-    set.add(e.from);
-    sysEnabled.set(e.action, set);
-  }
   const map = new Map<string, Set<number>>();
-  for (const [action, sysSet] of sysEnabled) {
+  for (const [action, sysSet] of computeEnabledSets(inputEdges)) {
     const pSet = new Set<number>();
     for (let pid = 0; pid < product.size; pid += 1) {
       if (sysSet.has(product.origState[pid] as number)) {
@@ -866,15 +856,14 @@ export const checkGeneralLtl = (input: LtlCheckInput): LtlCheckResult => {
   const product = buildProductGraph(input, gba);
   const allNodes = new Set(Array.from({ length: product.size }, (_, i) => i));
   const enabledByAction = computeEnabledProductSets(input.edges, product);
-  const badScc = findProductFairAcceptingScc(
-    allNodes,
-    product.adj,
-    product.acceptSets,
+  const badScc = findFairAcceptingScc(allNodes, {
+    acceptSets: product.acceptSets,
+    adj: product.adj,
     enabledByAction,
-    input.wf,
-    input.sf,
-    product.origState
-  );
+    origState: product.origState,
+    sf: input.sf,
+    wf: input.wf,
+  });
   if (badScc !== undefined) {
     return {
       checkedStates: input.states.length,
@@ -914,45 +903,53 @@ export const checkGeneralLtl = (input: LtlCheckInput): LtlCheckResult => {
   };
 };
 
-const isLtlCertHeader = (cert: Record<string, unknown>): boolean =>
-  cert.kind === "ltl" &&
-  cert.proved === true &&
-  typeof cert.productStates === "number" &&
-  Number.isInteger(cert.productStates) &&
-  cert.productStates >= 0 &&
-  Array.isArray(cert.actions) &&
-  Array.isArray(cert.edges) &&
-  Array.isArray(cert.initial) &&
-  Array.isArray(cert.acceptSets) &&
-  Array.isArray(cert.wf) &&
-  Array.isArray(cert.sf);
+export const isNonNegInt = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0;
 
-const parseLtlCertEdge = (
+export const isIndexList = (
+  v: unknown,
+  limit: number
+): v is readonly number[] =>
+  Array.isArray(v) && v.every((x) => isNonNegInt(x) && x < limit);
+
+export const isStringList = (v: unknown): v is readonly string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === "string");
+
+export const parseCertEdge = (
   raw: unknown,
-  n: number,
-  actions: readonly string[]
-):
-  | { readonly action: string; readonly from: number; readonly to: number }
-  | undefined => {
+  maxState: number,
+  actions: readonly string[],
+  actionMiddle: boolean
+): LtlEdge | undefined => {
   if (!Array.isArray(raw) || raw.length !== 3) {
     return undefined;
   }
-  const [from, actIdx, to] = raw;
+  const from = raw[0];
+  const actIdx = actionMiddle ? raw[1] : raw[2];
+  const to = actionMiddle ? raw[2] : raw[1];
   if (
-    typeof from !== "number" ||
-    typeof actIdx !== "number" ||
-    typeof to !== "number" ||
-    from < 0 ||
-    from >= n ||
-    to < 0 ||
-    to >= n ||
-    actIdx < 0 ||
-    actIdx >= actions.length
+    !(
+      typeof from === "number" &&
+      typeof actIdx === "number" &&
+      typeof to === "number" &&
+      isValidProductEdgeIndices(from, actIdx, to, maxState, actions.length)
+    )
   ) {
     return undefined;
   }
   return { action: actions[actIdx] as string, from, to };
 };
+
+const isLtlCertHeader = (cert: Record<string, unknown>): boolean =>
+  cert.kind === "ltl" &&
+  cert.proved === true &&
+  isNonNegInt(cert.productStates) &&
+  isStringList(cert.actions) &&
+  Array.isArray(cert.edges) &&
+  Array.isArray(cert.initial) &&
+  Array.isArray(cert.acceptSets) &&
+  Array.isArray(cert.wf) &&
+  Array.isArray(cert.sf);
 
 const hydrateEnabledMap = (
   cert: Record<string, unknown>,
@@ -979,11 +976,7 @@ export const checkLtlCertificate = (cert: Record<string, unknown>): boolean => {
     return false;
   }
   const n = cert.productStates as number;
-  const rawActions = cert.actions as readonly unknown[];
-  const actions = rawActions.filter((a): a is string => typeof a === "string");
-  if (actions.length !== rawActions.length) {
-    return false;
-  }
+  const actions = cert.actions as readonly string[];
   const adj = new Map<
     number,
     { readonly action: string; readonly to: number }[]
@@ -997,17 +990,13 @@ export const checkLtlCertificate = (cert: Record<string, unknown>): boolean => {
     return false;
   }
   for (const raw of cert.edges as readonly unknown[]) {
-    const parsed = parseLtlCertEdge(raw, n, actions);
+    const parsed = parseCertEdge(raw, n, actions, true);
     if (parsed === undefined) {
       return false;
     }
-    const list = adj.get(parsed.from) ?? [];
-    list.push({ action: parsed.action, to: parsed.to });
-    adj.set(parsed.from, list);
+    pushMap(adj, parsed.from, { action: parsed.action, to: parsed.to });
     if (origState[parsed.from] !== origState[parsed.to]) {
-      const set = fallbackEnabled.get(parsed.action) ?? new Set<number>();
-      set.add(parsed.from);
-      fallbackEnabled.set(parsed.action, set);
+      addMapSet(fallbackEnabled, parsed.action, parsed.from);
     }
   }
   const acceptSets: Set<number>[] = [];
@@ -1027,15 +1016,14 @@ export const checkLtlCertificate = (cert: Record<string, unknown>): boolean => {
   );
   const enabledByAction = hydrateEnabledMap(cert, fallbackEnabled);
   return (
-    findProductFairAcceptingScc(
-      new Set(Array.from({ length: n }, (_, i) => i)),
-      adj,
+    findFairAcceptingScc(new Set(Array.from({ length: n }, (_, i) => i)), {
       acceptSets,
+      adj,
       enabledByAction,
-      wf,
+      origState,
       sf,
-      origState
-    ) === undefined
+      wf,
+    }) === undefined
   );
 };
 

@@ -1,0 +1,220 @@
+{
+  "module": "mod-value",
+  "target": "packages/core/src/modules/value.ts",
+  "description": "Lion standard library `value/*` runtime type predicates and structural equality.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["takes"]
+    },
+    {
+      "from": "@/evaluation/special-forms/delay",
+      "names": ["Delayed"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": ["allowsOnly", "compareValues", "sameValue", "Unknown"]
+    },
+    {
+      "from": "@/numbers/exact",
+      "names": ["Exact", "isInteger", "isNumber"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "module",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "object/spread",
+        ["kv", "symbol", ["ts/call", ["global", "Symbol"], "value"]],
+        [
+          "kv",
+          "function?",
+          ["is", ["lambda", ["a"], ["=", ["typeof", "a"], "function"]]]
+        ],
+        ["kv", "number?", ["is", "isNumber"]],
+        ["kv", "integer?", ["is", "isInteger"]],
+        [
+          "kv",
+          "string?",
+          ["is", ["lambda", ["a"], ["=", ["typeof", "a"], "string"]]]
+        ],
+        [
+          "kv",
+          "boolean?",
+          [
+            "allowsOnly",
+            ["is", ["lambda", ["a"], ["=", ["typeof", "a"], "boolean"]]],
+            ["array/make", false, true]
+          ]
+        ],
+        [
+          "kv",
+          "object?",
+          [
+            "is",
+            [
+              "lambda",
+              ["a"],
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    [
+                      "and",
+                      [
+                        "and",
+                        ["=", ["typeof", "a"], "object"],
+                        ["not", ["=", "a", ["null"]]]
+                      ],
+                      ["not", [".call", ["global", "Array"], "isArray", "a"]]
+                    ],
+                    ["not", ["instanceof", "a", "Unknown"]]
+                  ],
+                  ["not", ["instanceof", "a", "Delayed"]]
+                ],
+                ["not", ["instanceof", "a", "Exact"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "unknown?",
+          ["is", ["lambda", ["a"], ["instanceof", "a", "Unknown"]]]
+        ],
+        ["kv", "array?", ["is", [".", ["global", "Array"], "isArray"]]],
+        [
+          "kv",
+          "promise?",
+          ["is", ["lambda", ["a"], ["instanceof", "a", "Delayed"]]]
+        ],
+        [
+          "kv",
+          "force",
+          [
+            "takes",
+            1,
+            [
+              "lambda",
+              [["a", "unknown"]],
+              [
+                "cond",
+                [["instanceof", "a", "Delayed"], [".call", "a", "force"]],
+                ["else", [".call", "Effect", "succeed", "a"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "null?",
+          [
+            "allowsOnly",
+            ["is", ["lambda", ["a"], ["=", "a", ["null"]]]],
+            ["array/make", ["null"]]
+          ]
+        ],
+        [
+          "kv",
+          "undefined?",
+          ["is", ["lambda", ["a"], ["=", "a", ["undefined"]]]]
+        ],
+        [
+          "kv",
+          "symbol?",
+          ["is", ["lambda", ["a"], ["=", ["typeof", "a"], ["quote", "symbol"]]]]
+        ],
+        ["kv", "any?", ["is", ["lambda", [], true]]],
+        [
+          "kv",
+          "equals?",
+          [
+            "takes",
+            2,
+            [
+              "lambda",
+              [["a", "unknown"], ["b", "unknown"]],
+              [".call", "Effect", "succeed", ["sameValue", "a", "b"]]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "compare",
+          [
+            "takes",
+            2,
+            [
+              "lambda",
+              [["a", "unknown"], ["b", "unknown"]],
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [
+                  ".call",
+                  ["global", "Math"],
+                  "sign",
+                  ["compareValues", "a", "b"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "identity",
+          [
+            "takes",
+            1,
+            ["lambda", [["x", "unknown"]], [".call", "Effect", "succeed", "x"]]
+          ]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "is",
+      "doc": "A predicate on one value.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["test", "(a: unknown) => boolean"]],
+      "returns": "",
+      "body": [
+        "takes",
+        1,
+        [
+          "lambda",
+          [["a", "unknown"]],
+          [".call", "Effect", "succeed", ["test", "a"]]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "value equality negation is an involution",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?b"],
+          [
+            "and",
+            ["schema/fits?", "?b", "value/boolean?"],
+            ["not", ["=", ["boolean/not", ["boolean/not", "?b"]], "?b"]]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,277 @@
+{
+  "module": "sf-begin",
+  "target": "packages/core/src/evaluation/special-forms/begin.ts",
+  "description": "Lion `begin` special form sequencing expressions with lexical hoisting and logic-mode support.",
+  "imports": [
+    {
+      "from": "@/evaluation/asking",
+      "names": ["resolveLogic"]
+    },
+    {
+      "from": "@/evaluation/compiled",
+      "names": ["andThen", "Pending", "runAll", "toEffect"],
+      "typeNames": ["Compiled"]
+    },
+    {
+      "from": "@/evaluation/environment",
+      "names": ["declares"],
+      "typeNames": ["Environment", "Scope"]
+    },
+    {
+      "from": "@/evaluation/evaluate",
+      "names": ["compile"]
+    },
+    {
+      "from": "@/evaluation/special-forms/lambda",
+      "names": ["suspend"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": ["LogicValue"]
+    },
+    {
+      "from": "@/schemas/evaluation",
+      "typeNames": ["BeginFormSchema"]
+    },
+    {
+      "from": "@/schemas/lion-expression",
+      "typeNames": ["LionExpressionType"]
+    }
+  ],
+  "types": {
+    "private:BeginForm": "typeof BeginFormSchema.Type"
+  },
+  "functions": [
+    {
+      "name": "isBegin",
+      "doc": "True for an expression that is a `begin` in the scope it is written in.",
+      "runtimeOnly": true,
+      "params": [
+        ["expression", "LionExpressionType"],
+        ["scope", "Scope | undefined"]
+      ],
+      "returns": "expression is BeginForm",
+      "body": [
+        "and",
+        [
+          "and",
+          [".call", ["global", "Array"], "isArray", "expression"],
+          ["=", ["index", "expression", 0], "begin"]
+        ],
+        ["not", ["declares", "scope", "begin"]]
+      ]
+    },
+    {
+      "name": "compileBegin",
+      "doc": "Evaluates its expressions in order and gives the last one's value, or an empty list when it has none. The last runs in the place of the form, so a call there is in tail position. Every expression before the last runs first, so the form waits for one as `cond` waits for a condition: one that waits for a logic variable has not run yet, and a question, while a rule, query, or find is written, holds parts that run when it is asked. The whole form waits then, and runs every expression when it runs. A question it does not need is not asked, as in plain code. A program's own `begin` is `spliced`: its forms run one at a time, as Scheme splices a top-level `begin` into the program, and so does a `begin` among them. A definition there of a value that waits names it, and the forms after it run.",
+      "runtimeOnly": true,
+      "params": [
+        ["form", "BeginForm"],
+        ["scope", "Scope | undefined"],
+        ["spliced", "", false]
+      ],
+      "returns": "Compiled",
+      "body": [
+        "begin",
+        ["define-destr", "[_, ...args]", ["_", "args"], "form"],
+        [
+          "define",
+          "body",
+          [
+            ".call",
+            "args",
+            "map",
+            [
+              "lambda",
+              ["arg"],
+              [
+                "cond",
+                [
+                  ["and", "spliced", ["isBegin", "arg", "scope"]],
+                  ["compileBegin", "arg", "scope", true]
+                ],
+                ["else", ["compile", "arg", "scope"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "last", [".call", "body", "pop"]],
+        [
+          "if",
+          ["=", "last", ["undefined"]],
+          ["begin", ["return", ["lambda", [], ["array/make"]]]]
+        ],
+        [
+          "if",
+          ["=", [".", "body", "length"], 0],
+          ["begin", ["return", "last"]]
+        ],
+        [
+          "if",
+          "spliced",
+          [
+            "begin",
+            [
+              "return",
+              [
+                "lambda",
+                ["environment", "depth"],
+                [
+                  "andThen",
+                  ["runAll", "body", "environment", "depth"],
+                  "depth",
+                  ["lambda", ["_done", "now"], ["last", "environment", "now"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "after",
+          [
+            "lambda",
+            [
+              ["made", "unknown"],
+              ["at", "number"],
+              ["environment", "Environment"],
+              ["depth", "number"]
+            ],
+            [
+              "cond",
+              [
+                ["instanceof", "made", "LogicValue"],
+                [
+                  "resolveLogic",
+                  "made",
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "suspend",
+                      "form",
+                      "environment",
+                      ["global", "self"],
+                      "scope"
+                    ]
+                  ],
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "toEffect",
+                      [
+                        "ts/call",
+                        ["global", "from"],
+                        ["number/add", "at", 1],
+                        "environment",
+                        0
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "ts/call",
+                  ["global", "from"],
+                  ["number/add", "at", 1],
+                  "environment",
+                  "depth"
+                ]
+              ]
+            ],
+            "unknown"
+          ]
+        ],
+        [
+          "define",
+          "from",
+          [
+            "lambda",
+            [
+              ["first", "number"],
+              ["environment", "Environment"],
+              ["depth", "number"]
+            ],
+            [
+              "begin",
+              [
+                "for",
+                ["let", "at", "first"],
+                ["number/lessThan", "at", [".", "body", "length"]],
+                ["assign", "at", "+=", 1],
+                [
+                  "define",
+                  "value",
+                  [
+                    "ts/call",
+                    ["as", ["index", "body", "at"], "Compiled"],
+                    "environment",
+                    "depth"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["instanceof", "value", "Pending"],
+                    ["instanceof", "value", "LogicValue"]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "andThen",
+                        "value",
+                        "depth",
+                        [
+                          "lambda",
+                          ["made", "now"],
+                          ["after", "made", "at", "environment", "now"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              ["return", ["last", "environment", "depth"]]
+            ],
+            "unknown"
+          ]
+        ],
+        [
+          "define",
+          "self",
+          [
+            "lambda",
+            ["environment", "depth"],
+            ["from", 0, "environment", "depth"]
+          ],
+          "Compiled"
+        ],
+        ["return", "self"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "begin body length is non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["number/add", "?n", 1], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

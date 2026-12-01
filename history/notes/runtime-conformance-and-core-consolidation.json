@@ -1,0 +1,26 @@
+{
+  "title": "Weights proof/trace runtime conformance and behavior-preserving consolidation across @lionlang/core",
+  "context": "Three of the four stateful core engines (`LsmSpine`, `JournaledDatabase`, `QuorumNode`) had randomized live `proof/trace` + `proof/valid?` conformance tests, while `logic/weights.ts` lacked one; and across `@lionlang/core`, duplicated symbolic-op tables, solver/induction/proof/SMT/temporal/model/database/weights helpers, and single-yield `Effect.gen` wrappers inflated code lines, decision paths, nesting-weighted decisions, and value-kind checks.",
+  "decision": "Added a randomized property-based live `proof/trace` + `proof/valid?` runtime conformance test for `logic/weights.ts` in `packages/core/src/logic/tests/runtime-conformance.test.ts` (completing all four core engines), and executed behavior-preserving consolidation across 50+ modules of `@lionlang/core` (unifying `BUILTINS` and lazy `boolMode` in `symbolic.ts`, sharing `sortsFor` + `intBoundConstraint` in `solver.ts`, sharing `rewriteInventedUnknowns` across `model.ts`/`weights.ts`, sharing `reachableFrom` across `strata.ts`/`maintain.ts`/`magic.ts`/`database.ts`, unifying `loadTransitionSystem`/`callBoolPredicate` in `temporal.ts`, sharing `bytesToBase64`/`base64ToBytes` across `encoding.ts`/`envelope.ts`, consolidating `evalFitAndGoals`/`subConsOf`/`appendProofCerts` in `induction.ts`, `applyJournalEntries` in `journal.ts`, `mergeEncodedEntries` in `spine.ts`, `goalProofForm` in `modules/proof.ts`, and removing trivial `Effect.gen` frames while preserving hot paths, public exports, verbatim error messages, and the `<= 14` core complexity ceiling).",
+  "consequences": "`packages/core/src` moved down against `c08e894` on code lines (61,778 -> 60,203, -1,575 / -2.5%), paths through functions (14,869 -> 14,494, -375 / -2.5%), nesting-weighted decisions (11,911 -> 11,216, -695 / -5.8%), value-kind tests (349 -> 344, -5 / -1.4%), and messages (409 -> 408, -1 / -0.2%), and stands at -1,668 code lines (-2.7%), -409 paths (-2.7%), -888 nesting-weighted decisions (-7.3%), and -41 value-kind tests (-10.6%) below `main` (`functions` grew +101 vs `c08e894` / +165 vs `main` from extracted helpers keeping every function at complexity <= 14). All 37 verified specs / 138 kernel-checked theorems, 2-stage bootstrap (`Stage 1 === Stage 2` at 85,544 bytes), 3,691 repo policy facts, 720/720 oracle cases, 79/79 capability tasks, 276,768 pairs cells, and 133/133 docs comparisons pass with zero regressions.",
+  "alternatives": [
+    {
+      "option": "Push TypeScript-only micro-deduplication past -3,500 LOC with single-use wrappers before upgrading the self-hosted Lion-to-TypeScript compiler",
+      "rejected": "Further micro-wrappers in hand-written TypeScript would inflate function count and hurt readability without reducing semantic complexity; committing this clean consolidation milestone now lets us move directly to upgrading the self-hosted Lion-to-TypeScript compiler to generate whole `@lionlang/core` modules from verified Lion specs."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Added a randomized property-based live `proof/trace` + `proof/valid?` runtime conformance test for `logic/weights.ts` in `packages/core/src/logic/tests/runtime-conformance.test.ts` (completing all four core engines), and executed behavior-preserving consolidation across 50+ modules of `@lionlang/core` (unifying `BUILTINS` and lazy `boolMode` in `symbolic.ts`, sharing `sortsFor` + `intBoundConstraint` in `solver.ts`, sharing `rewriteInventedUnknowns` across `model.ts`/`weights.ts`, sharing `reachableFrom` across `strata.ts`/`maintain.ts`/`magic.ts`/`database.ts`, unifying `loadTransitionSystem`/`callBoolPredicate` in `temporal.ts`, sharing `bytesToBase64`/`base64ToBytes` across `encoding.ts`/`envelope.ts`, consolidating `evalFitAndGoals`/`subConsOf`/`appendProofCerts` in `induction.ts`, `applyJournalEntries` in `journal.ts`, `mergeEncodedEntries` in `spine.ts`, `goalProofForm` in `modules/proof.ts`, and removing trivial `Effect.gen` frames while preserving hot paths, public exports, verbatim error messages, and the `<= 14` core complexity ceiling).",
+      "says": {
+        "decision": "runtime-conformance-and-core-consolidation",
+        "chose": "complete-weights-proof-trace-conformance-and-consolidate-core-cleanly",
+        "over": [
+          "over-abstracting-hand-written-typescript-before-compiler-upgrade"
+        ],
+        "because": "completing all four runtime conformance harnesses and cutting 1,668 code lines and 888 nesting-weighted decisions below `main` establishes a clean, verified baseline before upgrading the self-hosted Lion-to-TypeScript compiler to generate whole core modules",
+        "area": "logic"
+      }
+    }
+  ]
+}

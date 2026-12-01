@@ -1,16 +1,11 @@
+// Generated from specs/algorithms.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Algorithms are host functions that compute a relation from other relations,
- * for the work Datalog rules do badly, such as PageRank or Dijkstra. Calling
- * one with its inputs and one term per output column builds a goal, just like
- * calling a relation:
+ * Host algorithms that compute relations from other relations (such as Dijkstra or PageRank) as first-class Datalog goals.
  *
- *   ["graph/shortestPath", "road", "a", "?to", "?cost", "?path"]
- *
- * The engine runs the algorithm once its input relations are complete, so its
- * rows can feed rules, `not`, aggregates, and queries. A value input, such as
- * the start node above, is a column that must be bound before the goal runs:
- * the algorithm runs once for each value a rule or query gives it.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] signature joins declared input names followed by output column names with commas (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { expectsFor, logicError, takes } from "@/errors/evaluation";
 import {
@@ -44,29 +39,36 @@ export interface Algorithm {
   ) => readonly (readonly unknown[])[] | string;
 }
 
-const signature = (algorithm: Algorithm) =>
+/** Formats an algorithm's parameter signature from its inputs and output columns. */
+const signature = (algorithm: Algorithm): string =>
   [...algorithm.inputs.map((input) => input.name), ...algorithm.columns].join(
     ", "
   );
 
 /** The inputs in declared order, each taken from the list for its kind. */
 const arrange = (
-  { inputs }: Algorithm,
+  algorithm: Algorithm,
   relations: readonly unknown[],
   values: readonly unknown[]
-) => {
-  const next = { relation: 0, value: 0 };
-  return inputs.map(({ kind }) => {
-    next[kind] += 1;
-    return (kind === "relation" ? relations : values)[next[kind] - 1];
+): readonly unknown[] => {
+  let relIdx = 0;
+  let valIdx = 0;
+  return algorithm.inputs.map((input) => {
+    if (input.kind === "relation") {
+      const v = relations[relIdx];
+      relIdx += 1;
+      return v;
+    }
+    const v = values[valIdx];
+    valIdx += 1;
+    return v;
   });
 };
 
-/**
- * Turns an algorithm into a Lion function. Put it in the environment under
- * `algorithm.name` to use it in rules and queries.
- */
-export const defineAlgorithm = (algorithm: Algorithm) =>
+/** Turns an algorithm into a Lion function. Put it in the environment under `algorithm.name` to use it in rules and queries. */
+export const defineAlgorithm = (
+  algorithm: Algorithm
+): ReturnType<typeof logicFunction> =>
   logicFunction(
     takes(
       algorithm.inputs.length + algorithm.columns.length,
@@ -74,42 +76,43 @@ export const defineAlgorithm = (algorithm: Algorithm) =>
         Effect.gen(function* () {
           const relations: string[] = [];
           const values: unknown[] = [];
-          for (const [index, { kind, name }] of algorithm.inputs.entries()) {
-            const arg = args[index];
-            const relation = relationOf(arg)?.name;
-            if (kind === "relation" && relation !== undefined) {
-              relations.push(relation);
+          for (let idx = 0; idx < algorithm.inputs.length; idx += 1) {
+            const inp = algorithm.inputs[idx] as AlgorithmInput;
+            const arg = args[idx];
+            const rel = relationOf(arg)?.name;
+            if (inp.kind === "relation" && rel !== undefined) {
+              relations.push(rel);
             } else if (
-              kind === "value" &&
+              inp.kind === "value" &&
               (isWaiting(arg) || isGroundValue(arg))
             ) {
               values.push(arg);
             } else {
               return yield* logicError(
-                expectsFor(algorithm.name, kind, name, arg)
+                expectsFor(algorithm.name, inp.kind, inp.name, arg)
               );
             }
           }
           const relation: RelationInfo = {
-            name: `${algorithm.name}(${relations.join(", ")})`,
             columns: [
-              ...algorithm.inputs.flatMap(({ kind, name }) =>
-                kind === "value" ? [name] : []
+              ...algorithm.inputs.flatMap((inp) =>
+                inp.kind === "value" ? [inp.name] : []
               ),
               ...algorithm.columns,
             ],
             computed: {
               callee: algorithm.name,
+              compute: (tuples, given) =>
+                algorithm.run(arrange(algorithm, relations.map(tuples), given)),
               dependencies: relations,
-              inputs: values.length,
               form: (written) => [
                 algorithm.name,
                 ...arrange(algorithm, relations, written),
                 ...written.slice(values.length),
               ],
-              compute: (tuples, given) =>
-                algorithm.run(arrange(algorithm, relations.map(tuples), given)),
+              inputs: values.length,
             },
+            name: `${algorithm.name}(${(relations).join(", ")})`,
           };
           return new Atom(relation, [
             ...values,

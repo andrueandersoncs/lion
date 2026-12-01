@@ -1,0 +1,339 @@
+{
+  "module": "autofix-patch",
+  "target": "packages/core/src/analysis/autofix-patch.ts",
+  "description": "Verified pure immutable RFC 6902 JSON Pointer & JSON Patch engine for Lion autofix.",
+  "imports": [
+    {
+      "from": "@/logic/terms",
+      "lionAliases": {
+        "isPlainObject": "value/object?"
+      },
+      "names": ["isPlainObject"]
+    }
+  ],
+  "interfaces": {
+    "JsonPatchOp": "{\n  readonly op: \"add\" | \"remove\" | \"replace\";\n  readonly path: string;\n  readonly value?: unknown;\n}"
+  },
+  "functions": [
+    {
+      "name": "decodePointer",
+      "doc": "Decodes an RFC 6902 JSON Pointer into unescaped path segments (~1 -> /, then ~0 -> ~).",
+      "params": [["pointer", "string"]],
+      "returns": "readonly string[]",
+      "body": [
+        "cond",
+        [["value/equals?", "pointer", ""], ["array/make"]],
+        [
+          "else",
+          [
+            "array/map",
+            ["array/slice", ["string/split", "pointer", "/"], 1],
+            [
+              "lambda",
+              ["segment"],
+              [
+                "string/replaceAll",
+                ["string/replaceAll", "segment", "~1", "/"],
+                "~0",
+                "~"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "valueAtPointer",
+      "doc": "Reads the JSON value at an RFC 6902 pointer, or undefined if missing.",
+      "nullAsUndefined": true,
+      "params": [["root", "unknown"], ["pointer", "string"]],
+      "returns": "unknown",
+      "body": [
+        "array/reduce",
+        ["decodePointer", "pointer"],
+        "root",
+        [
+          "lambda",
+          ["current", "key"],
+          [
+            "cond",
+            [
+              ["value/array?", "current"],
+              ["array/at", "current", ["number/fromString", "key"], null]
+            ],
+            [
+              ["isPlainObject", "current"],
+              ["object/get", "current", "key", null]
+            ],
+            ["else", null]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "updateArrayAt",
+      "doc": "Immutably applies an RFC 6902 patch operation inside an array.",
+      "export": false,
+      "params": [
+        ["items", "readonly unknown[]"],
+        ["head", "string"],
+        ["tail", "readonly string[]"],
+        ["op", "\"add\" | \"remove\" | \"replace\""],
+        ["val", "unknown"]
+      ],
+      "returns": "unknown[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "index",
+          [
+            "cond",
+            [["value/equals?", "head", "-"], ["array/length", "items"]],
+            ["else", ["number/fromString", "head"]]
+          ]
+        ],
+        ["define", "prefix", ["array/slice", "items", 0, "index"]],
+        [
+          "cond",
+          [
+            ["number/greaterThan", ["array/length", "tail"], 0],
+            [
+              "array/concat",
+              "prefix",
+              [
+                "array/make",
+                [
+                  "setAtPointer",
+                  ["array/at", "items", "index"],
+                  "tail",
+                  "op",
+                  "val"
+                ]
+              ],
+              ["array/slice", "items", ["number/add", "index", 1]]
+            ]
+          ],
+          [
+            ["value/equals?", "op", "remove"],
+            [
+              "array/concat",
+              "prefix",
+              ["array/slice", "items", ["number/add", "index", 1]]
+            ]
+          ],
+          [
+            ["value/equals?", "op", "add"],
+            [
+              "array/concat",
+              "prefix",
+              ["array/make", "val"],
+              ["array/slice", "items", "index"]
+            ]
+          ],
+          [
+            "else",
+            [
+              "array/concat",
+              "prefix",
+              ["array/make", "val"],
+              ["array/slice", "items", ["number/add", "index", 1]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "updateRecordAt",
+      "doc": "Immutably applies an RFC 6902 patch operation inside a record.",
+      "export": false,
+      "params": [
+        ["obj", "Record<string, unknown>"],
+        ["head", "string"],
+        ["tail", "readonly string[]"],
+        ["op", "\"add\" | \"remove\" | \"replace\""],
+        ["val", "unknown"]
+      ],
+      "returns": "Record<string, unknown>",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "tail"], 0],
+          [
+            "object/set",
+            "obj",
+            "head",
+            ["setAtPointer", ["object/get", "obj", "head"], "tail", "op", "val"]
+          ]
+        ],
+        [["value/equals?", "op", "remove"], ["object/remove", "obj", "head"]],
+        ["else", ["object/set", "obj", "head", "val"]]
+      ]
+    },
+    {
+      "name": "setAtPointer",
+      "doc": "Immutably applies a single RFC 6902 operation at decoded pointer segments.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["root", "unknown"],
+        ["segments", "readonly string[]"],
+        ["op", "\"add\" | \"remove\" | \"replace\""],
+        ["val", "unknown"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "cond",
+        [
+          ["=", ["array/length", "segments"], 0],
+          ["cond", [["value/equals?", "op", "remove"], null], ["else", "val"]]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "segHead", ["array/at", "segments", 0, ""]],
+            ["define", "segTail", ["array/tail", "segments"]],
+            [
+              "cond",
+              [
+                ["value/array?", "root"],
+                ["updateArrayAt", "root", "segHead", "segTail", "op", "val"]
+              ],
+              [
+                ["isPlainObject", "root"],
+                ["updateRecordAt", "root", "segHead", "segTail", "op", "val"]
+              ],
+              ["else", "root"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "applyJsonPatches",
+      "doc": "Pure immutable RFC 6902 patch applier for Lion JSON programs.",
+      "nullAsUndefined": true,
+      "params": [["program", "unknown"], ["patches", "readonly JsonPatchOp[]"]],
+      "returns": "unknown",
+      "body": [
+        "array/reduce",
+        "patches",
+        "program",
+        [
+          "lambda",
+          ["current", "patch"],
+          [
+            "setAtPointer",
+            "current",
+            ["decodePointer", ["object/get", "patch", "path"]],
+            ["object/get", "patch", "op"],
+            ["object/get", "patch", "value", null]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "decodePointer obeys RFC 6902 escaping order (~1 -> /, ~0 -> ~, and ~01 -> ~1 not /)",
+      "goal": [
+        "and",
+        ["=", ["decodePointer", ""], ["array/make"]],
+        ["=", ["decodePointer", "/a/0"], ["array/make", "a", "0"]],
+        [
+          "=",
+          ["decodePointer", "/a~1b/~0c/~01"],
+          ["array/make", "a/b", "~c", "~1"]
+        ]
+      ]
+    },
+    {
+      "name": "applyJsonPatches empty patch list is the identity function for all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?x"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                ["applyJsonPatches", { "k": "?x" }, ["array/make"]],
+                { "k": "?x" }
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "replace then valueAtPointer reads back the replaced value for all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "valueAtPointer",
+                  [
+                    "applyJsonPatches",
+                    { "nested": ["array/make", "?a", 0] },
+                    [
+                      "array/make",
+                      { "op": "replace", "path": "/nested/0", "value": "?b" }
+                    ]
+                  ],
+                  "/nested/0"
+                ],
+                "?b"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "array add followed by remove at index 0 restores the original array",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?x", "?y"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            ["schema/fits?", "?y", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "applyJsonPatches",
+                  ["array/make", "?x"],
+                  [
+                    "array/make",
+                    { "op": "add", "path": "/0", "value": "?y" },
+                    { "op": "remove", "path": "/0" }
+                  ]
+                ],
+                ["array/make", "?x"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

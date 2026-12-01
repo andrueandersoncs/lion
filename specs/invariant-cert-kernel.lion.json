@@ -1,0 +1,697 @@
+{
+  "module": "invariant-cert-kernel",
+  "target": "packages/core/src/logic/invariant-cert-kernel.ts",
+  "dynamicTypes": true,
+  "description": "Verified BMC, inductive-invariant, and k-induction proof-kernel certificate verifiers.",
+  "imports": [
+    {
+      "from": "@/logic/terms",
+      "lionAliases": {
+        "isPlainObject": "value/object?"
+      },
+      "names": ["isPlainObject", "ownGet"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "verifyOptionalField",
+      "doc": "Verifies an optional proof sub-field: if absent, succeeds iff not required; if present, verifies it.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["rec", "Record<string, unknown>"],
+        ["key", "string"],
+        ["required", "boolean"],
+        ["verifySub", "(sub: unknown) => boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "val", ["object/get", "rec", "key", null]],
+        [
+          "cond",
+          [["value/equals?", "val", null], ["not", "required"]],
+          ["else", ["verifySub", "val"]]
+        ]
+      ]
+    },
+    {
+      "name": "verifyActionProofsMap",
+      "doc": "Verifies an optional per-action proof map and checks coverage against any declared claim actions.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["actionProofs", "unknown"],
+        ["claim", "unknown"],
+        ["verifySub", "(sub: unknown) => boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["value/equals?", "actionProofs", null], true],
+        [["not", ["isPlainObject", "actionProofs"]], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "vals", ["object/values", "actionProofs"]],
+            [
+              "cond",
+              [
+                [
+                  "or",
+                  ["=", ["array/length", "vals"], 0],
+                  [
+                    "not",
+                    [
+                      "array/every?",
+                      "vals",
+                      ["lambda", ["p"], ["verifySub", "p"]]
+                    ]
+                  ]
+                ],
+                false
+              ],
+              [
+                [
+                  "or",
+                  ["value/equals?", "claim", null],
+                  [
+                    "not",
+                    ["value/array?", ["object/get", "claim", "actions", null]]
+                  ]
+                ],
+                true
+              ],
+              [
+                "else",
+                [
+                  "array/every?",
+                  ["object/get", "claim", "actions", ["array/make"]],
+                  [
+                    "lambda",
+                    ["a"],
+                    [
+                      "and",
+                      ["value/string?", "a"],
+                      ["object/has?", "actionProofs", "a"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyInvariantExtras",
+      "doc": "Verifies optional safety, actionProperty, deadlock, and actionProofs obligations on invariant/k-induction certificates.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["cert", "Record<string, unknown>"],
+        ["verifySub", "(sub: unknown) => boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "rawClaim", ["object/get", "cert", "claim", null]],
+        [
+          "define",
+          "claimObj",
+          ["cond", [["isPlainObject", "rawClaim"], "rawClaim"], ["else", null]]
+        ],
+        [
+          "define",
+          "hasProp",
+          [
+            "and",
+            ["not", ["value/equals?", "claimObj", null]],
+            [
+              "value/equals?",
+              ["object/get", "claimObj", "hasProperty", false],
+              true
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasAct",
+          [
+            "and",
+            ["not", ["value/equals?", "claimObj", null]],
+            [
+              "value/equals?",
+              ["object/get", "claimObj", "hasActionProperty", false],
+              true
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasDead",
+          [
+            "and",
+            ["not", ["value/equals?", "claimObj", null]],
+            [
+              "value/equals?",
+              ["object/get", "claimObj", "hasDeadlock", false],
+              true
+            ]
+          ]
+        ],
+        [
+          "and",
+          ["verifyOptionalField", "cert", "safety", "hasProp", "verifySub"],
+          [
+            "verifyOptionalField",
+            "cert",
+            "actionProperty",
+            "hasAct",
+            "verifySub"
+          ],
+          ["verifyOptionalField", "cert", "deadlock", "hasDead", "verifySub"],
+          [
+            "verifyActionProofsMap",
+            ["object/get", "cert", "actionProofs", null],
+            "claimObj",
+            "verifySub"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyBmcStepAt",
+      "doc": "Verifies one BMC unrolling step at depth `idx`.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["step", "unknown"],
+        ["idx", "number"],
+        ["claimObj", "unknown"],
+        ["verifySub", "(sub: unknown) => boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["not", ["isPlainObject", "step"]], false],
+        [["not", ["=", ["object/get", "step", "depth", -1], "idx"]], false],
+        [["not", ["verifySub", ["object/get", "step", "proof", null]]], false],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "reqAct",
+              [
+                "and",
+                ["not", ["value/equals?", "claimObj", null]],
+                [
+                  "value/equals?",
+                  ["object/get", "claimObj", "hasActionProperty", false],
+                  true
+                ],
+                ["number/greaterThan", "idx", 0]
+              ]
+            ],
+            [
+              "define",
+              "reqTrace",
+              [
+                "and",
+                ["not", ["value/equals?", "claimObj", null]],
+                [
+                  "value/equals?",
+                  ["object/get", "claimObj", "hasTraceInvariant", false],
+                  true
+                ]
+              ]
+            ],
+            [
+              "define",
+              "reqDead",
+              [
+                "and",
+                ["not", ["value/equals?", "claimObj", null]],
+                [
+                  "value/equals?",
+                  ["object/get", "claimObj", "hasDeadlock", false],
+                  true
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "verifyOptionalField",
+                "step",
+                "actionProperty",
+                "reqAct",
+                "verifySub"
+              ],
+              [
+                "verifyOptionalField",
+                "step",
+                "traceInvariant",
+                "reqTrace",
+                "verifySub"
+              ],
+              [
+                "verifyOptionalField",
+                "step",
+                "deadlock",
+                "reqDead",
+                "verifySub"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyBmcStepsLoop",
+      "doc": "Tail-recursively verifies all BMC unrolling steps 0..depth.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["steps", "unknown"],
+        ["idx", "number"],
+        ["claimObj", "unknown"],
+        ["verifySub", "(sub: unknown) => boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "steps"]],
+          true
+        ],
+        [
+          [
+            "not",
+            [
+              "verifyBmcStepAt",
+              ["array/at", "steps", "idx", null],
+              "idx",
+              "claimObj",
+              "verifySub"
+            ]
+          ],
+          false
+        ],
+        [
+          "else",
+          [
+            "verifyBmcStepsLoop",
+            "steps",
+            ["number/add", "idx", 1],
+            "claimObj",
+            "verifySub"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyBmcCertificate",
+      "doc": "Trusted kernel verifier for `kind: \"bmc\"` bounded model-checking certificates.",
+      "nullAsUndefined": true,
+      "params": [
+        ["cert", "Record<string, unknown>"],
+        ["verifySub", "(sub: unknown) => boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "dVal", ["object/get", "cert", "depth", -1]],
+        ["define", "stepList", ["object/get", "cert", "steps", null]],
+        [
+          "cond",
+          [
+            [
+              "not",
+              [
+                "and",
+                ["value/number?", "dVal"],
+                ["value/integer?", "dVal"],
+                ["number/greaterThanOrEqualTo", "dVal", 0],
+                ["value/array?", "stepList"],
+                ["=", ["array/length", "stepList"], ["number/add", "dVal", 1]]
+              ]
+            ],
+            false
+          ],
+          [
+            "else",
+            [
+              "begin",
+              ["define", "rawClaim", ["object/get", "cert", "claim", null]],
+              [
+                "define",
+                "claimObj",
+                [
+                  "cond",
+                  [["isPlainObject", "rawClaim"], "rawClaim"],
+                  ["else", null]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["not", ["value/equals?", "claimObj", null]],
+                    [
+                      "not",
+                      ["=", ["object/get", "claimObj", "depth", -1], "dVal"]
+                    ]
+                  ],
+                  false
+                ],
+                [
+                  "else",
+                  ["verifyBmcStepsLoop", "stepList", 0, "claimObj", "verifySub"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyInductiveInvariantCertificate",
+      "doc": "Trusted kernel verifier for `kind: \"inductive-invariant\"` certificates.",
+      "nullAsUndefined": true,
+      "params": [
+        ["cert", "Record<string, unknown>"],
+        ["verifySub", "(sub: unknown) => boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["verifySub", ["object/get", "cert", "initiation", null]],
+        ["verifySub", ["object/get", "cert", "consecution", null]],
+        ["verifyInvariantExtras", "cert", "verifySub"]
+      ]
+    },
+    {
+      "name": "verifyKBaseLoop",
+      "doc": "Tail-recursively verifies all k-induction base steps 0..k-1.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        ["baseSteps", "unknown"],
+        ["idx", "number"],
+        ["verifySub", "(sub: unknown) => boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", "idx", ["array/length", "baseSteps"]],
+          true
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "step", ["array/at", "baseSteps", "idx", null]],
+            [
+              "cond",
+              [
+                [
+                  "or",
+                  ["not", ["isPlainObject", "step"]],
+                  ["not", ["=", ["object/get", "step", "depth", -1], "idx"]],
+                  ["not", ["verifySub", ["object/get", "step", "proof", null]]]
+                ],
+                false
+              ],
+              [
+                "else",
+                [
+                  "verifyKBaseLoop",
+                  "baseSteps",
+                  ["number/add", "idx", 1],
+                  "verifySub"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyKInductionCertificate",
+      "doc": "Trusted kernel verifier for `kind: \"k-induction\"` certificates.",
+      "nullAsUndefined": true,
+      "params": [
+        ["cert", "Record<string, unknown>"],
+        ["verifySub", "(sub: unknown) => boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "kVal", ["object/get", "cert", "k", 0]],
+        ["define", "baseSteps", ["object/get", "cert", "base", null]],
+        [
+          "cond",
+          [
+            [
+              "not",
+              [
+                "and",
+                ["value/number?", "kVal"],
+                ["value/integer?", "kVal"],
+                ["number/greaterThanOrEqualTo", "kVal", 1],
+                ["value/array?", "baseSteps"],
+                ["=", ["array/length", "baseSteps"], "kVal"]
+              ]
+            ],
+            false
+          ],
+          [
+            "else",
+            [
+              "begin",
+              ["define", "rawClaim", ["object/get", "cert", "claim", null]],
+              [
+                "define",
+                "claimObj",
+                [
+                  "cond",
+                  [["isPlainObject", "rawClaim"], "rawClaim"],
+                  ["else", null]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["not", ["value/equals?", "claimObj", null]],
+                    ["not", ["=", ["object/get", "claimObj", "k", 0], "kVal"]]
+                  ],
+                  false
+                ],
+                [
+                  "else",
+                  [
+                    "and",
+                    ["verifyKBaseLoop", "baseSteps", 0, "verifySub"],
+                    ["verifySub", ["object/get", "cert", "consecution", null]],
+                    ["verifyInvariantExtras", "cert", "verifySub"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "verifyInductiveInvariantCertificate accepts valid initiation + consecution and rejects missing required safety/action proofs",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "verifyInductiveInvariantCertificate",
+            { "consecution": "ok", "initiation": "ok" },
+            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "verifyInductiveInvariantCertificate",
+            {
+              "claim": { "hasProperty": true },
+              "consecution": "ok",
+              "initiation": "ok"
+            },
+            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "verifyInductiveInvariantCertificate",
+            {
+              "claim": { "hasProperty": true },
+              "consecution": "ok",
+              "initiation": "ok",
+              "safety": "ok"
+            },
+            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "verifyInductiveInvariantCertificate",
+            { "consecution": "bad", "initiation": "ok" },
+            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+          ],
+          false
+        ]
+      ]
+    },
+    {
+      "name": "verifyBmcCertificate rejects negative depth for all integers d < 0 and enforces step count and claim depth",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?d"],
+            [
+              "and",
+              ["schema/fits?", "?d", "value/integer?"],
+              ["number/lessThan", "?d", 0],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "verifyBmcCertificate",
+                    { "depth": "?d", "steps": ["array/make"] },
+                    ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+                  ],
+                  false
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "=",
+          [
+            "verifyBmcCertificate",
+            {
+              "claim": { "depth": 1 },
+              "depth": 1,
+              "steps": [
+                "array/make",
+                { "depth": 0, "proof": "ok" },
+                { "depth": 1, "proof": "ok" }
+              ]
+            },
+            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "verifyBmcCertificate",
+            {
+              "claim": { "depth": 2 },
+              "depth": 1,
+              "steps": [
+                "array/make",
+                { "depth": 0, "proof": "ok" },
+                { "depth": 1, "proof": "ok" }
+              ]
+            },
+            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+          ],
+          false
+        ]
+      ]
+    },
+    {
+      "name": "verifyKInductionCertificate rejects k < 1 for all integers k and verifies base + consecution + claim.k",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?k"],
+            [
+              "and",
+              ["schema/fits?", "?k", "value/integer?"],
+              ["number/lessThan", "?k", 1],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "verifyKInductionCertificate",
+                    { "base": ["array/make"], "consecution": "ok", "k": "?k" },
+                    ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+                  ],
+                  false
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "=",
+          [
+            "verifyKInductionCertificate",
+            {
+              "base": [
+                "array/make",
+                { "depth": 0, "proof": "ok" },
+                { "depth": 1, "proof": "ok" }
+              ],
+              "claim": { "k": 2 },
+              "consecution": "ok",
+              "k": 2
+            },
+            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "verifyKInductionCertificate",
+            {
+              "base": [
+                "array/make",
+                { "depth": 0, "proof": "ok" },
+                { "depth": 1, "proof": "ok" }
+              ],
+              "claim": { "k": 3 },
+              "consecution": "ok",
+              "k": 2
+            },
+            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+          ],
+          false
+        ]
+      ]
+    }
+  ]
+}

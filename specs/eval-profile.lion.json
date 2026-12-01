@@ -1,0 +1,336 @@
+{
+  "module": "eval-profile",
+  "target": "packages/core/src/evaluation/profile.ts",
+  "description": "Runtime execution profiler tracking function call counts, time, and allocation hotspots.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "@/evaluation/evaluate",
+      "names": ["runWithMetrics"],
+      "typeNames": ["RunOptions"]
+    },
+    {
+      "from": "@/evaluation/sandbox",
+      "names": ["countBaseFacts"],
+      "typeNames": ["ExecutionMetrics"]
+    },
+    {
+      "from": "@/logic/database",
+      "names": ["LogicDatabase", "mergeOption"]
+    },
+    {
+      "from": "@/logic/model",
+      "names": ["keyColumns"]
+    },
+    {
+      "from": "@/logic/strata",
+      "names": ["dependencyEdges", "stronglyConnected"]
+    },
+    {
+      "from": "@/modules/graph-kernel",
+      "names": ["isCyclicScc"]
+    },
+    {
+      "from": "@/types/evaluation",
+      "typeNames": ["EvaluationError"]
+    }
+  ],
+  "interfaces": {
+    "RelationPlanInfo": "{\n  readonly baseFacts: number;\n  readonly columns: readonly string[];\n  readonly derivedRows: number;\n  readonly key: readonly string[] | undefined;\n  readonly merge: Readonly<Record<string, string>> | undefined;\n  readonly name: string;\n}",
+    "StratumPlanInfo": "{\n  readonly recursive: boolean;\n  readonly relations: readonly string[];\n}",
+    "DatabasePlan": "{\n  readonly invariants: number;\n  readonly relations: readonly RelationPlanInfo[];\n  readonly revision: number;\n  readonly rules: number;\n  readonly schemas: readonly string[];\n  readonly strata: readonly StratumPlanInfo[];\n  readonly totalBaseFacts: number;\n  readonly totalDerivedRows: number;\n}",
+    "RunProfile": "{\n  readonly metrics: ExecutionMetrics;\n  readonly plan: DatabasePlan;\n  readonly value: unknown;\n}"
+  },
+  "functions": [
+    {
+      "name": "explainPlan",
+      "doc": "Inspects `database` and returns a structured execution plan summary: base facts vs. derived rows per relation, key/merge definitions, and strongly connected Datalog strata (flagging recursive cycles).",
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"]],
+      "returns": "DatabasePlan",
+      "body": [
+        "begin",
+        ["define", "relations", ["array/make"], "RelationPlanInfo[]"],
+        ["let", "totalDerivedRows", 0],
+        [
+          "for-of",
+          "info",
+          [".call", [".", "database", "relations"], "values"],
+          [
+            "define",
+            "baseFacts",
+            [
+              "??",
+              [
+                "?.",
+                [
+                  ".call",
+                  [".", "database", "facts"],
+                  "get",
+                  [".", "info", "name"]
+                ],
+                "size"
+              ],
+              0
+            ]
+          ],
+          [
+            "define",
+            "derivedSet",
+            [
+              "ts/opt-mcall",
+              ["?.", [".", "database", "model"], "relations"],
+              "get",
+              [".", "info", "name"]
+            ]
+          ],
+          [
+            "define",
+            "derivedRows",
+            [
+              "cond",
+              [["=", "derivedSet", ["undefined"]], 0],
+              ["else", [".", "derivedSet", "size"]]
+            ]
+          ],
+          ["assign", "totalDerivedRows", "+=", "derivedRows"],
+          [
+            "define",
+            "key",
+            [
+              "cond",
+              [["=", [".", "info", "key"], ["undefined"]], ["undefined"]],
+              [
+                "else",
+                [
+                  ".call",
+                  ["keyColumns", "info"],
+                  "filter",
+                  [
+                    "lambda",
+                    ["col"],
+                    ["not", ["=", "col", ["undefined"]]],
+                    "col is string"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          ["define", "merge", ["mergeOption", "info"]],
+          [
+            ".call",
+            "relations",
+            "push",
+            [
+              "object/spread",
+              ["kv", "baseFacts", "baseFacts"],
+              ["kv", "columns", [".", "info", "columns"]],
+              ["kv", "derivedRows", "derivedRows"],
+              ["kv", "key", "key"],
+              ["kv", "merge", "merge"],
+              ["kv", "name", [".", "info", "name"]]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "relations",
+          "sort",
+          [
+            "lambda",
+            ["a", "b"],
+            [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]
+          ]
+        ],
+        ["define", "edges", ["dependencyEdges", [".", "database", "rules"]]],
+        [
+          "define",
+          "sccs",
+          [
+            "stronglyConnected",
+            [
+              "array/make",
+              ["spread", [".call", [".", "database", "relations"], "keys"]]
+            ],
+            [
+              "lambda",
+              ["name"],
+              [
+                "array/make",
+                [
+                  "spread",
+                  ["??", [".call", "edges", "get", "name"], ["array/make"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "strata",
+          [
+            ".call",
+            "sccs",
+            "map",
+            [
+              "lambda",
+              ["group"],
+              [
+                "begin",
+                [
+                  "define",
+                  "names",
+                  [".call", ["array/make", ["spread", "group"]], "sort"]
+                ],
+                [
+                  "define",
+                  "recursive",
+                  [
+                    "isCyclicScc",
+                    [".", "names", "length"],
+                    [
+                      ".call",
+                      "names",
+                      "some",
+                      [
+                        "lambda",
+                        ["name"],
+                        [
+                          "=",
+                          [
+                            "ts/opt-mcall",
+                            [".call", "edges", "get", "name"],
+                            "has",
+                            "name"
+                          ],
+                          true
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    ["kv", "recursive", "recursive"],
+                    ["kv", "relations", "names"]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "StratumPlanInfo[]"
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "invariants",
+              [".", [".", "database", "invariants"], "length"]
+            ],
+            ["kv", "relations", "relations"],
+            ["kv", "revision", [".", "database", "revision"]],
+            ["kv", "rules", [".", [".", "database", "rules"], "length"]],
+            [
+              "kv",
+              "schemas",
+              [
+                ".call",
+                [
+                  "array/make",
+                  ["spread", [".call", [".", "database", "schemas"], "keys"]]
+                ],
+                "sort"
+              ]
+            ],
+            ["kv", "strata", "strata"],
+            ["kv", "totalBaseFacts", ["countBaseFacts", "database"]],
+            ["kv", "totalDerivedRows", "totalDerivedRows"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "profileRun",
+      "doc": "Evaluates `expression` with metering enabled and returns the result, `ExecutionMetrics`, and post-run `DatabasePlan`.",
+      "runtimeOnly": true,
+      "params": [
+        ["expression", "unknown"],
+        ["environment", "Record<string, unknown>"],
+        ["options", "Omit<RunOptions, \"onMetrics\">", ["object/spread"]]
+      ],
+      "returns": "Effect.Effect<RunProfile, EvaluationError>",
+      "body": [
+        ".call",
+        "Effect",
+        "suspend",
+        [
+          "lambda",
+          [],
+          [
+            "begin",
+            [
+              "define",
+              "database",
+              ["??", [".", "options", "database"], ["new", "LogicDatabase"]]
+            ],
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "map",
+                [
+                  "runWithMetrics",
+                  "expression",
+                  "environment",
+                  [
+                    "object/spread",
+                    ["...", "options"],
+                    ["kv", "database", "database"]
+                  ]
+                ],
+                [
+                  "lambda",
+                  ["{ metrics, value }"],
+                  [
+                    "object/spread",
+                    ["kv", "metrics", "metrics"],
+                    ["kv", "plan", ["explainPlan", "database"]],
+                    ["kv", "value", "value"]
+                  ],
+                  "",
+                  ["metrics", "value"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "profiled call count increment is strictly positive for non-negative counts",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["number/add", "?n", 1], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

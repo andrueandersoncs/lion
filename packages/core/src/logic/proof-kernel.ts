@@ -1,0 +1,131 @@
+// Generated from specs/proof-kernel.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Verified structural proof-kernel checkers for trivial, lemma, cases, induction, rule-header, and absent proof records.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isAbsentProofRecord rejects forged { check: true } and { check: true, proved: true } and bare { absent } (proved: true, proof/valid?: true)
+ * - [prove] verifyTrivialProof accepts exact { kind: trivial, value: true } and rejects false or extra-key objects (proved: true, proof/valid?: true)
+ * - [prove] verifyLemmaProof requires non-empty claim and valid subproofs (proved: true, proof/valid?: true)
+ * - [prove] verifyInductionProof accepts all 4 valid bases with valid cases and rejects proved:false (proved: true, proof/valid?: true)
+ * - [prove] isRuleHeader accepts matching or existential heads and rejects mismatched heads (proved: true, proof/valid?: true)
+ */
+
+import { isPlainObject } from "@/logic/terms";
+
+/** Whether a string names one of Lion's 4 sound induction bases. */
+export const isValidInductionBasis = (basis: unknown): boolean =>
+  basis === "schema" ||
+  basis === "list" ||
+  basis === "integer" ||
+  basis === "rules";
+
+/** Whether a serialized rule header matches the derived relation head (or an existential rule head). */
+export const isRuleHeader = (rawRule: unknown, headName: string): boolean => {
+  if (
+    !(Array.isArray(rawRule) && rawRule.length >= 3 && rawRule.at(0) === "rule")
+  ) {
+    return false;
+  }
+  const head = rawRule.at(1);
+  return (
+    Array.isArray(head) && (head.at(0) === "exists" || head.at(0) === headName)
+  );
+};
+
+/** Accepts only exact `{ kind: "trivial", value: true }` with no extra keys. */
+export const verifyTrivialProof = (rec: Record<string, unknown>): boolean =>
+  (Object.hasOwn(rec, "value") ? rec.value : null) === true &&
+  Object.keys(rec).length === 2;
+
+/** Verifies a non-empty case-split proof `{ kind: "cases", cases: [...] }`. */
+export const verifyCasesProof = (
+  rec: Record<string, unknown>,
+  verifySub: (sub: unknown) => boolean
+): boolean => {
+  const entries = Object.hasOwn(rec, "cases") ? rec.cases : null;
+  return (
+    Array.isArray(entries) &&
+    entries.length > 0 &&
+    entries.every((item) => verifySub(item))
+  );
+};
+
+/** Verifies a lemma composition proof `{ kind: "lemma", claim, proof, in }`. */
+export const verifyLemmaProof = (
+  rec: Record<string, unknown>,
+  verifySub: (sub: unknown) => boolean
+): boolean => {
+  if (!Object.hasOwn(rec, "claim")) {
+    return false;
+  }
+  const claimVal = Object.hasOwn(rec, "claim") ? rec.claim : null;
+  return (
+    !(claimVal === null || claimVal === undefined) &&
+    claimVal !== "" &&
+    verifySub(Object.hasOwn(rec, "proof") ? rec.proof : null) &&
+    verifySub(Object.hasOwn(rec, "in") ? rec.in : null)
+  );
+};
+
+/** Verifies a single induction case entry carrying either `proof` or non-empty `certificates`. */
+export const verifyInductionCase = (
+  entry: unknown,
+  verifySub: (sub: unknown) => boolean
+): boolean => {
+  if (
+    !(
+      isPlainObject(entry) &&
+      typeof (Object.hasOwn(entry, "case") ? entry.case : null) === "string"
+    )
+  ) {
+    return false;
+  }
+  if (Object.hasOwn(entry, "proof")) {
+    return verifySub(Object.hasOwn(entry, "proof") ? entry.proof : null);
+  }
+  if (Object.hasOwn(entry, "certificates")) {
+    const certs = Object.hasOwn(entry, "certificates")
+      ? entry.certificates
+      : null;
+    return (
+      Array.isArray(certs) &&
+      certs.length > 0 &&
+      certs.every((c) => verifySub(c))
+    );
+  }
+  return false;
+};
+
+/** Verifies a structural/mathematical induction certificate `{ kind: "induction", basis, target, cases }`. */
+export const verifyInductionProof = (
+  rec: Record<string, unknown>,
+  verifySub: (sub: unknown) => boolean
+): boolean => {
+  if (
+    (Object.hasOwn(rec, "proved") ? rec.proved : null) === false ||
+    !isValidInductionBasis(Object.hasOwn(rec, "basis") ? rec.basis : null)
+  ) {
+    return false;
+  }
+  const tgt = Object.hasOwn(rec, "target") ? rec.target : null;
+  const caseList = Object.hasOwn(rec, "cases") ? rec.cases : null;
+  const validTarget =
+    typeof tgt === "string" ||
+    (Array.isArray(tgt) &&
+      tgt.length > 0 &&
+      tgt.every((t) => typeof t === "string"));
+  return (
+    validTarget &&
+    Array.isArray(caseList) &&
+    caseList.length > 0 &&
+    caseList.every((entry) => verifyInductionCase(entry, verifySub))
+  );
+};
+
+/** Accepts only single-key `{ same: [a, b] }` or justified `{ absent, certificate|induction|because }` records; rejects forged `{ check: true }`. */
+export const isAbsentProofRecord = (rec: Record<string, unknown>): boolean =>
+  (Object.hasOwn(rec, "same") && Object.keys(rec).length === 1) ||
+  (Object.hasOwn(rec, "absent") &&
+    (Object.hasOwn(rec, "certificate") ||
+      Object.hasOwn(rec, "induction") ||
+      Object.hasOwn(rec, "because")));

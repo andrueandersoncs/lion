@@ -1,0 +1,123 @@
+{
+  "module": "calm-kernel",
+  "target": "packages/core/src/logic/calm-kernel.ts",
+  "description": "Verified CALM (Consistency As Logical Monotonicity) join-semilattice and coordination-point classification kernel.",
+  "functions": [
+    {
+      "name": "isBuiltinLatticeAggregate",
+      "doc": "Whether a built-in aggregate forms an associative, commutative, idempotent join-semilattice.",
+      "params": [["kind", "string"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["value/equals?", "kind", "min"], true],
+        [["value/equals?", "kind", "max"], true],
+        [["value/equals?", "kind", "shortest"], true],
+        [["value/equals?", "kind", "union"], true],
+        ["else", false]
+      ]
+    },
+    {
+      "name": "classifyNonMonotonicForm",
+      "doc": "Classifies a logic form head as a CALM coordination point (`negation` or `assuming`) or undefined if monotone.",
+      "nullAsUndefined": true,
+      "params": [["head", "string"]],
+      "returns": "\"assuming\" | \"negation\" | undefined",
+      "body": [
+        "cond",
+        [["value/equals?", "head", ["quote", "not"]], "negation"],
+        [["value/equals?", "head", ["quote", "assuming"]], "assuming"],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "isDatabaseCoordinationFree",
+      "doc": "By the CALM theorem, a database converges without coordination iff it has zero coordinated relations and zero global invariants.",
+      "params": [["coordinatedCount", "number"], ["invariantCount", "number"]],
+      "returns": "boolean",
+      "body": ["and", ["=", "coordinatedCount", 0], ["=", "invariantCount", 0]]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "All 4 join-semilattice aggregates (min, max, shortest, union) are monotone; non-lattice aggregates (count, sum, average, median, collect) require coordination",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?lat"],
+            [
+              "and",
+              ["in", "?lat", ["quote", ["min", "max", "shortest", "union"]]],
+              ["not", ["=", ["isBuiltinLatticeAggregate", "?lat"], true]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?non"],
+            [
+              "and",
+              [
+                "in",
+                "?non",
+                ["quote", ["count", "sum", "average", "median", "collect"]]
+              ],
+              ["=", ["isBuiltinLatticeAggregate", "?non"], true]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "not and assuming are flagged as coordination points while positive forms (and, or, exists) are monotone",
+      "goal": [
+        "and",
+        ["=", ["classifyNonMonotonicForm", ["quote", "not"]], "negation"],
+        ["=", ["classifyNonMonotonicForm", ["quote", "assuming"]], "assuming"],
+        ["=", ["classifyNonMonotonicForm", ["quote", "and"]], null],
+        ["=", ["classifyNonMonotonicForm", ["quote", "or"]], null],
+        ["=", ["classifyNonMonotonicForm", ["quote", "exists"]], null]
+      ]
+    },
+    {
+      "name": "CALM theorem database confluence: coordinationFree holds iff coordinatedCount = 0 and invariantCount = 0 for all non-negative integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?inv"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?inv", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/greaterThanOrEqualTo", "?inv", 0],
+            [
+              "or",
+              [
+                "and",
+                ["=", ["isDatabaseCoordinationFree", "?c", "?inv"], true],
+                [
+                  "or",
+                  ["number/greaterThan", "?c", 0],
+                  ["number/greaterThan", "?inv", 0]
+                ]
+              ],
+              [
+                "and",
+                ["=", "?c", 0],
+                ["=", "?inv", 0],
+                ["=", ["isDatabaseCoordinationFree", "?c", "?inv"], false]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

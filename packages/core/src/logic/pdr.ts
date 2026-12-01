@@ -1,17 +1,16 @@
+// Generated from specs/pdr.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Frame-based IC3/PDR invariant strengthening with Farkas interpolant
- * extraction for `proof/invariant` (`strengthen: true`).
+ * IC3/PDR (Property-Directed Reachability) invariant discovery and Farkas-interpolated frame strengthening.
  *
- * Maintains reachability frames `F_0, F_1, ..., F_k`, extracts linear
- * half-space interpolants directly from Lion's Farkas refutation certificates
- * alongside octagonal/relational CTI blocking candidates, pushes inductive
- * lemmas across frames, and emits a fully kernel-verified `inductive-invariant`
- * certificate without trusting the PDR search.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] farkasWeightStep preserves identity at zero multiplier and is monotonic for non-negative weights (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { lookup } from "@/evaluation/environment";
 import type { Certificate } from "@/logic/certificate";
 import type { Model } from "@/logic/model";
+import { farkasWeightStep, isBSideSum, isFarkasCert } from "@/logic/pdr-kernel";
 import {
   DeferredCall,
   isPlainObject,
@@ -36,8 +35,34 @@ export interface PdrLemma {
 export interface PdrOps {
   readonly add: unknown;
   readonly gte: unknown;
+  readonly lt: unknown;
   readonly lte: unknown;
   readonly mul: unknown;
+}
+
+interface PdrEnv {
+  readonly input: PdrStrengthenInput;
+  readonly ops: PdrOps;
+  readonly seen: ReadonlySet<string>;
+}
+
+export interface PdrStrengthenInput {
+  readonly decodeState: (witness: unknown, prefix: string) => unknown;
+  readonly discharge: DischargeFn;
+  readonly fields: readonly string[];
+  readonly initFormula: unknown;
+  readonly initialCti: unknown;
+  readonly inv0: unknown;
+  readonly inv1: unknown;
+  readonly model: Model;
+  readonly nextFormula: unknown;
+  readonly s0: PdrSymbolicState;
+  readonly s1: PdrSymbolicState;
+}
+
+export interface PdrStrengthenSuccess {
+  readonly consecutionProof: unknown;
+  readonly lemmas: readonly PdrLemma[];
 }
 
 export type DischargeFn = (
@@ -55,10 +80,22 @@ export type DischargeFn = (
   LionEnvironmentService
 >;
 
-const MAX_PDR_FRAMES = 6;
-const MAX_PDR_ROUNDS = 12;
+const NUM_OP_NAMES: Readonly<Record<keyof PdrOps, string>> = {
+  add: "number/add",
+  gte: "number/greaterThanOrEqualTo",
+  lt: "number/lessThan",
+  lte: "number/lessThanOrEqualTo",
+  mul: "number/multiply",
+};
 
-const resolvePdrOps = (): Effect.Effect<
+export const numCall = (
+  ops: PdrOps,
+  op: keyof PdrOps,
+  lhs: unknown,
+  rhs: unknown
+): DeferredCall => new DeferredCall(ops[op], NUM_OP_NAMES[op], [lhs, rhs]);
+
+export const resolveNumericOps = (): Effect.Effect<
   PdrOps,
   never,
   LionEnvironmentService
@@ -66,16 +103,13 @@ const resolvePdrOps = (): Effect.Effect<
   Effect.map(LionEnvironmentService, (env) => ({
     add: lookup(env, "number/add"),
     gte: lookup(env, "number/greaterThanOrEqualTo"),
+    lt: lookup(env, "number/lessThan"),
     lte: lookup(env, "number/lessThanOrEqualTo"),
     mul: lookup(env, "number/multiply"),
   }));
 
-const scaleTerm = (ops: PdrOps, coeff: number, v: LogicVariable): unknown => {
-  if (coeff === 1) {
-    return v;
-  }
-  return new DeferredCall(ops.mul, "number/multiply", [coeff, v]);
-};
+const scaleTerm = (ops: PdrOps, coeff: number, v: LogicVariable): unknown =>
+  coeff === 1 ? v : numCall(ops, "mul", coeff, v);
 
 const sumLinearTerms = (
   ops: PdrOps,
@@ -85,22 +119,10 @@ const sumLinearTerms = (
   const rendered = terms.map((t) =>
     scaleTerm(ops, t.coeff, state[t.field] as LogicVariable)
   );
-  if (rendered.length === 1) {
-    return rendered[0];
-  }
   return rendered
     .slice(1)
-    .reduce(
-      (acc, item) => new DeferredCall(ops.add, "number/add", [acc, item]),
-      rendered[0]
-    );
+    .reduce((acc, item) => numCall(ops, "add", acc, item), rendered[0]);
 };
-
-const isFarkasCert = (value: unknown): value is Certificate =>
-  isPlainObject(value) &&
-  Array.isArray(value.constraints) &&
-  Array.isArray(value.steps) &&
-  value.steps.length > 0;
 
 const toWholeBigInt = (raw: unknown): bigint | undefined => {
   if (!isNumber(raw)) {
@@ -128,31 +150,17 @@ const backpropFarkasWeights = (cert: Certificate): bigint[] | undefined => {
       if (m === undefined) {
         return undefined;
       }
-      weights[idx] = (weights[idx] ?? 0n) + w * m;
+      weights[idx] = farkasWeightStep(weights[idx] ?? 0n, w, m);
     }
   }
   return weights;
-};
-
-const isBSideSum = (
-  sum: Readonly<Record<string, unknown>>,
-  bPrefix: string,
-  fieldSet: ReadonlySet<string>
-): boolean => {
-  const keys = Object.keys(sum);
-  return (
-    keys.length > 0 &&
-    keys.every(
-      (k) => k.startsWith(bPrefix) && fieldSet.has(k.slice(bPrefix.length))
-    )
-  );
 };
 
 const accumulateASide = (
   cert: Certificate,
   weights: readonly bigint[],
   bPrefix: string,
-  fieldSet: ReadonlySet<string>
+  fields: readonly string[]
 ):
   | { readonly coeffs: Map<string, bigint>; readonly constant: bigint }
   | undefined => {
@@ -165,7 +173,7 @@ const accumulateASide = (
     if (
       w === 0n ||
       line === undefined ||
-      isBSideSum(line.sum, bPrefix, fieldSet)
+      isBSideSum(line.sum, bPrefix, fields)
     ) {
       continue;
     }
@@ -174,13 +182,13 @@ const accumulateASide = (
       return undefined;
     }
     usedAny = true;
-    constant += w * cn;
+    constant = farkasWeightStep(constant, w, cn);
     for (const [vName, rawC] of Object.entries(line.sum)) {
       const vn = toWholeBigInt(rawC);
       if (vn === undefined) {
         return undefined;
       }
-      coeffs.set(vName, (coeffs.get(vName) ?? 0n) + w * vn);
+      coeffs.set(vName, farkasWeightStep(coeffs.get(vName) ?? 0n, w, vn));
     }
   }
   return usedAny ? { coeffs, constant } : undefined;
@@ -210,10 +218,7 @@ const buildInterpolantTerms = (
   return terms.length > 0 ? terms : undefined;
 };
 
-/**
- * Extracts a linear half-space Craig/Farkas interpolant over `s_next_*` variables
- * from a Farkas refutation certificate of `F_{i-1}(s) ∧ Next(s, s_next) ∧ bad(s_next)`.
- */
+/** Extracts a linear half-space Craig/Farkas interpolant over `s_next_*` variables from a Farkas refutation certificate of `F_{i-1}(s) ∧ Next(s, s_next) ∧ bad(s_next)`. */
 export const extractFarkasInterpolant = (
   cert: unknown,
   fields: readonly string[],
@@ -229,7 +234,7 @@ export const extractFarkasInterpolant = (
   if (weights === undefined) {
     return undefined;
   }
-  const aSide = accumulateASide(cert, weights, bPrefix, fieldSet);
+  const aSide = accumulateASide(cert, weights, bPrefix, fields);
   if (aSide === undefined) {
     return undefined;
   }
@@ -246,122 +251,9 @@ export const extractFarkasInterpolant = (
     return undefined;
   }
   return {
-    build: (st) =>
-      new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [
-        sumLinearTerms(ops, terms, st),
-        rhs,
-      ]),
+    build: (st) => numCall(ops, "gte", sumLinearTerms(ops, terms, st), rhs),
     label,
   };
-};
-
-const addBoundCandidates = (
-  numFields: readonly (readonly [string, number])[],
-  seen: ReadonlySet<string>,
-  ops: PdrOps,
-  out: PdrLemma[]
-): void => {
-  const push = (
-    label: string,
-    build: (st: Record<string, LogicVariable>) => unknown
-  ) => {
-    if (!seen.has(label)) {
-      out.push({ build, label });
-    }
-  };
-  for (const [field, val] of numFields) {
-    if (val < 0) {
-      push(
-        `${field} >= 0`,
-        (st) =>
-          new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [
-            st[field] as LogicVariable,
-            0,
-          ])
-      );
-      push(
-        `${field} >= ${val + 1}`,
-        (st) =>
-          new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [
-            st[field] as LogicVariable,
-            val + 1,
-          ])
-      );
-    } else if (val > 0) {
-      push(
-        `${field} <= 0`,
-        (st) =>
-          new DeferredCall(ops.lte, "number/lessThanOrEqualTo", [
-            st[field] as LogicVariable,
-            0,
-          ])
-      );
-      push(
-        `${field} <= ${val - 1}`,
-        (st) =>
-          new DeferredCall(ops.lte, "number/lessThanOrEqualTo", [
-            st[field] as LogicVariable,
-            val - 1,
-          ])
-      );
-    }
-  }
-};
-
-const addOctagonalCandidates = (
-  numFields: readonly (readonly [string, number])[],
-  seen: ReadonlySet<string>,
-  ops: PdrOps,
-  out: PdrLemma[]
-): void => {
-  const push = (
-    label: string,
-    build: (st: Record<string, LogicVariable>) => unknown
-  ) => {
-    if (!seen.has(label)) {
-      out.push({ build, label });
-    }
-  };
-  for (let i = 0; i < numFields.length; i += 1) {
-    for (let j = i + 1; j < numFields.length; j += 1) {
-      const [f1, v1] = numFields[i] as [string, number];
-      const [f2, v2] = numFields[j] as [string, number];
-      if (v1 < v2) {
-        push(
-          `${f1} >= ${f2}`,
-          (st) =>
-            new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [
-              st[f1] as LogicVariable,
-              st[f2] as LogicVariable,
-            ])
-        );
-      } else if (v1 > v2) {
-        push(
-          `${f1} <= ${f2}`,
-          (st) =>
-            new DeferredCall(ops.lte, "number/lessThanOrEqualTo", [
-              st[f1] as LogicVariable,
-              st[f2] as LogicVariable,
-            ])
-        );
-      }
-      const sum = v1 + v2;
-      if (sum < 0) {
-        const sumLabel = [f1, "+", f2, ">=", "0"].join(" ");
-        push(
-          sumLabel,
-          (st) =>
-            new DeferredCall(ops.gte, "number/greaterThanOrEqualTo", [
-              new DeferredCall(ops.add, "number/add", [
-                st[f1] as LogicVariable,
-                st[f2] as LogicVariable,
-              ]),
-              0,
-            ])
-        );
-      }
-    }
-  }
 };
 
 const candidateLemmasFromCti = (
@@ -374,8 +266,43 @@ const candidateLemmasFromCti = (
       typeof entry[1] === "number" && Number.isFinite(entry[1])
   );
   const out: PdrLemma[] = [];
-  addBoundCandidates(numFields, seen, ops, out);
-  addOctagonalCandidates(numFields, seen, ops, out);
+  const push = (
+    label: string,
+    build: (st: Record<string, LogicVariable>) => unknown
+  ) => {
+    if (!seen.has(label)) {
+      out.push({ build, label });
+    }
+  };
+  for (const [field, val] of numFields) {
+    if (val < 0) {
+      push(`${field} >= 0`, (st) => numCall(ops, "gte", st[field], 0));
+      push(`${field} >= ${val + 1}`, (st) =>
+        numCall(ops, "gte", st[field], val + 1)
+      );
+    } else if (val > 0) {
+      push(`${field} <= 0`, (st) => numCall(ops, "lte", st[field], 0));
+      push(`${field} <= ${val - 1}`, (st) =>
+        numCall(ops, "lte", st[field], val - 1)
+      );
+    }
+  }
+  for (let i = 0; i < numFields.length; i += 1) {
+    for (let j = i + 1; j < numFields.length; j += 1) {
+      const [f1, v1] = numFields[i] as [string, number];
+      const [f2, v2] = numFields[j] as [string, number];
+      if (v1 < v2) {
+        push(`${f1} >= ${f2}`, (st) => numCall(ops, "gte", st[f1], st[f2]));
+      } else if (v1 > v2) {
+        push(`${f1} <= ${f2}`, (st) => numCall(ops, "lte", st[f1], st[f2]));
+      }
+      if (v1 + v2 < 0) {
+        push([f1, "+", f2, ">=", "0"].join(" "), (st) =>
+          numCall(ops, "gte", numCall(ops, "add", st[f1], st[f2]), 0)
+        );
+      }
+    }
+  }
   return out;
 };
 
@@ -392,22 +319,16 @@ export const conjoinPdrLemmas = (
       ]);
 
 const tryFarkasBlockCti = (
-  model: Model,
-  s0: PdrSymbolicState,
-  s1: PdrSymbolicState,
+  env: PdrEnv,
   frameFormula: unknown,
-  nextFormula: unknown,
-  cti: Record<string, unknown>,
-  fields: readonly string[],
-  ops: PdrOps,
-  seen: ReadonlySet<string>,
-  discharge: DischargeFn
+  cti: Record<string, unknown>
 ): Effect.Effect<
   PdrLemma | undefined,
   EvaluationError,
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
+    const { discharge, fields, model, nextFormula, s0, s1 } = env.input;
     const st1 = s1.state as Record<string, LogicVariable>;
     const cubeEqs: LogicForm[] = [];
     for (const field of fields) {
@@ -419,7 +340,6 @@ const tryFarkasBlockCti = (
     if (cubeEqs.length === 0) {
       return undefined;
     }
-    // Check if frameFormula(s0) ∧ nextFormula(s0, s1) => NOT(cube(s1))
     const cubeNeg = new LogicForm("not", [new LogicForm("and", cubeEqs)]);
     const res = yield* discharge(
       model,
@@ -427,26 +347,19 @@ const tryFarkasBlockCti = (
       [...s0.guards, ...s1.guards, frameFormula, nextFormula],
       cubeNeg
     );
-    if (!res.proved || res.proof === undefined) {
-      return undefined;
-    }
-    return extractFarkasInterpolant(res.proof, fields, ops, seen);
+    return res.proved && res.proof !== undefined
+      ? extractFarkasInterpolant(res.proof, fields, env.ops, env.seen)
+      : undefined;
   });
 
 const checkRelativeInductive = (
-  model: Model,
-  s0: PdrSymbolicState,
-  s1: PdrSymbolicState,
-  initFormula: unknown,
-  nextFormula: unknown,
+  input: PdrStrengthenInput,
   frame0: unknown,
-  cand: PdrLemma,
-  discharge: DischargeFn
+  cand: PdrLemma
 ): Effect.Effect<boolean, EvaluationError, LionEnvironmentService> =>
   Effect.gen(function* () {
-    const st0 = s0.state as Record<string, LogicVariable>;
-    const st1 = s1.state as Record<string, LogicVariable>;
-    const l0 = cand.build(st0);
+    const { discharge, initFormula, model, nextFormula, s0, s1 } = input;
+    const l0 = cand.build(s0.state as Record<string, LogicVariable>);
     const initOk = yield* discharge(
       model,
       s0.varNames,
@@ -456,7 +369,7 @@ const checkRelativeInductive = (
     if (!initOk.proved) {
       return false;
     }
-    const l1 = cand.build(st1);
+    const l1 = cand.build(s1.state as Record<string, LogicVariable>);
     const consOk = yield* discharge(
       model,
       [...s0.varNames, ...s1.varNames],
@@ -467,96 +380,31 @@ const checkRelativeInductive = (
   });
 
 const pickBlockingLemma = (
-  model: Model,
-  s0: PdrSymbolicState,
-  s1: PdrSymbolicState,
-  initFormula: unknown,
-  nextFormula: unknown,
+  env: PdrEnv,
   frame0: unknown,
-  cti: Record<string, unknown>,
-  fields: readonly string[],
-  ops: PdrOps,
-  seen: ReadonlySet<string>,
-  discharge: DischargeFn
+  cti: Record<string, unknown>
 ): Effect.Effect<
   PdrLemma | undefined,
   EvaluationError,
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
-    // 1. Try Farkas Craig interpolant directly from the transition proof
-    const interp = yield* tryFarkasBlockCti(
-      model,
-      s0,
-      s1,
-      frame0,
-      nextFormula,
-      cti,
-      fields,
-      ops,
-      seen,
-      discharge
-    );
+    const interp = yield* tryFarkasBlockCti(env, frame0, cti);
     if (
       interp !== undefined &&
-      (yield* checkRelativeInductive(
-        model,
-        s0,
-        s1,
-        initFormula,
-        nextFormula,
-        frame0,
-        interp,
-        discharge
-      ))
+      (yield* checkRelativeInductive(env.input, frame0, interp))
     ) {
       return interp;
     }
-
-    // 2. Try octagonal / bound CTI generalization candidates
-    const candidates = candidateLemmasFromCti(cti, seen, ops);
-    for (const cand of candidates) {
-      if (
-        yield* checkRelativeInductive(
-          model,
-          s0,
-          s1,
-          initFormula,
-          nextFormula,
-          frame0,
-          cand,
-          discharge
-        )
-      ) {
+    for (const cand of candidateLemmasFromCti(cti, env.seen, env.ops)) {
+      if (yield* checkRelativeInductive(env.input, frame0, cand)) {
         return cand;
       }
     }
     return undefined;
   });
 
-export interface PdrStrengthenInput {
-  readonly decodeState: (witness: unknown, prefix: string) => unknown;
-  readonly discharge: DischargeFn;
-  readonly fields: readonly string[];
-  readonly initFormula: unknown;
-  readonly initialCti: unknown;
-  readonly inv0: unknown;
-  readonly inv1: unknown;
-  readonly model: Model;
-  readonly nextFormula: unknown;
-  readonly s0: PdrSymbolicState;
-  readonly s1: PdrSymbolicState;
-}
-
-export interface PdrStrengthenSuccess {
-  readonly consecutionProof: unknown;
-  readonly lemmas: readonly PdrLemma[];
-}
-
-/**
- * Runs frame-based IC3/PDR strengthening with Farkas interpolation to synthesize
- * inductive lemmas `L_1..L_m` such that `Inv ∧ L_1 ∧ … ∧ L_m` is 1-inductive.
- */
+/** Runs frame-based IC3/PDR strengthening with Farkas interpolation to synthesize inductive lemmas `L_1..L_m` such that `Inv ∧ L_1 ∧ … ∧ L_m` is 1-inductive. */
 export const runPdrStrengthening = (
   input: PdrStrengthenInput
 ): Effect.Effect<
@@ -565,48 +413,33 @@ export const runPdrStrengthening = (
   LionEnvironmentService
 > =>
   Effect.gen(function* () {
-    const ops = yield* resolvePdrOps();
+    const ops = yield* resolveNumericOps();
     const st0 = input.s0.state as Record<string, LogicVariable>;
     const st1 = input.s1.state as Record<string, LogicVariable>;
-    // Frames F_0..F_k store progressively pushed inductive clauses
     const frames: PdrLemma[][] = Array.from(
       { length: MAX_PDR_FRAMES },
       () => []
     );
     const seen = new Set<string>();
+    const env: PdrEnv = { input, ops, seen };
     let activeFrame = 0;
     let cti: unknown = input.initialCti;
-
     for (let round = 0; round < MAX_PDR_ROUNDS; round += 1) {
       if (!isPlainObject(cti)) {
         return undefined;
       }
       const curLemmas = frames[activeFrame] ?? [];
       const frame0 = conjoinPdrLemmas(input.inv0, st0, curLemmas);
-      const picked = yield* pickBlockingLemma(
-        input.model,
-        input.s0,
-        input.s1,
-        input.initFormula,
-        input.nextFormula,
-        frame0,
-        cti,
-        input.fields,
-        ops,
-        seen,
-        input.discharge
-      );
+      const picked = yield* pickBlockingLemma(env, frame0, cti);
       if (picked === undefined) {
         return undefined;
       }
       seen.add(picked.label);
-      // Push learned inductive clause into current and subsequent frames
       const nextFrame = Math.min(activeFrame + 1, MAX_PDR_FRAMES - 1);
       for (let f = 0; f <= nextFrame; f += 1) {
         frames[f]?.push(picked);
       }
       activeFrame = nextFrame;
-
       const latest = frames[activeFrame] ?? [];
       const nextInv0 = conjoinPdrLemmas(input.inv0, st0, latest);
       const nextInv1 = conjoinPdrLemmas(input.inv1, st1, latest);
@@ -623,3 +456,7 @@ export const runPdrStrengthening = (
     }
     return undefined;
   });
+
+const MAX_PDR_FRAMES = 6;
+
+const MAX_PDR_ROUNDS = 12;

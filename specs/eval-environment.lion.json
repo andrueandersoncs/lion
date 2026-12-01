@@ -1,0 +1,506 @@
+{
+  "module": "eval-environment",
+  "target": "packages/core/src/evaluation/environment.ts",
+  "description": "Lexical scope frames, variable binding lookup/mutation, and parent scope chaining.",
+  "imports": [
+    {
+      "from": "@/evaluation/sandbox",
+      "typeNames": ["ExecutionMeter"]
+    }
+  ],
+  "interfaces": {
+    "Environment": "{\n  readonly bindings: Map<string, unknown>;\n  /** True for the scope `define` binds in: a run's top scope, or a call's. */\n  readonly body?: boolean;\n  /** When the scope was made, as `madeNow` counts: a later scope is larger. */\n  readonly made?: number;\n  /** Optional resource meter and permission guard for sandboxed runs. */\n  readonly meter?: ExecutionMeter;\n  readonly parent: Environment | undefined;\n}",
+    "Scope": "{\n  readonly bindings: { has(name: string): boolean; keys(): Iterable<string> };\n  readonly parent: Scope | undefined;\n}"
+  },
+  "constants": [
+    {
+      "name": "scopesMade",
+      "export": false,
+      "mutable": true,
+      "runtimeOnly": true,
+      "value": 0
+    },
+    {
+      "name": "UNBOUND",
+      "doc": "What `lookup` gives for a name that nothing is bound to.",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "unique symbol",
+      "value": ["ts/call", ["global", "Symbol"], "unbound"]
+    },
+    {
+      "name": "UNASSIGNED",
+      "doc": "The value of a name a scope declares before its `define` has run. Reading it is an error: the name means its definition, which has no value yet.",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "unique symbol",
+      "value": ["ts/call", ["global", "Symbol"], "unassigned"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "madeNow",
+      "doc": "A number larger than when any scope made so far was made.",
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "",
+      "body": "scopesMade"
+    },
+    {
+      "name": "makingScope",
+      "doc": "When a scope made now is made, counted from the first.",
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "",
+      "body": [
+        "begin",
+        ["assign", "scopesMade", "+=", 1],
+        ["return", "scopesMade"]
+      ]
+    },
+    {
+      "name": "makeEnvironment",
+      "doc": "A scope of the given bindings, inside `parent` when there is one.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "bindings",
+          "Readonly<Record<string, unknown>> | Map<string, unknown>"
+        ],
+        ["parent?", "Environment"],
+        ["body", "", false],
+        ["meter?", "ExecutionMeter"]
+      ],
+      "returns": "Environment",
+      "body": [
+        "begin",
+        ["define", "activeMeter", ["??", "meter", ["?.", "parent", "meter"]]],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "bindings",
+              [
+                "cond",
+                [["instanceof", "bindings", "Map"], "bindings"],
+                [
+                  "else",
+                  [
+                    "new",
+                    "Map<string, unknown>",
+                    [".call", ["global", "Object"], "entries", "bindings"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "...",
+              [
+                "cond",
+                ["body", ["object/spread", ["kv", "body", "body"]]],
+                ["else", ["object/spread"]]
+              ]
+            ],
+            ["kv", "made", ["makingScope"]],
+            [
+              "...",
+              [
+                "cond",
+                [["=", "activeMeter", ["undefined"]], ["object/spread"]],
+                ["else", ["object/spread", ["kv", "meter", "activeMeter"]]]
+              ]
+            ],
+            ["kv", "parent", "parent"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "lookup",
+      "doc": "The value of a name in the nearest scope that binds it.",
+      "runtimeOnly": true,
+      "params": [["environment", "Environment"], ["name", "string"]],
+      "returns": "unknown | typeof UNBOUND",
+      "body": [
+        "begin",
+        [
+          "for",
+          ["let", "scope", "environment", "Environment | undefined"],
+          ["not", ["=", "scope", ["undefined"]]],
+          ["assign", "scope", "=", [".", "scope", "parent"]],
+          [
+            "define",
+            "value",
+            [".call", [".", "scope", "bindings"], "get", "name"]
+          ],
+          [
+            "if",
+            [
+              "or",
+              ["not", ["=", "value", ["undefined"]]],
+              [".call", [".", "scope", "bindings"], "has", "name"]
+            ],
+            ["begin", ["return", "value"]]
+          ]
+        ],
+        ["return", "UNBOUND"]
+      ]
+    },
+    {
+      "name": "declares",
+      "doc": "True when a scope, or one around it, declares the name.",
+      "runtimeOnly": true,
+      "params": [["scope", "Scope | undefined"], ["name", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "for",
+          ["let", "at", "scope"],
+          ["not", ["=", "at", ["undefined"]]],
+          ["assign", "at", "=", [".", "at", "parent"]],
+          [
+            "if",
+            [".call", [".", "at", "bindings"], "has", "name"],
+            ["begin", ["return", true]]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "isBound",
+      "doc": "True when a scope, or one around it, binds the name.",
+      "runtimeOnly": true,
+      "params": [["environment", "Environment"], ["name", "string"]],
+      "returns": "",
+      "body": ["not", ["=", ["lookup", "environment", "name"], "UNBOUND"]]
+    },
+    {
+      "name": "scopeWith",
+      "doc": "A scope inside `parent` that declares `names`, for compiling a body.",
+      "runtimeOnly": true,
+      "params": [
+        ["names", "Iterable<string>"],
+        ["parent", "Scope | undefined"]
+      ],
+      "returns": "Scope",
+      "body": [
+        "object/spread",
+        ["kv", "bindings", ["new", "Set", "names"]],
+        ["kv", "parent", "parent"]
+      ]
+    },
+    {
+      "name": "predeclare",
+      "doc": "Declares names in a scope that does not bind them yet, so they mean their definitions from the start of the scope.",
+      "runtimeOnly": true,
+      "params": [
+        ["bindings", "Map<string, unknown>"],
+        ["names", "Iterable<string>"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "name",
+          "names",
+          [
+            "if",
+            ["not", [".call", "bindings", "has", "name"]],
+            ["begin", [".call", "bindings", "set", "name", "UNASSIGNED"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bodyOf",
+      "doc": "The scope `define` binds in: the nearest call's scope, or the run's.",
+      "runtimeOnly": true,
+      "params": [["environment", "Environment"]],
+      "returns": "Environment",
+      "body": [
+        "begin",
+        ["let", "scope", "environment"],
+        [
+          "while",
+          [
+            "and",
+            ["not", ["=", [".", "scope", "body"], true]],
+            ["not", ["=", [".", "scope", "parent"], ["undefined"]]]
+          ],
+          ["set!", "scope", [".", "scope", "parent"]]
+        ],
+        ["return", "scope"]
+      ]
+    },
+    {
+      "name": "topOf",
+      "doc": "The outermost scope, where a relation or schema is bound.",
+      "runtimeOnly": true,
+      "params": [["environment", "Environment"]],
+      "returns": "Environment",
+      "body": [
+        "begin",
+        ["let", "scope", "environment"],
+        [
+          "while",
+          ["not", ["=", [".", "scope", "parent"], ["undefined"]]],
+          ["set!", "scope", [".", "scope", "parent"]]
+        ],
+        ["return", "scope"]
+      ]
+    },
+    {
+      "name": "setLocalBinding",
+      "doc": "Binds a name in the scope `define` binds in: the nearest call's scope, or the top scope of the run.",
+      "runtimeOnly": true,
+      "params": [
+        ["environment", "Environment"],
+        ["name", "string"],
+        ["value", "unknown"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "stmt",
+          [
+            ".call",
+            [".", ["bodyOf", "environment"], "bindings"],
+            "set",
+            "name",
+            "value"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "setGlobalBinding",
+      "doc": "Binds a name in the outermost scope, where a relation or schema is bound.",
+      "runtimeOnly": true,
+      "params": [
+        ["environment", "Environment"],
+        ["name", "string"],
+        ["value", "unknown"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "stmt",
+          [
+            ".call",
+            [".", ["topOf", "environment"], "bindings"],
+            "set",
+            "name",
+            "value"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bindingsNow",
+      "doc": "The names a scope binds now, which bindings that are added later, by code `eval` runs, are not among. Bindings are never taken away, so those are the ones past the number the scope had.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["bindings", "Map<string, unknown>"]],
+      "returns": "Scope[\"bindings\"]",
+      "body": [
+        "begin",
+        ["define", "size", [".", "bindings", "size"]],
+        ["let", "later", ["new", "Set<string>"]],
+        ["let", "seen", "size"],
+        [
+          "define",
+          "isLater",
+          [
+            "lambda",
+            [["name", "string"]],
+            [
+              "begin",
+              [
+                "if",
+                ["=", [".", "bindings", "size"], "size"],
+                ["begin", ["return", false]]
+              ],
+              [
+                "if",
+                ["not", ["=", "seen", [".", "bindings", "size"]]],
+                [
+                  "begin",
+                  [
+                    "set!",
+                    "later",
+                    [
+                      "new",
+                      "Set",
+                      [
+                        ".call",
+                        [
+                          "array/make",
+                          ["spread", [".call", "bindings", "keys"]]
+                        ],
+                        "slice",
+                        "size"
+                      ]
+                    ]
+                  ],
+                  ["set!", "seen", [".", "bindings", "size"]]
+                ]
+              ],
+              ["return", [".call", "later", "has", "name"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "has",
+              [
+                "lambda",
+                ["name"],
+                [
+                  "and",
+                  [".call", "bindings", "has", "name"],
+                  ["not", ["isLater", "name"]]
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "keys",
+              [
+                "ts/gen",
+                [],
+                [
+                  "begin",
+                  ["let", "at", 0],
+                  [
+                    "for-of",
+                    "name",
+                    [".call", "bindings", "keys"],
+                    ["if", ["=", "at", "size"], ["begin", ["return"]]],
+                    ["assign", "at", "+=", 1],
+                    ["yield", "name"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "asWritten",
+      "doc": "The scope an environment declares now, to compile code in: a string the code reads means what it means now, also when the compiled code asks what its scope declares while it runs, after code `eval` ran has bound more.",
+      "runtimeOnly": true,
+      "params": [["environment", "Environment"]],
+      "returns": "Scope",
+      "body": [
+        "object/spread",
+        ["kv", "bindings", ["bindingsNow", [".", "environment", "bindings"]]],
+        [
+          "kv",
+          "parent",
+          [
+            "cond",
+            [
+              ["=", [".", "environment", "parent"], ["undefined"]],
+              ["undefined"]
+            ],
+            ["else", ["asWritten", [".", "environment", "parent"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "assign",
+      "doc": "Changes the value of the nearest binding of a name, and says whether there was one.",
+      "runtimeOnly": true,
+      "params": [
+        ["environment", "Environment"],
+        ["name", "string"],
+        ["value", "unknown"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "scope", ["scopeOf", "environment", "name"]],
+        ["if", ["=", "scope", ["undefined"]], ["begin", ["return", false]]],
+        [".call", [".", "scope", "bindings"], "set", "name", "value"],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "scopeOf",
+      "doc": "The nearest scope that binds a name, if any does.",
+      "runtimeOnly": true,
+      "params": [["environment", "Environment"], ["name", "string"]],
+      "returns": "Environment | undefined",
+      "body": [
+        "begin",
+        [
+          "for",
+          ["let", "scope", "environment", "Environment | undefined"],
+          ["not", ["=", "scope", ["undefined"]]],
+          ["assign", "scope", "=", [".", "scope", "parent"]],
+          [
+            "if",
+            [".call", [".", "scope", "bindings"], "has", "name"],
+            ["begin", ["return", "scope"]]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "boundNames",
+      "doc": "Every name a scope or a scope around it declares.",
+      "runtimeOnly": true,
+      "params": [["scope", "Scope"]],
+      "returns": "ReadonlySet<string>",
+      "body": [
+        "begin",
+        ["define", "names", ["new", "Set<string>"]],
+        [
+          "for",
+          ["let", "at", "scope", "Scope | undefined"],
+          ["not", ["=", "at", ["undefined"]]],
+          ["assign", "at", "=", [".", "at", "parent"]],
+          [
+            "for-of",
+            "name",
+            [".call", [".", "at", "bindings"], "keys"],
+            [".call", "names", "add", "name"]
+          ]
+        ],
+        ["return", "names"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "lexical scope counter is non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["number/add", "?n", 1], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

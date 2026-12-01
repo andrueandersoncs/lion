@@ -1,0 +1,408 @@
+{
+  "target": "packages/core/src/evaluation/edit-distance-kernel.ts",
+  "description": "Verified bounded Levenshtein edit distance, length-pruning cutoff, and deterministic nearest-name selection kernel.",
+  "functions": [
+    {
+      "name": "bareSuggestionMaxEdits",
+      "doc": "Maximum edit distance allowed for bare call-head spelling suggestions (`2` for names of length >= 5, `1` otherwise).",
+      "params": [["nameLength", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/greaterThanOrEqualTo", "nameLength", 5], 2],
+        ["else", 1]
+      ]
+    },
+    {
+      "name": "exceedsEditLimit",
+      "doc": "True when the string-length difference alone guarantees edit distance strictly exceeds `limit`.",
+      "params": [["lenA", "number"], ["lenB", "number"], ["limit", "number"]],
+      "returns": "boolean",
+      "body": [
+        "number/greaterThan",
+        ["number/absolute", ["number/subtract", "lenA", "lenB"]],
+        "limit"
+      ]
+    },
+    {
+      "name": "editCellCost",
+      "doc": "Single Wagner-Fischer dynamic-programming transition cost from diagonal, upper, and left neighbors.",
+      "params": [
+        ["diag", "number"],
+        ["up", "number"],
+        ["left", "number"],
+        ["sameChar", "boolean"]
+      ],
+      "returns": "number",
+      "body": [
+        "number/min",
+        ["number/add", "diag", ["cond", ["sameChar", 0], ["else", 1]]],
+        ["number/add", "up", 1],
+        ["number/add", "left", 1]
+      ]
+    },
+    {
+      "name": "initDistanceRow",
+      "doc": "Builds the initial Wagner-Fischer row `[0, 1, ..., len]`.",
+      "export": false,
+      "params": [
+        ["len", "number"],
+        ["idx", "number"],
+        ["acc", "readonly number[]"]
+      ],
+      "returns": "readonly number[]",
+      "body": [
+        "cond",
+        [["number/greaterThan", "idx", "len"], "acc"],
+        [
+          "else",
+          [
+            "initDistanceRow",
+            "len",
+            ["number/add", "idx", 1],
+            ["array/concat", "acc", ["array/make", "idx"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "editRowStep",
+      "doc": "Computes one row of the Wagner-Fischer table for character `aChar` against `b`.",
+      "export": false,
+      "params": [
+        ["aChar", "string"],
+        ["b", "string"],
+        ["bLen", "number"],
+        ["prevRow", "readonly number[]"],
+        ["j", "number"],
+        ["leftCost", "number"],
+        ["acc", "readonly number[]"]
+      ],
+      "returns": "readonly number[]",
+      "body": [
+        "cond",
+        [["number/greaterThan", "j", "bLen"], "acc"],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "bChar",
+              ["string/slice", "b", ["number/subtract", "j", 1], "j"]
+            ],
+            [
+              "define",
+              "cost",
+              [
+                "editCellCost",
+                ["array/at", "prevRow", ["number/subtract", "j", 1], 0],
+                ["array/at", "prevRow", "j", 0],
+                "leftCost",
+                ["string/equals?", "aChar", "bChar"]
+              ]
+            ],
+            [
+              "editRowStep",
+              "aChar",
+              "b",
+              "bLen",
+              "prevRow",
+              ["number/add", "j", 1],
+              "cost",
+              ["array/concat", "acc", ["array/make", "cost"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "editDistanceLoop",
+      "doc": "Iterates rows `1..aLen` of the Wagner-Fischer DP table.",
+      "export": false,
+      "params": [
+        ["a", "string"],
+        ["aLen", "number"],
+        ["b", "string"],
+        ["bLen", "number"],
+        ["prevRow", "readonly number[]"],
+        ["i", "number"],
+        ["limit", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThan", "i", "aLen"],
+          ["array/at", "prevRow", "bLen", ["number/add", "limit", 1]]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "aChar",
+              ["string/slice", "a", ["number/subtract", "i", 1], "i"]
+            ],
+            [
+              "define",
+              "nextRow",
+              [
+                "editRowStep",
+                "aChar",
+                "b",
+                "bLen",
+                "prevRow",
+                1,
+                "i",
+                ["array/make", "i"]
+              ]
+            ],
+            [
+              "editDistanceLoop",
+              "a",
+              "aLen",
+              "b",
+              "bLen",
+              "nextRow",
+              ["number/add", "i", 1],
+              "limit"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "editDistance",
+      "doc": "Levenshtein edit distance between `a` and `b`, returning `limit + 1` early when `|len(a) - len(b)| > limit`.",
+      "params": [["a", "string"], ["b", "string"], ["limit", "number"]],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "aLen", ["string/length", "a"]],
+        ["define", "bLen", ["string/length", "b"]],
+        [
+          "cond",
+          [
+            ["exceedsEditLimit", "aLen", "bLen", "limit"],
+            ["number/add", "limit", 1]
+          ],
+          [
+            "else",
+            [
+              "editDistanceLoop",
+              "a",
+              "aLen",
+              "b",
+              "bLen",
+              ["initDistanceRow", "bLen", 0, ["array/make"]],
+              1,
+              "limit"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "nearestNameLoop",
+      "doc": "Tail-recursively finds the earliest closest candidate within `fewest - 1` edits.",
+      "export": false,
+      "params": [
+        ["name", "string"],
+        ["candidates", "readonly string[]"],
+        ["idx", "number"],
+        ["maxEdits", "number"],
+        ["best", "string | null"],
+        ["fewest", "number"]
+      ],
+      "returns": "string | null",
+      "body": [
+        "cond",
+        [
+          [
+            "number/greaterThanOrEqualTo",
+            "idx",
+            ["array/length", "candidates"]
+          ],
+          "best"
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "cand", ["array/at", "candidates", "idx", ""]],
+            ["define", "edits", ["editDistance", "name", "cand", "maxEdits"]],
+            [
+              "cond",
+              [
+                ["number/lessThan", "edits", "fewest"],
+                [
+                  "nearestNameLoop",
+                  "name",
+                  "candidates",
+                  ["number/add", "idx", 1],
+                  "maxEdits",
+                  "cand",
+                  "edits"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "nearestNameLoop",
+                  "name",
+                  "candidates",
+                  ["number/add", "idx", 1],
+                  "maxEdits",
+                  "best",
+                  "fewest"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "nearestNameInSorted",
+      "doc": "Selects the closest name in a pre-sorted candidate list within `maxEdits`, or null if none is close.",
+      "params": [
+        ["name", "string"],
+        ["sortedCandidates", "readonly string[]"],
+        ["maxEdits", "number"]
+      ],
+      "returns": "string | null",
+      "body": [
+        "nearestNameLoop",
+        "name",
+        "sortedCandidates",
+        0,
+        "maxEdits",
+        null,
+        ["number/add", "maxEdits", 1]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "exceedsEditLimit is symmetric and false for equal lengths, and bareSuggestionMaxEdits is bounded in [1, 2] and monotone",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?la", "?lb", "?lim"],
+          [
+            "and",
+            ["schema/fits?", "?la", "value/integer?"],
+            ["schema/fits?", "?lb", "value/integer?"],
+            ["schema/fits?", "?lim", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?la", 0],
+            ["number/greaterThanOrEqualTo", "?lb", 0],
+            ["number/greaterThanOrEqualTo", "?lim", 0],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  ["exceedsEditLimit", "?la", "?lb", "?lim"],
+                  ["exceedsEditLimit", "?lb", "?la", "?lim"]
+                ]
+              ],
+              ["exceedsEditLimit", "?la", "?la", "?lim"],
+              ["number/lessThan", ["bareSuggestionMaxEdits", "?la"], 1],
+              ["number/greaterThan", ["bareSuggestionMaxEdits", "?la"], 2],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?la", "?lb"],
+                [
+                  "number/greaterThan",
+                  ["bareSuggestionMaxEdits", "?la"],
+                  ["bareSuggestionMaxEdits", "?lb"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "editCellCost obeys match <= mismatch <= match + 1 and is bounded above by all three transition costs for all integers",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?d", "?u", "?l"],
+          [
+            "and",
+            ["schema/fits?", "?d", "value/integer?"],
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?l", "value/integer?"],
+            [
+              "or",
+              [
+                "number/greaterThan",
+                ["editCellCost", "?d", "?u", "?l", true],
+                ["editCellCost", "?d", "?u", "?l", false]
+              ],
+              [
+                "number/greaterThan",
+                ["editCellCost", "?d", "?u", "?l", false],
+                ["number/add", ["editCellCost", "?d", "?u", "?l", true], 1]
+              ],
+              [
+                "number/greaterThan",
+                ["editCellCost", "?d", "?u", "?l", false],
+                ["number/add", "?d", 1]
+              ],
+              [
+                "number/greaterThan",
+                ["editCellCost", "?d", "?u", "?l", false],
+                ["number/add", "?u", 1]
+              ],
+              [
+                "number/greaterThan",
+                ["editCellCost", "?d", "?u", "?l", false],
+                ["number/add", "?l", 1]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "editDistance satisfies identity, symmetry, pruning cutoff, and nearestNameInSorted deterministic selection",
+      "kind": "prove",
+      "goal": [
+        "and",
+        ["=", ["editDistance", "define", "define", 2], 0],
+        ["=", ["editDistance", "dfine", "define", 2], 1],
+        ["=", ["editDistance", "define", "dfine", 2], 1],
+        ["=", ["editDistance", "a", "abcd", 2], 3],
+        [
+          "value/equals?",
+          [
+            "nearestNameInSorted",
+            "dfine",
+            ["array/make", "begin", "define", "lambda"],
+            2
+          ],
+          "define"
+        ],
+        [
+          "value/equals?",
+          [
+            "nearestNameInSorted",
+            "zzzzzz",
+            ["array/make", "begin", "define", "lambda"],
+            2
+          ],
+          null
+        ]
+      ]
+    }
+  ]
+}
