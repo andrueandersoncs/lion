@@ -1,23 +1,34 @@
 {
   "module": "envelope",
   "target": "packages/core/src/logic/envelope.ts",
+  "tier": "compiled-module",
   "description": "Signed and hash-chained proof envelopes: canonical JSON hashing, HMAC/Ed25519 signing, and independent verification.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["errorMessage", "LogicError"]
+      "names": [
+        "errorMessage",
+        "LogicError"
+      ]
     },
     {
       "from": "@/evaluation/wire",
-      "names": ["decodeWire", "encodeWire"]
+      "names": [
+        "decodeWire",
+        "encodeWire"
+      ]
     },
     {
       "from": "@/logic/database",
-      "typeNames": ["LogicDatabase"]
+      "typeNames": [
+        "LogicDatabase"
+      ]
     },
     {
       "from": "@/logic/envelope-kernel",
@@ -30,15 +41,22 @@
     },
     {
       "from": "@/logic/proof",
-      "names": ["verifyProof"]
+      "names": [
+        "verifyProof"
+      ]
     },
     {
       "from": "@/logic/snapshot",
-      "names": ["saveDatabase"]
+      "names": [
+        "saveDatabase"
+      ]
     },
     {
       "from": "@/modules/lib/encoding",
-      "names": ["base64ToBytes", "bytesToBase64"]
+      "names": [
+        "base64ToBytes",
+        "bytesToBase64"
+      ]
     }
   ],
   "interfaces": {
@@ -57,7 +75,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "=+$"]
+      "value": [
+        "regex",
+        "=+$"
+      ]
     }
   ],
   "functions": [
@@ -65,11 +86,19 @@
       "name": "canonicalJson",
       "doc": "Canonical JSON serialization with recursively sorted object keys.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "string",
       "body": [
         ".call",
-        ["global", "JSON"],
+        [
+          "global",
+          "JSON"
+        ],
         "stringify",
         [
           "sortCanonicalValue",
@@ -77,8 +106,22 @@
             "encodeWire",
             [
               "cond",
-              [["=", "value", ["undefined"]], ["null"]],
-              ["else", "value"]
+              [
+                [
+                  "=",
+                  "value",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "null"
+                ]
+              ],
+              [
+                "else",
+                "value"
+              ]
             ]
           ]
         ]
@@ -88,19 +131,40 @@
       "name": "bytesToHex",
       "export": false,
       "runtimeOnly": true,
-      "params": [["bytes", "Uint8Array"]],
+      "params": [
+        [
+          "bytes",
+          "Uint8Array"
+        ]
+      ],
       "returns": "string",
       "body": [
         ".call",
         [
           ".call",
-          ["global", "Array"],
+          [
+            "global",
+            "Array"
+          ],
           "from",
           "bytes",
           [
             "lambda",
-            ["b"],
-            [".call", [".call", "b", "toString", 16], "padStart", 2, "0"]
+            [
+              "b"
+            ],
+            [
+              ".call",
+              [
+                ".call",
+                "b",
+                "toString",
+                16
+              ],
+              "padStart",
+              2,
+              "0"
+            ]
           ]
         ],
         "join",
@@ -111,13 +175,27 @@
       "name": "bytesToBase64Url",
       "export": false,
       "runtimeOnly": true,
-      "params": [["bytes", "Uint8Array"]],
+      "params": [
+        [
+          "bytes",
+          "Uint8Array"
+        ]
+      ],
       "returns": "string",
       "body": [
         ".call",
         [
           ".call",
-          [".call", ["bytesToBase64", "bytes"], "replaceAll", "+", "-"],
+          [
+            ".call",
+            [
+              "bytesToBase64",
+              "bytes"
+            ],
+            "replaceAll",
+            "+",
+            "-"
+          ],
           "replaceAll",
           "/",
           "_"
@@ -131,7 +209,12 @@
       "name": "base64UrlToBytes",
       "export": false,
       "runtimeOnly": true,
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "Uint8Array",
       "body": [
         "base64ToBytes",
@@ -139,7 +222,13 @@
           ".call",
           [
             ".call",
-            [".call", "text", "replaceAll", "-", "+"],
+            [
+              ".call",
+              "text",
+              "replaceAll",
+              "-",
+              "+"
+            ],
             "replaceAll",
             "_",
             "/"
@@ -149,9 +238,20 @@
             "number/multiply",
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "ceil",
-              ["number/divide", [".", "text", "length"], 4]
+              [
+                "number/divide",
+                [
+                  ".",
+                  "text",
+                  "length"
+                ],
+                4
+              ]
             ],
             4
           ],
@@ -163,7 +263,12 @@
       "name": "sha256Hex",
       "doc": "Computes the lowercase hex SHA-256 digest of a UTF-8 string via Web Crypto.",
       "runtimeOnly": true,
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "Effect.Effect<string, LogicError>",
       "body": [
         ".call",
@@ -176,7 +281,9 @@
             "catch",
             [
               "lambda",
-              ["error"],
+              [
+                "error"
+              ],
               [
                 "new",
                 "LogicError",
@@ -187,8 +294,14 @@
                     "message",
                     [
                       "template",
-                      ["quote", "SHA-256 hashing failed: "],
-                      ["errorMessage", "error"]
+                      [
+                        "quote",
+                        "SHA-256 hashing failed: "
+                      ],
+                      [
+                        "errorMessage",
+                        "error"
+                      ]
                     ]
                   ]
                 ]
@@ -212,16 +325,41 @@
                       ".call",
                       [
                         ".",
-                        [".", ["global", "globalThis"], "crypto"],
+                        [
+                          ".",
+                          [
+                            "global",
+                            "globalThis"
+                          ],
+                          "crypto"
+                        ],
                         "subtle"
                       ],
                       "digest",
                       "SHA-256",
-                      [".call", ["new", "TextEncoder"], "encode", "text"]
+                      [
+                        ".call",
+                        [
+                          "new",
+                          "TextEncoder"
+                        ],
+                        "encode",
+                        "text"
+                      ]
                     ]
                   ]
                 ],
-                ["return", ["bytesToHex", ["new", "Uint8Array", "digest"]]]
+                [
+                  "return",
+                  [
+                    "bytesToHex",
+                    [
+                      "new",
+                      "Uint8Array",
+                      "digest"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -245,7 +383,9 @@
             "catch",
             [
               "lambda",
-              ["error"],
+              [
+                "error"
+              ],
               [
                 "new",
                 "LogicError",
@@ -256,8 +396,14 @@
                     "message",
                     [
                       "template",
-                      ["quote", "Ed25519 key generation failed: "],
-                      ["errorMessage", "error"]
+                      [
+                        "quote",
+                        "Ed25519 key generation failed: "
+                      ],
+                      [
+                        "errorMessage",
+                        "error"
+                      ]
                     ]
                   ]
                 ]
@@ -285,13 +431,37 @@
                           ".call",
                           [
                             ".",
-                            [".", ["global", "globalThis"], "crypto"],
+                            [
+                              ".",
+                              [
+                                "global",
+                                "globalThis"
+                              ],
+                              "crypto"
+                            ],
                             "subtle"
                           ],
                           "generateKey",
-                          ["object/spread", ["kv", "name", "Ed25519"]],
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "name",
+                              "Ed25519"
+                            ]
+                          ],
                           true,
-                          ["array/make", ["quote", "sign"], ["quote", "verify"]]
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "sign"
+                            ],
+                            [
+                              "quote",
+                              "verify"
+                            ]
+                          ]
                         ]
                       ],
                       "unknown"
@@ -312,12 +482,26 @@
                           ".call",
                           [
                             ".",
-                            [".", ["global", "globalThis"], "crypto"],
+                            [
+                              ".",
+                              [
+                                "global",
+                                "globalThis"
+                              ],
+                              "crypto"
+                            ],
                             "subtle"
                           ],
                           "exportKey",
-                          ["quote", "jwk"],
-                          [".", "pair", "publicKey"]
+                          [
+                            "quote",
+                            "jwk"
+                          ],
+                          [
+                            ".",
+                            "pair",
+                            "publicKey"
+                          ]
                         ]
                       ],
                       "unknown"
@@ -329,9 +513,29 @@
                   "return",
                   [
                     "object/spread",
-                    ["kv", "privateKey", [".", "pair", "privateKey"]],
-                    ["kv", "publicKey", [".", "pair", "publicKey"]],
-                    ["kv", "publicKeyJwk", "publicKeyJwk"]
+                    [
+                      "kv",
+                      "privateKey",
+                      [
+                        ".",
+                        "pair",
+                        "privateKey"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "publicKey",
+                      [
+                        ".",
+                        "pair",
+                        "publicKey"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "publicKeyJwk",
+                      "publicKeyJwk"
+                    ]
                   ]
                 ]
               ]
@@ -344,7 +548,12 @@
       "name": "createProofEnvelope",
       "doc": "Builds (and optionally Ed25519-signs) a tamper-evident `ProofEnvelope` binding the database model hash, query, verdict/result, and proof certificate.",
       "runtimeOnly": true,
-      "params": [["options", "CreateEnvelopeOptions"]],
+      "params": [
+        [
+          "options",
+          "CreateEnvelopeOptions"
+        ]
+      ],
       "returns": "Effect.Effect<ProofEnvelope, LogicError>",
       "body": [
         "effect/gen",
@@ -353,14 +562,28 @@
           "modelHash",
           [
             "??",
-            [".", "options", "modelHash"],
+            [
+              ".",
+              "options",
+              "modelHash"
+            ],
             [
               "yield*",
               [
                 "sha256Hex",
                 [
                   "canonicalJson",
-                  ["yield*", ["saveDatabase", [".", "options", "database"]]]
+                  [
+                    "yield*",
+                    [
+                      "saveDatabase",
+                      [
+                        ".",
+                        "options",
+                        "database"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -376,14 +599,37 @@
               [
                 "cond",
                 [
-                  ["=", [".", "options", "claim"], ["undefined"]],
-                  ["object/spread"]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "claim"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
                 ],
                 [
                   "else",
                   [
                     "object/spread",
-                    ["kv", "claim", ["encodeWire", [".", "options", "claim"]]]
+                    [
+                      "kv",
+                      "claim",
+                      [
+                        "encodeWire",
+                        [
+                          ".",
+                          "options",
+                          "claim"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -393,14 +639,34 @@
               [
                 "cond",
                 [
-                  ["=", [".", "options", "issuer"], ["undefined"]],
-                  ["object/spread"]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "issuer"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
                 ],
                 [
                   "else",
                   [
                     "object/spread",
-                    ["kv", "issuer", [".", "options", "issuer"]]
+                    [
+                      "kv",
+                      "issuer",
+                      [
+                        ".",
+                        "options",
+                        "issuer"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -410,42 +676,125 @@
               [
                 "cond",
                 [
-                  ["=", [".", "options", "meta"], ["undefined"]],
-                  ["object/spread"]
-                ],
-                [
-                  "else",
-                  ["object/spread", ["kv", "meta", [".", "options", "meta"]]]
-                ]
-              ]
-            ],
-            ["kv", "modelHash", "modelHash"],
-            [
-              "...",
-              [
-                "cond",
-                [
-                  ["=", [".", "options", "proof"], ["undefined"]],
-                  ["object/spread"]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "meta"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
                 ],
                 [
                   "else",
                   [
                     "object/spread",
-                    ["kv", "proof", ["encodeWire", [".", "options", "proof"]]]
+                    [
+                      "kv",
+                      "meta",
+                      [
+                        ".",
+                        "options",
+                        "meta"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["kv", "query", ["encodeWire", [".", "options", "query"]]],
-            ["kv", "result", ["encodeWire", [".", "options", "result"]]],
+            [
+              "kv",
+              "modelHash",
+              "modelHash"
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "proof"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "proof",
+                      [
+                        "encodeWire",
+                        [
+                          ".",
+                          "options",
+                          "proof"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "query",
+              [
+                "encodeWire",
+                [
+                  ".",
+                  "options",
+                  "query"
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "result",
+              [
+                "encodeWire",
+                [
+                  ".",
+                  "options",
+                  "result"
+                ]
+              ]
+            ],
             [
               "kv",
               "timestampMs",
               [
                 "??",
-                [".", "options", "timestampMs"],
-                [".call", ["global", "Date"], "now"]
+                [
+                  ".",
+                  "options",
+                  "timestampMs"
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ]
               ]
             ]
           ],
@@ -454,22 +803,60 @@
         [
           "define",
           "payloadHash",
-          ["yield*", ["sha256Hex", ["canonicalJson", "payload"]]]
+          [
+            "yield*",
+            [
+              "sha256Hex",
+              [
+                "canonicalJson",
+                "payload"
+              ]
+            ]
+          ]
         ],
-        ["define-destr", "{ keyPair }", ["keyPair"], "options"],
+        [
+          "define-destr",
+          "{ keyPair }",
+          [
+            "keyPair"
+          ],
+          "options"
+        ],
         [
           "if",
-          ["=", "keyPair", ["undefined"]],
+          [
+            "=",
+            "keyPair",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
               "return",
               [
                 "object/spread",
-                ["kv", "algorithm", "unsigned"],
-                ["kv", "payload", "payload"],
-                ["kv", "payloadHash", "payloadHash"],
-                ["kv", "version", 1]
+                [
+                  "kv",
+                  "algorithm",
+                  "unsigned"
+                ],
+                [
+                  "kv",
+                  "payload",
+                  "payload"
+                ],
+                [
+                  "kv",
+                  "payloadHash",
+                  "payloadHash"
+                ],
+                [
+                  "kv",
+                  "version",
+                  1
+                ]
               ]
             ]
           ]
@@ -490,7 +877,9 @@
                   "catch",
                   [
                     "lambda",
-                    ["error"],
+                    [
+                      "error"
+                    ],
                     [
                       "new",
                       "LogicError",
@@ -501,8 +890,14 @@
                           "message",
                           [
                             "template",
-                            ["quote", "Envelope signing failed: "],
-                            ["errorMessage", "error"]
+                            [
+                              "quote",
+                              "Envelope signing failed: "
+                            ],
+                            [
+                              "errorMessage",
+                              "error"
+                            ]
                           ]
                         ]
                       ]
@@ -526,15 +921,29 @@
                             ".call",
                             [
                               ".",
-                              [".", ["global", "globalThis"], "crypto"],
+                              [
+                                ".",
+                                [
+                                  "global",
+                                  "globalThis"
+                                ],
+                                "crypto"
+                              ],
                               "subtle"
                             ],
                             "sign",
                             "Ed25519",
-                            [".", "keyPair", "privateKey"],
+                            [
+                              ".",
+                              "keyPair",
+                              "privateKey"
+                            ],
                             [
                               ".call",
-                              ["new", "TextEncoder"],
+                              [
+                                "new",
+                                "TextEncoder"
+                              ],
                               "encode",
                               "payloadHash"
                             ]
@@ -543,7 +952,14 @@
                       ],
                       [
                         "return",
-                        ["bytesToBase64Url", ["new", "Uint8Array", "sig"]]
+                        [
+                          "bytesToBase64Url",
+                          [
+                            "new",
+                            "Uint8Array",
+                            "sig"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -556,12 +972,40 @@
           "return",
           [
             "object/spread",
-            ["kv", "algorithm", "Ed25519"],
-            ["kv", "payload", "payload"],
-            ["kv", "payloadHash", "payloadHash"],
-            ["kv", "publicKeyJwk", [".", "keyPair", "publicKeyJwk"]],
-            ["kv", "signature", "signature"],
-            ["kv", "version", 1]
+            [
+              "kv",
+              "algorithm",
+              "Ed25519"
+            ],
+            [
+              "kv",
+              "payload",
+              "payload"
+            ],
+            [
+              "kv",
+              "payloadHash",
+              "payloadHash"
+            ],
+            [
+              "kv",
+              "publicKeyJwk",
+              [
+                ".",
+                "keyPair",
+                "publicKeyJwk"
+              ]
+            ],
+            [
+              "kv",
+              "signature",
+              "signature"
+            ],
+            [
+              "kv",
+              "version",
+              1
+            ]
           ]
         ]
       ]
@@ -571,9 +1015,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["jwk", "PublicKeyJwk | undefined"],
-        ["signature", "string | undefined"],
-        ["payloadHash", "string"]
+        [
+          "jwk",
+          "PublicKeyJwk | undefined"
+        ],
+        [
+          "signature",
+          "string | undefined"
+        ],
+        [
+          "payloadHash",
+          "string"
+        ]
       ],
       "returns": "Effect.Effect<boolean, LogicError>",
       "body": [
@@ -582,10 +1035,33 @@
           "if",
           [
             "or",
-            ["=", "jwk", ["undefined"]],
-            ["=", "signature", ["undefined"]]
+            [
+              "=",
+              "jwk",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              "signature",
+              [
+                "undefined"
+              ]
+            ]
           ],
-          ["begin", ["return", [".call", "Effect", "succeed", false]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                false
+              ]
+            ]
+          ]
         ],
         [
           "return",
@@ -606,7 +1082,11 @@
                     "LogicError",
                     [
                       "object/spread",
-                      ["kv", "message", "Signature verification failed."]
+                      [
+                        "kv",
+                        "message",
+                        "Signature verification failed."
+                      ]
                     ]
                   ]
                 ]
@@ -632,22 +1112,52 @@
                               ".call",
                               [
                                 ".",
-                                [".", ["global", "globalThis"], "crypto"],
+                                [
+                                  ".",
+                                  [
+                                    "global",
+                                    "globalThis"
+                                  ],
+                                  "crypto"
+                                ],
                                 "subtle"
                               ],
                               "importKey",
-                              ["quote", "jwk"],
-                              ["as", "jwk", "never"],
-                              ["object/spread", ["kv", "name", "Ed25519"]],
+                              [
+                                "quote",
+                                "jwk"
+                              ],
+                              [
+                                "as",
+                                "jwk",
+                                "never"
+                              ],
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "name",
+                                  "Ed25519"
+                                ]
+                              ],
                               false,
-                              ["array/make", ["quote", "verify"]]
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "verify"
+                                ]
+                              ]
                             ]
                           ]
                         ],
                         [
                           "define",
                           "sigBytes",
-                          ["base64UrlToBytes", "signature"]
+                          [
+                            "base64UrlToBytes",
+                            "signature"
+                          ]
                         ],
                         [
                           "return",
@@ -657,7 +1167,14 @@
                               ".call",
                               [
                                 ".",
-                                [".", ["global", "globalThis"], "crypto"],
+                                [
+                                  ".",
+                                  [
+                                    "global",
+                                    "globalThis"
+                                  ],
+                                  "crypto"
+                                ],
                                 "subtle"
                               ],
                               "verify",
@@ -667,20 +1184,39 @@
                                 "as",
                                 [
                                   ".call",
-                                  [".", "sigBytes", "buffer"],
+                                  [
+                                    ".",
+                                    "sigBytes",
+                                    "buffer"
+                                  ],
                                   "slice",
-                                  [".", "sigBytes", "byteOffset"],
+                                  [
+                                    ".",
+                                    "sigBytes",
+                                    "byteOffset"
+                                  ],
                                   [
                                     "number/add",
-                                    [".", "sigBytes", "byteOffset"],
-                                    [".", "sigBytes", "byteLength"]
+                                    [
+                                      ".",
+                                      "sigBytes",
+                                      "byteOffset"
+                                    ],
+                                    [
+                                      ".",
+                                      "sigBytes",
+                                      "byteLength"
+                                    ]
                                   ]
                                 ],
                                 "ArrayBuffer"
                               ],
                               [
                                 ".call",
-                                ["new", "TextEncoder"],
+                                [
+                                  "new",
+                                  "TextEncoder"
+                                ],
                                 "encode",
                                 "payloadHash"
                               ]
@@ -689,7 +1225,13 @@
                         ]
                       ],
                       "",
-                      ["begin", ["return", false]]
+                      [
+                        "begin",
+                        [
+                          "return",
+                          false
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -704,8 +1246,14 @@
       "doc": "Independently verifies a `ProofEnvelope` offline: 1. Recomputes and checks `payloadHash` against canonicalized payload. 2. Verifies the Ed25519 signature against `trustedPublicKeyJwk` (or the embedded key if no pinned key is given). 3. Runs Lion's trusted proof kernel (`verifyProof`) on any attached proof.",
       "runtimeOnly": true,
       "params": [
-        ["envelope", "ProofEnvelope"],
-        ["trustedPublicKeyJwk?", "PublicKeyJwk"]
+        [
+          "envelope",
+          "ProofEnvelope"
+        ],
+        [
+          "trustedPublicKeyJwk?",
+          "PublicKeyJwk"
+        ]
       ],
       "returns": "Effect.Effect<EnvelopeVerification, LogicError>",
       "body": [
@@ -715,18 +1263,51 @@
           "recomputedHash",
           [
             "yield*",
-            ["sha256Hex", ["canonicalJson", [".", "envelope", "payload"]]]
+            [
+              "sha256Hex",
+              [
+                "canonicalJson",
+                [
+                  ".",
+                  "envelope",
+                  "payload"
+                ]
+              ]
+            ]
           ]
         ],
         [
           "define",
           "hashValid",
-          ["=", "recomputedHash", [".", "envelope", "payloadHash"]]
+          [
+            "=",
+            "recomputedHash",
+            [
+              ".",
+              "envelope",
+              "payloadHash"
+            ]
+          ]
         ],
-        ["let", "signatureValid", ["null"], "boolean | null"],
+        [
+          "let",
+          "signatureValid",
+          [
+            "null"
+          ],
+          "boolean | null"
+        ],
         [
           "if",
-          ["=", [".", "envelope", "algorithm"], "Ed25519"],
+          [
+            "=",
+            [
+              ".",
+              "envelope",
+              "algorithm"
+            ],
+            "Ed25519"
+          ],
           [
             "begin",
             [
@@ -739,26 +1320,75 @@
                   [
                     "??",
                     "trustedPublicKeyJwk",
-                    [".", "envelope", "publicKeyJwk"]
+                    [
+                      ".",
+                      "envelope",
+                      "publicKeyJwk"
+                    ]
                   ],
-                  [".", "envelope", "signature"],
-                  [".", "envelope", "payloadHash"]
+                  [
+                    ".",
+                    "envelope",
+                    "signature"
+                  ],
+                  [
+                    ".",
+                    "envelope",
+                    "payloadHash"
+                  ]
                 ]
               ]
             ]
           ],
           [
             "if",
-            ["not", ["=", "trustedPublicKeyJwk", ["undefined"]]],
-            ["begin", ["set!", "signatureValid", false]]
+            [
+              "not",
+              [
+                "=",
+                "trustedPublicKeyJwk",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "signatureValid",
+                false
+              ]
+            ]
           ]
         ],
-        ["let", "proofValid", ["null"], "boolean | null"],
+        [
+          "let",
+          "proofValid",
+          [
+            "null"
+          ],
+          "boolean | null"
+        ],
         [
           "if",
           [
             "not",
-            ["=", [".", [".", "envelope", "payload"], "proof"], ["undefined"]]
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "envelope",
+                  "payload"
+                ],
+                "proof"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ],
           [
             "begin",
@@ -767,7 +1397,18 @@
               "decodedProof",
               [
                 "yield*",
-                ["decodeWire", [".", [".", "envelope", "payload"], "proof"]]
+                [
+                  "decodeWire",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "envelope",
+                      "payload"
+                    ],
+                    "proof"
+                  ]
+                ]
               ]
             ],
             [
@@ -778,16 +1419,39 @@
                 [
                   [
                     "=",
-                    [".", [".", "envelope", "payload"], "claim"],
-                    ["undefined"]
+                    [
+                      ".",
+                      [
+                        ".",
+                        "envelope",
+                        "payload"
+                      ],
+                      "claim"
+                    ],
+                    [
+                      "undefined"
+                    ]
                   ],
-                  ["undefined"]
+                  [
+                    "undefined"
+                  ]
                 ],
                 [
                   "else",
                   [
                     "yield*",
-                    ["decodeWire", [".", [".", "envelope", "payload"], "claim"]]
+                    [
+                      "decodeWire",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "envelope",
+                          "payload"
+                        ],
+                        "claim"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -795,37 +1459,92 @@
             [
               "set!",
               "proofValid",
-              ["verifyProof", "decodedProof", "decodedClaim"]
+              [
+                "verifyProof",
+                "decodedProof",
+                "decodedClaim"
+              ]
             ]
           ]
         ],
         [
           "define",
           "valid",
-          ["envelopeIsValid", "hashValid", "signatureValid", "proofValid"]
+          [
+            "envelopeIsValid",
+            "hashValid",
+            "signatureValid",
+            "proofValid"
+          ]
         ],
         [
           "define",
           "reason",
-          ["envelopeFailureReason", "hashValid", "signatureValid", "proofValid"]
+          [
+            "envelopeFailureReason",
+            "hashValid",
+            "signatureValid",
+            "proofValid"
+          ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "hashValid", "hashValid"],
-            ["kv", "payloadHash", "recomputedHash"],
-            ["kv", "proofValid", "proofValid"],
+            [
+              "kv",
+              "hashValid",
+              "hashValid"
+            ],
+            [
+              "kv",
+              "payloadHash",
+              "recomputedHash"
+            ],
+            [
+              "kv",
+              "proofValid",
+              "proofValid"
+            ],
             [
               "...",
               [
                 "cond",
-                [["=", "reason", ["undefined"]], ["object/spread"]],
-                ["else", ["object/spread", ["kv", "reason", "reason"]]]
+                [
+                  [
+                    "=",
+                    "reason",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "reason",
+                      "reason"
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["kv", "signatureValid", "signatureValid"],
-            ["kv", "valid", "valid"]
+            [
+              "kv",
+              "signatureValid",
+              "signatureValid"
+            ],
+            [
+              "kv",
+              "valid",
+              "valid"
+            ]
           ]
         ]
       ]
@@ -838,18 +1557,44 @@
         "not",
         [
           "exists",
-          ["?h", "?s", "?p"],
+          [
+            "?h",
+            "?s",
+            "?p"
+          ],
           [
             "and",
-            ["schema/fits?", "?h", "value/boolean?"],
-            ["schema/fits?", "?s", "value/boolean?"],
-            ["schema/fits?", "?p", "value/boolean?"],
+            [
+              "schema/fits?",
+              "?h",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?s",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?p",
+              "value/boolean?"
+            ],
             [
               "not",
               [
                 "=",
-                ["envelopeIsValid", "?h", "?s", "?p"],
-                ["and", "?h", "?s", "?p"]
+                [
+                  "envelopeIsValid",
+                  "?h",
+                  "?s",
+                  "?p"
+                ],
+                [
+                  "and",
+                  "?h",
+                  "?s",
+                  "?p"
+                ]
               ]
             ]
           ]

@@ -1,6 +1,7 @@
 {
   "module": "envelope-kernel",
   "target": "packages/core/src/logic/envelope-kernel.ts",
+  "tier": "verified-kernel",
   "dynamicTypes": true,
   "description": "Verified ProofEnvelope canonical JSON key-sorting and fail-closed verification verdict kernel.",
   "imports": [
@@ -9,67 +10,137 @@
       "lionAliases": {
         "isPlainObject": "value/object?"
       },
-      "names": ["isPlainObject", "ownGet"]
+      "names": [
+        "isPlainObject",
+        "ownGet"
+      ]
     }
   ],
   "functions": [
     {
       "name": "sortCanonicalValue",
       "doc": "Recursively sorts all plain-object keys in ascending lexicographic order for deterministic hashing.",
-      "params": [["item", "unknown"]],
+      "params": [
+        [
+          "item",
+          "unknown"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "cond",
         [
-          ["value/array?", "item"],
+          [
+            "value/array?",
+            "item"
+          ],
           [
             "array/map",
             "item",
-            ["lambda", ["el"], ["sortCanonicalValue", "el"]]
-          ]
-        ],
-        [
-          ["isPlainObject", "item"],
-          [
-            "array/reduce",
-            ["array/sort", ["object/keys", "item"]],
-            {},
             [
               "lambda",
-              ["acc", "k"],
               [
-                "object/set",
-                "acc",
-                "k",
-                ["sortCanonicalValue", ["object/get", "item", "k", null]]
+                "el"
+              ],
+              [
+                "sortCanonicalValue",
+                "el"
               ]
             ]
           ]
         ],
-        ["else", "item"]
+        [
+          [
+            "isPlainObject",
+            "item"
+          ],
+          [
+            "array/reduce",
+            [
+              "array/sort",
+              [
+                "object/keys",
+                "item"
+              ]
+            ],
+            {},
+            [
+              "lambda",
+              [
+                "acc",
+                "k"
+              ],
+              [
+                "object/set",
+                "acc",
+                "k",
+                [
+                  "sortCanonicalValue",
+                  [
+                    "object/get",
+                    "item",
+                    "k",
+                    null
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          "item"
+        ]
       ]
     },
     {
       "name": "envelopeIsValid",
       "doc": "Fail-closed verdict: an envelope is valid iff hashValid is true and neither signatureValid nor proofValid is false.",
       "params": [
-        ["hashValid", "boolean"],
-        ["signatureValid", "boolean | null"],
-        ["proofValid", "boolean | null"]
+        [
+          "hashValid",
+          "boolean"
+        ],
+        [
+          "signatureValid",
+          "boolean | null"
+        ],
+        [
+          "proofValid",
+          "boolean | null"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["value/equals?", "hashValid", true],
         [
-          "or",
-          ["value/null?", "signatureValid"],
-          ["value/equals?", "signatureValid", true]
+          "value/equals?",
+          "hashValid",
+          true
         ],
         [
           "or",
-          ["value/null?", "proofValid"],
-          ["value/equals?", "proofValid", true]
+          [
+            "value/null?",
+            "signatureValid"
+          ],
+          [
+            "value/equals?",
+            "signatureValid",
+            true
+          ]
+        ],
+        [
+          "or",
+          [
+            "value/null?",
+            "proofValid"
+          ],
+          [
+            "value/equals?",
+            "proofValid",
+            true
+          ]
         ]
       ]
     },
@@ -78,26 +149,53 @@
       "doc": "Returns the highest-priority human-readable failure reason (hash -> signature -> proof), or undefined if valid.",
       "nullAsUndefined": true,
       "params": [
-        ["hashValid", "boolean"],
-        ["signatureValid", "boolean | null"],
-        ["proofValid", "boolean | null"]
+        [
+          "hashValid",
+          "boolean"
+        ],
+        [
+          "signatureValid",
+          "boolean | null"
+        ],
+        [
+          "proofValid",
+          "boolean | null"
+        ]
       ],
       "returns": "string | undefined",
       "body": [
         "cond",
         [
-          ["not", ["value/equals?", "hashValid", true]],
+          [
+            "not",
+            [
+              "value/equals?",
+              "hashValid",
+              true
+            ]
+          ],
           "Payload hash mismatch (envelope was modified)."
         ],
         [
-          ["value/equals?", "signatureValid", false],
+          [
+            "value/equals?",
+            "signatureValid",
+            false
+          ],
           "Invalid or untrusted Ed25519 signature."
         ],
         [
-          ["value/equals?", "proofValid", false],
+          [
+            "value/equals?",
+            "proofValid",
+            false
+          ],
           "Attached proof failed trusted kernel verification."
         ],
-        ["else", null]
+        [
+          "else",
+          null
+        ]
       ]
     }
   ],
@@ -110,19 +208,42 @@
           "not",
           [
             "exists",
-            ["?a", "?b"],
+            [
+              "?a",
+              "?b"
+            ],
             [
               "and",
-              ["schema/fits?", "?a", "value/integer?"],
-              ["schema/fits?", "?b", "value/integer?"],
+              [
+                "schema/fits?",
+                "?a",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?b",
+                "value/integer?"
+              ],
               [
                 "or",
                 [
                   "not",
                   [
                     "=",
-                    ["sortCanonicalValue", { "b": "?b", "a": "?a" }],
-                    ["sortCanonicalValue", { "a": "?a", "b": "?b" }]
+                    [
+                      "sortCanonicalValue",
+                      {
+                        "b": "?b",
+                        "a": "?a"
+                      }
+                    ],
+                    [
+                      "sortCanonicalValue",
+                      {
+                        "a": "?a",
+                        "b": "?b"
+                      }
+                    ]
                   ]
                 ],
                 [
@@ -131,9 +252,21 @@
                     "=",
                     [
                       "object/keys",
-                      ["sortCanonicalValue", { "z": "?b", "a": "?a" }]
+                      [
+                        "sortCanonicalValue",
+                        {
+                          "z": "?b",
+                          "a": "?a"
+                        }
+                      ]
                     ],
-                    ["quote", ["a", "z"]]
+                    [
+                      "quote",
+                      [
+                        "a",
+                        "z"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -144,11 +277,29 @@
           "=",
           [
             "object/json-stringify",
-            ["sortCanonicalValue", { "b": 2, "a": { "d": 4, "c": 3 } }]
+            [
+              "sortCanonicalValue",
+              {
+                "b": 2,
+                "a": {
+                  "d": 4,
+                  "c": 3
+                }
+              }
+            ]
           ],
           [
             "object/json-stringify",
-            ["sortCanonicalValue", { "a": { "c": 3, "d": 4 }, "b": 2 }]
+            [
+              "sortCanonicalValue",
+              {
+                "a": {
+                  "c": 3,
+                  "d": 4
+                },
+                "b": 2
+              }
+            ]
           ]
         ]
       ]
@@ -157,29 +308,116 @@
       "name": "envelopeIsValid and envelopeFailureReason agree across all fail-closed hash/signature/proof combinations",
       "goal": [
         "and",
-        ["=", ["envelopeIsValid", true, null, null], true],
-        ["=", ["envelopeFailureReason", true, null, null], null],
-        ["=", ["envelopeIsValid", true, true, true], true],
-        ["=", ["envelopeFailureReason", true, true, true], null],
-        ["=", ["envelopeIsValid", false, true, true], false],
         [
           "=",
-          ["envelopeFailureReason", false, true, true],
+          [
+            "envelopeIsValid",
+            true,
+            null,
+            null
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "envelopeFailureReason",
+            true,
+            null,
+            null
+          ],
+          null
+        ],
+        [
+          "=",
+          [
+            "envelopeIsValid",
+            true,
+            true,
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "envelopeFailureReason",
+            true,
+            true,
+            true
+          ],
+          null
+        ],
+        [
+          "=",
+          [
+            "envelopeIsValid",
+            false,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "envelopeFailureReason",
+            false,
+            true,
+            true
+          ],
           "Payload hash mismatch (envelope was modified)."
         ],
-        ["=", ["envelopeIsValid", true, false, true], false],
         [
           "=",
-          ["envelopeFailureReason", true, false, true],
+          [
+            "envelopeIsValid",
+            true,
+            false,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "envelopeFailureReason",
+            true,
+            false,
+            true
+          ],
           "Invalid or untrusted Ed25519 signature."
         ],
-        ["=", ["envelopeIsValid", true, true, false], false],
         [
           "=",
-          ["envelopeFailureReason", true, true, false],
+          [
+            "envelopeIsValid",
+            true,
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "envelopeFailureReason",
+            true,
+            true,
+            false
+          ],
           "Attached proof failed trusted kernel verification."
         ],
-        ["=", ["envelopeIsValid", true, null, false], false]
+        [
+          "=",
+          [
+            "envelopeIsValid",
+            true,
+            null,
+            false
+          ],
+          false
+        ]
       ]
     }
   ]

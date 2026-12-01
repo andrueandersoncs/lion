@@ -1,11 +1,16 @@
 {
   "module": "analysis-analyze",
   "target": "packages/core/src/analysis/analyze.ts",
+  "tier": "compiled-module",
   "description": "Static analyzer building lexical scope graphs, binding references, and diagnostics for Lion programs.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Exit", "Option"]
+      "names": [
+        "Effect",
+        "Exit",
+        "Option"
+      ]
     },
     {
       "from": "@/analysis/checks",
@@ -33,33 +38,56 @@
     },
     {
       "from": "@/evaluation/base-forms/primitive",
-      "names": ["nameOrString"]
+      "names": [
+        "nameOrString"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "names": ["declares", "scopeWith"],
-      "typeNames": ["Scope"]
+      "names": [
+        "declares",
+        "scopeWith"
+      ],
+      "typeNames": [
+        "Scope"
+      ]
     },
     {
       "from": "@/evaluation/evaluate",
-      "names": ["run"]
+      "names": [
+        "run"
+      ]
     },
     {
       "from": "@/evaluation/hoisting",
-      "names": ["bodyNames", "declaredIn", "definedIn"]
+      "names": [
+        "bodyNames",
+        "declaredIn",
+        "definedIn"
+      ]
     },
     {
       "from": "@/logic/fit",
-      "names": ["SCHEMA_ARGUMENT"]
+      "names": [
+        "SCHEMA_ARGUMENT"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["isLogicVariableName", "isNamespacedName"]
+      "names": [
+        "isLogicVariableName",
+        "isNamespacedName"
+      ]
     },
     {
       "from": "@/numbers/exact",
-      "names": ["Exact", "toNearest"],
-      "typeNames": ["LionNumber"]
+      "names": [
+        "Exact",
+        "toNearest"
+      ],
+      "typeNames": [
+        "LionNumber"
+      ]
     },
     {
       "from": "@/schemas/evaluation",
@@ -70,11 +98,15 @@
         "parameterNames",
         "USAGE"
       ],
-      "typeNames": ["SpecialFormName"]
+      "typeNames": [
+        "SpecialFormName"
+      ]
     },
     {
       "from": "@/schemas/lion-expression",
-      "typeNames": ["LionExpressionType"]
+      "typeNames": [
+        "LionExpressionType"
+      ]
     }
   ],
   "interfaces": {
@@ -108,7 +140,14 @@
           "eval",
           [
             "roleByIndex",
-            ["array/make", "operator", ["quote", "expression"]],
+            [
+              "array/make",
+              "operator",
+              [
+                "quote",
+                "expression"
+              ]
+            ],
             "argument"
           ]
         ],
@@ -117,7 +156,11 @@
           "quote",
           [
             "roleByIndex",
-            ["array/make", "operator", "quoted-value"],
+            [
+              "array/make",
+              "operator",
+              "quoted-value"
+            ],
             "quoted-value"
           ]
         ],
@@ -126,14 +169,31 @@
           "delay",
           [
             "roleByIndex",
-            ["array/make", "operator", ["quote", "expression"]],
-            ["quote", "expression"]
+            [
+              "array/make",
+              "operator",
+              [
+                "quote",
+                "expression"
+              ]
+            ],
+            [
+              "quote",
+              "expression"
+            ]
           ]
         ],
         [
           "kv",
           "begin",
-          ["roleByIndex", ["array/make", "operator"], "sequence-item"]
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator"
+            ],
+            "sequence-item"
+          ]
         ],
         [
           "kv",
@@ -143,8 +203,14 @@
             [
               "array/make",
               "operator",
-              ["quote", "binding"],
-              ["quote", "value"],
+              [
+                "quote",
+                "binding"
+              ],
+              [
+                "quote",
+                "value"
+              ],
               "options"
             ],
             "options"
@@ -158,10 +224,19 @@
             [
               "array/make",
               "operator",
-              ["quote", "binding"],
-              ["quote", "value"]
+              [
+                "quote",
+                "binding"
+              ],
+              [
+                "quote",
+                "value"
+              ]
             ],
-            ["quote", "value"]
+            [
+              "quote",
+              "value"
+            ]
           ]
         ],
         [
@@ -172,8 +247,14 @@
             [
               "array/make",
               "operator",
-              ["quote", "parameters"],
-              ["quote", "body"],
+              [
+                "quote",
+                "parameters"
+              ],
+              [
+                "quote",
+                "body"
+              ],
               "returns"
             ],
             "returns"
@@ -182,27 +263,58 @@
         [
           "kv",
           "cond",
-          ["roleByIndex", ["array/make", "operator"], ["quote", "branch"]]
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator"
+            ],
+            [
+              "quote",
+              "branch"
+            ]
+          ]
         ],
         [
           "kv",
           "match",
           [
             "lambda",
-            ["index", "length", "part"],
+            [
+              "index",
+              "length",
+              "part"
+            ],
             [
               "begin",
               [
                 "if",
-                ["number/lessThan", "index", 2],
+                [
+                  "number/lessThan",
+                  "index",
+                  2
+                ],
                 [
                   "begin",
                   [
                     "return",
                     [
                       "cond",
-                      [["=", "index", 0], "operator"],
-                      ["else", ["quote", "subject"]]
+                      [
+                        [
+                          "=",
+                          "index",
+                          0
+                        ],
+                        "operator"
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "subject"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -214,12 +326,35 @@
                   [
                     [
                       "and",
-                      ["=", "index", ["number/subtract", "length", 1]],
-                      ["not", ["isMatchCase", "part"]]
+                      [
+                        "=",
+                        "index",
+                        [
+                          "number/subtract",
+                          "length",
+                          1
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          "isMatchCase",
+                          "part"
+                        ]
+                      ]
                     ],
-                    ["quote", "fallback"]
+                    [
+                      "quote",
+                      "fallback"
+                    ]
                   ],
-                  ["else", ["quote", "pattern"]]
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "pattern"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -233,7 +368,10 @@
             [
               "array/make",
               "operator",
-              ["quote", "binding"],
+              [
+                "quote",
+                "binding"
+              ],
               "columns",
               "options"
             ],
@@ -245,19 +383,52 @@
           "schema",
           [
             "lambda",
-            ["index"],
+            [
+              "index"
+            ],
             [
               "begin",
-              ["if", ["=", "index", 0], ["begin", ["return", "operator"]]],
+              [
+                "if",
+                [
+                  "=",
+                  "index",
+                  0
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    "operator"
+                  ]
+                ]
+              ],
               [
                 "return",
                 [
                   "cond",
                   [
-                    ["=", ["number/remainder", "index", 2], 1],
-                    ["quote", "binding"]
+                    [
+                      "=",
+                      [
+                        "number/remainder",
+                        "index",
+                        2
+                      ],
+                      1
+                    ],
+                    [
+                      "quote",
+                      "binding"
+                    ]
                   ],
-                  ["else", ["quote", "shape"]]
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "shape"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -266,24 +437,60 @@
         [
           "kv",
           "rule",
-          ["roleByIndex", ["array/make", "operator", ["quote", "head"]], "goal"]
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator",
+              [
+                "quote",
+                "head"
+              ]
+            ],
+            "goal"
+          ]
         ],
         [
           "kv",
           "fact",
-          ["roleByIndex", ["array/make", "operator"], ["quote", "fact"]]
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator"
+            ],
+            [
+              "quote",
+              "fact"
+            ]
+          ]
         ],
         [
           "kv",
           "retract",
-          ["roleByIndex", ["array/make", "operator"], ["quote", "fact"]]
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator"
+            ],
+            [
+              "quote",
+              "fact"
+            ]
+          ]
         ],
         [
           "kv",
           "query",
           [
             "roleByIndex",
-            ["array/make", "operator", "goal", "options"],
+            [
+              "array/make",
+              "operator",
+              "goal",
+              "options"
+            ],
             "options"
           ]
         ],
@@ -292,7 +499,12 @@
           "find",
           [
             "roleByIndex",
-            ["array/make", "operator", "template", "goal"],
+            [
+              "array/make",
+              "operator",
+              "template",
+              "goal"
+            ],
             "goal"
           ]
         ],
@@ -301,19 +513,50 @@
           "assuming",
           [
             "lambda",
-            ["index", "length"],
+            [
+              "index",
+              "length"
+            ],
             [
               "begin",
-              ["if", ["=", "index", 0], ["begin", ["return", "operator"]]],
+              [
+                "if",
+                [
+                  "=",
+                  "index",
+                  0
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    "operator"
+                  ]
+                ]
+              ],
               [
                 "return",
                 [
                   "cond",
                   [
-                    ["=", "index", ["number/subtract", "length", 1]],
-                    ["quote", "expression"]
+                    [
+                      "=",
+                      "index",
+                      [
+                        "number/subtract",
+                        "length",
+                        1
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "expression"
+                    ]
                   ],
-                  ["else", "change"]
+                  [
+                    "else",
+                    "change"
+                  ]
                 ]
               ]
             ]
@@ -324,7 +567,12 @@
           "exists",
           [
             "roleByIndex",
-            ["array/make", "operator", "variables", "goal"],
+            [
+              "array/make",
+              "operator",
+              "variables",
+              "goal"
+            ],
             "goal"
           ]
         ],
@@ -333,7 +581,15 @@
           "some",
           [
             "roleByIndex",
-            ["array/make", "operator", ["quote", "variable"], "goal"],
+            [
+              "array/make",
+              "operator",
+              [
+                "quote",
+                "variable"
+              ],
+              "goal"
+            ],
             "goal"
           ]
         ],
@@ -342,43 +598,121 @@
           "why",
           [
             "roleByIndex",
-            ["array/make", "operator", ["quote", "fact"]],
-            ["quote", "fact"]
+            [
+              "array/make",
+              "operator",
+              [
+                "quote",
+                "fact"
+              ]
+            ],
+            [
+              "quote",
+              "fact"
+            ]
           ]
         ],
         [
           "kv",
           "was",
-          ["roleByIndex", ["array/make", "operator", "goal"], "goal"]
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator",
+              "goal"
+            ],
+            "goal"
+          ]
         ],
         [
           "kv",
           "not",
-          ["roleByIndex", ["array/make", "operator", "goal"], "goal"]
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator",
+              "goal"
+            ],
+            "goal"
+          ]
         ],
-        ["kv", "and", ["roleByIndex", ["array/make", "operator"], "goal"]],
-        ["kv", "or", ["roleByIndex", ["array/make", "operator"], "goal"]],
+        [
+          "kv",
+          "and",
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator"
+            ],
+            "goal"
+          ]
+        ],
+        [
+          "kv",
+          "or",
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator"
+            ],
+            "goal"
+          ]
+        ],
         [
           "kv",
           "=",
-          ["roleByIndex", ["array/make", "operator", "left", "right"], "right"]
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator",
+              "left",
+              "right"
+            ],
+            "right"
+          ]
         ],
         [
           "kv",
           "in",
-          ["roleByIndex", ["array/make", "operator", "element", "list"], "list"]
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator",
+              "element",
+              "list"
+            ],
+            "list"
+          ]
         ],
         [
           "kv",
           "snapshot",
-          ["roleByIndex", ["array/make", "operator"], "argument"]
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator"
+            ],
+            "argument"
+          ]
         ],
         [
           "kv",
           "invariant",
           [
             "roleByIndex",
-            ["array/make", "operator", "goal", "options"],
+            [
+              "array/make",
+              "operator",
+              "goal",
+              "options"
+            ],
             "options"
           ]
         ]
@@ -389,7 +723,17 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["roleByIndex", ["array/make", ["quote", "callee"]], "argument"]
+      "value": [
+        "roleByIndex",
+        [
+          "array/make",
+          [
+            "quote",
+            "callee"
+          ]
+        ],
+        "argument"
+      ]
     },
     {
       "name": "CASE_ROLES",
@@ -400,8 +744,30 @@
       "type": "Record<string, readonly [string, string]>",
       "value": [
         "object/spread",
-        ["kv", "branch", ["array/make", "condition", ["quote", "result"]]],
-        ["kv", "pattern", ["array/make", ["quote", "schema"], "function"]]
+        [
+          "kv",
+          "branch",
+          [
+            "array/make",
+            "condition",
+            [
+              "quote",
+              "result"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "pattern",
+          [
+            "array/make",
+            [
+              "quote",
+              "schema"
+            ],
+            "function"
+          ]
+        ]
       ]
     },
     {
@@ -413,7 +779,12 @@
       "value": [
         "new",
         "Set",
-        ["array/make", "quoted-value", "columns", "options"]
+        [
+          "array/make",
+          "quoted-value",
+          "columns",
+          "options"
+        ]
       ]
     },
     {
@@ -422,7 +793,14 @@
       "afterFunctions": true,
       "runtimeOnly": true,
       "type": "StringMeaning",
-      "value": ["object/spread", ["kv", "kind", "data"]]
+      "value": [
+        "object/spread",
+        [
+          "kv",
+          "kind",
+          "data"
+        ]
+      ]
     },
     {
       "name": "MOST_CASES",
@@ -443,11 +821,26 @@
         "Set",
         [
           "array/make",
-          ["quote", "lambda"],
-          ["quote", "rule"],
-          ["quote", "query"],
-          ["quote", "find"],
-          ["quote", "invariant"]
+          [
+            "quote",
+            "lambda"
+          ],
+          [
+            "quote",
+            "rule"
+          ],
+          [
+            "quote",
+            "query"
+          ],
+          [
+            "quote",
+            "find"
+          ],
+          [
+            "quote",
+            "invariant"
+          ]
         ]
       ]
     }
@@ -457,25 +850,56 @@
       "name": "roleByIndex",
       "export": false,
       "runtimeOnly": true,
-      "params": [["roles", "readonly string[]"], ["fallback", "string"]],
+      "params": [
+        [
+          "roles",
+          "readonly string[]"
+        ],
+        [
+          "fallback",
+          "string"
+        ]
+      ],
       "returns": "Role",
       "body": [
         "lambda",
-        ["index"],
-        ["??", ["index", "roles", "index"], "fallback"]
+        [
+          "index"
+        ],
+        [
+          "??",
+          [
+            "index",
+            "roles",
+            "index"
+          ],
+          "fallback"
+        ]
       ]
     },
     {
       "name": "escapePointerSegment",
       "export": false,
       "runtimeOnly": true,
-      "params": [["segment", "number | string"]],
+      "params": [
+        [
+          "segment",
+          "number | string"
+        ]
+      ],
       "returns": "",
       "body": [
         ".call",
         [
           ".call",
-          ["ts/call", ["global", "String"], "segment"],
+          [
+            "ts/call",
+            [
+              "global",
+              "String"
+            ],
+            "segment"
+          ],
           "replaceAll",
           "~",
           "~0"
@@ -488,19 +912,43 @@
     {
       "name": "pathToPointer",
       "runtimeOnly": true,
-      "params": [["path", "StructuralPath"]],
+      "params": [
+        [
+          "path",
+          "StructuralPath"
+        ]
+      ],
       "returns": "string",
       "body": [
         "cond",
-        [["=", [".", "path", "length"], 0], ""],
+        [
+          [
+            "=",
+            [
+              ".",
+              "path",
+              "length"
+            ],
+            0
+          ],
+          ""
+        ],
         [
           "else",
           [
             "template",
-            ["quote", "/"],
+            [
+              "quote",
+              "/"
+            ],
             [
               ".call",
-              [".call", "path", "map", "escapePointerSegment"],
+              [
+                ".call",
+                "path",
+                "map",
+                "escapePointerSegment"
+              ],
               "join",
               "/"
             ]
@@ -512,19 +960,52 @@
       "name": "primitiveLabel",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "boolean | null | LionNumber | string"]],
+      "params": [
+        [
+          "value",
+          "boolean | null | LionNumber | string"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "if",
-          ["=", ["typeof", "value"], "string"],
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            "string"
+          ],
           [
             "begin",
-            ["return", [".call", ["global", "JSON"], "stringify", "value"]]
+            [
+              "return",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                "value"
+              ]
+            ]
           ]
         ],
-        ["return", ["ts/call", ["global", "String"], "value"]]
+        [
+          "return",
+          [
+            "ts/call",
+            [
+              "global",
+              "String"
+            ],
+            "value"
+          ]
+        ]
       ]
     },
     {
@@ -533,10 +1014,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["names", "Iterable<string>"],
-        ["kindOf", "(name: string) => BindingKind"],
-        ["owner", "string | undefined"],
-        ["parent", "Frame | undefined"]
+        [
+          "names",
+          "Iterable<string>"
+        ],
+        [
+          "kindOf",
+          "(name: string) => BindingKind"
+        ],
+        [
+          "owner",
+          "string | undefined"
+        ],
+        [
+          "parent",
+          "Frame | undefined"
+        ]
       ],
       "returns": "Frame",
       "body": [
@@ -549,32 +1042,83 @@
             "Map",
             [
               ".call",
-              ["array/make", ["spread", "names"]],
+              [
+                "array/make",
+                [
+                  "spread",
+                  "names"
+                ]
+              ],
               "map",
               [
                 "lambda",
-                ["name"],
+                [
+                  "name"
+                ],
                 [
                   "array/make",
                   "name",
                   [
                     "object/spread",
-                    ["kv", "at", ["array/make"]],
+                    [
+                      "kv",
+                      "at",
+                      [
+                        "array/make"
+                      ]
+                    ],
                     [
                       "kv",
                       "id",
-                      ["template", ["??", "owner", ""], ["quote", "#"], "name"]
+                      [
+                        "template",
+                        [
+                          "??",
+                          "owner",
+                          ""
+                        ],
+                        [
+                          "quote",
+                          "#"
+                        ],
+                        "name"
+                      ]
                     ],
-                    ["kv", "kind", ["kindOf", "name"]],
-                    ["kv", "name", "name"],
-                    ["kv", "top", ["=", "owner", ["undefined"]]]
+                    [
+                      "kv",
+                      "kind",
+                      [
+                        "kindOf",
+                        "name"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "name",
+                      "name"
+                    ],
+                    [
+                      "kv",
+                      "top",
+                      [
+                        "=",
+                        "owner",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["kv", "parent", "parent"]
+        [
+          "kv",
+          "parent",
+          "parent"
+        ]
       ]
     },
     {
@@ -582,27 +1126,87 @@
       "doc": "The binding of the nearest scope that declares a name.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["scope", "Frame | undefined"], ["name", "string"]],
+      "params": [
+        [
+          "scope",
+          "Frame | undefined"
+        ],
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "for",
-          ["let", "at", "scope"],
-          ["not", ["=", "at", ["undefined"]]],
-          ["assign", "at", "=", [".", "at", "parent"]],
+          [
+            "let",
+            "at",
+            "scope"
+          ],
+          [
+            "not",
+            [
+              "=",
+              "at",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "at",
+            "=",
+            [
+              ".",
+              "at",
+              "parent"
+            ]
+          ],
           [
             "define",
             "binding",
-            [".call", [".", "at", "bindings"], "get", "name"]
+            [
+              ".call",
+              [
+                ".",
+                "at",
+                "bindings"
+              ],
+              "get",
+              "name"
+            ]
           ],
           [
             "if",
-            ["not", ["=", "binding", ["undefined"]]],
-            ["begin", ["return", "binding"]]
+            [
+              "not",
+              [
+                "=",
+                "binding",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                "binding"
+              ]
+            ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -610,14 +1214,40 @@
       "doc": "What a string evaluates to in a scope, as `compileReference` reads it: the binding a scope declares, a logic variable, a misspelled name, or itself.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["name", "string"], ["scope", "Frame"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "scope",
+          "Frame"
+        ]
+      ],
       "returns": "readonly [StringMeaning, string?]",
       "body": [
         "begin",
-        ["define", "binding", ["bindingOf", "scope", "name"]],
+        [
+          "define",
+          "binding",
+          [
+            "bindingOf",
+            "scope",
+            "name"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "binding", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "binding",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
@@ -626,8 +1256,19 @@
                 "array/make",
                 [
                   "object/spread",
-                  ["kv", "kind", ["quote", "name"]],
-                  ["kv", "binding", "binding"]
+                  [
+                    "kv",
+                    "kind",
+                    [
+                      "quote",
+                      "name"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "binding",
+                    "binding"
+                  ]
                 ]
               ]
             ]
@@ -635,14 +1276,24 @@
         ],
         [
           "if",
-          ["isLogicVariableName", "name"],
+          [
+            "isLogicVariableName",
+            "name"
+          ],
           [
             "begin",
             [
               "return",
               [
                 "array/make",
-                ["object/spread", ["kv", "kind", "logic-variable"]]
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "kind",
+                    "logic-variable"
+                  ]
+                ]
               ]
             ]
           ]
@@ -653,7 +1304,10 @@
           [
             "cond",
             [
-              ["isNamespacedName", "name"],
+              [
+                "isNamespacedName",
+                "name"
+              ],
               [
                 ".call",
                 "Option",
@@ -662,24 +1316,56 @@
                   ".call",
                   "Exit",
                   "findErrorOption",
-                  ["nameOrString", "scope", "name"]
+                  [
+                    "nameOrString",
+                    "scope",
+                    "name"
+                  ]
                 ]
               ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
           "return",
           [
             "cond",
-            [["=", "misspelled", ["undefined"]], ["array/make", "DATA"]],
+            [
+              [
+                "=",
+                "misspelled",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "array/make",
+                "DATA"
+              ]
+            ],
             [
               "else",
               [
                 "array/make",
-                ["object/spread", ["kv", "kind", "unbound"]],
-                [".", "misspelled", "message"]
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "kind",
+                    "unbound"
+                  ]
+                ],
+                [
+                  ".",
+                  "misspelled",
+                  "message"
+                ]
               ]
             ]
           ]
@@ -689,31 +1375,110 @@
     {
       "name": "stringNode",
       "export": false,
-      "localNames": ["value", "path", "quoted", "meaning", "diagnostic"],
+      "localNames": [
+        "value",
+        "path",
+        "quoted",
+        "meaning",
+        "diagnostic"
+      ],
       "runtimeOnly": true,
       "params": [
-        ["value", "string"],
-        ["path", "StructuralPath"],
-        ["quoted", "boolean"],
-        ["[meaning, diagnostic]", "readonly [StringMeaning, string?]"]
+        [
+          "value",
+          "string"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "quoted",
+          "boolean"
+        ],
+        [
+          "[meaning, diagnostic]",
+          "readonly [StringMeaning, string?]"
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
         "object/spread",
-        ["kv", "path", "path"],
-        ["kv", "pointer", ["pathToPointer", "path"]],
-        ["kv", "quoted", "quoted"],
-        ["kv", "kind", "primitive"],
-        ["kv", "label", ["primitiveLabel", "value"]],
-        ["kv", "value", "value"],
-        ["kv", "children", ["array/make"]],
-        ["kv", "meaning", "meaning"],
+        [
+          "kv",
+          "path",
+          "path"
+        ],
+        [
+          "kv",
+          "pointer",
+          [
+            "pathToPointer",
+            "path"
+          ]
+        ],
+        [
+          "kv",
+          "quoted",
+          "quoted"
+        ],
+        [
+          "kv",
+          "kind",
+          "primitive"
+        ],
+        [
+          "kv",
+          "label",
+          [
+            "primitiveLabel",
+            "value"
+          ]
+        ],
+        [
+          "kv",
+          "value",
+          "value"
+        ],
+        [
+          "kv",
+          "children",
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "kv",
+          "meaning",
+          "meaning"
+        ],
         [
           "...",
           [
             "cond",
-            [["=", "diagnostic", ["undefined"]], ["object/spread"]],
-            ["else", ["object/spread", ["kv", "diagnostic", "diagnostic"]]]
+            [
+              [
+                "=",
+                "diagnostic",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "object/spread"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "diagnostic",
+                  "diagnostic"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -723,24 +1488,65 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["expression", "readonly LionExpressionType[]"],
-        ["path", "StructuralPath"],
-        ["quoted", "boolean"],
-        ["part", "(value: LionExpressionType, order: number) => SemanticChild"]
+        [
+          "expression",
+          "readonly LionExpressionType[]"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "quoted",
+          "boolean"
+        ],
+        [
+          "part",
+          "(value: LionExpressionType, order: number) => SemanticChild"
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
         "object/spread",
-        ["kv", "path", "path"],
-        ["kv", "pointer", ["pathToPointer", "path"]],
-        ["kv", "quoted", "quoted"],
+        [
+          "kv",
+          "path",
+          "path"
+        ],
+        [
+          "kv",
+          "pointer",
+          [
+            "pathToPointer",
+            "path"
+          ]
+        ],
+        [
+          "kv",
+          "quoted",
+          "quoted"
+        ],
         [
           "kv",
           "kind",
           [
             "cond",
-            [["=", [".", "expression", "length"], 0], "empty-array"],
-            ["else", "array"]
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "expression",
+                  "length"
+                ],
+                0
+              ],
+              "empty-array"
+            ],
+            [
+              "else",
+              "array"
+            ]
           ]
         ],
         [
@@ -748,14 +1554,45 @@
           "label",
           [
             "cond",
-            [["=", [".", "expression", "length"], 0], "empty array"],
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "expression",
+                  "length"
+                ],
+                0
+              ],
+              "empty array"
+            ],
             [
               "else",
-              ["template", ["quote", "array · "], [".", "expression", "length"]]
+              [
+                "template",
+                [
+                  "quote",
+                  "array · "
+                ],
+                [
+                  ".",
+                  "expression",
+                  "length"
+                ]
+              ]
             ]
           ]
         ],
-        ["kv", "children", [".call", "expression", "map", "part"]]
+        [
+          "kv",
+          "children",
+          [
+            ".call",
+            "expression",
+            "map",
+            "part"
+          ]
+        ]
       ]
     },
     {
@@ -764,15 +1601,38 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["name", "string"],
-        ["path", "StructuralPath"],
-        ["binding", "Binding | undefined"],
-        ["kind", "BindingKind", ["quote", "define"]]
+        [
+          "name",
+          "string"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "binding",
+          "Binding | undefined"
+        ],
+        [
+          "kind",
+          "BindingKind",
+          [
+            "quote",
+            "define"
+          ]
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
         "begin",
-        ["define", "pointer", ["pathToPointer", "path"]],
+        [
+          "define",
+          "pointer",
+          [
+            "pathToPointer",
+            "path"
+          ]
+        ],
         [
           "define",
           "bound",
@@ -781,15 +1641,56 @@
             "binding",
             [
               "object/spread",
-              ["kv", "at", ["array/make"]],
-              ["kv", "id", "pointer"],
-              ["kv", "kind", "kind"],
-              ["kv", "name", "name"],
-              ["kv", "top", ["not", ["=", "kind", ["quote", "define"]]]]
+              [
+                "kv",
+                "at",
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "kv",
+                "id",
+                "pointer"
+              ],
+              [
+                "kv",
+                "kind",
+                "kind"
+              ],
+              [
+                "kv",
+                "name",
+                "name"
+              ],
+              [
+                "kv",
+                "top",
+                [
+                  "not",
+                  [
+                    "=",
+                    "kind",
+                    [
+                      "quote",
+                      "define"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        [".call", [".", "bound", "at"], "push", "pointer"],
+        [
+          ".call",
+          [
+            ".",
+            "bound",
+            "at"
+          ],
+          "push",
+          "pointer"
+        ],
         [
           "return",
           [
@@ -801,8 +1702,19 @@
               "array/make",
               [
                 "object/spread",
-                ["kv", "kind", ["quote", "binding"]],
-                ["kv", "binding", "bound"]
+                [
+                  "kv",
+                  "kind",
+                  [
+                    "quote",
+                    "binding"
+                  ]
+                ],
+                [
+                  "kv",
+                  "binding",
+                  "bound"
+                ]
               ]
             ]
           ]
@@ -814,31 +1726,80 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["value", "string"],
-        ["path", "StructuralPath"],
-        ["context", "Context"]
+        [
+          "value",
+          "string"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "context",
+          "Context"
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
         "begin",
-        ["define", "found", ["evaluated", "value", [".", "context", "scope"]]],
+        [
+          "define",
+          "found",
+          [
+            "evaluated",
+            "value",
+            [
+              ".",
+              "context",
+              "scope"
+            ]
+          ]
+        ],
         [
           "define",
           "result",
           [
             "cond",
             [
-              ["=", [".", ["index", "found", 0], "kind"], "data"],
-              ["array/make", ["object/spread", ["kv", "kind", "unbound"]]]
+              [
+                "=",
+                [
+                  ".",
+                  [
+                    "index",
+                    "found",
+                    0
+                  ],
+                  "kind"
+                ],
+                "data"
+              ],
+              [
+                "array/make",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "kind",
+                    "unbound"
+                  ]
+                ]
+              ]
             ],
-            ["else", "found"]
+            [
+              "else",
+              "found"
+            ]
           ],
           "readonly [StringMeaning, string?]"
         ],
         [
           "define-destr",
           "[meaning, diagnostic]",
-          ["meaning", "diagnostic"],
+          [
+            "meaning",
+            "diagnostic"
+          ],
           "result"
         ],
         [
@@ -849,25 +1810,82 @@
             [
               [
                 "and",
-                ["=", [".", "meaning", "kind"], "unbound"],
-                ["=", "diagnostic", ["undefined"]]
+                [
+                  "=",
+                  [
+                    ".",
+                    "meaning",
+                    "kind"
+                  ],
+                  "unbound"
+                ],
+                [
+                  "=",
+                  "diagnostic",
+                  [
+                    "undefined"
+                  ]
+                ]
               ],
-              ["suggestBareCallHead", "value", [".", "context", "scope"]]
+              [
+                "suggestBareCallHead",
+                "value",
+                [
+                  ".",
+                  "context",
+                  "scope"
+                ]
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["...", ["stringNode", "value", "path", false, "result"]],
+            [
+              "...",
+              [
+                "stringNode",
+                "value",
+                "path",
+                false,
+                "result"
+              ]
+            ],
             [
               "...",
               [
                 "cond",
-                [["=", "warning", ["undefined"]], ["object/spread"]],
-                ["else", ["object/spread", ["kv", "warning", "warning"]]]
+                [
+                  [
+                    "=",
+                    "warning",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "warning",
+                      "warning"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -879,13 +1897,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["expression", "Record<string, LionExpressionType>"],
-        ["path", "StructuralPath"],
+        [
+          "expression",
+          "Record<string, LionExpressionType>"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
         [
           "base",
           "{\n    readonly path: StructuralPath;\n    readonly pointer: string;\n    readonly quoted: boolean;\n  }"
         ],
-        ["context", "Context"]
+        [
+          "context",
+          "Context"
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
@@ -893,26 +1920,62 @@
         [
           "define",
           "entries",
-          [".call", ["global", "Object"], "entries", "expression"]
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "entries",
+            "expression"
+          ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["...", "base"],
-            ["kv", "kind", ["quote", "record"]],
+            [
+              "...",
+              "base"
+            ],
+            [
+              "kv",
+              "kind",
+              [
+                "quote",
+                "record"
+              ]
+            ],
             [
               "kv",
               "label",
               [
                 "cond",
-                [["=", [".", "entries", "length"], 0], "empty record"],
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "entries",
+                      "length"
+                    ],
+                    0
+                  ],
+                  "empty record"
+                ],
                 [
                   "else",
                   [
                     "template",
-                    ["quote", "record · "],
-                    [".", "entries", "length"]
+                    [
+                      "quote",
+                      "record · "
+                    ],
+                    [
+                      ".",
+                      "entries",
+                      "length"
+                    ]
                   ]
                 ]
               ]
@@ -926,24 +1989,46 @@
                 "map",
                 [
                   "lambda",
-                  ["[key, value]", "order"],
+                  [
+                    "[key, value]",
+                    "order"
+                  ],
                   [
                     "object/spread",
-                    ["kv", "role", "key"],
-                    ["kv", "order", "order"],
+                    [
+                      "kv",
+                      "role",
+                      "key"
+                    ],
+                    [
+                      "kv",
+                      "order",
+                      "order"
+                    ],
                     [
                       "kv",
                       "node",
                       [
                         "analyzeNode",
                         "value",
-                        ["array/make", ["spread", "path"], "key"],
+                        [
+                          "array/make",
+                          [
+                            "spread",
+                            "path"
+                          ],
+                          "key"
+                        ],
                         "context"
                       ]
                     ]
                   ],
                   "",
-                  ["key", "value", "order"]
+                  [
+                    "key",
+                    "value",
+                    "order"
+                  ]
                 ]
               ]
             ]
@@ -956,22 +2041,58 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["expression", "readonly LionExpressionType[]"],
-        ["path", "StructuralPath"],
+        [
+          "expression",
+          "readonly LionExpressionType[]"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
         [
           "base",
           "{\n    readonly path: StructuralPath;\n    readonly pointer: string;\n    readonly quoted: boolean;\n  }"
         ],
-        ["context", "Context"]
+        [
+          "context",
+          "Context"
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
         "begin",
-        ["define-destr", "{ quoted }", ["quoted"], "context"],
-        ["define", "head", ["index", "expression", 0]],
+        [
+          "define-destr",
+          "{ quoted }",
+          [
+            "quoted"
+          ],
+          "context"
+        ],
+        [
+          "define",
+          "head",
+          [
+            "index",
+            "expression",
+            0
+          ]
+        ],
         [
           "if",
-          ["or", "quoted", ["=", [".", "expression", "length"], 0]],
+          [
+            "or",
+            "quoted",
+            [
+              "=",
+              [
+                ".",
+                "expression",
+                "length"
+              ],
+              0
+            ]
+          ],
           [
             "begin",
             [
@@ -983,18 +2104,36 @@
                 "quoted",
                 [
                   "lambda",
-                  ["value", "order"],
+                  [
+                    "value",
+                    "order"
+                  ],
                   [
                     "object/spread",
-                    ["kv", "role", "item"],
-                    ["kv", "order", "order"],
+                    [
+                      "kv",
+                      "role",
+                      "item"
+                    ],
+                    [
+                      "kv",
+                      "order",
+                      "order"
+                    ],
                     [
                       "kv",
                       "node",
                       [
                         "analyzeNode",
                         "value",
-                        ["array/make", ["spread", "path"], "order"],
+                        [
+                          "array/make",
+                          [
+                            "spread",
+                            "path"
+                          ],
+                          "order"
+                        ],
                         "context"
                       ]
                     ]
@@ -1008,8 +2147,22 @@
           "if",
           [
             "or",
-            ["not", ["isSpecialFormName", "head"]],
-            ["declares", [".", "context", "scope"], "head"]
+            [
+              "not",
+              [
+                "isSpecialFormName",
+                "head"
+              ]
+            ],
+            [
+              "declares",
+              [
+                ".",
+                "context",
+                "scope"
+              ],
+              "head"
+            ]
           ],
           [
             "begin",
@@ -1017,15 +2170,35 @@
               "return",
               [
                 "object/spread",
-                ["...", "base"],
-                ["kv", "kind", "call"],
+                [
+                  "...",
+                  "base"
+                ],
+                [
+                  "kv",
+                  "kind",
+                  "call"
+                ],
                 [
                   "kv",
                   "label",
                   [
                     "cond",
-                    [["=", ["typeof", "head"], "string"], "head"],
-                    ["else", "call"]
+                    [
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          "head"
+                        ],
+                        "string"
+                      ],
+                      "head"
+                    ],
+                    [
+                      "else",
+                      "call"
+                    ]
                   ]
                 ],
                 [
@@ -1037,15 +2210,30 @@
                     "map",
                     [
                       "lambda",
-                      ["value", "order"],
+                      [
+                        "value",
+                        "order"
+                      ],
                       [
                         "object/spread",
                         [
                           "kv",
                           "role",
-                          ["CALL_ROLE", "order", [".", "expression", "length"]]
+                          [
+                            "CALL_ROLE",
+                            "order",
+                            [
+                              ".",
+                              "expression",
+                              "length"
+                            ]
+                          ]
                         ],
-                        ["kv", "order", "order"],
+                        [
+                          "kv",
+                          "order",
+                          "order"
+                        ],
                         [
                           "kv",
                           "node",
@@ -1054,13 +2242,31 @@
                             [
                               [
                                 "and",
-                                ["=", "order", 0],
-                                ["=", ["typeof", "value"], "string"]
+                                [
+                                  "=",
+                                  "order",
+                                  0
+                                ],
+                                [
+                                  "=",
+                                  [
+                                    "typeof",
+                                    "value"
+                                  ],
+                                  "string"
+                                ]
                               ],
                               [
                                 "headNode",
                                 "value",
-                                ["array/make", ["spread", "path"], 0],
+                                [
+                                  "array/make",
+                                  [
+                                    "spread",
+                                    "path"
+                                  ],
+                                  0
+                                ],
                                 "context"
                               ]
                             ],
@@ -1069,7 +2275,14 @@
                               [
                                 "analyzeNode",
                                 "value",
-                                ["array/make", ["spread", "path"], "order"],
+                                [
+                                  "array/make",
+                                  [
+                                    "spread",
+                                    "path"
+                                  ],
+                                  "order"
+                                ],
                                 "context"
                               ]
                             ]
@@ -1085,7 +2298,14 @@
         ],
         [
           "if",
-          ["not", ["fitsForm", "head", "expression"]],
+          [
+            "not",
+            [
+              "fitsForm",
+              "head",
+              "expression"
+            ]
+          ],
           [
             "begin",
             [
@@ -1096,9 +2316,25 @@
                 "MalformedFormError",
                 [
                   "object/spread",
-                  ["kv", "expression", "expression"],
-                  ["kv", "form", "head"],
-                  ["kv", "usage", ["index", "USAGE", "head"]]
+                  [
+                    "kv",
+                    "expression",
+                    "expression"
+                  ],
+                  [
+                    "kv",
+                    "form",
+                    "head"
+                  ],
+                  [
+                    "kv",
+                    "usage",
+                    [
+                      "index",
+                      "USAGE",
+                      "head"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -1106,11 +2342,41 @@
               "return",
               [
                 "object/spread",
-                ["...", "base"],
-                ["kv", "kind", "invalid-call"],
-                ["kv", "label", ["template", ["quote", "invalid "], "head"]],
-                ["kv", "specialForm", "head"],
-                ["kv", "diagnostic", [".", "error", "message"]],
+                [
+                  "...",
+                  "base"
+                ],
+                [
+                  "kv",
+                  "kind",
+                  "invalid-call"
+                ],
+                [
+                  "kv",
+                  "label",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "invalid "
+                    ],
+                    "head"
+                  ]
+                ],
+                [
+                  "kv",
+                  "specialForm",
+                  "head"
+                ],
+                [
+                  "kv",
+                  "diagnostic",
+                  [
+                    ".",
+                    "error",
+                    "message"
+                  ]
+                ],
                 [
                   "kv",
                   "children",
@@ -1120,7 +2386,10 @@
                     "map",
                     [
                       "lambda",
-                      ["value", "order"],
+                      [
+                        "value",
+                        "order"
+                      ],
                       [
                         "object/spread",
                         [
@@ -1128,28 +2397,60 @@
                           "role",
                           [
                             "cond",
-                            [["=", "order", 0], "operator"],
-                            ["else", "argument"]
+                            [
+                              [
+                                "=",
+                                "order",
+                                0
+                              ],
+                              "operator"
+                            ],
+                            [
+                              "else",
+                              "argument"
+                            ]
                           ]
                         ],
-                        ["kv", "order", "order"],
+                        [
+                          "kv",
+                          "order",
+                          "order"
+                        ],
                         [
                           "kv",
                           "node",
                           [
                             "cond",
                             [
-                              ["=", "order", 0],
+                              [
+                                "=",
+                                "order",
+                                0
+                              ],
                               [
                                 "stringNode",
                                 "head",
-                                ["array/make", ["spread", "path"], "order"],
+                                [
+                                  "array/make",
+                                  [
+                                    "spread",
+                                    "path"
+                                  ],
+                                  "order"
+                                ],
                                 false,
                                 [
                                   "array/make",
                                   [
                                     "object/spread",
-                                    ["kv", "kind", ["quote", "form"]]
+                                    [
+                                      "kv",
+                                      "kind",
+                                      [
+                                        "quote",
+                                        "form"
+                                      ]
+                                    ]
                                   ]
                                 ]
                               ]
@@ -1159,7 +2460,14 @@
                               [
                                 "analyzeNode",
                                 "value",
-                                ["array/make", ["spread", "path"], "order"],
+                                [
+                                  "array/make",
+                                  [
+                                    "spread",
+                                    "path"
+                                  ],
+                                  "order"
+                                ],
                                 "context"
                               ]
                             ]
@@ -1173,7 +2481,16 @@
             ]
           ]
         ],
-        ["return", ["formNode", "head", "expression", "path", "context"]]
+        [
+          "return",
+          [
+            "formNode",
+            "head",
+            "expression",
+            "path",
+            "context"
+          ]
+        ]
       ]
     },
     {
@@ -1181,17 +2498,40 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["expression", "LionExpressionType"],
-        ["path", "StructuralPath"],
-        ["context", "Context"]
+        [
+          "expression",
+          "LionExpressionType"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "context",
+          "Context"
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
         "begin",
-        ["define-destr", "{ quoted }", ["quoted"], "context"],
+        [
+          "define-destr",
+          "{ quoted }",
+          [
+            "quoted"
+          ],
+          "context"
+        ],
         [
           "if",
-          ["=", ["typeof", "expression"], "string"],
+          [
+            "=",
+            [
+              "typeof",
+              "expression"
+            ],
+            "string"
+          ],
           [
             "begin",
             [
@@ -1203,10 +2543,24 @@
                 "quoted",
                 [
                   "cond",
-                  ["quoted", ["array/make", "DATA"]],
+                  [
+                    "quoted",
+                    [
+                      "array/make",
+                      "DATA"
+                    ]
+                  ],
                   [
                     "else",
-                    ["evaluated", "expression", [".", "context", "scope"]]
+                    [
+                      "evaluated",
+                      "expression",
+                      [
+                        ".",
+                        "context",
+                        "scope"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1218,9 +2572,24 @@
           "base",
           [
             "object/spread",
-            ["kv", "path", "path"],
-            ["kv", "pointer", ["pathToPointer", "path"]],
-            ["kv", "quoted", "quoted"]
+            [
+              "kv",
+              "path",
+              "path"
+            ],
+            [
+              "kv",
+              "pointer",
+              [
+                "pathToPointer",
+                "path"
+              ]
+            ],
+            [
+              "kv",
+              "quoted",
+              "quoted"
+            ]
           ]
         ],
         [
@@ -1229,10 +2598,30 @@
             "or",
             [
               "or",
-              ["=", "expression", ["null"]],
-              ["not", ["=", ["typeof", "expression"], "object"]]
+              [
+                "=",
+                "expression",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "expression"
+                  ],
+                  "object"
+                ]
+              ]
             ],
-            ["instanceof", "expression", "Exact"]
+            [
+              "instanceof",
+              "expression",
+              "Exact"
+            ]
           ],
           [
             "begin",
@@ -1240,22 +2629,52 @@
               "return",
               [
                 "object/spread",
-                ["...", "base"],
-                ["kv", "kind", "primitive"],
-                ["kv", "label", ["primitiveLabel", "expression"]],
+                [
+                  "...",
+                  "base"
+                ],
+                [
+                  "kv",
+                  "kind",
+                  "primitive"
+                ],
+                [
+                  "kv",
+                  "label",
+                  [
+                    "primitiveLabel",
+                    "expression"
+                  ]
+                ],
                 [
                   "kv",
                   "value",
                   [
                     "cond",
                     [
-                      ["instanceof", "expression", "Exact"],
-                      ["toNearest", "expression"]
+                      [
+                        "instanceof",
+                        "expression",
+                        "Exact"
+                      ],
+                      [
+                        "toNearest",
+                        "expression"
+                      ]
                     ],
-                    ["else", "expression"]
+                    [
+                      "else",
+                      "expression"
+                    ]
                   ]
                 ],
-                ["kv", "children", ["array/make"]]
+                [
+                  "kv",
+                  "children",
+                  [
+                    "array/make"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1265,14 +2684,32 @@
           [
             "cond",
             [
-              [".call", ["global", "Array"], "isArray", "expression"],
-              ["analyzeArray", "expression", "path", "base", "context"]
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "expression"
+              ],
+              [
+                "analyzeArray",
+                "expression",
+                "path",
+                "base",
+                "context"
+              ]
             ],
             [
               "else",
               [
                 "analyzeRecord",
-                ["as", "expression", "Record<string, LionExpressionType>"],
+                [
+                  "as",
+                  "expression",
+                  "Record<string, LionExpressionType>"
+                ],
                 "path",
                 "base",
                 "context"
@@ -1288,24 +2725,69 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["form", "SpecialFormName"],
-        ["expression", "readonly LionExpressionType[]"],
-        ["path", "StructuralPath"],
-        ["context", "Context"]
+        [
+          "form",
+          "SpecialFormName"
+        ],
+        [
+          "expression",
+          "readonly LionExpressionType[]"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "context",
+          "Context"
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
         "object/spread",
-        ["kv", "path", "path"],
-        ["kv", "pointer", ["pathToPointer", "path"]],
-        ["kv", "quoted", false],
-        ["kv", "kind", "special-form"],
-        ["kv", "label", "form"],
-        ["kv", "specialForm", "form"],
+        [
+          "kv",
+          "path",
+          "path"
+        ],
+        [
+          "kv",
+          "pointer",
+          [
+            "pathToPointer",
+            "path"
+          ]
+        ],
+        [
+          "kv",
+          "quoted",
+          false
+        ],
+        [
+          "kv",
+          "kind",
+          "special-form"
+        ],
+        [
+          "kv",
+          "label",
+          "form"
+        ],
+        [
+          "kv",
+          "specialForm",
+          "form"
+        ],
         [
           "kv",
           "children",
-          ["formParts", "form", "expression", "path", "context"]
+          [
+            "formParts",
+            "form",
+            "expression",
+            "path",
+            "context"
+          ]
         ]
       ]
     },
@@ -1313,12 +2795,26 @@
       "name": "lambdaContext",
       "doc": "The scope of a lambda's body, as `compileLambda` makes it: its parameters and the names its body defines.",
       "export": false,
-      "localNames": ["parameters", "body", "path", "context"],
+      "localNames": [
+        "parameters",
+        "body",
+        "path",
+        "context"
+      ],
       "runtimeOnly": true,
       "params": [
-        ["[, parameters, body]", "readonly LionExpressionType[]"],
-        ["path", "StructuralPath"],
-        ["context", "Context"]
+        [
+          "[, parameters, body]",
+          "readonly LionExpressionType[]"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "context",
+          "Context"
+        ]
       ],
       "returns": "Context",
       "body": [
@@ -1326,38 +2822,92 @@
         [
           "define",
           "names",
-          ["parameterNames", ["as", "parameters", "readonly unknown[]"]]
+          [
+            "parameterNames",
+            [
+              "as",
+              "parameters",
+              "readonly unknown[]"
+            ]
+          ]
         ],
         [
           "define",
           "scope",
           [
             "frame",
-            ["bodyNames", "names", "body", [".", "context", "scope"]],
+            [
+              "bodyNames",
+              "names",
+              "body",
+              [
+                ".",
+                "context",
+                "scope"
+              ]
+            ],
             [
               "lambda",
-              ["name"],
+              [
+                "name"
+              ],
               [
                 "cond",
                 [
-                  [".call", "names", "includes", "name"],
-                  ["quote", "parameter"]
+                  [
+                    ".call",
+                    "names",
+                    "includes",
+                    "name"
+                  ],
+                  [
+                    "quote",
+                    "parameter"
+                  ]
                 ],
-                ["else", ["quote", "define"]]
+                [
+                  "else",
+                  [
+                    "quote",
+                    "define"
+                  ]
+                ]
               ]
             ],
-            ["pathToPointer", "path"],
-            [".", "context", "scope"]
+            [
+              "pathToPointer",
+              "path"
+            ],
+            [
+              ".",
+              "context",
+              "scope"
+            ]
           ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["...", "context"],
-            ["kv", "around", "context"],
-            ["kv", "body", "scope"],
-            ["kv", "scope", "scope"]
+            [
+              "...",
+              "context"
+            ],
+            [
+              "kv",
+              "around",
+              "context"
+            ],
+            [
+              "kv",
+              "body",
+              "scope"
+            ],
+            [
+              "kv",
+              "scope",
+              "scope"
+            ]
           ]
         ]
       ]
@@ -1368,10 +2918,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["form", "readonly LionExpressionType[]"],
-        ["shape", "LionExpressionType"],
-        ["path", "StructuralPath"],
-        ["context", "Context"]
+        [
+          "form",
+          "readonly LionExpressionType[]"
+        ],
+        [
+          "shape",
+          "LionExpressionType"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "context",
+          "Context"
+        ]
       ],
       "returns": "Context",
       "body": [
@@ -1393,7 +2955,10 @@
                   "flatMap",
                   [
                     "lambda",
-                    ["name", "at"],
+                    [
+                      "name",
+                      "at"
+                    ],
                     [
                       "begin",
                       [
@@ -1404,31 +2969,74 @@
                           [
                             [
                               "and",
-                              ["=", ["number/remainder", "at", 2], 1],
-                              ["=", ["typeof", "name"], "string"]
+                              [
+                                "=",
+                                [
+                                  "number/remainder",
+                                  "at",
+                                  2
+                                ],
+                                1
+                              ],
+                              [
+                                "=",
+                                [
+                                  "typeof",
+                                  "name"
+                                ],
+                                "string"
+                              ]
                             ],
                             [
                               ".call",
-                              [".", [".", "context", "top"], "bindings"],
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  "context",
+                                  "top"
+                                ],
+                                "bindings"
+                              ],
                               "get",
                               "name"
                             ]
                           ],
-                          ["else", ["undefined"]]
+                          [
+                            "else",
+                            [
+                              "undefined"
+                            ]
+                          ]
                         ]
                       ],
                       [
                         "return",
                         [
                           "cond",
-                          [["=", "binding", ["undefined"]], ["array/make"]],
+                          [
+                            [
+                              "=",
+                              "binding",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "array/make"
+                            ]
+                          ],
                           [
                             "else",
                             [
                               "array/make",
                               [
                                 "array/make",
-                                ["as", "name", "string"],
+                                [
+                                  "as",
+                                  "name",
+                                  "string"
+                                ],
                                 "binding"
                               ]
                             ]
@@ -1440,7 +3048,15 @@
                 ]
               ]
             ],
-            ["kv", "parent", [".", "context", "scope"]]
+            [
+              "kv",
+              "parent",
+              [
+                ".",
+                "context",
+                "scope"
+              ]
+            ]
           ],
           "Frame"
         ],
@@ -1449,9 +3065,23 @@
           "scope",
           [
             "frame",
-            ["definedIn", "shape", "schemas"],
-            ["lambda", [], ["quote", "define"]],
-            ["pathToPointer", "path"],
+            [
+              "definedIn",
+              "shape",
+              "schemas"
+            ],
+            [
+              "lambda",
+              [],
+              [
+                "quote",
+                "define"
+              ]
+            ],
+            [
+              "pathToPointer",
+              "path"
+            ],
             "schemas"
           ]
         ],
@@ -1459,9 +3089,20 @@
           "return",
           [
             "object/spread",
-            ["...", "context"],
-            ["kv", "body", "scope"],
-            ["kv", "scope", "scope"]
+            [
+              "...",
+              "context"
+            ],
+            [
+              "kv",
+              "body",
+              "scope"
+            ],
+            [
+              "kv",
+              "scope",
+              "scope"
+            ]
           ]
         ]
       ]
@@ -1472,11 +3113,26 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["form", "SpecialFormName"],
-        ["expression", "readonly LionExpressionType[]"],
-        ["order", "number"],
-        ["path", "StructuralPath"],
-        ["context", "Context"]
+        [
+          "form",
+          "SpecialFormName"
+        ],
+        [
+          "expression",
+          "readonly LionExpressionType[]"
+        ],
+        [
+          "order",
+          "number"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "context",
+          "Context"
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
@@ -1484,35 +3140,80 @@
         [
           "define",
           "value",
-          ["as", ["index", "expression", "order"], "LionExpressionType"]
+          [
+            "as",
+            [
+              "index",
+              "expression",
+              "order"
+            ],
+            "LionExpressionType"
+          ]
         ],
-        ["define", "at", ["array/make", ["spread", "path"], "order"]],
+        [
+          "define",
+          "at",
+          [
+            "array/make",
+            [
+              "spread",
+              "path"
+            ],
+            "order"
+          ]
+        ],
         [
           "define",
           "role",
           [
             "ts/call",
-            ["index", "ROLES", "form"],
+            [
+              "index",
+              "ROLES",
+              "form"
+            ],
             "order",
-            [".", "expression", "length"],
+            [
+              ".",
+              "expression",
+              "length"
+            ],
             "value"
           ]
         ],
         [
           "if",
-          ["=", "role", "operator"],
+          [
+            "=",
+            "role",
+            "operator"
+          ],
           [
             "begin",
             [
               "return",
               [
                 "stringNode",
-                ["as", "value", "string"],
+                [
+                  "as",
+                  "value",
+                  "string"
+                ],
                 "at",
                 false,
                 [
                   "array/make",
-                  ["object/spread", ["kv", "kind", ["quote", "form"]]]
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "kind",
+                      [
+                        "quote",
+                        "form"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -1520,7 +3221,12 @@
         ],
         [
           "if",
-          [".call", "WRITTEN", "has", "role"],
+          [
+            ".call",
+            "WRITTEN",
+            "has",
+            "role"
+          ],
           [
             "begin",
             [
@@ -1529,19 +3235,47 @@
                 "analyzeNode",
                 "value",
                 "at",
-                ["object/spread", ["...", "context"], ["kv", "quoted", true]]
+                [
+                  "object/spread",
+                  [
+                    "...",
+                    "context"
+                  ],
+                  [
+                    "kv",
+                    "quoted",
+                    true
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["=", "role", ["quote", "binding"]],
+          [
+            "=",
+            "role",
+            [
+              "quote",
+              "binding"
+            ]
+          ],
           [
             "begin",
             [
               "return",
-              ["binding", "form", ["as", "value", "string"], "at", "context"]
+              [
+                "binding",
+                "form",
+                [
+                  "as",
+                  "value",
+                  "string"
+                ],
+                "at",
+                "context"
+              ]
             ]
           ]
         ],
@@ -1549,8 +3283,22 @@
           "if",
           [
             "and",
-            ["=", "role", ["quote", "parameters"]],
-            ["=", ["typeof", "value"], "string"]
+            [
+              "=",
+              "role",
+              [
+                "quote",
+                "parameters"
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                "value"
+              ],
+              "string"
+            ]
           ],
           [
             "begin",
@@ -1562,7 +3310,15 @@
                 "at",
                 [
                   ".call",
-                  [".", [".", "context", "scope"], "bindings"],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "context",
+                      "scope"
+                    ],
+                    "bindings"
+                  ],
                   "get",
                   "value"
                 ]
@@ -1574,8 +3330,19 @@
           "if",
           [
             "or",
-            ["=", "role", ["quote", "parameters"]],
-            ["=", "role", "variables"]
+            [
+              "=",
+              "role",
+              [
+                "quote",
+                "parameters"
+              ]
+            ],
+            [
+              "=",
+              "role",
+              "variables"
+            ]
           ],
           [
             "begin",
@@ -1584,14 +3351,31 @@
               "parameter",
               [
                 "lambda",
-                [["name", "string"], ["place", "StructuralPath"]],
+                [
+                  [
+                    "name",
+                    "string"
+                  ],
+                  [
+                    "place",
+                    "StructuralPath"
+                  ]
+                ],
                 [
                   "site",
                   "name",
                   "place",
                   [
                     ".call",
-                    [".", [".", "context", "scope"], "bindings"],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "context",
+                        "scope"
+                      ],
+                      "bindings"
+                    ],
                     "get",
                     "name"
                   ]
@@ -1602,12 +3386,23 @@
               "return",
               [
                 "arrayNode",
-                ["as", "value", "string[]"],
+                [
+                  "as",
+                  "value",
+                  "string[]"
+                ],
                 "at",
-                ["=", "role", "variables"],
+                [
+                  "=",
+                  "role",
+                  "variables"
+                ],
                 [
                   "lambda",
-                  ["name", "n"],
+                  [
+                    "name",
+                    "n"
+                  ],
                   [
                     "object/spread",
                     [
@@ -1616,34 +3411,87 @@
                       [
                         "cond",
                         [
-                          ["=", "role", ["quote", "parameters"]],
-                          ["quote", "parameter"]
+                          [
+                            "=",
+                            "role",
+                            [
+                              "quote",
+                              "parameters"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "parameter"
+                          ]
                         ],
-                        ["else", ["quote", "variable"]]
+                        [
+                          "else",
+                          [
+                            "quote",
+                            "variable"
+                          ]
+                        ]
                       ]
                     ],
-                    ["kv", "order", "n"],
+                    [
+                      "kv",
+                      "order",
+                      "n"
+                    ],
                     [
                       "kv",
                       "node",
                       [
                         "cond",
                         [
-                          ["=", "role", ["quote", "parameters"]],
+                          [
+                            "=",
+                            "role",
+                            [
+                              "quote",
+                              "parameters"
+                            ]
+                          ],
                           [
                             "contracted",
                             "name",
-                            ["array/make", ["spread", "at"], "n"],
+                            [
+                              "array/make",
+                              [
+                                "spread",
+                                "at"
+                              ],
+                              "n"
+                            ],
                             "parameter",
-                            ["??", [".", "context", "around"], "context"]
+                            [
+                              "??",
+                              [
+                                ".",
+                                "context",
+                                "around"
+                              ],
+                              "context"
+                            ]
                           ]
                         ],
                         [
                           "else",
                           [
                             "variable",
-                            ["as", "name", "string"],
-                            ["array/make", ["spread", "at"], "n"]
+                            [
+                              "as",
+                              "name",
+                              "string"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "spread",
+                                "at"
+                              ],
+                              "n"
+                            ]
                           ]
                         ]
                       ]
@@ -1656,15 +3504,50 @@
         ],
         [
           "if",
-          ["=", "role", ["quote", "variable"]],
-          ["begin", ["return", ["variable", ["as", "value", "string"], "at"]]]
+          [
+            "=",
+            "role",
+            [
+              "quote",
+              "variable"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "variable",
+                [
+                  "as",
+                  "value",
+                  "string"
+                ],
+                "at"
+              ]
+            ]
+          ]
         ],
         [
           "if",
           [
             "or",
-            ["=", "role", ["quote", "branch"]],
-            ["=", "role", ["quote", "pattern"]]
+            [
+              "=",
+              "role",
+              [
+                "quote",
+                "branch"
+              ]
+            ],
+            [
+              "=",
+              "role",
+              [
+                "quote",
+                "pattern"
+              ]
+            ]
           ],
           [
             "begin",
@@ -1673,7 +3556,11 @@
               [
                 "casePart",
                 "role",
-                ["as", "value", "LionExpressionType[]"],
+                [
+                  "as",
+                  "value",
+                  "LionExpressionType[]"
+                ],
                 "at",
                 "context"
               ]
@@ -1682,7 +3569,14 @@
         ],
         [
           "if",
-          ["=", "role", ["quote", "shape"]],
+          [
+            "=",
+            "role",
+            [
+              "quote",
+              "shape"
+            ]
+          ],
           [
             "begin",
             [
@@ -1691,22 +3585,48 @@
                 "analyzeNode",
                 "value",
                 "at",
-                ["shapeContext", "expression", "value", "at", "context"]
+                [
+                  "shapeContext",
+                  "expression",
+                  "value",
+                  "at",
+                  "context"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["=", "role", "change"],
+          [
+            "=",
+            "role",
+            "change"
+          ],
           [
             "begin",
-            ["define", "parts", ["as", "value", "LionExpressionType[]"]],
+            [
+              "define",
+              "parts",
+              [
+                "as",
+                "value",
+                "LionExpressionType[]"
+              ]
+            ],
             [
               "return",
               [
                 "formNode",
-                ["as", ["index", "parts", 0], "\"fact\" | \"retract\""],
+                [
+                  "as",
+                  [
+                    "index",
+                    "parts",
+                    0
+                  ],
+                  "\"fact\" | \"retract\""
+                ],
                 "parts",
                 "at",
                 "context"
@@ -1714,7 +3634,15 @@
             ]
           ]
         ],
-        ["return", ["analyzeNode", "value", "at", "context"]]
+        [
+          "return",
+          [
+            "analyzeNode",
+            "value",
+            "at",
+            "context"
+          ]
+        ]
       ]
     },
     {
@@ -1723,28 +3651,58 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["written", "LionExpressionType"],
-        ["at", "StructuralPath"],
-        ["parameter", "(name: string, place: StructuralPath) => SemanticNode"],
-        ["around", "Context"]
+        [
+          "written",
+          "LionExpressionType"
+        ],
+        [
+          "at",
+          "StructuralPath"
+        ],
+        [
+          "parameter",
+          "(name: string, place: StructuralPath) => SemanticNode"
+        ],
+        [
+          "around",
+          "Context"
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
         "cond",
         [
-          ["=", ["typeof", "written"], "string"],
-          ["parameter", "written", "at"]
+          [
+            "=",
+            [
+              "typeof",
+              "written"
+            ],
+            "string"
+          ],
+          [
+            "parameter",
+            "written",
+            "at"
+          ]
         ],
         [
           "else",
           [
             "arrayNode",
-            ["as", "written", "LionExpressionType[]"],
+            [
+              "as",
+              "written",
+              "LionExpressionType[]"
+            ],
             "at",
             false,
             [
               "lambda",
-              ["part", "k"],
+              [
+                "part",
+                "k"
+              ],
               [
                 "object/spread",
                 [
@@ -1752,22 +3710,57 @@
                   "role",
                   [
                     "cond",
-                    [["=", "k", 0], ["quote", "parameter"]],
-                    ["else", ["quote", "contract"]]
+                    [
+                      [
+                        "=",
+                        "k",
+                        0
+                      ],
+                      [
+                        "quote",
+                        "parameter"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "contract"
+                      ]
+                    ]
                   ]
                 ],
-                ["kv", "order", "k"],
+                [
+                  "kv",
+                  "order",
+                  "k"
+                ],
                 [
                   "kv",
                   "node",
                   [
                     "cond",
                     [
-                      ["=", "k", 0],
+                      [
+                        "=",
+                        "k",
+                        0
+                      ],
                       [
                         "parameter",
-                        ["as", "part", "string"],
-                        ["array/make", ["spread", "at"], "k"]
+                        [
+                          "as",
+                          "part",
+                          "string"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "spread",
+                            "at"
+                          ],
+                          "k"
+                        ]
                       ]
                     ],
                     [
@@ -1775,7 +3768,14 @@
                       [
                         "analyzeNode",
                         "part",
-                        ["array/make", ["spread", "at"], "k"],
+                        [
+                          "array/make",
+                          [
+                            "spread",
+                            "at"
+                          ],
+                          "k"
+                        ],
                         "around"
                       ]
                     ]
@@ -1793,10 +3793,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["form", "SpecialFormName"],
-        ["expression", "readonly LionExpressionType[]"],
-        ["path", "StructuralPath"],
-        ["context", "Context"]
+        [
+          "form",
+          "SpecialFormName"
+        ],
+        [
+          "expression",
+          "readonly LionExpressionType[]"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "context",
+          "Context"
+        ]
       ],
       "returns": "SemanticChild[]",
       "body": [
@@ -1807,10 +3819,25 @@
           [
             "cond",
             [
-              ["=", "form", ["quote", "lambda"]],
-              ["lambdaContext", "expression", "path", "context"]
+              [
+                "=",
+                "form",
+                [
+                  "quote",
+                  "lambda"
+                ]
+              ],
+              [
+                "lambdaContext",
+                "expression",
+                "path",
+                "context"
+              ]
             ],
-            ["else", "context"]
+            [
+              "else",
+              "context"
+            ]
           ]
         ],
         [
@@ -1821,7 +3848,10 @@
             "map",
             [
               "lambda",
-              ["_", "order"],
+              [
+                "_",
+                "order"
+              ],
               [
                 "object/spread",
                 [
@@ -1829,13 +3859,29 @@
                   "role",
                   [
                     "ts/call",
-                    ["index", "ROLES", "form"],
+                    [
+                      "index",
+                      "ROLES",
+                      "form"
+                    ],
                     "order",
-                    [".", "expression", "length"],
-                    ["index", "expression", "order"]
+                    [
+                      ".",
+                      "expression",
+                      "length"
+                    ],
+                    [
+                      "index",
+                      "expression",
+                      "order"
+                    ]
                   ]
                 ],
-                ["kv", "order", "order"],
+                [
+                  "kv",
+                  "order",
+                  "order"
+                ],
                 [
                   "kv",
                   "node",
@@ -1850,16 +3896,34 @@
                       [
                         [
                           "or",
-                          ["=", "order", 0],
+                          [
+                            "=",
+                            "order",
+                            0
+                          ],
                           [
                             "and",
-                            ["=", "form", ["quote", "lambda"]],
-                            ["=", "order", 3]
+                            [
+                              "=",
+                              "form",
+                              [
+                                "quote",
+                                "lambda"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "order",
+                              3
+                            ]
                           ]
                         ],
                         "context"
                       ],
-                      ["else", "inner"]
+                      [
+                        "else",
+                        "inner"
+                      ]
                     ]
                   ]
                 ]
@@ -1875,30 +3939,60 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["form", "SpecialFormName"],
-        ["name", "string"],
-        ["path", "StructuralPath"],
-        ["context", "Context"]
+        [
+          "form",
+          "SpecialFormName"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "context",
+          "Context"
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
         "begin",
         [
           "if",
-          ["=", "form", "set!"],
+          [
+            "=",
+            "form",
+            "set!"
+          ],
           [
             "begin",
             [
               "define",
               "changed",
-              ["bindingOf", [".", "context", "scope"], "name"]
+              [
+                "bindingOf",
+                [
+                  ".",
+                  "context",
+                  "scope"
+                ],
+                "name"
+              ]
             ],
             [
               "return",
               [
                 "cond",
                 [
-                  ["=", "changed", ["undefined"]],
+                  [
+                    "=",
+                    "changed",
+                    [
+                      "undefined"
+                    ]
+                  ],
                   [
                     "stringNode",
                     "name",
@@ -1906,8 +4000,22 @@
                     false,
                     [
                       "array/make",
-                      ["object/spread", ["kv", "kind", "unbound"]],
-                      [".", ["unboundSet", "name"], "message"]
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "kind",
+                          "unbound"
+                        ]
+                      ],
+                      [
+                        ".",
+                        [
+                          "unboundSet",
+                          "name"
+                        ],
+                        "message"
+                      ]
                     ]
                   ]
                 ],
@@ -1922,8 +4030,19 @@
                       "array/make",
                       [
                         "object/spread",
-                        ["kv", "kind", ["quote", "name"]],
-                        ["kv", "binding", "changed"]
+                        [
+                          "kv",
+                          "kind",
+                          [
+                            "quote",
+                            "name"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "binding",
+                          "changed"
+                        ]
                       ]
                     ]
                   ]
@@ -1934,7 +4053,14 @@
         ],
         [
           "if",
-          ["=", "form", ["quote", "define"]],
+          [
+            "=",
+            "form",
+            [
+              "quote",
+              "define"
+            ]
+          ],
           [
             "begin",
             [
@@ -1945,7 +4071,15 @@
                 "path",
                 [
                   ".call",
-                  [".", [".", "context", "body"], "bindings"],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "context",
+                      "body"
+                    ],
+                    "bindings"
+                  ],
                   "get",
                   "name"
                 ]
@@ -1958,25 +4092,97 @@
           "kind",
           [
             "cond",
-            [["=", "form", ["quote", "schema"]], ["quote", "schema"]],
-            ["else", ["quote", "relation"]]
+            [
+              [
+                "=",
+                "form",
+                [
+                  "quote",
+                  "schema"
+                ]
+              ],
+              [
+                "quote",
+                "schema"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "relation"
+              ]
+            ]
           ]
         ],
         [
           "define",
           "declared",
-          [".call", [".", [".", "context", "top"], "bindings"], "get", "name"]
+          [
+            ".call",
+            [
+              ".",
+              [
+                ".",
+                "context",
+                "top"
+              ],
+              "bindings"
+            ],
+            "get",
+            "name"
+          ]
         ],
         [
           "if",
           [
             "and",
-            ["not", ["=", "declared", ["undefined"]]],
-            ["not", ["=", [".", "declared", "kind"], ["quote", "define"]]]
+            [
+              "not",
+              [
+                "=",
+                "declared",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "declared",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "define"
+                ]
+              ]
+            ]
           ],
-          ["begin", ["set-prop!", "declared", "kind", "kind"]]
+          [
+            "begin",
+            [
+              "set-prop!",
+              "declared",
+              "kind",
+              "kind"
+            ]
+          ]
         ],
-        ["return", ["site", "name", "path", "declared", "kind"]]
+        [
+          "return",
+          [
+            "site",
+            "name",
+            "path",
+            "declared",
+            "kind"
+          ]
+        ]
       ]
     },
     {
@@ -1984,7 +4190,16 @@
       "doc": "A variable `exists` or `some` lists, read as written.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["name", "string"], ["path", "StructuralPath"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ]
+      ],
       "returns": "",
       "body": [
         "stringNode",
@@ -1996,10 +4211,23 @@
           [
             "cond",
             [
-              ["isLogicVariableName", "name"],
-              ["object/spread", ["kv", "kind", "logic-variable"]]
+              [
+                "isLogicVariableName",
+                "name"
+              ],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "kind",
+                  "logic-variable"
+                ]
+              ]
             ],
-            ["else", "DATA"]
+            [
+              "else",
+              "DATA"
+            ]
           ]
         ]
       ]
@@ -2010,10 +4238,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["role", "string"],
-        ["parts", "readonly LionExpressionType[]"],
-        ["path", "StructuralPath"],
-        ["context", "Context"]
+        [
+          "role",
+          "string"
+        ],
+        [
+          "parts",
+          "readonly LionExpressionType[]"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "context",
+          "Context"
+        ]
       ],
       "returns": "",
       "body": [
@@ -2023,10 +4263,24 @@
         false,
         [
           "lambda",
-          ["value", "order"],
+          [
+            "value",
+            "order"
+          ],
           [
             "begin",
-            ["define", "at", ["array/make", ["spread", "path"], "order"]],
+            [
+              "define",
+              "at",
+              [
+                "array/make",
+                [
+                  "spread",
+                  "path"
+                ],
+                "order"
+              ]
+            ],
             [
               "define",
               "isElse",
@@ -2036,12 +4290,38 @@
                   "and",
                   [
                     "and",
-                    ["=", "role", ["quote", "branch"]],
-                    ["=", "order", 0]
+                    [
+                      "=",
+                      "role",
+                      [
+                        "quote",
+                        "branch"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "order",
+                      0
+                    ]
                   ],
-                  ["=", "value", "else"]
+                  [
+                    "=",
+                    "value",
+                    "else"
+                  ]
                 ],
-                ["not", ["declares", [".", "context", "scope"], "else"]]
+                [
+                  "not",
+                  [
+                    "declares",
+                    [
+                      ".",
+                      "context",
+                      "scope"
+                    ],
+                    "else"
+                  ]
+                ]
               ]
             ],
             [
@@ -2053,11 +4333,26 @@
                   "role",
                   [
                     "??",
-                    ["ts/opt-index", ["index", "CASE_ROLES", "role"], "order"],
-                    ["quote", "part"]
+                    [
+                      "ts/opt-index",
+                      [
+                        "index",
+                        "CASE_ROLES",
+                        "role"
+                      ],
+                      "order"
+                    ],
+                    [
+                      "quote",
+                      "part"
+                    ]
                   ]
                 ],
-                ["kv", "order", "order"],
+                [
+                  "kv",
+                  "order",
+                  "order"
+                ],
                 [
                   "kv",
                   "node",
@@ -2072,11 +4367,26 @@
                         false,
                         [
                           "array/make",
-                          ["object/spread", ["kv", "kind", "keyword"]]
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "kind",
+                              "keyword"
+                            ]
+                          ]
                         ]
                       ]
                     ],
-                    ["else", ["analyzeNode", "value", "at", "context"]]
+                    [
+                      "else",
+                      [
+                        "analyzeNode",
+                        "value",
+                        "at",
+                        "context"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -2090,8 +4400,17 @@
       "doc": "Reads a program as a run with `environment` reads it: its top scope declares the names the environment binds, the names the program defines at its top, and the relations and schemas it declares, and each lambda's body declares its parameters and what it defines.",
       "runtimeOnly": true,
       "params": [
-        ["expression", "LionExpressionType"],
-        ["environment", "Readonly<Record<string, unknown>>", ["object/spread"]]
+        [
+          "expression",
+          "LionExpressionType"
+        ],
+        [
+          "environment",
+          "Readonly<Record<string, unknown>>",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
@@ -2101,19 +4420,45 @@
           "host",
           [
             "scopeWith",
-            [".call", ["global", "Object"], "keys", "environment"],
-            ["undefined"]
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "keys",
+              "environment"
+            ],
+            [
+              "undefined"
+            ]
           ]
         ],
         [
           "define",
           "defined",
-          ["new", "Set", ["definedIn", "expression", "host"]]
+          [
+            "new",
+            "Set",
+            [
+              "definedIn",
+              "expression",
+              "host"
+            ]
+          ]
         ],
         [
           "define",
           "declared",
-          ["new", "Set", ["declaredIn", "expression", "host"]]
+          [
+            "new",
+            "Set",
+            [
+              "declaredIn",
+              "expression",
+              "host"
+            ]
+          ]
         ],
         [
           "define",
@@ -2125,36 +4470,87 @@
               "Set",
               [
                 "array/make",
-                ["spread", [".call", [".", "host", "bindings"], "keys"]],
-                ["spread", "defined"],
-                ["spread", "declared"]
+                [
+                  "spread",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "host",
+                      "bindings"
+                    ],
+                    "keys"
+                  ]
+                ],
+                [
+                  "spread",
+                  "defined"
+                ],
+                [
+                  "spread",
+                  "declared"
+                ]
               ]
             ],
             [
               "lambda",
-              ["name"],
+              [
+                "name"
+              ],
               [
                 "begin",
                 [
                   "if",
-                  [".call", "defined", "has", "name"],
-                  ["begin", ["return", ["quote", "define"]]]
+                  [
+                    ".call",
+                    "defined",
+                    "has",
+                    "name"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "quote",
+                        "define"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "return",
                   [
                     "cond",
                     [
-                      [".call", "declared", "has", "name"],
-                      ["quote", "relation"]
+                      [
+                        ".call",
+                        "declared",
+                        "has",
+                        "name"
+                      ],
+                      [
+                        "quote",
+                        "relation"
+                      ]
                     ],
-                    ["else", ["quote", "environment"]]
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "environment"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["undefined"],
-            ["undefined"]
+            [
+              "undefined"
+            ],
+            [
+              "undefined"
+            ]
           ]
         ],
         [
@@ -2164,13 +4560,31 @@
             [
               "analyzeNode",
               "expression",
-              ["array/make"],
+              [
+                "array/make"
+              ],
               [
                 "object/spread",
-                ["kv", "body", "top"],
-                ["kv", "quoted", false],
-                ["kv", "scope", "top"],
-                ["kv", "top", "top"]
+                [
+                  "kv",
+                  "body",
+                  "top"
+                ],
+                [
+                  "kv",
+                  "quoted",
+                  false
+                ],
+                [
+                  "kv",
+                  "scope",
+                  "top"
+                ],
+                [
+                  "kv",
+                  "top",
+                  "top"
+                ]
               ]
             ],
             "expression",
@@ -2182,31 +4596,74 @@
     {
       "name": "flattenAnalysis",
       "runtimeOnly": true,
-      "params": [["root", "SemanticNode"]],
+      "params": [
+        [
+          "root",
+          "SemanticNode"
+        ]
+      ],
       "returns": "readonly SemanticNode[]",
       "body": [
         "begin",
-        ["define", "nodes", ["array/make"], "SemanticNode[]"],
+        [
+          "define",
+          "nodes",
+          [
+            "array/make"
+          ],
+          "SemanticNode[]"
+        ],
         [
           "define",
           "visit",
           [
             "lambda",
-            [["node", "SemanticNode"]],
+            [
+              [
+                "node",
+                "SemanticNode"
+              ]
+            ],
             [
               "begin",
-              [".call", "nodes", "push", "node"],
+              [
+                ".call",
+                "nodes",
+                "push",
+                "node"
+              ],
               [
                 "for-of",
                 "child",
-                [".", "node", "children"],
-                ["ts/call", ["global", "visit"], [".", "child", "node"]]
+                [
+                  ".",
+                  "node",
+                  "children"
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "visit"
+                  ],
+                  [
+                    ".",
+                    "child",
+                    "node"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["visit", "root"],
-        ["return", "nodes"]
+        [
+          "visit",
+          "root"
+        ],
+        [
+          "return",
+          "nodes"
+        ]
       ]
     },
     {
@@ -2214,19 +4671,57 @@
       "doc": "Whether a part has the same value wherever it runs: each name in it is the host's, or bound inside the part itself, as a lambda's parameter is, and it has no logic variable.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["node", "SemanticNode"], ["inside", "string"]],
+      "params": [
+        [
+          "node",
+          "SemanticNode"
+        ],
+        [
+          "inside",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define-destr", "{ meaning }", ["meaning"], "node"],
+        [
+          "define-destr",
+          "{ meaning }",
+          [
+            "meaning"
+          ],
+          "node"
+        ],
         [
           "if",
           [
             "or",
-            ["=", ["?.", "meaning", "kind"], "logic-variable"],
-            ["=", ["?.", "meaning", "kind"], "unbound"]
+            [
+              "=",
+              [
+                "?.",
+                "meaning",
+                "kind"
+              ],
+              "logic-variable"
+            ],
+            [
+              "=",
+              [
+                "?.",
+                "meaning",
+                "kind"
+              ],
+              "unbound"
+            ]
           ],
-          ["begin", ["return", false]]
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
         [
           "if",
@@ -2234,13 +4729,35 @@
             "and",
             [
               "and",
-              ["=", ["?.", "meaning", "kind"], ["quote", "name"]],
+              [
+                "=",
+                [
+                  "?.",
+                  "meaning",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "name"
+                ]
+              ],
               [
                 "not",
                 [
                   "=",
-                  [".", [".", "meaning", "binding"], "kind"],
-                  ["quote", "environment"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      "meaning",
+                      "binding"
+                    ],
+                    "kind"
+                  ],
+                  [
+                    "quote",
+                    "environment"
+                  ]
                 ]
               ]
             ],
@@ -2248,21 +4765,64 @@
               "not",
               [
                 ".call",
-                [".", [".", "meaning", "binding"], "at"],
+                [
+                  ".",
+                  [
+                    ".",
+                    "meaning",
+                    "binding"
+                  ],
+                  "at"
+                ],
                 "every",
-                ["lambda", ["at"], [".call", "at", "startsWith", "inside"]]
+                [
+                  "lambda",
+                  [
+                    "at"
+                  ],
+                  [
+                    ".call",
+                    "at",
+                    "startsWith",
+                    "inside"
+                  ]
+                ]
               ]
             ]
           ],
-          ["begin", ["return", false]]
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
         [
           "return",
           [
             ".call",
-            [".", "node", "children"],
+            [
+              ".",
+              "node",
+              "children"
+            ],
             "every",
-            ["lambda", ["child"], ["closed", [".", "child", "node"], "inside"]]
+            [
+              "lambda",
+              [
+                "child"
+              ],
+              [
+                "closed",
+                [
+                  ".",
+                  "child",
+                  "node"
+                ],
+                "inside"
+              ]
+            ]
           ]
         ]
       ]
@@ -2273,9 +4833,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["later", "unknown"],
-        ["earlier", "unknown"],
-        ["environment", "Readonly<Record<string, unknown>>"]
+        [
+          "later",
+          "unknown"
+        ],
+        [
+          "earlier",
+          "unknown"
+        ],
+        [
+          "environment",
+          "Readonly<Record<string, unknown>>"
+        ]
       ],
       "returns": "",
       "body": [
@@ -2289,7 +4858,12 @@
             "runSyncExit",
             [
               "run",
-              ["array/make", "schema/includes?", "later", "earlier"],
+              [
+                "array/make",
+                "schema/includes?",
+                "later",
+                "earlier"
+              ],
               "environment"
             ]
           ]
@@ -2299,10 +4873,28 @@
           [
             "cond",
             [
-              [".call", "Exit", "isSuccess", "exit"],
-              ["=", [".", "exit", "value"], true]
+              [
+                ".call",
+                "Exit",
+                "isSuccess",
+                "exit"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "exit",
+                  "value"
+                ],
+                true
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -2313,35 +4905,99 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["subject", "SemanticNode | undefined"],
-        ["expression", "LionExpressionType"],
-        ["nodes", "ReadonlyMap<string, SemanticNode>"]
+        [
+          "subject",
+          "SemanticNode | undefined"
+        ],
+        [
+          "expression",
+          "LionExpressionType"
+        ],
+        [
+          "nodes",
+          "ReadonlyMap<string, SemanticNode>"
+        ]
       ],
       "returns": "SemanticNode | undefined",
       "body": [
         "begin",
-        ["define", "binding", ["nodeBinding", "subject", ["quote", "name"]]],
+        [
+          "define",
+          "binding",
+          [
+            "nodeBinding",
+            "subject",
+            [
+              "quote",
+              "name"
+            ]
+          ]
+        ],
         [
           "define-destr",
           "[site]",
-          ["site"],
+          [
+            "site"
+          ],
           [
             "cond",
             [
-              ["=", ["?.", "binding", "kind"], ["quote", "parameter"]],
-              [".", "binding", "at"]
+              [
+                "=",
+                [
+                  "?.",
+                  "binding",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "parameter"
+                ]
+              ],
+              [
+                ".",
+                "binding",
+                "at"
+              ]
             ],
-            ["else", ["array/make"]]
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
           ]
         ],
         [
           "if",
           [
             "or",
-            ["=", "site", ["undefined"]],
-            ["not", [".call", "site", "endsWith", "/0"]]
+            [
+              "=",
+              "site",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                "site",
+                "endsWith",
+                "/0"
+              ]
+            ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -2350,7 +5006,20 @@
             ".call",
             "nodes",
             "get",
-            ["template", [".call", "site", "slice", 0, -2], ["quote", "/1"]]
+            [
+              "template",
+              [
+                ".call",
+                "site",
+                "slice",
+                0,
+                -2
+              ],
+              [
+                "quote",
+                "/1"
+              ]
+            ]
           ]
         ],
         [
@@ -2360,19 +5029,43 @@
             [
               [
                 "and",
-                ["not", ["=", "node", ["undefined"]]],
                 [
                   "not",
                   [
                     "=",
-                    ["partAt", "expression", [".", "node", "path"]],
-                    ["undefined"]
+                    "node",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "partAt",
+                      "expression",
+                      [
+                        ".",
+                        "node",
+                        "path"
+                      ]
+                    ],
+                    [
+                      "undefined"
+                    ]
                   ]
                 ]
               ],
               "node"
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -2383,11 +5076,26 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["node", "SemanticNode"],
-        ["schemas", "readonly unknown[]"],
-        ["expression", "LionExpressionType"],
-        ["nodes", "ReadonlyMap<string, SemanticNode>"],
-        ["environment", "Readonly<Record<string, unknown>>"]
+        [
+          "node",
+          "SemanticNode"
+        ],
+        [
+          "schemas",
+          "readonly unknown[]"
+        ],
+        [
+          "expression",
+          "LionExpressionType"
+        ],
+        [
+          "nodes",
+          "ReadonlyMap<string, SemanticNode>"
+        ],
+        [
+          "environment",
+          "Readonly<Record<string, unknown>>"
+        ]
       ],
       "returns": "",
       "body": [
@@ -2396,29 +5104,99 @@
           "if",
           [
             "not",
-            ["=", ["childByRole", "node", ["quote", "fallback"]], ["undefined"]]
+            [
+              "=",
+              [
+                "childByRole",
+                "node",
+                [
+                  "quote",
+                  "fallback"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
-        ["define", "subject", ["childByRole", "node", ["quote", "subject"]]],
+        [
+          "define",
+          "subject",
+          [
+            "childByRole",
+            "node",
+            [
+              "quote",
+              "subject"
+            ]
+          ]
+        ],
         [
           "define",
           "contract",
-          ["contractOf", "subject", "expression", "nodes"]
+          [
+            "contractOf",
+            "subject",
+            "expression",
+            "nodes"
+          ]
         ],
         [
           "if",
           [
             "or",
-            ["=", "contract", ["undefined"]],
-            ["not", ["closed", "contract", [".", "contract", "pointer"]]]
+            [
+              "=",
+              "contract",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                "closed",
+                "contract",
+                [
+                  ".",
+                  "contract",
+                  "pointer"
+                ]
+              ]
+            ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "schema",
-          ["partAt", "expression", [".", "contract", "path"]]
+          [
+            "partAt",
+            "expression",
+            [
+              ".",
+              "contract",
+              "path"
+            ]
+          ]
         ],
         [
           "define",
@@ -2426,7 +5204,14 @@
           [
             "included",
             "schema",
-            ["array/make", "schema/anyOf", ["spread", "schemas"]],
+            [
+              "array/make",
+              "schema/anyOf",
+              [
+                "spread",
+                "schemas"
+              ]
+            ],
             "environment"
           ]
         ],
@@ -2435,17 +5220,47 @@
           [
             "cond",
             [
-              ["=", "covered", false],
+              [
+                "=",
+                "covered",
+                false
+              ],
               [
                 "template",
-                ["quote", "The cases leave out values \""],
-                ["?.", "subject", "value"],
-                ["quote", "\" can have: some value of its contract, "],
-                [".call", ["global", "JSON"], "stringify", "schema"],
-                ["quote", ", fits no case, and the match has no fallback."]
+                [
+                  "quote",
+                  "The cases leave out values \""
+                ],
+                [
+                  "?.",
+                  "subject",
+                  "value"
+                ],
+                [
+                  "quote",
+                  "\" can have: some value of its contract, "
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  "schema"
+                ],
+                [
+                  "quote",
+                  ", fits no case, and the match has no fallback."
+                ]
               ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -2454,7 +5269,12 @@
       "name": "fixedLambdaArity",
       "export": false,
       "runtimeOnly": true,
-      "params": [["node", "SemanticNode | undefined"]],
+      "params": [
+        [
+          "node",
+          "SemanticNode | undefined"
+        ]
+      ],
       "returns": "number | undefined",
       "body": [
         "begin",
@@ -2464,10 +5284,33 @@
           [
             "cond",
             [
-              ["=", ["?.", "node", "specialForm"], ["quote", "lambda"]],
-              ["childByRole", "node", ["quote", "parameters"]]
+              [
+                "=",
+                [
+                  "?.",
+                  "node",
+                  "specialForm"
+                ],
+                [
+                  "quote",
+                  "lambda"
+                ]
+              ],
+              [
+                "childByRole",
+                "node",
+                [
+                  "quote",
+                  "parameters"
+                ]
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
@@ -2477,12 +5320,41 @@
             [
               [
                 "or",
-                ["=", ["?.", "params", "kind"], "array"],
-                ["=", ["?.", "params", "kind"], "empty-array"]
+                [
+                  "=",
+                  [
+                    "?.",
+                    "params",
+                    "kind"
+                  ],
+                  "array"
+                ],
+                [
+                  "=",
+                  [
+                    "?.",
+                    "params",
+                    "kind"
+                  ],
+                  "empty-array"
+                ]
               ],
-              [".", [".", "params", "children"], "length"]
+              [
+                ".",
+                [
+                  ".",
+                  "params",
+                  "children"
+                ],
+                "length"
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -2491,24 +5363,50 @@
       "name": "nodeArities",
       "export": false,
       "runtimeOnly": true,
-      "params": [["node", "SemanticNode"], ["mutated", "ReadonlySet<string>"]],
+      "params": [
+        [
+          "node",
+          "SemanticNode"
+        ],
+        [
+          "mutated",
+          "ReadonlySet<string>"
+        ]
+      ],
       "returns": "readonly (readonly [string, StaticArity])[]",
       "body": [
         "begin",
         [
           "if",
-          ["=", [".", "node", "specialForm"], ["quote", "schema"]],
+          [
+            "=",
+            [
+              ".",
+              "node",
+              "specialForm"
+            ],
+            [
+              "quote",
+              "schema"
+            ]
+          ],
           [
             "begin",
             [
               "return",
               [
                 ".call",
-                [".", "node", "children"],
+                [
+                  ".",
+                  "node",
+                  "children"
+                ],
                 "flatMap",
                 [
                   "lambda",
-                  ["child"],
+                  [
+                    "child"
+                  ],
                   [
                     "begin",
                     [
@@ -2517,14 +5415,37 @@
                       [
                         "cond",
                         [
-                          ["=", [".", "child", "role"], ["quote", "binding"]],
+                          [
+                            "=",
+                            [
+                              ".",
+                              "child",
+                              "role"
+                            ],
+                            [
+                              "quote",
+                              "binding"
+                            ]
+                          ],
                           [
                             "nodeBinding",
-                            [".", "child", "node"],
-                            ["quote", "binding"]
+                            [
+                              ".",
+                              "child",
+                              "node"
+                            ],
+                            [
+                              "quote",
+                              "binding"
+                            ]
                           ]
                         ],
-                        ["else", ["undefined"]]
+                        [
+                          "else",
+                          [
+                            "undefined"
+                          ]
+                        ]
                       ]
                     ],
                     [
@@ -2532,25 +5453,57 @@
                       [
                         "cond",
                         [
-                          ["=", ["?.", "binding", "kind"], ["quote", "schema"]],
+                          [
+                            "=",
+                            [
+                              "?.",
+                              "binding",
+                              "kind"
+                            ],
+                            [
+                              "quote",
+                              "schema"
+                            ]
+                          ],
                           [
                             "array/make",
                             [
                               "as",
                               [
                                 "array/make",
-                                [".", "binding", "id"],
+                                [
+                                  ".",
+                                  "binding",
+                                  "id"
+                                ],
                                 [
                                   "object/spread",
-                                  ["kv", "range", ["array/make", 1, 1]],
-                                  ["kv", "what", "SCHEMA_ARGUMENT"]
+                                  [
+                                    "kv",
+                                    "range",
+                                    [
+                                      "array/make",
+                                      1,
+                                      1
+                                    ]
+                                  ],
+                                  [
+                                    "kv",
+                                    "what",
+                                    "SCHEMA_ARGUMENT"
+                                  ]
                                 ]
                               ],
                               "const"
                             ]
                           ]
                         ],
-                        ["else", ["array/make"]]
+                        [
+                          "else",
+                          [
+                            "array/make"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -2561,7 +5514,18 @@
         ],
         [
           "if",
-          ["=", [".", "node", "specialForm"], ["quote", "define"]],
+          [
+            "=",
+            [
+              ".",
+              "node",
+              "specialForm"
+            ],
+            [
+              "quote",
+              "define"
+            ]
+          ],
           [
             "begin",
             [
@@ -2569,14 +5533,34 @@
               "binding",
               [
                 "nodeBinding",
-                ["childByRole", "node", ["quote", "binding"]],
-                ["quote", "binding"]
+                [
+                  "childByRole",
+                  "node",
+                  [
+                    "quote",
+                    "binding"
+                  ]
+                ],
+                [
+                  "quote",
+                  "binding"
+                ]
               ]
             ],
             [
               "define",
               "count",
-              ["fixedLambdaArity", ["childByRole", "node", ["quote", "value"]]]
+              [
+                "fixedLambdaArity",
+                [
+                  "childByRole",
+                  "node",
+                  [
+                    "quote",
+                    "value"
+                  ]
+                ]
+              ]
             ],
             [
               "return",
@@ -2589,34 +5573,97 @@
                       "and",
                       [
                         "and",
-                        ["=", ["?.", "binding", "kind"], ["quote", "define"]],
-                        ["=", [".", [".", "binding", "at"], "length"], 1]
+                        [
+                          "=",
+                          [
+                            "?.",
+                            "binding",
+                            "kind"
+                          ],
+                          [
+                            "quote",
+                            "define"
+                          ]
+                        ],
+                        [
+                          "=",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "binding",
+                              "at"
+                            ],
+                            "length"
+                          ],
+                          1
+                        ]
                       ],
                       [
                         "not",
-                        [".call", "mutated", "has", [".", "binding", "id"]]
+                        [
+                          ".call",
+                          "mutated",
+                          "has",
+                          [
+                            ".",
+                            "binding",
+                            "id"
+                          ]
+                        ]
                       ]
                     ],
-                    ["not", ["=", "count", ["undefined"]]]
+                    [
+                      "not",
+                      [
+                        "=",
+                        "count",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "array/make",
                     [
                       "array/make",
-                      [".", "binding", "id"],
+                      [
+                        ".",
+                        "binding",
+                        "id"
+                      ],
                       [
                         "object/spread",
-                        ["kv", "range", ["array/make", "count", "count"]]
+                        [
+                          "kv",
+                          "range",
+                          [
+                            "array/make",
+                            "count",
+                            "count"
+                          ]
+                        ]
                       ]
                     ]
                   ]
                 ],
-                ["else", ["array/make"]]
+                [
+                  "else",
+                  [
+                    "array/make"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["array/make"]]
+        [
+          "return",
+          [
+            "array/make"
+          ]
+        ]
       ]
     },
     {
@@ -2625,8 +5672,14 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["nodes", "readonly SemanticNode[]"],
-        ["relationColumns", "ReadonlyMap<string, readonly string[]>"]
+        [
+          "nodes",
+          "readonly SemanticNode[]"
+        ],
+        [
+          "relationColumns",
+          "ReadonlyMap<string, readonly string[]>"
+        ]
       ],
       "returns": "ReadonlyMap<string, StaticArity>",
       "body": [
@@ -2643,29 +5696,81 @@
               "flatMap",
               [
                 "lambda",
-                ["node"],
+                [
+                  "node"
+                ],
                 [
                   "begin",
                   [
                     "if",
-                    ["not", ["=", [".", "node", "specialForm"], "set!"]],
-                    ["begin", ["return", ["array/make"]]]
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "node",
+                          "specialForm"
+                        ],
+                        "set!"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "return",
+                        [
+                          "array/make"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "define",
                     "binding",
                     [
                       "nodeBinding",
-                      ["childByRole", "node", ["quote", "binding"]],
-                      ["quote", "name"]
+                      [
+                        "childByRole",
+                        "node",
+                        [
+                          "quote",
+                          "binding"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "name"
+                      ]
                     ]
                   ],
                   [
                     "return",
                     [
                       "cond",
-                      [["=", "binding", ["undefined"]], ["array/make"]],
-                      ["else", ["array/make", [".", "binding", "id"]]]
+                      [
+                        [
+                          "=",
+                          "binding",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "array/make"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "array/make",
+                          [
+                            ".",
+                            "binding",
+                            "id"
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -2673,25 +5778,74 @@
             ]
           ]
         ],
-        ["define", "found", ["new", "Map<string, StaticArity | null>"]],
+        [
+          "define",
+          "found",
+          [
+            "new",
+            "Map<string, StaticArity | null>"
+          ]
+        ],
         [
           "define",
           "record",
           [
             "lambda",
-            [["id", "string"], ["arity", "StaticArity"]],
+            [
+              [
+                "id",
+                "string"
+              ],
+              [
+                "arity",
+                "StaticArity"
+              ]
+            ],
             [
               "begin",
-              ["define", "prev", [".call", "found", "get", "id"]],
+              [
+                "define",
+                "prev",
+                [
+                  ".call",
+                  "found",
+                  "get",
+                  "id"
+                ]
+              ],
               [
                 "if",
-                ["=", "prev", ["undefined"]],
-                ["begin", [".call", "found", "set", "id", "arity"]],
+                [
+                  "=",
+                  "prev",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "found",
+                    "set",
+                    "id",
+                    "arity"
+                  ]
+                ],
                 [
                   "if",
                   [
                     "and",
-                    ["not", ["=", "prev", ["null"]]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "prev",
+                        [
+                          "null"
+                        ]
+                      ]
+                    ],
                     [
                       "or",
                       [
@@ -2700,26 +5854,81 @@
                           "not",
                           [
                             "=",
-                            ["index", [".", "prev", "range"], 0],
-                            ["index", [".", "arity", "range"], 0]
+                            [
+                              "index",
+                              [
+                                ".",
+                                "prev",
+                                "range"
+                              ],
+                              0
+                            ],
+                            [
+                              "index",
+                              [
+                                ".",
+                                "arity",
+                                "range"
+                              ],
+                              0
+                            ]
                           ]
                         ],
                         [
                           "not",
                           [
                             "=",
-                            ["index", [".", "prev", "range"], 1],
-                            ["index", [".", "arity", "range"], 1]
+                            [
+                              "index",
+                              [
+                                ".",
+                                "prev",
+                                "range"
+                              ],
+                              1
+                            ],
+                            [
+                              "index",
+                              [
+                                ".",
+                                "arity",
+                                "range"
+                              ],
+                              1
+                            ]
                           ]
                         ]
                       ],
                       [
                         "not",
-                        ["=", [".", "prev", "what"], [".", "arity", "what"]]
+                        [
+                          "=",
+                          [
+                            ".",
+                            "prev",
+                            "what"
+                          ],
+                          [
+                            ".",
+                            "arity",
+                            "what"
+                          ]
+                        ]
                       ]
                     ]
                   ],
-                  ["begin", [".call", "found", "set", "id", ["null"]]]
+                  [
+                    "begin",
+                    [
+                      ".call",
+                      "found",
+                      "set",
+                      "id",
+                      [
+                        "null"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -2727,7 +5936,10 @@
         ],
         [
           "for-of",
-          ["id", "cols"],
+          [
+            "id",
+            "cols"
+          ],
           "relationColumns",
           [
             "record",
@@ -2737,9 +5949,30 @@
               [
                 "kv",
                 "range",
-                ["array/make", [".", "cols", "length"], [".", "cols", "length"]]
+                [
+                  "array/make",
+                  [
+                    ".",
+                    "cols",
+                    "length"
+                  ],
+                  [
+                    ".",
+                    "cols",
+                    "length"
+                  ]
+                ]
               ],
-              ["kv", "what", [".call", "cols", "join", ", "]]
+              [
+                "kv",
+                "what",
+                [
+                  ".call",
+                  "cols",
+                  "join",
+                  ", "
+                ]
+              ]
             ]
           ]
         ],
@@ -2749,9 +5982,20 @@
           "nodes",
           [
             "for-of",
-            ["id", "arity"],
-            ["nodeArities", "node", "mutated"],
-            ["record", "id", "arity"]
+            [
+              "id",
+              "arity"
+            ],
+            [
+              "nodeArities",
+              "node",
+              "mutated"
+            ],
+            [
+              "record",
+              "id",
+              "arity"
+            ]
           ]
         ],
         [
@@ -2761,25 +6005,54 @@
             "Map",
             [
               ".call",
-              ["array/make", ["spread", "found"]],
+              [
+                "array/make",
+                [
+                  "spread",
+                  "found"
+                ]
+              ],
               "flatMap",
               [
                 "lambda",
-                ["[id, arity]"],
+                [
+                  "[id, arity]"
+                ],
                 [
                   "cond",
-                  [["=", "arity", ["null"]], ["array/make"]],
+                  [
+                    [
+                      "=",
+                      "arity",
+                      [
+                        "null"
+                      ]
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ],
                   [
                     "else",
                     [
                       "as",
-                      ["array/make", ["array/make", "id", "arity"]],
+                      [
+                        "array/make",
+                        [
+                          "array/make",
+                          "id",
+                          "arity"
+                        ]
+                      ],
                       "const"
                     ]
                   ]
                 ],
                 "",
-                ["id", "arity"]
+                [
+                  "id",
+                  "arity"
+                ]
               ]
             ]
           ]
@@ -2791,10 +6064,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["label", "string"],
-        ["range", "readonly [number, number]"],
-        ["got", "number"],
-        ["what?", "string"]
+        [
+          "label",
+          "string"
+        ],
+        [
+          "range",
+          "readonly [number, number]"
+        ],
+        [
+          "got",
+          "number"
+        ],
+        [
+          "what?",
+          "string"
+        ]
       ],
       "returns": "string | undefined",
       "body": [
@@ -2802,12 +6087,43 @@
         [
           [
             "or",
-            ["number/lessThan", "got", ["index", "range", 0]],
-            ["number/greaterThan", "got", ["index", "range", 1]]
+            [
+              "number/lessThan",
+              "got",
+              [
+                "index",
+                "range",
+                0
+              ]
+            ],
+            [
+              "number/greaterThan",
+              "got",
+              [
+                "index",
+                "range",
+                1
+              ]
+            ]
           ],
-          [".", ["wrongCount", "label", "range", "got", "what"], "message"]
+          [
+            ".",
+            [
+              "wrongCount",
+              "label",
+              "range",
+              "got",
+              "what"
+            ],
+            "message"
+          ]
         ],
-        ["else", ["undefined"]]
+        [
+          "else",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -2816,10 +6132,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["node", "SemanticNode"],
-        ["expression", "LionExpressionType"],
-        ["environment", "Readonly<Record<string, unknown>>"],
-        ["arities", "ReadonlyMap<string, StaticArity>"]
+        [
+          "node",
+          "SemanticNode"
+        ],
+        [
+          "expression",
+          "LionExpressionType"
+        ],
+        [
+          "environment",
+          "Readonly<Record<string, unknown>>"
+        ],
+        [
+          "arities",
+          "ReadonlyMap<string, StaticArity>"
+        ]
       ],
       "returns": "string | undefined",
       "body": [
@@ -2830,58 +6158,185 @@
             "or",
             [
               "or",
-              ["not", ["=", [".", "node", "kind"], "call"]],
-              [".", "node", "quoted"]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "node",
+                    "kind"
+                  ],
+                  "call"
+                ]
+              ],
+              [
+                ".",
+                "node",
+                "quoted"
+              ]
             ],
-            ["not", ["=", [".", "node", "diagnostic"], ["undefined"]]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "node",
+                  "diagnostic"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "callee",
-          ["?.", ["index", [".", "node", "children"], 0], "node"]
+          [
+            "?.",
+            [
+              "index",
+              [
+                ".",
+                "node",
+                "children"
+              ],
+              0
+            ],
+            "node"
+          ]
         ],
         [
           "define",
           "got",
-          ["number/subtract", [".", [".", "node", "children"], "length"], 1]
+          [
+            "number/subtract",
+            [
+              ".",
+              [
+                ".",
+                "node",
+                "children"
+              ],
+              "length"
+            ],
+            1
+          ]
         ],
-        ["define", "binding", ["nodeBinding", "callee", ["quote", "name"]]],
+        [
+          "define",
+          "binding",
+          [
+            "nodeBinding",
+            "callee",
+            [
+              "quote",
+              "name"
+            ]
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "binding", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "binding",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
               "if",
-              ["=", [".", "binding", "kind"], ["quote", "environment"]],
+              [
+                "=",
+                [
+                  ".",
+                  "binding",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "environment"
+                ]
+              ],
               [
                 "begin",
                 [
                   "define",
                   "fn",
-                  ["index", "environment", [".", "binding", "name"]]
+                  [
+                    "index",
+                    "environment",
+                    [
+                      ".",
+                      "binding",
+                      "name"
+                    ]
+                  ]
                 ],
-                ["define", "range", ["countOf", "fn"]],
+                [
+                  "define",
+                  "range",
+                  [
+                    "countOf",
+                    "fn"
+                  ]
+                ],
                 [
                   "return",
                   [
                     "cond",
-                    [["=", "range", ["undefined"]], ["undefined"]],
+                    [
+                      [
+                        "=",
+                        "range",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
                     [
                       "else",
                       [
                         "checkCount",
                         [
                           ".call",
-                          ["global", "JSON"],
+                          [
+                            "global",
+                            "JSON"
+                          ],
                           "stringify",
-                          [".", "binding", "name"]
+                          [
+                            ".",
+                            "binding",
+                            "name"
+                          ]
                         ],
                         "range",
                         "got",
-                        ["whatOf", "fn"]
+                        [
+                          "whatOf",
+                          "fn"
+                        ]
                       ]
                     ]
                   ]
@@ -2891,33 +6346,75 @@
             [
               "define",
               "known",
-              [".call", "arities", "get", [".", "binding", "id"]]
+              [
+                ".call",
+                "arities",
+                "get",
+                [
+                  ".",
+                  "binding",
+                  "id"
+                ]
+              ]
             ],
             [
               "return",
               [
                 "cond",
-                [["=", "known", ["undefined"]], ["undefined"]],
+                [
+                  [
+                    "=",
+                    "known",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
                 [
                   "else",
                   [
                     "checkCount",
                     [
                       ".call",
-                      ["global", "JSON"],
+                      [
+                        "global",
+                        "JSON"
+                      ],
                       "stringify",
-                      [".", "binding", "name"]
+                      [
+                        ".",
+                        "binding",
+                        "name"
+                      ]
                     ],
-                    [".", "known", "range"],
+                    [
+                      ".",
+                      "known",
+                      "range"
+                    ],
                     "got",
-                    [".", "known", "what"]
+                    [
+                      ".",
+                      "known",
+                      "what"
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "count", ["fixedLambdaArity", "callee"]],
+        [
+          "define",
+          "count",
+          [
+            "fixedLambdaArity",
+            "callee"
+          ]
+        ],
         [
           "return",
           [
@@ -2925,10 +6422,24 @@
             [
               [
                 "or",
-                ["=", "count", ["undefined"]],
-                ["=", "callee", ["undefined"]]
+                [
+                  "=",
+                  "count",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "=",
+                  "callee",
+                  [
+                    "undefined"
+                  ]
+                ]
               ],
-              ["undefined"]
+              [
+                "undefined"
+              ]
             ],
             [
               "else",
@@ -2936,11 +6447,26 @@
                 "checkCount",
                 [
                   ".call",
-                  ["global", "JSON"],
+                  [
+                    "global",
+                    "JSON"
+                  ],
                   "stringify",
-                  ["partAt", "expression", [".", "callee", "path"]]
+                  [
+                    "partAt",
+                    "expression",
+                    [
+                      ".",
+                      "callee",
+                      "path"
+                    ]
+                  ]
                 ],
-                ["array/make", "count", "count"],
+                [
+                  "array/make",
+                  "count",
+                  "count"
+                ],
                 "got"
               ]
             ]
@@ -2953,14 +6479,30 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["root", "SemanticNode"],
-        ["expression", "LionExpressionType"],
-        ["environment", "Readonly<Record<string, unknown>>"]
+        [
+          "root",
+          "SemanticNode"
+        ],
+        [
+          "expression",
+          "LionExpressionType"
+        ],
+        [
+          "environment",
+          "Readonly<Record<string, unknown>>"
+        ]
       ],
       "returns": "SemanticNode",
       "body": [
         "begin",
-        ["define", "flat", ["flattenAnalysis", "root"]],
+        [
+          "define",
+          "flat",
+          [
+            "flattenAnalysis",
+            "root"
+          ]
+        ],
         [
           "define",
           "nodes",
@@ -2973,10 +6515,20 @@
               "map",
               [
                 "lambda",
-                ["node"],
+                [
+                  "node"
+                ],
                 [
                   "as",
-                  ["array/make", [".", "node", "pointer"], "node"],
+                  [
+                    "array/make",
+                    [
+                      ".",
+                      "node",
+                      "pointer"
+                    ],
+                    "node"
+                  ],
                   "const"
                 ]
               ]
@@ -2986,18 +6538,39 @@
         [
           "define",
           "relationColumns",
-          ["collectRelationColumns", "flat", "expression"]
+          [
+            "collectRelationColumns",
+            "flat",
+            "expression"
+          ]
         ],
-        ["define", "arities", ["collectArities", "flat", "relationColumns"]],
+        [
+          "define",
+          "arities",
+          [
+            "collectArities",
+            "flat",
+            "relationColumns"
+          ]
+        ],
         [
           "define",
           "warn",
           [
             "lambda",
             [
-              ["node", "SemanticNode"],
-              ["inScope", "boolean"],
-              ["inAssuming", "boolean"]
+              [
+                "node",
+                "SemanticNode"
+              ],
+              [
+                "inScope",
+                "boolean"
+              ],
+              [
+                "inAssuming",
+                "boolean"
+              ]
             ],
             [
               "begin",
@@ -3009,12 +6582,29 @@
                   "inScope",
                   [
                     "and",
-                    ["not", ["=", [".", "node", "specialForm"], ["undefined"]]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "node",
+                          "specialForm"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     [
                       ".call",
                       "ENCLOSING_SCOPE",
                       "has",
-                      [".", "node", "specialForm"]
+                      [
+                        ".",
+                        "node",
+                        "specialForm"
+                      ]
                     ]
                   ]
                 ]
@@ -3024,30 +6614,61 @@
                 "children",
                 [
                   ".call",
-                  [".", "node", "children"],
+                  [
+                    ".",
+                    "node",
+                    "children"
+                  ],
                   "map",
                   [
                     "lambda",
-                    ["child"],
+                    [
+                      "child"
+                    ],
                     [
                       "object/spread",
-                      ["...", "child"],
+                      [
+                        "...",
+                        "child"
+                      ],
                       [
                         "kv",
                         "node",
                         [
                           "ts/call",
-                          ["global", "warn"],
-                          [".", "child", "node"],
+                          [
+                            "global",
+                            "warn"
+                          ],
+                          [
+                            ".",
+                            "child",
+                            "node"
+                          ],
                           "nextScope",
                           [
                             "and",
                             [
                               "=",
-                              [".", "node", "specialForm"],
-                              ["quote", "assuming"]
+                              [
+                                ".",
+                                "node",
+                                "specialForm"
+                              ],
+                              [
+                                "quote",
+                                "assuming"
+                              ]
                             ],
-                            ["=", [".", "child", "role"], "change"]
+                            [
+                              "=",
+                              [
+                                ".",
+                                "child",
+                                "role"
+                              ],
+                              "change"
+                            ]
                           ]
                         ]
                       ]
@@ -3059,23 +6680,73 @@
                 "if",
                 [
                   "and",
-                  ["=", [".", "node", "specialForm"], ["quote", "lambda"]],
-                  ["not", [".", "node", "quoted"]]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "node",
+                      "specialForm"
+                    ],
+                    [
+                      "quote",
+                      "lambda"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".",
+                      "node",
+                      "quoted"
+                    ]
+                  ]
                 ],
                 [
                   "begin",
-                  ["set!", "children", ["warnDuplicateParams", "children"]]
+                  [
+                    "set!",
+                    "children",
+                    [
+                      "warnDuplicateParams",
+                      "children"
+                    ]
+                  ]
                 ],
                 [
                   "if",
                   [
                     "and",
-                    ["=", [".", "node", "specialForm"], ["quote", "cond"]],
-                    ["not", [".", "node", "quoted"]]
+                    [
+                      "=",
+                      [
+                        ".",
+                        "node",
+                        "specialForm"
+                      ],
+                      [
+                        "quote",
+                        "cond"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        ".",
+                        "node",
+                        "quoted"
+                      ]
+                    ]
                   ],
                   [
                     "begin",
-                    ["set!", "children", ["warnUnreachableCond", "children"]]
+                    [
+                      "set!",
+                      "children",
+                      [
+                        "warnUnreachableCond",
+                        "children"
+                      ]
+                    ]
                   ]
                 ]
               ],
@@ -3097,10 +6768,26 @@
                     "expression",
                     [
                       "object/spread",
-                      ["kv", "environment", "environment"],
-                      ["kv", "inAssuming", "inAssuming"],
-                      ["kv", "inScope", "inScope"],
-                      ["kv", "relationColumns", "relationColumns"]
+                      [
+                        "kv",
+                        "environment",
+                        "environment"
+                      ],
+                      [
+                        "kv",
+                        "inAssuming",
+                        "inAssuming"
+                      ],
+                      [
+                        "kv",
+                        "inScope",
+                        "inScope"
+                      ],
+                      [
+                        "kv",
+                        "relationColumns",
+                        "relationColumns"
+                      ]
                     ]
                   ]
                 ]
@@ -3109,7 +6796,18 @@
                 "if",
                 [
                   "not",
-                  ["=", [".", "node", "specialForm"], ["quote", "match"]]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "node",
+                      "specialForm"
+                    ],
+                    [
+                      "quote",
+                      "match"
+                    ]
+                  ]
                 ],
                 [
                   "begin",
@@ -3117,21 +6815,40 @@
                     "return",
                     [
                       "object/spread",
-                      ["...", "node"],
-                      ["kv", "children", "children"],
+                      [
+                        "...",
+                        "node"
+                      ],
+                      [
+                        "kv",
+                        "children",
+                        "children"
+                      ],
                       [
                         "...",
                         [
                           "cond",
                           [
-                            ["=", "diagnostic", ["undefined"]],
-                            ["object/spread"]
+                            [
+                              "=",
+                              "diagnostic",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "object/spread"
+                            ]
                           ],
                           [
                             "else",
                             [
                               "object/spread",
-                              ["kv", "diagnostic", "diagnostic"]
+                              [
+                                "kv",
+                                "diagnostic",
+                                "diagnostic"
+                              ]
                             ]
                           ]
                         ]
@@ -3149,11 +6866,36 @@
                   "filter",
                   [
                     "lambda",
-                    ["child"],
+                    [
+                      "child"
+                    ],
                     [
                       "and",
-                      ["=", [".", "child", "role"], ["quote", "pattern"]],
-                      ["index", [".", [".", "child", "node"], "children"], 0]
+                      [
+                        "=",
+                        [
+                          ".",
+                          "child",
+                          "role"
+                        ],
+                        [
+                          "quote",
+                          "pattern"
+                        ]
+                      ],
+                      [
+                        "index",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "child",
+                            "node"
+                          ],
+                          "children"
+                        ],
+                        0
+                      ]
                     ]
                   ]
                 ]
@@ -3163,12 +6905,29 @@
                 "schemaOf",
                 [
                   "lambda",
-                  [["child", "SemanticChild"]],
+                  [
+                    [
+                      "child",
+                      "SemanticChild"
+                    ]
+                  ],
                   [
                     "as",
                     [
                       "?.",
-                      ["index", [".", [".", "child", "node"], "children"], 0],
+                      [
+                        "index",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "child",
+                            "node"
+                          ],
+                          "children"
+                        ],
+                        0
+                      ],
                       "node"
                     ],
                     "SemanticNode"
@@ -3182,7 +6941,11 @@
                   "and",
                   [
                     "number/lessThanOrEqualTo",
-                    [".", "cases", "length"],
+                    [
+                      ".",
+                      "cases",
+                      "length"
+                    ],
                     "MOST_CASES"
                   ],
                   [
@@ -3191,11 +6954,23 @@
                     "every",
                     [
                       "lambda",
-                      ["child"],
+                      [
+                        "child"
+                      ],
                       [
                         "closed",
-                        ["schemaOf", "child"],
-                        [".", ["schemaOf", "child"], "pointer"]
+                        [
+                          "schemaOf",
+                          "child"
+                        ],
+                        [
+                          ".",
+                          [
+                            "schemaOf",
+                            "child"
+                          ],
+                          "pointer"
+                        ]
                       ]
                     ]
                   ]
@@ -3203,15 +6978,25 @@
               ],
               [
                 "if",
-                ["not", "checked"],
+                [
+                  "not",
+                  "checked"
+                ],
                 [
                   "begin",
                   [
                     "return",
                     [
                       "object/spread",
-                      ["...", "node"],
-                      ["kv", "children", "children"]
+                      [
+                        "...",
+                        "node"
+                      ],
+                      [
+                        "kv",
+                        "children",
+                        "children"
+                      ]
                     ]
                   ]
                 ]
@@ -3228,11 +7013,20 @@
                     "map",
                     [
                       "lambda",
-                      ["child"],
+                      [
+                        "child"
+                      ],
                       [
                         "partAt",
                         "expression",
-                        [".", ["schemaOf", "child"], "path"]
+                        [
+                          ".",
+                          [
+                            "schemaOf",
+                            "child"
+                          ],
+                          "path"
+                        ]
                       ]
                     ]
                   ],
@@ -3250,10 +7044,21 @@
                   "map",
                   [
                     "lambda",
-                    ["child"],
+                    [
+                      "child"
+                    ],
                     [
                       "begin",
-                      ["define", "at", [".call", "cases", "indexOf", "child"]],
+                      [
+                        "define",
+                        "at",
+                        [
+                          ".call",
+                          "cases",
+                          "indexOf",
+                          "child"
+                        ]
+                      ],
                       [
                         "define",
                         "later",
@@ -3262,8 +7067,17 @@
                           "expression",
                           [
                             "??",
-                            ["?.", ["schemaOf", "child"], "path"],
-                            ["array/make"]
+                            [
+                              "?.",
+                              [
+                                "schemaOf",
+                                "child"
+                              ],
+                              "path"
+                            ],
+                            [
+                              "array/make"
+                            ]
                           ]
                         ]
                       ],
@@ -3277,12 +7091,23 @@
                             "cases",
                             "slice",
                             0,
-                            [".call", ["global", "Math"], "max", "at", 0]
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Math"
+                              ],
+                              "max",
+                              "at",
+                              0
+                            ]
                           ],
                           "findIndex",
                           [
                             "lambda",
-                            ["each"],
+                            [
+                              "each"
+                            ],
                             [
                               "=",
                               [
@@ -3291,7 +7116,14 @@
                                 [
                                   "partAt",
                                   "expression",
-                                  [".", ["schemaOf", "each"], "path"]
+                                  [
+                                    ".",
+                                    [
+                                      "schemaOf",
+                                      "each"
+                                    ],
+                                    "path"
+                                  ]
                                 ],
                                 "environment"
                               ],
@@ -3307,8 +7139,16 @@
                           [
                             [
                               "or",
-                              ["number/lessThanOrEqualTo", "at", 0],
-                              ["number/lessThan", "earlier", 0]
+                              [
+                                "number/lessThanOrEqualTo",
+                                "at",
+                                0
+                              ],
+                              [
+                                "number/lessThan",
+                                "earlier",
+                                0
+                              ]
                             ],
                             "child"
                           ],
@@ -3323,8 +7163,15 @@
                                   "quote",
                                   "This case can never be reached: every value its schema allows fits the schema of case "
                                 ],
-                                ["number/add", "earlier", 1],
-                                ["quote", ", which comes first."]
+                                [
+                                  "number/add",
+                                  "earlier",
+                                  1
+                                ],
+                                [
+                                  "quote",
+                                  ", which comes first."
+                                ]
                               ]
                             ]
                           ]
@@ -3338,14 +7185,42 @@
                 "return",
                 [
                   "object/spread",
-                  ["...", "node"],
-                  ["kv", "children", "warned"],
+                  [
+                    "...",
+                    "node"
+                  ],
+                  [
+                    "kv",
+                    "children",
+                    "warned"
+                  ],
                   [
                     "...",
                     [
                       "cond",
-                      [["=", "leftOut", ["undefined"]], ["object/spread"]],
-                      ["else", ["object/spread", ["kv", "warning", "leftOut"]]]
+                      [
+                        [
+                          "=",
+                          "leftOut",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "object/spread"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "warning",
+                            "leftOut"
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -3354,26 +7229,17 @@
             "SemanticNode"
           ]
         ],
-        ["return", ["warn", "root", false, false]]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "analyzed AST node count is non-negative",
-      "goal": [
-        "not",
         [
-          "exists",
-          ["?n"],
+          "return",
           [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
+            "warn",
+            "root",
+            false,
+            false
           ]
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

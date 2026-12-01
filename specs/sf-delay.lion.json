@@ -1,36 +1,53 @@
 {
   "module": "sf-delay",
   "target": "packages/core/src/evaluation/special-forms/delay.ts",
+  "tier": "compiled-module",
   "description": "Lion `delay` and `force` special forms implementing memoized lazy promises.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["LogicError"]
+      "names": [
+        "LogicError"
+      ]
     },
     {
       "from": "@/evaluation/compiled",
-      "names": ["toEffect"],
-      "typeNames": ["Compiled"]
+      "names": [
+        "toEffect"
+      ],
+      "typeNames": [
+        "Compiled"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "typeNames": ["Scope"]
+      "typeNames": [
+        "Scope"
+      ]
     },
     {
       "from": "@/evaluation/evaluate",
-      "names": ["compile"]
+      "names": [
+        "compile"
+      ]
     },
     {
       "from": "@/schemas/evaluation",
-      "typeNames": ["DelayFormSchema"]
+      "typeNames": [
+        "DelayFormSchema"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluateResult"]
+      "typeNames": [
+        "EvaluateResult"
+      ]
     }
   ],
   "classes": [
@@ -60,14 +77,35 @@
         {
           "kind": "constructor",
           "name": "constructor",
-          "params": [["run", "() => unknown"]],
-          "body": ["begin", ["set-prop!", "this", "run", "run"]]
+          "params": [
+            [
+              "run",
+              "() => unknown"
+            ]
+          ],
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "run",
+              "run"
+            ]
+          ]
         },
         {
           "doc": "A promise is not data, so JSON writes nothing for it, as it writes nothing for a function, and never its insides.",
           "name": "toJSON",
           "params": [],
-          "body": ["begin", ["return", ["undefined"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         },
         {
           "doc": "Whether `value/force` has made its value.",
@@ -76,7 +114,23 @@
           "params": [],
           "body": [
             "begin",
-            ["return", ["not", ["=", [".", "this", "given"], ["undefined"]]]]
+            [
+              "return",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "this",
+                    "given"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ]
           ]
         },
         {
@@ -88,7 +142,20 @@
             "begin",
             [
               "if",
-              ["not", ["=", [".", "this", "given"], ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "this",
+                    "given"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "begin",
                 [
@@ -97,14 +164,26 @@
                     ".call",
                     "Effect",
                     "succeed",
-                    [".", [".", "this", "given"], "value"]
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "given"
+                      ],
+                      "value"
+                    ]
                   ]
                 ]
               ]
             ],
             [
               "if",
-              [".", "this", "running"],
+              [
+                ".",
+                "this",
+                "running"
+              ],
               [
                 "begin",
                 [
@@ -129,7 +208,12 @@
                 ]
               ]
             ],
-            ["set-prop!", "this", "running", true],
+            [
+              "set-prop!",
+              "this",
+              "running",
+              true
+            ],
             [
               "return",
               [
@@ -138,7 +222,18 @@
                   ".call",
                   "Effect",
                   "suspend",
-                  ["lambda", [], ["toEffect", [".call", "this", "run"]]]
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "toEffect",
+                      [
+                        ".call",
+                        "this",
+                        "run"
+                      ]
+                    ]
+                  ]
                 ],
                 "pipe",
                 [
@@ -147,7 +242,9 @@
                   "tap",
                   [
                     "lambda",
-                    ["value"],
+                    [
+                      "value"
+                    ],
                     [
                       ".call",
                       "Effect",
@@ -161,7 +258,14 @@
                             "set-prop!",
                             "this",
                             "given",
-                            ["object/spread", ["kv", "value", "value"]]
+                            [
+                              "object/spread",
+                              [
+                                "kv",
+                                "value",
+                                "value"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -179,7 +283,15 @@
                     [
                       "lambda",
                       [],
-                      ["begin", ["set-prop!", "this", "running", false]]
+                      [
+                        "begin",
+                        [
+                          "set-prop!",
+                          "this",
+                          "running",
+                          false
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -194,43 +306,58 @@
     {
       "name": "compileDelay",
       "doc": "Makes a promise of an expression, written in the scope the form is in, as Racket's `delay` does. Nothing runs until `value/force` asks.",
-      "localNames": ["_", "expression", "scope"],
+      "localNames": [
+        "_",
+        "expression",
+        "scope"
+      ],
       "runtimeOnly": true,
       "params": [
-        ["[_, expression]", "typeof DelayFormSchema.Type"],
-        ["scope", "Scope | undefined"]
+        [
+          "[_, expression]",
+          "typeof DelayFormSchema.Type"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "Compiled",
       "body": [
         "begin",
-        ["define", "compiled", ["compile", "expression", "scope"]],
+        [
+          "define",
+          "compiled",
+          [
+            "compile",
+            "expression",
+            "scope"
+          ]
+        ],
         [
           "return",
           [
             "lambda",
-            ["environment"],
-            ["new", "Delayed", ["lambda", [], ["compiled", "environment", 0]]]
+            [
+              "environment"
+            ],
+            [
+              "new",
+              "Delayed",
+              [
+                "lambda",
+                [],
+                [
+                  "compiled",
+                  "environment",
+                  0
+                ]
+              ]
+            ]
           ]
         ]
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "memoized promise force count is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

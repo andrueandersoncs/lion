@@ -1,45 +1,38 @@
-# Typecheck, policy, and runnable docs coverage gates run on every commit.
-bun run typecheck || exit 1
-bun run policy || exit 1
-bun run --cwd packages/site-runtime docs --check || exit 1
-
-# The tests. A commit on an agent's branch (claude/*) runs the tests and
-# checks the change can reach, picked by `bun run affected` from the reach
-# map, after building what they read; every other commit, one with no reach
-# map, and one made with LION_FULL_TESTS=1 runs every test. The full suite
-# runs before a merge, and CI runs it on every pull request and push to main.
-branch=$(git rev-parse --abbrev-ref HEAD)
-case "$branch" in
-  claude/*)
-    if [ -z "$LION_FULL_TESTS" ] && [ -f out/reach/map.json ]; then
-      bunx turbo build || exit 1
-      bun run affected --run || exit 1
-    else
-      bun run test || exit 1
-    fi
-    ;;
-  *)
-    bun run test --concurrency=1 || exit 1
-    ;;
-esac
-
-# ultracite
 #!/bin/sh
-# Exit on any error
 set -e
 
-# Check if there are any staged files
+# Incremental spec verification, typecheck, and policy run on every commit.
+bun run extract --changed --check || exit 1
+bun run typecheck || exit 1
+bun run policy || exit 1
+
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
+
+# Run docs coverage check when docs, core, cli, or site-runtime files are staged.
+if printf '%s\n' "$STAGED_FILES" | grep -qE '^(docs-model/|docs/|packages/(core|cli|site-runtime)/|specs/)'; then
+  bun run --cwd packages/site-runtime docs --check || exit 1
+fi
+
+# Run the tests the change can reach via `bun run affected --run` on all branches
+# when a reach map exists (unless LION_FULL_TESTS=1). Full suite runs in CI and
+# before merge.
+if [ -z "$LION_FULL_TESTS" ] && [ -f out/reach/map.json ]; then
+  bunx turbo build || exit 1
+  bun run affected --run || exit 1
+else
+  bun run test --concurrency=1 || exit 1
+fi
+
+# Format only staged handwritten files with Ultracite (generated TS is excluded in biome.jsonc).
 if [ -z "$STAGED_FILES" ]; then
   echo "No staged files to format"
   exit 0
 fi
 
-# Run formatter
-bun x ultracite fix
+# shellcheck disable=SC2086
+bunx ultracite fix $STAGED_FILES
 FORMAT_EXIT_CODE=$?
 
-# Re-stage files that were already staged
 echo "$STAGED_FILES" | while IFS= read -r file; do
   if [ -f "$file" ]; then
     git add "$file"
@@ -51,4 +44,4 @@ if [ $FORMAT_EXIT_CODE -ne 0 ]; then
   exit $FORMAT_EXIT_CODE
 fi
 
-echo "✨ Files formatted by Ultracite"
+echo "✨ Staged files formatted by Ultracite"

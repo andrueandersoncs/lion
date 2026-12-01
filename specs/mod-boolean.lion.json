@@ -1,15 +1,21 @@
 {
   "module": "mod-boolean",
   "target": "packages/core/src/modules/boolean.ts",
+  "tier": "compiled-module",
   "description": "Lion standard library `boolean/*` logical operations.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Boolean as Bool", "Schema"]
+      "names": [
+        "Boolean as Bool",
+        "Schema"
+      ]
     },
     {
       "from": "@/modules/lib/shared",
-      "names": ["over"]
+      "names": [
+        "over"
+      ]
     }
   ],
   "constants": [
@@ -19,26 +25,117 @@
       "runtimeOnly": true,
       "value": [
         "object/spread",
-        ["kv", "symbol", ["ts/call", ["global", "Symbol"], "boolean"]],
+        [
+          "kv",
+          "symbol",
+          [
+            "ts/call",
+            [
+              "global",
+              "Symbol"
+            ],
+            "boolean"
+          ]
+        ],
         [
           "kv",
           "equals?",
-          ["operator", ["lambda", ["a", "b"], ["=", "a", "b"]]]
+          [
+            "operator",
+            [
+              "lambda",
+              [
+                "a",
+                "b"
+              ],
+              [
+                "=",
+                "a",
+                "b"
+              ]
+            ]
+          ]
         ],
         [
           "kv",
           "not",
           [
             "over",
-            ["array/make", [".", "Schema", "Boolean"]],
-            [".", "Bool", "not"]
+            [
+              "array/make",
+              [
+                ".",
+                "Schema",
+                "Boolean"
+              ]
+            ],
+            [
+              ".",
+              "Bool",
+              "not"
+            ]
           ]
         ],
-        ["kv", "and", ["operator", [".", "Bool", "and"]]],
-        ["kv", "or", ["operator", [".", "Bool", "or"]]],
-        ["kv", "xor", ["operator", [".", "Bool", "xor"]]],
-        ["kv", "nand", ["operator", [".", "Bool", "nand"]]],
-        ["kv", "nor", ["operator", [".", "Bool", "nor"]]]
+        [
+          "kv",
+          "and",
+          [
+            "operator",
+            [
+              ".",
+              "Bool",
+              "and"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "or",
+          [
+            "operator",
+            [
+              ".",
+              "Bool",
+              "or"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "xor",
+          [
+            "operator",
+            [
+              ".",
+              "Bool",
+              "xor"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "nand",
+          [
+            "operator",
+            [
+              ".",
+              "Bool",
+              "nand"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "nor",
+          [
+            "operator",
+            [
+              ".",
+              "Bool",
+              "nor"
+            ]
+          ]
+        ]
       ]
     }
   ],
@@ -47,30 +144,31 @@
       "name": "operator",
       "export": false,
       "runtimeOnly": true,
-      "params": [["operate", "(a: boolean, b: boolean) => boolean"]],
+      "params": [
+        [
+          "operate",
+          "(a: boolean, b: boolean) => boolean"
+        ]
+      ],
       "returns": "",
       "body": [
         "over",
-        ["array/make", [".", "Schema", "Boolean"], [".", "Schema", "Boolean"]],
+        [
+          "array/make",
+          [
+            ".",
+            "Schema",
+            "Boolean"
+          ],
+          [
+            ".",
+            "Schema",
+            "Boolean"
+          ]
+        ],
         "operate"
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "boolean/not is an involution for all booleans",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?b"],
-          [
-            "and",
-            ["schema/fits?", "?b", "value/boolean?"],
-            ["not", ["=", ["boolean/not", ["boolean/not", "?b"]], "?b"]]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

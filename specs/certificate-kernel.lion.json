@@ -1,13 +1,16 @@
 {
   "module": "certificate-kernel",
   "target": "packages/core/src/logic/certificate-kernel.ts",
+  "tier": "verified-kernel",
   "numericMode": "bigint",
   "description": "Verified Farkas, Chvatal-Gomory tightening, and integer dichotomy soundness kernel.",
   "imports": [
     {
       "from": "@/numbers/exact-math",
       "fromSpec": "specs/exact-math.lion.json",
-      "names": ["floorDiv"]
+      "names": [
+        "floorDiv"
+      ]
     }
   ],
   "types": {
@@ -17,54 +20,154 @@
     {
       "name": "isFalseConstant",
       "doc": "Whether a variable-free constraint `0 + constant <relation> 0` is false.",
-      "params": [["relation", "CertRelation"], ["constant", "bigint"]],
+      "params": [
+        [
+          "relation",
+          "CertRelation"
+        ],
+        [
+          "constant",
+          "bigint"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
         [
-          ["value/equals?", "relation", ">="],
-          ["number/lessThan", "constant", 0]
+          [
+            "value/equals?",
+            "relation",
+            ">="
+          ],
+          [
+            "number/lessThan",
+            "constant",
+            0
+          ]
         ],
         [
-          ["value/equals?", "relation", ">"],
-          ["number/lessThanOrEqualTo", "constant", 0]
+          [
+            "value/equals?",
+            "relation",
+            ">"
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            "constant",
+            0
+          ]
         ],
-        ["else", ["not", ["=", "constant", 0]]]
+        [
+          "else",
+          [
+            "not",
+            [
+              "=",
+              "constant",
+              0
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "isValidMultiplier",
       "doc": "Farkas soundness rule: inequalities only admit non-negative multipliers; equations admit any integer.",
-      "params": [["relation", "CertRelation"], ["multiplier", "bigint"]],
+      "params": [
+        [
+          "relation",
+          "CertRelation"
+        ],
+        [
+          "multiplier",
+          "bigint"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["value/equals?", "relation", "="],
-        ["number/greaterThanOrEqualTo", "multiplier", 0]
+        [
+          "value/equals?",
+          "relation",
+          "="
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "multiplier",
+          0
+        ]
       ]
     },
     {
       "name": "combineRelation",
       "doc": "Combines two constraint relations in a non-negative linear combination.",
-      "params": [["a", "CertRelation"], ["b", "CertRelation"]],
+      "params": [
+        [
+          "a",
+          "CertRelation"
+        ],
+        [
+          "b",
+          "CertRelation"
+        ]
+      ],
       "returns": "CertRelation",
       "body": [
         "cond",
-        [["or", ["value/equals?", "a", ">"], ["value/equals?", "b", ">"]], ">"],
         [
-          ["or", ["value/equals?", "a", ">="], ["value/equals?", "b", ">="]],
+          [
+            "or",
+            [
+              "value/equals?",
+              "a",
+              ">"
+            ],
+            [
+              "value/equals?",
+              "b",
+              ">"
+            ]
+          ],
+          ">"
+        ],
+        [
+          [
+            "or",
+            [
+              "value/equals?",
+              "a",
+              ">="
+            ],
+            [
+              "value/equals?",
+              "b",
+              ">="
+            ]
+          ],
           ">="
         ],
-        ["else", "="]
+        [
+          "else",
+          "="
+        ]
       ]
     },
     {
       "name": "tightenConstant",
       "doc": "Chvatal-Gomory constant tightening for integer variables with positive coefficient GCD g >= 1.",
       "params": [
-        ["relation", "CertRelation"],
-        ["constant", "bigint"],
-        ["g", "bigint"]
+        [
+          "relation",
+          "CertRelation"
+        ],
+        [
+          "constant",
+          "bigint"
+        ],
+        [
+          "g",
+          "bigint"
+        ]
       ],
       "returns": "bigint",
       "body": [
@@ -75,32 +178,75 @@
           [
             "cond",
             [
-              ["value/equals?", "relation", ">"],
-              ["number/subtract", "constant", 1]
+              [
+                "value/equals?",
+                "relation",
+                ">"
+              ],
+              [
+                "number/subtract",
+                "constant",
+                1
+              ]
             ],
-            ["else", "constant"]
+            [
+              "else",
+              "constant"
+            ]
           ]
         ],
         [
           "cond",
-          [["number/lessThanOrEqualTo", "g", 1], "adjusted"],
-          ["else", ["floorDiv", "adjusted", "g"]]
+          [
+            [
+              "number/lessThanOrEqualTo",
+              "g",
+              1
+            ],
+            "adjusted"
+          ],
+          [
+            "else",
+            [
+              "floorDiv",
+              "adjusted",
+              "g"
+            ]
+          ]
         ]
       ]
     },
     {
       "name": "splitLowBound",
       "doc": "Constant term for the low dichotomy branch `-expr + bound >= 0` (i.e., expr <= bound).",
-      "params": [["bound", "bigint"]],
+      "params": [
+        [
+          "bound",
+          "bigint"
+        ]
+      ],
       "returns": "bigint",
       "body": "bound"
     },
     {
       "name": "splitHighBound",
       "doc": "Constant term for the high dichotomy branch `expr + -(bound + 1) >= 0` (i.e., expr >= bound + 1).",
-      "params": [["bound", "bigint"]],
+      "params": [
+        [
+          "bound",
+          "bigint"
+        ]
+      ],
       "returns": "bigint",
-      "body": ["number/subtract", 0, ["number/add", "bound", 1]]
+      "body": [
+        "number/subtract",
+        0,
+        [
+          "number/add",
+          "bound",
+          1
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -110,31 +256,85 @@
         "not",
         [
           "exists",
-          ["?c"],
+          [
+            "?c"
+          ],
           [
             "and",
-            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["number/greaterThanOrEqualTo", "?c", 0],
-                ["=", ["isFalseConstant", ">=", "?c"], true]
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?c",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "isFalseConstant",
+                    ">=",
+                    "?c"
+                  ],
+                  true
+                ]
               ],
               [
                 "and",
-                ["number/lessThan", "?c", 0],
-                ["=", ["isFalseConstant", ">=", "?c"], false]
+                [
+                  "number/lessThan",
+                  "?c",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "isFalseConstant",
+                    ">=",
+                    "?c"
+                  ],
+                  false
+                ]
               ],
               [
                 "and",
-                ["number/greaterThan", "?c", 0],
-                ["=", ["isFalseConstant", ">", "?c"], true]
+                [
+                  "number/greaterThan",
+                  "?c",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "isFalseConstant",
+                    ">",
+                    "?c"
+                  ],
+                  true
+                ]
               ],
               [
                 "and",
-                ["number/lessThanOrEqualTo", "?c", 0],
-                ["=", ["isFalseConstant", ">", "?c"], false]
+                [
+                  "number/lessThanOrEqualTo",
+                  "?c",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "isFalseConstant",
+                    ">",
+                    "?c"
+                  ],
+                  false
+                ]
               ]
             ]
           ]
@@ -147,23 +347,61 @@
         "not",
         [
           "exists",
-          ["?m"],
+          [
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["number/lessThan", "?m", 0],
-                ["=", ["isValidMultiplier", ">=", "?m"], true]
+                [
+                  "number/lessThan",
+                  "?m",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "isValidMultiplier",
+                    ">=",
+                    "?m"
+                  ],
+                  true
+                ]
               ],
               [
                 "and",
-                ["number/lessThan", "?m", 0],
-                ["=", ["isValidMultiplier", ">", "?m"], true]
+                [
+                  "number/lessThan",
+                  "?m",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "isValidMultiplier",
+                    ">",
+                    "?m"
+                  ],
+                  true
+                ]
               ],
-              ["=", ["isValidMultiplier", "=", "?m"], false]
+              [
+                "=",
+                [
+                  "isValidMultiplier",
+                  "=",
+                  "?m"
+                ],
+                false
+              ]
             ]
           ]
         ]
@@ -175,32 +413,115 @@
         "not",
         [
           "exists",
-          ["?a", "?b", "?c"],
+          [
+            "?a",
+            "?b",
+            "?c"
+          ],
           [
             "and",
-            ["in", "?a", ["quote", ["=", ">=", ">"]]],
-            ["in", "?b", ["quote", ["=", ">=", ">"]]],
-            ["in", "?c", ["quote", ["=", ">=", ">"]]],
+            [
+              "in",
+              "?a",
+              [
+                "quote",
+                [
+                  "=",
+                  ">=",
+                  ">"
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?b",
+              [
+                "quote",
+                [
+                  "=",
+                  ">=",
+                  ">"
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?c",
+              [
+                "quote",
+                [
+                  "=",
+                  ">=",
+                  ">"
+                ]
+              ]
+            ],
             [
               "or",
               [
                 "not",
                 [
                   "=",
-                  ["combineRelation", "?a", "?b"],
-                  ["combineRelation", "?b", "?a"]
+                  [
+                    "combineRelation",
+                    "?a",
+                    "?b"
+                  ],
+                  [
+                    "combineRelation",
+                    "?b",
+                    "?a"
+                  ]
                 ]
               ],
               [
                 "not",
                 [
                   "=",
-                  ["combineRelation", ["combineRelation", "?a", "?b"], "?c"],
-                  ["combineRelation", "?a", ["combineRelation", "?b", "?c"]]
+                  [
+                    "combineRelation",
+                    [
+                      "combineRelation",
+                      "?a",
+                      "?b"
+                    ],
+                    "?c"
+                  ],
+                  [
+                    "combineRelation",
+                    "?a",
+                    [
+                      "combineRelation",
+                      "?b",
+                      "?c"
+                    ]
+                  ]
                 ]
               ],
-              ["not", ["=", ["combineRelation", "=", "?a"], "?a"]],
-              ["not", ["=", ["combineRelation", ">", "?a"], ">"]]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "combineRelation",
+                    "=",
+                    "?a"
+                  ],
+                  "?a"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "combineRelation",
+                    ">",
+                    "?a"
+                  ],
+                  ">"
+                ]
+              ]
             ]
           ]
         ]
@@ -212,19 +533,47 @@
         "not",
         [
           "exists",
-          ["?x", "?c"],
+          [
+            "?x",
+            "?c"
+          ],
           [
             "and",
-            ["schema/fits?", "?x", "value/integer?"],
-            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "schema/fits?",
+              "?x",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
             [
               "number/greaterThanOrEqualTo",
-              ["number/add", ["number/multiply", 2, "?x"], "?c"],
+              [
+                "number/add",
+                [
+                  "number/multiply",
+                  2,
+                  "?x"
+                ],
+                "?c"
+              ],
               0
             ],
             [
               "number/lessThan",
-              ["number/add", "?x", ["tightenConstant", ">=", "?c", 2]],
+              [
+                "number/add",
+                "?x",
+                [
+                  "tightenConstant",
+                  ">=",
+                  "?c",
+                  2
+                ]
+              ],
               0
             ]
           ]
@@ -237,19 +586,47 @@
         "not",
         [
           "exists",
-          ["?x", "?c"],
+          [
+            "?x",
+            "?c"
+          ],
           [
             "and",
-            ["schema/fits?", "?x", "value/integer?"],
-            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "schema/fits?",
+              "?x",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
             [
               "number/greaterThan",
-              ["number/add", ["number/multiply", 3, "?x"], "?c"],
+              [
+                "number/add",
+                [
+                  "number/multiply",
+                  3,
+                  "?x"
+                ],
+                "?c"
+              ],
               0
             ],
             [
               "number/lessThan",
-              ["number/add", "?x", ["tightenConstant", ">", "?c", 3]],
+              [
+                "number/add",
+                "?x",
+                [
+                  "tightenConstant",
+                  ">",
+                  "?c",
+                  3
+                ]
+              ],
               0
             ]
           ]
@@ -262,11 +639,22 @@
         "not",
         [
           "exists",
-          ["?x", "?b"],
+          [
+            "?x",
+            "?b"
+          ],
           [
             "and",
-            ["schema/fits?", "?x", "value/integer?"],
-            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "schema/fits?",
+              "?x",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?b",
+              "value/integer?"
+            ],
             [
               "or",
               [
@@ -275,14 +663,28 @@
                   "number/lessThan",
                   [
                     "number/add",
-                    ["number/subtract", 0, "?x"],
-                    ["splitLowBound", "?b"]
+                    [
+                      "number/subtract",
+                      0,
+                      "?x"
+                    ],
+                    [
+                      "splitLowBound",
+                      "?b"
+                    ]
                   ],
                   0
                 ],
                 [
                   "number/lessThan",
-                  ["number/add", "?x", ["splitHighBound", "?b"]],
+                  [
+                    "number/add",
+                    "?x",
+                    [
+                      "splitHighBound",
+                      "?b"
+                    ]
+                  ],
                   0
                 ]
               ],
@@ -292,14 +694,28 @@
                   "number/greaterThanOrEqualTo",
                   [
                     "number/add",
-                    ["number/subtract", 0, "?x"],
-                    ["splitLowBound", "?b"]
+                    [
+                      "number/subtract",
+                      0,
+                      "?x"
+                    ],
+                    [
+                      "splitLowBound",
+                      "?b"
+                    ]
                   ],
                   0
                 ],
                 [
                   "number/greaterThanOrEqualTo",
-                  ["number/add", "?x", ["splitHighBound", "?b"]],
+                  [
+                    "number/add",
+                    "?x",
+                    [
+                      "splitHighBound",
+                      "?b"
+                    ]
+                  ],
                   0
                 ]
               ]

@@ -1,76 +1,177 @@
 {
   "module": "spine-kernel",
   "target": "packages/core/src/logic/spine-kernel.ts",
+  "tier": "verified-kernel",
   "description": "Verified DBSP Z-set spine weight algebra, LSM flush/compaction threshold bounds, and semi-join pushdown probe budget kernel.",
   "functions": [
     {
       "name": "clampMemtableLimit",
       "doc": "Clamps the LSM memtable flush limit to at least 1 entry.",
-      "params": [["limit", "number"]],
+      "params": [
+        [
+          "limit",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/max", 1, "limit"]
+      "body": [
+        "number/max",
+        1,
+        "limit"
+      ]
     },
     {
       "name": "clampCompactionThreshold",
       "doc": "Clamps the LSM tiered compaction run-count threshold to at least 2 runs.",
-      "params": [["threshold", "number"]],
+      "params": [
+        [
+          "threshold",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/max", 2, "threshold"]
+      "body": [
+        "number/max",
+        2,
+        "threshold"
+      ]
     },
     {
       "name": "clampMaxCachedBlocks",
       "doc": "Clamps the LRU block cache capacity to at least 1 block.",
-      "params": [["blocks", "number"]],
+      "params": [
+        [
+          "blocks",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/max", 1, "blocks"]
+      "body": [
+        "number/max",
+        1,
+        "blocks"
+      ]
     },
     {
       "name": "zsetWeightStep",
       "doc": "Accumulates a signed Z-set weight delta onto a tuple's current weight.",
-      "params": [["current", "number"], ["delta", "number"]],
+      "params": [
+        [
+          "current",
+          "number"
+        ],
+        [
+          "delta",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/add", "current", "delta"]
+      "body": [
+        "number/add",
+        "current",
+        "delta"
+      ]
     },
     {
       "name": "retractWeightDelta",
       "doc": "Converts a retraction weight into a non-positive Z-set delta (`-|weight|`).",
-      "params": [["weight", "number"]],
+      "params": [
+        [
+          "weight",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/subtract", 0, ["number/absolute", "weight"]]
+      "body": [
+        "number/subtract",
+        0,
+        [
+          "number/absolute",
+          "weight"
+        ]
+      ]
     },
     {
       "name": "clampLiveWeight",
       "doc": "Floors a summed Z-set weight at 0 so tombstoned tuples report 0 live multiplicity.",
-      "params": [["total", "number"]],
+      "params": [
+        [
+          "total",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/max", 0, "total"]
+      "body": [
+        "number/max",
+        0,
+        "total"
+      ]
     },
     {
       "name": "shouldFlushMemtable",
       "doc": "True when the resident memtable size has reached or exceeded the flush limit.",
-      "params": [["memtableSize", "number"], ["limit", "number"]],
+      "params": [
+        [
+          "memtableSize",
+          "number"
+        ],
+        [
+          "limit",
+          "number"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["number/greaterThanOrEqualTo", "memtableSize", "limit"]
+      "body": [
+        "number/greaterThanOrEqualTo",
+        "memtableSize",
+        "limit"
+      ]
     },
     {
       "name": "shouldCompactRuns",
       "doc": "True when the SST run count has reached or exceeded the compaction threshold.",
-      "params": [["runCount", "number"], ["threshold", "number"]],
+      "params": [
+        [
+          "runCount",
+          "number"
+        ],
+        [
+          "threshold",
+          "number"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["number/greaterThanOrEqualTo", "runCount", "threshold"]
+      "body": [
+        "number/greaterThanOrEqualTo",
+        "runCount",
+        "threshold"
+      ]
     },
     {
       "name": "probeBudgetFits",
       "doc": "True when expanding `currentProbes` by `candidates` stays within `maxProbes`.",
       "params": [
-        ["currentProbes", "number"],
-        ["candidates", "number"],
-        ["maxProbes", "number"]
+        [
+          "currentProbes",
+          "number"
+        ],
+        [
+          "candidates",
+          "number"
+        ],
+        [
+          "maxProbes",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "number/lessThanOrEqualTo",
-        ["number/multiply", "currentProbes", "candidates"],
+        [
+          "number/multiply",
+          "currentProbes",
+          "candidates"
+        ],
         "maxProbes"
       ]
     }
@@ -85,19 +186,38 @@
           "not",
           [
             "exists",
-            ["?w", "?d"],
+            [
+              "?w",
+              "?d"
+            ],
             [
               "and",
-              ["schema/fits?", "?w", "value/integer?"],
-              ["schema/fits?", "?d", "value/integer?"],
+              [
+                "schema/fits?",
+                "?w",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?d",
+                "value/integer?"
+              ],
               [
                 "not",
                 [
                   "=",
                   [
                     "zsetWeightStep",
-                    ["zsetWeightStep", "?w", "?d"],
-                    ["number/subtract", 0, "?d"]
+                    [
+                      "zsetWeightStep",
+                      "?w",
+                      "?d"
+                    ],
+                    [
+                      "number/subtract",
+                      0,
+                      "?d"
+                    ]
                   ],
                   "?w"
                 ]
@@ -109,11 +229,24 @@
           "not",
           [
             "exists",
-            ["?d"],
+            [
+              "?d"
+            ],
             [
               "and",
-              ["schema/fits?", "?d", "value/integer?"],
-              ["number/greaterThan", ["retractWeightDelta", "?d"], 0]
+              [
+                "schema/fits?",
+                "?d",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "retractWeightDelta",
+                  "?d"
+                ],
+                0
+              ]
             ]
           ]
         ],
@@ -121,11 +254,24 @@
           "not",
           [
             "exists",
-            ["?w"],
+            [
+              "?w"
+            ],
             [
               "and",
-              ["schema/fits?", "?w", "value/integer?"],
-              ["number/lessThan", ["clampLiveWeight", "?w"], 0]
+              [
+                "schema/fits?",
+                "?w",
+                "value/integer?"
+              ],
+              [
+                "number/lessThan",
+                [
+                  "clampLiveWeight",
+                  "?w"
+                ],
+                0
+              ]
             ]
           ]
         ],
@@ -133,12 +279,32 @@
           "not",
           [
             "exists",
-            ["?w"],
+            [
+              "?w"
+            ],
             [
               "and",
-              ["schema/fits?", "?w", "value/integer?"],
-              ["number/lessThanOrEqualTo", "?w", 0],
-              ["not", ["=", ["clampLiveWeight", "?w"], 0]]
+              [
+                "schema/fits?",
+                "?w",
+                "value/integer?"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?w",
+                0
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "clampLiveWeight",
+                    "?w"
+                  ],
+                  0
+                ]
+              ]
             ]
           ]
         ]
@@ -153,19 +319,41 @@
           "not",
           [
             "exists",
-            ["?m"],
+            [
+              "?m"
+            ],
             [
               "and",
-              ["schema/fits?", "?m", "value/integer?"],
+              [
+                "schema/fits?",
+                "?m",
+                "value/integer?"
+              ],
               [
                 "or",
-                ["number/lessThan", ["clampMemtableLimit", "?m"], 1],
+                [
+                  "number/lessThan",
+                  [
+                    "clampMemtableLimit",
+                    "?m"
+                  ],
+                  1
+                ],
                 [
                   "not",
                   [
                     "=",
-                    ["clampMemtableLimit", ["clampMemtableLimit", "?m"]],
-                    ["clampMemtableLimit", "?m"]
+                    [
+                      "clampMemtableLimit",
+                      [
+                        "clampMemtableLimit",
+                        "?m"
+                      ]
+                    ],
+                    [
+                      "clampMemtableLimit",
+                      "?m"
+                    ]
                   ]
                 ]
               ]
@@ -176,22 +364,41 @@
           "not",
           [
             "exists",
-            ["?c"],
+            [
+              "?c"
+            ],
             [
               "and",
-              ["schema/fits?", "?c", "value/integer?"],
+              [
+                "schema/fits?",
+                "?c",
+                "value/integer?"
+              ],
               [
                 "or",
-                ["number/lessThan", ["clampCompactionThreshold", "?c"], 2],
+                [
+                  "number/lessThan",
+                  [
+                    "clampCompactionThreshold",
+                    "?c"
+                  ],
+                  2
+                ],
                 [
                   "not",
                   [
                     "=",
                     [
                       "clampCompactionThreshold",
-                      ["clampCompactionThreshold", "?c"]
+                      [
+                        "clampCompactionThreshold",
+                        "?c"
+                      ]
                     ],
-                    ["clampCompactionThreshold", "?c"]
+                    [
+                      "clampCompactionThreshold",
+                      "?c"
+                    ]
                   ]
                 ]
               ]
@@ -202,19 +409,41 @@
           "not",
           [
             "exists",
-            ["?b"],
+            [
+              "?b"
+            ],
             [
               "and",
-              ["schema/fits?", "?b", "value/integer?"],
+              [
+                "schema/fits?",
+                "?b",
+                "value/integer?"
+              ],
               [
                 "or",
-                ["number/lessThan", ["clampMaxCachedBlocks", "?b"], 1],
+                [
+                  "number/lessThan",
+                  [
+                    "clampMaxCachedBlocks",
+                    "?b"
+                  ],
+                  1
+                ],
                 [
                   "not",
                   [
                     "=",
-                    ["clampMaxCachedBlocks", ["clampMaxCachedBlocks", "?b"]],
-                    ["clampMaxCachedBlocks", "?b"]
+                    [
+                      "clampMaxCachedBlocks",
+                      [
+                        "clampMaxCachedBlocks",
+                        "?b"
+                      ]
+                    ],
+                    [
+                      "clampMaxCachedBlocks",
+                      "?b"
+                    ]
                   ]
                 ]
               ]
@@ -232,17 +461,37 @@
           "not",
           [
             "exists",
-            ["?cur", "?max"],
+            [
+              "?cur",
+              "?max"
+            ],
             [
               "and",
-              ["schema/fits?", "?cur", "value/integer?"],
-              ["schema/fits?", "?max", "value/integer?"],
+              [
+                "schema/fits?",
+                "?cur",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?max",
+                "value/integer?"
+              ],
               [
                 "not",
                 [
                   "value/equals?",
-                  ["probeBudgetFits", "?cur", 1, "?max"],
-                  ["number/lessThanOrEqualTo", "?cur", "?max"]
+                  [
+                    "probeBudgetFits",
+                    "?cur",
+                    1,
+                    "?max"
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?cur",
+                    "?max"
+                  ]
                 ]
               ]
             ]
@@ -252,13 +501,39 @@
           "not",
           [
             "exists",
-            ["?n", "?lim"],
+            [
+              "?n",
+              "?lim"
+            ],
             [
               "and",
-              ["schema/fits?", "?n", "value/integer?"],
-              ["schema/fits?", "?lim", "value/integer?"],
-              ["shouldFlushMemtable", "?n", "?lim"],
-              ["not", ["shouldFlushMemtable", ["number/add", "?n", 1], "?lim"]]
+              [
+                "schema/fits?",
+                "?n",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?lim",
+                "value/integer?"
+              ],
+              [
+                "shouldFlushMemtable",
+                "?n",
+                "?lim"
+              ],
+              [
+                "not",
+                [
+                  "shouldFlushMemtable",
+                  [
+                    "number/add",
+                    "?n",
+                    1
+                  ],
+                  "?lim"
+                ]
+              ]
             ]
           ]
         ],
@@ -266,13 +541,39 @@
           "not",
           [
             "exists",
-            ["?n", "?lim"],
+            [
+              "?n",
+              "?lim"
+            ],
             [
               "and",
-              ["schema/fits?", "?n", "value/integer?"],
-              ["schema/fits?", "?lim", "value/integer?"],
-              ["shouldCompactRuns", "?n", "?lim"],
-              ["not", ["shouldCompactRuns", ["number/add", "?n", 1], "?lim"]]
+              [
+                "schema/fits?",
+                "?n",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?lim",
+                "value/integer?"
+              ],
+              [
+                "shouldCompactRuns",
+                "?n",
+                "?lim"
+              ],
+              [
+                "not",
+                [
+                  "shouldCompactRuns",
+                  [
+                    "number/add",
+                    "?n",
+                    1
+                  ],
+                  "?lim"
+                ]
+              ]
             ]
           ]
         ]

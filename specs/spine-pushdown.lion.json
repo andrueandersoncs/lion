@@ -1,26 +1,59 @@
 {
   "module": "spine-pushdown",
   "target": "packages/core/src/logic/spine-pushdown.ts",
+  "tier": "compiled-module",
   "description": "Out-of-core semi-join query pushdown for paged `RelationSpine` relations into `LsmSpine.lookup` without hydrating full relations.",
   "imports": [
-    { "from": "effect", "names": ["Effect"] },
-    { "from": "@/errors/evaluation", "typeNames": ["LogicError"] },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "typeNames": [
+        "LogicError"
+      ]
+    },
     {
       "from": "@/logic/compile",
-      "names": ["headsOf"],
-      "typeNames": ["Literal"]
+      "names": [
+        "headsOf"
+      ],
+      "typeNames": [
+        "Literal"
+      ]
     },
     {
       "from": "@/logic/database",
-      "typeNames": ["LogicDatabase", "RelationSpine"]
+      "typeNames": [
+        "LogicDatabase",
+        "RelationSpine"
+      ]
     },
     {
       "from": "@/logic/model",
-      "names": ["Model", "TupleSet"],
-      "typeNames": ["Tuple"]
+      "names": [
+        "Model",
+        "TupleSet"
+      ],
+      "typeNames": [
+        "Tuple"
+      ]
     },
-    { "from": "@/logic/spine-kernel", "names": ["probeBudgetFits"] },
-    { "from": "@/logic/strata", "names": ["mentioned"] },
+    {
+      "from": "@/logic/spine-kernel",
+      "names": [
+        "probeBudgetFits"
+      ]
+    },
+    {
+      "from": "@/logic/strata",
+      "names": [
+        "mentioned"
+      ]
+    },
     {
       "from": "@/logic/terms",
       "names": [
@@ -51,9 +84,18 @@
       "doc": "Tail-recursive helper computing the Cartesian product of remaining column choices.",
       "export": false,
       "params": [
-        ["columnChoices", "readonly (readonly unknown[])[]"],
-        ["idx", "number"],
-        ["acc", "readonly (readonly unknown[])[]"]
+        [
+          "columnChoices",
+          "readonly (readonly unknown[])[]"
+        ],
+        [
+          "idx",
+          "number"
+        ],
+        [
+          "acc",
+          "readonly (readonly unknown[])[]"
+        ]
       ],
       "returns": "readonly (readonly unknown[])[]",
       "body": [
@@ -62,7 +104,10 @@
           [
             "number/greaterThanOrEqualTo",
             "idx",
-            ["array/length", "columnChoices"]
+            [
+              "array/length",
+              "columnChoices"
+            ]
           ],
           "acc"
         ],
@@ -73,7 +118,14 @@
             [
               "define",
               "choices",
-              ["array/at", "columnChoices", "idx", ["array/make"]]
+              [
+                "array/at",
+                "columnChoices",
+                "idx",
+                [
+                  "array/make"
+                ]
+              ]
             ],
             [
               "define",
@@ -83,14 +135,25 @@
                 "acc",
                 [
                   "lambda",
-                  ["prefix"],
+                  [
+                    "prefix"
+                  ],
                   [
                     "array/map",
                     "choices",
                     [
                       "lambda",
-                      ["choice"],
-                      ["array/concat", "prefix", ["array/make", "choice"]]
+                      [
+                        "choice"
+                      ],
+                      [
+                        "array/concat",
+                        "prefix",
+                        [
+                          "array/make",
+                          "choice"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -99,7 +162,11 @@
             [
               "expandProbesLoop",
               "columnChoices",
-              ["number/add", "idx", 1],
+              [
+                "number/add",
+                "idx",
+                1
+              ],
               "next"
             ]
           ]
@@ -110,25 +177,63 @@
       "name": "expandProbes",
       "doc": "Computes the Cartesian product of per-column candidate choices for spine lookup probes.",
       "export": false,
-      "params": [["columnChoices", "readonly (readonly unknown[])[]"]],
+      "params": [
+        [
+          "columnChoices",
+          "readonly (readonly unknown[])[]"
+        ]
+      ],
       "returns": "readonly (readonly unknown[])[]",
       "body": [
         "expandProbesLoop",
         "columnChoices",
         0,
-        ["array/make", ["array/make"]]
+        [
+          "array/make",
+          [
+            "array/make"
+          ]
+        ]
       ]
     },
     {
       "name": "isSpilledSpine",
       "export": false,
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"], ["name", "string"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["map/has?", [".", "database", "spines"], "name"],
-        ["not", ["set/has?", [".", "database", "hydratedSpines"], "name"]]
+        [
+          "map/has?",
+          [
+            ".",
+            "database",
+            "spines"
+          ],
+          "name"
+        ],
+        [
+          "not",
+          [
+            "set/has?",
+            [
+              ".",
+              "database",
+              "hydratedSpines"
+            ],
+            "name"
+          ]
+        ]
       ]
     },
     {
@@ -136,17 +241,33 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["bindings", "Map<string, Map<string, unknown>>"],
-        ["name", "string"],
-        ["value", "unknown"]
+        [
+          "bindings",
+          "Map<string, Map<string, unknown>>"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
         [
           "map/set!",
-          ["getMapMap", "bindings", "name"],
-          ["valueKey", "value"],
+          [
+            "getMapMap",
+            "bindings",
+            "name"
+          ],
+          [
+            "valueKey",
+            "value"
+          ],
           "value"
         ]
       ]
@@ -155,7 +276,16 @@
       "name": "tupleMatchesGroundArgs",
       "export": false,
       "runtimeOnly": true,
-      "params": [["atom", "Atom"], ["tuple", "Tuple"]],
+      "params": [
+        [
+          "atom",
+          "Atom"
+        ],
+        [
+          "tuple",
+          "Tuple"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
@@ -163,26 +293,64 @@
           "for-range",
           "i",
           0,
-          ["array/length", [".", "atom", "args"]],
-          ["define", "arg", ["index", [".", "atom", "args"], "i"]],
+          [
+            "array/length",
+            [
+              ".",
+              "atom",
+              "args"
+            ]
+          ],
+          [
+            "define",
+            "arg",
+            [
+              "index",
+              [
+                ".",
+                "atom",
+                "args"
+              ],
+              "i"
+            ]
+          ],
           [
             "if",
             [
               "and",
-              ["isGroundValue", "arg"],
+              [
+                "isGroundValue",
+                "arg"
+              ],
               [
                 "not",
                 [
                   "=",
-                  ["valueKey", "arg"],
-                  ["valueKey", ["index", "tuple", "i"]]
+                  [
+                    "valueKey",
+                    "arg"
+                  ],
+                  [
+                    "valueKey",
+                    [
+                      "index",
+                      "tuple",
+                      "i"
+                    ]
+                  ]
                 ]
               ]
             ],
-            ["return", false]
+            [
+              "return",
+              false
+            ]
           ]
         ],
-        ["return", true]
+        [
+          "return",
+          true
+        ]
       ]
     },
     {
@@ -190,10 +358,23 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["atom", "Atom"],
-        ["tuples", "Iterable<Tuple>"],
-        ["bindings", "Map<string, Map<string, unknown>>"],
-        ["checkGround", "boolean", false]
+        [
+          "atom",
+          "Atom"
+        ],
+        [
+          "tuples",
+          "Iterable<Tuple>"
+        ],
+        [
+          "bindings",
+          "Map<string, Map<string, unknown>>"
+        ],
+        [
+          "checkGround",
+          "boolean",
+          false
+        ]
       ],
       "returns": "void",
       "body": [
@@ -201,15 +382,42 @@
         [
           "for-of",
           "arg",
-          [".", "atom", "args"],
+          [
+            ".",
+            "atom",
+            "args"
+          ],
           [
             "if",
             [
               "and",
-              ["instanceof", "arg", "LogicVariable"],
-              ["not", ["string/startsWith", [".", "arg", "name"], "_"]]
+              [
+                "instanceof",
+                "arg",
+                "LogicVariable"
+              ],
+              [
+                "not",
+                [
+                  "string/startsWith",
+                  [
+                    ".",
+                    "arg",
+                    "name"
+                  ],
+                  "_"
+                ]
+              ]
             ],
-            ["getMapMap", "bindings", [".", "arg", "name"]]
+            [
+              "getMapMap",
+              "bindings",
+              [
+                ".",
+                "arg",
+                "name"
+              ]
+            ]
           ]
         ],
         [
@@ -221,28 +429,79 @@
             [
               "and",
               "checkGround",
-              ["not", ["tupleMatchesGroundArgs", "atom", "tuple"]]
+              [
+                "not",
+                [
+                  "tupleMatchesGroundArgs",
+                  "atom",
+                  "tuple"
+                ]
+              ]
             ],
-            ["continue"]
+            [
+              "continue"
+            ]
           ],
           [
             "for-range",
             "i",
             0,
-            ["array/length", [".", "atom", "args"]],
-            ["define", "arg", ["index", [".", "atom", "args"], "i"]],
+            [
+              "array/length",
+              [
+                ".",
+                "atom",
+                "args"
+              ]
+            ],
+            [
+              "define",
+              "arg",
+              [
+                "index",
+                [
+                  ".",
+                  "atom",
+                  "args"
+                ],
+                "i"
+              ]
+            ],
             [
               "if",
               [
                 "and",
-                ["instanceof", "arg", "LogicVariable"],
-                ["not", ["string/startsWith", [".", "arg", "name"], "_"]]
+                [
+                  "instanceof",
+                  "arg",
+                  "LogicVariable"
+                ],
+                [
+                  "not",
+                  [
+                    "string/startsWith",
+                    [
+                      ".",
+                      "arg",
+                      "name"
+                    ],
+                    "_"
+                  ]
+                ]
               ],
               [
                 "addValueBinding",
                 "bindings",
-                [".", "arg", "name"],
-                ["index", "tuple", "i"]
+                [
+                  ".",
+                  "arg",
+                  "name"
+                ],
+                [
+                  "index",
+                  "tuple",
+                  "i"
+                ]
               ]
             ]
           ]
@@ -254,32 +513,91 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["derivedNames", "ReadonlySet<string>"],
-        ["atom", "Atom"],
-        ["bindings", "Map<string, Map<string, unknown>>"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "derivedNames",
+          "ReadonlySet<string>"
+        ],
+        [
+          "atom",
+          "Atom"
+        ],
+        [
+          "bindings",
+          "Map<string, Map<string, unknown>>"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
-        ["define", "name", [".", [".", "atom", "relation"], "name"]],
+        [
+          "define",
+          "name",
+          [
+            ".",
+            [
+              ".",
+              "atom",
+              "relation"
+            ],
+            "name"
+          ]
+        ],
         [
           "if",
           [
             "or",
-            ["set/has?", "derivedNames", "name"],
-            ["isSpilledSpine", "database", "name"]
+            [
+              "set/has?",
+              "derivedNames",
+              "name"
+            ],
+            [
+              "isSpilledSpine",
+              "database",
+              "name"
+            ]
           ],
-          ["return"]
+          [
+            "return"
+          ]
         ],
-        ["define", "rows", ["map/get", [".", "database", "facts"], "name"]],
+        [
+          "define",
+          "rows",
+          [
+            "map/get",
+            [
+              ".",
+              "database",
+              "facts"
+            ],
+            "name"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "rows", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "rows",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "harvestBindingsFromTuples",
             "atom",
-            [".call", "rows", "values"],
+            [
+              ".call",
+              "rows",
+              "values"
+            ],
             "bindings",
             true
           ]
@@ -291,8 +609,14 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["lit", "Literal"],
-        ["bindings", "Map<string, Map<string, unknown>>"]
+        [
+          "lit",
+          "Literal"
+        ],
+        [
+          "bindings",
+          "Map<string, Map<string, unknown>>"
+        ]
       ],
       "returns": "void",
       "body": [
@@ -301,61 +625,213 @@
           "if",
           [
             "and",
-            ["isForm", "lit", "="],
-            ["=", ["array/length", [".", "lit", "parts"]], 2]
+            [
+              "isForm",
+              "lit",
+              "="
+            ],
+            [
+              "=",
+              [
+                "array/length",
+                [
+                  ".",
+                  "lit",
+                  "parts"
+                ]
+              ],
+              2
+            ]
           ],
           [
             "begin",
-            ["define", "a", ["index", [".", "lit", "parts"], 0]],
-            ["define", "b", ["index", [".", "lit", "parts"], 1]],
+            [
+              "define",
+              "a",
+              [
+                "index",
+                [
+                  ".",
+                  "lit",
+                  "parts"
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "b",
+              [
+                "index",
+                [
+                  ".",
+                  "lit",
+                  "parts"
+                ],
+                1
+              ]
+            ],
             [
               "if",
               [
                 "and",
-                ["instanceof", "a", "LogicVariable"],
-                ["isGroundValue", "b"]
+                [
+                  "instanceof",
+                  "a",
+                  "LogicVariable"
+                ],
+                [
+                  "isGroundValue",
+                  "b"
+                ]
               ],
-              ["addValueBinding", "bindings", [".", "a", "name"], "b"],
+              [
+                "addValueBinding",
+                "bindings",
+                [
+                  ".",
+                  "a",
+                  "name"
+                ],
+                "b"
+              ],
               [
                 "if",
                 [
                   "and",
-                  ["instanceof", "b", "LogicVariable"],
-                  ["isGroundValue", "a"]
+                  [
+                    "instanceof",
+                    "b",
+                    "LogicVariable"
+                  ],
+                  [
+                    "isGroundValue",
+                    "a"
+                  ]
                 ],
-                ["addValueBinding", "bindings", [".", "b", "name"], "a"]
+                [
+                  "addValueBinding",
+                  "bindings",
+                  [
+                    ".",
+                    "b",
+                    "name"
+                  ],
+                  "a"
+                ]
               ]
             ],
-            ["return"]
+            [
+              "return"
+            ]
           ]
         ],
         [
           "if",
           [
             "and",
-            ["isForm", "lit", "in"],
-            ["=", ["array/length", [".", "lit", "parts"]], 2],
+            [
+              "isForm",
+              "lit",
+              "in"
+            ],
+            [
+              "=",
+              [
+                "array/length",
+                [
+                  ".",
+                  "lit",
+                  "parts"
+                ]
+              ],
+              2
+            ],
             [
               "instanceof",
-              ["index", [".", "lit", "parts"], 0],
+              [
+                "index",
+                [
+                  ".",
+                  "lit",
+                  "parts"
+                ],
+                0
+              ],
               "LogicVariable"
             ],
-            ["value/array?", ["index", [".", "lit", "parts"], 1]],
+            [
+              "value/array?",
+              [
+                "index",
+                [
+                  ".",
+                  "lit",
+                  "parts"
+                ],
+                1
+              ]
+            ],
             [
               "array/every?",
-              ["index", [".", "lit", "parts"], 1],
+              [
+                "index",
+                [
+                  ".",
+                  "lit",
+                  "parts"
+                ],
+                1
+              ],
               "isGroundValue"
             ]
           ],
           [
             "begin",
-            ["define", "v", ["index", [".", "lit", "parts"], 0]],
-            ["getMapMap", "bindings", [".", "v", "name"]],
+            [
+              "define",
+              "v",
+              [
+                "index",
+                [
+                  ".",
+                  "lit",
+                  "parts"
+                ],
+                0
+              ]
+            ],
+            [
+              "getMapMap",
+              "bindings",
+              [
+                ".",
+                "v",
+                "name"
+              ]
+            ],
             [
               "for-of",
               "item",
-              ["index", [".", "lit", "parts"], 1],
-              ["addValueBinding", "bindings", [".", "v", "name"], "item"]
+              [
+                "index",
+                [
+                  ".",
+                  "lit",
+                  "parts"
+                ],
+                1
+              ],
+              [
+                "addValueBinding",
+                "bindings",
+                [
+                  ".",
+                  "v",
+                  "name"
+                ],
+                "item"
+              ]
             ]
           ]
         ]
@@ -366,60 +842,166 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["atom", "Atom"],
-        ["bindings", "ReadonlyMap<string, ReadonlyMap<string, unknown>>"]
+        [
+          "atom",
+          "Atom"
+        ],
+        [
+          "bindings",
+          "ReadonlyMap<string, ReadonlyMap<string, unknown>>"
+        ]
       ],
       "returns": "ProbePlan | undefined",
       "body": [
         "begin",
-        ["define", "positions", ["array/make"], "number[]"],
-        ["define", "columnChoices", ["array/make"], "(readonly unknown[])[]"],
-        ["let", "totalProbes", 1],
+        [
+          "define",
+          "positions",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "columnChoices",
+          [
+            "array/make"
+          ],
+          "(readonly unknown[])[]"
+        ],
+        [
+          "let",
+          "totalProbes",
+          1
+        ],
         [
           "for-range",
           "i",
           0,
-          ["array/length", [".", "atom", "args"]],
-          ["define", "arg", ["index", [".", "atom", "args"], "i"]],
+          [
+            "array/length",
+            [
+              ".",
+              "atom",
+              "args"
+            ]
+          ],
+          [
+            "define",
+            "arg",
+            [
+              "index",
+              [
+                ".",
+                "atom",
+                "args"
+              ],
+              "i"
+            ]
+          ],
           [
             "if",
-            ["isGroundValue", "arg"],
+            [
+              "isGroundValue",
+              "arg"
+            ],
             [
               "begin",
-              ["array/push!", "positions", "i"],
-              ["array/push!", "columnChoices", ["array/make", "arg"]]
+              [
+                "array/push!",
+                "positions",
+                "i"
+              ],
+              [
+                "array/push!",
+                "columnChoices",
+                [
+                  "array/make",
+                  "arg"
+                ]
+              ]
             ],
             [
               "if",
               [
                 "and",
-                ["instanceof", "arg", "LogicVariable"],
-                ["map/has?", "bindings", [".", "arg", "name"]]
+                [
+                  "instanceof",
+                  "arg",
+                  "LogicVariable"
+                ],
+                [
+                  "map/has?",
+                  "bindings",
+                  [
+                    ".",
+                    "arg",
+                    "name"
+                  ]
+                ]
               ],
               [
                 "begin",
                 [
                   "define",
                   "boundMap",
-                  ["map/get", "bindings", [".", "arg", "name"]]
+                  [
+                    "map/get",
+                    "bindings",
+                    [
+                      ".",
+                      "arg",
+                      "name"
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "candidates",
                   [
                     "cond",
-                    [["=", "boundMap", ["undefined"]], ["array/make"]],
-                    ["else", ["map/values", "boundMap"]]
+                    [
+                      [
+                        "=",
+                        "boundMap",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "map/values",
+                        "boundMap"
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "if",
-                  ["=", ["array/length", "candidates"], 0],
+                  [
+                    "=",
+                    [
+                      "array/length",
+                      "candidates"
+                    ],
+                    0
+                  ],
                   [
                     "return",
                     {
-                      "positions": ["array/make", "i"],
-                      "probes": ["array/make"]
+                      "positions": [
+                        "array/make",
+                        "i"
+                      ],
+                      "probes": [
+                        "array/make"
+                      ]
                     }
                   ]
                 ],
@@ -428,20 +1010,34 @@
                   [
                     "probeBudgetFits",
                     "totalProbes",
-                    ["array/length", "candidates"],
+                    [
+                      "array/length",
+                      "candidates"
+                    ],
                     "MAX_PUSHDOWN_PROBES"
                   ],
                   [
                     "begin",
-                    ["array/push!", "positions", "i"],
-                    ["array/push!", "columnChoices", "candidates"],
+                    [
+                      "array/push!",
+                      "positions",
+                      "i"
+                    ],
+                    [
+                      "array/push!",
+                      "columnChoices",
+                      "candidates"
+                    ],
                     [
                       "set!",
                       "totalProbes",
                       [
                         "number/multiply",
                         "totalProbes",
-                        ["array/length", "candidates"]
+                        [
+                          "array/length",
+                          "candidates"
+                        ]
                       ]
                     ]
                   ]
@@ -452,14 +1048,29 @@
         ],
         [
           "if",
-          ["=", ["array/length", "positions"], 0],
-          ["return", ["undefined"]]
+          [
+            "=",
+            [
+              "array/length",
+              "positions"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
         ],
         [
           "return",
           {
             "positions": "positions",
-            "probes": ["expandProbes", "columnChoices"]
+            "probes": [
+              "expandProbes",
+              "columnChoices"
+            ]
           }
         ]
       ]
@@ -469,33 +1080,89 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["facts", "Map<string, TupleSet>"],
-        ["relationName", "string"],
-        ["matched", "readonly Tuple[]"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "facts",
+          "Map<string, TupleSet>"
+        ],
+        [
+          "relationName",
+          "string"
+        ],
+        [
+          "matched",
+          "readonly Tuple[]"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
-        ["let", "set", ["map/get", "facts", "relationName"]],
+        [
+          "let",
+          "set",
+          [
+            "map/get",
+            "facts",
+            "relationName"
+          ]
+        ],
         [
           "if",
           [
             "or",
-            ["=", "set", ["undefined"]],
             [
               "=",
               "set",
-              ["map/get", [".", "database", "facts"], "relationName"]
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              "set",
+              [
+                "map/get",
+                [
+                  ".",
+                  "database",
+                  "facts"
+                ],
+                "relationName"
+              ]
             ]
           ],
           [
             "begin",
-            ["set!", "set", ["new", "TupleSet"]],
-            ["map/set!", "facts", "relationName", "set"]
+            [
+              "set!",
+              "set",
+              [
+                "new",
+                "TupleSet"
+              ]
+            ],
+            [
+              "map/set!",
+              "facts",
+              "relationName",
+              "set"
+            ]
           ]
         ],
-        ["for-of", "tuple", "matched", [".call", "set", "add", "tuple"]]
+        [
+          "for-of",
+          "tuple",
+          "matched",
+          [
+            ".call",
+            "set",
+            "add",
+            "tuple"
+          ]
+        ]
       ]
     },
     {
@@ -503,39 +1170,100 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["atom", "Atom"],
-        ["spine", "RelationSpine"],
-        ["plan", "ProbePlan"],
-        ["facts", "Map<string, TupleSet>"],
-        ["bindings", "Map<string, Map<string, unknown>>"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "atom",
+          "Atom"
+        ],
+        [
+          "spine",
+          "RelationSpine"
+        ],
+        [
+          "plan",
+          "ProbePlan"
+        ],
+        [
+          "facts",
+          "Map<string, TupleSet>"
+        ],
+        [
+          "bindings",
+          "Map<string, Map<string, unknown>>"
+        ]
       ],
       "returns": "Effect.Effect<void, LogicError>",
       "body": [
         "effect/gen",
-        ["define", "collected", ["array/make"], "Tuple[]"],
+        [
+          "define",
+          "collected",
+          [
+            "array/make"
+          ],
+          "Tuple[]"
+        ],
         [
           "for-of",
           "probe",
-          [".", "plan", "probes"],
+          [
+            ".",
+            "plan",
+            "probes"
+          ],
           [
             "define",
             "matched",
             [
               "yield*",
-              [".call", "spine", "lookup", [".", "plan", "positions"], "probe"]
+              [
+                ".call",
+                "spine",
+                "lookup",
+                [
+                  ".",
+                  "plan",
+                  "positions"
+                ],
+                "probe"
+              ]
             ]
           ],
-          ["for-of", "tuple", "matched", ["array/push!", "collected", "tuple"]]
+          [
+            "for-of",
+            "tuple",
+            "matched",
+            [
+              "array/push!",
+              "collected",
+              "tuple"
+            ]
+          ]
         ],
         [
           "recordTuplesIntoFacts",
           "database",
           "facts",
-          [".", [".", "atom", "relation"], "name"],
+          [
+            ".",
+            [
+              ".",
+              "atom",
+              "relation"
+            ],
+            "name"
+          ],
           "collected"
         ],
-        ["harvestBindingsFromTuples", "atom", "collected", "bindings"]
+        [
+          "harvestBindingsFromTuples",
+          "atom",
+          "collected",
+          "bindings"
+        ]
       ]
     },
     {
@@ -543,49 +1271,147 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["derivedNames", "ReadonlySet<string>"],
-        ["body", "readonly Literal[]"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "derivedNames",
+          "ReadonlySet<string>"
+        ],
+        [
+          "body",
+          "readonly Literal[]"
+        ]
       ],
       "returns": "{ readonly bindings: Map<string, Map<string, unknown>>; readonly pending: readonly PendingSpilledAtom[] } | undefined",
       "body": [
         "begin",
-        ["define", "pending", ["array/make"], "PendingSpilledAtom[]"],
-        ["define", "bindings", ["map/new", "string, Map<string, unknown>"]],
+        [
+          "define",
+          "pending",
+          [
+            "array/make"
+          ],
+          "PendingSpilledAtom[]"
+        ],
+        [
+          "define",
+          "bindings",
+          [
+            "map/new",
+            "string, Map<string, unknown>"
+          ]
+        ],
         [
           "for-of",
           "lit",
           "body",
           [
             "if",
-            ["not", ["instanceof", "lit", "Atom"]],
+            [
+              "not",
+              [
+                "instanceof",
+                "lit",
+                "Atom"
+              ]
+            ],
             [
               "begin",
               [
                 "if",
                 [
                   "array/some?",
-                  ["array/make", ["spread", ["mentioned", "lit"]]],
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        "mentioned",
+                        "lit"
+                      ]
+                    ]
+                  ],
                   [
                     "lambda",
-                    ["rel"],
-                    ["isSpilledSpine", "database", [".", "rel", "name"]]
+                    [
+                      "rel"
+                    ],
+                    [
+                      "isSpilledSpine",
+                      "database",
+                      [
+                        ".",
+                        "rel",
+                        "name"
+                      ]
+                    ]
                   ]
                 ],
-                ["return", ["undefined"]]
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
               ],
-              ["seedBindingsFromConstraint", "lit", "bindings"],
-              ["continue"]
+              [
+                "seedBindingsFromConstraint",
+                "lit",
+                "bindings"
+              ],
+              [
+                "continue"
+              ]
             ]
           ],
-          ["define", "name", [".", [".", "lit", "relation"], "name"]],
-          ["define", "spine", ["map/get", [".", "database", "spines"], "name"]],
+          [
+            "define",
+            "name",
+            [
+              ".",
+              [
+                ".",
+                "lit",
+                "relation"
+              ],
+              "name"
+            ]
+          ],
+          [
+            "define",
+            "spine",
+            [
+              "map/get",
+              [
+                ".",
+                "database",
+                "spines"
+              ],
+              "name"
+            ]
+          ],
           [
             "if",
             [
               "or",
-              ["=", "spine", ["undefined"]],
-              ["set/has?", [".", "database", "hydratedSpines"], "name"]
+              [
+                "=",
+                "spine",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "set/has?",
+                [
+                  ".",
+                  "database",
+                  "hydratedSpines"
+                ],
+                "name"
+              ]
             ],
             [
               "begin",
@@ -596,17 +1422,41 @@
                 "lit",
                 "bindings"
               ],
-              ["continue"]
+              [
+                "continue"
+              ]
             ]
           ],
           [
             "if",
-            ["set/has?", "derivedNames", "name"],
-            ["return", ["undefined"]]
+            [
+              "set/has?",
+              "derivedNames",
+              "name"
+            ],
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
           ],
-          ["array/push!", "pending", { "atom": "lit", "spine": "spine" }]
+          [
+            "array/push!",
+            "pending",
+            {
+              "atom": "lit",
+              "spine": "spine"
+            }
+          ]
         ],
-        ["return", { "bindings": "bindings", "pending": "pending" }]
+        [
+          "return",
+          {
+            "bindings": "bindings",
+            "pending": "pending"
+          }
+        ]
       ]
     },
     {
@@ -614,10 +1464,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["derivedNames", "ReadonlySet<string>"],
-        ["body", "readonly Literal[]"],
-        ["facts", "Map<string, TupleSet>"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "derivedNames",
+          "ReadonlySet<string>"
+        ],
+        [
+          "body",
+          "readonly Literal[]"
+        ],
+        [
+          "facts",
+          "Map<string, TupleSet>"
+        ]
       ],
       "returns": "Effect.Effect<boolean, LogicError>",
       "body": [
@@ -625,15 +1487,59 @@
         [
           "define",
           "partitioned",
-          ["partitionBodyLiterals", "database", "derivedNames", "body"]
+          [
+            "partitionBodyLiterals",
+            "database",
+            "derivedNames",
+            "body"
+          ]
         ],
-        ["if", ["=", "partitioned", ["undefined"]], ["return", false]],
-        ["let", "remaining", [".", "partitioned", "pending"]],
+        [
+          "if",
+          [
+            "=",
+            "partitioned",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "let",
+          "remaining",
+          [
+            ".",
+            "partitioned",
+            "pending"
+          ]
+        ],
         [
           "while",
-          ["number/greaterThan", ["array/length", "remaining"], 0],
-          ["define", "nextRemaining", ["array/make"], "PendingSpilledAtom[]"],
-          ["let", "progressed", false],
+          [
+            "number/greaterThan",
+            [
+              "array/length",
+              "remaining"
+            ],
+            0
+          ],
+          [
+            "define",
+            "nextRemaining",
+            [
+              "array/make"
+            ],
+            "PendingSpilledAtom[]"
+          ],
+          [
+            "let",
+            "progressed",
+            false
+          ],
           [
             "for-of",
             "item",
@@ -643,33 +1549,90 @@
               "plan",
               [
                 "buildProbePlan",
-                [".", "item", "atom"],
-                [".", "partitioned", "bindings"]
+                [
+                  ".",
+                  "item",
+                  "atom"
+                ],
+                [
+                  ".",
+                  "partitioned",
+                  "bindings"
+                ]
               ]
             ],
             [
               "if",
-              ["=", "plan", ["undefined"]],
-              ["begin", ["array/push!", "nextRemaining", "item"], ["continue"]]
+              [
+                "=",
+                "plan",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "array/push!",
+                  "nextRemaining",
+                  "item"
+                ],
+                [
+                  "continue"
+                ]
+              ]
             ],
             [
               "yield*",
               [
                 "executeSpilledAtom",
                 "database",
-                [".", "item", "atom"],
-                [".", "item", "spine"],
+                [
+                  ".",
+                  "item",
+                  "atom"
+                ],
+                [
+                  ".",
+                  "item",
+                  "spine"
+                ],
                 "plan",
                 "facts",
-                [".", "partitioned", "bindings"]
+                [
+                  ".",
+                  "partitioned",
+                  "bindings"
+                ]
               ]
             ],
-            ["set!", "progressed", true]
+            [
+              "set!",
+              "progressed",
+              true
+            ]
           ],
-          ["if", ["not", "progressed"], ["return", false]],
-          ["set!", "remaining", "nextRemaining"]
+          [
+            "if",
+            [
+              "not",
+              "progressed"
+            ],
+            [
+              "return",
+              false
+            ]
+          ],
+          [
+            "set!",
+            "remaining",
+            "nextRemaining"
+          ]
         ],
-        ["return", true]
+        [
+          "return",
+          true
+        ]
       ]
     },
     {
@@ -677,8 +1640,14 @@
       "doc": "Attempts to construct a scoped `Model` for `bodies` by pushing ground, equality, and semi-join lookups directly into `RelationSpine` without hydrating full relations.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["bodies", "readonly (readonly Literal[])[]"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "bodies",
+          "readonly (readonly Literal[])[]"
+        ]
       ],
       "returns": "Effect.Effect<Model | undefined, LogicError>",
       "body": [
@@ -687,14 +1656,47 @@
           "if",
           [
             "or",
-            ["=", ["map/size", [".", "database", "spines"]], 0],
+            [
+              "=",
+              [
+                "map/size",
+                [
+                  ".",
+                  "database",
+                  "spines"
+                ]
+              ],
+              0
+            ],
             [
               "number/greaterThanOrEqualTo",
-              ["set/size", [".", "database", "hydratedSpines"]],
-              ["map/size", [".", "database", "spines"]]
+              [
+                "set/size",
+                [
+                  ".",
+                  "database",
+                  "hydratedSpines"
+                ]
+              ],
+              [
+                "map/size",
+                [
+                  ".",
+                  "database",
+                  "spines"
+                ]
+              ]
             ]
           ],
-          ["return", ["effect/succeed", ["undefined"]]]
+          [
+            "return",
+            [
+              "effect/succeed",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -703,14 +1705,37 @@
             "set/from",
             [
               "array/flat-map",
-              [".", "database", "rules"],
+              [
+                ".",
+                "database",
+                "rules"
+              ],
               [
                 "lambda",
-                ["rule"],
+                [
+                  "rule"
+                ],
                 [
                   "array/map",
-                  ["headsOf", "rule"],
-                  ["lambda", ["h"], [".", [".", "h", "relation"], "name"]]
+                  [
+                    "headsOf",
+                    "rule"
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "h"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "h",
+                        "relation"
+                      ],
+                      "name"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -724,20 +1749,36 @@
             "bodies",
             [
               "lambda",
-              ["body"],
+              [
+                "body"
+              ],
               [
                 "array/some?",
                 "body",
                 [
                   "lambda",
-                  ["lit"],
+                  [
+                    "lit"
+                  ],
                   [
                     "and",
-                    ["instanceof", "lit", "Atom"],
+                    [
+                      "instanceof",
+                      "lit",
+                      "Atom"
+                    ],
                     [
                       "isSpilledSpine",
                       "database",
-                      [".", [".", "lit", "relation"], "name"]
+                      [
+                        ".",
+                        [
+                          ".",
+                          "lit",
+                          "relation"
+                        ],
+                        "name"
+                      ]
                     ]
                   ]
                 ]
@@ -747,8 +1788,19 @@
         ],
         [
           "if",
-          ["not", "hasAnySpilledAtom"],
-          ["return", ["effect/succeed", ["undefined"]]]
+          [
+            "not",
+            "hasAnySpilledAtom"
+          ],
+          [
+            "return",
+            [
+              "effect/succeed",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "return",
@@ -757,7 +1809,15 @@
             [
               "define",
               "facts",
-              ["map/from", [".", "database", "facts"], "string, TupleSet"]
+              [
+                "map/from",
+                [
+                  ".",
+                  "database",
+                  "facts"
+                ],
+                "string, TupleSet"
+              ]
             ],
             [
               "for-of",
@@ -768,12 +1828,42 @@
                 "ok",
                 [
                   "yield*",
-                  ["pushdownBody", "database", "derivedNames", "body", "facts"]
+                  [
+                    "pushdownBody",
+                    "database",
+                    "derivedNames",
+                    "body",
+                    "facts"
+                  ]
                 ]
               ],
-              ["if", ["not", "ok"], ["return", ["undefined"]]]
+              [
+                "if",
+                [
+                  "not",
+                  "ok"
+                ],
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
-            ["return", ["new", "Model", "facts", [".", "database", "rules"]]]
+            [
+              "return",
+              [
+                "new",
+                "Model",
+                "facts",
+                [
+                  ".",
+                  "database",
+                  "rules"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -788,17 +1878,59 @@
           "=",
           [
             "expandProbes",
-            ["array/make", ["array/make", "a", "b"], ["array/make", 1, 2]]
+            [
+              "array/make",
+              [
+                "array/make",
+                "a",
+                "b"
+              ],
+              [
+                "array/make",
+                1,
+                2
+              ]
+            ]
           ],
           [
             "array/make",
-            ["array/make", "a", 1],
-            ["array/make", "a", 2],
-            ["array/make", "b", 1],
-            ["array/make", "b", 2]
+            [
+              "array/make",
+              "a",
+              1
+            ],
+            [
+              "array/make",
+              "a",
+              2
+            ],
+            [
+              "array/make",
+              "b",
+              1
+            ],
+            [
+              "array/make",
+              "b",
+              2
+            ]
           ]
         ],
-        ["=", ["expandProbes", ["array/make"]], ["array/make", ["array/make"]]]
+        [
+          "=",
+          [
+            "expandProbes",
+            [
+              "array/make"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "array/make"
+            ]
+          ]
+        ]
       ]
     }
   ]

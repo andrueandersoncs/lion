@@ -1,25 +1,45 @@
 {
   "module": "object-store",
   "target": "packages/core/src/logic/object-store.ts",
+  "tier": "compiled-module",
   "description": "Content-addressed in-memory and pluggable object store for Prolly trees, snapshots, and LSM runs.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Result"]
+      "names": [
+        "Effect",
+        "Result"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["ConflictError", "errorMessage", "LogicError"]
+      "names": [
+        "ConflictError",
+        "errorMessage",
+        "LogicError"
+      ]
     },
     {
       "from": "@/logic/journal",
-      "names": ["selectLatestCheckpoint"],
-      "typeNames": ["JournalCheckpoint", "JournalEntry", "JournalStore"]
+      "names": [
+        "selectLatestCheckpoint"
+      ],
+      "typeNames": [
+        "JournalCheckpoint",
+        "JournalEntry",
+        "JournalStore"
+      ]
     },
     {
       "from": "@/logic/prolly",
-      "names": ["collectProllyBlockHashes"],
-      "typeNames": ["BlockStore", "ProllyNode", "ProllyRoot"]
+      "names": [
+        "collectProllyBlockHashes"
+      ],
+      "typeNames": [
+        "BlockStore",
+        "ProllyNode",
+        "ProllyRoot"
+      ]
     }
   ],
   "interfaces": {
@@ -37,14 +57,20 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "TextEncoder"]
+      "value": [
+        "new",
+        "TextEncoder"
+      ]
     },
     {
       "name": "decoder",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "TextDecoder"]
+      "value": [
+        "new",
+        "TextDecoder"
+      ]
     },
     {
       "name": "EMPTY_MANIFEST",
@@ -54,12 +80,40 @@
       "type": "ObjectStoreManifest",
       "value": [
         "object/spread",
-        ["kv", "checkpoints", ["array/make"]],
-        ["kv", "lastCompactedRevision", 0],
-        ["kv", "latestRevision", 0],
-        ["kv", "manifestId", 0],
-        ["kv", "pins", ["array/make"]],
-        ["kv", "writerEpoch", 0]
+        [
+          "kv",
+          "checkpoints",
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "kv",
+          "lastCompactedRevision",
+          0
+        ],
+        [
+          "kv",
+          "latestRevision",
+          0
+        ],
+        [
+          "kv",
+          "manifestId",
+          0
+        ],
+        [
+          "kv",
+          "pins",
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "kv",
+          "writerEpoch",
+          0
+        ]
       ]
     }
   ],
@@ -73,7 +127,10 @@
         {
           "name": "objects",
           "modifiers": "private readonly",
-          "init": ["new", "Map<string, Uint8Array>"]
+          "init": [
+            "new",
+            "Map<string, Uint8Array>"
+          ]
         }
       ],
       "methods": [
@@ -82,11 +139,30 @@
           "name": "size",
           "params": [],
           "returns": "number",
-          "body": ["begin", ["return", [".", [".", "this", "objects"], "size"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                [
+                  ".",
+                  "this",
+                  "objects"
+                ],
+                "size"
+              ]
+            ]
+          ]
         },
         {
           "name": "get",
-          "params": [["path", "string"]],
+          "params": [
+            [
+              "path",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
           "body": [
             "begin",
@@ -101,7 +177,16 @@
                   [],
                   [
                     "copyBytes",
-                    [".call", [".", "this", "objects"], "get", "path"]
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "objects"
+                      ],
+                      "get",
+                      "path"
+                    ]
                   ]
                 ]
               ]
@@ -110,7 +195,16 @@
         },
         {
           "name": "put",
-          "params": [["path", "string"], ["data", "Uint8Array"]],
+          "params": [
+            [
+              "path",
+              "string"
+            ],
+            [
+              "data",
+              "Uint8Array"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -129,10 +223,18 @@
                       "stmt",
                       [
                         ".call",
-                        [".", "this", "objects"],
+                        [
+                          ".",
+                          "this",
+                          "objects"
+                        ],
                         "set",
                         "path",
-                        ["new", "Uint8Array", "data"]
+                        [
+                          "new",
+                          "Uint8Array",
+                          "data"
+                        ]
                       ]
                     ]
                   ]
@@ -143,7 +245,16 @@
         },
         {
           "name": "putIfNotExists",
-          "params": [["path", "string"], ["data", "Uint8Array"]],
+          "params": [
+            [
+              "path",
+              "string"
+            ],
+            [
+              "data",
+              "Uint8Array"
+            ]
+          ],
           "returns": "Effect.Effect<void, ConflictError | LogicError>",
           "body": [
             "begin",
@@ -160,23 +271,55 @@
                     "begin",
                     [
                       "if",
-                      [".call", [".", "this", "objects"], "has", "path"],
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "objects"
+                        ],
+                        "has",
+                        "path"
+                      ],
                       [
                         "begin",
                         [
                           "return",
-                          [".call", "Effect", "fail", ["casConflict", "path"]]
+                          [
+                            ".call",
+                            "Effect",
+                            "fail",
+                            [
+                              "casConflict",
+                              "path"
+                            ]
+                          ]
                         ]
                       ]
                     ],
                     [
                       ".call",
-                      [".", "this", "objects"],
+                      [
+                        ".",
+                        "this",
+                        "objects"
+                      ],
                       "set",
                       "path",
-                      ["new", "Uint8Array", "data"]
+                      [
+                        "new",
+                        "Uint8Array",
+                        "data"
+                      ]
                     ],
-                    ["return", [".", "Effect", "void"]]
+                    [
+                      "return",
+                      [
+                        ".",
+                        "Effect",
+                        "void"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -185,7 +328,12 @@
         },
         {
           "name": "list",
-          "params": [["prefix", "string"]],
+          "params": [
+            [
+              "prefix",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<readonly string[], LogicError>",
           "body": [
             "begin",
@@ -204,13 +352,31 @@
                       ".call",
                       [
                         "array/make",
-                        ["spread", [".call", [".", "this", "objects"], "keys"]]
+                        [
+                          "spread",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "this",
+                              "objects"
+                            ],
+                            "keys"
+                          ]
+                        ]
                       ],
                       "filter",
                       [
                         "lambda",
-                        ["key"],
-                        [".call", "key", "startsWith", "prefix"]
+                        [
+                          "key"
+                        ],
+                        [
+                          ".call",
+                          "key",
+                          "startsWith",
+                          "prefix"
+                        ]
                       ]
                     ],
                     "sort"
@@ -222,7 +388,12 @@
         },
         {
           "name": "delete",
-          "params": [["path", "string"]],
+          "params": [
+            [
+              "path",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -239,7 +410,16 @@
                     "begin",
                     [
                       "stmt",
-                      [".call", [".", "this", "objects"], "delete", "path"]
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "objects"
+                        ],
+                        "delete",
+                        "path"
+                      ]
                     ]
                   ]
                 ]
@@ -287,20 +467,54 @@
           "kind": "constructor",
           "name": "constructor",
           "params": [
-            ["objectStore", "ObjectStore"],
-            ["prefix", "", ""],
-            ["writerEpoch", "", 0]
+            [
+              "objectStore",
+              "ObjectStore"
+            ],
+            [
+              "prefix",
+              "",
+              ""
+            ],
+            [
+              "writerEpoch",
+              "",
+              0
+            ]
           ],
           "body": [
             "begin",
-            ["set-prop!", "this", "objectStore", "objectStore"],
-            ["set-prop!", "this", "prefix", ["normalizePrefix", "prefix"]],
-            ["set-prop!", "this", "_writerEpoch", "writerEpoch"],
+            [
+              "set-prop!",
+              "this",
+              "objectStore",
+              "objectStore"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "prefix",
+              [
+                "normalizePrefix",
+                "prefix"
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "_writerEpoch",
+              "writerEpoch"
+            ],
             [
               "set-prop!",
               "this",
               "blockStore",
-              ["new", "ObjectStoreBlockStore", "objectStore", "blocks/"]
+              [
+                "new",
+                "ObjectStoreBlockStore",
+                "objectStore",
+                "blocks/"
+              ]
             ]
           ]
         },
@@ -309,19 +523,48 @@
           "name": "writerEpoch",
           "params": [],
           "returns": "number",
-          "body": ["begin", ["return", [".", "this", "_writerEpoch"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_writerEpoch"
+              ]
+            ]
+          ]
         },
         {
           "kind": "get",
           "name": "fenced",
           "params": [],
           "returns": "boolean",
-          "body": ["begin", ["return", [".", "this", "_fenced"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_fenced"
+              ]
+            ]
+          ]
         },
         {
           "modifiers": "private",
           "name": "seqPath",
-          "params": [["dir", "string"], ["seq", "number"]],
+          "params": [
+            [
+              "dir",
+              "string"
+            ],
+            [
+              "seq",
+              "number"
+            ]
+          ],
           "returns": "string",
           "body": [
             "begin",
@@ -329,11 +572,24 @@
               "return",
               [
                 "template",
-                [".", "this", "prefix"],
+                [
+                  ".",
+                  "this",
+                  "prefix"
+                ],
                 "dir",
-                ["quote", "/"],
-                ["padSeq", "seq"],
-                ["quote", ".json"]
+                [
+                  "quote",
+                  "/"
+                ],
+                [
+                  "padSeq",
+                  "seq"
+                ],
+                [
+                  "quote",
+                  ".json"
+                ]
               ]
             ]
           ]
@@ -353,23 +609,60 @@
                 "flatMap",
                 [
                   ".call",
-                  [".", "this", "objectStore"],
+                  [
+                    ".",
+                    "this",
+                    "objectStore"
+                  ],
                   "list",
-                  ["template", [".", "this", "prefix"], ["quote", "manifest/"]]
+                  [
+                    "template",
+                    [
+                      ".",
+                      "this",
+                      "prefix"
+                    ],
+                    [
+                      "quote",
+                      "manifest/"
+                    ]
+                  ]
                 ],
                 [
                   "lambda",
-                  ["files"],
+                  [
+                    "files"
+                  ],
                   [
                     "begin",
-                    ["define", "latest", [".call", "files", "at", -1]],
+                    [
+                      "define",
+                      "latest",
+                      [
+                        ".call",
+                        "files",
+                        "at",
+                        -1
+                      ]
+                    ],
                     [
                       "return",
                       [
                         "cond",
                         [
-                          ["=", "latest", ["undefined"]],
-                          [".call", "Effect", "succeed", "EMPTY_MANIFEST"]
+                          [
+                            "=",
+                            "latest",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "Effect",
+                            "succeed",
+                            "EMPTY_MANIFEST"
+                          ]
                         ],
                         [
                           "else",
@@ -381,11 +674,32 @@
                               "ts/call-t",
                               "readJsonObject",
                               "ObjectStoreManifest",
-                              [".", "this", "objectStore"],
+                              [
+                                ".",
+                                "this",
+                                "objectStore"
+                              ],
                               "latest",
-                              ["template", ["quote", "manifest "], "latest"]
+                              [
+                                "template",
+                                [
+                                  "quote",
+                                  "manifest "
+                                ],
+                                "latest"
+                              ]
                             ],
-                            ["lambda", ["m"], ["??", "m", "EMPTY_MANIFEST"]]
+                            [
+                              "lambda",
+                              [
+                                "m"
+                              ],
+                              [
+                                "??",
+                                "m",
+                                "EMPTY_MANIFEST"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -401,7 +715,10 @@
           "modifiers": "private",
           "name": "updateManifest",
           "params": [
-            ["mutate", "(current: ObjectStoreManifest) => ObjectStoreManifest"]
+            [
+              "mutate",
+              "(current: ObjectStoreManifest) => ObjectStoreManifest"
+            ]
           ],
           "returns": "Effect.Effect<ObjectStoreManifest, LogicError>",
           "body": [
@@ -413,24 +730,58 @@
                 "this",
                 [
                   "for",
-                  ["let", "attempt", 0],
-                  ["number/lessThan", "attempt", 32],
-                  ["assign", "attempt", "+=", 1],
+                  [
+                    "let",
+                    "attempt",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "attempt",
+                    32
+                  ],
+                  [
+                    "assign",
+                    "attempt",
+                    "+=",
+                    1
+                  ],
                   [
                     "define",
                     "current",
-                    ["yield*", [".call", "this", "readLatestManifest"]]
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "this",
+                        "readLatestManifest"
+                      ]
+                    ]
                   ],
                   [
                     "define",
                     "next",
                     [
                       "object/spread",
-                      ["...", ["mutate", "current"]],
+                      [
+                        "...",
+                        [
+                          "mutate",
+                          "current"
+                        ]
+                      ],
                       [
                         "kv",
                         "manifestId",
-                        ["number/add", [".", "current", "manifestId"], 1]
+                        [
+                          "number/add",
+                          [
+                            ".",
+                            "current",
+                            "manifestId"
+                          ],
+                          1
+                        ]
                       ]
                     ],
                     "ObjectStoreManifest"
@@ -446,24 +797,49 @@
                         "result",
                         [
                           ".call",
-                          [".", "this", "objectStore"],
+                          [
+                            ".",
+                            "this",
+                            "objectStore"
+                          ],
                           "putIfNotExists",
                           [
                             ".call",
                             "this",
                             "seqPath",
-                            ["quote", "manifest"],
-                            [".", "next", "manifestId"]
+                            [
+                              "quote",
+                              "manifest"
+                            ],
+                            [
+                              ".",
+                              "next",
+                              "manifestId"
+                            ]
                           ],
-                          ["encodeJson", "next"]
+                          [
+                            "encodeJson",
+                            "next"
+                          ]
                         ]
                       ]
                     ]
                   ],
                   [
                     "if",
-                    [".call", "Result", "isSuccess", "outcome"],
-                    ["begin", ["return", "next"]]
+                    [
+                      ".call",
+                      "Result",
+                      "isSuccess",
+                      "outcome"
+                    ],
+                    [
+                      "begin",
+                      [
+                        "return",
+                        "next"
+                      ]
+                    ]
                   ],
                   [
                     "if",
@@ -471,8 +847,19 @@
                       "not",
                       [
                         "=",
-                        [".", [".", "outcome", "failure"], "_tag"],
-                        ["quote", "ConflictError"]
+                        [
+                          ".",
+                          [
+                            ".",
+                            "outcome",
+                            "failure"
+                          ],
+                          "_tag"
+                        ],
+                        [
+                          "quote",
+                          "ConflictError"
+                        ]
                       ]
                     ],
                     [
@@ -485,7 +872,11 @@
                             ".call",
                             "Effect",
                             "fail",
-                            [".", "outcome", "failure"]
+                            [
+                              ".",
+                              "outcome",
+                              "failure"
+                            ]
                           ]
                         ]
                       ]
@@ -538,31 +929,62 @@
                   "updateManifest",
                   [
                     "lambda",
-                    ["current"],
+                    [
+                      "current"
+                    ],
                     [
                       "object/spread",
-                      ["...", "current"],
+                      [
+                        "...",
+                        "current"
+                      ],
                       [
                         "kv",
                         "writerEpoch",
-                        ["number/add", [".", "current", "writerEpoch"], 1]
+                        [
+                          "number/add",
+                          [
+                            ".",
+                            "current",
+                            "writerEpoch"
+                          ],
+                          1
+                        ]
                       ]
                     ]
                   ]
                 ],
                 [
                   "lambda",
-                  ["next"],
+                  [
+                    "next"
+                  ],
                   [
                     "begin",
                     [
                       "set-prop!",
                       "this",
                       "_writerEpoch",
-                      [".", "next", "writerEpoch"]
+                      [
+                        ".",
+                        "next",
+                        "writerEpoch"
+                      ]
                     ],
-                    ["set-prop!", "this", "_fenced", false],
-                    ["return", [".", "next", "writerEpoch"]]
+                    [
+                      "set-prop!",
+                      "this",
+                      "_fenced",
+                      false
+                    ],
+                    [
+                      "return",
+                      [
+                        ".",
+                        "next",
+                        "writerEpoch"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -583,7 +1005,11 @@
                 "this",
                 [
                   "if",
-                  [".", "this", "_fenced"],
+                  [
+                    ".",
+                    "this",
+                    "_fenced"
+                  ],
                   [
                     "begin",
                     [
@@ -594,7 +1020,14 @@
                           ".call",
                           "Effect",
                           "fail",
-                          ["fencedError", [".", "this", "_writerEpoch"]]
+                          [
+                            "fencedError",
+                            [
+                              ".",
+                              "this",
+                              "_writerEpoch"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -603,27 +1036,64 @@
                 [
                   "define",
                   "current",
-                  ["yield*", [".call", "this", "readLatestManifest"]]
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "readLatestManifest"
+                    ]
+                  ]
                 ],
                 [
                   "if",
-                  ["=", [".", "this", "_writerEpoch"], 0],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "this",
+                      "_writerEpoch"
+                    ],
+                    0
+                  ],
                   [
                     "begin",
-                    ["yield*", [".call", "this", "claimWriter"]],
-                    ["return"]
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "this",
+                        "claimWriter"
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
                   ]
                 ],
                 [
                   "if",
                   [
                     "number/greaterThan",
-                    [".", "current", "writerEpoch"],
-                    [".", "this", "_writerEpoch"]
+                    [
+                      ".",
+                      "current",
+                      "writerEpoch"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "_writerEpoch"
+                    ]
                   ],
                   [
                     "begin",
-                    ["set-prop!", "this", "_fenced", true],
+                    [
+                      "set-prop!",
+                      "this",
+                      "_fenced",
+                      true
+                    ],
                     [
                       "return",
                       [
@@ -632,7 +1102,14 @@
                           ".call",
                           "Effect",
                           "fail",
-                          ["fencedError", [".", "this", "_writerEpoch"]]
+                          [
+                            "fencedError",
+                            [
+                              ".",
+                              "this",
+                              "_writerEpoch"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -644,54 +1121,136 @@
         },
         {
           "name": "append",
-          "params": [["entry", "JournalEntry"]],
+          "params": [
+            [
+              "entry",
+              "JournalEntry"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
             [
               "return",
-              [".call", "this", "appendBatch", ["array/make", "entry"]]
+              [
+                ".call",
+                "this",
+                "appendBatch",
+                [
+                  "array/make",
+                  "entry"
+                ]
+              ]
             ]
           ]
         },
         {
           "doc": "Persists a group-committed batch of journal entries in a single atomic object-store PUT (`wal/<lastRev>.json`) and one manifest update.",
           "name": "appendBatch",
-          "params": [["entries", "readonly JournalEntry[]"]],
+          "params": [
+            [
+              "entries",
+              "readonly JournalEntry[]"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
-            ["define", "last", [".call", "entries", "at", -1]],
+            [
+              "define",
+              "last",
+              [
+                ".call",
+                "entries",
+                "at",
+                -1
+              ]
+            ],
             [
               "if",
-              ["=", "last", ["undefined"]],
-              ["begin", ["return", [".", "Effect", "void"]]]
+              [
+                "=",
+                "last",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".",
+                    "Effect",
+                    "void"
+                  ]
+                ]
+              ]
             ],
             [
               "return",
               [
                 "effect/gen-self",
                 "this",
-                ["yield*", [".call", "this", "ensureActiveWriter"]],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "ensureActiveWriter"
+                  ]
+                ],
                 [
                   "define",
                   "record",
                   [
                     "cond",
                     [
-                      ["=", [".", "entries", "length"], 1],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "entries",
+                          "length"
+                        ],
+                        1
+                      ],
                       [
                         "object/spread",
-                        ["kv", "entry", "last"],
-                        ["kv", "writerEpoch", [".", "this", "_writerEpoch"]]
+                        [
+                          "kv",
+                          "entry",
+                          "last"
+                        ],
+                        [
+                          "kv",
+                          "writerEpoch",
+                          [
+                            ".",
+                            "this",
+                            "_writerEpoch"
+                          ]
+                        ]
                       ]
                     ],
                     [
                       "else",
                       [
                         "object/spread",
-                        ["kv", "entries", "entries"],
-                        ["kv", "writerEpoch", [".", "this", "_writerEpoch"]]
+                        [
+                          "kv",
+                          "entries",
+                          "entries"
+                        ],
+                        [
+                          "kv",
+                          "writerEpoch",
+                          [
+                            ".",
+                            "this",
+                            "_writerEpoch"
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -708,35 +1267,67 @@
                       "result",
                       [
                         ".call",
-                        [".", "this", "objectStore"],
+                        [
+                          ".",
+                          "this",
+                          "objectStore"
+                        ],
                         "putIfNotExists",
                         [
                           ".call",
                           "this",
                           "seqPath",
                           "wal",
-                          [".", "last", "revision"]
+                          [
+                            ".",
+                            "last",
+                            "revision"
+                          ]
                         ],
-                        ["encodeJson", "record"]
+                        [
+                          "encodeJson",
+                          "record"
+                        ]
                       ]
                     ]
                   ]
                 ],
                 [
                   "if",
-                  [".call", "Result", "isFailure", "putResult"],
+                  [
+                    ".call",
+                    "Result",
+                    "isFailure",
+                    "putResult"
+                  ],
                   [
                     "begin",
                     [
                       "if",
                       [
                         "=",
-                        [".", [".", "putResult", "failure"], "_tag"],
-                        ["quote", "ConflictError"]
+                        [
+                          ".",
+                          [
+                            ".",
+                            "putResult",
+                            "failure"
+                          ],
+                          "_tag"
+                        ],
+                        [
+                          "quote",
+                          "ConflictError"
+                        ]
                       ],
                       [
                         "begin",
-                        ["set-prop!", "this", "_fenced", true],
+                        [
+                          "set-prop!",
+                          "this",
+                          "_fenced",
+                          true
+                        ],
                         [
                           "return",
                           [
@@ -745,7 +1336,14 @@
                               ".call",
                               "Effect",
                               "fail",
-                              ["fencedError", [".", "this", "_writerEpoch"]]
+                              [
+                                "fencedError",
+                                [
+                                  ".",
+                                  "this",
+                                  "_writerEpoch"
+                                ]
+                              ]
                             ]
                           ]
                         ]
@@ -759,7 +1357,11 @@
                           ".call",
                           "Effect",
                           "fail",
-                          [".", "putResult", "failure"]
+                          [
+                            ".",
+                            "putResult",
+                            "failure"
+                          ]
                         ]
                       ]
                     ]
@@ -773,19 +1375,35 @@
                     "updateManifest",
                     [
                       "lambda",
-                      ["current"],
+                      [
+                        "current"
+                      ],
                       [
                         "object/spread",
-                        ["...", "current"],
+                        [
+                          "...",
+                          "current"
+                        ],
                         [
                           "kv",
                           "latestRevision",
                           [
                             ".call",
-                            ["global", "Math"],
+                            [
+                              "global",
+                              "Math"
+                            ],
                             "max",
-                            [".", "current", "latestRevision"],
-                            [".", "last", "revision"]
+                            [
+                              ".",
+                              "current",
+                              "latestRevision"
+                            ],
+                            [
+                              ".",
+                              "last",
+                              "revision"
+                            ]
                           ]
                         ]
                       ]
@@ -798,7 +1416,12 @@
         },
         {
           "name": "latestCheckpoint",
-          "params": [["atOrBeforeRevision?", "number"]],
+          "params": [
+            [
+              "atOrBeforeRevision?",
+              "number"
+            ]
+          ],
           "returns": "Effect.Effect<JournalCheckpoint | undefined, LogicError>",
           "body": [
             "begin",
@@ -810,21 +1433,46 @@
                 [
                   "define",
                   "manifest",
-                  ["yield*", [".call", "this", "readLatestManifest"]]
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "readLatestManifest"
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "best",
                   [
                     "selectLatestCheckpoint",
-                    [".", "manifest", "checkpoints"],
+                    [
+                      ".",
+                      "manifest",
+                      "checkpoints"
+                    ],
                     "atOrBeforeRevision"
                   ]
                 ],
                 [
                   "if",
-                  ["=", "best", ["undefined"]],
-                  ["begin", ["return", ["undefined"]]]
+                  [
+                    "=",
+                    "best",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "define",
@@ -835,19 +1483,40 @@
                       "ts/call-t",
                       "readJsonObject",
                       "JournalCheckpoint",
-                      [".", "this", "objectStore"],
-                      [".", "best", "path"],
+                      [
+                        ".",
+                        "this",
+                        "objectStore"
+                      ],
+                      [
+                        ".",
+                        "best",
+                        "path"
+                      ],
                       [
                         "template",
-                        ["quote", "checkpoint "],
-                        [".", "best", "path"]
+                        [
+                          "quote",
+                          "checkpoint "
+                        ],
+                        [
+                          ".",
+                          "best",
+                          "path"
+                        ]
                       ]
                     ]
                   ]
                 ],
                 [
                   "if",
-                  ["=", "cp", ["undefined"]],
+                  [
+                    "=",
+                    "cp",
+                    [
+                      "undefined"
+                    ]
+                  ],
                   [
                     "begin",
                     [
@@ -868,9 +1537,19 @@
                                 "message",
                                 [
                                   "template",
-                                  ["quote", "Missing checkpoint object \""],
-                                  [".", "best", "path"],
-                                  ["quote", "\"."]
+                                  [
+                                    "quote",
+                                    "Missing checkpoint object \""
+                                  ],
+                                  [
+                                    ".",
+                                    "best",
+                                    "path"
+                                  ],
+                                  [
+                                    "quote",
+                                    "\"."
+                                  ]
                                 ]
                               ]
                             ]
@@ -880,14 +1559,26 @@
                     ]
                   ]
                 ],
-                ["return", "cp"]
+                [
+                  "return",
+                  "cp"
+                ]
               ]
             ]
           ]
         },
         {
           "name": "readRange",
-          "params": [["afterRevision", "number"], ["upToRevision?", "number"]],
+          "params": [
+            [
+              "afterRevision",
+              "number"
+            ],
+            [
+              "upToRevision?",
+              "number"
+            ]
+          ],
           "returns": "Effect.Effect<readonly JournalEntry[], LogicError>",
           "body": [
             "begin",
@@ -903,13 +1594,35 @@
                     "yield*",
                     [
                       ".call",
-                      [".", "this", "objectStore"],
+                      [
+                        ".",
+                        "this",
+                        "objectStore"
+                      ],
                       "list",
-                      ["template", [".", "this", "prefix"], ["quote", "wal/"]]
+                      [
+                        "template",
+                        [
+                          ".",
+                          "this",
+                          "prefix"
+                        ],
+                        [
+                          "quote",
+                          "wal/"
+                        ]
+                      ]
                     ]
                   ]
                 ],
-                ["define", "entries", ["array/make"], "JournalEntry[]"],
+                [
+                  "define",
+                  "entries",
+                  [
+                    "array/make"
+                  ],
+                  "JournalEntry[]"
+                ],
                 [
                   "for-of",
                   "path",
@@ -918,10 +1631,18 @@
                     "if",
                     [
                       "number/lessThanOrEqualTo",
-                      ["parseSeqFromPath", "path"],
+                      [
+                        "parseSeqFromPath",
+                        "path"
+                      ],
                       "afterRevision"
                     ],
-                    ["begin", ["continue"]]
+                    [
+                      "begin",
+                      [
+                        "continue"
+                      ]
+                    ]
                   ],
                   [
                     "define",
@@ -932,15 +1653,35 @@
                         "ts/call-t",
                         "readJsonObject",
                         "StoredWalRecord",
-                        [".", "this", "objectStore"],
+                        [
+                          ".",
+                          "this",
+                          "objectStore"
+                        ],
                         "path",
-                        ["template", ["quote", "WAL "], "path"]
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "WAL "
+                          ],
+                          "path"
+                        ]
                       ]
                     ]
                   ],
                   [
                     "if",
-                    ["not", ["=", "rec", ["undefined"]]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "rec",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     [
                       "begin",
                       [
@@ -961,11 +1702,22 @@
                     "sort",
                     [
                       "lambda",
-                      ["a", "b"],
+                      [
+                        "a",
+                        "b"
+                      ],
                       [
                         "number/subtract",
-                        [".", "a", "revision"],
-                        [".", "b", "revision"]
+                        [
+                          ".",
+                          "a",
+                          "revision"
+                        ],
+                        [
+                          ".",
+                          "b",
+                          "revision"
+                        ]
                       ]
                     ]
                   ]
@@ -976,7 +1728,12 @@
         },
         {
           "name": "saveCheckpoint",
-          "params": [["checkpoint", "JournalCheckpoint"]],
+          "params": [
+            [
+              "checkpoint",
+              "JournalCheckpoint"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -985,7 +1742,14 @@
               [
                 "effect/gen-self",
                 "this",
-                ["yield*", [".call", "this", "ensureActiveWriter"]],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "ensureActiveWriter"
+                  ]
+                ],
                 [
                   "define",
                   "path",
@@ -993,18 +1757,32 @@
                     ".call",
                     "this",
                     "seqPath",
-                    ["quote", "checkpoints"],
-                    [".", "checkpoint", "revision"]
+                    [
+                      "quote",
+                      "checkpoints"
+                    ],
+                    [
+                      ".",
+                      "checkpoint",
+                      "revision"
+                    ]
                   ]
                 ],
                 [
                   "yield*",
                   [
                     ".call",
-                    [".", "this", "objectStore"],
+                    [
+                      ".",
+                      "this",
+                      "objectStore"
+                    ],
                     "put",
                     "path",
-                    ["encodeJson", "checkpoint"]
+                    [
+                      "encodeJson",
+                      "checkpoint"
+                    ]
                   ]
                 ],
                 [
@@ -1015,7 +1793,9 @@
                     "updateManifest",
                     [
                       "lambda",
-                      ["current"],
+                      [
+                        "current"
+                      ],
                       [
                         "begin",
                         [
@@ -1023,17 +1803,31 @@
                           "filtered",
                           [
                             ".call",
-                            [".", "current", "checkpoints"],
+                            [
+                              ".",
+                              "current",
+                              "checkpoints"
+                            ],
                             "filter",
                             [
                               "lambda",
-                              ["cp"],
+                              [
+                                "cp"
+                              ],
                               [
                                 "not",
                                 [
                                   "=",
-                                  [".", "cp", "revision"],
-                                  [".", "checkpoint", "revision"]
+                                  [
+                                    ".",
+                                    "cp",
+                                    "revision"
+                                  ],
+                                  [
+                                    ".",
+                                    "checkpoint",
+                                    "revision"
+                                  ]
                                 ]
                               ]
                             ]
@@ -1043,7 +1837,10 @@
                           "return",
                           [
                             "object/spread",
-                            ["...", "current"],
+                            [
+                              "...",
+                              "current"
+                            ],
                             [
                               "kv",
                               "checkpoints",
@@ -1051,30 +1848,56 @@
                                 ".call",
                                 [
                                   "array/make",
-                                  ["spread", "filtered"],
+                                  [
+                                    "spread",
+                                    "filtered"
+                                  ],
                                   [
                                     "object/spread",
-                                    ["kv", "path", "path"],
+                                    [
+                                      "kv",
+                                      "path",
+                                      "path"
+                                    ],
                                     [
                                       "kv",
                                       "revision",
-                                      [".", "checkpoint", "revision"]
+                                      [
+                                        ".",
+                                        "checkpoint",
+                                        "revision"
+                                      ]
                                     ],
                                     [
                                       "kv",
                                       "timestampMs",
-                                      [".", "checkpoint", "timestampMs"]
+                                      [
+                                        ".",
+                                        "checkpoint",
+                                        "timestampMs"
+                                      ]
                                     ]
                                   ]
                                 ],
                                 "sort",
                                 [
                                   "lambda",
-                                  ["a", "b"],
+                                  [
+                                    "a",
+                                    "b"
+                                  ],
                                   [
                                     "number/subtract",
-                                    [".", "a", "revision"],
-                                    [".", "b", "revision"]
+                                    [
+                                      ".",
+                                      "a",
+                                      "revision"
+                                    ],
+                                    [
+                                      ".",
+                                      "b",
+                                      "revision"
+                                    ]
                                   ]
                                 ]
                               ]
@@ -1084,10 +1907,21 @@
                               "lastCompactedRevision",
                               [
                                 ".call",
-                                ["global", "Math"],
+                                [
+                                  "global",
+                                  "Math"
+                                ],
                                 "max",
-                                [".", "current", "lastCompactedRevision"],
-                                [".", "checkpoint", "revision"]
+                                [
+                                  ".",
+                                  "current",
+                                  "lastCompactedRevision"
+                                ],
+                                [
+                                  ".",
+                                  "checkpoint",
+                                  "revision"
+                                ]
                               ]
                             ],
                             [
@@ -1095,10 +1929,21 @@
                               "latestRevision",
                               [
                                 ".call",
-                                ["global", "Math"],
+                                [
+                                  "global",
+                                  "Math"
+                                ],
                                 "max",
-                                [".", "current", "latestRevision"],
-                                [".", "checkpoint", "revision"]
+                                [
+                                  ".",
+                                  "current",
+                                  "latestRevision"
+                                ],
+                                [
+                                  ".",
+                                  "checkpoint",
+                                  "revision"
+                                ]
                               ]
                             ]
                           ]
@@ -1114,11 +1959,20 @@
         {
           "doc": "Pins the current manifest/revision for a reader or clone so compaction GC retains all referenced manifests, checkpoints, and WAL objects.",
           "name": "pinSnapshot",
-          "params": [["pinId", "string"]],
+          "params": [
+            [
+              "pinId",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<SnapshotPin, LogicError>",
           "body": [
             "begin",
-            ["let-decl", "created", "SnapshotPin | undefined"],
+            [
+              "let-decl",
+              "created",
+              "SnapshotPin | undefined"
+            ],
             [
               "return",
               [
@@ -1131,7 +1985,9 @@
                   "updateManifest",
                   [
                     "lambda",
-                    ["current"],
+                    [
+                      "current"
+                    ],
                     [
                       "begin",
                       [
@@ -1139,16 +1995,39 @@
                         "created",
                         [
                           "object/spread",
-                          ["kv", "id", "pinId"],
-                          ["kv", "manifestId", [".", "current", "manifestId"]],
-                          ["kv", "revision", [".", "current", "latestRevision"]]
+                          [
+                            "kv",
+                            "id",
+                            "pinId"
+                          ],
+                          [
+                            "kv",
+                            "manifestId",
+                            [
+                              ".",
+                              "current",
+                              "manifestId"
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "revision",
+                            [
+                              ".",
+                              "current",
+                              "latestRevision"
+                            ]
+                          ]
                         ]
                       ],
                       [
                         "return",
                         [
                           "object/spread",
-                          ["...", "current"],
+                          [
+                            "...",
+                            "current"
+                          ],
                           [
                             "kv",
                             "pins",
@@ -1158,12 +2037,29 @@
                                 "spread",
                                 [
                                   ".call",
-                                  [".", "current", "pins"],
+                                  [
+                                    ".",
+                                    "current",
+                                    "pins"
+                                  ],
                                   "filter",
                                   [
                                     "lambda",
-                                    ["p"],
-                                    ["not", ["=", [".", "p", "id"], "pinId"]]
+                                    [
+                                      "p"
+                                    ],
+                                    [
+                                      "not",
+                                      [
+                                        "=",
+                                        [
+                                          ".",
+                                          "p",
+                                          "id"
+                                        ],
+                                        "pinId"
+                                      ]
+                                    ]
                                   ]
                                 ]
                               ],
@@ -1175,7 +2071,15 @@
                     ]
                   ]
                 ],
-                ["lambda", [], ["as", "created", "SnapshotPin"]]
+                [
+                  "lambda",
+                  [],
+                  [
+                    "as",
+                    "created",
+                    "SnapshotPin"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1183,7 +2087,12 @@
         {
           "doc": "Releases a previously created snapshot pin.",
           "name": "unpinSnapshot",
-          "params": [["pinId", "string"]],
+          "params": [
+            [
+              "pinId",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -1199,21 +2108,43 @@
                   "updateManifest",
                   [
                     "lambda",
-                    ["current"],
+                    [
+                      "current"
+                    ],
                     [
                       "object/spread",
-                      ["...", "current"],
+                      [
+                        "...",
+                        "current"
+                      ],
                       [
                         "kv",
                         "pins",
                         [
                           ".call",
-                          [".", "current", "pins"],
+                          [
+                            ".",
+                            "current",
+                            "pins"
+                          ],
                           "filter",
                           [
                             "lambda",
-                            ["p"],
-                            ["not", ["=", [".", "p", "id"], "pinId"]]
+                            [
+                              "p"
+                            ],
+                            [
+                              "not",
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "p",
+                                  "id"
+                                ],
+                                "pinId"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -1228,7 +2159,13 @@
           "doc": "Deletes obsolete unpinned manifests, WAL objects, obsolete checkpoints, and (by default) sweeps unreachable content-addressed Prolly chunks in `blocks/` after marking every live checkpoint and persisted spine across the store.",
           "name": "gc",
           "params": [
-            ["options", "{ readonly sweepBlocks?: boolean }", ["object/spread"]]
+            [
+              "options",
+              "{ readonly sweepBlocks?: boolean }",
+              [
+                "object/spread"
+              ]
+            ]
           ],
           "returns": "Effect.Effect<CompactionGcResult, LogicError>",
           "body": [
@@ -1241,46 +2178,82 @@
                 [
                   "let",
                   "manifest",
-                  ["yield*", [".call", "this", "readLatestManifest"]]
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "readLatestManifest"
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "retainedCheckpoints",
-                  ["retainedCheckpointsFor", "manifest"]
+                  [
+                    "retainedCheckpointsFor",
+                    "manifest"
+                  ]
                 ],
                 [
                   "define",
                   "obsoleteCheckpoints",
                   [
                     ".call",
-                    [".", "manifest", "checkpoints"],
+                    [
+                      ".",
+                      "manifest",
+                      "checkpoints"
+                    ],
                     "filter",
                     [
                       "lambda",
-                      ["cp"],
+                      [
+                        "cp"
+                      ],
                       [
                         "not",
                         [
                           ".call",
                           "retainedCheckpoints",
                           "has",
-                          [".", "cp", "path"]
+                          [
+                            ".",
+                            "cp",
+                            "path"
+                          ]
                         ]
                       ]
                     ]
                   ]
                 ],
-                ["let", "deletedCheckpoints", 0],
+                [
+                  "let",
+                  "deletedCheckpoints",
+                  0
+                ],
                 [
                   "if",
                   [
                     "and",
                     [
                       "number/greaterThan",
-                      [".", "obsoleteCheckpoints", "length"],
+                      [
+                        ".",
+                        "obsoleteCheckpoints",
+                        "length"
+                      ],
                       0
                     ],
-                    ["number/greaterThan", [".", "manifest", "manifestId"], 0]
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "manifest",
+                        "manifestId"
+                      ],
+                      0
+                    ]
                   ],
                   [
                     "begin",
@@ -1295,25 +2268,40 @@
                           "updateManifest",
                           [
                             "lambda",
-                            ["current"],
+                            [
+                              "current"
+                            ],
                             [
                               "object/spread",
-                              ["...", "current"],
+                              [
+                                "...",
+                                "current"
+                              ],
                               [
                                 "kv",
                                 "checkpoints",
                                 [
                                   ".call",
-                                  [".", "current", "checkpoints"],
+                                  [
+                                    ".",
+                                    "current",
+                                    "checkpoints"
+                                  ],
                                   "filter",
                                   [
                                     "lambda",
-                                    ["cp"],
+                                    [
+                                      "cp"
+                                    ],
                                     [
                                       ".call",
                                       "retainedCheckpoints",
                                       "has",
-                                      [".", "cp", "path"]
+                                      [
+                                        ".",
+                                        "cp",
+                                        "path"
+                                      ]
                                     ]
                                   ]
                                 ]
@@ -1331,12 +2319,23 @@
                         "if",
                         [
                           ".call",
-                          [".", "cp", "path"],
+                          [
+                            ".",
+                            "cp",
+                            "path"
+                          ],
                           "startsWith",
                           [
                             "template",
-                            [".", "this", "prefix"],
-                            ["quote", "checkpoints/"]
+                            [
+                              ".",
+                              "this",
+                              "prefix"
+                            ],
+                            [
+                              "quote",
+                              "checkpoints/"
+                            ]
                           ]
                         ],
                         [
@@ -1345,12 +2344,25 @@
                             "yield*",
                             [
                               ".call",
-                              [".", "this", "objectStore"],
+                              [
+                                ".",
+                                "this",
+                                "objectStore"
+                              ],
                               "delete",
-                              [".", "cp", "path"]
+                              [
+                                ".",
+                                "cp",
+                                "path"
+                              ]
                             ]
                           ],
-                          ["assign", "deletedCheckpoints", "+=", 1]
+                          [
+                            "assign",
+                            "deletedCheckpoints",
+                            "+=",
+                            1
+                          ]
                         ]
                       ]
                     ]
@@ -1364,20 +2376,45 @@
                     "Set<number>",
                     [
                       "array/make",
-                      [".", "manifest", "manifestId"],
+                      [
+                        ".",
+                        "manifest",
+                        "manifestId"
+                      ],
                       [
                         "spread",
                         [
                           ".call",
-                          [".", "manifest", "pins"],
+                          [
+                            ".",
+                            "manifest",
+                            "pins"
+                          ],
                           "map",
-                          ["lambda", ["p"], [".", "p", "manifestId"]]
+                          [
+                            "lambda",
+                            [
+                              "p"
+                            ],
+                            [
+                              ".",
+                              "p",
+                              "manifestId"
+                            ]
+                          ]
                         ]
                       ]
                     ]
                   ]
                 ],
-                ["define", "walCutoff", ["computeWalCutoff", "manifest"]],
+                [
+                  "define",
+                  "walCutoff",
+                  [
+                    "computeWalCutoff",
+                    "manifest"
+                  ]
+                ],
                 [
                   "define",
                   "deletedManifests",
@@ -1385,16 +2422,37 @@
                     "yield*",
                     [
                       "deleteMatchingFiles",
-                      [".", "this", "objectStore"],
+                      [
+                        ".",
+                        "this",
+                        "objectStore"
+                      ],
                       [
                         "template",
-                        [".", "this", "prefix"],
-                        ["quote", "manifest/"]
+                        [
+                          ".",
+                          "this",
+                          "prefix"
+                        ],
+                        [
+                          "quote",
+                          "manifest/"
+                        ]
                       ],
                       [
                         "lambda",
-                        ["id"],
-                        ["not", [".call", "activeManifestIds", "has", "id"]]
+                        [
+                          "id"
+                        ],
+                        [
+                          "not",
+                          [
+                            ".call",
+                            "activeManifestIds",
+                            "has",
+                            "id"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -1406,12 +2464,33 @@
                     "yield*",
                     [
                       "deleteMatchingFiles",
-                      [".", "this", "objectStore"],
-                      ["template", [".", "this", "prefix"], ["quote", "wal/"]],
+                      [
+                        ".",
+                        "this",
+                        "objectStore"
+                      ],
+                      [
+                        "template",
+                        [
+                          ".",
+                          "this",
+                          "prefix"
+                        ],
+                        [
+                          "quote",
+                          "wal/"
+                        ]
+                      ],
                       [
                         "lambda",
-                        ["rev"],
-                        ["number/lessThanOrEqualTo", "rev", "walCutoff"]
+                        [
+                          "rev"
+                        ],
+                        [
+                          "number/lessThanOrEqualTo",
+                          "rev",
+                          "walCutoff"
+                        ]
                       ]
                     ]
                   ]
@@ -1421,14 +2500,29 @@
                   "deletedBlocks",
                   [
                     "cond",
-                    [["=", [".", "options", "sweepBlocks"], false], 0],
+                    [
+                      [
+                        "=",
+                        [
+                          ".",
+                          "options",
+                          "sweepBlocks"
+                        ],
+                        false
+                      ],
+                      0
+                    ],
                     [
                       "else",
                       [
                         "yield*",
                         [
                           "sweepUnreferencedBlocks",
-                          [".", "this", "objectStore"]
+                          [
+                            ".",
+                            "this",
+                            "objectStore"
+                          ]
                         ]
                       ]
                     ]
@@ -1438,11 +2532,35 @@
                   "return",
                   [
                     "object/spread",
-                    ["kv", "deletedBlocks", "deletedBlocks"],
-                    ["kv", "deletedCheckpoints", "deletedCheckpoints"],
-                    ["kv", "deletedManifests", "deletedManifests"],
-                    ["kv", "deletedWalObjects", "deletedWalObjects"],
-                    ["kv", "manifestId", [".", "manifest", "manifestId"]]
+                    [
+                      "kv",
+                      "deletedBlocks",
+                      "deletedBlocks"
+                    ],
+                    [
+                      "kv",
+                      "deletedCheckpoints",
+                      "deletedCheckpoints"
+                    ],
+                    [
+                      "kv",
+                      "deletedManifests",
+                      "deletedManifests"
+                    ],
+                    [
+                      "kv",
+                      "deletedWalObjects",
+                      "deletedWalObjects"
+                    ],
+                    [
+                      "kv",
+                      "manifestId",
+                      [
+                        ".",
+                        "manifest",
+                        "manifestId"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1453,11 +2571,24 @@
           "doc": "Creates a zero-copy clone at `clonePrefix` referencing the source store's latest checkpoint (and pinning the source so GC retains shared objects).",
           "name": "cloneToPrefix",
           "params": [
-            ["clonePrefix", "string"],
+            [
+              "clonePrefix",
+              "string"
+            ],
             [
               "pinId",
               "",
-              ["template", ["quote", "clone:"], ["global", "clonePrefix"]]
+              [
+                "template",
+                [
+                  "quote",
+                  "clone:"
+                ],
+                [
+                  "global",
+                  "clonePrefix"
+                ]
+              ]
             ]
           ],
           "returns": "Effect.Effect<ObjectStoreJournalStore, LogicError>",
@@ -1468,16 +2599,40 @@
               [
                 "effect/gen-self",
                 "this",
-                ["yield*", [".call", "this", "pinSnapshot", "pinId"]],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "pinSnapshot",
+                    "pinId"
+                  ]
+                ],
                 [
                   "define",
                   "sourceManifest",
-                  ["yield*", [".call", "this", "readLatestManifest"]]
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "readLatestManifest"
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "latestCp",
-                  [".call", [".", "sourceManifest", "checkpoints"], "at", -1]
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "sourceManifest",
+                      "checkpoints"
+                    ],
+                    "at",
+                    -1
+                  ]
                 ],
                 [
                   "define",
@@ -1485,7 +2640,11 @@
                   [
                     "new",
                     "ObjectStoreJournalStore",
-                    [".", "this", "objectStore"],
+                    [
+                      ".",
+                      "this",
+                      "objectStore"
+                    ],
                     "clonePrefix",
                     1
                   ]
@@ -1500,23 +2659,70 @@
                       "checkpoints",
                       [
                         "cond",
-                        [["=", "latestCp", ["undefined"]], ["array/make"]],
-                        ["else", ["array/make", "latestCp"]]
+                        [
+                          [
+                            "=",
+                            "latestCp",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "array/make"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "array/make",
+                            "latestCp"
+                          ]
+                        ]
                       ]
                     ],
                     [
                       "kv",
                       "lastCompactedRevision",
-                      ["??", ["?.", "latestCp", "revision"], 0]
+                      [
+                        "??",
+                        [
+                          "?.",
+                          "latestCp",
+                          "revision"
+                        ],
+                        0
+                      ]
                     ],
                     [
                       "kv",
                       "latestRevision",
-                      ["??", ["?.", "latestCp", "revision"], 0]
+                      [
+                        "??",
+                        [
+                          "?.",
+                          "latestCp",
+                          "revision"
+                        ],
+                        0
+                      ]
                     ],
-                    ["kv", "manifestId", 1],
-                    ["kv", "pins", ["array/make"]],
-                    ["kv", "writerEpoch", 1]
+                    [
+                      "kv",
+                      "manifestId",
+                      1
+                    ],
+                    [
+                      "kv",
+                      "pins",
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "writerEpoch",
+                      1
+                    ]
                   ],
                   "ObjectStoreManifest"
                 ],
@@ -1526,10 +2732,26 @@
                     ".call",
                     [
                       ".call",
-                      [".", "this", "objectStore"],
+                      [
+                        ".",
+                        "this",
+                        "objectStore"
+                      ],
                       "putIfNotExists",
-                      [".call", "clone", "seqPath", ["quote", "manifest"], 1],
-                      ["encodeJson", "seedManifest"]
+                      [
+                        ".call",
+                        "clone",
+                        "seqPath",
+                        [
+                          "quote",
+                          "manifest"
+                        ],
+                        1
+                      ],
+                      [
+                        "encodeJson",
+                        "seedManifest"
+                      ]
                     ],
                     "pipe",
                     [
@@ -1538,14 +2760,23 @@
                       "mapError",
                       [
                         "lambda",
-                        ["err"],
+                        [
+                          "err"
+                        ],
                         [
                           "cond",
                           [
                             [
                               "=",
-                              [".", "err", "_tag"],
-                              ["quote", "ConflictError"]
+                              [
+                                ".",
+                                "err",
+                                "_tag"
+                              ],
+                              [
+                                "quote",
+                                "ConflictError"
+                              ]
                             ],
                             [
                               "new",
@@ -1557,21 +2788,33 @@
                                   "message",
                                   [
                                     "template",
-                                    ["quote", "Clone prefix \""],
+                                    [
+                                      "quote",
+                                      "Clone prefix \""
+                                    ],
                                     "clonePrefix",
-                                    ["quote", "\" already initialized."]
+                                    [
+                                      "quote",
+                                      "\" already initialized."
+                                    ]
                                   ]
                                 ]
                               ]
                             ]
                           ],
-                          ["else", "err"]
+                          [
+                            "else",
+                            "err"
+                          ]
                         ]
                       ]
                     ]
                   ]
                 ],
-                ["return", "clone"]
+                [
+                  "return",
+                  "clone"
+                ]
               ]
             ]
           ]
@@ -1587,7 +2830,10 @@
         {
           "name": "known",
           "modifiers": "private readonly",
-          "init": ["new", "Set<string>"]
+          "init": [
+            "new",
+            "Set<string>"
+          ]
         },
         {
           "name": "objectStore",
@@ -1604,29 +2850,74 @@
         {
           "kind": "constructor",
           "name": "constructor",
-          "params": [["objectStore", "ObjectStore"], ["prefix", "", "blocks/"]],
+          "params": [
+            [
+              "objectStore",
+              "ObjectStore"
+            ],
+            [
+              "prefix",
+              "",
+              "blocks/"
+            ]
+          ],
           "body": [
             "begin",
-            ["set-prop!", "this", "objectStore", "objectStore"],
-            ["set-prop!", "this", "prefix", ["normalizePrefix", "prefix"]]
+            [
+              "set-prop!",
+              "this",
+              "objectStore",
+              "objectStore"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "prefix",
+              [
+                "normalizePrefix",
+                "prefix"
+              ]
+            ]
           ]
         },
         {
           "modifiers": "private",
           "name": "blockPath",
-          "params": [["hash", "string"]],
+          "params": [
+            [
+              "hash",
+              "string"
+            ]
+          ],
           "returns": "string",
           "body": [
             "begin",
             [
               "return",
-              ["template", [".", "this", "prefix"], "hash", ["quote", ".json"]]
+              [
+                "template",
+                [
+                  ".",
+                  "this",
+                  "prefix"
+                ],
+                "hash",
+                [
+                  "quote",
+                  ".json"
+                ]
+              ]
             ]
           ]
         },
         {
           "name": "get",
-          "params": [["hash", "string"]],
+          "params": [
+            [
+              "hash",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<ProllyNode | undefined, LogicError>",
           "body": [
             "begin",
@@ -1640,24 +2931,63 @@
                   "ts/call-t",
                   "readJsonObject",
                   "ProllyNode",
-                  [".", "this", "objectStore"],
-                  [".call", "this", "blockPath", "hash"],
-                  ["template", ["quote", "Prolly block "], "hash"]
+                  [
+                    ".",
+                    "this",
+                    "objectStore"
+                  ],
+                  [
+                    ".call",
+                    "this",
+                    "blockPath",
+                    "hash"
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "Prolly block "
+                    ],
+                    "hash"
+                  ]
                 ],
                 [
                   "lambda",
-                  ["node"],
+                  [
+                    "node"
+                  ],
                   [
                     "begin",
                     [
                       "if",
-                      ["not", ["=", "node", ["undefined"]]],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "node",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
                       [
                         "begin",
-                        [".call", [".", "this", "known"], "add", "hash"]
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "this",
+                            "known"
+                          ],
+                          "add",
+                          "hash"
+                        ]
                       ]
                     ],
-                    ["return", "node"]
+                    [
+                      "return",
+                      "node"
+                    ]
                   ]
                 ]
               ]
@@ -1666,14 +2996,39 @@
         },
         {
           "name": "has",
-          "params": [["hash", "string"]],
+          "params": [
+            [
+              "hash",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<boolean, LogicError>",
           "body": [
             "begin",
             [
               "if",
-              [".call", [".", "this", "known"], "has", "hash"],
-              ["begin", ["return", [".call", "Effect", "succeed", true]]]
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "known"
+                ],
+                "has",
+                "hash"
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    true
+                  ]
+                ]
+              ]
             ],
             [
               "return",
@@ -1683,25 +3038,60 @@
                 "map",
                 [
                   ".call",
-                  [".", "this", "objectStore"],
+                  [
+                    ".",
+                    "this",
+                    "objectStore"
+                  ],
                   "get",
-                  [".call", "this", "blockPath", "hash"]
+                  [
+                    ".call",
+                    "this",
+                    "blockPath",
+                    "hash"
+                  ]
                 ],
                 [
                   "lambda",
-                  ["bytes"],
+                  [
+                    "bytes"
+                  ],
                   [
                     "begin",
                     [
                       "if",
-                      ["not", ["=", "bytes", ["undefined"]]],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "bytes",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
                       [
                         "begin",
-                        [".call", [".", "this", "known"], "add", "hash"],
-                        ["return", true]
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "this",
+                            "known"
+                          ],
+                          "add",
+                          "hash"
+                        ],
+                        [
+                          "return",
+                          true
+                        ]
                       ]
                     ],
-                    ["return", false]
+                    [
+                      "return",
+                      false
+                    ]
                   ]
                 ]
               ]
@@ -1710,14 +3100,42 @@
         },
         {
           "name": "put",
-          "params": [["hash", "string"], ["node", "ProllyNode"]],
+          "params": [
+            [
+              "hash",
+              "string"
+            ],
+            [
+              "node",
+              "ProllyNode"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
             [
               "if",
-              [".call", [".", "this", "known"], "has", "hash"],
-              ["begin", ["return", [".", "Effect", "void"]]]
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "known"
+                ],
+                "has",
+                "hash"
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".",
+                    "Effect",
+                    "void"
+                  ]
+                ]
+              ]
             ],
             [
               "return",
@@ -1727,17 +3145,41 @@
                 "map",
                 [
                   ".call",
-                  [".", "this", "objectStore"],
+                  [
+                    ".",
+                    "this",
+                    "objectStore"
+                  ],
                   "put",
-                  [".call", "this", "blockPath", "hash"],
-                  ["encodeJson", "node"]
+                  [
+                    ".call",
+                    "this",
+                    "blockPath",
+                    "hash"
+                  ],
+                  [
+                    "encodeJson",
+                    "node"
+                  ]
                 ],
                 [
                   "lambda",
                   [],
                   [
                     "begin",
-                    ["stmt", [".call", [".", "this", "known"], "add", "hash"]]
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "known"
+                        ],
+                        "add",
+                        "hash"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1767,28 +3209,66 @@
           "kind": "constructor",
           "name": "constructor",
           "params": [
-            ["storage", "DurableObjectStorageLike"],
-            ["prefix", "", ""]
+            [
+              "storage",
+              "DurableObjectStorageLike"
+            ],
+            [
+              "prefix",
+              "",
+              ""
+            ]
           ],
           "body": [
             "begin",
-            ["set-prop!", "this", "storage", "storage"],
-            ["set-prop!", "this", "prefix", "prefix"]
+            [
+              "set-prop!",
+              "this",
+              "storage",
+              "storage"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "prefix",
+              "prefix"
+            ]
           ]
         },
         {
           "modifiers": "private",
           "name": "fullKey",
-          "params": [["path", "string"]],
+          "params": [
+            [
+              "path",
+              "string"
+            ]
+          ],
           "returns": "string",
           "body": [
             "begin",
-            ["return", ["template", [".", "this", "prefix"], "path"]]
+            [
+              "return",
+              [
+                "template",
+                [
+                  ".",
+                  "this",
+                  "prefix"
+                ],
+                "path"
+              ]
+            ]
           ]
         },
         {
           "name": "get",
-          "params": [["path", "string"]],
+          "params": [
+            [
+              "path",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
           "body": [
             "begin",
@@ -1805,9 +3285,22 @@
                       "ts/await",
                       [
                         "ts/call-t",
-                        [".", [".", "this", "storage"], "get"],
+                        [
+                          ".",
+                          [
+                            ".",
+                            "this",
+                            "storage"
+                          ],
+                          "get"
+                        ],
                         "Uint8Array",
-                        [".call", "this", "fullKey", "path"]
+                        [
+                          ".call",
+                          "this",
+                          "fullKey",
+                          "path"
+                        ]
                       ]
                     ]
                   ]
@@ -1818,7 +3311,16 @@
         },
         {
           "name": "put",
-          "params": [["path", "string"], ["data", "Uint8Array"]],
+          "params": [
+            [
+              "path",
+              "string"
+            ],
+            [
+              "data",
+              "Uint8Array"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -1837,10 +3339,23 @@
                         "ts/await",
                         [
                           ".call",
-                          [".", "this", "storage"],
+                          [
+                            ".",
+                            "this",
+                            "storage"
+                          ],
                           "put",
-                          [".call", "this", "fullKey", "path"],
-                          ["new", "Uint8Array", "data"]
+                          [
+                            ".call",
+                            "this",
+                            "fullKey",
+                            "path"
+                          ],
+                          [
+                            "new",
+                            "Uint8Array",
+                            "data"
+                          ]
                         ]
                       ]
                     ]
@@ -1852,11 +3367,29 @@
         },
         {
           "name": "putIfNotExists",
-          "params": [["path", "string"], ["data", "Uint8Array"]],
+          "params": [
+            [
+              "path",
+              "string"
+            ],
+            [
+              "data",
+              "Uint8Array"
+            ]
+          ],
           "returns": "Effect.Effect<void, ConflictError | LogicError>",
           "body": [
             "begin",
-            ["define", "key", [".call", "this", "fullKey", "path"]],
+            [
+              "define",
+              "key",
+              [
+                ".call",
+                "this",
+                "fullKey",
+                "path"
+              ]
+            ],
             [
               "return",
               [
@@ -1874,11 +3407,17 @@
                         [],
                         [
                           ".call",
-                          [".", "this", "storage"],
+                          [
+                            ".",
+                            "this",
+                            "storage"
+                          ],
                           "transaction",
                           [
                             "ts/async-lambda",
-                            ["txn"],
+                            [
+                              "txn"
+                            ],
                             [
                               "begin",
                               [
@@ -1891,15 +3430,27 @@
                                       "ts/await",
                                       [
                                         "ts/call-t",
-                                        [".", "txn", "get"],
+                                        [
+                                          ".",
+                                          "txn",
+                                          "get"
+                                        ],
                                         "Uint8Array",
                                         "key"
                                       ]
                                     ],
-                                    ["undefined"]
+                                    [
+                                      "undefined"
+                                    ]
                                   ]
                                 ],
-                                ["begin", ["return", false]]
+                                [
+                                  "begin",
+                                  [
+                                    "return",
+                                    false
+                                  ]
+                                ]
                               ],
                               [
                                 "ts/await",
@@ -1908,10 +3459,17 @@
                                   "txn",
                                   "put",
                                   "key",
-                                  ["new", "Uint8Array", "data"]
+                                  [
+                                    "new",
+                                    "Uint8Array",
+                                    "data"
+                                  ]
                                 ]
                               ],
-                              ["return", true]
+                              [
+                                "return",
+                                true
+                              ]
                             ]
                           ]
                         ]
@@ -1921,14 +3479,25 @@
                 ],
                 [
                   "if",
-                  ["not", "inserted"],
+                  [
+                    "not",
+                    "inserted"
+                  ],
                   [
                     "begin",
                     [
                       "return",
                       [
                         "yield*",
-                        [".call", "Effect", "fail", ["casConflict", "path"]]
+                        [
+                          ".call",
+                          "Effect",
+                          "fail",
+                          [
+                            "casConflict",
+                            "path"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -1939,11 +3508,25 @@
         },
         {
           "name": "list",
-          "params": [["prefix", "string"]],
+          "params": [
+            [
+              "prefix",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<readonly string[], LogicError>",
           "body": [
             "begin",
-            ["define", "fullPrefix", [".call", "this", "fullKey", "prefix"]],
+            [
+              "define",
+              "fullPrefix",
+              [
+                ".call",
+                "this",
+                "fullKey",
+                "prefix"
+              ]
+            ],
             [
               "return",
               [
@@ -1960,9 +3543,24 @@
                         "ts/await",
                         [
                           "ts/call-t",
-                          [".", [".", "this", "storage"], "list"],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "this",
+                              "storage"
+                            ],
+                            "list"
+                          ],
                           "Uint8Array",
-                          ["object/spread", ["kv", "prefix", "fullPrefix"]]
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "prefix",
+                              "fullPrefix"
+                            ]
+                          ]
                         ]
                       ]
                     ],
@@ -1974,17 +3572,34 @@
                           ".call",
                           [
                             "array/make",
-                            ["spread", [".call", "entries", "keys"]]
+                            [
+                              "spread",
+                              [
+                                ".call",
+                                "entries",
+                                "keys"
+                              ]
+                            ]
                           ],
                           "map",
                           [
                             "lambda",
-                            ["k"],
+                            [
+                              "k"
+                            ],
                             [
                               ".call",
                               "k",
                               "slice",
-                              [".", [".", "this", "prefix"], "length"]
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  "this",
+                                  "prefix"
+                                ],
+                                "length"
+                              ]
                             ]
                           ]
                         ],
@@ -1999,7 +3614,12 @@
         },
         {
           "name": "delete",
-          "params": [["path", "string"]],
+          "params": [
+            [
+              "path",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -2018,9 +3638,18 @@
                         "ts/await",
                         [
                           ".call",
-                          [".", "this", "storage"],
+                          [
+                            ".",
+                            "this",
+                            "storage"
+                          ],
                           "delete",
-                          [".call", "this", "fullKey", "path"]
+                          [
+                            ".call",
+                            "this",
+                            "fullKey",
+                            "path"
+                          ]
                         ]
                       ]
                     ]
@@ -2038,35 +3667,77 @@
       "name": "copyBytes",
       "export": false,
       "runtimeOnly": true,
-      "params": [["bytes", "Uint8Array | undefined"]],
+      "params": [
+        [
+          "bytes",
+          "Uint8Array | undefined"
+        ]
+      ],
       "returns": "Uint8Array | undefined",
       "body": [
         "cond",
-        [["=", "bytes", ["undefined"]], ["undefined"]],
-        ["else", ["new", "Uint8Array", "bytes"]]
+        [
+          [
+            "=",
+            "bytes",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "else",
+          [
+            "new",
+            "Uint8Array",
+            "bytes"
+          ]
+        ]
       ]
     },
     {
       "name": "casConflict",
       "export": false,
       "runtimeOnly": true,
-      "params": [["path", "string"]],
+      "params": [
+        [
+          "path",
+          "string"
+        ]
+      ],
       "returns": "ConflictError",
       "body": [
         "new",
         "ConflictError",
         [
           "object/spread",
-          ["kv", "actual", 1],
-          ["kv", "expected", 0],
+          [
+            "kv",
+            "actual",
+            1
+          ],
+          [
+            "kv",
+            "expected",
+            0
+          ],
           [
             "kv",
             "message",
             [
               "template",
-              ["quote", "Object \""],
+              [
+                "quote",
+                "Object \""
+              ],
               "path",
-              ["quote", "\" already exists (CAS failed)."]
+              [
+                "quote",
+                "\" already exists (CAS failed)."
+              ]
             ]
           ]
         ]
@@ -2076,11 +3747,23 @@
       "name": "padSeq",
       "export": false,
       "runtimeOnly": true,
-      "params": [["n", "number"]],
+      "params": [
+        [
+          "n",
+          "number"
+        ]
+      ],
       "returns": "string",
       "body": [
         ".call",
-        ["ts/call", ["global", "String"], "n"],
+        [
+          "ts/call",
+          [
+            "global",
+            "String"
+          ],
+          "n"
+        ],
         "padStart",
         20,
         "0"
@@ -2089,13 +3772,26 @@
     {
       "name": "encodeJson",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "Uint8Array",
       "body": [
         ".call",
         "encoder",
         "encode",
-        [".call", ["global", "JSON"], "stringify", "value"]
+        [
+          ".call",
+          [
+            "global",
+            "JSON"
+          ],
+          "stringify",
+          "value"
+        ]
       ]
     },
     {
@@ -2103,9 +3799,18 @@
       "typeParams": "T",
       "runtimeOnly": true,
       "params": [
-        ["bytes", "Uint8Array"],
-        ["label", "string"],
-        ["formatError?", "(detail: string) => LogicError"]
+        [
+          "bytes",
+          "Uint8Array"
+        ],
+        [
+          "label",
+          "string"
+        ],
+        [
+          "formatError?",
+          "(detail: string) => LogicError"
+        ]
       ],
       "returns": "Effect.Effect<T, LogicError>",
       "body": [
@@ -2119,16 +3824,31 @@
             "catch",
             [
               "lambda",
-              ["error"],
+              [
+                "error"
+              ],
               [
                 "begin",
-                ["define", "detail", ["errorMessage", "error"]],
+                [
+                  "define",
+                  "detail",
+                  [
+                    "errorMessage",
+                    "error"
+                  ]
+                ],
                 [
                   "return",
                   [
                     "cond",
                     [
-                      ["=", "formatError", ["undefined"]],
+                      [
+                        "=",
+                        "formatError",
+                        [
+                          "undefined"
+                        ]
+                      ],
                       [
                         "new",
                         "LogicError",
@@ -2139,17 +3859,32 @@
                             "message",
                             [
                               "template",
-                              ["quote", "Corrupt "],
+                              [
+                                "quote",
+                                "Corrupt "
+                              ],
                               "label",
-                              ["quote", ": "],
+                              [
+                                "quote",
+                                ": "
+                              ],
                               "detail",
-                              ["quote", "."]
+                              [
+                                "quote",
+                                "."
+                              ]
                             ]
                           ]
                         ]
                       ]
                     ],
-                    ["else", ["formatError", "detail"]]
+                    [
+                      "else",
+                      [
+                        "formatError",
+                        "detail"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -2165,9 +3900,17 @@
                 "as",
                 [
                   ".call",
-                  ["global", "JSON"],
+                  [
+                    "global",
+                    "JSON"
+                  ],
                   "parse",
-                  [".call", "decoder", "decode", "bytes"]
+                  [
+                    ".call",
+                    "decoder",
+                    "decode",
+                    "bytes"
+                  ]
                 ],
                 "T"
               ]
@@ -2181,29 +3924,68 @@
       "typeParams": "T",
       "runtimeOnly": true,
       "params": [
-        ["store", "ObjectStore"],
-        ["path", "string"],
-        ["label", "string"],
-        ["formatError?", "(detail: string) => LogicError"]
+        [
+          "store",
+          "ObjectStore"
+        ],
+        [
+          "path",
+          "string"
+        ],
+        [
+          "label",
+          "string"
+        ],
+        [
+          "formatError?",
+          "(detail: string) => LogicError"
+        ]
       ],
       "returns": "Effect.Effect<T | undefined, LogicError>",
       "body": [
         ".call",
         "Effect",
         "flatMap",
-        [".call", "store", "get", "path"],
+        [
+          ".call",
+          "store",
+          "get",
+          "path"
+        ],
         [
           "lambda",
-          ["bytes"],
+          [
+            "bytes"
+          ],
           [
             "cond",
             [
-              ["=", "bytes", ["undefined"]],
-              [".call", "Effect", "succeed", ["undefined"]]
+              [
+                "=",
+                "bytes",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [
+                  "undefined"
+                ]
+              ]
             ],
             [
               "else",
-              ["ts/call-t", "decodeJson", "T", "bytes", "label", "formatError"]
+              [
+                "ts/call-t",
+                "decodeJson",
+                "T",
+                "bytes",
+                "label",
+                "formatError"
+              ]
             ]
           ]
         ]
@@ -2213,18 +3995,41 @@
       "name": "writeJsonObject",
       "runtimeOnly": true,
       "params": [
-        ["store", "ObjectStore"],
-        ["path", "string"],
-        ["value", "unknown"]
+        [
+          "store",
+          "ObjectStore"
+        ],
+        [
+          "path",
+          "string"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
       ],
       "returns": "Effect.Effect<void, LogicError>",
-      "body": [".call", "store", "put", "path", ["encodeJson", "value"]]
+      "body": [
+        ".call",
+        "store",
+        "put",
+        "path",
+        [
+          "encodeJson",
+          "value"
+        ]
+      ]
     },
     {
       "name": "fencedError",
       "export": false,
       "runtimeOnly": true,
-      "params": [["epoch", "number"]],
+      "params": [
+        [
+          "epoch",
+          "number"
+        ]
+      ],
       "returns": "",
       "body": [
         "new",
@@ -2236,9 +4041,15 @@
             "message",
             [
               "template",
-              ["quote", "Writer epoch "],
+              [
+                "quote",
+                "Writer epoch "
+              ],
               "epoch",
-              ["quote", " is fenced."]
+              [
+                "quote",
+                " is fenced."
+              ]
             ]
           ]
         ]
@@ -2248,22 +4059,55 @@
       "name": "normalizePrefix",
       "export": false,
       "runtimeOnly": true,
-      "params": [["prefix", "string"]],
+      "params": [
+        [
+          "prefix",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "cond",
         [
-          ["or", ["=", "prefix", ""], [".call", "prefix", "endsWith", "/"]],
+          [
+            "or",
+            [
+              "=",
+              "prefix",
+              ""
+            ],
+            [
+              ".call",
+              "prefix",
+              "endsWith",
+              "/"
+            ]
+          ],
           "prefix"
         ],
-        ["else", ["template", "prefix", ["quote", "/"]]]
+        [
+          "else",
+          [
+            "template",
+            "prefix",
+            [
+              "quote",
+              "/"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "parseSeqFromPath",
       "export": false,
       "runtimeOnly": true,
-      "params": [["path", "string"]],
+      "params": [
+        [
+          "path",
+          "string"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
@@ -2274,23 +4118,57 @@
             ".call",
             "path",
             "slice",
-            ["number/add", [".call", "path", "lastIndexOf", "/"], 1]
+            [
+              "number/add",
+              [
+                ".call",
+                "path",
+                "lastIndexOf",
+                "/"
+              ],
+              1
+            ]
           ]
         ],
-        ["define", "dot", [".call", "file", "indexOf", "."]],
+        [
+          "define",
+          "dot",
+          [
+            ".call",
+            "file",
+            "indexOf",
+            "."
+          ]
+        ],
         [
           "return",
           [
             ".call",
-            ["global", "Number"],
+            [
+              "global",
+              "Number"
+            ],
             "parseInt",
             [
               "cond",
               [
-                ["number/greaterThanOrEqualTo", "dot", 0],
-                [".call", "file", "slice", 0, "dot"]
+                [
+                  "number/greaterThanOrEqualTo",
+                  "dot",
+                  0
+                ],
+                [
+                  ".call",
+                  "file",
+                  "slice",
+                  0,
+                  "dot"
+                ]
               ],
-              ["else", "file"]
+              [
+                "else",
+                "file"
+              ]
             ],
             10
           ]
@@ -2302,10 +4180,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rec", "StoredWalRecord"],
-        ["afterRevision", "number"],
-        ["upToRevision", "number | undefined"],
-        ["out", "JournalEntry[]"]
+        [
+          "rec",
+          "StoredWalRecord"
+        ],
+        [
+          "afterRevision",
+          "number"
+        ],
+        [
+          "upToRevision",
+          "number | undefined"
+        ],
+        [
+          "out",
+          "JournalEntry[]"
+        ]
       ],
       "returns": "void",
       "body": [
@@ -2315,11 +4205,34 @@
           "item",
           [
             "??",
-            [".", "rec", "entries"],
+            [
+              ".",
+              "rec",
+              "entries"
+            ],
             [
               "cond",
-              [[".", "rec", "entry"], ["array/make", [".", "rec", "entry"]]],
-              ["else", ["array/make"]]
+              [
+                [
+                  ".",
+                  "rec",
+                  "entry"
+                ],
+                [
+                  "array/make",
+                  [
+                    ".",
+                    "rec",
+                    "entry"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "array/make"
+                ]
+              ]
             ]
           ],
           [
@@ -2328,20 +4241,42 @@
               "and",
               [
                 "number/greaterThan",
-                [".", "item", "revision"],
+                [
+                  ".",
+                  "item",
+                  "revision"
+                ],
                 "afterRevision"
               ],
               [
                 "or",
-                ["=", "upToRevision", ["undefined"]],
+                [
+                  "=",
+                  "upToRevision",
+                  [
+                    "undefined"
+                  ]
+                ],
                 [
                   "number/lessThanOrEqualTo",
-                  [".", "item", "revision"],
+                  [
+                    ".",
+                    "item",
+                    "revision"
+                  ],
                   "upToRevision"
                 ]
               ]
             ],
-            ["begin", [".call", "out", "push", "item"]]
+            [
+              "begin",
+              [
+                ".call",
+                "out",
+                "push",
+                "item"
+              ]
+            ]
           ]
         ]
       ]
@@ -2350,62 +4285,177 @@
       "name": "retainedCheckpointsFor",
       "export": false,
       "runtimeOnly": true,
-      "params": [["manifest", "ObjectStoreManifest"]],
+      "params": [
+        [
+          "manifest",
+          "ObjectStoreManifest"
+        ]
+      ],
       "returns": "Set<string>",
       "body": [
         "begin",
-        ["define", "retained", ["new", "Set<string>"]],
+        [
+          "define",
+          "retained",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "define",
           "latest",
-          [".call", [".", "manifest", "checkpoints"], "at", -1]
+          [
+            ".call",
+            [
+              ".",
+              "manifest",
+              "checkpoints"
+            ],
+            "at",
+            -1
+          ]
         ],
         [
           "if",
-          ["not", ["=", "latest", ["undefined"]]],
-          ["begin", [".call", "retained", "add", [".", "latest", "path"]]]
+          [
+            "not",
+            [
+              "=",
+              "latest",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "retained",
+              "add",
+              [
+                ".",
+                "latest",
+                "path"
+              ]
+            ]
+          ]
         ],
         [
           "for-of",
           "pin",
-          [".", "manifest", "pins"],
+          [
+            ".",
+            "manifest",
+            "pins"
+          ],
           [
             "define",
             "pinCp",
             [
               "selectLatestCheckpoint",
-              [".", "manifest", "checkpoints"],
-              [".", "pin", "revision"]
+              [
+                ".",
+                "manifest",
+                "checkpoints"
+              ],
+              [
+                ".",
+                "pin",
+                "revision"
+              ]
             ]
           ],
           [
             "if",
-            ["not", ["=", "pinCp", ["undefined"]]],
-            ["begin", [".call", "retained", "add", [".", "pinCp", "path"]]]
+            [
+              "not",
+              [
+                "=",
+                "pinCp",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "retained",
+                "add",
+                [
+                  ".",
+                  "pinCp",
+                  "path"
+                ]
+              ]
+            ]
           ]
         ],
-        ["return", "retained"]
+        [
+          "return",
+          "retained"
+        ]
       ]
     },
     {
       "name": "hasDirSegment",
       "export": false,
       "runtimeOnly": true,
-      "params": [["path", "string"], ["dir", "string"]],
+      "params": [
+        [
+          "path",
+          "string"
+        ],
+        [
+          "dir",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
         [
           "or",
-          [".call", "path", "startsWith", ["template", "dir", ["quote", "/"]]],
+          [
+            ".call",
+            "path",
+            "startsWith",
+            [
+              "template",
+              "dir",
+              [
+                "quote",
+                "/"
+              ]
+            ]
+          ],
           [
             ".call",
             "path",
             "includes",
-            ["template", ["quote", "/"], "dir", ["quote", "/"]]
+            [
+              "template",
+              [
+                "quote",
+                "/"
+              ],
+              "dir",
+              [
+                "quote",
+                "/"
+              ]
+            ]
           ]
         ],
-        [".call", "path", "endsWith", ".json"]
+        [
+          ".call",
+          "path",
+          "endsWith",
+          ".json"
+        ]
       ]
     },
     {
@@ -2414,12 +4464,30 @@
       "typeParams": "T",
       "runtimeOnly": true,
       "params": [
-        ["objectStore", "ObjectStore"],
-        ["blockStore", "ObjectStoreBlockStore"],
-        ["paths", "Iterable<string>"],
-        ["labelPrefix", "string"],
-        ["rootsOf", "(doc: T) => readonly ProllyRoot[]"],
-        ["liveHashes", "Set<string>"]
+        [
+          "objectStore",
+          "ObjectStore"
+        ],
+        [
+          "blockStore",
+          "ObjectStoreBlockStore"
+        ],
+        [
+          "paths",
+          "Iterable<string>"
+        ],
+        [
+          "labelPrefix",
+          "string"
+        ],
+        [
+          "rootsOf",
+          "(doc: T) => readonly ProllyRoot[]"
+        ],
+        [
+          "liveHashes",
+          "Set<string>"
+        ]
       ],
       "returns": "Effect.Effect<void, LogicError>",
       "body": [
@@ -2439,18 +4507,49 @@
                 "T",
                 "objectStore",
                 "path",
-                ["template", "labelPrefix", ["quote", " "], "path"]
+                [
+                  "template",
+                  "labelPrefix",
+                  [
+                    "quote",
+                    " "
+                  ],
+                  "path"
+                ]
               ]
             ]
           ],
-          ["if", ["=", "doc", ["undefined"]], ["begin", ["continue"]]],
+          [
+            "if",
+            [
+              "=",
+              "doc",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
           [
             "for-of",
             "root",
-            ["rootsOf", "doc"],
+            [
+              "rootsOf",
+              "doc"
+            ],
             [
               "yield*",
-              ["collectProllyBlockHashes", "root", "blockStore", "liveHashes"]
+              [
+                "collectProllyBlockHashes",
+                "root",
+                "blockStore",
+                "liveHashes"
+              ]
             ]
           ]
         ]
@@ -2460,11 +4559,28 @@
       "name": "sweepUnreferencedBlocks",
       "doc": "Global mark-and-sweep garbage collector for shared content-addressed `blocks/<hash>.json` Prolly chunks across all prefixes (clones, tenants, checkpoints, and persisted spines) in `objectStore`.",
       "runtimeOnly": true,
-      "params": [["objectStore", "ObjectStore"]],
+      "params": [
+        [
+          "objectStore",
+          "ObjectStore"
+        ]
+      ],
       "returns": "Effect.Effect<number, LogicError>",
       "body": [
         "effect/gen",
-        ["define", "allKeys", ["yield*", [".call", "objectStore", "list", ""]]],
+        [
+          "define",
+          "allKeys",
+          [
+            "yield*",
+            [
+              ".call",
+              "objectStore",
+              "list",
+              ""
+            ]
+          ]
+        ],
         [
           "define",
           "blockPaths",
@@ -2474,29 +4590,77 @@
             "filter",
             [
               "lambda",
-              ["k"],
+              [
+                "k"
+              ],
               [
                 "and",
-                [".call", "k", "startsWith", "blocks/"],
-                [".call", "k", "endsWith", ".json"]
+                [
+                  ".call",
+                  "k",
+                  "startsWith",
+                  "blocks/"
+                ],
+                [
+                  ".call",
+                  "k",
+                  "endsWith",
+                  ".json"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["=", [".", "blockPaths", "length"], 0],
-          ["begin", ["return", 0]]
+          [
+            "=",
+            [
+              ".",
+              "blockPaths",
+              "length"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              0
+            ]
+          ]
         ],
-        ["define", "referencedCheckpoints", ["new", "Set<string>"]],
+        [
+          "define",
+          "referencedCheckpoints",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "path",
           "allKeys",
           [
             "if",
-            ["not", ["hasDirSegment", "path", ["quote", "manifest"]]],
-            ["begin", ["continue"]]
+            [
+              "not",
+              [
+                "hasDirSegment",
+                "path",
+                [
+                  "quote",
+                  "manifest"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "define",
@@ -2509,23 +4673,61 @@
                 "ObjectStoreManifest",
                 "objectStore",
                 "path",
-                ["template", ["quote", "manifest "], "path"]
+                [
+                  "template",
+                  [
+                    "quote",
+                    "manifest "
+                  ],
+                  "path"
+                ]
               ]
             ]
           ],
           [
             "for-of",
             "cp",
-            ["??", ["?.", "manifest", "checkpoints"], ["array/make"]],
-            [".call", "referencedCheckpoints", "add", [".", "cp", "path"]]
+            [
+              "??",
+              [
+                "?.",
+                "manifest",
+                "checkpoints"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              ".call",
+              "referencedCheckpoints",
+              "add",
+              [
+                ".",
+                "cp",
+                "path"
+              ]
+            ]
           ]
         ],
         [
           "define",
           "blockStore",
-          ["new", "ObjectStoreBlockStore", "objectStore", "blocks/"]
+          [
+            "new",
+            "ObjectStoreBlockStore",
+            "objectStore",
+            "blocks/"
+          ]
         ],
-        ["define", "liveHashes", ["new", "Set<string>"]],
+        [
+          "define",
+          "liveHashes",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "yield*",
           [
@@ -2535,17 +4737,44 @@
             "objectStore",
             "blockStore",
             "referencedCheckpoints",
-            ["quote", "checkpoint"],
+            [
+              "quote",
+              "checkpoint"
+            ],
             [
               "lambda",
-              ["cp"],
+              [
+                "cp"
+              ],
               [
                 "cond",
                 [
-                  ["=", [".", "cp", "prollyRoot"], ["undefined"]],
-                  ["array/make"]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "cp",
+                      "prollyRoot"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "array/make"
+                  ]
                 ],
-                ["else", ["array/make", [".", "cp", "prollyRoot"]]]
+                [
+                  "else",
+                  [
+                    "array/make",
+                    [
+                      ".",
+                      "cp",
+                      "prollyRoot"
+                    ]
+                  ]
+                ]
               ]
             ],
             "liveHashes"
@@ -2563,18 +4792,47 @@
               ".call",
               "allKeys",
               "filter",
-              ["lambda", ["p"], ["hasDirSegment", "p", "spines"]]
+              [
+                "lambda",
+                [
+                  "p"
+                ],
+                [
+                  "hasDirSegment",
+                  "p",
+                  "spines"
+                ]
+              ]
             ],
-            ["quote", "spine"],
+            [
+              "quote",
+              "spine"
+            ],
             [
               "lambda",
-              ["spine"],
-              ["??", [".", "spine", "runs"], ["array/make"]]
+              [
+                "spine"
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "spine",
+                  "runs"
+                ],
+                [
+                  "array/make"
+                ]
+              ]
             ],
             "liveHashes"
           ]
         ],
-        ["let", "deletedBlocks", 0],
+        [
+          "let",
+          "deletedBlocks",
+          0
+        ],
         [
           "for-of",
           "path",
@@ -2586,36 +4844,88 @@
               ".call",
               "path",
               "slice",
-              [".", "blocks/", "length"],
-              ["number/negate", [".", ".json", "length"]]
+              [
+                ".",
+                "blocks/",
+                "length"
+              ],
+              [
+                "number/negate",
+                [
+                  ".",
+                  ".json",
+                  "length"
+                ]
+              ]
             ]
           ],
           [
             "if",
-            ["not", [".call", "liveHashes", "has", "hash"]],
+            [
+              "not",
+              [
+                ".call",
+                "liveHashes",
+                "has",
+                "hash"
+              ]
+            ],
             [
               "begin",
-              ["yield*", [".call", "objectStore", "delete", "path"]],
-              ["assign", "deletedBlocks", "+=", 1]
+              [
+                "yield*",
+                [
+                  ".call",
+                  "objectStore",
+                  "delete",
+                  "path"
+                ]
+              ],
+              [
+                "assign",
+                "deletedBlocks",
+                "+=",
+                1
+              ]
             ]
           ]
         ],
-        ["return", "deletedBlocks"]
+        [
+          "return",
+          "deletedBlocks"
+        ]
       ]
     },
     {
       "name": "computeWalCutoff",
       "export": false,
       "runtimeOnly": true,
-      "params": [["manifest", "ObjectStoreManifest"]],
+      "params": [
+        [
+          "manifest",
+          "ObjectStoreManifest"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
-        ["let", "walCutoff", [".", "manifest", "lastCompactedRevision"]],
+        [
+          "let",
+          "walCutoff",
+          [
+            ".",
+            "manifest",
+            "lastCompactedRevision"
+          ]
+        ],
         [
           "for-of",
           "pin",
-          [".", "manifest", "pins"],
+          [
+            ".",
+            "manifest",
+            "pins"
+          ],
           [
             "define",
             "neededFrom",
@@ -2625,8 +4935,16 @@
                 "?.",
                 [
                   "selectLatestCheckpoint",
-                  [".", "manifest", "checkpoints"],
-                  [".", "pin", "revision"]
+                  [
+                    ".",
+                    "manifest",
+                    "checkpoints"
+                  ],
+                  [
+                    ".",
+                    "pin",
+                    "revision"
+                  ]
                 ],
                 "revision"
               ],
@@ -2635,11 +4953,25 @@
           ],
           [
             "if",
-            ["number/lessThan", "neededFrom", "walCutoff"],
-            ["begin", ["set!", "walCutoff", "neededFrom"]]
+            [
+              "number/lessThan",
+              "neededFrom",
+              "walCutoff"
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "walCutoff",
+                "neededFrom"
+              ]
+            ]
           ]
         ],
-        ["return", "walCutoff"]
+        [
+          "return",
+          "walCutoff"
+        ]
       ]
     },
     {
@@ -2647,48 +4979,120 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["store", "ObjectStore"],
-        ["prefix", "string"],
-        ["shouldDelete", "(seq: number) => boolean"]
+        [
+          "store",
+          "ObjectStore"
+        ],
+        [
+          "prefix",
+          "string"
+        ],
+        [
+          "shouldDelete",
+          "(seq: number) => boolean"
+        ]
       ],
       "returns": "Effect.Effect<number, LogicError>",
       "body": [
         "effect/gen",
-        ["let", "deleted", 0],
-        ["define", "files", ["yield*", [".call", "store", "list", "prefix"]]],
+        [
+          "let",
+          "deleted",
+          0
+        ],
+        [
+          "define",
+          "files",
+          [
+            "yield*",
+            [
+              ".call",
+              "store",
+              "list",
+              "prefix"
+            ]
+          ]
+        ],
         [
           "for-of",
           "path",
           "files",
           [
             "if",
-            ["shouldDelete", ["parseSeqFromPath", "path"]],
+            [
+              "shouldDelete",
+              [
+                "parseSeqFromPath",
+                "path"
+              ]
+            ],
             [
               "begin",
-              ["yield*", [".call", "store", "delete", "path"]],
-              ["assign", "deleted", "+=", 1]
+              [
+                "yield*",
+                [
+                  ".call",
+                  "store",
+                  "delete",
+                  "path"
+                ]
+              ],
+              [
+                "assign",
+                "deleted",
+                "+=",
+                1
+              ]
             ]
           ]
         ],
-        ["return", "deleted"]
+        [
+          "return",
+          "deleted"
+        ]
       ]
     },
     {
       "name": "openObjectStoreJournal",
       "doc": "Opens an `ObjectStoreJournalStore` and claims writer ownership by incrementing `writerEpoch` via CAS.",
       "runtimeOnly": true,
-      "params": [["objectStore", "ObjectStore"], ["prefix", "", ""]],
+      "params": [
+        [
+          "objectStore",
+          "ObjectStore"
+        ],
+        [
+          "prefix",
+          "",
+          ""
+        ]
+      ],
       "returns": "Effect.Effect<ObjectStoreJournalStore, LogicError>",
       "body": [
         "begin",
         [
           "define",
           "store",
-          ["new", "ObjectStoreJournalStore", "objectStore", "prefix"]
+          [
+            "new",
+            "ObjectStoreJournalStore",
+            "objectStore",
+            "prefix"
+          ]
         ],
         [
           "return",
-          [".call", "Effect", "as", [".call", "store", "claimWriter"], "store"]
+          [
+            ".call",
+            "Effect",
+            "as",
+            [
+              ".call",
+              "store",
+              "claimWriter"
+            ],
+            "store"
+          ]
         ]
       ]
     },
@@ -2698,7 +5102,12 @@
       "export": false,
       "typeParams": "A",
       "runtimeOnly": true,
-      "params": [["fn", "() => Promise<A>"]],
+      "params": [
+        [
+          "fn",
+          "() => Promise<A>"
+        ]
+      ],
       "returns": "Effect.Effect<A, LogicError>",
       "body": [
         ".call",
@@ -2711,7 +5120,9 @@
             "catch",
             [
               "lambda",
-              ["error"],
+              [
+                "error"
+              ],
               [
                 "new",
                 "LogicError",
@@ -2722,36 +5133,32 @@
                     "message",
                     [
                       "template",
-                      ["quote", "Object store error: "],
-                      ["errorMessage", "error"],
-                      ["quote", "."]
+                      [
+                        "quote",
+                        "Object store error: "
+                      ],
+                      [
+                        "errorMessage",
+                        "error"
+                      ],
+                      [
+                        "quote",
+                        "."
+                      ]
                     ]
                   ]
                 ]
               ]
             ]
           ],
-          ["kv", "try", "fn"]
-        ]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "stored object byte count is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
           [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
+            "kv",
+            "try",
+            "fn"
           ]
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

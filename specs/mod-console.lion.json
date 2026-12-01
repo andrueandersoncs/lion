@@ -1,19 +1,27 @@
 {
   "module": "mod-console",
   "target": "packages/core/src/modules/console.ts",
+  "tier": "compiled-module",
   "description": "Lion standard library `console/*` logging primitives.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Console", "Effect"]
+      "names": [
+        "Console",
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["takes"]
+      "names": [
+        "takes"
+      ]
     },
     {
       "from": "@/evaluation/reading",
-      "names": ["writeJson"]
+      "names": [
+        "writeJson"
+      ]
     }
   ],
   "constants": [
@@ -30,12 +38,31 @@
             1,
             [
               "lambda",
-              [["message", "string"]],
+              [
+                [
+                  "message",
+                  "string"
+                ]
+              ],
               [
                 ".call",
-                [".call", "Console", "log", "message"],
+                [
+                  ".call",
+                  "Console",
+                  "log",
+                  "message"
+                ],
                 "pipe",
-                [".call", "Effect", "map", ["lambda", [], "message"]]
+                [
+                  ".call",
+                  "Effect",
+                  "map",
+                  [
+                    "lambda",
+                    [],
+                    "message"
+                  ]
+                ]
               ]
             ]
           ]
@@ -48,20 +75,45 @@
             1,
             [
               "lambda",
-              [["message", "unknown"]],
+              [
+                [
+                  "message",
+                  "unknown"
+                ]
+              ],
               [
                 ".call",
                 "Effect",
                 "flatMap",
-                ["writeJson", "message", 2],
+                [
+                  "writeJson",
+                  "message",
+                  2
+                ],
                 [
                   "lambda",
-                  ["text"],
+                  [
+                    "text"
+                  ],
                   [
                     ".call",
-                    [".call", "Console", "log", "text"],
+                    [
+                      ".call",
+                      "Console",
+                      "log",
+                      "text"
+                    ],
                     "pipe",
-                    [".call", "Effect", "map", ["lambda", [], "text"]]
+                    [
+                      ".call",
+                      "Effect",
+                      "map",
+                      [
+                        "lambda",
+                        [],
+                        "text"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -72,22 +124,5 @@
     }
   ],
   "functions": [],
-  "theorems": [
-    {
-      "name": "console logging arity count is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

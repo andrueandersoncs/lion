@@ -10,23 +10,16 @@
 
 /** Lower middle index of a sorted non-empty array of length `len` (`floor((len - 1) / 2)`). */
 export const medianLowerIndex = (len: number): number =>
-  Math.floor((len - 1) / 2);
+  Math.floor(((len - 1) / 2));
 
 /** Upper middle index of a sorted non-empty array of length `len` (`floor(len / 2)`). */
-export const medianUpperIndex = (len: number): number => Math.floor(len / 2);
+export const medianUpperIndex = (len: number): number =>
+  Math.floor((len / 2));
 
 /** Deterministic tie-breaking comparator for `argMin` (`descending = false`) and `argMax` (`descending = true`). */
-export const prefersByKey = (
-  descending: boolean,
-  keyOrder: number,
-  valueOrder: number
-): boolean =>
-  (descending ? keyOrder > 0 : keyOrder < 0) ||
-  (keyOrder === 0 && valueOrder < 0);
+export const prefersByKey = (descending: boolean, keyOrder: number, valueOrder: number): boolean =>
+  (descending ? (keyOrder > 0) : (keyOrder < 0)) || ((keyOrder === 0) && (valueOrder < 0));
 
 /** Deterministic tie-breaking comparator for `aggregate/shortest`: shorter length wins, ties go to smaller value. */
-export const prefersShortest = (
-  lenA: number,
-  lenB: number,
-  valueOrder: number
-): boolean => lenA < lenB || (lenA === lenB && valueOrder < 0);
+export const prefersShortest = (lenA: number, lenB: number, valueOrder: number): boolean =>
+  (lenA < lenB) || ((lenA === lenB) && (valueOrder < 0));

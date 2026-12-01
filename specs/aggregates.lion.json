@@ -1,10 +1,23 @@
 {
   "module": "aggregates",
   "target": "packages/core/src/logic/aggregates.ts",
+  "tier": "compiled-module",
   "description": "Aggregates combine values a rule body matches into one value per group (and back the `aggregate` module on plain lists).",
   "imports": [
-    { "from": "effect", "names": ["Effect", "Exit", "Option"] },
-    { "from": "@/errors/evaluation", "names": ["asLogicFailure"] },
+    {
+      "from": "effect",
+      "names": [
+        "Effect",
+        "Exit",
+        "Option"
+      ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "asLogicFailure"
+      ]
+    },
     {
       "from": "@/logic/aggregate-kernel",
       "names": [
@@ -14,16 +27,38 @@
         "prefersShortest"
       ]
     },
-    { "from": "@/logic/calm-kernel", "names": ["isBuiltinLatticeAggregate"] },
+    {
+      "from": "@/logic/calm-kernel",
+      "names": [
+        "isBuiltinLatticeAggregate"
+      ]
+    },
     {
       "from": "@/logic/terms",
-      "names": ["DeferredCall", "compareValues", "invoke", "show", "valueKey"],
-      "typeNames": ["CustomMerge", "LionFunction", "MergeKind"]
+      "names": [
+        "DeferredCall",
+        "compareValues",
+        "invoke",
+        "show",
+        "valueKey"
+      ],
+      "typeNames": [
+        "CustomMerge",
+        "LionFunction",
+        "MergeKind"
+      ]
     },
     {
       "from": "@/numbers/exact",
-      "names": ["compareNumbers", "isNumber", "quotient", "sum as add"],
-      "typeNames": ["LionNumber"]
+      "names": [
+        "compareNumbers",
+        "isNumber",
+        "quotient",
+        "sum as add"
+      ],
+      "typeNames": [
+        "LionNumber"
+      ]
     }
   ],
   "interfaces": {
@@ -34,7 +69,10 @@
       "name": "ON_LIST",
       "export": false,
       "runtimeOnly": true,
-      "value": ["map/new", "string, unknown"]
+      "value": [
+        "map/new",
+        "string, unknown"
+      ]
     },
     {
       "name": "AGGREGATORS",
@@ -48,7 +86,16 @@
           "count",
           {
             "check": "anyValues",
-            "fold": ["lambda", ["values"], ["array/length", "values"]],
+            "fold": [
+              "lambda",
+              [
+                "values"
+              ],
+              [
+                "array/length",
+                "values"
+              ]
+            ],
             "selects": false
           }
         ],
@@ -59,8 +106,16 @@
             "check": "anyValues",
             "fold": [
               "lambda",
-              ["values"],
-              ["array/length", ["distinct", "values"]]
+              [
+                "values"
+              ],
+              [
+                "array/length",
+                [
+                  "distinct",
+                  "values"
+                ]
+              ]
             ],
             "selects": false
           }
@@ -68,7 +123,11 @@
         [
           "kv",
           "sum",
-          { "check": "onlyNumbers", "fold": "sum", "selects": false }
+          {
+            "check": "onlyNumbers",
+            "fold": "sum",
+            "selects": false
+          }
         ],
         [
           "kv",
@@ -77,13 +136,37 @@
             "check": "onlyNumbers",
             "fold": [
               "lambda",
-              ["values"],
+              [
+                "values"
+              ],
               [
                 "cond",
-                [["=", ["array/length", "values"], 0], ["null"]],
+                [
+                  [
+                    "=",
+                    [
+                      "array/length",
+                      "values"
+                    ],
+                    0
+                  ],
+                  [
+                    "null"
+                  ]
+                ],
                 [
                   "else",
-                  ["quotient", ["sum", "values"], ["array/length", "values"]]
+                  [
+                    "quotient",
+                    [
+                      "sum",
+                      "values"
+                    ],
+                    [
+                      "array/length",
+                      "values"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -93,17 +176,35 @@
         [
           "kv",
           "median",
-          { "check": "onlyNumbers", "fold": "median", "selects": false }
+          {
+            "check": "onlyNumbers",
+            "fold": "median",
+            "selects": false
+          }
         ],
         [
           "kv",
           "argMin",
-          { "check": "onlyPairs", "fold": ["byKey", false], "selects": false }
+          {
+            "check": "onlyPairs",
+            "fold": [
+              "byKey",
+              false
+            ],
+            "selects": false
+          }
         ],
         [
           "kv",
           "argMax",
-          { "check": "onlyPairs", "fold": ["byKey", true], "selects": false }
+          {
+            "check": "onlyPairs",
+            "fold": [
+              "byKey",
+              true
+            ],
+            "selects": false
+          }
         ],
         [
           "kv",
@@ -113,8 +214,19 @@
             "onlyComparable",
             [
               "lambda",
-              ["value", "current"],
-              ["number/lessThan", ["compareValues", "value", "current"], 0]
+              [
+                "value",
+                "current"
+              ],
+              [
+                "number/lessThan",
+                [
+                  "compareValues",
+                  "value",
+                  "current"
+                ],
+                0
+              ]
             ]
           ]
         ],
@@ -126,8 +238,19 @@
             "onlyComparable",
             [
               "lambda",
-              ["value", "current"],
-              ["number/lessThan", 0, ["compareValues", "value", "current"]]
+              [
+                "value",
+                "current"
+              ],
+              [
+                "number/lessThan",
+                0,
+                [
+                  "compareValues",
+                  "value",
+                  "current"
+                ]
+              ]
             ]
           ]
         ],
@@ -139,11 +262,28 @@
             "onlyLists",
             [
               "lambda",
-              ["value", "current"],
+              [
+                "value",
+                "current"
+              ],
               [
                 "begin",
-                ["define", "la", ["length", "value"]],
-                ["define", "lb", ["length", "current"]],
+                [
+                  "define",
+                  "la",
+                  [
+                    "length",
+                    "value"
+                  ]
+                ],
+                [
+                  "define",
+                  "lb",
+                  [
+                    "length",
+                    "current"
+                  ]
+                ],
                 [
                   "return",
                   [
@@ -153,10 +293,21 @@
                     [
                       "cond",
                       [
-                        ["=", "la", "lb"],
-                        ["compareValues", "value", "current"]
+                        [
+                          "=",
+                          "la",
+                          "lb"
+                        ],
+                        [
+                          "compareValues",
+                          "value",
+                          "current"
+                        ]
                       ],
-                      ["else", 0]
+                      [
+                        "else",
+                        0
+                      ]
                     ]
                   ]
                 ]
@@ -172,8 +323,18 @@
             "fold": "union",
             "join": [
               "lambda",
-              ["current", "value"],
-              ["union", ["array/make", "current", "value"]]
+              [
+                "current",
+                "value"
+              ],
+              [
+                "union",
+                [
+                  "array/make",
+                  "current",
+                  "value"
+                ]
+              ]
             ],
             "selects": false
           }
@@ -181,14 +342,30 @@
         [
           "kv",
           "collect",
-          { "check": "anyValues", "fold": "sorted", "selects": false }
+          {
+            "check": "anyValues",
+            "fold": "sorted",
+            "selects": false
+          }
         ],
         [
           "kv",
           "unique",
           {
             "check": "anyValues",
-            "fold": ["lambda", ["values"], ["sorted", ["distinct", "values"]]],
+            "fold": [
+              "lambda",
+              [
+                "values"
+              ],
+              [
+                "sorted",
+                [
+                  "distinct",
+                  "values"
+                ]
+              ]
+            ],
             "selects": false
           }
         ]
@@ -202,16 +379,31 @@
       "type": "readonly string[]",
       "value": [
         "array/filter",
-        ["object/keys", "AGGREGATORS"],
+        [
+          "object/keys",
+          "AGGREGATORS"
+        ],
         [
           "lambda",
-          ["kind"],
+          [
+            "kind"
+          ],
           [
             "not",
             [
               "=",
-              ["?.", ["index", "AGGREGATORS", "kind"], "join"],
-              ["undefined"]
+              [
+                "?.",
+                [
+                  "index",
+                  "AGGREGATORS",
+                  "kind"
+                ],
+                "join"
+              ],
+              [
+                "undefined"
+              ]
             ]
           ]
         ]
@@ -231,7 +423,12 @@
       "name": "onlyNumbers",
       "export": false,
       "runtimeOnly": true,
-      "params": [["values", "readonly unknown[]"]],
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "begin",
@@ -241,17 +438,47 @@
           [
             "array/find",
             "values",
-            ["lambda", ["value"], ["not", ["isNumber", "value"]]]
+            [
+              "lambda",
+              [
+                "value"
+              ],
+              [
+                "not",
+                [
+                  "isNumber",
+                  "value"
+                ]
+              ]
+            ]
           ]
         ],
         [
           "return",
           [
             "cond",
-            [["=", "bad", ["undefined"]], ["undefined"]],
+            [
+              [
+                "=",
+                "bad",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
             [
               "else",
-              ["template", "expects numbers, but found ", ["show", "bad"]]
+              [
+                "template",
+                "expects numbers, but found ",
+                [
+                  "show",
+                  "bad"
+                ]
+              ]
             ]
           ]
         ]
@@ -262,13 +489,45 @@
       "doc": "Numbers and strings both have a natural order; mixing them does not.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["values", "readonly unknown[]"]],
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "begin",
-        ["define", "first", ["index", "values", 0]],
-        ["if", ["=", "first", ["undefined"]], ["return"]],
-        ["define", "numbers", ["isNumber", "first"]],
+        [
+          "define",
+          "first",
+          [
+            "index",
+            "values",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "first",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "numbers",
+          [
+            "isNumber",
+            "first"
+          ]
+        ],
         [
           "define",
           "bad",
@@ -277,11 +536,35 @@
             "values",
             [
               "lambda",
-              ["value"],
+              [
+                "value"
+              ],
               [
                 "cond",
-                ["numbers", ["not", ["isNumber", "value"]]],
-                ["else", ["not", ["=", ["typeof", "value"], "string"]]]
+                [
+                  "numbers",
+                  [
+                    "not",
+                    [
+                      "isNumber",
+                      "value"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        "value"
+                      ],
+                      "string"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -290,15 +573,32 @@
           "return",
           [
             "cond",
-            [["=", "bad", ["undefined"]], ["undefined"]],
+            [
+              [
+                "=",
+                "bad",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
             [
               "else",
               [
                 "template",
                 "expects all numbers or all strings, but found ",
-                ["show", "first"],
+                [
+                  "show",
+                  "first"
+                ],
                 " and ",
-                ["show", "bad"]
+                [
+                  "show",
+                  "bad"
+                ]
               ]
             ]
           ]
@@ -309,7 +609,12 @@
       "name": "onlyLists",
       "export": false,
       "runtimeOnly": true,
-      "params": [["values", "readonly unknown[]"]],
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "begin",
@@ -321,13 +626,25 @@
             "values",
             [
               "lambda",
-              ["value"],
+              [
+                "value"
+              ],
               [
                 "not",
                 [
                   "or",
-                  ["value/array?", "value"],
-                  ["=", ["typeof", "value"], "string"]
+                  [
+                    "value/array?",
+                    "value"
+                  ],
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "value"
+                    ],
+                    "string"
+                  ]
                 ]
               ]
             ]
@@ -337,13 +654,27 @@
           "return",
           [
             "cond",
-            [["=", "bad", ["undefined"]], ["undefined"]],
+            [
+              [
+                "=",
+                "bad",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
             [
               "else",
               [
                 "template",
                 "expects lists or strings, but found ",
-                ["show", "bad"]
+                [
+                  "show",
+                  "bad"
+                ]
               ]
             ]
           ]
@@ -354,35 +685,12 @@
       "name": "onlyArrays",
       "export": false,
       "runtimeOnly": true,
-      "params": [["values", "readonly unknown[]"]],
-      "returns": "string | undefined",
-      "body": [
-        "begin",
+      "params": [
         [
-          "define",
-          "bad",
-          [
-            "array/find",
-            "values",
-            ["lambda", ["value"], ["not", ["value/array?", "value"]]]
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [["=", "bad", ["undefined"]], ["undefined"]],
-            ["else", ["template", "expects lists, but found ", ["show", "bad"]]]
-          ]
+          "values",
+          "readonly unknown[]"
         ]
-      ]
-    },
-    {
-      "name": "onlyPairs",
-      "doc": "`[key, value]` pairs whose keys are all numbers or all strings.",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [["values", "readonly unknown[]"]],
+      ],
       "returns": "string | undefined",
       "body": [
         "begin",
@@ -394,13 +702,91 @@
             "values",
             [
               "lambda",
-              ["value"],
+              [
+                "value"
+              ],
+              [
+                "not",
+                [
+                  "value/array?",
+                  "value"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "bad",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "template",
+                "expects lists, but found ",
+                [
+                  "show",
+                  "bad"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "onlyPairs",
+      "doc": "`[key, value]` pairs whose keys are all numbers or all strings.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "bad",
+          [
+            "array/find",
+            "values",
+            [
+              "lambda",
+              [
+                "value"
+              ],
               [
                 "not",
                 [
                   "and",
-                  ["value/array?", "value"],
-                  ["=", ["array/length", "value"], 2]
+                  [
+                    "value/array?",
+                    "value"
+                  ],
+                  [
+                    "=",
+                    [
+                      "array/length",
+                      "value"
+                    ],
+                    2
+                  ]
                 ]
               ]
             ]
@@ -408,13 +794,25 @@
         ],
         [
           "if",
-          ["not", ["=", "bad", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "bad",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "return",
             [
               "template",
               "expects [key, value] pairs, but found ",
-              ["show", "bad"]
+              [
+                "show",
+                "bad"
+              ]
             ]
           ]
         ],
@@ -424,8 +822,22 @@
             "onlyComparable",
             [
               "array/map",
-              ["as", "values", "readonly [unknown, unknown][]"],
-              ["lambda", ["pair"], ["index", "pair", 0]]
+              [
+                "as",
+                "values",
+                "readonly [unknown, unknown][]"
+              ],
+              [
+                "lambda",
+                [
+                  "pair"
+                ],
+                [
+                  "index",
+                  "pair",
+                  0
+                ]
+              ]
             ]
           ]
         ]
@@ -436,35 +848,107 @@
       "doc": "The exact middle number, or the exact mean of the two middle numbers.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["values", "readonly unknown[]"]],
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "begin",
-        ["if", ["=", ["array/length", "values"], 0], ["return", ["null"]]],
+        [
+          "if",
+          [
+            "=",
+            [
+              "array/length",
+              "values"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "null"
+            ]
+          ]
+        ],
         [
           "define",
           "ordered",
           [
             "array/sort-by",
-            ["as", "values", "readonly LionNumber[]"],
+            [
+              "as",
+              "values",
+              "readonly LionNumber[]"
+            ],
             "compareNumbers"
           ]
         ],
-        ["define", "lo", ["medianLowerIndex", ["array/length", "ordered"]]],
-        ["define", "hi", ["medianUpperIndex", ["array/length", "ordered"]]],
+        [
+          "define",
+          "lo",
+          [
+            "medianLowerIndex",
+            [
+              "array/length",
+              "ordered"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hi",
+          [
+            "medianUpperIndex",
+            [
+              "array/length",
+              "ordered"
+            ]
+          ]
+        ],
         [
           "return",
           [
             "cond",
-            [["=", "lo", "hi"], ["index", "ordered", "lo"]],
+            [
+              [
+                "=",
+                "lo",
+                "hi"
+              ],
+              [
+                "index",
+                "ordered",
+                "lo"
+              ]
+            ],
             [
               "else",
               [
                 "quotient",
                 [
                   "add",
-                  ["as", ["index", "ordered", "lo"], "LionNumber"],
-                  ["as", ["index", "ordered", "hi"], "LionNumber"]
+                  [
+                    "as",
+                    [
+                      "index",
+                      "ordered",
+                      "lo"
+                    ],
+                    "LionNumber"
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "ordered",
+                      "hi"
+                    ],
+                    "LionNumber"
+                  ]
                 ],
                 2
               ]
@@ -478,34 +962,99 @@
       "doc": "The value of the `[key, value]` pair with the least or greatest key; ties go to the smaller value.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["descending", "boolean"]],
+      "params": [
+        [
+          "descending",
+          "boolean"
+        ]
+      ],
       "returns": "(values: readonly unknown[]) => unknown",
       "body": [
         "lambda",
-        [["values", "readonly unknown[]"]],
+        [
+          [
+            "values",
+            "readonly unknown[]"
+          ]
+        ],
         [
           "begin",
-          ["if", ["=", ["array/length", "values"], 0], ["return", ["null"]]],
+          [
+            "if",
+            [
+              "=",
+              [
+                "array/length",
+                "values"
+              ],
+              0
+            ],
+            [
+              "return",
+              [
+                "null"
+              ]
+            ]
+          ],
           [
             "define",
             "pairs",
-            ["as", "values", "readonly [unknown, unknown][]"]
+            [
+              "as",
+              "values",
+              "readonly [unknown, unknown][]"
+            ]
           ],
-          ["let", "best", ["as", ["index", "pairs", 0], "[unknown, unknown]"]],
+          [
+            "let",
+            "best",
+            [
+              "as",
+              [
+                "index",
+                "pairs",
+                0
+              ],
+              "[unknown, unknown]"
+            ]
+          ],
           [
             "for-range",
             "at",
             1,
-            ["array/length", "pairs"],
+            [
+              "array/length",
+              "pairs"
+            ],
             [
               "define",
               "pair",
-              ["as", ["index", "pairs", "at"], "[unknown, unknown]"]
+              [
+                "as",
+                [
+                  "index",
+                  "pairs",
+                  "at"
+                ],
+                "[unknown, unknown]"
+              ]
             ],
             [
               "define",
               "order",
-              ["compareValues", ["index", "pair", 0], ["index", "best", 0]]
+              [
+                "compareValues",
+                [
+                  "index",
+                  "pair",
+                  0
+                ],
+                [
+                  "index",
+                  "best",
+                  0
+                ]
+              ]
             ],
             [
               "if",
@@ -516,20 +1065,46 @@
                 [
                   "cond",
                   [
-                    ["=", "order", 0],
+                    [
+                      "=",
+                      "order",
+                      0
+                    ],
                     [
                       "compareValues",
-                      ["index", "pair", 1],
-                      ["index", "best", 1]
+                      [
+                        "index",
+                        "pair",
+                        1
+                      ],
+                      [
+                        "index",
+                        "best",
+                        1
+                      ]
                     ]
                   ],
-                  ["else", 0]
+                  [
+                    "else",
+                    0
+                  ]
                 ]
               ],
-              ["set!", "best", "pair"]
+              [
+                "set!",
+                "best",
+                "pair"
+              ]
             ]
           ],
-          ["return", ["index", "best", 1]]
+          [
+            "return",
+            [
+              "index",
+              "best",
+              1
+            ]
+          ]
         ]
       ]
     },
@@ -538,11 +1113,20 @@
       "doc": "The exact sum of numbers.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["values", "readonly unknown[]"]],
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "LionNumber",
       "body": [
         ".call",
-        ["as", "values", "readonly LionNumber[]"],
+        [
+          "as",
+          "values",
+          "readonly LionNumber[]"
+        ],
         "reduce<LionNumber>",
         "add",
         0
@@ -552,27 +1136,62 @@
       "name": "distinct",
       "export": false,
       "runtimeOnly": true,
-      "params": [["values", "readonly unknown[]"]],
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "unknown[]",
       "body": [
         "begin",
-        ["define", "unique", ["map/new", "string, unknown"]],
+        [
+          "define",
+          "unique",
+          [
+            "map/new",
+            "string, unknown"
+          ]
+        ],
         [
           "for-of",
           "value",
           "values",
-          ["map/set!", "unique", ["valueKey", "value"], "value"]
+          [
+            "map/set!",
+            "unique",
+            [
+              "valueKey",
+              "value"
+            ],
+            "value"
+          ]
         ],
-        ["return", ["map/values", "unique"]]
+        [
+          "return",
+          [
+            "map/values",
+            "unique"
+          ]
+        ]
       ]
     },
     {
       "name": "sorted",
       "export": false,
       "runtimeOnly": true,
-      "params": [["values", "readonly unknown[]"]],
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "unknown[]",
-      "body": ["array/sort-by", "values", "compareValues"]
+      "body": [
+        "array/sort-by",
+        "values",
+        "compareValues"
+      ]
     },
     {
       "name": "selecting",
@@ -580,8 +1199,14 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["check", "Aggregator[\"check\"]"],
-        ["better", "(value: unknown, current: unknown) => boolean"]
+        [
+          "check",
+          "Aggregator[\"check\"]"
+        ],
+        [
+          "better",
+          "(value: unknown, current: unknown) => boolean"
+        ]
       ],
       "returns": "Aggregator",
       "body": [
@@ -591,11 +1216,30 @@
           "join",
           [
             "lambda",
-            [["current", "unknown"], ["value", "unknown"]],
+            [
+              [
+                "current",
+                "unknown"
+              ],
+              [
+                "value",
+                "unknown"
+              ]
+            ],
             [
               "cond",
-              [["better", "value", "current"], "value"],
-              ["else", "current"]
+              [
+                [
+                  "better",
+                  "value",
+                  "current"
+                ],
+                "value"
+              ],
+              [
+                "else",
+                "current"
+              ]
             ]
           ]
         ],
@@ -605,11 +1249,33 @@
             "check": "check",
             "fold": [
               "lambda",
-              ["values"],
+              [
+                "values"
+              ],
               [
                 "cond",
-                [["=", ["array/length", "values"], 0], ["null"]],
-                ["else", [".call", "values", "reduce", "join"]]
+                [
+                  [
+                    "=",
+                    [
+                      "array/length",
+                      "values"
+                    ],
+                    0
+                  ],
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    ".call",
+                    "values",
+                    "reduce",
+                    "join"
+                  ]
+                ]
               ]
             ],
             "join": "join",
@@ -622,21 +1288,47 @@
       "name": "length",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "number",
-      "body": [".", ["as", "value", "string | unknown[]"], "length"]
+      "body": [
+        ".",
+        [
+          "as",
+          "value",
+          "string | unknown[]"
+        ],
+        "length"
+      ]
     },
     {
       "name": "union",
       "export": false,
       "runtimeOnly": true,
-      "params": [["values", "readonly unknown[]"]],
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "unknown[]",
       "body": [
         "sorted",
         [
           "distinct",
-          [".call", ["as", "values", "readonly unknown[][]"], "flat"]
+          [
+            ".call",
+            [
+              "as",
+              "values",
+              "readonly unknown[][]"
+            ],
+            "flat"
+          ]
         ]
       ]
     },
@@ -644,26 +1336,70 @@
       "name": "registerAggregate",
       "doc": "Registers the function an aggregate of a kind calls on a list.",
       "runtimeOnly": true,
-      "params": [["kind", "string"], ["onList", "unknown"]],
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "onList",
+          "unknown"
+        ]
+      ],
       "returns": "void",
-      "body": ["begin", ["map/set!", "ON_LIST", "kind", "onList"]]
+      "body": [
+        "begin",
+        [
+          "map/set!",
+          "ON_LIST",
+          "kind",
+          "onList"
+        ]
+      ]
     },
     {
       "name": "aggregateCall",
       "doc": "An aggregate of a kind over a term, as a rule head holds one.",
       "runtimeOnly": true,
-      "params": [["kind", "MergeKind"], ["term", "unknown"]],
+      "params": [
+        [
+          "kind",
+          "MergeKind"
+        ],
+        [
+          "term",
+          "unknown"
+        ]
+      ],
       "returns": "DeferredCall",
       "body": [
         "cond",
         [
-          ["=", ["typeof", "kind"], "string"],
+          [
+            "=",
+            [
+              "typeof",
+              "kind"
+            ],
+            "string"
+          ],
           [
             "new",
             "DeferredCall",
-            ["map/get", "ON_LIST", "kind"],
-            ["template", "aggregate/", "kind"],
-            ["array/make", "term"],
+            [
+              "map/get",
+              "ON_LIST",
+              "kind"
+            ],
+            [
+              "template",
+              "aggregate/",
+              "kind"
+            ],
+            [
+              "array/make",
+              "term"
+            ],
             "kind"
           ]
         ],
@@ -672,9 +1408,20 @@
           [
             "new",
             "DeferredCall",
-            [".", "kind", "fn"],
-            [".", "kind", "written"],
-            ["array/make", "term"],
+            [
+              ".",
+              "kind",
+              "fn"
+            ],
+            [
+              ".",
+              "kind",
+              "written"
+            ],
+            [
+              "array/make",
+              "term"
+            ],
             "kind"
           ]
         ]
@@ -684,15 +1431,37 @@
       "name": "isLatticeMerge",
       "doc": "True when a built-in aggregate or solver-certified custom merge forms a join-semilattice.",
       "runtimeOnly": true,
-      "params": [["kind", "MergeKind"]],
+      "params": [
+        [
+          "kind",
+          "MergeKind"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
         [
-          ["=", ["typeof", "kind"], "string"],
-          ["isBuiltinLatticeAggregate", "kind"]
+          [
+            "=",
+            [
+              "typeof",
+              "kind"
+            ],
+            "string"
+          ],
+          [
+            "isBuiltinLatticeAggregate",
+            "kind"
+          ]
         ],
-        ["else", [".", "kind", "aci"]]
+        [
+          "else",
+          [
+            ".",
+            "kind",
+            "aci"
+          ]
+        ]
       ]
     },
     {
@@ -701,9 +1470,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["custom", "CustomMerge"],
-        ["current", "unknown"],
-        ["value", "unknown"]
+        [
+          "custom",
+          "CustomMerge"
+        ],
+        [
+          "current",
+          "unknown"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
@@ -719,8 +1497,20 @@
               "as",
               [
                 "invoke",
-                ["as", [".", "custom", "fn"], "LionFunction"],
-                ["array/make", "current", "value"]
+                [
+                  "as",
+                  [
+                    ".",
+                    "custom",
+                    "fn"
+                  ],
+                  "LionFunction"
+                ],
+                [
+                  "array/make",
+                  "current",
+                  "value"
+                ]
               ],
               "Effect.Effect<unknown, unknown>"
             ]
@@ -728,8 +1518,20 @@
         ],
         [
           "if",
-          [".call", "Exit", "isSuccess", "exit"],
-          ["return", [".", "exit", "value"]]
+          [
+            ".call",
+            "Exit",
+            "isSuccess",
+            "exit"
+          ],
+          [
+            "return",
+            [
+              ".",
+              "exit",
+              "value"
+            ]
+          ]
         ],
         [
           "define",
@@ -738,17 +1540,37 @@
             ".call",
             "Option",
             "getOrUndefined",
-            [".call", "Exit", "findErrorOption", "exit"]
+            [
+              ".call",
+              "Exit",
+              "findErrorOption",
+              "exit"
+            ]
           ]
         ],
-        ["throw", ["asLogicFailure", ["??", "error", "merge failed"]]]
+        [
+          "throw",
+          [
+            "asLogicFailure",
+            [
+              "??",
+              "error",
+              "merge failed"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "customAggregator",
       "export": false,
       "runtimeOnly": true,
-      "params": [["custom", "CustomMerge"]],
+      "params": [
+        [
+          "custom",
+          "CustomMerge"
+        ]
+      ],
       "returns": "Aggregator",
       "body": [
         "begin",
@@ -757,30 +1579,83 @@
           "join",
           [
             "lambda",
-            [["current", "unknown"], ["value", "unknown"]],
-            ["runCustomJoin", "custom", "current", "value"]
+            [
+              [
+                "current",
+                "unknown"
+              ],
+              [
+                "value",
+                "unknown"
+              ]
+            ],
+            [
+              "runCustomJoin",
+              "custom",
+              "current",
+              "value"
+            ]
           ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "check", "anyValues"],
+            [
+              "kv",
+              "check",
+              "anyValues"
+            ],
             [
               "kv",
               "fold",
               [
                 "lambda",
-                ["values"],
+                [
+                  "values"
+                ],
                 [
                   "cond",
-                  [["=", ["array/length", "values"], 0], ["null"]],
-                  ["else", [".call", "values", "reduce", "join"]]
+                  [
+                    [
+                      "=",
+                      [
+                        "array/length",
+                        "values"
+                      ],
+                      0
+                    ],
+                    [
+                      "null"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      ".call",
+                      "values",
+                      "reduce",
+                      "join"
+                    ]
+                  ]
                 ]
               ]
             ],
-            ["when", [".", "custom", "aci"], "join", "join"],
-            ["kv", "selects", false]
+            [
+              "when",
+              [
+                ".",
+                "custom",
+                "aci"
+              ],
+              "join",
+              "join"
+            ],
+            [
+              "kv",
+              "selects",
+              false
+            ]
           ]
         ]
       ]
@@ -789,36 +1664,85 @@
       "name": "aggregator",
       "doc": "Resolves a built-in aggregate name or custom merge descriptor into an `Aggregator`.",
       "runtimeOnly": true,
-      "params": [["kind", "MergeKind"]],
+      "params": [
+        [
+          "kind",
+          "MergeKind"
+        ]
+      ],
       "returns": "Aggregator",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["=", ["typeof", "kind"], "string"]],
-          ["return", ["customAggregator", "kind"]]
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "kind"
+              ],
+              "string"
+            ]
+          ],
+          [
+            "return",
+            [
+              "customAggregator",
+              "kind"
+            ]
+          ]
         ],
-        ["define", "found", ["index", "AGGREGATORS", "kind"]],
+        [
+          "define",
+          "found",
+          [
+            "index",
+            "AGGREGATORS",
+            "kind"
+          ]
+        ],
         [
           "if",
-          ["=", "found", ["undefined"]],
+          [
+            "=",
+            "found",
+            [
+              "undefined"
+            ]
+          ],
           [
             "throw",
             [
               "new",
               "Error",
-              ["template", "Unknown aggregate \"", "kind", "\"."]
+              [
+                "template",
+                "Unknown aggregate \"",
+                "kind",
+                "\"."
+              ]
             ]
           ]
         ],
-        ["return", "found"]
+        [
+          "return",
+          "found"
+        ]
       ]
     }
   ],
   "theorems": [
     {
       "name": "anyValues unconditionally accepts any list of values (returning null/undefined)",
-      "goal": ["=", ["anyValues"], null]
+      "goal": [
+        "=",
+        [
+          "anyValues"
+        ],
+        null
+      ]
     }
   ]
 }

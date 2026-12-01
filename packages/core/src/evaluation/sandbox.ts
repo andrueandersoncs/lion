@@ -7,15 +7,8 @@
  */
 
 import { Effect } from "effect";
-import {
-  PermissionError,
-  ResourceLimitError,
-  steers,
-} from "@/errors/evaluation";
-import {
-  isLimitExceeded,
-  isPermissionAllowed,
-} from "@/evaluation/sandbox-kernel";
+import { PermissionError, ResourceLimitError, steers } from "@/errors/evaluation";
+import { isLimitExceeded, isPermissionAllowed } from "@/evaluation/sandbox-kernel";
 import type { LogicDatabase } from "@/logic/database";
 
 export interface ExecutionLimits {
@@ -56,8 +49,7 @@ export interface ExecutionMetrics {
   readonly totalFacts: number;
 }
 
-export type PermissionAction =
-  | "declare-relation"
+export type PermissionAction = | "declare-relation"
   | "declare-schema"
   | "persist-define"
   | "mutate-rule"
@@ -76,9 +68,7 @@ export const countBaseFacts = (database: LogicDatabase): number => {
   return total;
 };
 
-const toRelationSet = (
-  relations: ReadonlySet<string> | readonly string[] | undefined
-): ReadonlySet<string> | undefined => {
+const toRelationSet = (relations: ReadonlySet<string> | readonly string[] | undefined): ReadonlySet<string> | undefined => {
   if (relations === undefined) {
     return undefined;
   }
@@ -108,31 +98,14 @@ export class ExecutionMeter {
   tick(count = 1, checkClock = false): ResourceLimitError | undefined {
     this.steps += count;
     const maxSteps = this.limits?.maxSteps;
-    if (maxSteps !== undefined && isLimitExceeded(this.steps, maxSteps)) {
-      return steers(
-        new ResourceLimitError({
-          actual: this.steps,
-          limit: "steps",
-          limitValue: maxSteps,
-          message: `Execution exceeded the limit of ${maxSteps} steps.`,
-        })
-      );
+    if ((maxSteps !== undefined) && isLimitExceeded(this.steps, maxSteps)) {
+      return steers(new ResourceLimitError({ "actual": this.steps, "limit": "steps", "limitValue": maxSteps, "message": `Execution exceeded the limit of ${maxSteps} steps.` }));
     }
     const maxDurationMs = this.limits?.maxDurationMs;
-    if (
-      maxDurationMs !== undefined &&
-      (checkClock || this.steps % DURATION_CHECK_STRIDE === 0)
-    ) {
+    if ((maxDurationMs !== undefined) && (checkClock || ((this.steps % DURATION_CHECK_STRIDE) === 0))) {
       const elapsed = performance.now() - this.startedAt;
       if (isLimitExceeded(elapsed, maxDurationMs)) {
-        return steers(
-          new ResourceLimitError({
-            actual: Math.ceil(elapsed),
-            limit: "duration",
-            limitValue: maxDurationMs,
-            message: `Execution exceeded the limit of ${maxDurationMs} ms.`,
-          })
-        );
+        return steers(new ResourceLimitError({ "actual": Math.ceil(elapsed), "limit": "duration", "limitValue": maxDurationMs, "message": `Execution exceeded the limit of ${maxDurationMs} ms.` }));
       }
     }
     return undefined;
@@ -146,61 +119,33 @@ export class ExecutionMeter {
     }
     const total = countBaseFacts(database);
     if (isLimitExceeded(total, maxFacts)) {
-      return steers(
-        new ResourceLimitError({
-          actual: total,
-          limit: "facts",
-          limitValue: maxFacts,
-          message: `Database exceeded the limit of ${maxFacts} facts (has ${total}).`,
-        })
-      );
+      return steers(new ResourceLimitError({ "actual": total, "limit": "facts", "limitValue": maxFacts, "message": `Database exceeded the limit of ${maxFacts} facts (has ${total}).` }));
     }
     return undefined;
   }
 
   /** Checks whether `action` (on `target`, if applicable) is permitted. */
-  checkPermission(
-    action: PermissionAction,
-    target?: string
-  ): PermissionError | undefined {
+  checkPermission(action: PermissionAction, target?: string): PermissionError | undefined {
     const permissions = this.permissions;
     if (permissions === undefined) {
       return undefined;
     }
-    const allowed = isPermissionAllowed(
-      action,
-      permissions as Readonly<Record<string, unknown>>,
-      this.writable !== undefined,
-      target !== undefined && this.writable?.has(target) === true
-    );
+    const allowed = isPermissionAllowed(action, (permissions as Readonly<Record<string, unknown>>), (this.writable !== undefined), ((target !== undefined) && (this.writable?.has(target) === true)));
     if (allowed) {
       return undefined;
     }
     const detail = target === undefined ? action : `${action} on "${target}"`;
-    return steers(
-      new PermissionError({
-        action,
-        message: `Permission denied for ${detail}.`,
-        ...(target === undefined ? {} : { target }),
-      })
-    );
+    return steers(new PermissionError({ action, "message": `Permission denied for ${detail}.`, ...((target === undefined ? {  } : { target })) }));
   }
 
   /** Effect helper that fails with an uncatchable `PermissionError` if denied. */
-  requirePermission(
-    action: PermissionAction,
-    target?: string
-  ): Effect.Effect<void, PermissionError> {
+  requirePermission(action: PermissionAction, target?: string): Effect.Effect<void, PermissionError> {
     const error = this.checkPermission(action, target);
     return error === undefined ? Effect.void : Effect.fail(error);
   }
 
   /** Snapshot of the metrics collected so far. */
   snapshot(database: LogicDatabase): ExecutionMetrics {
-    return {
-      durationMs: Math.max(0, performance.now() - this.startedAt),
-      steps: this.steps,
-      totalFacts: countBaseFacts(database),
-    };
+    return { "durationMs": Math.max(0, (performance.now() - this.startedAt)), "steps": this.steps, "totalFacts": countBaseFacts(database) };
   }
 }

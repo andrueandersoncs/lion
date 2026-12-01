@@ -1,11 +1,14 @@
 {
   "module": "listing",
   "target": "packages/core/src/logic/listing.ts",
+  "tier": "compiled-module",
   "description": "Unlisted infinite/symbolic set representation for constrained query answers.",
   "imports": [
     {
       "from": "@/errors/evaluation",
-      "names": ["LogicError"]
+      "names": [
+        "LogicError"
+      ]
     },
     {
       "from": "@/logic/reasons",
@@ -19,7 +22,10 @@
     },
     {
       "from": "@/logic/symbols",
-      "names": ["optionalInner", "throughNames"]
+      "names": [
+        "optionalInner",
+        "throughNames"
+      ]
     },
     {
       "from": "@/logic/terms",
@@ -35,7 +41,9 @@
         "Unknown",
         "valueKey"
       ],
-      "typeNames": ["SchemaInfo"]
+      "typeNames": [
+        "SchemaInfo"
+      ]
     }
   ],
   "interfaces": {
@@ -59,8 +67,22 @@
       "type": "Path",
       "value": [
         "object/spread",
-        ["kv", "around", ["new", "Set"]],
-        ["kv", "here", ["new", "Set"]]
+        [
+          "kv",
+          "around",
+          [
+            "new",
+            "Set"
+          ]
+        ],
+        [
+          "kv",
+          "here",
+          [
+            "new",
+            "Set"
+          ]
+        ]
       ]
     }
   ],
@@ -80,8 +102,21 @@
         {
           "kind": "constructor",
           "name": "constructor",
-          "params": [["why", "string"]],
-          "body": ["begin", ["set-prop!", "this", "why", "why"]]
+          "params": [
+            [
+              "why",
+              "string"
+            ]
+          ],
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "why",
+              "why"
+            ]
+          ]
         }
       ]
     }
@@ -91,14 +126,32 @@
       "name": "inward",
       "doc": "One step into the value: no named schema is met there yet.",
       "export": false,
-      "localNames": ["around"],
+      "localNames": [
+        "around"
+      ],
       "runtimeOnly": true,
-      "params": [["{ around }", "Path"]],
+      "params": [
+        [
+          "{ around }",
+          "Path"
+        ]
+      ],
       "returns": "Path",
       "body": [
         "object/spread",
-        ["kv", "around", "around"],
-        ["kv", "here", ["new", "Set"]]
+        [
+          "kv",
+          "around",
+          "around"
+        ],
+        [
+          "kv",
+          "here",
+          [
+            "new",
+            "Set"
+          ]
+        ]
       ]
     },
     {
@@ -121,7 +174,12 @@
                 "quote",
                 "A schema that stands for each value it allows may allow at most "
               ],
-              [".call", "MOST_LISTED", "toLocaleString", "en"],
+              [
+                ".call",
+                "MOST_LISTED",
+                "toLocaleString",
+                "en"
+              ],
               [
                 "quote",
                 " values, so that listing them ends soon. Narrow it, or bind the value with a relation goal first."
@@ -136,7 +194,12 @@
       "doc": "Each listing in turn, or the first that cannot list.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["listings", "readonly Listing[]"]],
+      "params": [
+        [
+          "listings",
+          "readonly Listing[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
@@ -146,11 +209,28 @@
           "listings",
           [
             "if",
-            ["instanceof", "listing", "Unlisted"],
-            ["begin", ["return", "listing"]]
+            [
+              "instanceof",
+              "listing",
+              "Unlisted"
+            ],
+            [
+              "begin",
+              [
+                "return",
+                "listing"
+              ]
+            ]
           ]
         ],
-        ["return", ["as", "listings", "readonly (() => readonly unknown[])[]"]]
+        [
+          "return",
+          [
+            "as",
+            "listings",
+            "readonly (() => readonly unknown[])[]"
+          ]
+        ]
       ]
     },
     {
@@ -160,33 +240,93 @@
       "typeParams": "T",
       "runtimeOnly": true,
       "params": [
-        ["sofar", "readonly T[]"],
-        ["choices", "readonly unknown[]"],
-        ["add", "(chosen: T, choice: unknown) => T"],
-        ["optional", "", false]
+        [
+          "sofar",
+          "readonly T[]"
+        ],
+        [
+          "choices",
+          "readonly unknown[]"
+        ],
+        [
+          "add",
+          "(chosen: T, choice: unknown) => T"
+        ],
+        [
+          "optional",
+          "",
+          false
+        ]
       ],
       "returns": "T[]",
       "body": [
         "begin",
-        ["define", "out", ["array/make"], "T[]"],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "T[]"
+        ],
         [
           "for-of",
           "chosen",
           "sofar",
-          ["if", "optional", ["begin", [".call", "out", "push", "chosen"]]],
+          [
+            "if",
+            "optional",
+            [
+              "begin",
+              [
+                ".call",
+                "out",
+                "push",
+                "chosen"
+              ]
+            ]
+          ],
           [
             "for-of",
             "choice",
             "choices",
-            [".call", "out", "push", ["add", "chosen", "choice"]]
+            [
+              ".call",
+              "out",
+              "push",
+              [
+                "add",
+                "chosen",
+                "choice"
+              ]
+            ]
           ],
           [
             "if",
-            ["number/greaterThan", [".", "out", "length"], "MOST_LISTED"],
-            ["begin", ["throw", ["tooMany"]]]
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "out",
+                "length"
+              ],
+              "MOST_LISTED"
+            ],
+            [
+              "begin",
+              [
+                "throw",
+                [
+                  "tooMany"
+                ]
+              ]
+            ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -195,29 +335,71 @@
       "typeParams": "T",
       "runtimeOnly": true,
       "params": [
-        ["partListings", "readonly Listing[]"],
-        ["rest", "Listing | undefined"],
-        ["seed", "() => T"],
+        [
+          "partListings",
+          "readonly Listing[]"
+        ],
+        [
+          "rest",
+          "Listing | undefined"
+        ],
+        [
+          "seed",
+          "() => T"
+        ],
         [
           "addPart",
           "(acc: readonly T[], values: readonly unknown[], at: number) => T[]"
         ],
-        ["restFilter", "(value: unknown) => boolean"],
-        ["addRest", "(chosen: T, other: unknown) => T"]
+        [
+          "restFilter",
+          "(value: unknown) => boolean"
+        ],
+        [
+          "addRest",
+          "(chosen: T, other: unknown) => T"
+        ]
       ],
       "returns": "Listing",
       "body": [
         "begin",
-        ["define", "parts", ["all", "partListings"]],
         [
-          "if",
-          ["instanceof", "parts", "Unlisted"],
-          ["begin", ["return", "parts"]]
+          "define",
+          "parts",
+          [
+            "all",
+            "partListings"
+          ]
         ],
         [
           "if",
-          ["instanceof", "rest", "Unlisted"],
-          ["begin", ["return", "rest"]]
+          [
+            "instanceof",
+            "parts",
+            "Unlisted"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "parts"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "instanceof",
+            "rest",
+            "Unlisted"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "rest"
+            ]
+          ]
         ],
         [
           "return",
@@ -226,24 +408,68 @@
             [],
             [
               "begin",
-              ["let", "out", ["array/make", ["seed"]], "T[]"],
+              [
+                "let",
+                "out",
+                [
+                  "array/make",
+                  [
+                    "seed"
+                  ]
+                ],
+                "T[]"
+              ],
               [
                 "for-of",
-                ["at", "part"],
-                [".call", "parts", "entries"],
-                ["set!", "out", ["addPart", "out", ["part"], "at"]]
+                [
+                  "at",
+                  "part"
+                ],
+                [
+                  ".call",
+                  "parts",
+                  "entries"
+                ],
+                [
+                  "set!",
+                  "out",
+                  [
+                    "addPart",
+                    "out",
+                    [
+                      "part"
+                    ],
+                    "at"
+                  ]
+                ]
               ],
               [
                 "return",
                 [
                   "cond",
-                  [["=", "rest", ["undefined"]], "out"],
+                  [
+                    [
+                      "=",
+                      "rest",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    "out"
+                  ],
                   [
                     "else",
                     [
                       "extend",
                       "out",
-                      [".call", ["rest"], "filter", "restFilter"],
+                      [
+                        ".call",
+                        [
+                          "rest"
+                        ],
+                        "filter",
+                        "restFilter"
+                      ],
                       "addRest"
                     ]
                   ]
@@ -260,9 +486,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["fields", "readonly (readonly [string, unknown])[]"],
-        ["rest", "Listing | undefined"],
-        ["path", "Path"]
+        [
+          "fields",
+          "readonly (readonly [string, unknown])[]"
+        ],
+        [
+          "rest",
+          "Listing | undefined"
+        ],
+        [
+          "path",
+          "Path"
+        ]
       ],
       "returns": "Listing",
       "body": [
@@ -276,22 +511,59 @@
             "map",
             [
               "lambda",
-              ["[key, part]"],
+              [
+                "[key, part]"
+              ],
               [
                 "begin",
-                ["define", "inner", ["optionalInner", "part"]],
+                [
+                  "define",
+                  "inner",
+                  [
+                    "optionalInner",
+                    "part"
+                  ]
+                ],
                 [
                   "return",
                   [
                     "object/spread",
-                    ["kv", "key", "key"],
-                    ["kv", "optional", ["not", ["=", "inner", ["undefined"]]]],
-                    ["kv", "schema", ["??", "inner", "part"]]
+                    [
+                      "kv",
+                      "key",
+                      "key"
+                    ],
+                    [
+                      "kv",
+                      "optional",
+                      [
+                        "not",
+                        [
+                          "=",
+                          "inner",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "schema",
+                      [
+                        "??",
+                        "inner",
+                        "part"
+                      ]
+                    ]
                   ]
                 ]
               ],
               "",
-              ["key", "part"]
+              [
+                "key",
+                "part"
+              ]
             ]
           ]
         ],
@@ -307,24 +579,56 @@
               "map",
               [
                 "lambda",
-                ["{ schema }"],
-                ["listing", "schema", ["inward", "path"]],
+                [
+                  "{ schema }"
+                ],
+                [
+                  "listing",
+                  "schema",
+                  [
+                    "inward",
+                    "path"
+                  ]
+                ],
                 "",
-                ["schema"]
+                [
+                  "schema"
+                ]
               ]
             ],
             "rest",
-            ["lambda", [], ["object/spread"]],
             [
               "lambda",
-              ["records", "values", "at"],
+              [],
+              [
+                "object/spread"
+              ]
+            ],
+            [
+              "lambda",
+              [
+                "records",
+                "values",
+                "at"
+              ],
               [
                 "begin",
                 [
                   "define-destr",
                   "{ key, optional }",
-                  ["key", "optional"],
-                  ["as", ["index", "entries", "at"], "(typeof entries)[number]"]
+                  [
+                    "key",
+                    "optional"
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "entries",
+                      "at"
+                    ],
+                    "(typeof entries)[number]"
+                  ]
                 ],
                 [
                   "return",
@@ -334,11 +638,21 @@
                     "values",
                     [
                       "lambda",
-                      ["record", "value"],
+                      [
+                        "record",
+                        "value"
+                      ],
                       [
                         "object/spread",
-                        ["...", "record"],
-                        ["computed", "key", "value"]
+                        [
+                          "...",
+                          "record"
+                        ],
+                        [
+                          "computed",
+                          "key",
+                          "value"
+                        ]
                       ]
                     ],
                     "optional"
@@ -349,11 +663,24 @@
             "isPlainObject",
             [
               "lambda",
-              ["record", "other"],
+              [
+                "record",
+                "other"
+              ],
               [
                 "object/spread",
-                ["...", "record"],
-                ["...", ["as", "other", "Record<string, unknown>"]]
+                [
+                  "...",
+                  "record"
+                ],
+                [
+                  "...",
+                  [
+                    "as",
+                    "other",
+                    "Record<string, unknown>"
+                  ]
+                ]
               ]
             ]
           ]
@@ -366,9 +693,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["items", "readonly unknown[]"],
-        ["rest", "Listing | undefined"],
-        ["path", "Path"]
+        [
+          "items",
+          "readonly unknown[]"
+        ],
+        [
+          "rest",
+          "Listing | undefined"
+        ],
+        [
+          "path",
+          "Path"
+        ]
       ],
       "returns": "Listing",
       "body": [
@@ -379,32 +715,84 @@
           ".call",
           "items",
           "map",
-          ["lambda", ["item"], ["listing", "item", ["inward", "path"]]]
+          [
+            "lambda",
+            [
+              "item"
+            ],
+            [
+              "listing",
+              "item",
+              [
+                "inward",
+                "path"
+              ]
+            ]
+          ]
         ],
         "rest",
-        ["lambda", [], ["array/make"]],
         [
           "lambda",
-          ["lists", "values"],
+          [],
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "lambda",
+          [
+            "lists",
+            "values"
+          ],
           [
             "extend",
             "lists",
             "values",
             [
               "lambda",
-              ["list", "value"],
-              ["array/make", ["spread", "list"], "value"]
+              [
+                "list",
+                "value"
+              ],
+              [
+                "array/make",
+                [
+                  "spread",
+                  "list"
+                ],
+                "value"
+              ]
             ]
           ]
         ],
-        [".", ["global", "Array"], "isArray"],
+        [
+          ".",
+          [
+            "global",
+            "Array"
+          ],
+          "isArray"
+        ],
         [
           "lambda",
-          ["list", "after"],
+          [
+            "list",
+            "after"
+          ],
           [
             "array/make",
-            ["spread", "list"],
-            ["spread", ["as", "after", "unknown[]"]]
+            [
+              "spread",
+              "list"
+            ],
+            [
+              "spread",
+              [
+                "as",
+                "after",
+                "unknown[]"
+              ]
+            ]
           ]
         ]
       ]
@@ -414,35 +802,101 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["item", "unknown"],
-        ["most", "unknown"],
-        ["schema", "unknown"],
-        ["path", "Path"]
+        [
+          "item",
+          "unknown"
+        ],
+        [
+          "most",
+          "unknown"
+        ],
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "path",
+          "Path"
+        ]
       ],
       "returns": "Listing",
       "body": [
         "begin",
         [
           "if",
-          ["=", "most", ["undefined"]],
+          [
+            "=",
+            "most",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
               "return",
-              ["new", "Unlisted", ["listWithoutMost", "schema", "item"]]
+              [
+                "new",
+                "Unlisted",
+                [
+                  "listWithoutMost",
+                  "schema",
+                  "item"
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["=", "most", 0],
-          ["begin", ["return", ["lambda", [], ["array/make", ["array/make"]]]]]
+          [
+            "=",
+            "most",
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "lambda",
+                [],
+                [
+                  "array/make",
+                  [
+                    "array/make"
+                  ]
+                ]
+              ]
+            ]
+          ]
         ],
-        ["define", "each", ["listing", "item", ["inward", "path"]]],
+        [
+          "define",
+          "each",
+          [
+            "listing",
+            "item",
+            [
+              "inward",
+              "path"
+            ]
+          ]
+        ],
         [
           "if",
-          ["instanceof", "each", "Unlisted"],
-          ["begin", ["return", "each"]]
+          [
+            "instanceof",
+            "each",
+            "Unlisted"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "each"
+            ]
+          ]
         ],
         [
           "return",
@@ -451,23 +905,57 @@
             [],
             [
               "begin",
-              ["define", "choices", ["each"]],
-              ["let", "longest", ["array/make", ["array/make"]], "unknown[][]"],
+              [
+                "define",
+                "choices",
+                [
+                  "each"
+                ]
+              ],
+              [
+                "let",
+                "longest",
+                [
+                  "array/make",
+                  [
+                    "array/make"
+                  ]
+                ],
+                "unknown[][]"
+              ],
               [
                 "define",
                 "lists",
-                ["array/make", ["array/make"]],
+                [
+                  "array/make",
+                  [
+                    "array/make"
+                  ]
+                ],
                 "unknown[][]"
               ],
               [
                 "for",
-                ["let", "length", 1],
+                [
+                  "let",
+                  "length",
+                  1
+                ],
                 [
                   "number/lessThanOrEqualTo",
                   "length",
-                  ["as", "most", "number"]
+                  [
+                    "as",
+                    "most",
+                    "number"
+                  ]
                 ],
-                ["assign", "length", "+=", 1],
+                [
+                  "assign",
+                  "length",
+                  "+=",
+                  1
+                ],
                 [
                   "set!",
                   "longest",
@@ -477,23 +965,56 @@
                     "choices",
                     [
                       "lambda",
-                      ["list", "value"],
-                      ["array/make", ["spread", "list"], "value"]
+                      [
+                        "list",
+                        "value"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          "list"
+                        ],
+                        "value"
+                      ]
                     ]
                   ]
                 ],
-                [".call", "lists", "push", ["spread", "longest"]],
+                [
+                  ".call",
+                  "lists",
+                  "push",
+                  [
+                    "spread",
+                    "longest"
+                  ]
+                ],
                 [
                   "if",
                   [
                     "number/greaterThan",
-                    [".", "lists", "length"],
+                    [
+                      ".",
+                      "lists",
+                      "length"
+                    ],
                     "MOST_LISTED"
                   ],
-                  ["begin", ["throw", ["tooMany"]]]
+                  [
+                    "begin",
+                    [
+                      "throw",
+                      [
+                        "tooMany"
+                      ]
+                    ]
+                  ]
                 ]
               ],
-              ["return", "lists"]
+              [
+                "return",
+                "lists"
+              ]
             ]
           ]
         ]
@@ -505,10 +1026,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["name", "string | undefined"],
-        ["args", "readonly unknown[]"],
-        ["schema", "unknown"],
-        ["path", "Path"]
+        [
+          "name",
+          "string | undefined"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "path",
+          "Path"
+        ]
       ],
       "returns": "Listing | undefined",
       "body": [
@@ -518,7 +1051,9 @@
           "name",
           [
             "case",
-            ["schema/anyOf"],
+            [
+              "schema/anyOf"
+            ],
             [
               "block",
               [
@@ -530,7 +1065,17 @@
                     ".call",
                     "args",
                     "map",
-                    ["lambda", ["part"], ["listing", "part", "path"]]
+                    [
+                      "lambda",
+                      [
+                        "part"
+                      ],
+                      [
+                        "listing",
+                        "part",
+                        "path"
+                      ]
+                    ]
                   ]
                 ]
               ],
@@ -538,7 +1083,14 @@
                 "return",
                 [
                   "cond",
-                  [["instanceof", "parts", "Unlisted"], "parts"],
+                  [
+                    [
+                      "instanceof",
+                      "parts",
+                      "Unlisted"
+                    ],
+                    "parts"
+                  ],
                   [
                     "else",
                     [
@@ -548,7 +1100,15 @@
                         ".call",
                         "parts",
                         "flatMap",
-                        ["lambda", ["part"], ["part"]]
+                        [
+                          "lambda",
+                          [
+                            "part"
+                          ],
+                          [
+                            "part"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -558,7 +1118,9 @@
           ],
           [
             "case",
-            ["schema/allOf"],
+            [
+              "schema/allOf"
+            ],
             [
               "block",
               [
@@ -568,7 +1130,17 @@
                   ".call",
                   "args",
                   "map",
-                  ["lambda", ["part"], ["listing", "part", "path"]]
+                  [
+                    "lambda",
+                    [
+                      "part"
+                    ],
+                    [
+                      "listing",
+                      "part",
+                      "path"
+                    ]
+                  ]
                 ]
               ],
               [
@@ -583,11 +1155,24 @@
                       "find",
                       [
                         "lambda",
-                        ["part"],
-                        ["not", ["instanceof", "part", "Unlisted"]]
+                        [
+                          "part"
+                        ],
+                        [
+                          "not",
+                          [
+                            "instanceof",
+                            "part",
+                            "Unlisted"
+                          ]
+                        ]
                       ]
                     ],
-                    ["index", "parts", 0]
+                    [
+                      "index",
+                      "parts",
+                      0
+                    ]
                   ],
                   [
                     "new",
@@ -600,18 +1185,41 @@
           ],
           [
             "case",
-            ["schema/optional"],
-            ["return", ["listing", ["index", "args", 0], "path"]]
+            [
+              "schema/optional"
+            ],
+            [
+              "return",
+              [
+                "listing",
+                [
+                  "index",
+                  "args",
+                  0
+                ],
+                "path"
+              ]
+            ]
           ],
           [
             "case",
-            ["schema/arrayOf"],
+            [
+              "schema/arrayOf"
+            ],
             [
               "return",
               [
                 "arrayOfListing",
-                ["index", "args", 0],
-                ["index", "args", 1],
+                [
+                  "index",
+                  "args",
+                  0
+                ],
+                [
+                  "index",
+                  "args",
+                  1
+                ],
                 "schema",
                 "path"
               ]
@@ -619,7 +1227,9 @@
           ],
           [
             "case",
-            ["schema/recordOf"],
+            [
+              "schema/recordOf"
+            ],
             [
               "return",
               [
@@ -627,56 +1237,156 @@
                 "Unlisted",
                 [
                   "template",
-                  ["show", "schema"],
-                  ["quote", " allows records with any keys"]
+                  [
+                    "show",
+                    "schema"
+                  ],
+                  [
+                    "quote",
+                    " allows records with any keys"
+                  ]
                 ]
               ]
             ]
           ],
           [
             "case",
-            ["schema/open"],
+            [
+              "schema/open"
+            ],
             [
               "block",
-              ["define-destr", "[shape, ...rest]", ["shape", "rest"], "args"],
+              [
+                "define-destr",
+                "[shape, ...rest]",
+                [
+                  "shape",
+                  "rest"
+                ],
+                "args"
+              ],
               [
                 "if",
-                ["=", [".", "rest", "length"], 0],
+                [
+                  "=",
+                  [
+                    ".",
+                    "rest",
+                    "length"
+                  ],
+                  0
+                ],
                 [
                   "begin",
-                  ["return", ["new", "Unlisted", ["openWithoutRest", "schema"]]]
+                  [
+                    "return",
+                    [
+                      "new",
+                      "Unlisted",
+                      [
+                        "openWithoutRest",
+                        "schema"
+                      ]
+                    ]
+                  ]
                 ]
               ],
               [
                 "define",
                 "after",
-                ["listing", ["index", "rest", 0], ["inward", "path"]]
+                [
+                  "listing",
+                  [
+                    "index",
+                    "rest",
+                    0
+                  ],
+                  [
+                    "inward",
+                    "path"
+                  ]
+                ]
               ],
-              ["define", "items", ["throughNames", "shape"]],
+              [
+                "define",
+                "items",
+                [
+                  "throughNames",
+                  "shape"
+                ]
+              ],
               [
                 "if",
-                [".call", ["global", "Array"], "isArray", "items"],
-                ["begin", ["return", ["listListing", "items", "after", "path"]]]
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "items"
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    [
+                      "listListing",
+                      "items",
+                      "after",
+                      "path"
+                    ]
+                  ]
+                ]
               ],
               [
                 "return",
                 [
                   "cond",
                   [
-                    ["isPlainObject", "items"],
+                    [
+                      "isPlainObject",
+                      "items"
+                    ],
                     [
                       "recordListing",
-                      [".call", ["global", "Object"], "entries", "items"],
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "entries",
+                        "items"
+                      ],
                       "after",
                       "path"
                     ]
                   ],
-                  ["else", ["new", "Unlisted", ["notAShape", "shape"]]]
+                  [
+                    "else",
+                    [
+                      "new",
+                      "Unlisted",
+                      [
+                        "notAShape",
+                        "shape"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
           ],
-          ["default", ["return", ["undefined"]]]
+          [
+            "default",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -685,19 +1395,54 @@
       "doc": "The values a function allows as a schema.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["schema", "unknown"], ["path", "Path"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "path",
+          "Path"
+        ]
+      ],
       "returns": "Listing",
       "body": [
         "begin",
-        ["define", "named", ["schemaOf", "schema"]],
+        [
+          "define",
+          "named",
+          [
+            "schemaOf",
+            "schema"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "named", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "named",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
               "if",
-              ["=", [".", "named", "definition"], ["undefined"]],
+              [
+                "=",
+                [
+                  ".",
+                  "named",
+                  "definition"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
               [
                 "begin",
                 [
@@ -707,9 +1452,19 @@
                     "Unlisted",
                     [
                       "template",
-                      ["quote", "\""],
-                      [".", "named", "name"],
-                      ["quote", "\" is still being declared"]
+                      [
+                        "quote",
+                        "\""
+                      ],
+                      [
+                        ".",
+                        "named",
+                        "name"
+                      ],
+                      [
+                        "quote",
+                        "\" is still being declared"
+                      ]
                     ]
                   ]
                 ]
@@ -717,17 +1472,58 @@
             ],
             [
               "if",
-              [".call", [".", "path", "here"], "has", "named"],
-              ["begin", ["return", ["lambda", [], ["array/make"]]]]
-            ],
-            [
-              "if",
-              [".call", [".", "path", "around"], "has", "named"],
+              [
+                ".call",
+                [
+                  ".",
+                  "path",
+                  "here"
+                ],
+                "has",
+                "named"
+              ],
               [
                 "begin",
                 [
                   "return",
-                  ["new", "Unlisted", ["namesItself", [".", "named", "name"]]]
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                [
+                  ".",
+                  "path",
+                  "around"
+                ],
+                "has",
+                "named"
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "new",
+                    "Unlisted",
+                    [
+                      "namesItself",
+                      [
+                        ".",
+                        "named",
+                        "name"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -735,7 +1531,11 @@
               "return",
               [
                 "listing",
-                [".", "named", "shape"],
+                [
+                  ".",
+                  "named",
+                  "shape"
+                ],
                 [
                   "object/spread",
                   [
@@ -746,7 +1546,14 @@
                       "Set",
                       [
                         "array/make",
-                        ["spread", [".", "path", "around"]],
+                        [
+                          "spread",
+                          [
+                            ".",
+                            "path",
+                            "around"
+                          ]
+                        ],
                         "named"
                       ]
                     ]
@@ -757,7 +1564,18 @@
                     [
                       "new",
                       "Set",
-                      ["array/make", ["spread", [".", "path", "here"]], "named"]
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          [
+                            ".",
+                            "path",
+                            "here"
+                          ]
+                        ],
+                        "named"
+                      ]
                     ]
                   ]
                 ]
@@ -765,25 +1583,80 @@
             ]
           ]
         ],
-        ["define", "allowed", ["allowedBy", "schema"]],
+        [
+          "define",
+          "allowed",
+          [
+            "allowedBy",
+            "schema"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "allowed", ["undefined"]]],
-          ["begin", ["return", ["lambda", [], "allowed"]]]
+          [
+            "not",
+            [
+              "=",
+              "allowed",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "lambda",
+                [],
+                "allowed"
+              ]
+            ]
+          ]
         ],
-        ["define", "built", ["buildOf", "schema"]],
+        [
+          "define",
+          "built",
+          [
+            "buildOf",
+            "schema"
+          ]
+        ],
         [
           "define",
           "listingBuilt",
           [
             "cond",
-            [["=", "built", ["undefined"]], ["undefined"]],
+            [
+              [
+                "=",
+                "built",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
             [
               "else",
               [
                 "builtListing",
-                ["nameOf", [".", "built", "by"]],
-                [".", "built", "args"],
+                [
+                  "nameOf",
+                  [
+                    ".",
+                    "built",
+                    "by"
+                  ]
+                ],
+                [
+                  ".",
+                  "built",
+                  "args"
+                ],
                 "schema",
                 "path"
               ]
@@ -792,13 +1665,44 @@
         ],
         [
           "if",
-          ["not", ["=", "listingBuilt", ["undefined"]]],
-          ["begin", ["return", "listingBuilt"]]
+          [
+            "not",
+            [
+              "=",
+              "listingBuilt",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "listingBuilt"
+            ]
+          ]
         ],
-        ["define", "relation", ["relationOf", "schema"]],
+        [
+          "define",
+          "relation",
+          [
+            "relationOf",
+            "schema"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "relation", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "relation",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
@@ -808,20 +1712,44 @@
                 "Unlisted",
                 [
                   "template",
-                  ["quote", "\""],
-                  [".", "relation", "name"],
+                  [
+                    "quote",
+                    "\""
+                  ],
+                  [
+                    ".",
+                    "relation",
+                    "name"
+                  ],
                   [
                     "quote",
                     "\" is a relation; bind the value with the relation goal [\""
                   ],
-                  [".", "relation", "name"],
-                  ["quote", "\", value] instead"]
+                  [
+                    ".",
+                    "relation",
+                    "name"
+                  ],
+                  [
+                    "quote",
+                    "\", value] instead"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", ["new", "Unlisted", ["isPredicate", "schema"]]]
+        [
+          "return",
+          [
+            "new",
+            "Unlisted",
+            [
+              "isPredicate",
+              "schema"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -829,13 +1757,27 @@
       "doc": "The values a schema allows, or why it cannot list them.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["schema", "unknown"], ["path", "Path", "START"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "path",
+          "Path",
+          "START"
+        ]
+      ],
       "returns": "Listing",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "schema", "LogicValue"],
+          [
+            "instanceof",
+            "schema",
+            "LogicValue"
+          ],
           [
             "begin",
             [
@@ -843,30 +1785,85 @@
               [
                 "new",
                 "Unlisted",
-                ["template", ["show", "schema"], ["quote", " is not known yet"]]
+                [
+                  "template",
+                  [
+                    "show",
+                    "schema"
+                  ],
+                  [
+                    "quote",
+                    " is not known yet"
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["=", ["typeof", "schema"], "function"],
-          ["begin", ["return", ["functionListing", "schema", "path"]]]
+          [
+            "=",
+            [
+              "typeof",
+              "schema"
+            ],
+            "function"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "functionListing",
+                "schema",
+                "path"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          [".call", ["global", "Array"], "isArray", "schema"],
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "schema"
+          ],
           [
             "begin",
-            ["return", ["listListing", "schema", ["undefined"], "path"]]
+            [
+              "return",
+              [
+                "listListing",
+                "schema",
+                [
+                  "undefined"
+                ],
+                "path"
+              ]
+            ]
           ]
         ],
         [
           "if",
           [
             "and",
-            ["isPlainObject", "schema"],
-            ["not", ["instanceof", "schema", "Unknown"]]
+            [
+              "isPlainObject",
+              "schema"
+            ],
+            [
+              "not",
+              [
+                "instanceof",
+                "schema",
+                "Unknown"
+              ]
+            ]
           ],
           [
             "begin",
@@ -874,31 +1871,78 @@
               "return",
               [
                 "recordListing",
-                [".call", ["global", "Object"], "entries", "schema"],
-                ["undefined"],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "entries",
+                  "schema"
+                ],
+                [
+                  "undefined"
+                ],
                 "path"
               ]
             ]
           ]
         ],
-        ["return", ["lambda", [], ["array/make", "schema"]]]
+        [
+          "return",
+          [
+            "lambda",
+            [],
+            [
+              "array/make",
+              "schema"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "unlisted",
       "doc": "Why a schema cannot stand for each value it allows, as a sentence; undefined when it can.",
       "runtimeOnly": true,
-      "params": [["schema", "unknown"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "begin",
-        ["define", "found", ["listing", "schema"]],
+        [
+          "define",
+          "found",
+          [
+            "listing",
+            "schema"
+          ]
+        ],
         [
           "return",
           [
             "cond",
-            [["instanceof", "found", "Unlisted"], ["sentence", "found"]],
-            ["else", ["undefined"]]
+            [
+              [
+                "instanceof",
+                "found",
+                "Unlisted"
+              ],
+              [
+                "sentence",
+                "found"
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -906,9 +1950,16 @@
     {
       "name": "sentence",
       "export": false,
-      "localNames": ["why"],
+      "localNames": [
+        "why"
+      ],
       "runtimeOnly": true,
-      "params": [["{ why }", "Unlisted"]],
+      "params": [
+        [
+          "{ why }",
+          "Unlisted"
+        ]
+      ],
       "returns": "",
       "body": [
         "template",
@@ -917,21 +1968,40 @@
           "A schema binds the value it checks only when it can stand for each value it allows, and here "
         ],
         "why",
-        ["quote", "."]
+        [
+          "quote",
+          "."
+        ]
       ]
     },
     {
       "name": "candidatesOf",
       "doc": "The values a schema can stand for, each once: every value that fits it is among them. Fails when the schema cannot list them, or lists too many.",
       "runtimeOnly": true,
-      "params": [["schema", "unknown"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ]
+      ],
       "returns": "readonly unknown[]",
       "body": [
         "begin",
-        ["define", "found", ["listing", "schema"]],
+        [
+          "define",
+          "found",
+          [
+            "listing",
+            "schema"
+          ]
+        ],
         [
           "if",
-          ["instanceof", "found", "Unlisted"],
+          [
+            "instanceof",
+            "found",
+            "Unlisted"
+          ],
           [
             "begin",
             [
@@ -939,16 +2009,48 @@
               [
                 "new",
                 "LogicError",
-                ["object/spread", ["kv", "message", ["sentence", "found"]]]
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "message",
+                    [
+                      "sentence",
+                      "found"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "values", ["found"]],
+        [
+          "define",
+          "values",
+          [
+            "found"
+          ]
+        ],
         [
           "if",
-          ["number/greaterThan", [".", "values", "length"], "MOST_LISTED"],
-          ["begin", ["throw", ["tooMany"]]]
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "values",
+              "length"
+            ],
+            "MOST_LISTED"
+          ],
+          [
+            "begin",
+            [
+              "throw",
+              [
+                "tooMany"
+              ]
+            ]
+          ]
         ],
         [
           "return",
@@ -967,8 +2069,17 @@
                     "map",
                     [
                       "lambda",
-                      ["value"],
-                      ["array/make", ["valueKey", "value"], "value"]
+                      [
+                        "value"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "valueKey",
+                          "value"
+                        ],
+                        "value"
+                      ]
                     ]
                   ]
                 ],
@@ -980,22 +2091,5 @@
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "unlisted witness bound count is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

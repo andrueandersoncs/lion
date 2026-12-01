@@ -1,19 +1,28 @@
 {
   "module": "mod-time",
   "target": "packages/core/src/modules/time.ts",
+  "tier": "compiled-module",
   "description": "Lion standard library `time/*` proleptic Gregorian calendar, ISO-8601 parsing, and duration arithmetic.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Schema"]
+      "names": [
+        "Effect",
+        "Schema"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["logicError"]
+      "names": [
+        "logicError"
+      ]
     },
     {
       "from": "@/modules/lib/shared",
-      "names": ["over", "overEffect"]
+      "names": [
+        "over",
+        "overEffect"
+      ]
     },
     {
       "from": "@/numbers/calendar-kernel",
@@ -37,15 +46,21 @@
         "sum",
         "toRational"
       ],
-      "typeNames": ["LionNumber"]
+      "typeNames": [
+        "LionNumber"
+      ]
     },
     {
       "from": "@/numbers/exact-math",
-      "names": ["floorDiv"]
+      "names": [
+        "floorDiv"
+      ]
     },
     {
       "from": "@/schemas/number",
-      "names": ["NumberSchema"]
+      "names": [
+        "NumberSchema"
+      ]
     }
   ],
   "types": {
@@ -57,25 +72,37 @@
       "doc": "Deterministic proleptic Gregorian UTC calendar and timestamp functions. Every instant is an exact integer count of milliseconds since 1970-01-01T00:00:00.000Z, with zero dependence on the host's local time zone.",
       "export": false,
       "runtimeOnly": true,
-      "value": ["ts/bigint", "1000"]
+      "value": [
+        "ts/bigint",
+        "1000"
+      ]
     },
     {
       "name": "MS_PER_MINUTE",
       "export": false,
       "runtimeOnly": true,
-      "value": ["ts/bigint", "60000"]
+      "value": [
+        "ts/bigint",
+        "60000"
+      ]
     },
     {
       "name": "MS_PER_HOUR",
       "export": false,
       "runtimeOnly": true,
-      "value": ["ts/bigint", "3600000"]
+      "value": [
+        "ts/bigint",
+        "3600000"
+      ]
     },
     {
       "name": "MS_PER_DAY",
       "export": false,
       "runtimeOnly": true,
-      "value": ["ts/bigint", "86400000"]
+      "value": [
+        "ts/bigint",
+        "86400000"
+      ]
     },
     {
       "name": "UNIT_MS",
@@ -84,11 +111,31 @@
       "type": "Readonly<Record<string, number>>",
       "value": [
         "object/spread",
-        ["kv", "ms", 1],
-        ["kv", "seconds", 1000],
-        ["kv", "minutes", 60000],
-        ["kv", "hours", 3600000],
-        ["kv", "days", 86400000]
+        [
+          "kv",
+          "ms",
+          1
+        ],
+        [
+          "kv",
+          "seconds",
+          1000
+        ],
+        [
+          "kv",
+          "minutes",
+          60000
+        ],
+        [
+          "kv",
+          "hours",
+          3600000
+        ],
+        [
+          "kv",
+          "days",
+          86400000
+        ]
       ]
     },
     {
@@ -99,10 +146,22 @@
         "as",
         [
           "array/make",
-          ["quote", "date"],
-          ["quote", "minute"],
-          ["quote", "second"],
-          ["quote", "ms"]
+          [
+            "quote",
+            "date"
+          ],
+          [
+            "quote",
+            "minute"
+          ],
+          [
+            "quote",
+            "second"
+          ],
+          [
+            "quote",
+            "ms"
+          ]
         ],
         "const"
       ]
@@ -112,7 +171,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "^(-?\\d{4})-(\\d{2})-(\\d{2})$"]
+      "value": [
+        "regex",
+        "^(-?\\d{4})-(\\d{2})-(\\d{2})$"
+      ]
     },
     {
       "name": "DATE_TIME",
@@ -130,11 +192,33 @@
       "runtimeOnly": true,
       "value": [
         "object/spread",
-        ["kv", "symbol", ["ts/call", ["global", "Symbol"], "time"]],
+        [
+          "kv",
+          "symbol",
+          [
+            "ts/call",
+            [
+              "global",
+              "Symbol"
+            ],
+            "time"
+          ]
+        ],
         [
           "kv",
           "parse",
-          ["over", ["array/make", [".", "Schema", "String"]], "parseTimestamp"]
+          [
+            "over",
+            [
+              "array/make",
+              [
+                ".",
+                "Schema",
+                "String"
+              ]
+            ],
+            "parseTimestamp"
+          ]
         ],
         [
           "kv",
@@ -143,13 +227,41 @@
             "overEffect",
             [
               "array/make",
-              [".", "Schema", "Int"],
-              [".", "Schema", "Int"],
-              [".", "Schema", "Int"],
-              [".", "Schema", "Int"],
-              [".", "Schema", "Int"],
-              [".", "Schema", "Int"],
-              [".", "Schema", "Int"]
+              [
+                ".",
+                "Schema",
+                "Int"
+              ],
+              [
+                ".",
+                "Schema",
+                "Int"
+              ],
+              [
+                ".",
+                "Schema",
+                "Int"
+              ],
+              [
+                ".",
+                "Schema",
+                "Int"
+              ],
+              [
+                ".",
+                "Schema",
+                "Int"
+              ],
+              [
+                ".",
+                "Schema",
+                "Int"
+              ],
+              [
+                ".",
+                "Schema",
+                "Int"
+              ]
             ],
             [
               "lambda",
@@ -157,14 +269,41 @@
                 "year",
                 "month",
                 "day",
-                ["hour", "", 0],
-                ["minute", "", 0],
-                ["second", "", 0],
-                ["offsetMinutes", "", 0]
+                [
+                  "hour",
+                  "",
+                  0
+                ],
+                [
+                  "minute",
+                  "",
+                  0
+                ],
+                [
+                  "second",
+                  "",
+                  0
+                ],
+                [
+                  "offsetMinutes",
+                  "",
+                  0
+                ]
               ],
               [
                 "begin",
-                ["define", "y", ["ts/call", ["global", "BigInt"], "year"]],
+                [
+                  "define",
+                  "y",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "BigInt"
+                    ],
+                    "year"
+                  ]
+                ],
                 [
                   "return",
                   [
@@ -204,21 +343,65 @@
                         "logicError",
                         [
                           "template",
-                          ["quote", "time/fromParts: "],
+                          [
+                            "quote",
+                            "time/fromParts: "
+                          ],
                           "year",
-                          ["quote", "-"],
-                          ["pad", "month", 2],
-                          ["quote", "-"],
-                          ["pad", "day", 2],
-                          ["quote", " "],
-                          ["pad", "hour", 2],
-                          ["quote", ":"],
-                          ["pad", "minute", 2],
-                          ["quote", ":"],
-                          ["pad", "second", 2],
-                          ["quote", " (offset "],
+                          [
+                            "quote",
+                            "-"
+                          ],
+                          [
+                            "pad",
+                            "month",
+                            2
+                          ],
+                          [
+                            "quote",
+                            "-"
+                          ],
+                          [
+                            "pad",
+                            "day",
+                            2
+                          ],
+                          [
+                            "quote",
+                            " "
+                          ],
+                          [
+                            "pad",
+                            "hour",
+                            2
+                          ],
+                          [
+                            "quote",
+                            ":"
+                          ],
+                          [
+                            "pad",
+                            "minute",
+                            2
+                          ],
+                          [
+                            "quote",
+                            ":"
+                          ],
+                          [
+                            "pad",
+                            "second",
+                            2
+                          ],
+                          [
+                            "quote",
+                            " (offset "
+                          ],
                           "offsetMinutes",
-                          ["quote", ") is not a valid calendar date or time."]
+                          [
+                            "quote",
+                            ") is not a valid calendar date or time."
+                          ]
                         ]
                       ]
                     ]
@@ -234,13 +417,38 @@
           "format",
           [
             "overEffect",
-            ["array/make", "NumberSchema", [".", "Schema", "String"]],
+            [
+              "array/make",
+              "NumberSchema",
+              [
+                ".",
+                "Schema",
+                "String"
+              ]
+            ],
             [
               "lambda",
-              ["epochMs", ["precision", "", ["quote", "second"]]],
+              [
+                "epochMs",
+                [
+                  "precision",
+                  "",
+                  [
+                    "quote",
+                    "second"
+                  ]
+                ]
+              ],
               [
                 "effect/gen",
-                ["yield*", ["requireWholeEpoch", "time/format", "epochMs"]],
+                [
+                  "yield*",
+                  [
+                    "requireWholeEpoch",
+                    "time/format",
+                    "epochMs"
+                  ]
+                ],
                 [
                   "if",
                   [
@@ -249,7 +457,11 @@
                       ".call",
                       "PRECISIONS",
                       "includes",
-                      ["as", "precision", "Precision"]
+                      [
+                        "as",
+                        "precision",
+                        "Precision"
+                      ]
                     ]
                   ],
                   [
@@ -268,11 +480,17 @@
                             ],
                             [
                               ".call",
-                              ["global", "JSON"],
+                              [
+                                "global",
+                                "JSON"
+                              ],
                               "stringify",
                               "precision"
                             ],
-                            ["quote", "."]
+                            [
+                              "quote",
+                              "."
+                            ]
                           ]
                         ]
                       ]
@@ -282,25 +500,67 @@
                 [
                   "define-destr",
                   "{ yearBig, month, day, hour, minute, second, ms }",
-                  ["yearBig", "month", "day", "hour", "minute", "second", "ms"],
-                  ["decompose", "epochMs"]
+                  [
+                    "yearBig",
+                    "month",
+                    "day",
+                    "hour",
+                    "minute",
+                    "second",
+                    "ms"
+                  ],
+                  [
+                    "decompose",
+                    "epochMs"
+                  ]
                 ],
                 [
                   "define",
                   "date",
                   [
                     "template",
-                    ["pad", "yearBig", 4],
-                    ["quote", "-"],
-                    ["pad", "month", 2],
-                    ["quote", "-"],
-                    ["pad", "day", 2]
+                    [
+                      "pad",
+                      "yearBig",
+                      4
+                    ],
+                    [
+                      "quote",
+                      "-"
+                    ],
+                    [
+                      "pad",
+                      "month",
+                      2
+                    ],
+                    [
+                      "quote",
+                      "-"
+                    ],
+                    [
+                      "pad",
+                      "day",
+                      2
+                    ]
                   ]
                 ],
                 [
                   "if",
-                  ["=", "precision", ["quote", "date"]],
-                  ["begin", ["return", "date"]]
+                  [
+                    "=",
+                    "precision",
+                    [
+                      "quote",
+                      "date"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      "date"
+                    ]
+                  ]
                 ],
                 [
                   "define",
@@ -308,38 +568,108 @@
                   [
                     "template",
                     "date",
-                    ["quote", "T"],
-                    ["pad", "hour", 2],
-                    ["quote", ":"],
-                    ["pad", "minute", 2]
+                    [
+                      "quote",
+                      "T"
+                    ],
+                    [
+                      "pad",
+                      "hour",
+                      2
+                    ],
+                    [
+                      "quote",
+                      ":"
+                    ],
+                    [
+                      "pad",
+                      "minute",
+                      2
+                    ]
                   ]
                 ],
                 [
                   "if",
-                  ["=", "precision", ["quote", "minute"]],
-                  ["begin", ["return", ["template", "hm", ["quote", "Z"]]]]
+                  [
+                    "=",
+                    "precision",
+                    [
+                      "quote",
+                      "minute"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "template",
+                        "hm",
+                        [
+                          "quote",
+                          "Z"
+                        ]
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "hms",
-                  ["template", "hm", ["quote", ":"], ["pad", "second", 2]]
+                  [
+                    "template",
+                    "hm",
+                    [
+                      "quote",
+                      ":"
+                    ],
+                    [
+                      "pad",
+                      "second",
+                      2
+                    ]
+                  ]
                 ],
                 [
                   "return",
                   [
                     "cond",
                     [
-                      ["=", "precision", ["quote", "second"]],
-                      ["template", "hms", ["quote", "Z"]]
+                      [
+                        "=",
+                        "precision",
+                        [
+                          "quote",
+                          "second"
+                        ]
+                      ],
+                      [
+                        "template",
+                        "hms",
+                        [
+                          "quote",
+                          "Z"
+                        ]
+                      ]
                     ],
                     [
                       "else",
                       [
                         "template",
                         "hms",
-                        ["quote", "."],
-                        ["pad", "ms", 3],
-                        ["quote", "Z"]
+                        [
+                          "quote",
+                          "."
+                        ],
+                        [
+                          "pad",
+                          "ms",
+                          3
+                        ],
+                        [
+                          "quote",
+                          "Z"
+                        ]
                       ]
                     ]
                   ]
@@ -354,15 +684,24 @@
           "parts",
           [
             "overEffect",
-            ["array/make", "NumberSchema"],
+            [
+              "array/make",
+              "NumberSchema"
+            ],
             [
               "lambda",
-              ["epochMs"],
+              [
+                "epochMs"
+              ],
               [
                 ".call",
                 "Effect",
                 "map",
-                ["requireWholeEpoch", "time/parts", "epochMs"],
+                [
+                  "requireWholeEpoch",
+                  "time/parts",
+                  "epochMs"
+                ],
                 [
                   "lambda",
                   [],
@@ -381,20 +720,55 @@
                         "ms",
                         "dayOfWeek"
                       ],
-                      ["decompose", "epochMs"]
+                      [
+                        "decompose",
+                        "epochMs"
+                      ]
                     ],
                     [
                       "return",
                       [
                         "object/spread",
-                        ["kv", "year", "year"],
-                        ["kv", "month", "month"],
-                        ["kv", "day", "day"],
-                        ["kv", "hour", "hour"],
-                        ["kv", "minute", "minute"],
-                        ["kv", "second", "second"],
-                        ["kv", "ms", "ms"],
-                        ["kv", "dayOfWeek", "dayOfWeek"]
+                        [
+                          "kv",
+                          "year",
+                          "year"
+                        ],
+                        [
+                          "kv",
+                          "month",
+                          "month"
+                        ],
+                        [
+                          "kv",
+                          "day",
+                          "day"
+                        ],
+                        [
+                          "kv",
+                          "hour",
+                          "hour"
+                        ],
+                        [
+                          "kv",
+                          "minute",
+                          "minute"
+                        ],
+                        [
+                          "kv",
+                          "second",
+                          "second"
+                        ],
+                        [
+                          "kv",
+                          "ms",
+                          "ms"
+                        ],
+                        [
+                          "kv",
+                          "dayOfWeek",
+                          "dayOfWeek"
+                        ]
                       ]
                     ]
                   ]
@@ -412,30 +786,74 @@
               "array/make",
               "NumberSchema",
               "NumberSchema",
-              [".", "Schema", "String"]
+              [
+                ".",
+                "Schema",
+                "String"
+              ]
             ],
             [
               "lambda",
-              ["endMs", "startMs", ["unit", "", ["quote", "ms"]]],
+              [
+                "endMs",
+                "startMs",
+                [
+                  "unit",
+                  "",
+                  [
+                    "quote",
+                    "ms"
+                  ]
+                ]
+              ],
               [
                 ".call",
                 "Effect",
                 "map",
-                ["requireUnit", "time/diff", "unit"],
+                [
+                  "requireUnit",
+                  "time/diff",
+                  "unit"
+                ],
                 [
                   "lambda",
-                  ["factor"],
+                  [
+                    "factor"
+                  ],
                   [
                     "begin",
-                    ["define", "delta", ["difference", "endMs", "startMs"]],
+                    [
+                      "define",
+                      "delta",
+                      [
+                        "difference",
+                        "endMs",
+                        "startMs"
+                      ]
+                    ],
                     [
                       "return",
                       [
                         "cond",
-                        [["=", "factor", 1], "delta"],
+                        [
+                          [
+                            "=",
+                            "factor",
+                            1
+                          ],
+                          "delta"
+                        ],
                         [
                           "else",
-                          ["as", ["quotient", "delta", "factor"], "LionNumber"]
+                          [
+                            "as",
+                            [
+                              "quotient",
+                              "delta",
+                              "factor"
+                            ],
+                            "LionNumber"
+                          ]
                         ]
                       ]
                     ]
@@ -455,20 +873,42 @@
               "array/make",
               "NumberSchema",
               "NumberSchema",
-              [".", "Schema", "String"]
+              [
+                ".",
+                "Schema",
+                "String"
+              ]
             ],
             [
               "lambda",
-              ["epochMs", "amount", "unit"],
+              [
+                "epochMs",
+                "amount",
+                "unit"
+              ],
               [
                 ".call",
                 "Effect",
                 "map",
-                ["requireUnit", "time/add", "unit"],
+                [
+                  "requireUnit",
+                  "time/add",
+                  "unit"
+                ],
                 [
                   "lambda",
-                  ["factor"],
-                  ["sum", "epochMs", ["product", "amount", "factor"]]
+                  [
+                    "factor"
+                  ],
+                  [
+                    "sum",
+                    "epochMs",
+                    [
+                      "product",
+                      "amount",
+                      "factor"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -482,20 +922,56 @@
       "name": "daysFromCivil",
       "export": false,
       "runtimeOnly": true,
-      "params": [["year", "bigint"], ["month", "number"], ["day", "number"]],
+      "params": [
+        [
+          "year",
+          "bigint"
+        ],
+        [
+          "month",
+          "number"
+        ],
+        [
+          "day",
+          "number"
+        ]
+      ],
       "returns": "bigint",
       "body": [
         "daysFromCivilBig",
         "year",
-        ["ts/call", ["global", "BigInt"], "month"],
-        ["ts/call", ["global", "BigInt"], "day"]
+        [
+          "ts/call",
+          [
+            "global",
+            "BigInt"
+          ],
+          "month"
+        ],
+        [
+          "ts/call",
+          [
+            "global",
+            "BigInt"
+          ],
+          "day"
+        ]
       ]
     },
     {
       "name": "pad",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "number | bigint"], ["width", "number"]],
+      "params": [
+        [
+          "value",
+          "number | bigint"
+        ],
+        [
+          "width",
+          "number"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
@@ -505,10 +981,31 @@
           [
             "cond",
             [
-              ["=", ["typeof", "value"], "bigint"],
-              ["number/lessThan", "value", ["ts/bigint", "0"]]
+              [
+                "=",
+                [
+                  "typeof",
+                  "value"
+                ],
+                "bigint"
+              ],
+              [
+                "number/lessThan",
+                "value",
+                [
+                  "ts/bigint",
+                  "0"
+                ]
+              ]
             ],
-            ["else", ["number/lessThan", "value", 0]]
+            [
+              "else",
+              [
+                "number/lessThan",
+                "value",
+                0
+              ]
+            ]
           ]
         ],
         [
@@ -518,11 +1015,23 @@
             ".call",
             [
               "ts/call",
-              ["global", "String"],
+              [
+                "global",
+                "String"
+              ],
               [
                 "cond",
-                ["negative", ["number/negate", "value"]],
-                ["else", "value"]
+                [
+                  "negative",
+                  [
+                    "number/negate",
+                    "value"
+                  ]
+                ],
+                [
+                  "else",
+                  "value"
+                ]
               ]
             ],
             "padStart",
@@ -534,8 +1043,21 @@
           "return",
           [
             "cond",
-            ["negative", ["template", ["quote", "-"], "digits"]],
-            ["else", "digits"]
+            [
+              "negative",
+              [
+                "template",
+                [
+                  "quote",
+                  "-"
+                ],
+                "digits"
+              ]
+            ],
+            [
+              "else",
+              "digits"
+            ]
           ]
         ]
       ]
@@ -545,14 +1067,38 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["year", "bigint"],
-        ["month", "number"],
-        ["day", "number"],
-        ["hour", "number"],
-        ["minute", "number"],
-        ["second", "number"],
-        ["ms", "number"],
-        ["offsetMinutes", "number"]
+        [
+          "year",
+          "bigint"
+        ],
+        [
+          "month",
+          "number"
+        ],
+        [
+          "day",
+          "number"
+        ],
+        [
+          "hour",
+          "number"
+        ],
+        [
+          "minute",
+          "number"
+        ],
+        [
+          "second",
+          "number"
+        ],
+        [
+          "ms",
+          "number"
+        ],
+        [
+          "offsetMinutes",
+          "number"
+        ]
       ],
       "returns": "",
       "body": [
@@ -575,26 +1121,71 @@
                         "and",
                         [
                           "and",
-                          ["validCivilDate", "year", "month", "day"],
-                          ["number/greaterThanOrEqualTo", "hour", 0]
+                          [
+                            "validCivilDate",
+                            "year",
+                            "month",
+                            "day"
+                          ],
+                          [
+                            "number/greaterThanOrEqualTo",
+                            "hour",
+                            0
+                          ]
                         ],
-                        ["number/lessThanOrEqualTo", "hour", 23]
+                        [
+                          "number/lessThanOrEqualTo",
+                          "hour",
+                          23
+                        ]
                       ],
-                      ["number/greaterThanOrEqualTo", "minute", 0]
+                      [
+                        "number/greaterThanOrEqualTo",
+                        "minute",
+                        0
+                      ]
                     ],
-                    ["number/lessThanOrEqualTo", "minute", 59]
+                    [
+                      "number/lessThanOrEqualTo",
+                      "minute",
+                      59
+                    ]
                   ],
-                  ["number/greaterThanOrEqualTo", "second", 0]
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "second",
+                    0
+                  ]
                 ],
-                ["number/lessThanOrEqualTo", "second", 59]
+                [
+                  "number/lessThanOrEqualTo",
+                  "second",
+                  59
+                ]
               ],
-              ["number/greaterThanOrEqualTo", "ms", 0]
+              [
+                "number/greaterThanOrEqualTo",
+                "ms",
+                0
+              ]
             ],
-            ["number/lessThanOrEqualTo", "ms", 999]
+            [
+              "number/lessThanOrEqualTo",
+              "ms",
+              999
+            ]
           ],
-          ["number/greaterThanOrEqualTo", "offsetMinutes", -1439]
+          [
+            "number/greaterThanOrEqualTo",
+            "offsetMinutes",
+            -1439
+          ]
         ],
-        ["number/lessThanOrEqualTo", "offsetMinutes", 1439]
+        [
+          "number/lessThanOrEqualTo",
+          "offsetMinutes",
+          1439
+        ]
       ]
     },
     {
@@ -602,14 +1193,38 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["year", "bigint"],
-        ["month", "number"],
-        ["day", "number"],
-        ["hour", "number"],
-        ["minute", "number"],
-        ["second", "number"],
-        ["ms", "number"],
-        ["offsetMinutes", "number"]
+        [
+          "year",
+          "bigint"
+        ],
+        [
+          "month",
+          "number"
+        ],
+        [
+          "day",
+          "number"
+        ],
+        [
+          "hour",
+          "number"
+        ],
+        [
+          "minute",
+          "number"
+        ],
+        [
+          "second",
+          "number"
+        ],
+        [
+          "ms",
+          "number"
+        ],
+        [
+          "offsetMinutes",
+          "number"
+        ]
       ],
       "returns": "LionNumber",
       "body": [
@@ -628,32 +1243,72 @@
                     "number/add",
                     [
                       "number/multiply",
-                      ["daysFromCivil", "year", "month", "day"],
+                      [
+                        "daysFromCivil",
+                        "year",
+                        "month",
+                        "day"
+                      ],
                       "MS_PER_DAY"
                     ],
                     [
                       "number/multiply",
-                      ["ts/call", ["global", "BigInt"], "hour"],
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "BigInt"
+                        ],
+                        "hour"
+                      ],
                       "MS_PER_HOUR"
                     ]
                   ],
                   [
                     "number/multiply",
-                    ["ts/call", ["global", "BigInt"], "minute"],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "BigInt"
+                      ],
+                      "minute"
+                    ],
                     "MS_PER_MINUTE"
                   ]
                 ],
                 [
                   "number/multiply",
-                  ["ts/call", ["global", "BigInt"], "second"],
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "BigInt"
+                    ],
+                    "second"
+                  ],
                   "MS_PER_SECOND"
                 ]
               ],
-              ["ts/call", ["global", "BigInt"], "ms"]
+              [
+                "ts/call",
+                [
+                  "global",
+                  "BigInt"
+                ],
+                "ms"
+              ]
             ],
             [
               "number/multiply",
-              ["ts/call", ["global", "BigInt"], "offsetMinutes"],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "BigInt"
+                ],
+                "offsetMinutes"
+              ],
               "MS_PER_MINUTE"
             ]
           ]
@@ -665,65 +1320,211 @@
       "doc": "Parses an ISO-8601 date (`\"2026-03-03\"`) or UTC/offset timestamp (`\"2026-03-03T11:40:00-05:00\"`, `\"2026-03-03 16:40 UTC\"`) into exact integer UTC epoch milliseconds, or null when the string is not a valid date/timestamp.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "LionNumber | null",
       "body": [
         "begin",
-        ["define", "dateOnly", [".call", "DATE_ONLY", "exec", "text"]],
+        [
+          "define",
+          "dateOnly",
+          [
+            ".call",
+            "DATE_ONLY",
+            "exec",
+            "text"
+          ]
+        ],
         [
           "define",
           "found",
-          ["??", "dateOnly", [".call", "DATE_TIME", "exec", "text"]]
+          [
+            "??",
+            "dateOnly",
+            [
+              ".call",
+              "DATE_TIME",
+              "exec",
+              "text"
+            ]
+          ]
         ],
-        ["if", ["=", "found", ["null"]], ["begin", ["return", ["null"]]]],
+        [
+          "if",
+          [
+            "=",
+            "found",
+            [
+              "null"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "null"
+              ]
+            ]
+          ]
+        ],
         [
           "define",
           "year",
           [
             "ts/call",
-            ["global", "BigInt"],
-            ["as", ["index", "found", 1], "string"]
+            [
+              "global",
+              "BigInt"
+            ],
+            [
+              "as",
+              [
+                "index",
+                "found",
+                1
+              ],
+              "string"
+            ]
           ]
         ],
         [
           "define",
           "month",
-          ["ts/call", ["global", "Number"], ["index", "found", 2]]
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "index",
+              "found",
+              2
+            ]
+          ]
         ],
         [
           "define",
           "day",
-          ["ts/call", ["global", "Number"], ["index", "found", 3]]
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "index",
+              "found",
+              3
+            ]
+          ]
         ],
-        ["let", "hour", 0],
-        ["let", "minute", 0],
-        ["let", "second", 0],
-        ["let", "ms", 0],
-        ["let", "offsetMinutes", 0],
+        [
+          "let",
+          "hour",
+          0
+        ],
+        [
+          "let",
+          "minute",
+          0
+        ],
+        [
+          "let",
+          "second",
+          0
+        ],
+        [
+          "let",
+          "ms",
+          0
+        ],
+        [
+          "let",
+          "offsetMinutes",
+          0
+        ],
         [
           "if",
-          ["=", "dateOnly", ["null"]],
+          [
+            "=",
+            "dateOnly",
+            [
+              "null"
+            ]
+          ],
           [
             "begin",
             [
               "set!",
               "hour",
-              ["ts/call", ["global", "Number"], ["index", "found", 4]]
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "index",
+                  "found",
+                  4
+                ]
+              ]
             ],
             [
               "set!",
               "minute",
-              ["ts/call", ["global", "Number"], ["index", "found", 5]]
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "index",
+                  "found",
+                  5
+                ]
+              ]
             ],
             [
               "set!",
               "second",
               [
                 "cond",
-                [["=", ["index", "found", 6], ["undefined"]], 0],
+                [
+                  [
+                    "=",
+                    [
+                      "index",
+                      "found",
+                      6
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  0
+                ],
                 [
                   "else",
-                  ["ts/call", ["global", "Number"], ["index", "found", 6]]
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "index",
+                      "found",
+                      6
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -732,40 +1533,117 @@
               "ms",
               [
                 "cond",
-                [["=", ["index", "found", 7], ["undefined"]], 0],
+                [
+                  [
+                    "=",
+                    [
+                      "index",
+                      "found",
+                      7
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  0
+                ],
                 [
                   "else",
                   [
                     "ts/call",
-                    ["global", "Number"],
-                    [".call", ["index", "found", 7], "padEnd", 3, "0"]
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      ".call",
+                      [
+                        "index",
+                        "found",
+                        7
+                      ],
+                      "padEnd",
+                      3,
+                      "0"
+                    ]
                   ]
                 ]
               ]
             ],
             [
               "if",
-              ["not", ["=", ["index", "found", 9], ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "index",
+                    "found",
+                    9
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "begin",
                 [
                   "define",
                   "offsetHours",
-                  ["ts/call", ["global", "Number"], ["index", "found", 10]]
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "index",
+                      "found",
+                      10
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "offsetMins",
-                  ["ts/call", ["global", "Number"], ["index", "found", 11]]
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "index",
+                      "found",
+                      11
+                    ]
+                  ]
                 ],
                 [
                   "if",
                   [
                     "or",
-                    ["number/greaterThan", "offsetHours", 23],
-                    ["number/greaterThan", "offsetMins", 59]
+                    [
+                      "number/greaterThan",
+                      "offsetHours",
+                      23
+                    ],
+                    [
+                      "number/greaterThan",
+                      "offsetMins",
+                      59
+                    ]
                   ],
-                  ["begin", ["return", ["null"]]]
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "null"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "set!",
@@ -774,12 +1652,30 @@
                     "number/multiply",
                     [
                       "cond",
-                      [["=", ["index", "found", 9], "-"], -1],
-                      ["else", 1]
+                      [
+                        [
+                          "=",
+                          [
+                            "index",
+                            "found",
+                            9
+                          ],
+                          "-"
+                        ],
+                        -1
+                      ],
+                      [
+                        "else",
+                        1
+                      ]
                     ],
                     [
                       "number/add",
-                      ["number/multiply", "offsetHours", 60],
+                      [
+                        "number/multiply",
+                        "offsetHours",
+                        60
+                      ],
                       "offsetMins"
                     ]
                   ]
@@ -816,7 +1712,12 @@
                 "offsetMinutes"
               ]
             ],
-            ["else", ["null"]]
+            [
+              "else",
+              [
+                "null"
+              ]
+            ]
           ]
         ]
       ]
@@ -825,44 +1726,109 @@
       "name": "decompose",
       "export": false,
       "runtimeOnly": true,
-      "params": [["epochMs", "LionNumber"]],
+      "params": [
+        [
+          "epochMs",
+          "LionNumber"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "totalMs", [".", ["toRational", "epochMs"], "n"]],
-        ["define", "days", ["floorDiv", "totalMs", "MS_PER_DAY"]],
-        ["define", "remDay", ["floorMod", "totalMs", "MS_PER_DAY"]],
+        [
+          "define",
+          "totalMs",
+          [
+            ".",
+            [
+              "toRational",
+              "epochMs"
+            ],
+            "n"
+          ]
+        ],
+        [
+          "define",
+          "days",
+          [
+            "floorDiv",
+            "totalMs",
+            "MS_PER_DAY"
+          ]
+        ],
+        [
+          "define",
+          "remDay",
+          [
+            "floorMod",
+            "totalMs",
+            "MS_PER_DAY"
+          ]
+        ],
         [
           "define",
           "hour",
           [
             "ts/call",
-            ["global", "Number"],
-            ["number/divide", "remDay", "MS_PER_HOUR"]
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "number/divide",
+              "remDay",
+              "MS_PER_HOUR"
+            ]
           ]
         ],
-        ["define", "remHour", ["number/remainder", "remDay", "MS_PER_HOUR"]],
+        [
+          "define",
+          "remHour",
+          [
+            "number/remainder",
+            "remDay",
+            "MS_PER_HOUR"
+          ]
+        ],
         [
           "define",
           "minute",
           [
             "ts/call",
-            ["global", "Number"],
-            ["number/divide", "remHour", "MS_PER_MINUTE"]
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "number/divide",
+              "remHour",
+              "MS_PER_MINUTE"
+            ]
           ]
         ],
         [
           "define",
           "remMinute",
-          ["number/remainder", "remHour", "MS_PER_MINUTE"]
+          [
+            "number/remainder",
+            "remHour",
+            "MS_PER_MINUTE"
+          ]
         ],
         [
           "define",
           "second",
           [
             "ts/call",
-            ["global", "Number"],
-            ["number/divide", "remMinute", "MS_PER_SECOND"]
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "number/divide",
+              "remMinute",
+              "MS_PER_SECOND"
+            ]
           ]
         ],
         [
@@ -870,29 +1836,86 @@
           "ms",
           [
             "ts/call",
-            ["global", "Number"],
-            ["number/remainder", "remMinute", "MS_PER_SECOND"]
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "number/remainder",
+              "remMinute",
+              "MS_PER_SECOND"
+            ]
           ]
         ],
         [
           "define-destr",
           "{ year, month, day, dayOfWeek }",
-          ["year", "month", "day", "dayOfWeek"],
-          ["civilFromDays", "days"]
+          [
+            "year",
+            "month",
+            "day",
+            "dayOfWeek"
+          ],
+          [
+            "civilFromDays",
+            "days"
+          ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "year", ["fromRational", ["ratio", "year"]]],
-            ["kv", "yearBig", "year"],
-            ["kv", "month", "month"],
-            ["kv", "day", "day"],
-            ["kv", "hour", "hour"],
-            ["kv", "minute", "minute"],
-            ["kv", "second", "second"],
-            ["kv", "ms", "ms"],
-            ["kv", "dayOfWeek", "dayOfWeek"]
+            [
+              "kv",
+              "year",
+              [
+                "fromRational",
+                [
+                  "ratio",
+                  "year"
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "yearBig",
+              "year"
+            ],
+            [
+              "kv",
+              "month",
+              "month"
+            ],
+            [
+              "kv",
+              "day",
+              "day"
+            ],
+            [
+              "kv",
+              "hour",
+              "hour"
+            ],
+            [
+              "kv",
+              "minute",
+              "minute"
+            ],
+            [
+              "kv",
+              "second",
+              "second"
+            ],
+            [
+              "kv",
+              "ms",
+              "ms"
+            ],
+            [
+              "kv",
+              "dayOfWeek",
+              "dayOfWeek"
+            ]
           ]
         ]
       ]
@@ -901,11 +1924,31 @@
       "name": "requireWholeEpoch",
       "export": false,
       "runtimeOnly": true,
-      "params": [["name", "string"], ["epochMs", "LionNumber"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "epochMs",
+          "LionNumber"
+        ]
+      ],
       "returns": "",
       "body": [
         "cond",
-        [["isInteger", "epochMs"], [".call", "Effect", "succeed", "epochMs"]],
+        [
+          [
+            "isInteger",
+            "epochMs"
+          ],
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            "epochMs"
+          ]
+        ],
         [
           "else",
           [
@@ -917,8 +1960,18 @@
                 "quote",
                 " expects a whole number of UTC milliseconds, but found "
               ],
-              ["ts/call", ["global", "String"], "epochMs"],
-              ["quote", "."]
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                "epochMs"
+              ],
+              [
+                "quote",
+                "."
+              ]
             ]
           ]
         ]
@@ -928,17 +1981,40 @@
       "name": "requireUnit",
       "export": false,
       "runtimeOnly": true,
-      "params": [["name", "string"], ["unit", "string"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "unit",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "factor", ["index", "UNIT_MS", "unit"]],
+        [
+          "define",
+          "factor",
+          [
+            "index",
+            "UNIT_MS",
+            "unit"
+          ]
+        ],
         [
           "return",
           [
             "cond",
             [
-              ["=", "factor", ["undefined"]],
+              [
+                "=",
+                "factor",
+                [
+                  "undefined"
+                ]
+              ],
               [
                 "logicError",
                 [
@@ -948,12 +2024,31 @@
                     "quote",
                     " expects a unit of \"ms\", \"seconds\", \"minutes\", \"hours\", or \"days\", but found "
                   ],
-                  [".call", ["global", "JSON"], "stringify", "unit"],
-                  ["quote", "."]
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    "unit"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ]
                 ]
               ]
             ],
-            ["else", [".call", "Effect", "succeed", "factor"]]
+            [
+              "else",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                "factor"
+              ]
+            ]
           ]
         ]
       ]
@@ -964,12 +2059,58 @@
       "name": "daysFromCivilBig and isLeapYear satisfy epoch zero and Gregorian leap-year rules",
       "goal": [
         "and",
-        ["=", ["daysFromCivilBig", 1970, 1, 1], 0],
-        ["=", ["isLeapYear", 2000], true],
-        ["=", ["isLeapYear", 1900], false],
-        ["=", ["isLeapYear", 2024], true],
-        ["=", ["daysInMonth", 2024, 2], 29],
-        ["=", ["daysInMonth", 2023, 2], 28]
+        [
+          "=",
+          [
+            "daysFromCivilBig",
+            1970,
+            1,
+            1
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "isLeapYear",
+            2000
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isLeapYear",
+            1900
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isLeapYear",
+            2024
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "daysInMonth",
+            2024,
+            2
+          ],
+          29
+        ],
+        [
+          "=",
+          [
+            "daysInMonth",
+            2023,
+            2
+          ],
+          28
+        ]
       ]
     }
   ]

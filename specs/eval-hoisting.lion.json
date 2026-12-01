@@ -1,20 +1,31 @@
 {
   "module": "eval-hoisting",
   "target": "packages/core/src/evaluation/hoisting.ts",
+  "tier": "compiled-module",
   "description": "Lexical hoisting pass discovering `define`, `relation`, and `schema` bindings before evaluation.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Schema"]
+      "names": [
+        "Schema"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "names": ["declares", "scopeWith"],
-      "typeNames": ["Scope"]
+      "names": [
+        "declares",
+        "scopeWith"
+      ],
+      "typeNames": [
+        "Scope"
+      ]
     },
     {
       "from": "@/schemas/evaluation",
-      "names": ["parameterNames", "ValidIdentifierSchema"]
+      "names": [
+        "parameterNames",
+        "ValidIdentifierSchema"
+      ]
     }
   ],
   "constants": [
@@ -23,14 +34,22 @@
       "doc": "A name a relation or schema can have: never a special form's.",
       "export": false,
       "runtimeOnly": true,
-      "value": [".call", "Schema", "is", "ValidIdentifierSchema"]
+      "value": [
+        ".call",
+        "Schema",
+        "is",
+        "ValidIdentifierSchema"
+      ]
     },
     {
       "name": "DEFINED",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "WeakMap<object, readonly string[]>"]
+      "value": [
+        "new",
+        "WeakMap<object, readonly string[]>"
+      ]
     }
   ],
   "functions": [
@@ -39,15 +58,39 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["form", "readonly unknown[]"],
-        ["name", "string"],
-        ["scope", "Scope | undefined"]
+        [
+          "form",
+          "readonly unknown[]"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "",
       "body": [
         "and",
-        ["=", ["index", "form", 0], "name"],
-        ["not", ["declares", "scope", "name"]]
+        [
+          "=",
+          [
+            "index",
+            "form",
+            0
+          ],
+          "name"
+        ],
+        [
+          "not",
+          [
+            "declares",
+            "scope",
+            "name"
+          ]
+        ]
       ]
     },
     {
@@ -55,32 +98,88 @@
       "doc": "Whether a lambda form's parameters are well formed: a list, or one name.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["written", "unknown"]],
+      "params": [
+        [
+          "written",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "or",
-        ["=", ["typeof", "written"], "string"],
+        [
+          "=",
+          [
+            "typeof",
+            "written"
+          ],
+          "string"
+        ],
         [
           "and",
-          [".call", ["global", "Array"], "isArray", "written"],
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "written"
+          ],
           [
             ".call",
             "written",
             "every",
             [
               "lambda",
-              ["parameter"],
+              [
+                "parameter"
+              ],
               [
                 "or",
-                ["=", ["typeof", "parameter"], "string"],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "parameter"
+                  ],
+                  "string"
+                ],
                 [
                   "and",
                   [
                     "and",
-                    [".call", ["global", "Array"], "isArray", "parameter"],
-                    ["=", [".", "parameter", "length"], 2]
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Array"
+                      ],
+                      "isArray",
+                      "parameter"
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "parameter",
+                        "length"
+                      ],
+                      2
+                    ]
                   ],
-                  ["=", ["typeof", ["index", "parameter", 0]], "string"]
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        "index",
+                        "parameter",
+                        0
+                      ]
+                    ],
+                    "string"
+                  ]
                 ]
               ]
             ]
@@ -94,8 +193,14 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["form", "readonly unknown[]"],
-        ["scope", "Scope | undefined"]
+        [
+          "form",
+          "readonly unknown[]"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "",
       "body": [
@@ -105,32 +210,81 @@
             "and",
             [
               "and",
-              ["isFormHead", "form", ["quote", "lambda"], "scope"],
-              ["=", [".", "form", "length"], 3]
+              [
+                "isFormHead",
+                "form",
+                [
+                  "quote",
+                  "lambda"
+                ],
+                "scope"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "form",
+                  "length"
+                ],
+                3
+              ]
             ],
-            ["parametersOf", ["index", "form", 1]]
+            [
+              "parametersOf",
+              [
+                "index",
+                "form",
+                1
+              ]
+            ]
           ],
           [
             "object/spread",
-            ["kv", "body", ["index", "form", 2]],
+            [
+              "kv",
+              "body",
+              [
+                "index",
+                "form",
+                2
+              ]
+            ],
             [
               "kv",
               "parameters",
               [
                 "parameterNames",
-                ["as", ["index", "form", 1], "readonly unknown[] | string"]
+                [
+                  "as",
+                  [
+                    "index",
+                    "form",
+                    1
+                  ],
+                  "readonly unknown[] | string"
+                ]
               ]
             ]
           ]
         ],
-        ["else", ["undefined"]]
+        [
+          "else",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
       "name": "unshadowed",
       "export": false,
       "runtimeOnly": true,
-      "params": [["scope", "Scope | undefined"]],
+      "params": [
+        [
+          "scope",
+          "Scope | undefined"
+        ]
+      ],
       "returns": "",
       "body": [
         "not",
@@ -138,10 +292,25 @@
           "or",
           [
             "or",
-            ["declares", "scope", "define"],
-            ["declares", "scope", ["quote", "lambda"]]
+            [
+              "declares",
+              "scope",
+              "define"
+            ],
+            [
+              "declares",
+              "scope",
+              [
+                "quote",
+                "lambda"
+              ]
+            ]
           ],
-          ["declares", "scope", "quote"]
+          [
+            "declares",
+            "scope",
+            "quote"
+          ]
         ]
       ]
     },
@@ -150,8 +319,14 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["root", "unknown"],
-        ["scope", "Scope | undefined"],
+        [
+          "root",
+          "unknown"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ],
         [
           "onForm",
           "(\n    form: readonly unknown[],\n    around: Scope | undefined,\n    recurse: (child: unknown, nextScope: Scope | undefined) => void\n  ) => boolean"
@@ -165,75 +340,196 @@
           "visit",
           [
             "lambda",
-            [["form", "unknown"], ["around", "Scope | undefined"]],
+            [
+              [
+                "form",
+                "unknown"
+              ],
+              [
+                "around",
+                "Scope | undefined"
+              ]
+            ],
             [
               "begin",
               [
                 "if",
                 [
                   "or",
-                  ["not", ["=", ["typeof", "form"], "object"]],
-                  ["=", "form", ["null"]]
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        "form"
+                      ],
+                      "object"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "form",
+                    [
+                      "null"
+                    ]
+                  ]
                 ],
-                ["begin", ["return"]]
+                [
+                  "begin",
+                  [
+                    "return"
+                  ]
+                ]
               ],
               [
                 "if",
-                ["not", [".call", ["global", "Array"], "isArray", "form"]],
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "form"
+                  ]
+                ],
                 [
                   "begin",
                   [
                     "for-of",
                     "value",
-                    [".call", ["global", "Object"], "values", "form"],
-                    ["ts/call", ["global", "visit"], "value", "around"]
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "values",
+                      "form"
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "visit"
+                      ],
+                      "value",
+                      "around"
+                    ]
                   ],
-                  ["return"]
+                  [
+                    "return"
+                  ]
                 ]
               ],
               [
                 "if",
                 [
                   "or",
-                  ["isFormHead", "form", "quote", "around"],
-                  ["onForm", "form", "around", ["global", "visit"]]
+                  [
+                    "isFormHead",
+                    "form",
+                    "quote",
+                    "around"
+                  ],
+                  [
+                    "onForm",
+                    "form",
+                    "around",
+                    [
+                      "global",
+                      "visit"
+                    ]
+                  ]
                 ],
-                ["begin", ["return"]]
+                [
+                  "begin",
+                  [
+                    "return"
+                  ]
+                ]
               ],
               [
                 "for-of",
                 "item",
                 "form",
-                ["ts/call", ["global", "visit"], "item", "around"]
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "visit"
+                  ],
+                  "item",
+                  "around"
+                ]
               ]
             ]
           ]
         ],
-        ["stmt", ["visit", "root", "scope"]]
+        [
+          "stmt",
+          [
+            "visit",
+            "root",
+            "scope"
+          ]
+        ]
       ]
     },
     {
       "name": "definedIn",
       "doc": "The names the `define` forms of a body bind, in the order they are written, leaving out those of the lambdas inside it.",
       "runtimeOnly": true,
-      "params": [["body", "unknown"], ["scope", "Scope | undefined"]],
+      "params": [
+        [
+          "body",
+          "unknown"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
+      ],
       "returns": "readonly string[]",
       "body": [
         "begin",
-        ["define", "names", ["array/make"], "string[]"],
+        [
+          "define",
+          "names",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
         [
           "walkUnquoted",
           "body",
           "scope",
           [
             "lambda",
-            ["form", "around"],
+            [
+              "form",
+              "around"
+            ],
             [
               "begin",
               [
                 "if",
-                ["lambdaParts", "form", "around"],
-                ["begin", ["return", true]]
+                [
+                  "lambdaParts",
+                  "form",
+                  "around"
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    true
+                  ]
+                ]
               ],
               [
                 "if",
@@ -241,29 +537,98 @@
                   "and",
                   [
                     "and",
-                    ["isFormHead", "form", "define", "around"],
+                    [
+                      "isFormHead",
+                      "form",
+                      "define",
+                      "around"
+                    ],
                     [
                       "or",
-                      ["=", [".", "form", "length"], 3],
-                      ["=", [".", "form", "length"], 4]
+                      [
+                        "=",
+                        [
+                          ".",
+                          "form",
+                          "length"
+                        ],
+                        3
+                      ],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "form",
+                          "length"
+                        ],
+                        4
+                      ]
                     ]
                   ],
-                  ["=", ["typeof", ["index", "form", 1]], "string"]
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        "index",
+                        "form",
+                        1
+                      ]
+                    ],
+                    "string"
+                  ]
                 ],
-                ["begin", [".call", "names", "push", ["index", "form", 1]]]
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "names",
+                    "push",
+                    [
+                      "index",
+                      "form",
+                      1
+                    ]
+                  ]
+                ]
               ],
-              ["return", false]
+              [
+                "return",
+                false
+              ]
             ]
           ]
         ],
-        ["return", ["array/make", ["spread", ["new", "Set", "names"]]]]
+        [
+          "return",
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                "new",
+                "Set",
+                "names"
+              ]
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "cachedDefined",
       "export": false,
       "runtimeOnly": true,
-      "params": [["body", "unknown"], ["scope", "Scope | undefined"]],
+      "params": [
+        [
+          "body",
+          "unknown"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
@@ -273,22 +638,95 @@
             "or",
             [
               "or",
-              ["not", ["=", ["typeof", "body"], "object"]],
-              ["=", "body", ["null"]]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "body"
+                  ],
+                  "object"
+                ]
+              ],
+              [
+                "=",
+                "body",
+                [
+                  "null"
+                ]
+              ]
             ],
-            ["not", ["unshadowed", "scope"]]
+            [
+              "not",
+              [
+                "unshadowed",
+                "scope"
+              ]
+            ]
           ],
-          ["begin", ["return", ["definedIn", "body", "scope"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "definedIn",
+                "body",
+                "scope"
+              ]
+            ]
+          ]
         ],
-        ["define", "known", [".call", "DEFINED", "get", "body"]],
+        [
+          "define",
+          "known",
+          [
+            ".call",
+            "DEFINED",
+            "get",
+            "body"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "known", ["undefined"]]],
-          ["begin", ["return", "known"]]
+          [
+            "not",
+            [
+              "=",
+              "known",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "known"
+            ]
+          ]
         ],
-        ["define", "found", ["definedIn", "body", "scope"]],
-        [".call", "DEFINED", "set", "body", "found"],
-        ["return", "found"]
+        [
+          "define",
+          "found",
+          [
+            "definedIn",
+            "body",
+            "scope"
+          ]
+        ],
+        [
+          ".call",
+          "DEFINED",
+          "set",
+          "body",
+          "found"
+        ],
+        [
+          "return",
+          "found"
+        ]
       ]
     },
     {
@@ -296,9 +734,18 @@
       "doc": "The names a lambda's body declares: its parameters and what its body defines. Only the body's own `define`s are cached (never its parameters), so reusing one body AST under another parameter list never leaks names.",
       "runtimeOnly": true,
       "params": [
-        ["parameters", "readonly string[]"],
-        ["body", "unknown"],
-        ["scope", "Scope | undefined"]
+        [
+          "parameters",
+          "readonly string[]"
+        ],
+        [
+          "body",
+          "unknown"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "readonly string[]",
       "body": [
@@ -310,10 +757,21 @@
             "Set",
             [
               "array/make",
-              ["spread", "parameters"],
               [
                 "spread",
-                ["cachedDefined", "body", ["scopeWith", "parameters", "scope"]]
+                "parameters"
+              ],
+              [
+                "spread",
+                [
+                  "cachedDefined",
+                  "body",
+                  [
+                    "scopeWith",
+                    "parameters",
+                    "scope"
+                  ]
+                ]
               ]
             ]
           ]
@@ -326,15 +784,26 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["form", "readonly unknown[]"],
-        ["scope", "Scope | undefined"]
+        [
+          "form",
+          "readonly unknown[]"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "string[]",
       "body": [
         "begin",
         [
           "if",
-          ["isFormHead", "form", "relation", "scope"],
+          [
+            "isFormHead",
+            "form",
+            "relation",
+            "scope"
+          ],
           [
             "begin",
             [
@@ -342,10 +811,29 @@
               [
                 "cond",
                 [
-                  ["isIdentifier", ["index", "form", 1]],
-                  ["array/make", ["index", "form", 1]]
+                  [
+                    "isIdentifier",
+                    [
+                      "index",
+                      "form",
+                      1
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "index",
+                      "form",
+                      1
+                    ]
+                  ]
                 ],
-                ["else", ["array/make"]]
+                [
+                  "else",
+                  [
+                    "array/make"
+                  ]
+                ]
               ]
             ]
           ]
@@ -355,24 +843,48 @@
           [
             "cond",
             [
-              ["isFormHead", "form", "schema", "scope"],
+              [
+                "isFormHead",
+                "form",
+                "schema",
+                "scope"
+              ],
               [
                 ".call",
                 "form",
                 "filter",
                 [
                   "lambda",
-                  ["name", "at"],
+                  [
+                    "name",
+                    "at"
+                  ],
                   [
                     "and",
-                    ["=", ["number/remainder", "at", 2], 1],
-                    ["isIdentifier", "name"]
+                    [
+                      "=",
+                      [
+                        "number/remainder",
+                        "at",
+                        2
+                      ],
+                      1
+                    ],
+                    [
+                      "isIdentifier",
+                      "name"
+                    ]
                   ],
                   "name is string"
                 ]
               ]
             ],
-            ["else", ["array/make"]]
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
           ]
         ]
       ]
@@ -381,73 +893,131 @@
       "name": "declaredIn",
       "doc": "The names the `relation` and `schema` forms of a program bind, wherever they stand outside `quote`: a relation or schema is bound for the whole run.",
       "runtimeOnly": true,
-      "params": [["program", "unknown"], ["scope", "Scope | undefined"]],
+      "params": [
+        [
+          "program",
+          "unknown"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
+      ],
       "returns": "readonly string[]",
       "body": [
         "begin",
-        ["define", "names", ["array/make"], "string[]"],
+        [
+          "define",
+          "names",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
         [
           "walkUnquoted",
           "program",
           "scope",
           [
             "lambda",
-            ["form", "around", "recurse"],
+            [
+              "form",
+              "around",
+              "recurse"
+            ],
             [
               "begin",
-              ["define", "lambda", ["lambdaParts", "form", "around"]],
+              [
+                "define",
+                "lambda",
+                [
+                  "lambdaParts",
+                  "form",
+                  "around"
+                ]
+              ],
               [
                 "if",
-                ["not", ["=", "lambda", ["undefined"]]],
+                [
+                  "not",
+                  [
+                    "=",
+                    "lambda",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
                 [
                   "begin",
                   [
                     "recurse",
-                    [".", "lambda", "body"],
+                    [
+                      ".",
+                      "lambda",
+                      "body"
+                    ],
                     [
                       "scopeWith",
                       [
                         "bodyNames",
-                        [".", "lambda", "parameters"],
-                        [".", "lambda", "body"],
+                        [
+                          ".",
+                          "lambda",
+                          "parameters"
+                        ],
+                        [
+                          ".",
+                          "lambda",
+                          "body"
+                        ],
                         "around"
                       ],
                       "around"
                     ]
                   ],
-                  ["return", true]
+                  [
+                    "return",
+                    true
+                  ]
                 ]
               ],
               [
                 ".call",
                 "names",
                 "push",
-                ["spread", ["declaredBy", "form", "around"]]
+                [
+                  "spread",
+                  [
+                    "declaredBy",
+                    "form",
+                    "around"
+                  ]
+                ]
               ],
-              ["return", false]
+              [
+                "return",
+                false
+              ]
             ]
           ]
         ],
-        ["return", ["array/make", ["spread", ["new", "Set", "names"]]]]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "hoisted binding count is non-negative",
-      "goal": [
-        "not",
         [
-          "exists",
-          ["?n"],
+          "return",
           [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
+            "array/make",
+            [
+              "spread",
+              [
+                "new",
+                "Set",
+                "names"
+              ]
+            ]
           ]
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

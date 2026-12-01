@@ -117,6 +117,7 @@ export interface LionModuleSpec {
   readonly statements?: readonly unknown[];
   readonly target: string;
   readonly theorems: readonly LionTheoremSpec[];
+  readonly tier?: "verified-kernel" | "compiled-module";
   readonly types?: Readonly<Record<string, string>>;
 }
 
@@ -614,6 +615,10 @@ const compileArrayAt = (args: readonly unknown[], env: CompileEnv): string => {
 };
 
 const IDENT_REGEX = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+const RECV_REGEX = /^[A-Za-z_$](?:[A-Za-z0-9_$.[\]]|\?\.)*$/;
+
+const wrapRecv = (expr: string): string =>
+  RECV_REGEX.test(expr) ? expr : `(${expr})`;
 
 const compileObjectGet = (
   args: readonly unknown[],
@@ -1071,23 +1076,23 @@ const compileInteropCall = (
       const objTs = compileExpr(args[0], env);
       return objTs === "super"
         ? `super.${String(args[1])}`
-        : `(${objTs}).${String(args[1])}`;
+        : `${wrapRecv(objTs)}.${String(args[1])}`;
     }
     case "?.":
-      return `(${compileExpr(args[0], env)})?.${String(args[1])}`;
+      return `${wrapRecv(compileExpr(args[0], env))}?.${String(args[1])}`;
     case ".call": {
       const objTs = compileExpr(args[0], env);
       const recv =
         objTs === "super"
           ? `super.${String(args[1])}`
-          : `(${objTs}).${String(args[1])}`;
+          : `${wrapRecv(objTs)}.${String(args[1])}`;
       return `${recv}(${args
         .slice(2)
         .map((a) => compileExpr(a, env))
         .join(", ")})`;
     }
     case "index":
-      return `(${compileExpr(args[0], env)})[${compileExpr(args[1], env)}]`;
+      return `${wrapRecv(compileExpr(args[0], env))}[${compileExpr(args[1], env)}]`;
     case "template":
       return compileTemplate(args, env);
     case "undefined":
@@ -1105,7 +1110,7 @@ const compileInteropCall = (
     case "ts/satisfies":
       return `(${compileExpr(args[0], env)} satisfies ${String(args[1])})`;
     case "ts/call":
-      return `(${compileExpr(args[0], env)})(${args
+      return `${wrapRecv(compileExpr(args[0], env))}(${args
         .slice(1)
         .map((a) => compileExpr(a, env))
         .join(", ")})`;
@@ -1122,12 +1127,12 @@ const compileInteropCall = (
         .map((a) => compileExpr(a, env))
         .join(", ")})`;
     case "ts/opt-mcall":
-      return `(${compileExpr(args[0], env)})?.${String(args[1])}(${args
+      return `${wrapRecv(compileExpr(args[0], env))}?.${String(args[1])}(${args
         .slice(2)
         .map((a) => compileExpr(a, env))
         .join(", ")})`;
     case "ts/opt-index":
-      return `(${compileExpr(args[0], env)})?.[${compileExpr(args[1], env)}]`;
+      return `${wrapRecv(compileExpr(args[0], env))}?.[${compileExpr(args[1], env)}]`;
     case "ts/async-lambda":
       return compileFnLike("async-lambda", args, env);
     case "ts/fn":
@@ -1986,10 +1991,10 @@ const emitStmt = (
     return `${indent}${emitCompoundAssign(form[1], stripOuterParens(compileExpr(form[2], env)))}`;
   }
   if (head === "set-prop!" && form.length === 4) {
-    return `${indent}(${compileExpr(form[1], env)}).${String(form[2])} = ${stripOuterParens(compileExpr(form[3], env))};`;
+    return `${indent}${wrapRecv(compileExpr(form[1], env))}.${String(form[2])} = ${stripOuterParens(compileExpr(form[3], env))};`;
   }
   if (head === "set-index!" && form.length === 4) {
-    return `${indent}(${compileExpr(form[1], env)})[${compileExpr(form[2], env)}] = ${stripOuterParens(compileExpr(form[3], env))};`;
+    return `${indent}${wrapRecv(compileExpr(form[1], env))}[${compileExpr(form[2], env)}] = ${stripOuterParens(compileExpr(form[3], env))};`;
   }
   if (head === "assign" && form.length === 4) {
     return `${indent}${stripOuterParens(compileExpr(form[1], env))} ${String(form[2])} ${stripOuterParens(compileExpr(form[3], env))};`;

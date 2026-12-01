@@ -1,15 +1,20 @@
 {
   "module": "ontology",
   "target": "packages/core/src/logic/ontology.ts",
+  "tier": "compiled-module",
   "description": "Schema discovery, foreign-key inference, semantic relation scoring, query answerability, and certified ontology extraction.",
   "imports": [
     {
       "from": "@/logic/database",
-      "typeNames": ["LogicDatabase"]
+      "typeNames": [
+        "LogicDatabase"
+      ]
     },
     {
       "from": "@/logic/model",
-      "typeNames": ["TupleSet"]
+      "typeNames": [
+        "TupleSet"
+      ]
     },
     {
       "from": "@/logic/ontology-kernel",
@@ -28,8 +33,14 @@
     },
     {
       "from": "@/logic/terms",
-      "names": ["pushMap", "render", "valueKey"],
-      "typeNames": ["RelationInfo"]
+      "names": [
+        "pushMap",
+        "render",
+        "valueKey"
+      ],
+      "typeNames": [
+        "RelationInfo"
+      ]
     }
   ],
   "interfaces": {
@@ -84,7 +95,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "\\s+"]
+      "value": [
+        "regex",
+        "\\s+"
+      ]
     },
     {
       "name": "COMPARISON_OPS",
@@ -94,19 +108,71 @@
       "type": "Readonly<Record<string, FilterOp>>",
       "value": [
         "object/spread",
-        ["kv", "=", "="],
-        ["kv", "<", "<"],
-        ["kv", "<=", "<="],
-        ["kv", ">", ">"],
-        ["kv", ">=", ">="],
-        ["kv", "number/<", "<"],
-        ["kv", "number/<=", "<="],
-        ["kv", "number/=", "="],
-        ["kv", "number/>", ">"],
-        ["kv", "number/>=", ">="],
-        ["kv", "number/equals?", "="],
-        ["kv", "string/equals?", "="],
-        ["kv", "value/equals?", "="]
+        [
+          "kv",
+          "=",
+          "="
+        ],
+        [
+          "kv",
+          "<",
+          "<"
+        ],
+        [
+          "kv",
+          "<=",
+          "<="
+        ],
+        [
+          "kv",
+          ">",
+          ">"
+        ],
+        [
+          "kv",
+          ">=",
+          ">="
+        ],
+        [
+          "kv",
+          "number/<",
+          "<"
+        ],
+        [
+          "kv",
+          "number/<=",
+          "<="
+        ],
+        [
+          "kv",
+          "number/=",
+          "="
+        ],
+        [
+          "kv",
+          "number/>",
+          ">"
+        ],
+        [
+          "kv",
+          "number/>=",
+          ">="
+        ],
+        [
+          "kv",
+          "number/equals?",
+          "="
+        ],
+        [
+          "kv",
+          "string/equals?",
+          "="
+        ],
+        [
+          "kv",
+          "value/equals?",
+          "="
+        ]
       ]
     },
     {
@@ -117,17 +183,69 @@
       "type": "Readonly<\n  Record<Exclude<FilterOp, \"=\">, (a: number, b: number) => boolean>\n>",
       "value": [
         "object/spread",
-        ["kv", "<", ["lambda", ["a", "b"], ["number/lessThan", "a", "b"]]],
+        [
+          "kv",
+          "<",
+          [
+            "lambda",
+            [
+              "a",
+              "b"
+            ],
+            [
+              "number/lessThan",
+              "a",
+              "b"
+            ]
+          ]
+        ],
         [
           "kv",
           "<=",
-          ["lambda", ["a", "b"], ["number/lessThanOrEqualTo", "a", "b"]]
+          [
+            "lambda",
+            [
+              "a",
+              "b"
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "a",
+              "b"
+            ]
+          ]
         ],
-        ["kv", ">", ["lambda", ["a", "b"], ["number/greaterThan", "a", "b"]]],
+        [
+          "kv",
+          ">",
+          [
+            "lambda",
+            [
+              "a",
+              "b"
+            ],
+            [
+              "number/greaterThan",
+              "a",
+              "b"
+            ]
+          ]
+        ],
         [
           "kv",
           ">=",
-          ["lambda", ["a", "b"], ["number/greaterThanOrEqualTo", "a", "b"]]
+          [
+            "lambda",
+            [
+              "a",
+              "b"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "a",
+              "b"
+            ]
+          ]
         ]
       ]
     }
@@ -137,7 +255,16 @@
       "name": "rowsOf",
       "export": false,
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"], ["relationName", "string"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "relationName",
+          "string"
+        ]
+      ],
       "returns": "readonly (readonly unknown[])[]",
       "body": [
         "begin",
@@ -146,7 +273,15 @@
           "derived",
           [
             "ts/opt-mcall",
-            ["?.", [".", "database", "model"], "relations"],
+            [
+              "?.",
+              [
+                ".",
+                "database",
+                "model"
+              ],
+              "relations"
+            ],
             "get",
             "relationName"
           ]
@@ -154,7 +289,16 @@
         [
           "define",
           "base",
-          [".call", [".", "database", "facts"], "get", "relationName"],
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "facts"
+            ],
+            "get",
+            "relationName"
+          ],
           "TupleSet | undefined"
         ],
         [
@@ -165,20 +309,64 @@
             [
               [
                 "and",
-                ["not", ["=", "derived", ["undefined"]]],
-                ["number/greaterThan", [".", "derived", "size"], 0]
+                [
+                  "not",
+                  [
+                    "=",
+                    "derived",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "derived",
+                    "size"
+                  ],
+                  0
+                ]
               ],
               "derived"
             ],
-            ["else", "base"]
+            [
+              "else",
+              "base"
+            ]
           ]
         ],
         [
           "return",
           [
             "cond",
-            [["=", "set", ["undefined"]], ["array/make"]],
-            ["else", ["array/make", ["spread", [".call", "set", "values"]]]]
+            [
+              [
+                "=",
+                "set",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".call",
+                    "set",
+                    "values"
+                  ]
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -187,7 +375,12 @@
       "name": "tokenizeIdentifier",
       "doc": "Splits camelCase, snake_case, kebab-case, and prose into lowercase tokens.",
       "runtimeOnly": true,
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "readonly string[]",
       "body": [
         "begin",
@@ -204,11 +397,19 @@
                   ".call",
                   "text",
                   "replaceAll",
-                  ["regex", "([a-z0-9])([A-Z])", "g"],
+                  [
+                    "regex",
+                    "([a-z0-9])([A-Z])",
+                    "g"
+                  ],
                   "$1 $2"
                 ],
                 "replaceAll",
-                ["regex", "[^a-zA-Z0-9]+", "g"],
+                [
+                  "regex",
+                  "[^a-zA-Z0-9]+",
+                  "g"
+                ],
                 " "
               ],
               "trim"
@@ -220,8 +421,29 @@
           "return",
           [
             "cond",
-            [["=", [".", "spaced", "length"], 0], ["array/make"]],
-            ["else", [".call", "spaced", "split", "WHITESPACE_RE"]]
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "spaced",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "else",
+              [
+                ".call",
+                "spaced",
+                "split",
+                "WHITESPACE_RE"
+              ]
+            ]
           ]
         ]
       ]
@@ -230,38 +452,98 @@
       "name": "isSmallDenseDomain",
       "export": false,
       "runtimeOnly": true,
-      "params": [["values", "readonly unknown[]"]],
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", [".", "values", "length"], 0],
-        [".call", "values", "every", "isSmallDenseValue"]
+        [
+          "number/greaterThan",
+          [
+            ".",
+            "values",
+            "length"
+          ],
+          0
+        ],
+        [
+          ".call",
+          "values",
+          "every",
+          "isSmallDenseValue"
+        ]
       ]
     },
     {
       "name": "columnNamesTarget",
       "export": false,
       "runtimeOnly": true,
-      "params": [["column", "string"], ["targetRelation", "string"]],
+      "params": [
+        [
+          "column",
+          "string"
+        ],
+        [
+          "targetRelation",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "define",
           "colTokens",
-          ["new", "Set", ["tokenizeIdentifier", "column"]]
+          [
+            "new",
+            "Set",
+            [
+              "tokenizeIdentifier",
+              "column"
+            ]
+          ]
         ],
-        ["define", "targetTokens", ["tokenizeIdentifier", "targetRelation"]],
+        [
+          "define",
+          "targetTokens",
+          [
+            "tokenizeIdentifier",
+            "targetRelation"
+          ]
+        ],
         [
           "return",
           [
             "and",
-            ["number/greaterThan", [".", "targetTokens", "length"], 0],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "targetTokens",
+                "length"
+              ],
+              0
+            ],
             [
               ".call",
               "targetTokens",
               "every",
-              ["lambda", ["token"], [".call", "colTokens", "has", "token"]]
+              [
+                "lambda",
+                [
+                  "token"
+                ],
+                [
+                  ".call",
+                  "colTokens",
+                  "has",
+                  "token"
+                ]
+              ]
             ]
           ]
         ]
@@ -271,11 +553,23 @@
       "name": "looksSelfReferential",
       "export": false,
       "runtimeOnly": true,
-      "params": [["column", "string"]],
+      "params": [
+        [
+          "column",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "tokens", ["tokenizeIdentifier", "column"]],
+        [
+          "define",
+          "tokens",
+          [
+            "tokenizeIdentifier",
+            "column"
+          ]
+        ],
         [
           "return",
           [
@@ -284,8 +578,15 @@
             "some",
             [
               "lambda",
-              ["token"],
-              [".call", "SELF_REF_HINTS", "includes", "token"]
+              [
+                "token"
+              ],
+              [
+                ".call",
+                "SELF_REF_HINTS",
+                "includes",
+                "token"
+              ]
             ]
           ]
         ]
@@ -295,65 +596,186 @@
       "name": "profileRelationUniqueness",
       "doc": "Profiles row count and per-column distinctness for a declared relation.",
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"], ["relationName", "string"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "relationName",
+          "string"
+        ]
+      ],
       "returns": "RelationUniquenessProfile | undefined",
       "body": [
         "begin",
         [
           "define",
           "relation",
-          [".call", [".", "database", "relations"], "get", "relationName"]
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "relations"
+            ],
+            "get",
+            "relationName"
+          ]
         ],
         [
           "if",
-          ["=", "relation", ["undefined"]],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "=",
+            "relation",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
-        ["define", "rows", ["rowsOf", "database", "relationName"]],
-        ["define", "rowCount", [".", "rows", "length"]],
+        [
+          "define",
+          "rows",
+          [
+            "rowsOf",
+            "database",
+            "relationName"
+          ]
+        ],
+        [
+          "define",
+          "rowCount",
+          [
+            ".",
+            "rows",
+            "length"
+          ]
+        ],
         [
           "define",
           "keySet",
-          ["new", "Set", ["??", [".", "relation", "key"], ["array/make"]]]
+          [
+            "new",
+            "Set",
+            [
+              "??",
+              [
+                ".",
+                "relation",
+                "key"
+              ],
+              [
+                "array/make"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "columns",
           [
             ".call",
-            [".", "relation", "columns"],
+            [
+              ".",
+              "relation",
+              "columns"
+            ],
             "map",
             [
               "lambda",
-              ["column", "index"],
+              [
+                "column",
+                "index"
+              ],
               [
                 "begin",
                 [
                   "define-destr",
                   "{ distinctKeys, nonNullCount }",
-                  ["distinctKeys", "nonNullCount"],
-                  ["collectColumnValues", "rows", "index"]
+                  [
+                    "distinctKeys",
+                    "nonNullCount"
+                  ],
+                  [
+                    "collectColumnValues",
+                    "rows",
+                    "index"
+                  ]
                 ],
-                ["define", "distinctCount", [".", "distinctKeys", "size"]],
-                ["define", "isKey", [".call", "keySet", "has", "index"]],
+                [
+                  "define",
+                  "distinctCount",
+                  [
+                    ".",
+                    "distinctKeys",
+                    "size"
+                  ]
+                ],
+                [
+                  "define",
+                  "isKey",
+                  [
+                    ".call",
+                    "keySet",
+                    "has",
+                    "index"
+                  ]
+                ],
                 [
                   "return",
                   [
                     "object/spread",
-                    ["kv", "column", "column"],
-                    ["kv", "distinctCount", "distinctCount"],
+                    [
+                      "kv",
+                      "column",
+                      "column"
+                    ],
+                    [
+                      "kv",
+                      "distinctCount",
+                      "distinctCount"
+                    ],
                     [
                       "kv",
                       "distinctRatio",
-                      ["distinctRatio", "distinctCount", "nonNullCount"]
+                      [
+                        "distinctRatio",
+                        "distinctCount",
+                        "nonNullCount"
+                      ]
                     ],
-                    ["kv", "isKey", "isKey"],
+                    [
+                      "kv",
+                      "isKey",
+                      "isKey"
+                    ],
                     [
                       "kv",
                       "isUnique",
                       [
                         "isColumnUnique",
-                        ["??", ["?.", [".", "relation", "key"], "length"], 0],
+                        [
+                          "??",
+                          [
+                            "?.",
+                            [
+                              ".",
+                              "relation",
+                              "key"
+                            ],
+                            "length"
+                          ],
+                          0
+                        ],
                         "isKey",
                         "nonNullCount",
                         "distinctCount"
@@ -362,7 +784,11 @@
                     [
                       "kv",
                       "nullCount",
-                      ["number/subtract", "rowCount", "nonNullCount"]
+                      [
+                        "number/subtract",
+                        "rowCount",
+                        "nonNullCount"
+                      ]
                     ]
                   ]
                 ]
@@ -375,9 +801,21 @@
           "return",
           [
             "object/spread",
-            ["kv", "columns", "columns"],
-            ["kv", "relation", "relationName"],
-            ["kv", "rowCount", "rowCount"]
+            [
+              "kv",
+              "columns",
+              "columns"
+            ],
+            [
+              "kv",
+              "relation",
+              "relationName"
+            ],
+            [
+              "kv",
+              "rowCount",
+              "rowCount"
+            ]
           ]
         ]
       ]
@@ -387,38 +825,118 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rows", "readonly (readonly unknown[])[]"],
-        ["index", "number"]
+        [
+          "rows",
+          "readonly (readonly unknown[])[]"
+        ],
+        [
+          "index",
+          "number"
+        ]
       ],
       "returns": "ColumnValues",
       "body": [
         "begin",
-        ["define", "distinctKeys", ["new", "Set<string>"]],
-        ["define", "rawValues", ["array/make"], "unknown[]"],
-        ["let", "nonNullCount", 0],
+        [
+          "define",
+          "distinctKeys",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "rawValues",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "let",
+          "nonNullCount",
+          0
+        ],
         [
           "for-of",
           "row",
           "rows",
-          ["define", "value", ["index", "row", "index"]],
+          [
+            "define",
+            "value",
+            [
+              "index",
+              "row",
+              "index"
+            ]
+          ],
           [
             "if",
             [
               "and",
-              ["not", ["=", "value", ["null"]]],
-              ["not", ["=", "value", ["undefined"]]]
+              [
+                "not",
+                [
+                  "=",
+                  "value",
+                  [
+                    "null"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "value",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
             [
               "begin",
-              ["assign", "nonNullCount", "+=", 1],
-              ["define", "key", ["valueKey", "value"]],
+              [
+                "assign",
+                "nonNullCount",
+                "+=",
+                1
+              ],
+              [
+                "define",
+                "key",
+                [
+                  "valueKey",
+                  "value"
+                ]
+              ],
               [
                 "if",
-                ["not", [".call", "distinctKeys", "has", "key"]],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "distinctKeys",
+                    "has",
+                    "key"
+                  ]
+                ],
                 [
                   "begin",
-                  [".call", "distinctKeys", "add", "key"],
-                  [".call", "rawValues", "push", "value"]
+                  [
+                    ".call",
+                    "distinctKeys",
+                    "add",
+                    "key"
+                  ],
+                  [
+                    ".call",
+                    "rawValues",
+                    "push",
+                    "value"
+                  ]
                 ]
               ]
             ]
@@ -428,9 +946,21 @@
           "return",
           [
             "object/spread",
-            ["kv", "distinctKeys", "distinctKeys"],
-            ["kv", "nonNullCount", "nonNullCount"],
-            ["kv", "rawValues", "rawValues"]
+            [
+              "kv",
+              "distinctKeys",
+              "distinctKeys"
+            ],
+            [
+              "kv",
+              "nonNullCount",
+              "nonNullCount"
+            ],
+            [
+              "kv",
+              "rawValues",
+              "rawValues"
+            ]
           ]
         ]
       ]
@@ -439,7 +969,16 @@
       "name": "measureContainment",
       "export": false,
       "runtimeOnly": true,
-      "params": [["source", "ColumnValues"], ["target", "ColumnValues"]],
+      "params": [
+        [
+          "source",
+          "ColumnValues"
+        ],
+        [
+          "target",
+          "ColumnValues"
+        ]
+      ],
       "returns": "{ readonly containment: number; readonly joinMatches: number }",
       "body": [
         "begin",
@@ -447,8 +986,32 @@
           "if",
           [
             "or",
-            ["=", [".", [".", "source", "distinctKeys"], "size"], 0],
-            ["=", [".", [".", "target", "distinctKeys"], "size"], 0]
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "source",
+                  "distinctKeys"
+                ],
+                "size"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "target",
+                  "distinctKeys"
+                ],
+                "size"
+              ],
+              0
+            ]
           ],
           [
             "begin",
@@ -456,21 +1019,54 @@
               "return",
               [
                 "object/spread",
-                ["kv", "containment", 0],
-                ["kv", "joinMatches", 0]
+                [
+                  "kv",
+                  "containment",
+                  0
+                ],
+                [
+                  "kv",
+                  "joinMatches",
+                  0
+                ]
               ]
             ]
           ]
         ],
-        ["let", "matched", 0],
+        [
+          "let",
+          "matched",
+          0
+        ],
         [
           "for-of",
           "key",
-          [".", "source", "distinctKeys"],
+          [
+            ".",
+            "source",
+            "distinctKeys"
+          ],
           [
             "if",
-            [".call", [".", "target", "distinctKeys"], "has", "key"],
-            ["begin", ["assign", "matched", "+=", 1]]
+            [
+              ".call",
+              [
+                ".",
+                "target",
+                "distinctKeys"
+              ],
+              "has",
+              "key"
+            ],
+            [
+              "begin",
+              [
+                "assign",
+                "matched",
+                "+=",
+                1
+              ]
+            ]
           ]
         ],
         [
@@ -483,11 +1079,31 @@
               [
                 "containmentRatio",
                 "matched",
-                [".", [".", "source", "distinctKeys"], "size"],
-                [".", [".", "target", "distinctKeys"], "size"]
+                [
+                  ".",
+                  [
+                    ".",
+                    "source",
+                    "distinctKeys"
+                  ],
+                  "size"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "target",
+                    "distinctKeys"
+                  ],
+                  "size"
+                ]
               ]
             ],
-            ["kv", "joinMatches", "matched"]
+            [
+              "kv",
+              "joinMatches",
+              "matched"
+            ]
           ]
         ]
       ]
@@ -496,32 +1112,90 @@
       "name": "buildColumnCache",
       "export": false,
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ]
+      ],
       "returns": "Map<string, Map<string, ColumnValues>>",
       "body": [
         "begin",
-        ["define", "cache", ["new", "Map<string, Map<string, ColumnValues>>"]],
+        [
+          "define",
+          "cache",
+          [
+            "new",
+            "Map<string, Map<string, ColumnValues>>"
+          ]
+        ],
         [
           "for-of",
-          ["name", "relation"],
-          [".", "database", "relations"],
-          ["define", "rows", ["rowsOf", "database", "name"]],
-          ["define", "byColumn", ["new", "Map<string, ColumnValues>"]],
+          [
+            "name",
+            "relation"
+          ],
+          [
+            ".",
+            "database",
+            "relations"
+          ],
+          [
+            "define",
+            "rows",
+            [
+              "rowsOf",
+              "database",
+              "name"
+            ]
+          ],
+          [
+            "define",
+            "byColumn",
+            [
+              "new",
+              "Map<string, ColumnValues>"
+            ]
+          ],
           [
             "for-of",
-            ["i", "col"],
-            [".call", [".", "relation", "columns"], "entries"],
+            [
+              "i",
+              "col"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "relation",
+                "columns"
+              ],
+              "entries"
+            ],
             [
               ".call",
               "byColumn",
               "set",
               "col",
-              ["collectColumnValues", "rows", "i"]
+              [
+                "collectColumnValues",
+                "rows",
+                "i"
+              ]
             ]
           ],
-          [".call", "cache", "set", "name", "byColumn"]
+          [
+            ".call",
+            "cache",
+            "set",
+            "name",
+            "byColumn"
+          ]
         ],
-        ["return", "cache"]
+        [
+          "return",
+          "cache"
+        ]
       ]
     },
     {
@@ -529,40 +1203,104 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["cache", "Map<string, Map<string, ColumnValues>>"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "cache",
+          "Map<string, Map<string, ColumnValues>>"
+        ]
       ],
       "returns": "readonly TargetCandidate[]",
       "body": [
         "begin",
-        ["define", "targets", ["array/make"], "TargetCandidate[]"],
+        [
+          "define",
+          "targets",
+          [
+            "array/make"
+          ],
+          "TargetCandidate[]"
+        ],
         [
           "for-of",
           "name",
-          [".call", [".", "database", "relations"], "keys"],
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "relations"
+            ],
+            "keys"
+          ],
           [
             "define",
             "profile",
-            ["profileRelationUniqueness", "database", "name"]
+            [
+              "profileRelationUniqueness",
+              "database",
+              "name"
+            ]
           ],
-          ["define", "byColumn", [".call", "cache", "get", "name"]],
+          [
+            "define",
+            "byColumn",
+            [
+              ".call",
+              "cache",
+              "get",
+              "name"
+            ]
+          ],
           [
             "if",
             [
               "or",
-              ["=", "profile", ["undefined"]],
-              ["=", "byColumn", ["undefined"]]
+              [
+                "=",
+                "profile",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "=",
+                "byColumn",
+                [
+                  "undefined"
+                ]
+              ]
             ],
-            ["begin", ["continue"]]
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "for-of",
             "colProfile",
-            [".", "profile", "columns"],
+            [
+              ".",
+              "profile",
+              "columns"
+            ],
             [
               "define",
               "values",
-              [".call", "byColumn", "get", [".", "colProfile", "column"]]
+              [
+                ".call",
+                "byColumn",
+                "get",
+                [
+                  ".",
+                  "colProfile",
+                  "column"
+                ]
+              ]
             ],
             [
               "if",
@@ -570,10 +1308,31 @@
                 "and",
                 [
                   "and",
-                  [".", "colProfile", "isUnique"],
-                  ["not", ["=", "values", ["undefined"]]]
+                  [
+                    ".",
+                    "colProfile",
+                    "isUnique"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "values",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
                 ],
-                ["number/greaterThan", [".", "values", "nonNullCount"], 0]
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "values",
+                    "nonNullCount"
+                  ],
+                  0
+                ]
               ],
               [
                 "begin",
@@ -583,16 +1342,35 @@
                   "push",
                   [
                     "object/spread",
-                    ["kv", "column", [".", "colProfile", "column"]],
-                    ["kv", "relation", "name"],
-                    ["kv", "values", "values"]
+                    [
+                      "kv",
+                      "column",
+                      [
+                        ".",
+                        "colProfile",
+                        "column"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "relation",
+                      "name"
+                    ],
+                    [
+                      "kv",
+                      "values",
+                      "values"
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "targets"]
+        [
+          "return",
+          "targets"
+        ]
       ]
     },
     {
@@ -600,27 +1378,79 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["sourceRelation", "string"],
-        ["sourceColumn", "string"],
-        ["sourceValues", "ColumnValues"],
-        ["targets", "readonly TargetCandidate[]"],
-        ["declaredKeys", "ReadonlySet<string>"],
-        ["minContainment", "number"]
+        [
+          "sourceRelation",
+          "string"
+        ],
+        [
+          "sourceColumn",
+          "string"
+        ],
+        [
+          "sourceValues",
+          "ColumnValues"
+        ],
+        [
+          "targets",
+          "readonly TargetCandidate[]"
+        ],
+        [
+          "declaredKeys",
+          "ReadonlySet<string>"
+        ],
+        [
+          "minContainment",
+          "number"
+        ]
       ],
       "returns": "readonly ForeignKeyEdge[]",
       "body": [
         "begin",
         [
           "if",
-          ["=", [".", [".", "sourceValues", "distinctKeys"], "size"], 0],
-          ["begin", ["return", ["array/make"]]]
+          [
+            "=",
+            [
+              ".",
+              [
+                ".",
+                "sourceValues",
+                "distinctKeys"
+              ],
+              "size"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "smallDomain",
-          ["isSmallDenseDomain", [".", "sourceValues", "rawValues"]]
+          [
+            "isSmallDenseDomain",
+            [
+              ".",
+              "sourceValues",
+              "rawValues"
+            ]
+          ]
         ],
-        ["define", "inferred", ["array/make"], "ForeignKeyEdge[]"],
+        [
+          "define",
+          "inferred",
+          [
+            "array/make"
+          ],
+          "ForeignKeyEdge[]"
+        ],
         [
           "for-of",
           "target",
@@ -631,18 +1461,45 @@
             [
               "template",
               "sourceRelation",
-              ["quote", "."],
+              [
+                "quote",
+                "."
+              ],
               "sourceColumn",
-              ["quote", "->"],
-              [".", "target", "relation"],
-              ["quote", "."],
-              [".", "target", "column"]
+              [
+                "quote",
+                "->"
+              ],
+              [
+                ".",
+                "target",
+                "relation"
+              ],
+              [
+                "quote",
+                "."
+              ],
+              [
+                ".",
+                "target",
+                "column"
+              ]
             ]
           ],
           [
             "if",
-            [".call", "declaredKeys", "has", "edgeKey"],
-            ["begin", ["continue"]]
+            [
+              ".call",
+              "declaredKeys",
+              "has",
+              "edgeKey"
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "if",
@@ -650,41 +1507,100 @@
               "shouldSkipSelfRef",
               "sourceRelation",
               "sourceColumn",
-              [".", "target", "relation"],
-              [".", "target", "column"],
-              ["looksSelfReferential", "sourceColumn"]
+              [
+                ".",
+                "target",
+                "relation"
+              ],
+              [
+                ".",
+                "target",
+                "column"
+              ],
+              [
+                "looksSelfReferential",
+                "sourceColumn"
+              ]
             ],
-            ["begin", ["continue"]]
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "define",
             "namedTarget",
-            ["columnNamesTarget", "sourceColumn", [".", "target", "relation"]]
-          ],
-          [
-            "if",
-            ["and", "smallDomain", ["not", "namedTarget"]],
-            ["begin", ["continue"]]
-          ],
-          [
-            "define-destr",
-            "{ containment, joinMatches }",
-            ["containment", "joinMatches"],
-            ["measureContainment", "sourceValues", [".", "target", "values"]]
+            [
+              "columnNamesTarget",
+              "sourceColumn",
+              [
+                ".",
+                "target",
+                "relation"
+              ]
+            ]
           ],
           [
             "if",
             [
               "and",
-              ["number/greaterThanOrEqualTo", "joinMatches", 1],
-              ["number/greaterThanOrEqualTo", "containment", "minContainment"]
+              "smallDomain",
+              [
+                "not",
+                "namedTarget"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "define-destr",
+            "{ containment, joinMatches }",
+            [
+              "containment",
+              "joinMatches"
+            ],
+            [
+              "measureContainment",
+              "sourceValues",
+              [
+                ".",
+                "target",
+                "values"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "number/greaterThanOrEqualTo",
+                "joinMatches",
+                1
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "containment",
+                "minContainment"
+              ]
             ],
             [
               "begin",
               [
                 "define",
                 "confidence",
-                ["fkConfidence", "containment", "namedTarget"]
+                [
+                  "fkConfidence",
+                  "containment",
+                  "namedTarget"
+                ]
               ],
               [
                 ".call",
@@ -692,20 +1608,66 @@
                 "push",
                 [
                   "object/spread",
-                  ["kv", "confidence", "confidence"],
-                  ["kv", "containment", "containment"],
-                  ["kv", "from", "sourceRelation"],
-                  ["kv", "fromColumn", "sourceColumn"],
-                  ["kv", "joinMatches", "joinMatches"],
-                  ["kv", "source", ["quote", "inferred"]],
-                  ["kv", "to", [".", "target", "relation"]],
-                  ["kv", "toColumn", [".", "target", "column"]]
+                  [
+                    "kv",
+                    "confidence",
+                    "confidence"
+                  ],
+                  [
+                    "kv",
+                    "containment",
+                    "containment"
+                  ],
+                  [
+                    "kv",
+                    "from",
+                    "sourceRelation"
+                  ],
+                  [
+                    "kv",
+                    "fromColumn",
+                    "sourceColumn"
+                  ],
+                  [
+                    "kv",
+                    "joinMatches",
+                    "joinMatches"
+                  ],
+                  [
+                    "kv",
+                    "source",
+                    [
+                      "quote",
+                      "inferred"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "to",
+                    [
+                      ".",
+                      "target",
+                      "relation"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "toColumn",
+                    [
+                      ".",
+                      "target",
+                      "column"
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "inferred"]
+        [
+          "return",
+          "inferred"
+        ]
       ]
     },
     {
@@ -713,40 +1675,103 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["cache", "Map<string, Map<string, ColumnValues>>"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "cache",
+          "Map<string, Map<string, ColumnValues>>"
+        ]
       ],
       "returns": "{\n  readonly declaredKeys: Set<string>;\n  readonly edges: ForeignKeyEdge[];\n}",
       "body": [
         "begin",
-        ["define", "edges", ["array/make"], "ForeignKeyEdge[]"],
-        ["define", "declaredKeys", ["new", "Set<string>"]],
+        [
+          "define",
+          "edges",
+          [
+            "array/make"
+          ],
+          "ForeignKeyEdge[]"
+        ],
+        [
+          "define",
+          "declaredKeys",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "relation",
-          [".call", [".", "database", "relations"], "values"],
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "relations"
+            ],
+            "values"
+          ],
           [
             "if",
-            ["=", [".", "relation", "references"], ["undefined"]],
-            ["begin", ["continue"]]
+            [
+              "=",
+              [
+                ".",
+                "relation",
+                "references"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "define",
             "srcMap",
-            [".call", "cache", "get", [".", "relation", "name"]]
+            [
+              ".call",
+              "cache",
+              "get",
+              [
+                ".",
+                "relation",
+                "name"
+              ]
+            ]
           ],
           [
             "for-of",
             [
               "destr",
               "[col, [targetRel, targetCol]]",
-              ["col", "targetRel", "targetCol"]
+              [
+                "col",
+                "targetRel",
+                "targetCol"
+              ]
             ],
             [
               ".call",
-              ["global", "Object"],
+              [
+                "global",
+                "Object"
+              ],
               "entries",
-              [".", "relation", "references"]
+              [
+                ".",
+                "relation",
+                "references"
+              ]
             ],
             [
               ".call",
@@ -754,22 +1779,49 @@
               "add",
               [
                 "template",
-                [".", "relation", "name"],
-                ["quote", "."],
+                [
+                  ".",
+                  "relation",
+                  "name"
+                ],
+                [
+                  "quote",
+                  "."
+                ],
                 "col",
-                ["quote", "->"],
+                [
+                  "quote",
+                  "->"
+                ],
                 "targetRel",
-                ["quote", "."],
+                [
+                  "quote",
+                  "."
+                ],
                 "targetCol"
               ]
             ],
-            ["define", "srcVals", ["ts/opt-mcall", "srcMap", "get", "col"]],
+            [
+              "define",
+              "srcVals",
+              [
+                "ts/opt-mcall",
+                "srcMap",
+                "get",
+                "col"
+              ]
+            ],
             [
               "define",
               "dstVals",
               [
                 "ts/opt-mcall",
-                [".call", "cache", "get", "targetRel"],
+                [
+                  ".call",
+                  "cache",
+                  "get",
+                  "targetRel"
+                ],
                 "get",
                 "targetCol"
               ]
@@ -782,17 +1834,47 @@
                 [
                   [
                     "and",
-                    ["not", ["=", "srcVals", ["undefined"]]],
-                    ["not", ["=", "dstVals", ["undefined"]]]
+                    [
+                      "not",
+                      [
+                        "=",
+                        "srcVals",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "dstVals",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
                   ],
-                  ["measureContainment", "srcVals", "dstVals"]
+                  [
+                    "measureContainment",
+                    "srcVals",
+                    "dstVals"
+                  ]
                 ],
                 [
                   "else",
                   [
                     "object/spread",
-                    ["kv", "containment", 1],
-                    ["kv", "joinMatches", 0]
+                    [
+                      "kv",
+                      "containment",
+                      1
+                    ],
+                    [
+                      "kv",
+                      "joinMatches",
+                      0
+                    ]
                   ]
                 ]
               ]
@@ -803,14 +1885,58 @@
               "push",
               [
                 "object/spread",
-                ["kv", "confidence", 1],
-                ["kv", "containment", [".", "stats", "containment"]],
-                ["kv", "from", [".", "relation", "name"]],
-                ["kv", "fromColumn", "col"],
-                ["kv", "joinMatches", [".", "stats", "joinMatches"]],
-                ["kv", "source", "declared"],
-                ["kv", "to", "targetRel"],
-                ["kv", "toColumn", "targetCol"]
+                [
+                  "kv",
+                  "confidence",
+                  1
+                ],
+                [
+                  "kv",
+                  "containment",
+                  [
+                    ".",
+                    "stats",
+                    "containment"
+                  ]
+                ],
+                [
+                  "kv",
+                  "from",
+                  [
+                    ".",
+                    "relation",
+                    "name"
+                  ]
+                ],
+                [
+                  "kv",
+                  "fromColumn",
+                  "col"
+                ],
+                [
+                  "kv",
+                  "joinMatches",
+                  [
+                    ".",
+                    "stats",
+                    "joinMatches"
+                  ]
+                ],
+                [
+                  "kv",
+                  "source",
+                  "declared"
+                ],
+                [
+                  "kv",
+                  "to",
+                  "targetRel"
+                ],
+                [
+                  "kv",
+                  "toColumn",
+                  "targetCol"
+                ]
               ]
             ]
           ]
@@ -819,8 +1945,16 @@
           "return",
           [
             "object/spread",
-            ["kv", "declaredKeys", "declaredKeys"],
-            ["kv", "edges", "edges"]
+            [
+              "kv",
+              "declaredKeys",
+              "declaredKeys"
+            ],
+            [
+              "kv",
+              "edges",
+              "edges"
+            ]
           ]
         ]
       ]
@@ -830,34 +1964,115 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["cache", "Map<string, Map<string, ColumnValues>>"],
-        ["declaredKeys", "ReadonlySet<string>"],
-        ["minContainment", "number"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "cache",
+          "Map<string, Map<string, ColumnValues>>"
+        ],
+        [
+          "declaredKeys",
+          "ReadonlySet<string>"
+        ],
+        [
+          "minContainment",
+          "number"
+        ]
       ],
       "returns": "ForeignKeyEdge[]",
       "body": [
         "begin",
-        ["define", "edges", ["array/make"], "ForeignKeyEdge[]"],
-        ["define", "targets", ["collectTargetCandidates", "database", "cache"]],
+        [
+          "define",
+          "edges",
+          [
+            "array/make"
+          ],
+          "ForeignKeyEdge[]"
+        ],
+        [
+          "define",
+          "targets",
+          [
+            "collectTargetCandidates",
+            "database",
+            "cache"
+          ]
+        ],
         [
           "for-of",
           "relation",
-          [".call", [".", "database", "relations"], "values"],
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "relations"
+            ],
+            "values"
+          ],
           [
             "define",
             "srcMap",
-            [".call", "cache", "get", [".", "relation", "name"]]
+            [
+              ".call",
+              "cache",
+              "get",
+              [
+                ".",
+                "relation",
+                "name"
+              ]
+            ]
           ],
-          ["if", ["=", "srcMap", ["undefined"]], ["begin", ["continue"]]],
+          [
+            "if",
+            [
+              "=",
+              "srcMap",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
           [
             "for-of",
             "column",
-            [".", "relation", "columns"],
-            ["define", "srcValues", [".call", "srcMap", "get", "column"]],
+            [
+              ".",
+              "relation",
+              "columns"
+            ],
+            [
+              "define",
+              "srcValues",
+              [
+                ".call",
+                "srcMap",
+                "get",
+                "column"
+              ]
+            ],
             [
               "if",
-              ["not", ["=", "srcValues", ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  "srcValues",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "begin",
                 [
@@ -868,7 +2083,11 @@
                     "spread",
                     [
                       "inferForeignKeysForColumn",
-                      [".", "relation", "name"],
+                      [
+                        ".",
+                        "relation",
+                        "name"
+                      ],
                       "column",
                       "srcValues",
                       "targets",
@@ -881,7 +2100,10 @@
             ]
           ]
         ],
-        ["return", "edges"]
+        [
+          "return",
+          "edges"
+        ]
       ]
     },
     {
@@ -889,8 +2111,17 @@
       "doc": "Discovers foreign-key edges across declared relations: 1. Emits all declared `references` from `relation` metadata. 2. Infers data-confirmed FKs where source values are contained in a unique/key target column, skipping dense `0..16` domains unless FK-named.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["options", "DiscoverForeignKeysOptions", ["object/spread"]]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "options",
+          "DiscoverForeignKeysOptions",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "readonly ForeignKeyEdge[]",
       "body": [
@@ -898,19 +2129,49 @@
         [
           "define",
           "minContainment",
-          ["??", [".", "options", "minContainment"], 0.8]
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "minContainment"
+            ],
+            0.8
+          ]
         ],
         [
           "define",
           "includeInferred",
-          ["??", [".", "options", "includeInferred"], true]
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "includeInferred"
+            ],
+            true
+          ]
         ],
-        ["define", "cache", ["buildColumnCache", "database"]],
+        [
+          "define",
+          "cache",
+          [
+            "buildColumnCache",
+            "database"
+          ]
+        ],
         [
           "define-destr",
           "{ declaredKeys, edges }",
-          ["declaredKeys", "edges"],
-          ["collectDeclaredForeignKeys", "database", "cache"]
+          [
+            "declaredKeys",
+            "edges"
+          ],
+          [
+            "collectDeclaredForeignKeys",
+            "database",
+            "cache"
+          ]
         ],
         [
           "if",
@@ -942,29 +2203,82 @@
             "sort",
             [
               "lambda",
-              ["a", "b"],
+              [
+                "a",
+                "b"
+              ],
               [
                 ".call",
                 [
                   "template",
-                  [".", "a", "from"],
-                  ["quote", "."],
-                  [".", "a", "fromColumn"],
-                  ["quote", "->"],
-                  [".", "a", "to"],
-                  ["quote", "."],
-                  [".", "a", "toColumn"]
+                  [
+                    ".",
+                    "a",
+                    "from"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ],
+                  [
+                    ".",
+                    "a",
+                    "fromColumn"
+                  ],
+                  [
+                    "quote",
+                    "->"
+                  ],
+                  [
+                    ".",
+                    "a",
+                    "to"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ],
+                  [
+                    ".",
+                    "a",
+                    "toColumn"
+                  ]
                 ],
                 "localeCompare",
                 [
                   "template",
-                  [".", "b", "from"],
-                  ["quote", "."],
-                  [".", "b", "fromColumn"],
-                  ["quote", "->"],
-                  [".", "b", "to"],
-                  ["quote", "."],
-                  [".", "b", "toColumn"]
+                  [
+                    ".",
+                    "b",
+                    "from"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "fromColumn"
+                  ],
+                  [
+                    "quote",
+                    "->"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "to"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "toColumn"
+                  ]
                 ]
               ]
             ]
@@ -977,10 +2291,25 @@
       "doc": "Finds the shortest undirected foreign-key join path between two relations.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["fromRelation", "string"],
-        ["toRelation", "string"],
-        ["options", "DiscoverForeignKeysOptions", ["object/spread"]]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "fromRelation",
+          "string"
+        ],
+        [
+          "toRelation",
+          "string"
+        ],
+        [
+          "options",
+          "DiscoverForeignKeysOptions",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "readonly JoinHop[] | undefined",
       "body": [
@@ -991,26 +2320,93 @@
             "not",
             [
               "and",
-              [".call", [".", "database", "relations"], "has", "fromRelation"],
-              [".call", [".", "database", "relations"], "has", "toRelation"]
+              [
+                ".call",
+                [
+                  ".",
+                  "database",
+                  "relations"
+                ],
+                "has",
+                "fromRelation"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "database",
+                  "relations"
+                ],
+                "has",
+                "toRelation"
+              ]
             ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["=", "fromRelation", "toRelation"],
-          ["begin", ["return", ["array/make"]]]
+          [
+            "=",
+            "fromRelation",
+            "toRelation"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ]
         ],
-        ["define", "edges", ["discoverForeignKeys", "database", "options"]],
-        ["define", "adjacency", ["new", "Map<string, JoinHop[]>"]],
+        [
+          "define",
+          "edges",
+          [
+            "discoverForeignKeys",
+            "database",
+            "options"
+          ]
+        ],
+        [
+          "define",
+          "adjacency",
+          [
+            "new",
+            "Map<string, JoinHop[]>"
+          ]
+        ],
         [
           "define",
           "pushHop",
           [
             "lambda",
-            [["hop", "JoinHop"]],
-            ["pushMap", "adjacency", [".", "hop", "from"], "hop"]
+            [
+              [
+                "hop",
+                "JoinHop"
+              ]
+            ],
+            [
+              "pushMap",
+              "adjacency",
+              [
+                ".",
+                "hop",
+                "from"
+              ],
+              "hop"
+            ]
           ]
         ],
         [
@@ -1021,31 +2417,126 @@
             "pushHop",
             [
               "object/spread",
-              ["kv", "direction", "forward"],
-              ["kv", "from", [".", "edge", "from"]],
-              ["kv", "fromColumn", [".", "edge", "fromColumn"]],
-              ["kv", "source", [".", "edge", "source"]],
-              ["kv", "to", [".", "edge", "to"]],
-              ["kv", "toColumn", [".", "edge", "toColumn"]]
+              [
+                "kv",
+                "direction",
+                "forward"
+              ],
+              [
+                "kv",
+                "from",
+                [
+                  ".",
+                  "edge",
+                  "from"
+                ]
+              ],
+              [
+                "kv",
+                "fromColumn",
+                [
+                  ".",
+                  "edge",
+                  "fromColumn"
+                ]
+              ],
+              [
+                "kv",
+                "source",
+                [
+                  ".",
+                  "edge",
+                  "source"
+                ]
+              ],
+              [
+                "kv",
+                "to",
+                [
+                  ".",
+                  "edge",
+                  "to"
+                ]
+              ],
+              [
+                "kv",
+                "toColumn",
+                [
+                  ".",
+                  "edge",
+                  "toColumn"
+                ]
+              ]
             ]
           ],
           [
             "pushHop",
             [
               "object/spread",
-              ["kv", "direction", "reverse"],
-              ["kv", "from", [".", "edge", "to"]],
-              ["kv", "fromColumn", [".", "edge", "toColumn"]],
-              ["kv", "source", [".", "edge", "source"]],
-              ["kv", "to", [".", "edge", "from"]],
-              ["kv", "toColumn", [".", "edge", "fromColumn"]]
+              [
+                "kv",
+                "direction",
+                "reverse"
+              ],
+              [
+                "kv",
+                "from",
+                [
+                  ".",
+                  "edge",
+                  "to"
+                ]
+              ],
+              [
+                "kv",
+                "fromColumn",
+                [
+                  ".",
+                  "edge",
+                  "toColumn"
+                ]
+              ],
+              [
+                "kv",
+                "source",
+                [
+                  ".",
+                  "edge",
+                  "source"
+                ]
+              ],
+              [
+                "kv",
+                "to",
+                [
+                  ".",
+                  "edge",
+                  "from"
+                ]
+              ],
+              [
+                "kv",
+                "toColumn",
+                [
+                  ".",
+                  "edge",
+                  "fromColumn"
+                ]
+              ]
             ]
           ]
         ],
         [
           "define",
           "visited",
-          ["new", "Set<string>", ["array/make", "fromRelation"]]
+          [
+            "new",
+            "Set<string>",
+            [
+              "array/make",
+              "fromRelation"
+            ]
+          ]
         ],
         [
           "define",
@@ -1054,54 +2545,171 @@
             "array/make",
             [
               "object/spread",
-              ["kv", "node", "fromRelation"],
-              ["kv", "path", ["array/make"]]
+              [
+                "kv",
+                "node",
+                "fromRelation"
+              ],
+              [
+                "kv",
+                "path",
+                [
+                  "array/make"
+                ]
+              ]
             ]
           ],
           "{ readonly node: string; readonly path: readonly JoinHop[] }[]"
         ],
         [
           "while",
-          ["number/greaterThan", [".", "queue", "length"], 0],
-          ["define", "current", [".call", "queue", "shift"]],
-          ["if", ["=", "current", ["undefined"]], ["begin", ["break"]]],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "queue",
+              "length"
+            ],
+            0
+          ],
+          [
+            "define",
+            "current",
+            [
+              ".call",
+              "queue",
+              "shift"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "current",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "break"
+              ]
+            ]
+          ],
           [
             "for-of",
             "hop",
             [
               "??",
-              [".call", "adjacency", "get", [".", "current", "node"]],
-              ["array/make"]
+              [
+                ".call",
+                "adjacency",
+                "get",
+                [
+                  ".",
+                  "current",
+                  "node"
+                ]
+              ],
+              [
+                "array/make"
+              ]
             ],
             [
               "if",
-              [".call", "visited", "has", [".", "hop", "to"]],
-              ["begin", ["continue"]]
+              [
+                ".call",
+                "visited",
+                "has",
+                [
+                  ".",
+                  "hop",
+                  "to"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "continue"
+                ]
+              ]
             ],
             [
               "define",
               "nextPath",
-              ["array/make", ["spread", [".", "current", "path"]], "hop"]
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "current",
+                    "path"
+                  ]
+                ],
+                "hop"
+              ]
             ],
             [
               "if",
-              ["=", [".", "hop", "to"], "toRelation"],
-              ["begin", ["return", "nextPath"]]
+              [
+                "=",
+                [
+                  ".",
+                  "hop",
+                  "to"
+                ],
+                "toRelation"
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  "nextPath"
+                ]
+              ]
             ],
-            [".call", "visited", "add", [".", "hop", "to"]],
+            [
+              ".call",
+              "visited",
+              "add",
+              [
+                ".",
+                "hop",
+                "to"
+              ]
+            ],
             [
               ".call",
               "queue",
               "push",
               [
                 "object/spread",
-                ["kv", "node", [".", "hop", "to"]],
-                ["kv", "path", "nextPath"]
+                [
+                  "kv",
+                  "node",
+                  [
+                    ".",
+                    "hop",
+                    "to"
+                  ]
+                ],
+                [
+                  "kv",
+                  "path",
+                  "nextPath"
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -1109,13 +2717,23 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["queryTokens", "readonly string[]"],
-        ["candidateTokens", "readonly string[]"]
+        [
+          "queryTokens",
+          "readonly string[]"
+        ],
+        [
+          "candidateTokens",
+          "readonly string[]"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["let", "hits", 0],
+        [
+          "let",
+          "hits",
+          0
+        ],
         [
           "for-of",
           "q",
@@ -1128,18 +2746,49 @@
               "some",
               [
                 "lambda",
-                ["c"],
+                [
+                  "c"
+                ],
                 [
                   "or",
-                  ["or", ["=", "c", "q"], [".call", "c", "startsWith", "q"]],
-                  [".call", "q", "startsWith", "c"]
+                  [
+                    "or",
+                    [
+                      "=",
+                      "c",
+                      "q"
+                    ],
+                    [
+                      ".call",
+                      "c",
+                      "startsWith",
+                      "q"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "q",
+                    "startsWith",
+                    "c"
+                  ]
                 ]
               ]
             ],
-            ["begin", ["assign", "hits", "+=", 1]]
+            [
+              "begin",
+              [
+                "assign",
+                "hits",
+                "+=",
+                1
+              ]
+            ]
           ]
         ],
-        ["return", "hits"]
+        [
+          "return",
+          "hits"
+        ]
       ]
     },
     {
@@ -1147,20 +2796,44 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["relation", "RelationInfo"],
-        ["queryLower", "string"],
-        ["queryTokens", "readonly string[]"]
+        [
+          "relation",
+          "RelationInfo"
+        ],
+        [
+          "queryLower",
+          "string"
+        ],
+        [
+          "queryTokens",
+          "readonly string[]"
+        ]
       ],
       "returns": "{ readonly matchedFields: readonly string[]; readonly score: number }",
       "body": [
         "begin",
-        ["define", "matchedFields", ["array/make"], "string[]"],
+        [
+          "define",
+          "matchedFields",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
         [
           "define",
           "exactName",
           [
             "=",
-            [".call", [".", "relation", "name"], "toLowerCase"],
+            [
+              ".call",
+              [
+                ".",
+                "relation",
+                "name"
+              ],
+              "toLowerCase"
+            ],
             "queryLower"
           ]
         ],
@@ -1169,26 +2842,65 @@
           "nameHits",
           [
             "cond",
-            ["exactName", 0],
+            [
+              "exactName",
+              0
+            ],
             [
               "else",
               [
                 "tokenOverlap",
                 "queryTokens",
-                ["tokenizeIdentifier", [".", "relation", "name"]]
+                [
+                  "tokenizeIdentifier",
+                  [
+                    ".",
+                    "relation",
+                    "name"
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["or", "exactName", ["number/greaterThan", "nameHits", 0]],
-          ["begin", [".call", "matchedFields", "push", ["quote", "name"]]]
+          [
+            "or",
+            "exactName",
+            [
+              "number/greaterThan",
+              "nameHits",
+              0
+            ]
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "matchedFields",
+              "push",
+              [
+                "quote",
+                "name"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "synonyms",
-          ["??", [".", "relation", "synonyms"], ["array/make"]]
+          [
+            "??",
+            [
+              ".",
+              "relation",
+              "synonyms"
+            ],
+            [
+              "array/make"
+            ]
+          ]
         ],
         [
           "define",
@@ -1199,8 +2911,18 @@
             "some",
             [
               "lambda",
-              ["syn"],
-              ["=", [".call", "syn", "toLowerCase"], "queryLower"]
+              [
+                "syn"
+              ],
+              [
+                "=",
+                [
+                  ".call",
+                  "syn",
+                  "toLowerCase"
+                ],
+                "queryLower"
+              ]
             ]
           ]
         ],
@@ -1209,21 +2931,48 @@
           "synHits",
           [
             "cond",
-            ["exactSynonym", 0],
+            [
+              "exactSynonym",
+              0
+            ],
             [
               "else",
               [
                 "tokenOverlap",
                 "queryTokens",
-                [".call", "synonyms", "flatMap", "tokenizeIdentifier"]
+                [
+                  ".call",
+                  "synonyms",
+                  "flatMap",
+                  "tokenizeIdentifier"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["or", "exactSynonym", ["number/greaterThan", "synHits", 0]],
-          ["begin", [".call", "matchedFields", "push", ["quote", "synonyms"]]]
+          [
+            "or",
+            "exactSynonym",
+            [
+              "number/greaterThan",
+              "synHits",
+              0
+            ]
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "matchedFields",
+              "push",
+              [
+                "quote",
+                "synonyms"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -1233,7 +2982,11 @@
             "queryTokens",
             [
               ".call",
-              [".", "relation", "columns"],
+              [
+                ".",
+                "relation",
+                "columns"
+              ],
               "flatMap",
               "tokenizeIdentifier"
             ]
@@ -1241,38 +2994,89 @@
         ],
         [
           "if",
-          ["number/greaterThan", "colHits", 0],
-          ["begin", [".call", "matchedFields", "push", ["quote", "columns"]]]
+          [
+            "number/greaterThan",
+            "colHits",
+            0
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "matchedFields",
+              "push",
+              [
+                "quote",
+                "columns"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "descHits",
           [
             "cond",
-            [["=", [".", "relation", "description"], ["undefined"]], 0],
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "relation",
+                  "description"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              0
+            ],
             [
               "else",
               [
                 "tokenOverlap",
                 "queryTokens",
-                ["tokenizeIdentifier", [".", "relation", "description"]]
+                [
+                  "tokenizeIdentifier",
+                  [
+                    ".",
+                    "relation",
+                    "description"
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["number/greaterThan", "descHits", 0],
+          [
+            "number/greaterThan",
+            "descHits",
+            0
+          ],
           [
             "begin",
-            [".call", "matchedFields", "push", ["quote", "description"]]
+            [
+              ".call",
+              "matchedFields",
+              "push",
+              [
+                "quote",
+                "description"
+              ]
+            ]
           ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "matchedFields", "matchedFields"],
+            [
+              "kv",
+              "matchedFields",
+              "matchedFields"
+            ],
             [
               "kv",
               "score",
@@ -1284,7 +3088,15 @@
                 "synHits",
                 "colHits",
                 "descHits",
-                ["=", [".", "relation", "certified"], true]
+                [
+                  "=",
+                  [
+                    ".",
+                    "relation",
+                    "certified"
+                  ],
+                  true
+                ]
               ]
             ]
           ]
@@ -1295,23 +3107,54 @@
       "name": "derivedRelationNames",
       "export": false,
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ]
+      ],
       "returns": "ReadonlySet<string>",
       "body": [
         "begin",
-        ["define", "derived", ["new", "Set<string>"]],
+        [
+          "define",
+          "derived",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "rule",
-          [".", "database", "rules"],
+          [
+            ".",
+            "database",
+            "rules"
+          ],
           [
             ".call",
             "derived",
             "add",
-            [".", [".", [".", "rule", "head"], "relation"], "name"]
+            [
+              ".",
+              [
+                ".",
+                [
+                  ".",
+                  "rule",
+                  "head"
+                ],
+                "relation"
+              ],
+              "name"
+            ]
           ]
         ],
-        ["return", "derived"]
+        [
+          "return",
+          "derived"
+        ]
       ]
     },
     {
@@ -1319,31 +3162,97 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["seen", "readonly string[]"],
-        ["target", "string"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "seen",
+          "readonly string[]"
+        ],
+        [
+          "target",
+          "string"
+        ]
       ],
       "returns": "readonly (readonly JoinHop[])[]",
       "body": [
         "begin",
-        ["define", "joinPaths", ["array/make"], "(readonly JoinHop[])[]"],
+        [
+          "define",
+          "joinPaths",
+          [
+            "array/make"
+          ],
+          "(readonly JoinHop[])[]"
+        ],
         [
           "for-of",
           "anchor",
           "seen",
-          ["if", ["=", "anchor", "target"], ["begin", ["continue"]]],
-          ["define", "path", ["findJoinPath", "database", "anchor", "target"]],
+          [
+            "if",
+            [
+              "=",
+              "anchor",
+              "target"
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "path",
+            [
+              "findJoinPath",
+              "database",
+              "anchor",
+              "target"
+            ]
+          ],
           [
             "if",
             [
               "and",
-              ["not", ["=", "path", ["undefined"]]],
-              ["number/greaterThan", [".", "path", "length"], 0]
+              [
+                "not",
+                [
+                  "=",
+                  "path",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "path",
+                  "length"
+                ],
+                0
+              ]
             ],
-            ["begin", [".call", "joinPaths", "push", "path"]]
+            [
+              "begin",
+              [
+                ".call",
+                "joinPaths",
+                "push",
+                "path"
+              ]
+            ]
           ]
         ],
-        ["return", "joinPaths"]
+        [
+          "return",
+          "joinPaths"
+        ]
       ]
     },
     {
@@ -1351,9 +3260,21 @@
       "doc": "Searches declared relations, columns, descriptions, synonyms, and derived rules with certified-relation boosting and optional join-path expansion.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["query", "string"],
-        ["options", "SearchOntologyOptions", ["object/spread"]]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "query",
+          "string"
+        ],
+        [
+          "options",
+          "SearchOntologyOptions",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "readonly OntologySearchHit[]",
       "body": [
@@ -1361,32 +3282,116 @@
         [
           "define",
           "queryLower",
-          [".call", [".call", "query", "trim"], "toLowerCase"]
+          [
+            ".call",
+            [
+              ".call",
+              "query",
+              "trim"
+            ],
+            "toLowerCase"
+          ]
         ],
-        ["define", "queryTokens", ["tokenizeIdentifier", "query"]],
+        [
+          "define",
+          "queryTokens",
+          [
+            "tokenizeIdentifier",
+            "query"
+          ]
+        ],
         [
           "if",
-          ["=", [".", "queryTokens", "length"], 0],
-          ["begin", ["return", ["array/make"]]]
+          [
+            "=",
+            [
+              ".",
+              "queryTokens",
+              "length"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ]
         ],
-        ["define", "derived", ["derivedRelationNames", "database"]],
+        [
+          "define",
+          "derived",
+          [
+            "derivedRelationNames",
+            "database"
+          ]
+        ],
         [
           "define",
           "seen",
-          ["??", [".", "options", "seenRelations"], ["array/make"]]
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "seenRelations"
+            ],
+            [
+              "array/make"
+            ]
+          ]
         ],
-        ["define", "hits", ["array/make"], "OntologySearchHit[]"],
+        [
+          "define",
+          "hits",
+          [
+            "array/make"
+          ],
+          "OntologySearchHit[]"
+        ],
         [
           "for-of",
           "relation",
-          [".call", [".", "database", "relations"], "values"],
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "relations"
+            ],
+            "values"
+          ],
           [
             "define-destr",
             "{ matchedFields, score }",
-            ["matchedFields", "score"],
-            ["scoreRelation", "relation", "queryLower", "queryTokens"]
+            [
+              "matchedFields",
+              "score"
+            ],
+            [
+              "scoreRelation",
+              "relation",
+              "queryLower",
+              "queryTokens"
+            ]
           ],
-          ["if", ["=", "score", 0], ["begin", ["continue"]]],
+          [
+            "if",
+            [
+              "=",
+              "score",
+              0
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
           [
             "define",
             "joinPaths",
@@ -1394,7 +3399,11 @@
               "joinPathsFromAnchors",
               "database",
               "seen",
-              [".", "relation", "name"]
+              [
+                ".",
+                "relation",
+                "name"
+              ]
             ]
           ],
           [
@@ -1403,25 +3412,30 @@
             "push",
             [
               "object/spread",
-              ["kv", "certified", ["=", [".", "relation", "certified"], true]],
+              [
+                "kv",
+                "certified",
+                [
+                  "=",
+                  [
+                    ".",
+                    "relation",
+                    "certified"
+                  ],
+                  true
+                ]
+              ],
               [
                 "kv",
                 "columns",
-                ["array/make", ["spread", [".", "relation", "columns"]]]
-              ],
-              [
-                "...",
                 [
-                  "cond",
+                  "array/make",
                   [
-                    ["=", [".", "relation", "description"], ["undefined"]],
-                    ["object/spread"]
-                  ],
-                  [
-                    "else",
+                    "spread",
                     [
-                      "object/spread",
-                      ["kv", "description", [".", "relation", "description"]]
+                      ".",
+                      "relation",
+                      "columns"
                     ]
                   ]
                 ]
@@ -1430,8 +3444,68 @@
                 "...",
                 [
                   "cond",
-                  [["=", [".", "joinPaths", "length"], 0], ["object/spread"]],
-                  ["else", ["object/spread", ["kv", "joinPaths", "joinPaths"]]]
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "relation",
+                        "description"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "object/spread"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "description",
+                        [
+                          ".",
+                          "relation",
+                          "description"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "joinPaths",
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      "object/spread"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "joinPaths",
+                        "joinPaths"
+                      ]
+                    ]
+                  ]
                 ]
               ],
               [
@@ -1440,15 +3514,49 @@
                 [
                   "cond",
                   [
-                    [".call", "derived", "has", [".", "relation", "name"]],
-                    ["quote", "derived"]
+                    [
+                      ".call",
+                      "derived",
+                      "has",
+                      [
+                        ".",
+                        "relation",
+                        "name"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "derived"
+                    ]
                   ],
-                  ["else", ["quote", "relation"]]
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "relation"
+                    ]
+                  ]
                 ]
               ],
-              ["kv", "matchedFields", "matchedFields"],
-              ["kv", "name", [".", "relation", "name"]],
-              ["kv", "score", "score"],
+              [
+                "kv",
+                "matchedFields",
+                "matchedFields"
+              ],
+              [
+                "kv",
+                "name",
+                [
+                  ".",
+                  "relation",
+                  "name"
+                ]
+              ],
+              [
+                "kv",
+                "score",
+                "score"
+              ],
               [
                 "kv",
                 "synonyms",
@@ -1456,7 +3564,17 @@
                   "array/make",
                   [
                     "spread",
-                    ["??", [".", "relation", "synonyms"], ["array/make"]]
+                    [
+                      "??",
+                      [
+                        ".",
+                        "relation",
+                        "synonyms"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1469,11 +3587,39 @@
           "sort",
           [
             "lambda",
-            ["a", "b"],
+            [
+              "a",
+              "b"
+            ],
             [
               "or",
-              ["number/subtract", [".", "b", "score"], [".", "a", "score"]],
-              [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "b",
+                  "score"
+                ],
+                [
+                  ".",
+                  "a",
+                  "score"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "a",
+                  "name"
+                ],
+                "localeCompare",
+                [
+                  ".",
+                  "b",
+                  "name"
+                ]
+              ]
             ]
           ]
         ],
@@ -1481,8 +3627,34 @@
           "return",
           [
             "cond",
-            [["=", [".", "options", "limit"], ["undefined"]], "hits"],
-            ["else", [".call", "hits", "slice", 0, [".", "options", "limit"]]]
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "limit"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              "hits"
+            ],
+            [
+              "else",
+              [
+                ".call",
+                "hits",
+                "slice",
+                0,
+                [
+                  ".",
+                  "options",
+                  "limit"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -1491,13 +3663,26 @@
       "name": "extractConcepts",
       "export": false,
       "runtimeOnly": true,
-      "params": [["input", "string | readonly string[]"]],
+      "params": [
+        [
+          "input",
+          "string | readonly string[]"
+        ]
+      ],
       "returns": "readonly string[]",
       "body": [
         "begin",
         [
           "if",
-          [".call", ["global", "Array"], "isArray", "input"],
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "input"
+          ],
           [
             "begin",
             [
@@ -1508,43 +3693,121 @@
                   ".call",
                   "input",
                   "map",
-                  ["lambda", ["item"], [".call", "item", "trim"]]
+                  [
+                    "lambda",
+                    [
+                      "item"
+                    ],
+                    [
+                      ".call",
+                      "item",
+                      "trim"
+                    ]
+                  ]
                 ],
                 "filter",
                 [
                   "lambda",
-                  ["item"],
-                  ["number/greaterThan", [".", "item", "length"], 0]
+                  [
+                    "item"
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "item",
+                      "length"
+                    ],
+                    0
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "seen", ["new", "Set<string>"]],
-        ["define", "concepts", ["array/make"], "string[]"],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "concepts",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
         [
           "for-of",
           "token",
-          ["tokenizeIdentifier", ["as", "input", "string"]],
+          [
+            "tokenizeIdentifier",
+            [
+              "as",
+              "input",
+              "string"
+            ]
+          ],
           [
             "if",
             [
               "and",
               [
                 "and",
-                ["number/greaterThanOrEqualTo", [".", "token", "length"], 2],
-                ["not", [".call", "STOPWORDS", "has", "token"]]
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "token",
+                    "length"
+                  ],
+                  2
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "STOPWORDS",
+                    "has",
+                    "token"
+                  ]
+                ]
               ],
-              ["not", [".call", "seen", "has", "token"]]
+              [
+                "not",
+                [
+                  ".call",
+                  "seen",
+                  "has",
+                  "token"
+                ]
+              ]
             ],
             [
               "begin",
-              [".call", "seen", "add", "token"],
-              [".call", "concepts", "push", "token"]
+              [
+                ".call",
+                "seen",
+                "add",
+                "token"
+              ],
+              [
+                ".call",
+                "concepts",
+                "push",
+                "token"
+              ]
             ]
           ]
         ],
-        ["return", "concepts"]
+        [
+          "return",
+          "concepts"
+        ]
       ]
     },
     {
@@ -1552,16 +3815,50 @@
       "doc": "Pre-flight answerability check: grades how well the database ontology covers a natural-language question or explicit list of domain concepts.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["input", "string | readonly string[]"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "input",
+          "string | readonly string[]"
+        ]
       ],
       "returns": "AnswerabilityReport",
       "body": [
         "begin",
-        ["define", "concepts", ["extractConcepts", "input"]],
-        ["define", "covered", ["array/make"], "ConceptCoverage[]"],
-        ["define", "missing", ["array/make"], "string[]"],
-        ["define", "suggested", ["new", "Set<string>"]],
+        [
+          "define",
+          "concepts",
+          [
+            "extractConcepts",
+            "input"
+          ]
+        ],
+        [
+          "define",
+          "covered",
+          [
+            "array/make"
+          ],
+          "ConceptCoverage[]"
+        ],
+        [
+          "define",
+          "missing",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "suggested",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "concept",
@@ -1573,13 +3870,36 @@
               "searchOntology",
               "database",
               "concept",
-              ["object/spread", ["kv", "limit", 3]]
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "limit",
+                  3
+                ]
+              ]
             ]
           ],
           [
             "if",
-            ["=", [".", "matches", "length"], 0],
-            ["begin", [".call", "missing", "push", "concept"]],
+            [
+              "=",
+              [
+                ".",
+                "matches",
+                "length"
+              ],
+              0
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "missing",
+                "push",
+                "concept"
+              ]
+            ],
             [
               "begin",
               [
@@ -1589,7 +3909,17 @@
                   ".call",
                   "matches",
                   "map",
-                  ["lambda", ["hit"], [".", "hit", "name"]]
+                  [
+                    "lambda",
+                    [
+                      "hit"
+                    ],
+                    [
+                      ".",
+                      "hit",
+                      "name"
+                    ]
+                  ]
                 ]
               ],
               [
@@ -1598,14 +3928,47 @@
                 "push",
                 [
                   "object/spread",
-                  ["kv", "concept", "concept"],
-                  ["kv", "matchedRelations", "names"]
+                  [
+                    "kv",
+                    "concept",
+                    "concept"
+                  ],
+                  [
+                    "kv",
+                    "matchedRelations",
+                    "names"
+                  ]
                 ]
               ],
               [
                 "if",
-                ["not", ["=", ["index", "names", 0], ["undefined"]]],
-                ["begin", [".call", "suggested", "add", ["index", "names", 0]]]
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "index",
+                      "names",
+                      0
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "suggested",
+                    "add",
+                    [
+                      "index",
+                      "names",
+                      0
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -1613,42 +3976,144 @@
         [
           "define",
           "suggestedRelations",
-          [".call", ["array/make", ["spread", "suggested"]], "sort"]
+          [
+            ".call",
+            [
+              "array/make",
+              [
+                "spread",
+                "suggested"
+              ]
+            ],
+            "sort"
+          ]
         ],
-        ["define", "joinPaths", ["array/make"], "(readonly JoinHop[])[]"],
+        [
+          "define",
+          "joinPaths",
+          [
+            "array/make"
+          ],
+          "(readonly JoinHop[])[]"
+        ],
         [
           "for",
-          ["let", "i", 0],
+          [
+            "let",
+            "i",
+            0
+          ],
           [
             "number/lessThan",
             "i",
-            ["number/subtract", [".", "suggestedRelations", "length"], 1]
+            [
+              "number/subtract",
+              [
+                ".",
+                "suggestedRelations",
+                "length"
+              ],
+              1
+            ]
           ],
-          ["assign", "i", "+=", 1],
-          ["define", "from", ["index", "suggestedRelations", "i"]],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "from",
+            [
+              "index",
+              "suggestedRelations",
+              "i"
+            ]
+          ],
           [
             "define",
             "to",
-            ["index", "suggestedRelations", ["number/add", "i", 1]]
+            [
+              "index",
+              "suggestedRelations",
+              [
+                "number/add",
+                "i",
+                1
+              ]
+            ]
           ],
           [
             "if",
             [
               "and",
-              ["not", ["=", "from", ["undefined"]]],
-              ["not", ["=", "to", ["undefined"]]]
+              [
+                "not",
+                [
+                  "=",
+                  "from",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "to",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
             [
               "begin",
-              ["define", "path", ["findJoinPath", "database", "from", "to"]],
+              [
+                "define",
+                "path",
+                [
+                  "findJoinPath",
+                  "database",
+                  "from",
+                  "to"
+                ]
+              ],
               [
                 "if",
                 [
                   "and",
-                  ["not", ["=", "path", ["undefined"]]],
-                  ["number/greaterThan", [".", "path", "length"], 0]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "path",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "path",
+                      "length"
+                    ],
+                    0
+                  ]
                 ],
-                ["begin", [".call", "joinPaths", "push", "path"]]
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "joinPaths",
+                    "push",
+                    "path"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1658,20 +4123,60 @@
           "coverage",
           [
             "answerabilityCoverage",
-            [".", "covered", "length"],
-            [".", "concepts", "length"]
+            [
+              ".",
+              "covered",
+              "length"
+            ],
+            [
+              ".",
+              "concepts",
+              "length"
+            ]
           ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "answerable", ["=", [".", "missing", "length"], 0]],
-            ["kv", "coverage", "coverage"],
-            ["kv", "covered", "covered"],
-            ["kv", "joinPaths", "joinPaths"],
-            ["kv", "missing", "missing"],
-            ["kv", "suggestedRelations", "suggestedRelations"]
+            [
+              "kv",
+              "answerable",
+              [
+                "=",
+                [
+                  ".",
+                  "missing",
+                  "length"
+                ],
+                0
+              ]
+            ],
+            [
+              "kv",
+              "coverage",
+              "coverage"
+            ],
+            [
+              "kv",
+              "covered",
+              "covered"
+            ],
+            [
+              "kv",
+              "joinPaths",
+              "joinPaths"
+            ],
+            [
+              "kv",
+              "missing",
+              "missing"
+            ],
+            [
+              "kv",
+              "suggestedRelations",
+              "suggestedRelations"
+            ]
           ]
         ]
       ]
@@ -1680,25 +4185,62 @@
       "name": "isVariableToken",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is string",
       "body": [
         "and",
-        ["=", ["typeof", "value"], "string"],
-        [".call", "value", "startsWith", "?"]
+        [
+          "=",
+          [
+            "typeof",
+            "value"
+          ],
+          "string"
+        ],
+        [
+          ".call",
+          "value",
+          "startsWith",
+          "?"
+        ]
       ]
     },
     {
       "name": "isGroundLiteral",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
         [
-          ["=", ["typeof", "value"], "string"],
-          ["not", [".call", "value", "startsWith", "?"]]
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            "string"
+          ],
+          [
+            "not",
+            [
+              ".call",
+              "value",
+              "startsWith",
+              "?"
+            ]
+          ]
         ],
         [
           "else",
@@ -1706,10 +4248,30 @@
             "or",
             [
               "or",
-              ["=", ["typeof", "value"], "number"],
-              ["=", ["typeof", "value"], "boolean"]
+              [
+                "=",
+                [
+                  "typeof",
+                  "value"
+                ],
+                "number"
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "value"
+                ],
+                "boolean"
+              ]
             ],
-            ["=", "value", ["null"]]
+            [
+              "=",
+              "value",
+              [
+                "null"
+              ]
+            ]
           ]
         ]
       ]
@@ -1718,7 +4280,12 @@
       "name": "extractGoalList",
       "export": false,
       "runtimeOnly": true,
-      "params": [["expression", "unknown"]],
+      "params": [
+        [
+          "expression",
+          "unknown"
+        ]
+      ],
       "returns": "readonly unknown[]",
       "body": [
         "begin",
@@ -1726,66 +4293,196 @@
           "if",
           [
             "or",
-            ["not", [".call", ["global", "Array"], "isArray", "expression"]],
-            ["=", [".", "expression", "length"], 0]
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "expression"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "expression",
+                "length"
+              ],
+              0
+            ]
           ],
-          ["begin", ["return", ["array/make"]]]
-        ],
-        ["define", "head", ["index", "expression", 0]],
-        [
-          "if",
-          ["=", "head", "begin"],
           [
             "begin",
-            ["return", ["extractGoalList", [".call", "expression", "at", -1]]]
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "head",
+          [
+            "index",
+            "expression",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "head",
+            "begin"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "extractGoalList",
+                [
+                  ".call",
+                  "expression",
+                  "at",
+                  -1
+                ]
+              ]
+            ]
           ]
         ],
         [
           "if",
           [
             "and",
-            ["=", "head", "find"],
-            ["number/greaterThanOrEqualTo", [".", "expression", "length"], 3]
+            [
+              "=",
+              "head",
+              "find"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".",
+                "expression",
+                "length"
+              ],
+              3
+            ]
           ],
-          ["begin", ["return", ["extractGoalList", ["index", "expression", 2]]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "extractGoalList",
+                [
+                  "index",
+                  "expression",
+                  2
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "if",
           [
             "and",
-            ["=", "head", ["quote", "query"]],
-            ["number/greaterThanOrEqualTo", [".", "expression", "length"], 2]
+            [
+              "=",
+              "head",
+              [
+                "quote",
+                "query"
+              ]
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".",
+                "expression",
+                "length"
+              ],
+              2
+            ]
           ],
-          ["begin", ["return", ["extractGoalList", ["index", "expression", 1]]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "extractGoalList",
+                [
+                  "index",
+                  "expression",
+                  1
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["=", "head", "and"],
+          [
+            "=",
+            "head",
+            "and"
+          ],
           [
             "begin",
             [
               "return",
               [
                 ".call",
-                [".call", "expression", "slice", 1],
+                [
+                  ".call",
+                  "expression",
+                  "slice",
+                  1
+                ],
                 "flatMap",
                 "extractGoalList"
               ]
             ]
           ]
         ],
-        ["return", ["array/make", "expression"]]
+        [
+          "return",
+          [
+            "array/make",
+            "expression"
+          ]
+        ]
       ]
     },
     {
       "name": "collectVariableConstraints",
       "export": false,
       "runtimeOnly": true,
-      "params": [["goals", "readonly unknown[]"]],
+      "params": [
+        [
+          "goals",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "Map<string, VarConstraint[]>",
       "body": [
         "begin",
-        ["define", "map", ["new", "Map<string, VarConstraint[]>"]],
+        [
+          "define",
+          "map",
+          [
+            "new",
+            "Map<string, VarConstraint[]>"
+          ]
+        ],
         [
           "for-of",
           "goal",
@@ -1796,32 +4493,130 @@
               "or",
               [
                 "or",
-                ["not", [".call", ["global", "Array"], "isArray", "goal"]],
-                ["not", ["=", [".", "goal", "length"], 3]]
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "goal"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "goal",
+                      "length"
+                    ],
+                    3
+                  ]
+                ]
               ],
-              ["not", ["=", ["typeof", ["index", "goal", 0]], "string"]]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      "index",
+                      "goal",
+                      0
+                    ]
+                  ],
+                  "string"
+                ]
+              ]
             ],
-            ["begin", ["continue"]]
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
-          ["define", "op", ["index", "COMPARISON_OPS", ["index", "goal", 0]]],
-          ["if", ["=", "op", ["undefined"]], ["begin", ["continue"]]],
+          [
+            "define",
+            "op",
+            [
+              "index",
+              "COMPARISON_OPS",
+              [
+                "index",
+                "goal",
+                0
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "op",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
           [
             "if",
             [
               "and",
-              ["isVariableToken", ["index", "goal", 1]],
-              ["isGroundLiteral", ["index", "goal", 2]]
+              [
+                "isVariableToken",
+                [
+                  "index",
+                  "goal",
+                  1
+                ]
+              ],
+              [
+                "isGroundLiteral",
+                [
+                  "index",
+                  "goal",
+                  2
+                ]
+              ]
             ],
             [
               "begin",
               [
                 "pushMap",
                 "map",
-                ["index", "goal", 1],
+                [
+                  "index",
+                  "goal",
+                  1
+                ],
                 [
                   "object/spread",
-                  ["kv", "operator", "op"],
-                  ["kv", "value", ["index", "goal", 2]]
+                  [
+                    "kv",
+                    "operator",
+                    "op"
+                  ],
+                  [
+                    "kv",
+                    "value",
+                    [
+                      "index",
+                      "goal",
+                      2
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -1829,26 +4624,62 @@
               "if",
               [
                 "and",
-                ["isGroundLiteral", ["index", "goal", 1]],
-                ["isVariableToken", ["index", "goal", 2]]
+                [
+                  "isGroundLiteral",
+                  [
+                    "index",
+                    "goal",
+                    1
+                  ]
+                ],
+                [
+                  "isVariableToken",
+                  [
+                    "index",
+                    "goal",
+                    2
+                  ]
+                ]
               ],
               [
                 "begin",
                 [
                   "pushMap",
                   "map",
-                  ["index", "goal", 2],
+                  [
+                    "index",
+                    "goal",
+                    2
+                  ],
                   [
                     "object/spread",
-                    ["kv", "operator", ["flipFilterOp", "op"]],
-                    ["kv", "value", ["index", "goal", 1]]
+                    [
+                      "kv",
+                      "operator",
+                      [
+                        "flipFilterOp",
+                        "op"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "value",
+                      [
+                        "index",
+                        "goal",
+                        1
+                      ]
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "map"]
+        [
+          "return",
+          "map"
+        ]
       ]
     },
     {
@@ -1856,29 +4687,100 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["relation", "RelationInfo"],
-        ["goal", "readonly unknown[]"],
-        ["varConstraints", "ReadonlyMap<string, VarConstraint[]>"],
-        ["filters", "ExtractedFilter[]"]
+        [
+          "relation",
+          "RelationInfo"
+        ],
+        [
+          "goal",
+          "readonly unknown[]"
+        ],
+        [
+          "varConstraints",
+          "ReadonlyMap<string, VarConstraint[]>"
+        ],
+        [
+          "filters",
+          "ExtractedFilter[]"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
         [
           "for",
-          ["let", "i", 0],
+          [
+            "let",
+            "i",
+            0
+          ],
           [
             "number/lessThan",
             "i",
-            [".", [".", "relation", "columns"], "length"]
+            [
+              ".",
+              [
+                ".",
+                "relation",
+                "columns"
+              ],
+              "length"
+            ]
           ],
-          ["assign", "i", "+=", 1],
-          ["define", "arg", ["index", "goal", ["number/add", "i", 1]]],
-          ["define", "column", ["index", [".", "relation", "columns"], "i"]],
-          ["if", ["=", "column", ["undefined"]], ["begin", ["continue"]]],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "arg",
+            [
+              "index",
+              "goal",
+              [
+                "number/add",
+                "i",
+                1
+              ]
+            ]
+          ],
+          [
+            "define",
+            "column",
+            [
+              "index",
+              [
+                ".",
+                "relation",
+                "columns"
+              ],
+              "i"
+            ]
+          ],
           [
             "if",
-            ["isGroundLiteral", "arg"],
+            [
+              "=",
+              "column",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "isGroundLiteral",
+              "arg"
+            ],
             [
               "begin",
               [
@@ -1887,17 +4789,44 @@
                 "push",
                 [
                   "object/spread",
-                  ["kv", "column", "column"],
-                  ["kv", "columnIndex", "i"],
-                  ["kv", "operator", "="],
-                  ["kv", "relation", [".", "relation", "name"]],
-                  ["kv", "value", "arg"]
+                  [
+                    "kv",
+                    "column",
+                    "column"
+                  ],
+                  [
+                    "kv",
+                    "columnIndex",
+                    "i"
+                  ],
+                  [
+                    "kv",
+                    "operator",
+                    "="
+                  ],
+                  [
+                    "kv",
+                    "relation",
+                    [
+                      ".",
+                      "relation",
+                      "name"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "value",
+                    "arg"
+                  ]
                 ]
               ]
             ],
             [
               "if",
-              ["isVariableToken", "arg"],
+              [
+                "isVariableToken",
+                "arg"
+              ],
               [
                 "begin",
                 [
@@ -1905,8 +4834,15 @@
                   "constraint",
                   [
                     "??",
-                    [".call", "varConstraints", "get", "arg"],
-                    ["array/make"]
+                    [
+                      ".call",
+                      "varConstraints",
+                      "get",
+                      "arg"
+                    ],
+                    [
+                      "array/make"
+                    ]
                   ],
                   [
                     ".call",
@@ -1914,11 +4850,43 @@
                     "push",
                     [
                       "object/spread",
-                      ["kv", "column", "column"],
-                      ["kv", "columnIndex", "i"],
-                      ["kv", "operator", [".", "constraint", "operator"]],
-                      ["kv", "relation", [".", "relation", "name"]],
-                      ["kv", "value", [".", "constraint", "value"]]
+                      [
+                        "kv",
+                        "column",
+                        "column"
+                      ],
+                      [
+                        "kv",
+                        "columnIndex",
+                        "i"
+                      ],
+                      [
+                        "kv",
+                        "operator",
+                        [
+                          ".",
+                          "constraint",
+                          "operator"
+                        ]
+                      ],
+                      [
+                        "kv",
+                        "relation",
+                        [
+                          ".",
+                          "relation",
+                          "name"
+                        ]
+                      ],
+                      [
+                        "kv",
+                        "value",
+                        [
+                          ".",
+                          "constraint",
+                          "value"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -1932,13 +4900,43 @@
       "name": "extractFiltersFromQuery",
       "export": false,
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"], ["query", "unknown"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "query",
+          "unknown"
+        ]
+      ],
       "returns": "readonly ExtractedFilter[]",
       "body": [
         "begin",
-        ["define", "goals", ["extractGoalList", "query"]],
-        ["define", "varConstraints", ["collectVariableConstraints", "goals"]],
-        ["define", "filters", ["array/make"], "ExtractedFilter[]"],
+        [
+          "define",
+          "goals",
+          [
+            "extractGoalList",
+            "query"
+          ]
+        ],
+        [
+          "define",
+          "varConstraints",
+          [
+            "collectVariableConstraints",
+            "goals"
+          ]
+        ],
+        [
+          "define",
+          "filters",
+          [
+            "array/make"
+          ],
+          "ExtractedFilter[]"
+        ],
         [
           "for-of",
           "goal",
@@ -1947,30 +4945,93 @@
             "if",
             [
               "or",
-              ["not", [".call", ["global", "Array"], "isArray", "goal"]],
-              ["not", ["=", ["typeof", ["index", "goal", 0]], "string"]]
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "goal"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      "index",
+                      "goal",
+                      0
+                    ]
+                  ],
+                  "string"
+                ]
+              ]
             ],
-            ["begin", ["continue"]]
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "define",
             "relation",
             [
               ".call",
-              [".", "database", "relations"],
+              [
+                ".",
+                "database",
+                "relations"
+              ],
               "get",
-              ["index", "goal", 0]
+              [
+                "index",
+                "goal",
+                0
+              ]
             ]
           ],
           [
             "if",
             [
               "and",
-              ["not", ["=", "relation", ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  "relation",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "=",
-                ["number/subtract", [".", "goal", "length"], 1],
-                [".", [".", "relation", "columns"], "length"]
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "goal",
+                    "length"
+                  ],
+                  1
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "relation",
+                    "columns"
+                  ],
+                  "length"
+                ]
               ]
             ],
             [
@@ -1985,7 +5046,10 @@
             ]
           ]
         ],
-        ["return", "filters"]
+        [
+          "return",
+          "filters"
+        ]
       ]
     },
     {
@@ -1993,19 +5057,45 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["actual", "unknown"],
-        ["operator", "FilterOp"],
-        ["expected", "unknown"]
+        [
+          "actual",
+          "unknown"
+        ],
+        [
+          "operator",
+          "FilterOp"
+        ],
+        [
+          "expected",
+          "unknown"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["=", "operator", "="],
+          [
+            "=",
+            "operator",
+            "="
+          ],
           [
             "begin",
-            ["return", ["=", ["valueKey", "actual"], ["valueKey", "expected"]]]
+            [
+              "return",
+              [
+                "=",
+                [
+                  "valueKey",
+                  "actual"
+                ],
+                [
+                  "valueKey",
+                  "expected"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -2014,10 +5104,33 @@
             "and",
             [
               "and",
-              ["=", ["typeof", "actual"], "number"],
-              ["=", ["typeof", "expected"], "number"]
+              [
+                "=",
+                [
+                  "typeof",
+                  "actual"
+                ],
+                "number"
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "expected"
+                ],
+                "number"
+              ]
             ],
-            ["ts/call", ["index", "NUM_CMP", "operator"], "actual", "expected"]
+            [
+              "ts/call",
+              [
+                "index",
+                "NUM_CMP",
+                "operator"
+              ],
+              "actual",
+              "expected"
+            ]
           ]
         ]
       ]
@@ -2026,7 +5139,16 @@
       "name": "buildFilterHint",
       "export": false,
       "runtimeOnly": true,
-      "params": [["filter", "ExtractedFilter"], ["summary", "FilterSummary"]],
+      "params": [
+        [
+          "filter",
+          "ExtractedFilter"
+        ],
+        [
+          "summary",
+          "FilterSummary"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
@@ -2035,43 +5157,51 @@
           "base",
           [
             "template",
-            ["quote", "Column \""],
-            [".", "filter", "column"],
-            ["quote", "\" of \""],
-            [".", "filter", "relation"],
-            ["quote", "\" has no row matching "],
-            [".", "filter", "operator"],
-            ["quote", " "],
+            [
+              "quote",
+              "Column \""
+            ],
+            [
+              ".",
+              "filter",
+              "column"
+            ],
+            [
+              "quote",
+              "\" of \""
+            ],
+            [
+              ".",
+              "filter",
+              "relation"
+            ],
+            [
+              "quote",
+              "\" has no row matching "
+            ],
+            [
+              ".",
+              "filter",
+              "operator"
+            ],
+            [
+              "quote",
+              " "
+            ],
             [
               ".call",
-              ["global", "JSON"],
-              "stringify",
-              ["render", [".", "filter", "value"]]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/greaterThan",
-            [".", [".", "summary", "caseMatches"], "length"],
-            0
-          ],
-          [
-            "begin",
-            [
-              "return",
               [
-                "template",
-                "base",
-                ["quote", ", but matches case-insensitively: "],
+                "global",
+                "JSON"
+              ],
+              "stringify",
+              [
+                "render",
                 [
-                  ".call",
-                  ["global", "JSON"],
-                  "stringify",
-                  [".", "summary", "caseMatches"]
-                ],
-                ["quote", "."]
+                  ".",
+                  "filter",
+                  "value"
+                ]
               ]
             ]
           ]
@@ -2080,7 +5210,15 @@
           "if",
           [
             "number/greaterThan",
-            [".", [".", "summary", "typeMismatches"], "length"],
+            [
+              ".",
+              [
+                ".",
+                "summary",
+                "caseMatches"
+              ],
+              "length"
+            ],
             0
           ],
           [
@@ -2090,14 +5228,74 @@
               [
                 "template",
                 "base",
-                ["quote", ", but has type-mismatched value(s): "],
+                [
+                  "quote",
+                  ", but matches case-insensitively: "
+                ],
                 [
                   ".call",
-                  ["global", "JSON"],
+                  [
+                    "global",
+                    "JSON"
+                  ],
                   "stringify",
-                  [".", "summary", "typeMismatches"]
+                  [
+                    ".",
+                    "summary",
+                    "caseMatches"
+                  ]
                 ],
-                ["quote", "."]
+                [
+                  "quote",
+                  "."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              [
+                ".",
+                "summary",
+                "typeMismatches"
+              ],
+              "length"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "template",
+                "base",
+                [
+                  "quote",
+                  ", but has type-mismatched value(s): "
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  [
+                    ".",
+                    "summary",
+                    "typeMismatches"
+                  ]
+                ],
+                [
+                  "quote",
+                  "."
+                ]
               ]
             ]
           ]
@@ -2106,8 +5304,32 @@
           "if",
           [
             "and",
-            ["not", ["=", [".", "summary", "numericRange"], ["undefined"]]],
-            ["=", ["typeof", [".", "filter", "value"]], "number"]
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "summary",
+                  "numericRange"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                [
+                  ".",
+                  "filter",
+                  "value"
+                ]
+              ],
+              "number"
+            ]
           ],
           [
             "begin",
@@ -2116,11 +5338,36 @@
               [
                 "template",
                 "base",
-                ["quote", " (actual numeric range: "],
-                [".", [".", "summary", "numericRange"], "min"],
-                ["quote", ".."],
-                [".", [".", "summary", "numericRange"], "max"],
-                ["quote", ")."]
+                [
+                  "quote",
+                  " (actual numeric range: "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "summary",
+                    "numericRange"
+                  ],
+                  "min"
+                ],
+                [
+                  "quote",
+                  ".."
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "summary",
+                    "numericRange"
+                  ],
+                  "max"
+                ],
+                [
+                  "quote",
+                  ")."
+                ]
               ]
             ]
           ]
@@ -2132,25 +5379,53 @@
             [
               [
                 "number/greaterThan",
-                [".", [".", "summary", "sampleValues"], "length"],
+                [
+                  ".",
+                  [
+                    ".",
+                    "summary",
+                    "sampleValues"
+                  ],
+                  "length"
+                ],
                 0
               ],
               [
                 "template",
                 "base",
-                ["quote", ". Sample values: "],
+                [
+                  "quote",
+                  ". Sample values: "
+                ],
                 [
                   ".call",
-                  ["global", "JSON"],
+                  [
+                    "global",
+                    "JSON"
+                  ],
                   "stringify",
-                  [".", "summary", "sampleValues"]
+                  [
+                    ".",
+                    "summary",
+                    "sampleValues"
+                  ]
                 ],
-                ["quote", "."]
+                [
+                  "quote",
+                  "."
+                ]
               ]
             ],
             [
               "else",
-              ["template", "base", ["quote", " (relation has no rows)."]]
+              [
+                "template",
+                "base",
+                [
+                  "quote",
+                  " (relation has no rows)."
+                ]
+              ]
             ]
           ]
         ]
@@ -2161,10 +5436,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["cell", "unknown"],
-        ["expected", "unknown"],
-        ["expectedLower", "string | undefined"],
-        ["summary", "FilterSummary"]
+        [
+          "cell",
+          "unknown"
+        ],
+        [
+          "expected",
+          "unknown"
+        ],
+        [
+          "expectedLower",
+          "string | undefined"
+        ],
+        [
+          "summary",
+          "FilterSummary"
+        ]
       ],
       "returns": "void",
       "body": [
@@ -2173,16 +5460,31 @@
           "if",
           [
             "number/lessThan",
-            [".", [".", "summary", "sampleValues"], "length"],
+            [
+              ".",
+              [
+                ".",
+                "summary",
+                "sampleValues"
+              ],
+              "length"
+            ],
             8
           ],
           [
             "begin",
             [
               ".call",
-              [".", "summary", "sampleValues"],
+              [
+                ".",
+                "summary",
+                "sampleValues"
+              ],
               "push",
-              ["render", "cell"]
+              [
+                "render",
+                "cell"
+              ]
             ]
           ]
         ],
@@ -2194,14 +5496,57 @@
               "and",
               [
                 "and",
-                ["not", ["=", "expectedLower", ["undefined"]]],
-                ["=", ["typeof", "cell"], "string"]
+                [
+                  "not",
+                  [
+                    "=",
+                    "expectedLower",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "cell"
+                  ],
+                  "string"
+                ]
               ],
-              ["=", [".call", "cell", "toLowerCase"], "expectedLower"]
+              [
+                "=",
+                [
+                  ".call",
+                  "cell",
+                  "toLowerCase"
+                ],
+                "expectedLower"
+              ]
             ],
-            ["not", ["=", "cell", "expected"]]
+            [
+              "not",
+              [
+                "=",
+                "cell",
+                "expected"
+              ]
+            ]
           ],
-          ["begin", [".call", [".", "summary", "caseMatches"], "push", "cell"]]
+          [
+            "begin",
+            [
+              ".call",
+              [
+                ".",
+                "summary",
+                "caseMatches"
+              ],
+              "push",
+              "cell"
+            ]
+          ]
         ],
         [
           "if",
@@ -2211,24 +5556,83 @@
               "and",
               [
                 "and",
-                ["=", ["typeof", "expected"], "number"],
-                ["=", ["typeof", "cell"], "string"]
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "expected"
+                  ],
+                  "number"
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "cell"
+                  ],
+                  "string"
+                ]
               ],
-              ["=", "cell", ["ts/call", ["global", "String"], "expected"]]
+              [
+                "=",
+                "cell",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "expected"
+                ]
+              ]
             ],
             [
               "and",
               [
                 "and",
-                ["=", ["typeof", "expected"], "string"],
-                ["=", ["typeof", "cell"], "number"]
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "expected"
+                  ],
+                  "string"
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "cell"
+                  ],
+                  "number"
+                ]
               ],
-              ["=", ["ts/call", ["global", "String"], "cell"], "expected"]
+              [
+                "=",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "cell"
+                ],
+                "expected"
+              ]
             ]
           ],
           [
             "begin",
-            [".call", [".", "summary", "typeMismatches"], "push", "cell"]
+            [
+              ".call",
+              [
+                ".",
+                "summary",
+                "typeMismatches"
+              ],
+              "push",
+              "cell"
+            ]
           ]
         ]
       ]
@@ -2238,8 +5642,14 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rows", "readonly (readonly unknown[])[]"],
-        ["filter", "ExtractedFilter"]
+        [
+          "rows",
+          "readonly (readonly unknown[])[]"
+        ],
+        [
+          "filter",
+          "ExtractedFilter"
+        ]
       ],
       "returns": "FilterSummary",
       "body": [
@@ -2249,55 +5659,178 @@
           "summary",
           [
             "object/spread",
-            ["kv", "caseMatches", ["array/make"]],
-            ["kv", "numericRange", ["undefined"]],
-            ["kv", "sampleValues", ["array/make"]],
-            ["kv", "soloMatches", 0],
-            ["kv", "typeMismatches", ["array/make"]]
+            [
+              "kv",
+              "caseMatches",
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "kv",
+              "numericRange",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "kv",
+              "sampleValues",
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "kv",
+              "soloMatches",
+              0
+            ],
+            [
+              "kv",
+              "typeMismatches",
+              [
+                "array/make"
+              ]
+            ]
           ],
           "{\n    caseMatches: string[];\n    numericRange: { readonly max: number; readonly min: number } | undefined;\n    sampleValues: unknown[];\n    soloMatches: number;\n    typeMismatches: unknown[];\n  }"
         ],
-        ["define", "distinctKeys", ["new", "Set<string>"]],
-        ["let-decl", "minNum", "number | undefined"],
-        ["let-decl", "maxNum", "number | undefined"],
+        [
+          "define",
+          "distinctKeys",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "let-decl",
+          "minNum",
+          "number | undefined"
+        ],
+        [
+          "let-decl",
+          "maxNum",
+          "number | undefined"
+        ],
         [
           "define",
           "expectedLower",
           [
             "cond",
             [
-              ["=", ["typeof", [".", "filter", "value"]], "string"],
-              [".call", [".", "filter", "value"], "toLowerCase"]
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "filter",
+                    "value"
+                  ]
+                ],
+                "string"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "filter",
+                  "value"
+                ],
+                "toLowerCase"
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
           "for-of",
           "row",
           "rows",
-          ["define", "cell", ["index", "row", [".", "filter", "columnIndex"]]],
+          [
+            "define",
+            "cell",
+            [
+              "index",
+              "row",
+              [
+                ".",
+                "filter",
+                "columnIndex"
+              ]
+            ]
+          ],
           [
             "if",
             [
               "matchesOperator",
               "cell",
-              [".", "filter", "operator"],
-              [".", "filter", "value"]
+              [
+                ".",
+                "filter",
+                "operator"
+              ],
+              [
+                ".",
+                "filter",
+                "value"
+              ]
             ],
-            ["begin", ["assign", [".", "summary", "soloMatches"], "+=", 1]]
-          ],
-          ["define", "key", ["valueKey", "cell"]],
-          [
-            "if",
-            ["not", [".call", "distinctKeys", "has", "key"]],
             [
               "begin",
-              [".call", "distinctKeys", "add", "key"],
+              [
+                "assign",
+                [
+                  ".",
+                  "summary",
+                  "soloMatches"
+                ],
+                "+=",
+                1
+              ]
+            ]
+          ],
+          [
+            "define",
+            "key",
+            [
+              "valueKey",
+              "cell"
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                ".call",
+                "distinctKeys",
+                "has",
+                "key"
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "distinctKeys",
+                "add",
+                "key"
+              ],
               [
                 "recordDistinct",
                 "cell",
-                [".", "filter", "value"],
+                [
+                  ".",
+                  "filter",
+                  "value"
+                ],
                 "expectedLower",
                 "summary"
               ]
@@ -2307,8 +5840,23 @@
             "if",
             [
               "and",
-              ["=", ["typeof", "cell"], "number"],
-              [".call", ["global", "Number"], "isFinite", "cell"]
+              [
+                "=",
+                [
+                  "typeof",
+                  "cell"
+                ],
+                "number"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "cell"
+              ]
             ],
             [
               "begin",
@@ -2317,10 +5865,28 @@
                 "minNum",
                 [
                   "cond",
-                  [["=", "minNum", ["undefined"]], "cell"],
+                  [
+                    [
+                      "=",
+                      "minNum",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    "cell"
+                  ],
                   [
                     "else",
-                    [".call", ["global", "Math"], "min", "minNum", "cell"]
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "min",
+                      "minNum",
+                      "cell"
+                    ]
                   ]
                 ]
               ],
@@ -2329,10 +5895,28 @@
                 "maxNum",
                 [
                   "cond",
-                  [["=", "maxNum", ["undefined"]], "cell"],
+                  [
+                    [
+                      "=",
+                      "maxNum",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    "cell"
+                  ],
                   [
                     "else",
-                    [".call", ["global", "Math"], "max", "maxNum", "cell"]
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "max",
+                      "maxNum",
+                      "cell"
+                    ]
                   ]
                 ]
               ]
@@ -2343,8 +5927,26 @@
           "if",
           [
             "and",
-            ["not", ["=", "minNum", ["undefined"]]],
-            ["not", ["=", "maxNum", ["undefined"]]]
+            [
+              "not",
+              [
+                "=",
+                "minNum",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                "maxNum",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
           [
             "begin",
@@ -2354,13 +5956,24 @@
               "numericRange",
               [
                 "object/spread",
-                ["kv", "max", "maxNum"],
-                ["kv", "min", "minNum"]
+                [
+                  "kv",
+                  "max",
+                  "maxNum"
+                ],
+                [
+                  "kv",
+                  "min",
+                  "minNum"
+                ]
               ]
             ]
           ]
         ],
-        ["return", "summary"]
+        [
+          "return",
+          "summary"
+        ]
       ]
     },
     {
@@ -2368,13 +5981,27 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rows", "readonly (readonly unknown[])[]"],
-        ["filter", "ExtractedFilter"]
+        [
+          "rows",
+          "readonly (readonly unknown[])[]"
+        ],
+        [
+          "filter",
+          "ExtractedFilter"
+        ]
       ],
       "returns": "EmptyFilterDiagnostic",
       "body": [
         "begin",
-        ["define", "summary", ["summarizeColumnForFilter", "rows", "filter"]],
+        [
+          "define",
+          "summary",
+          [
+            "summarizeColumnForFilter",
+            "rows",
+            "filter"
+          ]
+        ],
         [
           "define-destr",
           "{\n    caseMatches,\n    numericRange,\n    sampleValues,\n    soloMatches,\n    typeMismatches,\n  }",
@@ -2395,42 +6022,126 @@
               "...",
               [
                 "cond",
-                [["=", [".", "caseMatches", "length"], 0], ["object/spread"]],
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "caseMatches",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
                 [
                   "else",
-                  ["object/spread", ["kv", "caseMatches", "caseMatches"]]
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "caseMatches",
+                      "caseMatches"
+                    ]
+                  ]
                 ]
               ]
             ],
-            ["kv", "column", [".", "filter", "column"]],
-            ["kv", "expected", ["render", [".", "filter", "value"]]],
+            [
+              "kv",
+              "column",
+              [
+                ".",
+                "filter",
+                "column"
+              ]
+            ],
+            [
+              "kv",
+              "expected",
+              [
+                "render",
+                [
+                  ".",
+                  "filter",
+                  "value"
+                ]
+              ]
+            ],
             [
               "kv",
               "hint",
               [
                 "cond",
                 [
-                  ["=", "soloMatches", 0],
-                  ["buildFilterHint", "filter", "summary"]
+                  [
+                    "=",
+                    "soloMatches",
+                    0
+                  ],
+                  [
+                    "buildFilterHint",
+                    "filter",
+                    "summary"
+                  ]
                 ],
                 [
                   "else",
                   [
                     "template",
-                    ["quote", "Filter \""],
-                    [".", "filter", "relation"],
-                    ["quote", "."],
-                    [".", "filter", "column"],
-                    ["quote", " "],
-                    [".", "filter", "operator"],
-                    ["quote", " "],
+                    [
+                      "quote",
+                      "Filter \""
+                    ],
+                    [
+                      ".",
+                      "filter",
+                      "relation"
+                    ],
+                    [
+                      "quote",
+                      "."
+                    ],
+                    [
+                      ".",
+                      "filter",
+                      "column"
+                    ],
+                    [
+                      "quote",
+                      " "
+                    ],
+                    [
+                      ".",
+                      "filter",
+                      "operator"
+                    ],
+                    [
+                      "quote",
+                      " "
+                    ],
                     [
                       ".call",
-                      ["global", "JSON"],
+                      [
+                        "global",
+                        "JSON"
+                      ],
                       "stringify",
-                      ["render", [".", "filter", "value"]]
+                      [
+                        "render",
+                        [
+                          ".",
+                          "filter",
+                          "value"
+                        ]
+                      ]
                     ],
-                    ["quote", "\" matched "],
+                    [
+                      "quote",
+                      "\" matched "
+                    ],
                     "soloMatches",
                     [
                       "quote",
@@ -2445,36 +6156,105 @@
               "kind",
               [
                 "cond",
-                [["=", "soloMatches", 0], "empty-filter"],
-                ["else", "conjunction-empty"]
-              ]
-            ],
-            [
-              "...",
-              [
-                "cond",
-                [["=", "numericRange", ["undefined"]], ["object/spread"]],
                 [
-                  "else",
-                  ["object/spread", ["kv", "numericRange", "numericRange"]]
-                ]
-              ]
-            ],
-            ["kv", "operator", [".", "filter", "operator"]],
-            ["kv", "relation", [".", "filter", "relation"]],
-            ["kv", "sampleValues", "sampleValues"],
-            ["kv", "soloMatches", "soloMatches"],
-            [
-              "...",
-              [
-                "cond",
-                [
-                  ["=", [".", "typeMismatches", "length"], 0],
-                  ["object/spread"]
+                  [
+                    "=",
+                    "soloMatches",
+                    0
+                  ],
+                  "empty-filter"
                 ],
                 [
                   "else",
-                  ["object/spread", ["kv", "typeMismatches", "typeMismatches"]]
+                  "conjunction-empty"
+                ]
+              ]
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "numericRange",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "numericRange",
+                      "numericRange"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "operator",
+              [
+                ".",
+                "filter",
+                "operator"
+              ]
+            ],
+            [
+              "kv",
+              "relation",
+              [
+                ".",
+                "filter",
+                "relation"
+              ]
+            ],
+            [
+              "kv",
+              "sampleValues",
+              "sampleValues"
+            ],
+            [
+              "kv",
+              "soloMatches",
+              "soloMatches"
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "typeMismatches",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "typeMismatches",
+                      "typeMismatches"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -2486,15 +6266,48 @@
       "name": "probeEmptyQuery",
       "doc": "Probes an empty query by testing each single-relation literal filter on its own and reporting case mismatches, type mismatches, numeric ranges, sample values, or conjunction-only emptiness.",
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"], ["query", "unknown"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "query",
+          "unknown"
+        ]
+      ],
       "returns": "readonly EmptyFilterDiagnostic[]",
       "body": [
         "begin",
-        ["define", "filters", ["extractFiltersFromQuery", "database", "query"]],
+        [
+          "define",
+          "filters",
+          [
+            "extractFiltersFromQuery",
+            "database",
+            "query"
+          ]
+        ],
         [
           "if",
-          ["=", [".", "filters", "length"], 0],
-          ["begin", ["return", ["array/make"]]]
+          [
+            "=",
+            [
+              ".",
+              "filters",
+              "length"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -2505,10 +6318,20 @@
             "map",
             [
               "lambda",
-              ["filter"],
+              [
+                "filter"
+              ],
               [
                 "diagnoseSingleFilter",
-                ["rowsOf", "database", [".", "filter", "relation"]],
+                [
+                  "rowsOf",
+                  "database",
+                  [
+                    ".",
+                    "filter",
+                    "relation"
+                  ]
+                ],
                 "filter"
               ]
             ]
@@ -2521,7 +6344,21 @@
             ".call",
             "results",
             "filter",
-            ["lambda", ["diag"], ["=", [".", "diag", "soloMatches"], 0]]
+            [
+              "lambda",
+              [
+                "diag"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "diag",
+                  "soloMatches"
+                ],
+                0
+              ]
+            ]
           ]
         ],
         [
@@ -2529,10 +6366,21 @@
           [
             "cond",
             [
-              ["number/greaterThan", [".", "zeroMatches", "length"], 0],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "zeroMatches",
+                  "length"
+                ],
+                0
+              ],
               "zeroMatches"
             ],
-            ["else", "results"]
+            [
+              "else",
+              "results"
+            ]
           ]
         ]
       ]
@@ -2543,11 +6391,61 @@
       "name": "flipFilterOp is an involution on comparison filter operators",
       "goal": [
         "and",
-        ["=", ["flipFilterOp", ["flipFilterOp", "<"]], "<"],
-        ["=", ["flipFilterOp", ["flipFilterOp", "<="]], "<="],
-        ["=", ["flipFilterOp", ["flipFilterOp", ">"]], ">"],
-        ["=", ["flipFilterOp", ["flipFilterOp", ">="]], ">="],
-        ["=", ["flipFilterOp", ["flipFilterOp", "="]], "="]
+        [
+          "=",
+          [
+            "flipFilterOp",
+            [
+              "flipFilterOp",
+              "<"
+            ]
+          ],
+          "<"
+        ],
+        [
+          "=",
+          [
+            "flipFilterOp",
+            [
+              "flipFilterOp",
+              "<="
+            ]
+          ],
+          "<="
+        ],
+        [
+          "=",
+          [
+            "flipFilterOp",
+            [
+              "flipFilterOp",
+              ">"
+            ]
+          ],
+          ">"
+        ],
+        [
+          "=",
+          [
+            "flipFilterOp",
+            [
+              "flipFilterOp",
+              ">="
+            ]
+          ],
+          ">="
+        ],
+        [
+          "=",
+          [
+            "flipFilterOp",
+            [
+              "flipFilterOp",
+              "="
+            ]
+          ],
+          "="
+        ]
       ]
     },
     {
@@ -2556,16 +6454,38 @@
         "not",
         [
           "exists",
-          ["?c"],
+          [
+            "?c"
+          ],
           [
             "and",
-            ["schema/fits?", "?c", "value/number?"],
-            ["number/greaterThanOrEqualTo", "?c", 0],
-            ["number/lessThanOrEqualTo", "?c", 1],
+            [
+              "schema/fits?",
+              "?c",
+              "value/number?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?c",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?c",
+              1
+            ],
             [
               "number/greaterThan",
-              ["fkConfidence", "?c", false],
-              ["fkConfidence", "?c", true]
+              [
+                "fkConfidence",
+                "?c",
+                false
+              ],
+              [
+                "fkConfidence",
+                "?c",
+                true
+              ]
             ]
           ]
         ]

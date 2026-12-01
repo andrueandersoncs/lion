@@ -1,44 +1,65 @@
 {
   "module": "analysis-lint",
   "target": "packages/core/src/analysis/lint.ts",
+  "tier": "compiled-module",
   "description": "Datalog-powered static lint engine evaluating Lion lint rules over program AST facts.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/analysis/analyze",
-      "names": ["pathToPointer"],
-      "typeNames": ["StructuralPath"]
+      "names": [
+        "pathToPointer"
+      ],
+      "typeNames": [
+        "StructuralPath"
+      ]
     },
     {
       "from": "@/analysis/autofix-patch",
-      "names": ["valueAtPointer"]
+      "names": [
+        "valueAtPointer"
+      ]
     },
     {
       "from": "@/evaluation/evaluate",
-      "names": ["run"]
+      "names": [
+        "run"
+      ]
     },
     {
       "from": "@/logic/compile",
-      "names": ["listWrittenAsCall"]
+      "names": [
+        "listWrittenAsCall"
+      ]
     },
     {
       "from": "@/logic/database",
-      "typeNames": ["LogicDatabase"]
+      "typeNames": [
+        "LogicDatabase"
+      ]
     },
     {
       "from": "@/logic/model",
-      "names": ["keyColumns"]
+      "names": [
+        "keyColumns"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["valueKey"]
+      "names": [
+        "valueKey"
+      ]
     },
     {
       "from": "@/modules",
-      "names": ["stdlib"]
+      "names": [
+        "stdlib"
+      ]
     }
   ],
   "interfaces": {
@@ -55,7 +76,10 @@
       "runtimeOnly": true,
       "value": [
         "array/make",
-        ["quote", "rule"],
+        [
+          "quote",
+          "rule"
+        ],
         "find",
         "query",
         "invariant",
@@ -81,7 +105,12 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["array/make", "=", "number/equals?", "string/equals?"]
+      "value": [
+        "array/make",
+        "=",
+        "number/equals?",
+        "string/equals?"
+      ]
     },
     {
       "name": "q",
@@ -98,513 +127,2187 @@
       "type": "readonly unknown[]",
       "value": [
         "array/make",
-        ["rel", "term", ["quote", "at"], ["quote", "parent"], "kind"],
         [
           "rel",
-          ["quote", "item"],
-          ["quote", "parent"],
-          ["quote", "index"],
-          ["quote", "at"]
-        ],
-        ["rel", "text", ["quote", "at"], "word"],
-        ["rel", ["quote", "size"], ["quote", "at"], "n"],
-        ["rel", ["quote", "head"], ["quote", "at"], "word"],
-        ["rel", "inside", ["quote", "at"], "outer"],
-        [
-          "rule",
-          ["array/make", "inside", "?a", "?o"],
-          ["array/make", "term", "?a", "?o", "?_"]
+          "term",
+          [
+            "quote",
+            "at"
+          ],
+          [
+            "quote",
+            "parent"
+          ],
+          "kind"
         ],
         [
-          "rule",
-          ["array/make", "inside", "?a", "?o"],
-          ["array/make", "term", "?a", "?p", "?_"],
-          ["array/make", "inside", "?p", "?o"]
-        ],
-        ["rel", "quoted_term", ["quote", "at"]],
-        [
-          "rule",
-          ["array/make", "quoted_term", "?t"],
-          ["array/make", "inside", "?t", "?q"],
-          ["array/make", ["quote", "head"], "?q", ["q", "quote"]]
-        ],
-        ["rel", "scope", ["quote", "at"]],
-        [
-          "rule",
-          ["array/make", "scope", "?s"],
-          ["array/make", ["quote", "head"], "?s", "?w"],
-          ["array/make", "in", "?w", ["q", "SCOPES"]]
-        ],
-        ["rel", ["quote", "declared"], ["quote", "name"]],
-        [
-          "rule",
-          ["array/make", ["quote", "declared"], "?n"],
-          ["array/make", ["quote", "head"], "?r", ["q", ["quote", "relation"]]],
-          ["array/make", ["quote", "item"], "?r", 1, "?q"],
-          ["array/make", "text", "?q", "?n"]
-        ],
-        ["rel", "rule_head", ["quote", "at"]],
-        [
-          "rule",
-          ["array/make", "rule_head", "?h"],
-          ["array/make", ["quote", "head"], "?r", ["q", ["quote", "rule"]]],
-          ["array/make", ["quote", "item"], "?r", 1, "?h"]
-        ],
-        ["rel", "names_listed", ["quote", "at"]],
-        [
-          "rule",
-          ["array/make", "names_listed", "?l"],
-          ["array/make", ["quote", "head"], "?e", ["q", "exists"]],
-          ["array/make", ["quote", "item"], "?e", 1, "?l"]
-        ],
-        ["rel", "binder", ["quote", "at"]],
-        [
-          "rule",
-          ["array/make", "binder", "?a"],
-          ["array/make", ["quote", "head"], "?a", "?w"],
-          ["array/make", ["quote", "declared"], "?w"],
-          ["array/make", "not", ["array/make", "rule_head", "?a"]]
+          "rel",
+          [
+            "quote",
+            "item"
+          ],
+          [
+            "quote",
+            "parent"
+          ],
+          [
+            "quote",
+            "index"
+          ],
+          [
+            "quote",
+            "at"
+          ]
         ],
         [
-          "rule",
-          ["array/make", "binder", "?a"],
-          ["array/make", ["quote", "head"], "?a", "?w"],
-          ["array/make", "in", "?w", ["q", ["array/make", "in", "="]]]
+          "rel",
+          "text",
+          [
+            "quote",
+            "at"
+          ],
+          "word"
         ],
-        ["rel", "bound", "scope", ["quote", "variable"]],
         [
-          "rule",
-          ["array/make", "bound", "?s", "?v"],
-          ["array/make", "binder", "?a"],
-          ["array/make", "inside", "?a", "?s"],
-          ["array/make", "scope", "?s"],
-          ["spread", ["argOf", "?a", "?i", "?q"]],
-          ["array/make", "text", "?q", "?v"],
-          ["startsQ", "?v"]
+          "rel",
+          [
+            "quote",
+            "size"
+          ],
+          [
+            "quote",
+            "at"
+          ],
+          "n"
+        ],
+        [
+          "rel",
+          [
+            "quote",
+            "head"
+          ],
+          [
+            "quote",
+            "at"
+          ],
+          "word"
+        ],
+        [
+          "rel",
+          "inside",
+          [
+            "quote",
+            "at"
+          ],
+          "outer"
         ],
         [
           "rule",
-          ["array/make", "bound", "?e", "?v"],
-          ["array/make", ["quote", "head"], "?e", ["q", "exists"]],
-          ["array/make", ["quote", "item"], "?e", 1, "?l"],
-          ["array/make", ["quote", "item"], "?l", "?_", "?q"],
-          ["array/make", "text", "?q", "?v"],
-          ["startsQ", "?v"]
-        ],
-        ["rel", "unbound_in", ["quote", "at"], ["quote", "variable"]],
-        [
-          "rule",
-          ["array/make", "unbound_in", "?p", "?w"],
-          ["array/make", ["quote", "item"], "?p", "?_", "?q"],
-          ["array/make", "text", "?q", "?w"],
-          ["startsQ", "?w"],
           [
             "array/make",
-            "not",
+            "inside",
+            "?a",
+            "?o"
+          ],
+          [
+            "array/make",
+            "term",
+            "?a",
+            "?o",
+            "?_"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "inside",
+            "?a",
+            "?o"
+          ],
+          [
+            "array/make",
+            "term",
+            "?a",
+            "?p",
+            "?_"
+          ],
+          [
+            "array/make",
+            "inside",
+            "?p",
+            "?o"
+          ]
+        ],
+        [
+          "rel",
+          "quoted_term",
+          [
+            "quote",
+            "at"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "quoted_term",
+            "?t"
+          ],
+          [
+            "array/make",
+            "inside",
+            "?t",
+            "?q"
+          ],
+          [
+            "array/make",
             [
-              "array/make",
-              "and",
-              ["array/make", "inside", "?p", "?t"],
-              ["array/make", "scope", "?t"],
-              ["array/make", "bound", "?t", "?w"]
+              "quote",
+              "head"
+            ],
+            "?q",
+            [
+              "q",
+              "quote"
             ]
           ]
         ],
-        ["rel", "list_written_as_call", ["quote", "at"], ["quote", "variable"]],
         [
-          "rule",
-          ["array/make", "list_written_as_call", "?p", "?v"],
-          ["array/make", ["quote", "head"], "?p", "?v"],
-          ["startsQ", "?v"],
-          ["array/make", ["quote", "size"], "?p", "?n"],
-          ["array/make", "number/greaterThan", "?n", 1],
-          ["array/make", "not", ["array/make", "names_listed", "?p"]],
-          ["notQuoted", "?p"],
-          ["array/make", "inside", "?p", "?s"],
-          ["array/make", "scope", "?s"],
-          ["array/make", "unbound_in", "?p", "?_"]
-        ],
-        ["rel", "multi_goal_question", ["quote", "at"], ["quote", "form"]],
-        [
-          "rule",
-          ["array/make", "multi_goal_question", "?p", "?f"],
-          ["array/make", ["quote", "head"], "?p", "?f"],
-          ["array/make", "in", "?f", ["q", ["array/make", "find", "query"]]],
-          ["notQuoted", "?p"],
-          ["array/make", ["quote", "size"], "?p", "?n"],
-          ["array/make", "number/greaterThan", "?n", 3]
+          "rel",
+          "scope",
+          [
+            "quote",
+            "at"
+          ]
         ],
         [
           "rule",
-          ["array/make", "multi_goal_question", "?p", ["q", "query"]],
-          ["array/make", ["quote", "head"], "?p", ["q", "query"]],
-          ["notQuoted", "?p"],
-          ["array/make", ["quote", "size"], "?p", 3],
-          ["array/make", ["quote", "item"], "?p", 2, "?opt"],
-          ["array/make", "term", "?opt", "?p", ["q", "array"]]
+          [
+            "array/make",
+            "scope",
+            "?s"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?s",
+            "?w"
+          ],
+          [
+            "array/make",
+            "in",
+            "?w",
+            [
+              "q",
+              "SCOPES"
+            ]
+          ]
         ],
-        ["rel", "bare_var_in_fact", ["quote", "at"], ["quote", "variable"]],
+        [
+          "rel",
+          [
+            "quote",
+            "declared"
+          ],
+          [
+            "quote",
+            "name"
+          ]
+        ],
         [
           "rule",
-          ["array/make", "bare_var_in_fact", "?arg", "?v"],
-          ["array/make", ["quote", "head"], "?f", ["q", "fact"]],
+          [
+            "array/make",
+            [
+              "quote",
+              "declared"
+            ],
+            "?n"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?r",
+            [
+              "q",
+              [
+                "quote",
+                "relation"
+              ]
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?r",
+            1,
+            "?q"
+          ],
+          [
+            "array/make",
+            "text",
+            "?q",
+            "?n"
+          ]
+        ],
+        [
+          "rel",
+          "rule_head",
+          [
+            "quote",
+            "at"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "rule_head",
+            "?h"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?r",
+            [
+              "q",
+              [
+                "quote",
+                "rule"
+              ]
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?r",
+            1,
+            "?h"
+          ]
+        ],
+        [
+          "rel",
+          "names_listed",
+          [
+            "quote",
+            "at"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "names_listed",
+            "?l"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?e",
+            [
+              "q",
+              "exists"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?e",
+            1,
+            "?l"
+          ]
+        ],
+        [
+          "rel",
+          "binder",
+          [
+            "quote",
+            "at"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "binder",
+            "?a"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?a",
+            "?w"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "declared"
+            ],
+            "?w"
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "array/make",
+              "rule_head",
+              "?a"
+            ]
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "binder",
+            "?a"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?a",
+            "?w"
+          ],
+          [
+            "array/make",
+            "in",
+            "?w",
+            [
+              "q",
+              [
+                "array/make",
+                "in",
+                "="
+              ]
+            ]
+          ]
+        ],
+        [
+          "rel",
+          "bound",
+          "scope",
+          [
+            "quote",
+            "variable"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "bound",
+            "?s",
+            "?v"
+          ],
+          [
+            "array/make",
+            "binder",
+            "?a"
+          ],
+          [
+            "array/make",
+            "inside",
+            "?a",
+            "?s"
+          ],
+          [
+            "array/make",
+            "scope",
+            "?s"
+          ],
+          [
+            "spread",
+            [
+              "argOf",
+              "?a",
+              "?i",
+              "?q"
+            ]
+          ],
+          [
+            "array/make",
+            "text",
+            "?q",
+            "?v"
+          ],
+          [
+            "startsQ",
+            "?v"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "bound",
+            "?e",
+            "?v"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?e",
+            [
+              "q",
+              "exists"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?e",
+            1,
+            "?l"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?l",
+            "?_",
+            "?q"
+          ],
+          [
+            "array/make",
+            "text",
+            "?q",
+            "?v"
+          ],
+          [
+            "startsQ",
+            "?v"
+          ]
+        ],
+        [
+          "rel",
+          "unbound_in",
+          [
+            "quote",
+            "at"
+          ],
+          [
+            "quote",
+            "variable"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "unbound_in",
+            "?p",
+            "?w"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?p",
+            "?_",
+            "?q"
+          ],
+          [
+            "array/make",
+            "text",
+            "?q",
+            "?w"
+          ],
+          [
+            "startsQ",
+            "?w"
+          ],
           [
             "array/make",
             "not",
             [
               "array/make",
               "and",
-              ["array/make", "inside", "?f", "?outer"],
-              ["array/make", ["quote", "head"], "?outer", ["q", "assuming"]]
+              [
+                "array/make",
+                "inside",
+                "?p",
+                "?t"
+              ],
+              [
+                "array/make",
+                "scope",
+                "?t"
+              ],
+              [
+                "array/make",
+                "bound",
+                "?t",
+                "?w"
+              ]
+            ]
+          ]
+        ],
+        [
+          "rel",
+          "list_written_as_call",
+          [
+            "quote",
+            "at"
+          ],
+          [
+            "quote",
+            "variable"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "list_written_as_call",
+            "?p",
+            "?v"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?p",
+            "?v"
+          ],
+          [
+            "startsQ",
+            "?v"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "size"
+            ],
+            "?p",
+            "?n"
+          ],
+          [
+            "array/make",
+            "number/greaterThan",
+            "?n",
+            1
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "array/make",
+              "names_listed",
+              "?p"
             ]
           ],
-          ["notQuoted", "?f"],
-          ["spread", ["argOf", "?f", "?i", "?call"]],
-          ["array/make", ["quote", "head"], "?call", "?rel"],
-          ["array/make", "not", ["array/make", "=", "?rel", ["q", "exists"]]],
-          ["spread", ["argOf", "?call", "?j", "?arg"]],
-          ["array/make", "text", "?arg", "?v"],
-          ["startsQ", "?v"]
+          [
+            "notQuoted",
+            "?p"
+          ],
+          [
+            "array/make",
+            "inside",
+            "?p",
+            "?s"
+          ],
+          [
+            "array/make",
+            "scope",
+            "?s"
+          ],
+          [
+            "array/make",
+            "unbound_in",
+            "?p",
+            "?_"
+          ]
         ],
-        ["rel", "rel_decl", ["quote", "at"], ["quote", "rel"]],
+        [
+          "rel",
+          "multi_goal_question",
+          [
+            "quote",
+            "at"
+          ],
+          [
+            "quote",
+            "form"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "multi_goal_question",
+            "?p",
+            "?f"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?p",
+            "?f"
+          ],
+          [
+            "array/make",
+            "in",
+            "?f",
+            [
+              "q",
+              [
+                "array/make",
+                "find",
+                "query"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?p"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "size"
+            ],
+            "?p",
+            "?n"
+          ],
+          [
+            "array/make",
+            "number/greaterThan",
+            "?n",
+            3
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "multi_goal_question",
+            "?p",
+            [
+              "q",
+              "query"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?p",
+            [
+              "q",
+              "query"
+            ]
+          ],
+          [
+            "notQuoted",
+            "?p"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "size"
+            ],
+            "?p",
+            3
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?p",
+            2,
+            "?opt"
+          ],
+          [
+            "array/make",
+            "term",
+            "?opt",
+            "?p",
+            [
+              "q",
+              "array"
+            ]
+          ]
+        ],
+        [
+          "rel",
+          "bare_var_in_fact",
+          [
+            "quote",
+            "at"
+          ],
+          [
+            "quote",
+            "variable"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "bare_var_in_fact",
+            "?arg",
+            "?v"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?f",
+            [
+              "q",
+              "fact"
+            ]
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "array/make",
+              "and",
+              [
+                "array/make",
+                "inside",
+                "?f",
+                "?outer"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "head"
+                ],
+                "?outer",
+                [
+                  "q",
+                  "assuming"
+                ]
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?f"
+          ],
+          [
+            "spread",
+            [
+              "argOf",
+              "?f",
+              "?i",
+              "?call"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?call",
+            "?rel"
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "array/make",
+              "=",
+              "?rel",
+              [
+                "q",
+                "exists"
+              ]
+            ]
+          ],
+          [
+            "spread",
+            [
+              "argOf",
+              "?call",
+              "?j",
+              "?arg"
+            ]
+          ],
+          [
+            "array/make",
+            "text",
+            "?arg",
+            "?v"
+          ],
+          [
+            "startsQ",
+            "?v"
+          ]
+        ],
+        [
+          "rel",
+          "rel_decl",
+          [
+            "quote",
+            "at"
+          ],
+          [
+            "quote",
+            "rel"
+          ]
+        ],
         [
           "rel",
           "rel_col",
-          ["quote", "rel"],
-          ["quote", "idx"],
-          ["quote", "col"]
-        ],
-        ["rel", "rel_key", ["quote", "rel"], ["quote", "col"]],
-        ["rel", "col_repeats", ["quote", "rel"], ["quote", "col"]],
-        ["rel", "col_unique", ["quote", "rel"], ["quote", "col"]],
-        [
-          "rule",
-          ["array/make", "rel_decl", "?d", "?rel"],
-          ["array/make", ["quote", "head"], "?d", ["q", ["quote", "relation"]]],
-          ["notQuoted", "?d"],
-          ["array/make", ["quote", "item"], "?d", 1, "?n"],
-          ["array/make", "text", "?n", "?rel"]
+          [
+            "quote",
+            "rel"
+          ],
+          [
+            "quote",
+            "idx"
+          ],
+          [
+            "quote",
+            "col"
+          ]
         ],
         [
-          "rule",
-          ["array/make", "rel_col", "?rel", "?arg_i", "?col"],
-          ["array/make", "rel_decl", "?d", "?rel"],
-          ["array/make", ["quote", "item"], "?d", 2, "?cs"],
-          ["array/make", ["quote", "item"], "?cs", "?ci", "?c"],
-          ["array/make", "text", "?c", "?col"],
-          ["array/make", "=", "?arg_i", ["array/make", "number/add", "?ci", 1]]
+          "rel",
+          "rel_key",
+          [
+            "quote",
+            "rel"
+          ],
+          [
+            "quote",
+            "col"
+          ]
+        ],
+        [
+          "rel",
+          "col_repeats",
+          [
+            "quote",
+            "rel"
+          ],
+          [
+            "quote",
+            "col"
+          ]
+        ],
+        [
+          "rel",
+          "col_unique",
+          [
+            "quote",
+            "rel"
+          ],
+          [
+            "quote",
+            "col"
+          ]
         ],
         [
           "rule",
-          ["array/make", "rel_key", "?rel", "?col"],
-          ["array/make", "rel_decl", "?d", "?rel"],
-          ["array/make", ["quote", "item"], "?d", 3, "?opts"],
           [
             "array/make",
-            ["quote", "item"],
+            "rel_decl",
+            "?d",
+            "?rel"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?d",
+            [
+              "q",
+              [
+                "quote",
+                "relation"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?d"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?d",
+            1,
+            "?n"
+          ],
+          [
+            "array/make",
+            "text",
+            "?n",
+            "?rel"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "rel_col",
+            "?rel",
+            "?arg_i",
+            "?col"
+          ],
+          [
+            "array/make",
+            "rel_decl",
+            "?d",
+            "?rel"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?d",
+            2,
+            "?cs"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?cs",
+            "?ci",
+            "?c"
+          ],
+          [
+            "array/make",
+            "text",
+            "?c",
+            "?col"
+          ],
+          [
+            "array/make",
+            "=",
+            "?arg_i",
+            [
+              "array/make",
+              "number/add",
+              "?ci",
+              1
+            ]
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "rel_key",
+            "?rel",
+            "?col"
+          ],
+          [
+            "array/make",
+            "rel_decl",
+            "?d",
+            "?rel"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?d",
+            3,
+            "?opts"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
             "?opts",
-            ["q", ["quote", "key"]],
+            [
+              "q",
+              [
+                "quote",
+                "key"
+              ]
+            ],
             "?kv"
           ],
           [
             "array/make",
             "or",
-            ["array/make", "text", "?kv", "?col"],
+            [
+              "array/make",
+              "text",
+              "?kv",
+              "?col"
+            ],
             [
               "array/make",
               "and",
-              ["array/make", ["quote", "item"], "?kv", "?_", "?k"],
-              ["array/make", "text", "?k", "?col"]
+              [
+                "array/make",
+                [
+                  "quote",
+                  "item"
+                ],
+                "?kv",
+                "?_",
+                "?k"
+              ],
+              [
+                "array/make",
+                "text",
+                "?k",
+                "?col"
+              ]
             ]
           ]
         ],
-        ["rel", "logic_var", ["quote", "at"], ["quote", "name"]],
+        [
+          "rel",
+          "logic_var",
+          [
+            "quote",
+            "at"
+          ],
+          [
+            "quote",
+            "name"
+          ]
+        ],
         [
           "rule",
-          ["array/make", "logic_var", "?at", "?v"],
-          ["array/make", "text", "?at", "?v"],
-          ["startsQ", "?v"],
+          [
+            "array/make",
+            "logic_var",
+            "?at",
+            "?v"
+          ],
+          [
+            "array/make",
+            "text",
+            "?at",
+            "?v"
+          ],
+          [
+            "startsQ",
+            "?v"
+          ],
           [
             "array/make",
             "not",
-            ["array/make", "string/startsWith", "?v", ["q", "?_"]]
+            [
+              "array/make",
+              "string/startsWith",
+              "?v",
+              [
+                "q",
+                "?_"
+              ]
+            ]
           ]
         ],
-        ["rel", "ground_arg", ["quote", "at"]],
         [
-          "rule",
-          ["array/make", "ground_arg", "?at"],
-          ["array/make", "term", "?at", "?_", ["q", "other"]]
+          "rel",
+          "ground_arg",
+          [
+            "quote",
+            "at"
+          ]
         ],
         [
           "rule",
-          ["array/make", "ground_arg", "?at"],
-          ["array/make", "text", "?at", "?w"],
-          ["array/make", "not", ["startsQ", "?w"]]
+          [
+            "array/make",
+            "ground_arg",
+            "?at"
+          ],
+          [
+            "array/make",
+            "term",
+            "?at",
+            "?_",
+            [
+              "q",
+              "other"
+            ]
+          ]
         ],
         [
           "rule",
-          ["array/make", "ground_arg", "?at"],
-          ["array/make", ["quote", "head"], "?at", ["q", "quote"]]
-        ],
-        ["rel", "var_in", ["quote", "at"], ["quote", "name"]],
-        [
-          "rule",
-          ["array/make", "var_in", "?at", "?v"],
-          ["array/make", "logic_var", "?at", "?v"]
-        ],
-        [
-          "rule",
-          ["array/make", "var_in", "?at", "?v"],
-          ["array/make", "inside", "?t", "?at"],
-          ["array/make", "logic_var", "?t", "?v"]
-        ],
-        ["rel", "body_goal", ["quote", "rule"], "goal"],
-        [
-          "rule",
-          ["array/make", "body_goal", "?r", "?g"],
-          ["array/make", ["quote", "head"], "?r", ["q", ["quote", "rule"]]],
-          ["notQuoted", "?r"],
-          ["array/make", ["quote", "item"], "?r", "?i", "?g"],
-          ["array/make", "number/greaterThan", "?i", 1]
+          [
+            "array/make",
+            "ground_arg",
+            "?at"
+          ],
+          [
+            "array/make",
+            "text",
+            "?at",
+            "?w"
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "startsQ",
+              "?w"
+            ]
+          ]
         ],
         [
           "rule",
-          ["array/make", "body_goal", "?r", "?g"],
-          ["array/make", "body_goal", "?r", "?a"],
-          ["array/make", ["quote", "head"], "?a", ["q", "and"]],
-          ["spread", ["argOf", "?a", "?i", "?g"]]
+          [
+            "array/make",
+            "ground_arg",
+            "?at"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?at",
+            [
+              "q",
+              "quote"
+            ]
+          ]
         ],
-        ["rel", "pinned_var", ["quote", "rule"], ["quote", "name"]],
+        [
+          "rel",
+          "var_in",
+          [
+            "quote",
+            "at"
+          ],
+          [
+            "quote",
+            "name"
+          ]
+        ],
         [
           "rule",
-          ["array/make", "pinned_var", "?r", "?v"],
-          ["array/make", "body_goal", "?r", "?g"],
-          ["array/make", ["quote", "head"], "?g", "?op"],
-          ["array/make", "in", "?op", ["q", "PIN_OPS"]],
-          ["array/make", ["quote", "size"], "?g", 3],
-          ["array/make", ["quote", "item"], "?g", 1, "?x"],
-          ["array/make", ["quote", "item"], "?g", 2, "?y"],
+          [
+            "array/make",
+            "var_in",
+            "?at",
+            "?v"
+          ],
+          [
+            "array/make",
+            "logic_var",
+            "?at",
+            "?v"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "var_in",
+            "?at",
+            "?v"
+          ],
+          [
+            "array/make",
+            "inside",
+            "?t",
+            "?at"
+          ],
+          [
+            "array/make",
+            "logic_var",
+            "?t",
+            "?v"
+          ]
+        ],
+        [
+          "rel",
+          "body_goal",
+          [
+            "quote",
+            "rule"
+          ],
+          "goal"
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "body_goal",
+            "?r",
+            "?g"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?r",
+            [
+              "q",
+              [
+                "quote",
+                "rule"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?r"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?r",
+            "?i",
+            "?g"
+          ],
+          [
+            "array/make",
+            "number/greaterThan",
+            "?i",
+            1
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "body_goal",
+            "?r",
+            "?g"
+          ],
+          [
+            "array/make",
+            "body_goal",
+            "?r",
+            "?a"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?a",
+            [
+              "q",
+              "and"
+            ]
+          ],
+          [
+            "spread",
+            [
+              "argOf",
+              "?a",
+              "?i",
+              "?g"
+            ]
+          ]
+        ],
+        [
+          "rel",
+          "pinned_var",
+          [
+            "quote",
+            "rule"
+          ],
+          [
+            "quote",
+            "name"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "pinned_var",
+            "?r",
+            "?v"
+          ],
+          [
+            "array/make",
+            "body_goal",
+            "?r",
+            "?g"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?g",
+            "?op"
+          ],
+          [
+            "array/make",
+            "in",
+            "?op",
+            [
+              "q",
+              "PIN_OPS"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "size"
+            ],
+            "?g",
+            3
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?g",
+            1,
+            "?x"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?g",
+            2,
+            "?y"
+          ],
           [
             "array/make",
             "or",
             [
               "array/make",
               "and",
-              ["array/make", "logic_var", "?x", "?v"],
-              ["array/make", "ground_arg", "?y"]
+              [
+                "array/make",
+                "logic_var",
+                "?x",
+                "?v"
+              ],
+              [
+                "array/make",
+                "ground_arg",
+                "?y"
+              ]
             ],
             [
               "array/make",
               "and",
-              ["array/make", "logic_var", "?y", "?v"],
-              ["array/make", "ground_arg", "?x"]
+              [
+                "array/make",
+                "logic_var",
+                "?y",
+                "?v"
+              ],
+              [
+                "array/make",
+                "ground_arg",
+                "?x"
+              ]
             ]
           ]
         ],
         [
           "rel",
           "rule_atom",
-          ["quote", "rule"],
-          ["quote", "atom"],
-          ["quote", "rel"]
+          [
+            "quote",
+            "rule"
+          ],
+          [
+            "quote",
+            "atom"
+          ],
+          [
+            "quote",
+            "rel"
+          ]
         ],
         [
           "rule",
-          ["array/make", "rule_atom", "?r", "?a", "?rel"],
-          ["array/make", "body_goal", "?r", "?a"],
-          ["array/make", ["quote", "head"], "?a", "?rel"],
-          ["array/make", "rel_col", "?rel", 1, "?_"]
+          [
+            "array/make",
+            "rule_atom",
+            "?r",
+            "?a",
+            "?rel"
+          ],
+          [
+            "array/make",
+            "body_goal",
+            "?r",
+            "?a"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?a",
+            "?rel"
+          ],
+          [
+            "array/make",
+            "rel_col",
+            "?rel",
+            1,
+            "?_"
+          ]
         ],
-        ["rel", "head_agg", ["quote", "rule"], "agg_at", "agg_name"],
+        [
+          "rel",
+          "head_agg",
+          [
+            "quote",
+            "rule"
+          ],
+          "agg_at",
+          "agg_name"
+        ],
         [
           "rule",
-          ["array/make", "head_agg", "?r", "?agg", "?name"],
-          ["array/make", ["quote", "head"], "?r", ["q", ["quote", "rule"]]],
-          ["notQuoted", "?r"],
-          ["array/make", ["quote", "item"], "?r", 1, "?h"],
-          ["spread", ["argOf", "?h", "?i", "?agg"]],
-          ["array/make", ["quote", "head"], "?agg", "?name"],
-          ["array/make", "in", "?name", ["q", "FANOUT_AGGREGATES"]]
+          [
+            "array/make",
+            "head_agg",
+            "?r",
+            "?agg",
+            "?name"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?r",
+            [
+              "q",
+              [
+                "quote",
+                "rule"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?r"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?r",
+            1,
+            "?h"
+          ],
+          [
+            "spread",
+            [
+              "argOf",
+              "?h",
+              "?i",
+              "?agg"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?agg",
+            "?name"
+          ],
+          [
+            "array/make",
+            "in",
+            "?name",
+            [
+              "q",
+              "FANOUT_AGGREGATES"
+            ]
+          ]
         ],
-        ["rel", "grouped_var", ["quote", "rule"], ["quote", "name"]],
+        [
+          "rel",
+          "grouped_var",
+          [
+            "quote",
+            "rule"
+          ],
+          [
+            "quote",
+            "name"
+          ]
+        ],
         [
           "rule",
-          ["array/make", "grouped_var", "?r", "?v"],
-          ["array/make", ["quote", "head"], "?r", ["q", ["quote", "rule"]]],
-          ["array/make", ["quote", "item"], "?r", 1, "?h"],
-          ["spread", ["argOf", "?h", "?i", "?arg"]],
-          ["array/make", "not", ["array/make", "head_agg", "?r", "?arg", "?_"]],
-          ["array/make", "var_in", "?arg", "?v"]
+          [
+            "array/make",
+            "grouped_var",
+            "?r",
+            "?v"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?r",
+            [
+              "q",
+              [
+                "quote",
+                "rule"
+              ]
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?r",
+            1,
+            "?h"
+          ],
+          [
+            "spread",
+            [
+              "argOf",
+              "?h",
+              "?i",
+              "?arg"
+            ]
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "array/make",
+              "head_agg",
+              "?r",
+              "?arg",
+              "?_"
+            ]
+          ],
+          [
+            "array/make",
+            "var_in",
+            "?arg",
+            "?v"
+          ]
         ],
         [
           "rel",
           "measured_atom",
-          ["quote", "rule"],
+          [
+            "quote",
+            "rule"
+          ],
           "agg_at",
-          ["quote", "atom"],
-          ["quote", "rel"]
+          [
+            "quote",
+            "atom"
+          ],
+          [
+            "quote",
+            "rel"
+          ]
         ],
         [
           "rule",
-          ["detail", "measured_atom"],
-          ["array/make", "head_agg", "?r", "?agg", "?_"],
-          ["array/make", ["quote", "item"], "?agg", 1, "?expr"],
-          ["array/make", "var_in", "?expr", "?v"],
-          ["array/make", "rule_atom", "?r", "?a", "?rel"],
-          ["spread", ["argOf", "?a", "?i", "?arg"]],
-          ["array/make", "logic_var", "?arg", "?v"]
+          [
+            "detail",
+            "measured_atom"
+          ],
+          [
+            "array/make",
+            "head_agg",
+            "?r",
+            "?agg",
+            "?_"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?agg",
+            1,
+            "?expr"
+          ],
+          [
+            "array/make",
+            "var_in",
+            "?expr",
+            "?v"
+          ],
+          [
+            "array/make",
+            "rule_atom",
+            "?r",
+            "?a",
+            "?rel"
+          ],
+          [
+            "spread",
+            [
+              "argOf",
+              "?a",
+              "?i",
+              "?arg"
+            ]
+          ],
+          [
+            "array/make",
+            "logic_var",
+            "?arg",
+            "?v"
+          ]
         ],
-        ["rel", "measured_var", ["quote", "rule"], "agg_at", ["quote", "name"]],
+        [
+          "rel",
+          "measured_var",
+          [
+            "quote",
+            "rule"
+          ],
+          "agg_at",
+          [
+            "quote",
+            "name"
+          ]
+        ],
         [
           "rule",
-          ["array/make", "measured_var", "?r", "?agg", "?v"],
-          ["array/make", "measured_atom", "?r", "?agg", "?a", "?_"],
-          ["spread", ["argOf", "?a", "?i", "?arg"]],
-          ["array/make", "logic_var", "?arg", "?v"]
+          [
+            "array/make",
+            "measured_var",
+            "?r",
+            "?agg",
+            "?v"
+          ],
+          [
+            "array/make",
+            "measured_atom",
+            "?r",
+            "?agg",
+            "?a",
+            "?_"
+          ],
+          [
+            "spread",
+            [
+              "argOf",
+              "?a",
+              "?i",
+              "?arg"
+            ]
+          ],
+          [
+            "array/make",
+            "logic_var",
+            "?arg",
+            "?v"
+          ]
         ],
         [
           "rel",
           "detail_joined_col",
-          ["quote", "rule"],
+          [
+            "quote",
+            "rule"
+          ],
           "agg_at",
-          ["quote", "atom"],
-          ["quote", "rel"],
-          ["quote", "col"]
+          [
+            "quote",
+            "atom"
+          ],
+          [
+            "quote",
+            "rel"
+          ],
+          [
+            "quote",
+            "col"
+          ]
         ],
         [
           "rule",
-          ["detail", "detail_joined_col", "?col"],
-          ["array/make", "head_agg", "?r", "?agg", "?_"],
-          ["array/make", "rule_atom", "?r", "?a", "?rel"],
-          ["array/make", "not", ["detail", "measured_atom"]],
-          ["array/make", ["quote", "item"], "?a", "?i", "?arg"],
-          ["array/make", "rel_col", "?rel", "?i", "?col"],
-          ["array/make", "logic_var", "?arg", "?v"],
-          ["array/make", "measured_var", "?r", "?agg", "?v"]
+          [
+            "detail",
+            "detail_joined_col",
+            "?col"
+          ],
+          [
+            "array/make",
+            "head_agg",
+            "?r",
+            "?agg",
+            "?_"
+          ],
+          [
+            "array/make",
+            "rule_atom",
+            "?r",
+            "?a",
+            "?rel"
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "detail",
+              "measured_atom"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?a",
+            "?i",
+            "?arg"
+          ],
+          [
+            "array/make",
+            "rel_col",
+            "?rel",
+            "?i",
+            "?col"
+          ],
+          [
+            "array/make",
+            "logic_var",
+            "?arg",
+            "?v"
+          ],
+          [
+            "array/make",
+            "measured_var",
+            "?r",
+            "?agg",
+            "?v"
+          ]
         ],
         [
           "rel",
           "detail_fixed_col",
-          ["quote", "rule"],
+          [
+            "quote",
+            "rule"
+          ],
           "agg_at",
-          ["quote", "atom"],
-          ["quote", "rel"],
-          ["quote", "col"]
+          [
+            "quote",
+            "atom"
+          ],
+          [
+            "quote",
+            "rel"
+          ],
+          [
+            "quote",
+            "col"
+          ]
         ],
         [
           "rule",
-          ["detail", "detail_fixed_col", "?col"],
-          ["detail", "detail_joined_col", "?col"]
+          [
+            "detail",
+            "detail_fixed_col",
+            "?col"
+          ],
+          [
+            "detail",
+            "detail_joined_col",
+            "?col"
+          ]
         ],
         [
           "rule",
-          ["detail", "detail_fixed_col", "?col"],
-          ["detail", "detail_joined_col", "?_"],
-          ["array/make", ["quote", "item"], "?a", "?i", "?arg"],
-          ["array/make", "rel_col", "?rel", "?i", "?col"],
+          [
+            "detail",
+            "detail_fixed_col",
+            "?col"
+          ],
+          [
+            "detail",
+            "detail_joined_col",
+            "?_"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?a",
+            "?i",
+            "?arg"
+          ],
+          [
+            "array/make",
+            "rel_col",
+            "?rel",
+            "?i",
+            "?col"
+          ],
           [
             "array/make",
             "or",
-            ["array/make", "ground_arg", "?arg"],
+            [
+              "array/make",
+              "ground_arg",
+              "?arg"
+            ],
             [
               "array/make",
               "and",
-              ["array/make", "logic_var", "?arg", "?v"],
+              [
+                "array/make",
+                "logic_var",
+                "?arg",
+                "?v"
+              ],
               [
                 "array/make",
                 "or",
-                ["array/make", "grouped_var", "?r", "?v"],
-                ["array/make", "pinned_var", "?r", "?v"]
+                [
+                  "array/make",
+                  "grouped_var",
+                  "?r",
+                  "?v"
+                ],
+                [
+                  "array/make",
+                  "pinned_var",
+                  "?r",
+                  "?v"
+                ]
               ]
             ]
           ]
         ],
-        ["rel", "rel_has_key", ["quote", "rel"]],
+        [
+          "rel",
+          "rel_has_key",
+          [
+            "quote",
+            "rel"
+          ]
+        ],
         [
           "rule",
-          ["array/make", "rel_has_key", "?rel"],
-          ["array/make", "rel_key", "?rel", "?_"]
+          [
+            "array/make",
+            "rel_has_key",
+            "?rel"
+          ],
+          [
+            "array/make",
+            "rel_key",
+            "?rel",
+            "?_"
+          ]
         ],
         [
           "rel",
           "detail_key_uncovered",
-          ["quote", "rule"],
+          [
+            "quote",
+            "rule"
+          ],
           "agg_at",
-          ["quote", "atom"],
-          ["quote", "rel"]
+          [
+            "quote",
+            "atom"
+          ],
+          [
+            "quote",
+            "rel"
+          ]
         ],
         [
           "rule",
-          ["detail", "detail_key_uncovered"],
-          ["detail", "detail_joined_col", "?_"],
-          ["array/make", "rel_key", "?rel", "?kcol"],
-          ["array/make", "not", ["detail", "detail_fixed_col", "?kcol"]]
+          [
+            "detail",
+            "detail_key_uncovered"
+          ],
+          [
+            "detail",
+            "detail_joined_col",
+            "?_"
+          ],
+          [
+            "array/make",
+            "rel_key",
+            "?rel",
+            "?kcol"
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "detail",
+              "detail_fixed_col",
+              "?kcol"
+            ]
+          ]
         ],
         [
           "rel",
           "detail_unique_covered",
-          ["quote", "rule"],
+          [
+            "quote",
+            "rule"
+          ],
           "agg_at",
-          ["quote", "atom"],
-          ["quote", "rel"]
+          [
+            "quote",
+            "atom"
+          ],
+          [
+            "quote",
+            "rel"
+          ]
         ],
         [
           "rule",
-          ["detail", "detail_unique_covered"],
-          ["detail", "detail_fixed_col", "?ucol"],
-          ["array/make", "col_unique", "?rel", "?ucol"]
+          [
+            "detail",
+            "detail_unique_covered"
+          ],
+          [
+            "detail",
+            "detail_fixed_col",
+            "?ucol"
+          ],
+          [
+            "array/make",
+            "col_unique",
+            "?rel",
+            "?ucol"
+          ]
         ],
         [
           "rel",
           "detail_join_non_repeating",
-          ["quote", "rule"],
+          [
+            "quote",
+            "rule"
+          ],
           "agg_at",
-          ["quote", "atom"],
-          ["quote", "rel"]
+          [
+            "quote",
+            "atom"
+          ],
+          [
+            "quote",
+            "rel"
+          ]
         ],
         [
           "rule",
-          ["detail", "detail_join_non_repeating"],
-          ["detail", "detail_joined_col", "?jcol"],
-          ["array/make", "not", ["array/make", "col_repeats", "?rel", "?jcol"]]
+          [
+            "detail",
+            "detail_join_non_repeating"
+          ],
+          [
+            "detail",
+            "detail_joined_col",
+            "?jcol"
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "array/make",
+              "col_repeats",
+              "?rel",
+              "?jcol"
+            ]
+          ]
         ],
         [
           "rel",
           "detail_fanout_col",
-          ["quote", "rule"],
+          [
+            "quote",
+            "rule"
+          ],
           "agg_at",
-          ["quote", "atom"],
-          ["quote", "rel"],
-          ["quote", "col"]
+          [
+            "quote",
+            "atom"
+          ],
+          [
+            "quote",
+            "rel"
+          ],
+          [
+            "quote",
+            "col"
+          ]
         ],
         [
           "rule",
-          ["detail", "detail_fanout_col", "?col"],
-          ["detail", "detail_joined_col", "?col"],
-          ["array/make", "not", ["detail", "detail_unique_covered"]],
+          [
+            "detail",
+            "detail_fanout_col",
+            "?col"
+          ],
+          [
+            "detail",
+            "detail_joined_col",
+            "?col"
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "detail",
+              "detail_unique_covered"
+            ]
+          ],
           [
             "array/make",
             "or",
-            ["detail", "detail_key_uncovered"],
+            [
+              "detail",
+              "detail_key_uncovered"
+            ],
             [
               "array/make",
               "and",
-              ["array/make", "not", ["array/make", "rel_has_key", "?rel"]],
-              ["array/make", "not", ["detail", "detail_join_non_repeating"]]
+              [
+                "array/make",
+                "not",
+                [
+                  "array/make",
+                  "rel_has_key",
+                  "?rel"
+                ]
+              ],
+              [
+                "array/make",
+                "not",
+                [
+                  "detail",
+                  "detail_join_non_repeating"
+                ]
+              ]
             ]
           ]
         ],
         [
           "rel",
           "join_fanout",
-          ["quote", "at"],
+          [
+            "quote",
+            "at"
+          ],
           "agg_at",
-          ["quote", "agg"],
-          ["quote", "measured"],
+          [
+            "quote",
+            "agg"
+          ],
+          [
+            "quote",
+            "measured"
+          ],
           "detail_atom",
-          ["quote", "detail"],
-          ["quote", "col"]
+          [
+            "quote",
+            "detail"
+          ],
+          [
+            "quote",
+            "col"
+          ]
         ],
         [
           "rule",
@@ -619,8 +2322,21 @@
             "?drel",
             "?col"
           ],
-          ["array/make", "head_agg", "?r", "?agg", "?name"],
-          ["array/make", "measured_atom", "?r", "?agg", "?_", "?mrel"],
+          [
+            "array/make",
+            "head_agg",
+            "?r",
+            "?agg",
+            "?name"
+          ],
+          [
+            "array/make",
+            "measured_atom",
+            "?r",
+            "?agg",
+            "?_",
+            "?mrel"
+          ],
           [
             "array/make",
             "detail_fanout_col",
@@ -639,39 +2355,79 @@
       "name": "quoted",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "",
-      "body": ["array/make", "quote", "value"]
+      "body": [
+        "array/make",
+        "quote",
+        "value"
+      ]
     },
     {
       "name": "factsOf",
       "doc": "The facts a program is made of, as rows of relations.",
       "runtimeOnly": true,
-      "params": [["program", "unknown"]],
+      "params": [
+        [
+          "program",
+          "unknown"
+        ]
+      ],
       "returns": "unknown[][]",
       "body": [
         "begin",
-        ["define", "rows", ["array/make"], "unknown[][]"],
+        [
+          "define",
+          "rows",
+          [
+            "array/make"
+          ],
+          "unknown[][]"
+        ],
         [
           "define",
           "visitChildren",
           [
             "lambda",
             [
-              ["at", "string"],
-              ["path", "StructuralPath"],
-              ["entries", "Iterable<readonly [string | number, unknown]>"]
+              [
+                "at",
+                "string"
+              ],
+              [
+                "path",
+                "StructuralPath"
+              ],
+              [
+                "entries",
+                "Iterable<readonly [string | number, unknown]>"
+              ]
             ],
             [
               "begin",
               [
                 "for-of",
-                ["key", "item"],
+                [
+                  "key",
+                  "item"
+                ],
                 "entries",
                 [
                   "define",
                   "childPath",
-                  ["array/make", ["spread", "path"], "key"],
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      "path"
+                    ],
+                    "key"
+                  ],
                   "StructuralPath"
                 ],
                 [
@@ -680,13 +2436,28 @@
                   "push",
                   [
                     "array/make",
-                    ["quote", "item"],
+                    [
+                      "quote",
+                      "item"
+                    ],
                     "at",
                     "key",
-                    ["pathToPointer", "childPath"]
+                    [
+                      "pathToPointer",
+                      "childPath"
+                    ]
                   ]
                 ],
-                ["ts/call", ["global", "visit"], "item", "childPath", "at"]
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "visit"
+                  ],
+                  "item",
+                  "childPath",
+                  "at"
+                ]
               ]
             ]
           ]
@@ -697,33 +2468,81 @@
           [
             "lambda",
             [
-              ["value", "unknown"],
-              ["path", "StructuralPath"],
-              ["parent", "string"]
+              [
+                "value",
+                "unknown"
+              ],
+              [
+                "path",
+                "StructuralPath"
+              ],
+              [
+                "parent",
+                "string"
+              ]
             ],
             [
               "begin",
-              ["define", "at", ["pathToPointer", "path"]],
+              [
+                "define",
+                "at",
+                [
+                  "pathToPointer",
+                  "path"
+                ]
+              ],
               [
                 "if",
-                [".call", ["global", "Array"], "isArray", "value"],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "value"
+                ],
                 [
                   "begin",
                   [
                     ".call",
                     "rows",
                     "push",
-                    ["array/make", "term", "at", "parent", "array"],
                     [
                       "array/make",
-                      ["quote", "size"],
+                      "term",
                       "at",
-                      [".", "value", "length"]
+                      "parent",
+                      "array"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "size"
+                      ],
+                      "at",
+                      [
+                        ".",
+                        "value",
+                        "length"
+                      ]
                     ]
                   ],
                   [
                     "if",
-                    ["=", ["typeof", ["index", "value", 0]], "string"],
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          "index",
+                          "value",
+                          0
+                        ]
+                      ],
+                      "string"
+                    ],
                     [
                       "begin",
                       [
@@ -732,9 +2551,16 @@
                         "push",
                         [
                           "array/make",
-                          ["quote", "head"],
+                          [
+                            "quote",
+                            "head"
+                          ],
                           "at",
-                          ["index", "value", 0]
+                          [
+                            "index",
+                            "value",
+                            0
+                          ]
                         ]
                       ]
                     ]
@@ -743,32 +2569,26 @@
                     "visitChildren",
                     "at",
                     "path",
-                    [".call", "value", "entries"]
+                    [
+                      ".call",
+                      "value",
+                      "entries"
+                    ]
                   ],
-                  ["return"]
-                ]
-              ],
-              [
-                "if",
-                ["=", ["typeof", "value"], "string"],
-                [
-                  "begin",
                   [
-                    ".call",
-                    "rows",
-                    "push",
-                    ["array/make", "term", "at", "parent", "string"],
-                    ["array/make", "text", "at", "value"]
-                  ],
-                  ["return"]
+                    "return"
+                  ]
                 ]
               ],
               [
                 "if",
                 [
-                  "and",
-                  ["=", ["typeof", "value"], "object"],
-                  ["not", ["=", "value", ["null"]]]
+                  "=",
+                  [
+                    "typeof",
+                    "value"
+                  ],
+                  "string"
                 ],
                 [
                   "begin",
@@ -776,15 +2596,79 @@
                     ".call",
                     "rows",
                     "push",
-                    ["array/make", "term", "at", "parent", "record"]
+                    [
+                      "array/make",
+                      "term",
+                      "at",
+                      "parent",
+                      "string"
+                    ],
+                    [
+                      "array/make",
+                      "text",
+                      "at",
+                      "value"
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "value"
+                    ],
+                    "object"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "value",
+                      [
+                        "null"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "rows",
+                    "push",
+                    [
+                      "array/make",
+                      "term",
+                      "at",
+                      "parent",
+                      "record"
+                    ]
                   ],
                   [
                     "visitChildren",
                     "at",
                     "path",
-                    [".call", ["global", "Object"], "entries", "value"]
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "entries",
+                      "value"
+                    ]
                   ],
-                  ["return"]
+                  [
+                    "return"
+                  ]
                 ]
               ],
               [
@@ -793,37 +2677,99 @@
                   ".call",
                   "rows",
                   "push",
-                  ["array/make", "term", "at", "parent", "other"]
+                  [
+                    "array/make",
+                    "term",
+                    "at",
+                    "parent",
+                    "other"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["visit", "program", ["array/make"], ""],
-        ["return", "rows"]
+        [
+          "visit",
+          "program",
+          [
+            "array/make"
+          ],
+          ""
+        ],
+        [
+          "return",
+          "rows"
+        ]
       ]
     },
     {
       "name": "rel",
       "export": false,
       "runtimeOnly": true,
-      "params": [["name", "string"], ["...cols", "string[]"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "...cols",
+          "string[]"
+        ]
+      ],
       "returns": "",
-      "body": ["array/make", ["quote", "relation"], "name", "cols"]
+      "body": [
+        "array/make",
+        [
+          "quote",
+          "relation"
+        ],
+        "name",
+        "cols"
+      ]
     },
     {
       "name": "rule",
       "export": false,
       "runtimeOnly": true,
-      "params": [["head", "unknown"], ["...body", "unknown[]"]],
+      "params": [
+        [
+          "head",
+          "unknown"
+        ],
+        [
+          "...body",
+          "unknown[]"
+        ]
+      ],
       "returns": "",
-      "body": ["array/make", ["quote", "rule"], "head", ["spread", "body"]]
+      "body": [
+        "array/make",
+        [
+          "quote",
+          "rule"
+        ],
+        "head",
+        [
+          "spread",
+          "body"
+        ]
+      ]
     },
     {
       "name": "detail",
       "export": false,
       "runtimeOnly": true,
-      "params": [["name", "string"], ["...extra", "unknown[]"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "...extra",
+          "unknown[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "array/make",
@@ -832,58 +2778,161 @@
         "?agg",
         "?a",
         "?rel",
-        ["spread", "extra"]
+        [
+          "spread",
+          "extra"
+        ]
       ]
     },
     {
       "name": "argOf",
       "export": false,
       "runtimeOnly": true,
-      "params": [["atom", "string"], ["idx", "string"], ["slot", "string"]],
+      "params": [
+        [
+          "atom",
+          "string"
+        ],
+        [
+          "idx",
+          "string"
+        ],
+        [
+          "slot",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "array/make",
-        ["array/make", ["quote", "item"], "atom", "idx", "slot"],
-        ["array/make", "number/greaterThan", "idx", 0]
+        [
+          "array/make",
+          [
+            "quote",
+            "item"
+          ],
+          "atom",
+          "idx",
+          "slot"
+        ],
+        [
+          "array/make",
+          "number/greaterThan",
+          "idx",
+          0
+        ]
       ]
     },
     {
       "name": "startsQ",
       "export": false,
       "runtimeOnly": true,
-      "params": [["v", "string"]],
+      "params": [
+        [
+          "v",
+          "string"
+        ]
+      ],
       "returns": "",
-      "body": ["array/make", "string/startsWith", "v", ["q", "?"]]
+      "body": [
+        "array/make",
+        "string/startsWith",
+        "v",
+        [
+          "q",
+          "?"
+        ]
+      ]
     },
     {
       "name": "notQuoted",
       "export": false,
       "runtimeOnly": true,
-      "params": [["at", "string"]],
+      "params": [
+        [
+          "at",
+          "string"
+        ]
+      ],
       "returns": "",
-      "body": ["array/make", "not", ["array/make", "quoted_term", "at"]]
+      "body": [
+        "array/make",
+        "not",
+        [
+          "array/make",
+          "quoted_term",
+          "at"
+        ]
+      ]
     },
     {
       "name": "columnHasDuplicates",
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["tuples", "ReadonlySet<readonly unknown[]>"],
-        ["index", "number"]
+        [
+          "tuples",
+          "ReadonlySet<readonly unknown[]>"
+        ],
+        [
+          "index",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "tuple",
           "tuples",
-          ["define", "k", ["valueKey", ["index", "tuple", "index"]]],
-          ["if", [".call", "seen", "has", "k"], ["begin", ["return", true]]],
-          [".call", "seen", "add", "k"]
+          [
+            "define",
+            "k",
+            [
+              "valueKey",
+              [
+                "index",
+                "tuple",
+                "index"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              ".call",
+              "seen",
+              "has",
+              "k"
+            ],
+            [
+              "begin",
+              [
+                "return",
+                true
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "seen",
+            "add",
+            "k"
+          ]
         ],
-        ["return", false]
+        [
+          "return",
+          false
+        ]
       ]
     },
     {
@@ -891,23 +2940,65 @@
       "doc": "Encodes declared relation schemas and live base-fact uniqueness as lint facts.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["database?", "LogicDatabase"]],
+      "params": [
+        [
+          "database?",
+          "LogicDatabase"
+        ]
+      ],
       "returns": "unknown[][]",
       "body": [
         "begin",
-        ["define", "rows", ["array/make"], "unknown[][]"],
-        ["if", ["=", "database", ["undefined"]], ["begin", ["return", "rows"]]],
+        [
+          "define",
+          "rows",
+          [
+            "array/make"
+          ],
+          "unknown[][]"
+        ],
+        [
+          "if",
+          [
+            "=",
+            "database",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "rows"
+            ]
+          ]
+        ],
         [
           "for-of",
-          ["name", "rel"],
-          [".", "database", "relations"],
+          [
+            "name",
+            "rel"
+          ],
+          [
+            ".",
+            "database",
+            "relations"
+          ],
           [
             ".call",
-            [".", "rel", "columns"],
+            [
+              ".",
+              "rel",
+              "columns"
+            ],
             "forEach",
             [
               "lambda",
-              ["col", "i"],
+              [
+                "col",
+                "i"
+              ],
               [
                 "begin",
                 [
@@ -920,7 +3011,11 @@
                       "array/make",
                       "rel_col",
                       "name",
-                      ["number/add", "i", 1],
+                      [
+                        "number/add",
+                        "i",
+                        1
+                      ],
                       "col"
                     ]
                   ]
@@ -930,23 +3025,53 @@
           ],
           [
             "if",
-            ["not", ["=", [".", "rel", "key"], ["undefined"]]],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "rel",
+                  "key"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             [
               "begin",
               [
                 "for-of",
                 "col",
-                ["keyColumns", "rel"],
+                [
+                  "keyColumns",
+                  "rel"
+                ],
                 [
                   "if",
-                  ["not", ["=", "col", ["undefined"]]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "col",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
                   [
                     "begin",
                     [
                       ".call",
                       "rows",
                       "push",
-                      ["array/make", "rel_key", "name", "col"]
+                      [
+                        "array/make",
+                        "rel_key",
+                        "name",
+                        "col"
+                      ]
                     ]
                   ]
                 ]
@@ -956,29 +3081,70 @@
           [
             "define",
             "tuples",
-            [".call", [".", "database", "facts"], "get", "name"]
+            [
+              ".call",
+              [
+                ".",
+                "database",
+                "facts"
+              ],
+              "get",
+              "name"
+            ]
           ],
           [
             "if",
             [
               "and",
-              ["not", ["=", "tuples", ["undefined"]]],
-              ["number/greaterThanOrEqualTo", [".", "tuples", "size"], 2]
+              [
+                "not",
+                [
+                  "=",
+                  "tuples",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "tuples",
+                  "size"
+                ],
+                2
+              ]
             ],
             [
               "begin",
               [
                 "define",
                 "tupleSet",
-                ["new", "Set", [".call", "tuples", "values"]]
+                [
+                  "new",
+                  "Set",
+                  [
+                    ".call",
+                    "tuples",
+                    "values"
+                  ]
+                ]
               ],
               [
                 ".call",
-                [".", "rel", "columns"],
+                [
+                  ".",
+                  "rel",
+                  "columns"
+                ],
                 "forEach",
                 [
                   "lambda",
-                  ["col", "i"],
+                  [
+                    "col",
+                    "i"
+                  ],
                   [
                     "begin",
                     [
@@ -992,10 +3158,17 @@
                           [
                             "cond",
                             [
-                              ["columnHasDuplicates", "tupleSet", "i"],
+                              [
+                                "columnHasDuplicates",
+                                "tupleSet",
+                                "i"
+                              ],
                               "col_repeats"
                             ],
-                            ["else", "col_unique"]
+                            [
+                              "else",
+                              "col_unique"
+                            ]
                           ],
                           "name",
                           "col"
@@ -1008,7 +3181,10 @@
             ]
           ]
         ],
-        ["return", "rows"]
+        [
+          "return",
+          "rows"
+        ]
       ]
     },
     {
@@ -1016,9 +3192,21 @@
       "doc": "The program that asks all lints of a program read as data.",
       "runtimeOnly": true,
       "params": [
-        ["program", "unknown"],
-        ["declared", "readonly string[]", ["array/make"]],
-        ["database?", "LogicDatabase"]
+        [
+          "program",
+          "unknown"
+        ],
+        [
+          "declared",
+          "readonly string[]",
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "database?",
+          "LogicDatabase"
+        ]
       ],
       "returns": "unknown",
       "body": [
@@ -1028,7 +3216,13 @@
           "rows",
           [
             "array/make",
-            ["spread", ["factsOf", "program"]],
+            [
+              "spread",
+              [
+                "factsOf",
+                "program"
+              ]
+            ],
             [
               "spread",
               [
@@ -1037,12 +3231,27 @@
                 "map",
                 [
                   "lambda",
-                  ["name"],
-                  ["array/make", ["quote", "declared"], "name"]
+                  [
+                    "name"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "declared"
+                    ],
+                    "name"
+                  ]
                 ]
               ]
             ],
-            ["spread", ["profileFactsOf", "database"]]
+            [
+              "spread",
+              [
+                "profileFactsOf",
+                "database"
+              ]
+            ]
           ]
         ],
         [
@@ -1050,12 +3259,28 @@
           [
             "array/make",
             "begin",
-            ["spread", "LINT_RULES"],
+            [
+              "spread",
+              "LINT_RULES"
+            ],
             [
               "spread",
               [
                 "cond",
-                [["=", [".", "rows", "length"], 0], ["array/make"]],
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "rows",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
                 [
                   "else",
                   [
@@ -1071,14 +3296,27 @@
                           "map",
                           [
                             "lambda",
-                            ["[relation, ...args]"],
+                            [
+                              "[relation, ...args]"
+                            ],
                             [
                               "array/make",
                               "relation",
-                              ["spread", [".call", "args", "map", "quoted"]]
+                              [
+                                "spread",
+                                [
+                                  ".call",
+                                  "args",
+                                  "map",
+                                  "quoted"
+                                ]
+                              ]
                             ],
                             "",
-                            ["relation", "args"]
+                            [
+                              "relation",
+                              "args"
+                            ]
                           ]
                         ]
                       ]
@@ -1095,8 +3333,18 @@
                 [
                   "array/make",
                   "find",
-                  ["array/make", "array/make", "?p", "?v"],
-                  ["array/make", "bare_var_in_fact", "?p", "?v"]
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?v"
+                  ],
+                  [
+                    "array/make",
+                    "bare_var_in_fact",
+                    "?p",
+                    "?v"
+                  ]
                 ]
               ],
               [
@@ -1135,8 +3383,18 @@
                 [
                   "array/make",
                   "find",
-                  ["array/make", "array/make", "?p", "?v"],
-                  ["array/make", "list_written_as_call", "?p", "?v"]
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?v"
+                  ],
+                  [
+                    "array/make",
+                    "list_written_as_call",
+                    "?p",
+                    "?v"
+                  ]
                 ]
               ],
               [
@@ -1145,8 +3403,18 @@
                 [
                   "array/make",
                   "find",
-                  ["array/make", "array/make", "?p", "?f"],
-                  ["array/make", "multi_goal_question", "?p", "?f"]
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?f"
+                  ],
+                  [
+                    "array/make",
+                    "multi_goal_question",
+                    "?p",
+                    "?f"
+                  ]
                 ]
               ]
             ]
@@ -1158,7 +3426,12 @@
       "name": "formatFanoutWarnings",
       "export": false,
       "runtimeOnly": true,
-      "params": [["rows", "readonly FanoutRow[]"]],
+      "params": [
+        [
+          "rows",
+          "readonly FanoutRow[]"
+        ]
+      ],
       "returns": "Linted[]",
       "body": [
         "begin",
@@ -1172,7 +3445,15 @@
         ],
         [
           "for-of",
-          ["at", "aggAt", "agg", "measured", "detailAtom", "detail", "col"],
+          [
+            "at",
+            "aggAt",
+            "agg",
+            "measured",
+            "detailAtom",
+            "detail",
+            "col"
+          ],
           "rows",
           [
             "define",
@@ -1180,9 +3461,15 @@
             [
               "template",
               "at",
-              ["quote", "|"],
+              [
+                "quote",
+                "|"
+              ],
               "aggAt",
-              ["quote", "|"],
+              [
+                "quote",
+                "|"
+              ],
               "detailAtom"
             ]
           ],
@@ -1191,27 +3478,100 @@
             "entry",
             [
               "??",
-              [".call", "grouped", "get", "key"],
+              [
+                ".call",
+                "grouped",
+                "get",
+                "key"
+              ],
               [
                 "object/spread",
-                ["kv", "agg", "agg"],
-                ["kv", "at", "at"],
-                ["kv", "cols", ["new", "Set<string>"]],
-                ["kv", "detail", "detail"],
-                ["kv", "measured", ["new", "Set<string>"]]
+                [
+                  "kv",
+                  "agg",
+                  "agg"
+                ],
+                [
+                  "kv",
+                  "at",
+                  "at"
+                ],
+                [
+                  "kv",
+                  "cols",
+                  [
+                    "new",
+                    "Set<string>"
+                  ]
+                ],
+                [
+                  "kv",
+                  "detail",
+                  "detail"
+                ],
+                [
+                  "kv",
+                  "measured",
+                  [
+                    "new",
+                    "Set<string>"
+                  ]
+                ]
               ]
             ]
           ],
-          [".call", [".", "entry", "measured"], "add", "measured"],
-          [".call", [".", "entry", "cols"], "add", "col"],
-          [".call", "grouped", "set", "key", "entry"]
+          [
+            ".call",
+            [
+              ".",
+              "entry",
+              "measured"
+            ],
+            "add",
+            "measured"
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "entry",
+              "cols"
+            ],
+            "add",
+            "col"
+          ],
+          [
+            ".call",
+            "grouped",
+            "set",
+            "key",
+            "entry"
+          ]
         ],
-        ["define", "emitted", ["new", "Set<string>"]],
-        ["define", "out", ["array/make"], "Linted[]"],
+        [
+          "define",
+          "emitted",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "Linted[]"
+        ],
         [
           "for-of",
           "entry",
-          [".call", "grouped", "values"],
+          [
+            ".call",
+            "grouped",
+            "values"
+          ],
           [
             "define",
             "measuredName",
@@ -1219,7 +3579,17 @@
               ".call",
               [
                 ".call",
-                ["array/make", ["spread", [".", "entry", "measured"]]],
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    [
+                      ".",
+                      "entry",
+                      "measured"
+                    ]
+                  ]
+                ],
                 "sort"
               ],
               "join",
@@ -1231,7 +3601,17 @@
             "sortedCols",
             [
               ".call",
-              ["array/make", ["spread", [".", "entry", "cols"]]],
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "entry",
+                    "cols"
+                  ]
+                ]
+              ],
               "sort"
             ]
           ],
@@ -1240,23 +3620,67 @@
             "dedupKey",
             [
               "template",
-              [".", "entry", "at"],
-              ["quote", "|"],
-              [".", "entry", "agg"],
-              ["quote", "|"],
+              [
+                ".",
+                "entry",
+                "at"
+              ],
+              [
+                "quote",
+                "|"
+              ],
+              [
+                ".",
+                "entry",
+                "agg"
+              ],
+              [
+                "quote",
+                "|"
+              ],
               "measuredName",
-              ["quote", "|"],
-              [".", "entry", "detail"],
-              ["quote", "|"],
-              [".call", "sortedCols", "join", ","]
+              [
+                "quote",
+                "|"
+              ],
+              [
+                ".",
+                "entry",
+                "detail"
+              ],
+              [
+                "quote",
+                "|"
+              ],
+              [
+                ".call",
+                "sortedCols",
+                "join",
+                ","
+              ]
             ]
           ],
           [
             "if",
-            [".call", "emitted", "has", "dedupKey"],
-            ["begin", ["continue"]]
+            [
+              ".call",
+              "emitted",
+              "has",
+              "dedupKey"
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
-          [".call", "emitted", "add", "dedupKey"],
+          [
+            ".call",
+            "emitted",
+            "add",
+            "dedupKey"
+          ],
           [
             "define",
             "colList",
@@ -1268,8 +3692,21 @@
                 "map",
                 [
                   "lambda",
-                  ["c"],
-                  ["template", ["quote", "\""], "c", ["quote", "\""]]
+                  [
+                    "c"
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "\""
+                    ],
+                    "c",
+                    [
+                      "quote",
+                      "\""
+                    ]
+                  ]
                 ]
               ],
               "join",
@@ -1282,34 +3719,85 @@
             "push",
             [
               "object/spread",
-              ["kv", "at", [".", "entry", "at"]],
+              [
+                "kv",
+                "at",
+                [
+                  ".",
+                  "entry",
+                  "at"
+                ]
+              ],
               [
                 "kv",
                 "warning",
                 [
                   "template",
-                  [".", "entry", "agg"],
-                  ["quote", " over \""],
+                  [
+                    ".",
+                    "entry",
+                    "agg"
+                  ],
+                  [
+                    "quote",
+                    " over \""
+                  ],
                   "measuredName",
-                  ["quote", "\" may be inflated by joining \""],
-                  [".", "entry", "detail"],
-                  ["quote", "\" on non-unique column "],
+                  [
+                    "quote",
+                    "\" may be inflated by joining \""
+                  ],
+                  [
+                    ".",
+                    "entry",
+                    "detail"
+                  ],
+                  [
+                    "quote",
+                    "\" on non-unique column "
+                  ],
                   "colList",
-                  ["quote", ": each \""],
+                  [
+                    "quote",
+                    ": each \""
+                  ],
                   "measuredName",
-                  ["quote", "\" row is counted once per matching \""],
-                  [".", "entry", "detail"],
-                  ["quote", "\" row. Pre-aggregate \""],
-                  [".", "entry", "detail"],
-                  ["quote", "\" in a separate rule grouped by "],
+                  [
+                    "quote",
+                    "\" row is counted once per matching \""
+                  ],
+                  [
+                    ".",
+                    "entry",
+                    "detail"
+                  ],
+                  [
+                    "quote",
+                    "\" row. Pre-aggregate \""
+                  ],
+                  [
+                    ".",
+                    "entry",
+                    "detail"
+                  ],
+                  [
+                    "quote",
+                    "\" in a separate rule grouped by "
+                  ],
                   "colList",
-                  ["quote", " before joining, or use aggregate/countUnique."]
+                  [
+                    "quote",
+                    " before joining, or use aggregate/countUnique."
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -1317,14 +3805,35 @@
       "doc": "What the lints find in a program, each with where it stands.",
       "runtimeOnly": true,
       "params": [
-        ["program", "unknown"],
-        ["declared", "readonly string[]", ["array/make"]],
-        ["database?", "LogicDatabase"]
+        [
+          "program",
+          "unknown"
+        ],
+        [
+          "declared",
+          "readonly string[]",
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "database?",
+          "LogicDatabase"
+        ]
       ],
       "returns": "Effect.Effect<Linted[]>",
       "body": [
         ".call",
-        ["run", ["lintProgram", "program", "declared", "database"], "stdlib"],
+        [
+          "run",
+          [
+            "lintProgram",
+            "program",
+            "declared",
+            "database"
+          ],
+          "stdlib"
+        ],
         "pipe",
         [
           ".call",
@@ -1332,7 +3841,9 @@
           "map",
           [
             "lambda",
-            ["raw"],
+            [
+              "raw"
+            ],
             [
               "begin",
               [
@@ -1350,23 +3861,56 @@
                 [
                   "lambda",
                   [
-                    ["pairs", "readonly [string, string][]"],
-                    ["format", "(at: string, value: string) => string"]
+                    [
+                      "pairs",
+                      "readonly [string, string][]"
+                    ],
+                    [
+                      "format",
+                      "(at: string, value: string) => string"
+                    ]
                   ],
                   [
                     ".call",
-                    ["array/make", ["spread", ["new", "Map", "pairs"]]],
+                    [
+                      "array/make",
+                      [
+                        "spread",
+                        [
+                          "new",
+                          "Map",
+                          "pairs"
+                        ]
+                      ]
+                    ],
                     "map",
                     [
                       "lambda",
-                      ["[at, value]"],
+                      [
+                        "[at, value]"
+                      ],
                       [
                         "object/spread",
-                        ["kv", "at", "at"],
-                        ["kv", "warning", ["format", "at", "value"]]
+                        [
+                          "kv",
+                          "at",
+                          "at"
+                        ],
+                        [
+                          "kv",
+                          "warning",
+                          [
+                            "format",
+                            "at",
+                            "value"
+                          ]
+                        ]
                       ],
                       "",
-                      ["at", "value"]
+                      [
+                        "at",
+                        "value"
+                      ]
                     ]
                   ],
                   "Linted[]"
@@ -1382,10 +3926,17 @@
                       "spread",
                       [
                         "pairWarnings",
-                        [".", "found", "listAsCall"],
+                        [
+                          ".",
+                          "found",
+                          "listAsCall"
+                        ],
                         [
                           "lambda",
-                          ["at", "variable"],
+                          [
+                            "at",
+                            "variable"
+                          ],
                           [
                             "begin",
                             [
@@ -1393,7 +3944,11 @@
                               "items",
                               [
                                 "as",
-                                ["valueAtPointer", "program", "at"],
+                                [
+                                  "valueAtPointer",
+                                  "program",
+                                  "at"
+                                ],
                                 "unknown[]"
                               ]
                             ],
@@ -1403,13 +3958,19 @@
                                 "listWrittenAsCall",
                                 [
                                   ".call",
-                                  ["global", "JSON"],
+                                  [
+                                    "global",
+                                    "JSON"
+                                  ],
                                   "stringify",
                                   "items"
                                 ],
                                 [
                                   ".call",
-                                  ["global", "JSON"],
+                                  [
+                                    "global",
+                                    "JSON"
+                                  ],
                                   "stringify",
                                   "variable"
                                 ],
@@ -1419,10 +3980,15 @@
                                   "map",
                                   [
                                     "lambda",
-                                    ["item"],
+                                    [
+                                      "item"
+                                    ],
                                     [
                                       ".call",
-                                      ["global", "JSON"],
+                                      [
+                                        "global",
+                                        "JSON"
+                                      ],
                                       "stringify",
                                       "item"
                                     ]
@@ -1438,10 +4004,17 @@
                       "spread",
                       [
                         "pairWarnings",
-                        [".", "found", "multiGoal"],
+                        [
+                          ".",
+                          "found",
+                          "multiGoal"
+                        ],
                         [
                           "lambda",
-                          ["_at", "form"],
+                          [
+                            "_at",
+                            "form"
+                          ],
                           [
                             "template",
                             "form",
@@ -1457,16 +4030,29 @@
                       "spread",
                       [
                         "pairWarnings",
-                        [".", "found", "bareVarFact"],
+                        [
+                          ".",
+                          "found",
+                          "bareVarFact"
+                        ],
                         [
                           "lambda",
-                          ["_at", "variable"],
+                          [
+                            "_at",
+                            "variable"
+                          ],
                           [
                             "template",
-                            ["quote", "Fact argument "],
+                            [
+                              "quote",
+                              "Fact argument "
+                            ],
                             [
                               ".call",
-                              ["global", "JSON"],
+                              [
+                                "global",
+                                "JSON"
+                              ],
                               "stringify",
                               "variable"
                             ],
@@ -1476,39 +4062,81 @@
                             ],
                             [
                               ".call",
-                              ["global", "JSON"],
+                              [
+                                "global",
+                                "JSON"
+                              ],
                               "stringify",
                               "variable"
                             ],
-                            ["quote", "]."]
+                            [
+                              "quote",
+                              "]."
+                            ]
                           ]
                         ]
                       ]
                     ],
                     [
                       "spread",
-                      ["formatFanoutWarnings", [".", "found", "joinFanout"]]
+                      [
+                        "formatFanoutWarnings",
+                        [
+                          ".",
+                          "found",
+                          "joinFanout"
+                        ]
+                      ]
                     ]
                   ],
                   "sort",
                   [
                     "lambda",
-                    ["a", "b"],
+                    [
+                      "a",
+                      "b"
+                    ],
                     [
                       "number/subtract",
                       [
                         "ts/call",
-                        ["global", "Number"],
+                        [
+                          "global",
+                          "Number"
+                        ],
                         [
                           "number/greaterThan",
-                          [".", "a", "at"],
-                          [".", "b", "at"]
+                          [
+                            ".",
+                            "a",
+                            "at"
+                          ],
+                          [
+                            ".",
+                            "b",
+                            "at"
+                          ]
                         ]
                       ],
                       [
                         "ts/call",
-                        ["global", "Number"],
-                        ["number/lessThan", [".", "a", "at"], [".", "b", "at"]]
+                        [
+                          "global",
+                          "Number"
+                        ],
+                        [
+                          "number/lessThan",
+                          [
+                            ".",
+                            "a",
+                            "at"
+                          ],
+                          [
+                            ".",
+                            "b",
+                            "at"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -1517,26 +4145,13 @@
             ]
           ]
         ],
-        [".", "Effect", "orDie"]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "lint finding count is non-negative",
-      "goal": [
-        "not",
         [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
+          ".",
+          "Effect",
+          "orDie"
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

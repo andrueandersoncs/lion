@@ -1,6 +1,7 @@
 {
   "module": "proof-kernel",
   "target": "packages/core/src/logic/proof-kernel.ts",
+  "tier": "verified-kernel",
   "description": "Verified structural proof-kernel checkers for trivial, lemma, cases, induction, rule-header, and absent proof records.",
   "imports": [
     {
@@ -8,27 +9,59 @@
       "lionAliases": {
         "isPlainObject": "value/object?"
       },
-      "names": ["isPlainObject"]
+      "names": [
+        "isPlainObject"
+      ]
     }
   ],
   "functions": [
     {
       "name": "isValidInductionBasis",
       "doc": "Whether a string names one of Lion's 4 sound induction bases.",
-      "params": [["basis", "unknown"]],
+      "params": [
+        [
+          "basis",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["value/equals?", "basis", "schema"],
-        ["value/equals?", "basis", "list"],
-        ["value/equals?", "basis", "integer"],
-        ["value/equals?", "basis", "rules"]
+        [
+          "value/equals?",
+          "basis",
+          "schema"
+        ],
+        [
+          "value/equals?",
+          "basis",
+          "list"
+        ],
+        [
+          "value/equals?",
+          "basis",
+          "integer"
+        ],
+        [
+          "value/equals?",
+          "basis",
+          "rules"
+        ]
       ]
     },
     {
       "name": "isRuleHeader",
       "doc": "Whether a serialized rule header matches the derived relation head (or an existential rule head).",
-      "params": [["rawRule", "unknown"], ["headName", "string"]],
+      "params": [
+        [
+          "rawRule",
+          "unknown"
+        ],
+        [
+          "headName",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
@@ -37,9 +70,27 @@
             "not",
             [
               "and",
-              ["value/array?", "rawRule"],
-              ["number/greaterThanOrEqualTo", ["array/length", "rawRule"], 3],
-              ["value/equals?", ["array/at", "rawRule", 0], "rule"]
+              [
+                "value/array?",
+                "rawRule"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "array/length",
+                  "rawRule"
+                ],
+                3
+              ],
+              [
+                "value/equals?",
+                [
+                  "array/at",
+                  "rawRule",
+                  0
+                ],
+                "rule"
+              ]
             ]
           ],
           false
@@ -48,14 +99,41 @@
           "else",
           [
             "begin",
-            ["define", "head", ["array/at", "rawRule", 1]],
+            [
+              "define",
+              "head",
+              [
+                "array/at",
+                "rawRule",
+                1
+              ]
+            ],
             [
               "and",
-              ["value/array?", "head"],
+              [
+                "value/array?",
+                "head"
+              ],
               [
                 "or",
-                ["value/equals?", ["array/at", "head", 0], "exists"],
-                ["value/equals?", ["array/at", "head", 0], "headName"]
+                [
+                  "value/equals?",
+                  [
+                    "array/at",
+                    "head",
+                    0
+                  ],
+                  "exists"
+                ],
+                [
+                  "value/equals?",
+                  [
+                    "array/at",
+                    "head",
+                    0
+                  ],
+                  "headName"
+                ]
               ]
             ]
           ]
@@ -65,33 +143,91 @@
     {
       "name": "verifyTrivialProof",
       "doc": "Accepts only exact `{ kind: \"trivial\", value: true }` with no extra keys.",
-      "params": [["rec", "Record<string, unknown>"]],
+      "params": [
+        [
+          "rec",
+          "Record<string, unknown>"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["value/equals?", ["object/get", "rec", "value", null], true],
-        ["=", ["array/length", ["object/keys", "rec"]], 2]
+        [
+          "value/equals?",
+          [
+            "object/get",
+            "rec",
+            "value",
+            null
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "object/keys",
+              "rec"
+            ]
+          ],
+          2
+        ]
       ]
     },
     {
       "name": "verifyCasesProof",
       "doc": "Verifies a non-empty case-split proof `{ kind: \"cases\", cases: [...] }`.",
       "params": [
-        ["rec", "Record<string, unknown>"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "rec",
+          "Record<string, unknown>"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "entries", ["object/get", "rec", "cases", null]],
+        [
+          "define",
+          "entries",
+          [
+            "object/get",
+            "rec",
+            "cases",
+            null
+          ]
+        ],
         [
           "and",
-          ["value/array?", "entries"],
-          ["number/greaterThan", ["array/length", "entries"], 0],
+          [
+            "value/array?",
+            "entries"
+          ],
+          [
+            "number/greaterThan",
+            [
+              "array/length",
+              "entries"
+            ],
+            0
+          ],
           [
             "array/every?",
             "entries",
-            ["lambda", ["item"], ["verifySub", "item"]]
+            [
+              "lambda",
+              [
+                "item"
+              ],
+              [
+                "verifySub",
+                "item"
+              ]
+            ]
           ]
         ]
       ]
@@ -100,31 +236,85 @@
       "name": "verifyLemmaProof",
       "doc": "Verifies a lemma composition proof `{ kind: \"lemma\", claim, proof, in }`.",
       "params": [
-        ["rec", "Record<string, unknown>"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "rec",
+          "Record<string, unknown>"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["object/has?", "rec", "claim"]], false],
+        [
+          [
+            "not",
+            [
+              "object/has?",
+              "rec",
+              "claim"
+            ]
+          ],
+          false
+        ],
         [
           "else",
           [
             "begin",
-            ["define", "claimVal", ["object/get", "rec", "claim", null]],
+            [
+              "define",
+              "claimVal",
+              [
+                "object/get",
+                "rec",
+                "claim",
+                null
+              ]
+            ],
             [
               "and",
               [
                 "not",
                 [
                   "or",
-                  ["value/null?", "claimVal"],
-                  ["value/undefined?", "claimVal"]
+                  [
+                    "value/null?",
+                    "claimVal"
+                  ],
+                  [
+                    "value/undefined?",
+                    "claimVal"
+                  ]
                 ]
               ],
-              ["not", ["value/equals?", "claimVal", ""]],
-              ["verifySub", ["object/get", "rec", "proof", null]],
-              ["verifySub", ["object/get", "rec", "in", null]]
+              [
+                "not",
+                [
+                  "value/equals?",
+                  "claimVal",
+                  ""
+                ]
+              ],
+              [
+                "verifySub",
+                [
+                  "object/get",
+                  "rec",
+                  "proof",
+                  null
+                ]
+              ],
+              [
+                "verifySub",
+                [
+                  "object/get",
+                  "rec",
+                  "in",
+                  null
+                ]
+              ]
             ]
           ]
         ]
@@ -134,55 +324,155 @@
       "name": "verifyInductionCase",
       "doc": "Verifies a single induction case entry carrying either `proof` or non-empty `certificates`.",
       "params": [
-        ["entry", "unknown"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "entry",
+          "unknown"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["isPlainObject", "entry"]], false],
         [
-          ["not", ["value/string?", ["object/get", "entry", "case", null]]],
+          [
+            "not",
+            [
+              "isPlainObject",
+              "entry"
+            ]
+          ],
           false
         ],
         [
-          ["object/has?", "entry", "proof"],
-          ["verifySub", ["object/get", "entry", "proof", null]]
+          [
+            "not",
+            [
+              "value/string?",
+              [
+                "object/get",
+                "entry",
+                "case",
+                null
+              ]
+            ]
+          ],
+          false
         ],
         [
-          ["object/has?", "entry", "certificates"],
           [
-            "begin",
-            ["define", "certs", ["object/get", "entry", "certificates", null]],
+            "object/has?",
+            "entry",
+            "proof"
+          ],
+          [
+            "verifySub",
             [
-              "and",
-              ["value/array?", "certs"],
-              ["number/greaterThan", ["array/length", "certs"], 0],
-              ["array/every?", "certs", ["lambda", ["c"], ["verifySub", "c"]]]
+              "object/get",
+              "entry",
+              "proof",
+              null
             ]
           ]
         ],
-        ["else", false]
+        [
+          [
+            "object/has?",
+            "entry",
+            "certificates"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "certs",
+              [
+                "object/get",
+                "entry",
+                "certificates",
+                null
+              ]
+            ],
+            [
+              "and",
+              [
+                "value/array?",
+                "certs"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "array/length",
+                  "certs"
+                ],
+                0
+              ],
+              [
+                "array/every?",
+                "certs",
+                [
+                  "lambda",
+                  [
+                    "c"
+                  ],
+                  [
+                    "verifySub",
+                    "c"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          false
+        ]
       ]
     },
     {
       "name": "verifyInductionProof",
       "doc": "Verifies a structural/mathematical induction certificate `{ kind: \"induction\", basis, target, cases }`.",
       "params": [
-        ["rec", "Record<string, unknown>"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "rec",
+          "Record<string, unknown>"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
         [
-          ["value/equals?", ["object/get", "rec", "proved", null], false],
+          [
+            "value/equals?",
+            [
+              "object/get",
+              "rec",
+              "proved",
+              null
+            ],
+            false
+          ],
           false
         ],
         [
           [
             "not",
-            ["isValidInductionBasis", ["object/get", "rec", "basis", null]]
+            [
+              "isValidInductionBasis",
+              [
+                "object/get",
+                "rec",
+                "basis",
+                null
+              ]
+            ]
           ],
           false
         ],
@@ -190,22 +480,62 @@
           "else",
           [
             "begin",
-            ["define", "tgt", ["object/get", "rec", "target", null]],
-            ["define", "caseList", ["object/get", "rec", "cases", null]],
+            [
+              "define",
+              "tgt",
+              [
+                "object/get",
+                "rec",
+                "target",
+                null
+              ]
+            ],
+            [
+              "define",
+              "caseList",
+              [
+                "object/get",
+                "rec",
+                "cases",
+                null
+              ]
+            ],
             [
               "define",
               "validTarget",
               [
                 "or",
-                ["value/string?", "tgt"],
+                [
+                  "value/string?",
+                  "tgt"
+                ],
                 [
                   "and",
-                  ["value/array?", "tgt"],
-                  ["number/greaterThan", ["array/length", "tgt"], 0],
+                  [
+                    "value/array?",
+                    "tgt"
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      "array/length",
+                      "tgt"
+                    ],
+                    0
+                  ],
                   [
                     "array/every?",
                     "tgt",
-                    ["lambda", ["t"], ["value/string?", "t"]]
+                    [
+                      "lambda",
+                      [
+                        "t"
+                      ],
+                      [
+                        "value/string?",
+                        "t"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -213,15 +543,31 @@
             [
               "and",
               "validTarget",
-              ["value/array?", "caseList"],
-              ["number/greaterThan", ["array/length", "caseList"], 0],
+              [
+                "value/array?",
+                "caseList"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "array/length",
+                  "caseList"
+                ],
+                0
+              ],
               [
                 "array/every?",
                 "caseList",
                 [
                   "lambda",
-                  ["entry"],
-                  ["verifyInductionCase", "entry", "verifySub"]
+                  [
+                    "entry"
+                  ],
+                  [
+                    "verifyInductionCase",
+                    "entry",
+                    "verifySub"
+                  ]
                 ]
               ]
             ]
@@ -232,23 +578,58 @@
     {
       "name": "isAbsentProofRecord",
       "doc": "Accepts only single-key `{ same: [a, b] }` or justified `{ absent, certificate|induction|because }` records; rejects forged `{ check: true }`.",
-      "params": [["rec", "Record<string, unknown>"]],
+      "params": [
+        [
+          "rec",
+          "Record<string, unknown>"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
         [
           "and",
-          ["object/has?", "rec", "same"],
-          ["=", ["array/length", ["object/keys", "rec"]], 1]
+          [
+            "object/has?",
+            "rec",
+            "same"
+          ],
+          [
+            "=",
+            [
+              "array/length",
+              [
+                "object/keys",
+                "rec"
+              ]
+            ],
+            1
+          ]
         ],
         [
           "and",
-          ["object/has?", "rec", "absent"],
+          [
+            "object/has?",
+            "rec",
+            "absent"
+          ],
           [
             "or",
-            ["object/has?", "rec", "certificate"],
-            ["object/has?", "rec", "induction"],
-            ["object/has?", "rec", "because"]
+            [
+              "object/has?",
+              "rec",
+              "certificate"
+            ],
+            [
+              "object/has?",
+              "rec",
+              "induction"
+            ],
+            [
+              "object/has?",
+              "rec",
+              "because"
+            ]
           ]
         ]
       ]
@@ -259,23 +640,67 @@
       "name": "isAbsentProofRecord rejects forged { check: true } and { check: true, proved: true } and bare { absent }",
       "goal": [
         "and",
-        ["=", ["isAbsentProofRecord", { "check": true }], false],
-        [
-          "=",
-          ["isAbsentProofRecord", { "check": true, "proved": true }],
-          false
-        ],
-        [
-          "=",
-          ["isAbsentProofRecord", { "absent": ["array/make", "p", 1] }],
-          false
-        ],
-        ["=", ["isAbsentProofRecord", { "same": ["array/make", 1, 1] }], true],
         [
           "=",
           [
             "isAbsentProofRecord",
-            { "same": ["array/make", 1, 1], "proved": true }
+            {
+              "check": true
+            }
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isAbsentProofRecord",
+            {
+              "check": true,
+              "proved": true
+            }
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isAbsentProofRecord",
+            {
+              "absent": [
+                "array/make",
+                "p",
+                1
+              ]
+            }
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isAbsentProofRecord",
+            {
+              "same": [
+                "array/make",
+                1,
+                1
+              ]
+            }
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAbsentProofRecord",
+            {
+              "same": [
+                "array/make",
+                1,
+                1
+              ],
+              "proved": true
+            }
           ],
           false
         ]
@@ -287,19 +712,35 @@
         "and",
         [
           "=",
-          ["verifyTrivialProof", { "kind": "trivial", "value": true }],
+          [
+            "verifyTrivialProof",
+            {
+              "kind": "trivial",
+              "value": true
+            }
+          ],
           true
         ],
         [
           "=",
-          ["verifyTrivialProof", { "kind": "trivial", "value": false }],
+          [
+            "verifyTrivialProof",
+            {
+              "kind": "trivial",
+              "value": false
+            }
+          ],
           false
         ],
         [
           "=",
           [
             "verifyTrivialProof",
-            { "extra": 1, "kind": "trivial", "value": true }
+            {
+              "extra": 1,
+              "kind": "trivial",
+              "value": true
+            }
           ],
           false
         ]
@@ -313,8 +754,23 @@
           "=",
           [
             "verifyLemmaProof",
-            { "claim": "x >= 0", "in": "ok", "kind": "lemma", "proof": "ok" },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            {
+              "claim": "x >= 0",
+              "in": "ok",
+              "kind": "lemma",
+              "proof": "ok"
+            },
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           true
         ],
@@ -322,8 +778,23 @@
           "=",
           [
             "verifyLemmaProof",
-            { "claim": "", "in": "ok", "kind": "lemma", "proof": "ok" },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            {
+              "claim": "",
+              "in": "ok",
+              "kind": "lemma",
+              "proof": "ok"
+            },
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           false
         ],
@@ -331,8 +802,23 @@
           "=",
           [
             "verifyLemmaProof",
-            { "claim": "x >= 0", "in": "bad", "kind": "lemma", "proof": "ok" },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            {
+              "claim": "x >= 0",
+              "in": "bad",
+              "kind": "lemma",
+              "proof": "ok"
+            },
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           false
         ]
@@ -344,10 +830,24 @@
         "not",
         [
           "exists",
-          ["?basis"],
+          [
+            "?basis"
+          ],
           [
             "and",
-            ["in", "?basis", ["quote", ["schema", "list", "integer", "rules"]]],
+            [
+              "in",
+              "?basis",
+              [
+                "quote",
+                [
+                  "schema",
+                  "list",
+                  "integer",
+                  "rules"
+                ]
+              ]
+            ],
             [
               "or",
               [
@@ -360,12 +860,25 @@
                       "basis": "?basis",
                       "cases": [
                         "array/make",
-                        { "case": "base", "proof": "ok" }
+                        {
+                          "case": "base",
+                          "proof": "ok"
+                        }
                       ],
                       "kind": "induction",
                       "target": "r"
                     },
-                    ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+                    [
+                      "lambda",
+                      [
+                        "p"
+                      ],
+                      [
+                        "value/equals?",
+                        "p",
+                        "ok"
+                      ]
+                    ]
                   ],
                   true
                 ]
@@ -376,12 +889,28 @@
                   "verifyInductionProof",
                   {
                     "basis": "?basis",
-                    "cases": ["array/make", { "case": "base", "proof": "ok" }],
+                    "cases": [
+                      "array/make",
+                      {
+                        "case": "base",
+                        "proof": "ok"
+                      }
+                    ],
                     "kind": "induction",
                     "proved": false,
                     "target": "r"
                   },
-                  ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+                  [
+                    "lambda",
+                    [
+                      "p"
+                    ],
+                    [
+                      "value/equals?",
+                      "p",
+                      "ok"
+                    ]
+                  ]
                 ],
                 true
               ]
@@ -398,7 +927,16 @@
           "=",
           [
             "isRuleHeader",
-            ["array/make", "rule", ["array/make", "reach", "x"], "body"],
+            [
+              "array/make",
+              "rule",
+              [
+                "array/make",
+                "reach",
+                "x"
+              ],
+              "body"
+            ],
             "reach"
           ],
           true
@@ -407,7 +945,16 @@
           "=",
           [
             "isRuleHeader",
-            ["array/make", "rule", ["array/make", "exists", "x"], "body"],
+            [
+              "array/make",
+              "rule",
+              [
+                "array/make",
+                "exists",
+                "x"
+              ],
+              "body"
+            ],
             "reach"
           ],
           true
@@ -416,7 +963,16 @@
           "=",
           [
             "isRuleHeader",
-            ["array/make", "rule", ["array/make", "other", "x"], "body"],
+            [
+              "array/make",
+              "rule",
+              [
+                "array/make",
+                "other",
+                "x"
+              ],
+              "body"
+            ],
             "reach"
           ],
           false

@@ -1,44 +1,72 @@
 {
   "module": "bf-record",
   "target": "packages/core/src/evaluation/base-forms/record.ts",
+  "tier": "compiled-module",
   "description": "Evaluation of Lion JSON object literal forms into immutable records.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Record"]
+      "names": [
+        "Effect",
+        "Record"
+      ]
     },
     {
       "from": "@/evaluation/asking",
-      "names": ["answer", "isWriting"]
+      "names": [
+        "answer",
+        "isWriting"
+      ]
     },
     {
       "from": "@/evaluation/compiled",
-      "names": ["andThen", "Pending", "runAll"],
-      "typeNames": ["Compiled"]
+      "names": [
+        "andThen",
+        "Pending",
+        "runAll"
+      ],
+      "typeNames": [
+        "Compiled"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "typeNames": ["Scope"]
+      "typeNames": [
+        "Scope"
+      ]
     },
     {
       "from": "@/evaluation/evaluate.ts",
-      "names": ["compile"]
+      "names": [
+        "compile"
+      ]
     },
     {
       "from": "@/evaluation/special-forms/lambda",
-      "names": ["suspendArguments"]
+      "names": [
+        "suspendArguments"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["DeferredCall", "isWaiting", "LogicValue", "recordMaker"]
+      "names": [
+        "DeferredCall",
+        "isWaiting",
+        "LogicValue",
+        "recordMaker"
+      ]
     },
     {
       "from": "@/schemas/lion-expression",
-      "typeNames": ["LionRecordExpressionType"]
+      "typeNames": [
+        "LionRecordExpressionType"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluateResult"]
+      "typeNames": [
+        "EvaluateResult"
+      ]
     }
   ],
   "functions": [
@@ -46,9 +74,18 @@
       "name": "isLogic",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "",
-      "body": ["instanceof", "value", "LogicValue"]
+      "body": [
+        "instanceof",
+        "value",
+        "LogicValue"
+      ]
     },
     {
       "name": "holding",
@@ -56,23 +93,66 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["keys", "readonly string[]"],
-        ["values", "readonly unknown[]"]
+        [
+          "keys",
+          "readonly string[]"
+        ],
+        [
+          "values",
+          "readonly unknown[]"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
-        ["define", "record", ["object/spread"], "Record<string, unknown>"],
+        [
+          "define",
+          "record",
+          [
+            "object/spread"
+          ],
+          "Record<string, unknown>"
+        ],
         [
           "for-of",
-          ["at", "key"],
-          [".call", "keys", "entries"],
-          ["set-index!", "record", "key", ["index", "values", "at"]]
+          [
+            "at",
+            "key"
+          ],
+          [
+            ".call",
+            "keys",
+            "entries"
+          ],
+          [
+            "set-index!",
+            "record",
+            "key",
+            [
+              "index",
+              "values",
+              "at"
+            ]
+          ]
         ],
         [
           "if",
-          ["not", [".call", "values", "some", "isLogic"]],
-          ["begin", ["return", "record"]]
+          [
+            "not",
+            [
+              ".call",
+              "values",
+              "some",
+              "isLogic"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "record"
+            ]
+          ]
         ],
         [
           "return",
@@ -86,24 +166,45 @@
               "isWriting",
               [
                 "lambda",
-                ["writing"],
+                [
+                  "writing"
+                ],
                 [
                   "cond",
                   [
-                    ["or", "writing", [".call", "values", "some", "isWaiting"]],
+                    [
+                      "or",
+                      "writing",
+                      [
+                        ".call",
+                        "values",
+                        "some",
+                        "isWaiting"
+                      ]
+                    ],
                     [
                       ".call",
                       "Effect",
                       "map",
-                      ["suspendArguments", "values"],
+                      [
+                        "suspendArguments",
+                        "values"
+                      ],
                       [
                         "lambda",
-                        ["parts"],
+                        [
+                          "parts"
+                        ],
                         [
                           "new",
                           "DeferredCall",
-                          ["recordMaker", "keys"],
-                          ["undefined"],
+                          [
+                            "recordMaker",
+                            "keys"
+                          ],
+                          [
+                            "undefined"
+                          ],
                           "parts"
                         ]
                       ]
@@ -115,7 +216,13 @@
                       ".call",
                       "Effect",
                       "all",
-                      [".call", "Record", "map", "record", "answer"]
+                      [
+                        ".call",
+                        "Record",
+                        "map",
+                        "record",
+                        "answer"
+                      ]
                     ]
                   ]
                 ],
@@ -131,8 +238,14 @@
       "doc": "Evaluates every value of a record, in the order of its keys.",
       "runtimeOnly": true,
       "params": [
-        ["expression", "LionRecordExpressionType"],
-        ["scope", "Scope | undefined"]
+        [
+          "expression",
+          "LionRecordExpressionType"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "Compiled",
       "body": [
@@ -140,7 +253,15 @@
         [
           "define",
           "keys",
-          [".call", ["global", "Object"], "keys", "expression"]
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "keys",
+            "expression"
+          ]
         ],
         [
           "define",
@@ -151,10 +272,20 @@
             "map",
             [
               "lambda",
-              ["key"],
+              [
+                "key"
+              ],
               [
                 "compile",
-                ["as", ["index", "expression", "key"], "never"],
+                [
+                  "as",
+                  [
+                    "index",
+                    "expression",
+                    "key"
+                  ],
+                  "never"
+                ],
                 "scope"
               ]
             ]
@@ -165,18 +296,39 @@
           "hold",
           [
             "lambda",
-            [["made", "unknown"]],
-            ["holding", "keys", ["as", "made", "readonly unknown[]"]]
+            [
+              [
+                "made",
+                "unknown"
+              ]
+            ],
+            [
+              "holding",
+              "keys",
+              [
+                "as",
+                "made",
+                "readonly unknown[]"
+              ]
+            ]
           ]
         ],
         [
           "return",
           [
             "lambda",
-            ["environment", "depth"],
+            [
+              "environment",
+              "depth"
+            ],
             [
               "andThen",
-              ["runAll", "values", "environment", "depth"],
+              [
+                "runAll",
+                "values",
+                "environment",
+                "depth"
+              ],
               "depth",
               "hold"
             ]
@@ -185,22 +337,5 @@
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "record field count is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

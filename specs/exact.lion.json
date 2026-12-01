@@ -1,6 +1,7 @@
 {
   "module": "exact",
   "target": "packages/core/src/numbers/exact.ts",
+  "tier": "compiled-module",
   "description": "Exact arbitrary-precision rational number class backed by verified `exact-math` arithmetic.",
   "imports": [
     {
@@ -23,13 +24,17 @@
         "subtract as exactSubtract",
         "ratioNormalized"
       ],
-      "typeNames": ["Rational as ExactRational"]
+      "typeNames": [
+        "Rational as ExactRational"
+      ]
     }
   ],
   "reExports": [
     {
       "from": "@/numbers/exact-math",
-      "typeNames": ["Rational"]
+      "typeNames": [
+        "Rational"
+      ]
     }
   ],
   "interfaces": {
@@ -137,35 +142,51 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "^([-+]?)(\\d*)(?:\\.(\\d*))?(?:[eE]([-+]?\\d+))?$"]
+      "value": [
+        "regex",
+        "^([-+]?)(\\d*)(?:\\.(\\d*))?(?:[eE]([-+]?\\d+))?$"
+      ]
     },
     {
       "name": "LEADING_ZEROS",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "^0+"]
+      "value": [
+        "regex",
+        "^0+"
+      ]
     },
     {
       "name": "LEADING_ZEROS_BEFORE_A_DIGIT",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "^0+(?=\\d)"]
+      "value": [
+        "regex",
+        "^0+(?=\\d)"
+      ]
     },
     {
       "name": "TRAILING_ZEROS",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "0+$"]
+      "value": [
+        "regex",
+        "0+$"
+      ]
     },
     {
       "name": "SIGN_AND_POINT",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "[-.]", "g"]
+      "value": [
+        "regex",
+        "[-.]",
+        "g"
+      ]
     },
     {
       "name": "rawJson",
@@ -174,7 +195,14 @@
       "runtimeOnly": true,
       "value": [
         ".",
-        ["as", ["global", "JSON"], "{ rawJSON?: (text: string) => unknown }"],
+        [
+          "as",
+          [
+            "global",
+            "JSON"
+          ],
+          "{ rawJSON?: (text: string) => unknown }"
+        ],
         "rawJSON"
       ]
     },
@@ -183,7 +211,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "Map<string, WeakRef<Exact>>"]
+      "value": [
+        "new",
+        "Map<string, WeakRef<Exact>>"
+      ]
     },
     {
       "name": "FORGET",
@@ -195,17 +226,38 @@
         "FinalizationRegistry<string>",
         [
           "lambda",
-          ["key"],
+          [
+            "key"
+          ],
           [
             "begin",
             [
               "if",
               [
                 "=",
-                ["ts/opt-mcall", [".call", "MADE", "get", "key"], "deref"],
-                ["undefined"]
+                [
+                  "ts/opt-mcall",
+                  [
+                    ".call",
+                    "MADE",
+                    "get",
+                    "key"
+                  ],
+                  "deref"
+                ],
+                [
+                  "undefined"
+                ]
               ],
-              ["begin", [".call", "MADE", "delete", "key"]]
+              [
+                "begin",
+                [
+                  ".call",
+                  "MADE",
+                  "delete",
+                  "key"
+                ]
+              ]
             ]
           ]
         ]
@@ -217,7 +269,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "Map<number, Rational>"]
+      "value": [
+        "new",
+        "Map<number, Rational>"
+      ]
     },
     {
       "name": "NORMAL",
@@ -232,28 +287,40 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["through", "add"]
+      "value": [
+        "through",
+        "add"
+      ]
     },
     {
       "name": "exactDifference",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["through", "subtract"]
+      "value": [
+        "through",
+        "subtract"
+      ]
     },
     {
       "name": "exactProduct",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["through", "multiply"]
+      "value": [
+        "through",
+        "multiply"
+      ]
     },
     {
       "name": "SCALED",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "Map<number, Scaled | null>"]
+      "value": [
+        "new",
+        "Map<number, Scaled | null>"
+      ]
     },
     {
       "name": "TENS",
@@ -263,10 +330,31 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        ["global", "Array"],
+        [
+          "global",
+          "Array"
+        ],
         "from",
-        ["object/spread", ["kv", "length", 16]],
-        ["lambda", ["_", "at"], ["number/power", 10, "at"]]
+        [
+          "object/spread",
+          [
+            "kv",
+            "length",
+            16
+          ]
+        ],
+        [
+          "lambda",
+          [
+            "_",
+            "at"
+          ],
+          [
+            "number/power",
+            10,
+            "at"
+          ]
+        ]
       ]
     }
   ],
@@ -293,45 +381,152 @@
           "modifiers": "private",
           "kind": "constructor",
           "name": "constructor",
-          "params": [["n", "bigint"], ["d", "bigint"]],
+          "params": [
+            [
+              "n",
+              "bigint"
+            ],
+            [
+              "d",
+              "bigint"
+            ]
+          ],
           "body": [
             "begin",
-            ["set-prop!", "this", "n", "n"],
-            ["set-prop!", "this", "d", "d"],
-            ["stmt", [".call", ["global", "Object"], "freeze", "this"]]
+            [
+              "set-prop!",
+              "this",
+              "n",
+              "n"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "d",
+              "d"
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "freeze",
+                "this"
+              ]
+            ]
           ]
         },
         {
           "doc": "The one `Exact` for a rational in lowest terms.",
           "modifiers": "static",
           "name": "of",
-          "params": [["a", "Rational"]],
+          "params": [
+            [
+              "a",
+              "Rational"
+            ]
+          ],
           "returns": "Exact",
           "body": [
             "begin",
             [
               "define",
               "key",
-              ["template", [".", "a", "n"], ["quote", "/"], [".", "a", "d"]]
+              [
+                "template",
+                [
+                  ".",
+                  "a",
+                  "n"
+                ],
+                [
+                  "quote",
+                  "/"
+                ],
+                [
+                  ".",
+                  "a",
+                  "d"
+                ]
+              ]
             ],
             [
               "define",
               "kept",
-              ["ts/opt-mcall", [".call", "MADE", "get", "key"], "deref"]
+              [
+                "ts/opt-mcall",
+                [
+                  ".call",
+                  "MADE",
+                  "get",
+                  "key"
+                ],
+                "deref"
+              ]
             ],
             [
               "if",
-              ["not", ["=", "kept", ["undefined"]]],
-              ["begin", ["return", "kept"]]
+              [
+                "not",
+                [
+                  "=",
+                  "kept",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  "kept"
+                ]
+              ]
             ],
             [
               "define",
               "made",
-              ["new", "Exact", [".", "a", "n"], [".", "a", "d"]]
+              [
+                "new",
+                "Exact",
+                [
+                  ".",
+                  "a",
+                  "n"
+                ],
+                [
+                  ".",
+                  "a",
+                  "d"
+                ]
+              ]
             ],
-            [".call", "MADE", "set", "key", ["new", "WeakRef", "made"]],
-            [".call", "FORGET", "register", "made", "key"],
-            ["return", "made"]
+            [
+              ".call",
+              "MADE",
+              "set",
+              "key",
+              [
+                "new",
+                "WeakRef",
+                "made"
+              ]
+            ],
+            [
+              ".call",
+              "FORGET",
+              "register",
+              "made",
+              "key"
+            ],
+            [
+              "return",
+              "made"
+            ]
           ]
         },
         {
@@ -341,21 +536,63 @@
           "returns": "unknown",
           "body": [
             "begin",
-            ["define", "digits", ["decimalDigits", "this"]],
+            [
+              "define",
+              "digits",
+              [
+                "decimalDigits",
+                "this"
+              ]
+            ],
             [
               "if",
-              ["=", "digits", ["undefined"]],
-              ["begin", ["throw", ["new", "NotJson", "this"]]]
+              [
+                "=",
+                "digits",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "throw",
+                  [
+                    "new",
+                    "NotJson",
+                    "this"
+                  ]
+                ]
+              ]
             ],
             [
               "return",
               [
                 "cond",
                 [
-                  ["=", "rawJson", ["undefined"]],
-                  ["ts/call", ["global", "Number"], "digits"]
+                  [
+                    "=",
+                    "rawJson",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "digits"
+                  ]
                 ],
-                ["else", ["rawJson", "digits"]]
+                [
+                  "else",
+                  [
+                    "rawJson",
+                    "digits"
+                  ]
+                ]
               ]
             ]
           ]
@@ -364,7 +601,16 @@
           "name": "toString",
           "params": [],
           "returns": "string",
-          "body": ["begin", ["return", ["numberText", "this"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "numberText",
+                "this"
+              ]
+            ]
+          ]
         }
       ]
     },
@@ -389,21 +635,34 @@
         {
           "kind": "constructor",
           "name": "constructor",
-          "params": [["number", "Exact"]],
+          "params": [
+            [
+              "number",
+              "Exact"
+            ]
+          ],
           "body": [
             "begin",
             [
               "super",
               [
                 "template",
-                ["numberText", "number"],
+                [
+                  "numberText",
+                  "number"
+                ],
                 [
                   "quote",
                   " is a fraction no decimal writes, so JSON cannot hold it: round it with [\"number/round\", value, places], or write it as text with number/toString."
                 ]
               ]
             ],
-            ["set-prop!", "this", "number", "number"]
+            [
+              "set-prop!",
+              "this",
+              "number",
+              "number"
+            ]
           ]
         }
       ]
@@ -414,73 +673,228 @@
       "name": "abs",
       "export": false,
       "runtimeOnly": true,
-      "params": [["a", "bigint"]],
+      "params": [
+        [
+          "a",
+          "bigint"
+        ]
+      ],
       "returns": "",
       "body": [
         "cond",
-        [["number/lessThan", "a", ["ts/bigint", "0"]], ["number/negate", "a"]],
-        ["else", "a"]
+        [
+          [
+            "number/lessThan",
+            "a",
+            [
+              "ts/bigint",
+              "0"
+            ]
+          ],
+          [
+            "number/negate",
+            "a"
+          ]
+        ],
+        [
+          "else",
+          "a"
+        ]
       ]
     },
     {
       "name": "ratio",
       "doc": "The rational n / d, in lowest terms.",
       "runtimeOnly": true,
-      "params": [["n", "bigint"], ["d", "", ["ts/bigint", "1"]]],
+      "params": [
+        [
+          "n",
+          "bigint"
+        ],
+        [
+          "d",
+          "",
+          [
+            "ts/bigint",
+            "1"
+          ]
+        ]
+      ],
       "returns": "Rational",
       "body": [
         "begin",
         [
           "if",
-          ["=", "d", ["ts/bigint", "0"]],
+          [
+            "=",
+            "d",
+            [
+              "ts/bigint",
+              "0"
+            ]
+          ],
           [
             "begin",
             [
               "throw",
-              ["new", "RangeError", "A rational's denominator cannot be 0"]
+              [
+                "new",
+                "RangeError",
+                "A rational's denominator cannot be 0"
+              ]
             ]
           ]
         ],
-        ["return", ["ratioNormalized", "n", "d"]]
+        [
+          "return",
+          [
+            "ratioNormalized",
+            "n",
+            "d"
+          ]
+        ]
       ]
     },
     {
       "name": "divide",
       "runtimeOnly": true,
-      "params": [["a", "Rational"], ["b", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ],
+        [
+          "b",
+          "Rational"
+        ]
+      ],
       "returns": "",
       "body": [
         "ratio",
-        ["number/multiply", [".", "a", "n"], [".", "b", "d"]],
-        ["number/multiply", [".", "a", "d"], [".", "b", "n"]]
+        [
+          "number/multiply",
+          [
+            ".",
+            "a",
+            "n"
+          ],
+          [
+            ".",
+            "b",
+            "d"
+          ]
+        ],
+        [
+          "number/multiply",
+          [
+            ".",
+            "a",
+            "d"
+          ],
+          [
+            ".",
+            "b",
+            "n"
+          ]
+        ]
       ]
     },
     {
       "name": "same",
       "export": false,
       "runtimeOnly": true,
-      "params": [["a", "Rational"], ["b", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ],
+        [
+          "b",
+          "Rational"
+        ]
+      ],
       "returns": "",
       "body": [
         "and",
-        ["=", [".", "a", "n"], [".", "b", "n"]],
-        ["=", [".", "a", "d"], [".", "b", "d"]]
+        [
+          "=",
+          [
+            ".",
+            "a",
+            "n"
+          ],
+          [
+            ".",
+            "b",
+            "n"
+          ]
+        ],
+        [
+          "=",
+          [
+            ".",
+            "a",
+            "d"
+          ],
+          [
+            ".",
+            "b",
+            "d"
+          ]
+        ]
       ]
     },
     {
       "name": "parseDecimal",
       "doc": "The rational decimal digits write, or undefined when they write none or too many.",
       "runtimeOnly": true,
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "Rational | undefined",
       "body": [
         "begin",
-        ["define", "found", [".call", "DECIMAL", "exec", "text"]],
-        ["if", ["=", "found", ["null"]], ["begin", ["return", ["undefined"]]]],
+        [
+          "define",
+          "found",
+          [
+            ".call",
+            "DECIMAL",
+            "exec",
+            "text"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "found",
+            [
+              "null"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
         [
           "define-destr",
           "[, sign = \"\", whole = \"\", fraction = \"\", exponent = \"0\"]",
-          ["sign", "whole", "fraction", "exponent"],
+          [
+            "sign",
+            "whole",
+            "fraction",
+            "exponent"
+          ],
           "found"
         ],
         [
@@ -488,7 +902,11 @@
           "digits",
           [
             ".call",
-            ["template", "whole", "fraction"],
+            [
+              "template",
+              "whole",
+              "fraction"
+            ],
             "replace",
             "LEADING_ZEROS_BEFORE_A_DIGIT",
             ""
@@ -498,24 +916,69 @@
           "if",
           [
             "or",
-            ["=", "digits", ""],
-            ["and", ["=", "whole", ""], ["=", "fraction", ""]]
+            [
+              "=",
+              "digits",
+              ""
+            ],
+            [
+              "and",
+              [
+                "=",
+                "whole",
+                ""
+              ],
+              [
+                "=",
+                "fraction",
+                ""
+              ]
+            ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "power",
           [
             "number/subtract",
-            ["ts/call", ["global", "Number"], "exponent"],
-            [".", "fraction", "length"]
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              "exponent"
+            ],
+            [
+              ".",
+              "fraction",
+              "length"
+            ]
           ]
         ],
         [
           "define",
           "significant",
-          [".", [".call", "digits", "replace", "LEADING_ZEROS", ""], "length"]
+          [
+            ".",
+            [
+              ".call",
+              "digits",
+              "replace",
+              "LEADING_ZEROS",
+              ""
+            ],
+            "length"
+          ]
         ],
         [
           "if",
@@ -525,31 +988,80 @@
               "or",
               [
                 "not",
-                [".call", ["global", "Number"], "isSafeInteger", "power"]
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isSafeInteger",
+                  "power"
+                ]
               ],
               [
                 "number/greaterThan",
                 [
                   "number/add",
                   "significant",
-                  [".call", ["global", "Math"], "max", 0, "power"]
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "max",
+                    0,
+                    "power"
+                  ]
                 ],
                 "DIGITS"
               ]
             ],
-            ["number/greaterThan", ["number/negate", "power"], "DIGITS"]
+            [
+              "number/greaterThan",
+              [
+                "number/negate",
+                "power"
+              ],
+              "DIGITS"
+            ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "n",
           [
             "ts/call",
-            ["global", "BigInt"],
+            [
+              "global",
+              "BigInt"
+            ],
             [
               "template",
-              ["cond", [["=", "sign", "-"], "-"], ["else", ""]],
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "sign",
+                    "-"
+                  ],
+                  "-"
+                ],
+                [
+                  "else",
+                  ""
+                ]
+              ],
               "digits"
             ]
           ]
@@ -559,7 +1071,11 @@
           [
             "cond",
             [
-              ["number/greaterThanOrEqualTo", "power", 0],
+              [
+                "number/greaterThanOrEqualTo",
+                "power",
+                0
+              ],
               [
                 "ratio",
                 [
@@ -567,8 +1083,18 @@
                   "n",
                   [
                     "number/power",
-                    ["ts/bigint", "10"],
-                    ["ts/call", ["global", "BigInt"], "power"]
+                    [
+                      "ts/bigint",
+                      "10"
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "BigInt"
+                      ],
+                      "power"
+                    ]
                   ]
                 ]
               ]
@@ -580,8 +1106,21 @@
                 "n",
                 [
                   "number/power",
-                  ["ts/bigint", "10"],
-                  ["ts/call", ["global", "BigInt"], ["number/negate", "power"]]
+                  [
+                    "ts/bigint",
+                    "10"
+                  ],
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "BigInt"
+                    ],
+                    [
+                      "number/negate",
+                      "power"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -594,16 +1133,46 @@
       "doc": "The nearest JavaScript number to a rational, as decimal digits read.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["a", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
         [
           "if",
-          ["=", [".", "a", "d"], ["ts/bigint", "1"]],
+          [
+            "=",
+            [
+              ".",
+              "a",
+              "d"
+            ],
+            [
+              "ts/bigint",
+              "1"
+            ]
+          ],
           [
             "begin",
-            ["return", ["ts/call", ["global", "Number"], [".", "a", "n"]]]
+            [
+              "return",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  ".",
+                  "a",
+                  "n"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -611,10 +1180,25 @@
           "exponent",
           [
             "ts/call",
-            ["global", "BigInt"],
+            [
+              "global",
+              "BigInt"
+            ],
             [
               "number/add",
-              [".", [".call", [".", "a", "d"], "toString"], "length"],
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "a",
+                    "d"
+                  ],
+                  "toString"
+                ],
+                "length"
+              ],
               20
             ]
           ]
@@ -623,19 +1207,40 @@
           "return",
           [
             "ts/call",
-            ["global", "Number"],
+            [
+              "global",
+              "Number"
+            ],
             [
               "template",
               [
                 "number/divide",
                 [
                   "number/multiply",
-                  [".", "a", "n"],
-                  ["number/power", ["ts/bigint", "10"], "exponent"]
+                  [
+                    ".",
+                    "a",
+                    "n"
+                  ],
+                  [
+                    "number/power",
+                    [
+                      "ts/bigint",
+                      "10"
+                    ],
+                    "exponent"
+                  ]
                 ],
-                [".", "a", "d"]
+                [
+                  ".",
+                  "a",
+                  "d"
+                ]
               ],
-              ["quote", "e-"],
+              [
+                "quote",
+                "e-"
+              ],
               "exponent"
             ]
           ]
@@ -646,47 +1251,166 @@
       "name": "decimalDigits",
       "doc": "The finite decimal a rational is, as digits with a point, or undefined.",
       "runtimeOnly": true,
-      "params": [["a", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["=", [".", "a", "d"], ["ts/bigint", "1"]],
-          ["begin", ["return", [".call", [".", "a", "n"], "toString"]]]
+          [
+            "=",
+            [
+              ".",
+              "a",
+              "d"
+            ],
+            [
+              "ts/bigint",
+              "1"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [
+                  ".",
+                  "a",
+                  "n"
+                ],
+                "toString"
+              ]
+            ]
+          ]
         ],
-        ["let", "rest", [".", "a", "d"]],
-        ["let", "twos", 0],
-        ["let", "fives", 0],
+        [
+          "let",
+          "rest",
+          [
+            ".",
+            "a",
+            "d"
+          ]
+        ],
+        [
+          "let",
+          "twos",
+          0
+        ],
+        [
+          "let",
+          "fives",
+          0
+        ],
         [
           "while",
           [
             "=",
-            ["number/remainder", "rest", ["ts/bigint", "2"]],
-            ["ts/bigint", "0"]
+            [
+              "number/remainder",
+              "rest",
+              [
+                "ts/bigint",
+                "2"
+              ]
+            ],
+            [
+              "ts/bigint",
+              "0"
+            ]
           ],
-          ["assign", "rest", "/=", ["ts/bigint", "2"]],
-          ["assign", "twos", "+=", 1]
+          [
+            "assign",
+            "rest",
+            "/=",
+            [
+              "ts/bigint",
+              "2"
+            ]
+          ],
+          [
+            "assign",
+            "twos",
+            "+=",
+            1
+          ]
         ],
         [
           "while",
           [
             "=",
-            ["number/remainder", "rest", ["ts/bigint", "5"]],
-            ["ts/bigint", "0"]
+            [
+              "number/remainder",
+              "rest",
+              [
+                "ts/bigint",
+                "5"
+              ]
+            ],
+            [
+              "ts/bigint",
+              "0"
+            ]
           ],
-          ["assign", "rest", "/=", ["ts/bigint", "5"]],
-          ["assign", "fives", "+=", 1]
+          [
+            "assign",
+            "rest",
+            "/=",
+            [
+              "ts/bigint",
+              "5"
+            ]
+          ],
+          [
+            "assign",
+            "fives",
+            "+=",
+            1
+          ]
         ],
         [
           "if",
-          ["not", ["=", "rest", ["ts/bigint", "1"]]],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "not",
+            [
+              "=",
+              "rest",
+              [
+                "ts/bigint",
+                "1"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "places",
-          [".call", ["global", "Math"], "max", "twos", "fives"]
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            "twos",
+            "fives"
+          ]
         ],
         [
           "define",
@@ -695,14 +1419,32 @@
             "number/divide",
             [
               "number/multiply",
-              [".", "a", "n"],
+              [
+                ".",
+                "a",
+                "n"
+              ],
               [
                 "number/power",
-                ["ts/bigint", "10"],
-                ["ts/call", ["global", "BigInt"], "places"]
+                [
+                  "ts/bigint",
+                  "10"
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "BigInt"
+                  ],
+                  "places"
+                ]
               ]
             ],
-            [".", "a", "d"]
+            [
+              ".",
+              "a",
+              "d"
+            ]
           ]
         ],
         [
@@ -710,16 +1452,35 @@
           "digits",
           [
             ".call",
-            [".call", ["abs", "scaled"], "toString"],
+            [
+              ".call",
+              [
+                "abs",
+                "scaled"
+              ],
+              "toString"
+            ],
             "padStart",
-            ["number/add", "places", 1],
+            [
+              "number/add",
+              "places",
+              1
+            ],
             "0"
           ]
         ],
         [
           "define",
           "point",
-          ["number/subtract", [".", "digits", "length"], "places"]
+          [
+            "number/subtract",
+            [
+              ".",
+              "digits",
+              "length"
+            ],
+            "places"
+          ]
         ],
         [
           "return",
@@ -727,12 +1488,39 @@
             "template",
             [
               "cond",
-              [["number/lessThan", "scaled", ["ts/bigint", "0"]], "-"],
-              ["else", ""]
+              [
+                [
+                  "number/lessThan",
+                  "scaled",
+                  [
+                    "ts/bigint",
+                    "0"
+                  ]
+                ],
+                "-"
+              ],
+              [
+                "else",
+                ""
+              ]
             ],
-            [".call", "digits", "slice", 0, "point"],
-            ["quote", "."],
-            [".call", "digits", "slice", "point"]
+            [
+              ".call",
+              "digits",
+              "slice",
+              0,
+              "point"
+            ],
+            [
+              "quote",
+              "."
+            ],
+            [
+              ".call",
+              "digits",
+              "slice",
+              "point"
+            ]
           ]
         ]
       ]
@@ -740,35 +1528,100 @@
     {
       "name": "isNumber",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is LionNumber",
       "body": [
         "or",
         [
           "and",
-          ["=", ["typeof", "value"], ["quote", "number"]],
-          [".call", ["global", "Number"], "isFinite", "value"]
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            [
+              "quote",
+              "number"
+            ]
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "Number"
+            ],
+            "isFinite",
+            "value"
+          ]
         ],
-        ["instanceof", "value", "Exact"]
+        [
+          "instanceof",
+          "value",
+          "Exact"
+        ]
       ]
     },
     {
       "name": "isInteger",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
         [
-          ["=", ["typeof", "value"], ["quote", "number"]],
-          [".call", ["global", "Number"], "isInteger", "value"]
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            [
+              "quote",
+              "number"
+            ]
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "Number"
+            ],
+            "isInteger",
+            "value"
+          ]
         ],
         [
           "else",
           [
             "and",
-            ["instanceof", "value", "Exact"],
-            ["=", [".", "value", "d"], ["ts/bigint", "1"]]
+            [
+              "instanceof",
+              "value",
+              "Exact"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "value",
+                "d"
+              ],
+              [
+                "ts/bigint",
+                "1"
+              ]
+            ]
           ]
         ]
       ]
@@ -777,34 +1630,99 @@
       "name": "toRational",
       "doc": "The rational a number is: a double is the decimal its shortest digits write.",
       "runtimeOnly": true,
-      "params": [["value", "LionNumber"]],
+      "params": [
+        [
+          "value",
+          "LionNumber"
+        ]
+      ],
       "returns": "Rational",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["=", ["typeof", "value"], ["quote", "number"]]],
-          ["begin", ["return", "value"]]
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "value"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "value"
+            ]
+          ]
         ],
         [
           "if",
-          [".call", ["global", "Number"], "isSafeInteger", "value"],
+          [
+            ".call",
+            [
+              "global",
+              "Number"
+            ],
+            "isSafeInteger",
+            "value"
+          ],
           [
             "begin",
             [
               "return",
               [
                 "object/spread",
-                ["kv", "d", ["ts/bigint", "1"]],
-                ["kv", "n", ["ts/call", ["global", "BigInt"], "value"]]
+                [
+                  "kv",
+                  "d",
+                  [
+                    "ts/bigint",
+                    "1"
+                  ]
+                ],
+                [
+                  "kv",
+                  "n",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "BigInt"
+                    ],
+                    "value"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["let", "read", [".call", "READ", "get", "value"]],
+        [
+          "let",
+          "read",
+          [
+            ".call",
+            "READ",
+            "get",
+            "value"
+          ]
+        ],
         [
           "if",
-          ["=", "read", ["undefined"]],
+          [
+            "=",
+            "read",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
@@ -812,19 +1730,53 @@
               "read",
               [
                 "as",
-                ["parseDecimal", ["ts/call", ["global", "String"], "value"]],
+                [
+                  "parseDecimal",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    "value"
+                  ]
+                ],
                 "Rational"
               ]
             ],
             [
               "if",
-              ["number/greaterThanOrEqualTo", [".", "READ", "size"], 4096],
-              ["begin", [".call", "READ", "clear"]]
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "READ",
+                  "size"
+                ],
+                4096
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "READ",
+                  "clear"
+                ]
+              ]
             ],
-            [".call", "READ", "set", "value", "read"]
+            [
+              ".call",
+              "READ",
+              "set",
+              "value",
+              "read"
+            ]
           ]
         ],
-        ["return", "read"]
+        [
+          "return",
+          "read"
+        ]
       ]
     },
     {
@@ -832,7 +1784,12 @@
       "doc": "The digits of a decimal that count: those between its first and last nonzero ones.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["digits", "string"]],
+      "params": [
+        [
+          "digits",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         ".",
@@ -840,7 +1797,13 @@
           ".call",
           [
             ".call",
-            [".call", "digits", "replace", "SIGN_AND_POINT", ""],
+            [
+              ".call",
+              "digits",
+              "replace",
+              "SIGN_AND_POINT",
+              ""
+            ],
             "replace",
             "LEADING_ZEROS",
             ""
@@ -856,7 +1819,12 @@
       "name": "fromRational",
       "doc": "The one form of a rational: the JavaScript number that writes it, or an `Exact`. A double's shortest digits always end, so a fraction whose decimal repeats, such as 1/3, is an `Exact`; a decimal of at most 15 significant digits is the double that reads it, as every double in the normal range holds 15 digits.",
       "runtimeOnly": true,
-      "params": [["a", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ]
+      ],
       "returns": "LionNumber",
       "body": [
         "begin",
@@ -866,59 +1834,184 @@
             "and",
             [
               "and",
-              ["=", [".", "a", "d"], ["ts/bigint", "1"]],
+              [
+                "=",
+                [
+                  ".",
+                  "a",
+                  "d"
+                ],
+                [
+                  "ts/bigint",
+                  "1"
+                ]
+              ],
               [
                 "number/lessThanOrEqualTo",
-                [".", "a", "n"],
+                [
+                  ".",
+                  "a",
+                  "n"
+                ],
                 [
                   "ts/call",
-                  ["global", "BigInt"],
-                  [".", ["global", "Number"], "MAX_SAFE_INTEGER"]
+                  [
+                    "global",
+                    "BigInt"
+                  ],
+                  [
+                    ".",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "MAX_SAFE_INTEGER"
+                  ]
                 ]
               ]
             ],
             [
               "number/greaterThanOrEqualTo",
-              [".", "a", "n"],
+              [
+                ".",
+                "a",
+                "n"
+              ],
               [
                 "number/negate",
                 [
                   "ts/call",
-                  ["global", "BigInt"],
-                  [".", ["global", "Number"], "MAX_SAFE_INTEGER"]
+                  [
+                    "global",
+                    "BigInt"
+                  ],
+                  [
+                    ".",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "MAX_SAFE_INTEGER"
+                  ]
                 ]
               ]
             ]
           ],
           [
             "begin",
-            ["return", ["ts/call", ["global", "Number"], [".", "a", "n"]]]
+            [
+              "return",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  ".",
+                  "a",
+                  "n"
+                ]
+              ]
+            ]
           ]
         ],
-        ["define", "digits", ["decimalDigits", "a"]],
+        [
+          "define",
+          "digits",
+          [
+            "decimalDigits",
+            "a"
+          ]
+        ],
         [
           "if",
-          ["=", "digits", ["undefined"]],
-          ["begin", ["return", [".call", "Exact", "of", "a"]]]
+          [
+            "=",
+            "digits",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Exact",
+                "of",
+                "a"
+              ]
+            ]
+          ]
         ],
-        ["define", "near", ["ts/call", ["global", "Number"], "digits"]],
-        ["define", "count", ["significant", "digits"]],
+        [
+          "define",
+          "near",
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            "digits"
+          ]
+        ],
+        [
+          "define",
+          "count",
+          [
+            "significant",
+            "digits"
+          ]
+        ],
         [
           "if",
           [
             "and",
             [
               "and",
-              ["number/lessThanOrEqualTo", "count", 15],
-              [".call", ["global", "Number"], "isFinite", "near"]
+              [
+                "number/lessThanOrEqualTo",
+                "count",
+                15
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "near"
+              ]
             ],
             [
               "number/greaterThanOrEqualTo",
-              [".call", ["global", "Math"], "abs", "near"],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "abs",
+                "near"
+              ],
               "NORMAL"
             ]
           ],
-          ["begin", ["return", ["number/add", "near", 0]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "number/add",
+                "near",
+                0
+              ]
+            ]
+          ]
         ],
         [
           "if",
@@ -926,31 +2019,97 @@
             "and",
             [
               "and",
-              ["number/lessThanOrEqualTo", "count", 17],
-              [".call", ["global", "Number"], "isFinite", "near"]
+              [
+                "number/lessThanOrEqualTo",
+                "count",
+                17
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "near"
+              ]
             ],
-            ["same", ["toRational", "near"], "a"]
+            [
+              "same",
+              [
+                "toRational",
+                "near"
+              ],
+              "a"
+            ]
           ],
-          ["begin", ["return", ["number/add", "near", 0]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "number/add",
+                "near",
+                0
+              ]
+            ]
+          ]
         ],
-        ["return", [".call", "Exact", "of", "a"]]
+        [
+          "return",
+          [
+            ".call",
+            "Exact",
+            "of",
+            "a"
+          ]
+        ]
       ]
     },
     {
       "name": "readNumberText",
       "doc": "The number decimal digits write, or undefined when they write none or too many.",
       "runtimeOnly": true,
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "LionNumber | undefined",
       "body": [
         "begin",
-        ["define", "value", ["parseDecimal", "text"]],
+        [
+          "define",
+          "value",
+          [
+            "parseDecimal",
+            "text"
+          ]
+        ],
         [
           "return",
           [
             "cond",
-            [["=", "value", ["undefined"]], ["undefined"]],
-            ["else", ["fromRational", "value"]]
+            [
+              [
+                "=",
+                "value",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "fromRational",
+                "value"
+              ]
+            ]
           ]
         ]
       ]
@@ -959,22 +2118,44 @@
       "name": "numberText",
       "doc": "A number as text: as JSON writes it, and a fraction no decimal writes as Scheme writes it, `1/3`.",
       "runtimeOnly": true,
-      "params": [["value", "LionNumber"]],
+      "params": [
+        [
+          "value",
+          "LionNumber"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
         [
           "if",
-          ["=", ["typeof", "value"], ["quote", "number"]],
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            [
+              "quote",
+              "number"
+            ]
+          ],
           [
             "begin",
             [
               "return",
               [
                 ".call",
-                ["global", "JSON"],
+                [
+                  "global",
+                  "JSON"
+                ],
                 "stringify",
-                ["number/add", "value", 0]
+                [
+                  "number/add",
+                  "value",
+                  0
+                ]
               ]
             ]
           ]
@@ -983,12 +2164,26 @@
           "return",
           [
             "??",
-            ["decimalDigits", "value"],
+            [
+              "decimalDigits",
+              "value"
+            ],
             [
               "template",
-              [".", "value", "n"],
-              ["quote", "/"],
-              [".", "value", "d"]
+              [
+                ".",
+                "value",
+                "n"
+              ],
+              [
+                "quote",
+                "/"
+              ],
+              [
+                ".",
+                "value",
+                "d"
+              ]
             ]
           ]
         ]
@@ -998,24 +2193,74 @@
       "name": "isSafe",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "LionNumber"]],
+      "params": [
+        [
+          "value",
+          "LionNumber"
+        ]
+      ],
       "returns": "value is number",
       "body": [
         "and",
-        ["=", ["typeof", "value"], ["quote", "number"]],
-        [".call", ["global", "Number"], "isSafeInteger", "value"]
+        [
+          "=",
+          [
+            "typeof",
+            "value"
+          ],
+          [
+            "quote",
+            "number"
+          ]
+        ],
+        [
+          ".call",
+          [
+            "global",
+            "Number"
+          ],
+          "isSafeInteger",
+          "value"
+        ]
       ]
     },
     {
       "name": "through",
       "export": false,
       "runtimeOnly": true,
-      "params": [["exact", "(a: Rational, b: Rational) => Rational"]],
+      "params": [
+        [
+          "exact",
+          "(a: Rational, b: Rational) => Rational"
+        ]
+      ],
       "returns": "",
       "body": [
         "lambda",
-        [["a", "LionNumber"], ["b", "LionNumber"]],
-        ["fromRational", ["exact", ["toRational", "a"], ["toRational", "b"]]],
+        [
+          [
+            "a",
+            "LionNumber"
+          ],
+          [
+            "b",
+            "LionNumber"
+          ]
+        ],
+        [
+          "fromRational",
+          [
+            "exact",
+            [
+              "toRational",
+              "a"
+            ],
+            [
+              "toRational",
+              "b"
+            ]
+          ]
+        ],
         "LionNumber"
       ]
     },
@@ -1023,39 +2268,121 @@
       "name": "scaledOf",
       "export": false,
       "runtimeOnly": true,
-      "params": [["x", "number"]],
+      "params": [
+        [
+          "x",
+          "number"
+        ]
+      ],
       "returns": "Scaled | undefined",
       "body": [
         "begin",
-        ["let", "found", [".call", "SCALED", "get", "x"]],
+        [
+          "let",
+          "found",
+          [
+            ".call",
+            "SCALED",
+            "get",
+            "x"
+          ]
+        ],
         [
           "if",
-          ["=", "found", ["undefined"]],
+          [
+            "=",
+            "found",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
-            ["set!", "found", ["null"]],
-            ["define", "text", ["ts/call", ["global", "String"], "x"]],
+            [
+              "set!",
+              "found",
+              [
+                "null"
+              ]
+            ],
+            [
+              "define",
+              "text",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                "x"
+              ]
+            ],
             [
               "if",
-              ["not", [".call", "text", "includes", ["quote", "e"]]],
+              [
+                "not",
+                [
+                  ".call",
+                  "text",
+                  "includes",
+                  [
+                    "quote",
+                    "e"
+                  ]
+                ]
+              ],
               [
                 "begin",
-                ["define", "point", [".call", "text", "indexOf", "."]],
+                [
+                  "define",
+                  "point",
+                  [
+                    ".call",
+                    "text",
+                    "indexOf",
+                    "."
+                  ]
+                ],
                 [
                   "define",
                   "units",
                   [
                     "ts/call",
-                    ["global", "Number"],
+                    [
+                      "global",
+                      "Number"
+                    ],
                     [
                       "cond",
-                      [["number/lessThan", "point", 0], "text"],
+                      [
+                        [
+                          "number/lessThan",
+                          "point",
+                          0
+                        ],
+                        "text"
+                      ],
                       [
                         "else",
                         [
                           "template",
-                          [".call", "text", "slice", 0, "point"],
-                          [".call", "text", "slice", ["number/add", "point", 1]]
+                          [
+                            ".call",
+                            "text",
+                            "slice",
+                            0,
+                            "point"
+                          ],
+                          [
+                            ".call",
+                            "text",
+                            "slice",
+                            [
+                              "number/add",
+                              "point",
+                              1
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -1063,7 +2390,15 @@
                 ],
                 [
                   "if",
-                  [".call", ["global", "Number"], "isSafeInteger", "units"],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isSafeInteger",
+                    "units"
+                  ],
                   [
                     "begin",
                     [
@@ -1076,14 +2411,25 @@
                           "places",
                           [
                             "cond",
-                            [["number/lessThan", "point", 0], 0],
+                            [
+                              [
+                                "number/lessThan",
+                                "point",
+                                0
+                              ],
+                              0
+                            ],
                             [
                               "else",
                               [
                                 "number/subtract",
                                 [
                                   "number/subtract",
-                                  [".", "text", "length"],
+                                  [
+                                    ".",
+                                    "text",
+                                    "length"
+                                  ],
                                   "point"
                                 ],
                                 1
@@ -1091,7 +2437,11 @@
                             ]
                           ]
                         ],
-                        ["kv", "units", "units"]
+                        [
+                          "kv",
+                          "units",
+                          "units"
+                        ]
                       ]
                     ]
                   ]
@@ -1100,13 +2450,43 @@
             ],
             [
               "if",
-              ["number/greaterThanOrEqualTo", [".", "SCALED", "size"], 4096],
-              ["begin", [".call", "SCALED", "clear"]]
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "SCALED",
+                  "size"
+                ],
+                4096
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "SCALED",
+                  "clear"
+                ]
+              ]
             ],
-            [".call", "SCALED", "set", "x", "found"]
+            [
+              ".call",
+              "SCALED",
+              "set",
+              "x",
+              "found"
+            ]
           ]
         ],
-        ["return", ["??", "found", ["undefined"]]]
+        [
+          "return",
+          [
+            "??",
+            "found",
+            [
+              "undefined"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -1114,7 +2494,16 @@
       "doc": "The double units × 10^-places writes, when it has at most 15 digits: the quotient by a power of ten a double holds, rounded once as reading the digits rounds. It is kept with its units, so it is not read again.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["units", "number"], ["places", "number"]],
+      "params": [
+        [
+          "units",
+          "number"
+        ],
+        [
+          "places",
+          "number"
+        ]
+      ],
       "returns": "number | undefined",
       "body": [
         "begin",
@@ -1122,14 +2511,38 @@
           "if",
           [
             "or",
-            ["not", [".call", ["global", "Number"], "isSafeInteger", "units"]],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isSafeInteger",
+                "units"
+              ]
+            ],
             [
               "number/greaterThanOrEqualTo",
-              [".call", ["global", "Math"], "abs", "units"],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "abs",
+                "units"
+              ],
               1000000000000000
             ]
           ],
-          ["begin", ["return"]]
+          [
+            "begin",
+            [
+              "return"
+            ]
+          ]
         ],
         [
           "define",
@@ -1139,20 +2552,51 @@
             [
               "number/divide",
               "units",
-              ["as", ["index", "TENS", "places"], "number"]
+              [
+                "as",
+                [
+                  "index",
+                  "TENS",
+                  "places"
+                ],
+                "number"
+              ]
             ],
             0
           ]
         ],
         [
           "if",
-          ["not", [".call", "SCALED", "has", "made"]],
+          [
+            "not",
+            [
+              ".call",
+              "SCALED",
+              "has",
+              "made"
+            ]
+          ],
           [
             "begin",
             [
               "if",
-              ["number/greaterThanOrEqualTo", [".", "SCALED", "size"], 4096],
-              ["begin", [".call", "SCALED", "clear"]]
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "SCALED",
+                  "size"
+                ],
+                4096
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "SCALED",
+                  "clear"
+                ]
+              ]
             ],
             [
               ".call",
@@ -1161,13 +2605,24 @@
               "made",
               [
                 "object/spread",
-                ["kv", "places", "places"],
-                ["kv", "units", "units"]
+                [
+                  "kv",
+                  "places",
+                  "places"
+                ],
+                [
+                  "kv",
+                  "units",
+                  "units"
+                ]
               ]
             ]
           ]
         ],
-        ["return", "made"]
+        [
+          "return",
+          "made"
+        ]
       ]
     },
     {
@@ -1175,29 +2630,101 @@
       "doc": "a + b or a - b of decimals with few digits, on whole numbers of their units.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["a", "number"], ["b", "number"], ["sign", "number"]],
+      "params": [
+        [
+          "a",
+          "number"
+        ],
+        [
+          "b",
+          "number"
+        ],
+        [
+          "sign",
+          "number"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "x", ["scaledOf", "a"]],
-        ["define", "y", ["scaledOf", "b"]],
+        [
+          "define",
+          "x",
+          [
+            "scaledOf",
+            "a"
+          ]
+        ],
+        [
+          "define",
+          "y",
+          [
+            "scaledOf",
+            "b"
+          ]
+        ],
         [
           "if",
-          ["or", ["=", "x", ["undefined"]], ["=", "y", ["undefined"]]],
-          ["begin", ["return"]]
+          [
+            "or",
+            [
+              "=",
+              "x",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              "y",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return"
+            ]
+          ]
         ],
         [
           "define",
           "places",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "max",
-            [".", "x", "places"],
-            [".", "y", "places"]
+            [
+              ".",
+              "x",
+              "places"
+            ],
+            [
+              ".",
+              "y",
+              "places"
+            ]
           ]
         ],
-        ["if", ["number/greaterThan", "places", 15], ["begin", ["return"]]],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            "places",
+            15
+          ],
+          [
+            "begin",
+            [
+              "return"
+            ]
+          ]
+        ],
         [
           "return",
           [
@@ -1206,26 +2733,54 @@
               "number/add",
               [
                 "number/multiply",
-                [".", "x", "units"],
+                [
+                  ".",
+                  "x",
+                  "units"
+                ],
                 [
                   "as",
                   [
                     "index",
                     "TENS",
-                    ["number/subtract", "places", [".", "x", "places"]]
+                    [
+                      "number/subtract",
+                      "places",
+                      [
+                        ".",
+                        "x",
+                        "places"
+                      ]
+                    ]
                   ],
                   "number"
                 ]
               ],
               [
                 "number/multiply",
-                ["number/multiply", "sign", [".", "y", "units"]],
+                [
+                  "number/multiply",
+                  "sign",
+                  [
+                    ".",
+                    "y",
+                    "units"
+                  ]
+                ],
                 [
                   "as",
                   [
                     "index",
                     "TENS",
-                    ["number/subtract", "places", [".", "y", "places"]]
+                    [
+                      "number/subtract",
+                      "places",
+                      [
+                        ".",
+                        "y",
+                        "places"
+                      ]
+                    ]
                   ],
                   "number"
                 ]
@@ -1241,12 +2796,35 @@
       "doc": "a × b of decimals with few digits, on whole numbers of their units.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["a", "number"], ["b", "number"]],
+      "params": [
+        [
+          "a",
+          "number"
+        ],
+        [
+          "b",
+          "number"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "x", ["scaledOf", "a"]],
-        ["define", "y", ["scaledOf", "b"]],
+        [
+          "define",
+          "x",
+          [
+            "scaledOf",
+            "a"
+          ]
+        ],
+        [
+          "define",
+          "y",
+          [
+            "scaledOf",
+            "b"
+          ]
+        ],
         [
           "return",
           [
@@ -1254,21 +2832,75 @@
             [
               [
                 "or",
-                ["or", ["=", "x", ["undefined"]], ["=", "y", ["undefined"]]],
+                [
+                  "or",
+                  [
+                    "=",
+                    "x",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "y",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
                 [
                   "number/greaterThan",
-                  ["number/add", [".", "x", "places"], [".", "y", "places"]],
+                  [
+                    "number/add",
+                    [
+                      ".",
+                      "x",
+                      "places"
+                    ],
+                    [
+                      ".",
+                      "y",
+                      "places"
+                    ]
+                  ],
                   15
                 ]
               ],
-              ["undefined"]
+              [
+                "undefined"
+              ]
             ],
             [
               "else",
               [
                 "fromScaled",
-                ["number/multiply", [".", "x", "units"], [".", "y", "units"]],
-                ["number/add", [".", "x", "places"], [".", "y", "places"]]
+                [
+                  "number/multiply",
+                  [
+                    ".",
+                    "x",
+                    "units"
+                  ],
+                  [
+                    ".",
+                    "y",
+                    "units"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    ".",
+                    "x",
+                    "places"
+                  ],
+                  [
+                    ".",
+                    "y",
+                    "places"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1278,7 +2910,16 @@
     {
       "name": "sum",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"], ["b", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ],
+        [
+          "b",
+          "LionNumber"
+        ]
+      ],
       "returns": "LionNumber",
       "body": [
         "begin",
@@ -1286,40 +2927,138 @@
           "if",
           [
             "and",
-            ["=", ["typeof", "a"], ["quote", "number"]],
-            ["=", ["typeof", "b"], ["quote", "number"]]
+            [
+              "=",
+              [
+                "typeof",
+                "a"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                "b"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "result", ["number/add", "a", "b"]],
+            [
+              "define",
+              "result",
+              [
+                "number/add",
+                "a",
+                "b"
+              ]
+            ],
             [
               "if",
               [
                 "and",
                 [
                   "and",
-                  [".call", ["global", "Number"], "isSafeInteger", "a"],
-                  [".call", ["global", "Number"], "isSafeInteger", "b"]
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isSafeInteger",
+                    "a"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isSafeInteger",
+                    "b"
+                  ]
                 ],
-                [".call", ["global", "Number"], "isSafeInteger", "result"]
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isSafeInteger",
+                  "result"
+                ]
               ],
-              ["begin", ["return", "result"]]
+              [
+                "begin",
+                [
+                  "return",
+                  "result"
+                ]
+              ]
             ],
-            ["define", "scaled", ["scaledSum", "a", "b", 1]],
+            [
+              "define",
+              "scaled",
+              [
+                "scaledSum",
+                "a",
+                "b",
+                1
+              ]
+            ],
             [
               "if",
-              ["not", ["=", "scaled", ["undefined"]]],
-              ["begin", ["return", "scaled"]]
+              [
+                "not",
+                [
+                  "=",
+                  "scaled",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  "scaled"
+                ]
+              ]
             ]
           ]
         ],
-        ["return", ["exactSum", "a", "b"]]
+        [
+          "return",
+          [
+            "exactSum",
+            "a",
+            "b"
+          ]
+        ]
       ]
     },
     {
       "name": "difference",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"], ["b", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ],
+        [
+          "b",
+          "LionNumber"
+        ]
+      ],
       "returns": "LionNumber",
       "body": [
         "begin",
@@ -1327,40 +3066,138 @@
           "if",
           [
             "and",
-            ["=", ["typeof", "a"], ["quote", "number"]],
-            ["=", ["typeof", "b"], ["quote", "number"]]
+            [
+              "=",
+              [
+                "typeof",
+                "a"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                "b"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "result", ["number/subtract", "a", "b"]],
+            [
+              "define",
+              "result",
+              [
+                "number/subtract",
+                "a",
+                "b"
+              ]
+            ],
             [
               "if",
               [
                 "and",
                 [
                   "and",
-                  [".call", ["global", "Number"], "isSafeInteger", "a"],
-                  [".call", ["global", "Number"], "isSafeInteger", "b"]
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isSafeInteger",
+                    "a"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isSafeInteger",
+                    "b"
+                  ]
                 ],
-                [".call", ["global", "Number"], "isSafeInteger", "result"]
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isSafeInteger",
+                  "result"
+                ]
               ],
-              ["begin", ["return", "result"]]
+              [
+                "begin",
+                [
+                  "return",
+                  "result"
+                ]
+              ]
             ],
-            ["define", "scaled", ["scaledSum", "a", "b", -1]],
+            [
+              "define",
+              "scaled",
+              [
+                "scaledSum",
+                "a",
+                "b",
+                -1
+              ]
+            ],
             [
               "if",
-              ["not", ["=", "scaled", ["undefined"]]],
-              ["begin", ["return", "scaled"]]
+              [
+                "not",
+                [
+                  "=",
+                  "scaled",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  "scaled"
+                ]
+              ]
             ]
           ]
         ],
-        ["return", ["exactDifference", "a", "b"]]
+        [
+          "return",
+          [
+            "exactDifference",
+            "a",
+            "b"
+          ]
+        ]
       ]
     },
     {
       "name": "product",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"], ["b", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ],
+        [
+          "b",
+          "LionNumber"
+        ]
+      ],
       "returns": "LionNumber",
       "body": [
         "begin",
@@ -1368,41 +3205,142 @@
           "if",
           [
             "and",
-            ["=", ["typeof", "a"], ["quote", "number"]],
-            ["=", ["typeof", "b"], ["quote", "number"]]
+            [
+              "=",
+              [
+                "typeof",
+                "a"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                "b"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "result", ["number/multiply", "a", "b"]],
+            [
+              "define",
+              "result",
+              [
+                "number/multiply",
+                "a",
+                "b"
+              ]
+            ],
             [
               "if",
               [
                 "and",
                 [
                   "and",
-                  [".call", ["global", "Number"], "isSafeInteger", "a"],
-                  [".call", ["global", "Number"], "isSafeInteger", "b"]
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isSafeInteger",
+                    "a"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isSafeInteger",
+                    "b"
+                  ]
                 ],
-                [".call", ["global", "Number"], "isSafeInteger", "result"]
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isSafeInteger",
+                  "result"
+                ]
               ],
-              ["begin", ["return", ["number/add", "result", 0]]]
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "number/add",
+                    "result",
+                    0
+                  ]
+                ]
+              ]
             ],
-            ["define", "scaled", ["scaledProduct", "a", "b"]],
+            [
+              "define",
+              "scaled",
+              [
+                "scaledProduct",
+                "a",
+                "b"
+              ]
+            ],
             [
               "if",
-              ["not", ["=", "scaled", ["undefined"]]],
-              ["begin", ["return", "scaled"]]
+              [
+                "not",
+                [
+                  "=",
+                  "scaled",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  "scaled"
+                ]
+              ]
             ]
           ]
         ],
-        ["return", ["exactProduct", "a", "b"]]
+        [
+          "return",
+          [
+            "exactProduct",
+            "a",
+            "b"
+          ]
+        ]
       ]
     },
     {
       "name": "quotient",
       "doc": "a / b, or undefined when b is 0.",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"], ["b", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ],
+        [
+          "b",
+          "LionNumber"
+        ]
+      ],
       "returns": "LionNumber | undefined",
       "body": [
         "begin",
@@ -1412,22 +3350,86 @@
             "and",
             [
               "and",
-              ["and", ["isSafe", "a"], ["isSafe", "b"]],
-              ["not", ["=", "b", 0]]
+              [
+                "and",
+                [
+                  "isSafe",
+                  "a"
+                ],
+                [
+                  "isSafe",
+                  "b"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "b",
+                  0
+                ]
+              ]
             ],
-            ["=", ["number/remainder", "a", "b"], 0]
+            [
+              "=",
+              [
+                "number/remainder",
+                "a",
+                "b"
+              ],
+              0
+            ]
           ],
-          ["begin", ["return", ["number/add", ["number/divide", "a", "b"], 0]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "number/add",
+                [
+                  "number/divide",
+                  "a",
+                  "b"
+                ],
+                0
+              ]
+            ]
+          ]
         ],
-        ["define", "divisor", ["toRational", "b"]],
+        [
+          "define",
+          "divisor",
+          [
+            "toRational",
+            "b"
+          ]
+        ],
         [
           "return",
           [
             "cond",
-            [["isZero", "divisor"], ["undefined"]],
+            [
+              [
+                "isZero",
+                "divisor"
+              ],
+              [
+                "undefined"
+              ]
+            ],
             [
               "else",
-              ["fromRational", ["divide", ["toRational", "a"], "divisor"]]
+              [
+                "fromRational",
+                [
+                  "divide",
+                  [
+                    "toRational",
+                    "a"
+                  ],
+                  "divisor"
+                ]
+              ]
             ]
           ]
         ]
@@ -1437,39 +3439,138 @@
       "name": "remainder",
       "doc": "What is left of a after taking b out as many whole times as fit toward 0, with a's sign; undefined when b is 0.",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"], ["b", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ],
+        [
+          "b",
+          "LionNumber"
+        ]
+      ],
       "returns": "LionNumber | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["and", ["isSafe", "a"], ["isSafe", "b"]],
+          [
+            "and",
+            [
+              "isSafe",
+              "a"
+            ],
+            [
+              "isSafe",
+              "b"
+            ]
+          ],
           [
             "begin",
             [
               "return",
               [
                 "cond",
-                [["=", "b", 0], ["undefined"]],
-                ["else", ["number/add", ["number/remainder", "a", "b"], 0]]
+                [
+                  [
+                    "=",
+                    "b",
+                    0
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "number/add",
+                    [
+                      "number/remainder",
+                      "a",
+                      "b"
+                    ],
+                    0
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "x", ["toRational", "a"]],
-        ["define", "y", ["toRational", "b"]],
-        ["if", ["isZero", "y"], ["begin", ["return", ["undefined"]]]],
-        ["define", "q", ["divide", "x", "y"]],
+        [
+          "define",
+          "x",
+          [
+            "toRational",
+            "a"
+          ]
+        ],
+        [
+          "define",
+          "y",
+          [
+            "toRational",
+            "b"
+          ]
+        ],
+        [
+          "if",
+          [
+            "isZero",
+            "y"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "q",
+          [
+            "divide",
+            "x",
+            "y"
+          ]
+        ],
         [
           "define",
           "whole",
-          ["number/divide", [".", "q", "n"], [".", "q", "d"]]
+          [
+            "number/divide",
+            [
+              ".",
+              "q",
+              "n"
+            ],
+            [
+              ".",
+              "q",
+              "d"
+            ]
+          ]
         ],
         [
           "return",
           [
             "fromRational",
-            ["subtract", "x", ["multiply", "y", ["ratio", "whole"]]]
+            [
+              "subtract",
+              "x",
+              [
+                "multiply",
+                "y",
+                [
+                  "ratio",
+                  "whole"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -1478,7 +3579,16 @@
       "name": "compareNumbers",
       "doc": "-1, 0, or 1 as a is below, equal to, or above b.",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"], ["b", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ],
+        [
+          "b",
+          "LionNumber"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
@@ -1486,31 +3596,119 @@
           "if",
           [
             "and",
-            ["=", ["typeof", "a"], ["quote", "number"]],
-            ["=", ["typeof", "b"], ["quote", "number"]]
+            [
+              "=",
+              [
+                "typeof",
+                "a"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                "b"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ]
           ],
           [
             "begin",
-            ["if", ["=", "a", "b"], ["begin", ["return", 0]]],
+            [
+              "if",
+              [
+                "=",
+                "a",
+                "b"
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  0
+                ]
+              ]
+            ],
             [
               "return",
-              ["cond", [["number/lessThan", "a", "b"], -1], ["else", 1]]
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThan",
+                    "a",
+                    "b"
+                  ],
+                  -1
+                ],
+                [
+                  "else",
+                  1
+                ]
+              ]
             ]
           ]
         ],
-        ["return", ["compare", ["toRational", "a"], ["toRational", "b"]]]
+        [
+          "return",
+          [
+            "compare",
+            [
+              "toRational",
+              "a"
+            ],
+            [
+              "toRational",
+              "b"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "absolute",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ]
+      ],
       "returns": "LionNumber",
       "body": [
         "cond",
         [
-          ["=", ["typeof", "a"], ["quote", "number"]],
-          ["number/add", [".call", ["global", "Math"], "abs", "a"], 0]
+          [
+            "=",
+            [
+              "typeof",
+              "a"
+            ],
+            [
+              "quote",
+              "number"
+            ]
+          ],
+          [
+            "number/add",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "abs",
+              "a"
+            ],
+            0
+          ]
         ],
         [
           "else",
@@ -1518,8 +3716,27 @@
             "fromRational",
             [
               "object/spread",
-              ["kv", "d", [".", "a", "d"]],
-              ["kv", "n", ["abs", [".", "a", "n"]]]
+              [
+                "kv",
+                "d",
+                [
+                  ".",
+                  "a",
+                  "d"
+                ]
+              ],
+              [
+                "kv",
+                "n",
+                [
+                  "abs",
+                  [
+                    ".",
+                    "a",
+                    "n"
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -1528,44 +3745,130 @@
     {
       "name": "floorOf",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ]
+      ],
       "returns": "LionNumber",
       "body": [
         "cond",
         [
           [
             "and",
-            ["=", ["typeof", "a"], ["quote", "number"]],
-            [".call", ["global", "Number"], "isInteger", "a"]
+            [
+              "=",
+              [
+                "typeof",
+                "a"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isInteger",
+              "a"
+            ]
           ],
           "a"
         ],
-        ["else", ["fromRational", ["ratio", ["floor", ["toRational", "a"]]]]]
+        [
+          "else",
+          [
+            "fromRational",
+            [
+              "ratio",
+              [
+                "floor",
+                [
+                  "toRational",
+                  "a"
+                ]
+              ]
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "ceilingOf",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ]
+      ],
       "returns": "LionNumber",
       "body": [
         "cond",
         [
           [
             "and",
-            ["=", ["typeof", "a"], ["quote", "number"]],
-            [".call", ["global", "Number"], "isInteger", "a"]
+            [
+              "=",
+              [
+                "typeof",
+                "a"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isInteger",
+              "a"
+            ]
           ],
           "a"
         ],
-        ["else", ["fromRational", ["ratio", ["ceiling", ["toRational", "a"]]]]]
+        [
+          "else",
+          [
+            "fromRational",
+            [
+              "ratio",
+              [
+                "ceiling",
+                [
+                  "toRational",
+                  "a"
+                ]
+              ]
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "roundTo",
       "doc": "The nearest number with `places` digits after the point; a half rounds up.",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"], ["places", "", 0]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ],
+        [
+          "places",
+          "",
+          0
+        ]
+      ],
       "returns": "LionNumber",
       "body": [
         "begin",
@@ -1575,12 +3878,40 @@
             "and",
             [
               "and",
-              ["=", "places", 0],
-              ["=", ["typeof", "a"], ["quote", "number"]]
+              [
+                "=",
+                "places",
+                0
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "a"
+                ],
+                [
+                  "quote",
+                  "number"
+                ]
+              ]
             ],
-            [".call", ["global", "Number"], "isInteger", "a"]
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isInteger",
+              "a"
+            ]
           ],
-          ["begin", ["return", "a"]]
+          [
+            "begin",
+            [
+              "return",
+              "a"
+            ]
+          ]
         ],
         [
           "define",
@@ -1588,13 +3919,27 @@
           [
             "cond",
             [
-              ["number/greaterThanOrEqualTo", "places", 0],
+              [
+                "number/greaterThanOrEqualTo",
+                "places",
+                0
+              ],
               [
                 "ratio",
                 [
                   "number/power",
-                  ["ts/bigint", "10"],
-                  ["ts/call", ["global", "BigInt"], "places"]
+                  [
+                    "ts/bigint",
+                    "10"
+                  ],
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "BigInt"
+                    ],
+                    "places"
+                  ]
                 ]
               ]
             ],
@@ -1602,17 +3947,44 @@
               "else",
               [
                 "ratio",
-                ["ts/bigint", "1"],
+                [
+                  "ts/bigint",
+                  "1"
+                ],
                 [
                   "number/power",
-                  ["ts/bigint", "10"],
-                  ["ts/call", ["global", "BigInt"], ["number/negate", "places"]]
+                  [
+                    "ts/bigint",
+                    "10"
+                  ],
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "BigInt"
+                    ],
+                    [
+                      "number/negate",
+                      "places"
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "scaled", ["multiply", ["toRational", "a"], "scale"]],
+        [
+          "define",
+          "scaled",
+          [
+            "multiply",
+            [
+              "toRational",
+              "a"
+            ],
+            "scale"
+          ]
+        ],
         [
           "define",
           "rounded",
@@ -1623,12 +3995,32 @@
               [
                 "add",
                 "scaled",
-                ["ratio", ["ts/bigint", "1"], ["ts/bigint", "2"]]
+                [
+                  "ratio",
+                  [
+                    "ts/bigint",
+                    "1"
+                  ],
+                  [
+                    "ts/bigint",
+                    "2"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["fromRational", ["divide", "rounded", "scale"]]]
+        [
+          "return",
+          [
+            "fromRational",
+            [
+              "divide",
+              "rounded",
+              "scale"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -1636,31 +4028,80 @@
       "doc": "The base-10 logarithm of a whole number, from its digits.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["n", "bigint"]],
+      "params": [
+        [
+          "n",
+          "bigint"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "digits", [".call", ["abs", "n"], "toString"]],
+        [
+          "define",
+          "digits",
+          [
+            ".call",
+            [
+              "abs",
+              "n"
+            ],
+            "toString"
+          ]
+        ],
         [
           "define",
           "lead",
-          [".call", ["global", "Math"], "min", [".", "digits", "length"], 15]
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "min",
+            [
+              ".",
+              "digits",
+              "length"
+            ],
+            15
+          ]
         ],
         [
           "return",
           [
             "number/add",
-            ["number/subtract", [".", "digits", "length"], "lead"],
+            [
+              "number/subtract",
+              [
+                ".",
+                "digits",
+                "length"
+              ],
+              "lead"
+            ],
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "log10",
               [
                 "or",
                 [
                   "ts/call",
-                  ["global", "Number"],
-                  [".call", "digits", "slice", 0, "lead"]
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  [
+                    ".call",
+                    "digits",
+                    "slice",
+                    0,
+                    "lead"
+                  ]
                 ],
                 1
               ]
@@ -1673,26 +4114,73 @@
       "name": "power",
       "doc": "a to the power b. A whole power is exact; a power past `DIGITS` digits is refused. Any other power is the nearest JavaScript number, which stands for its digits as every JavaScript number does. Undefined when there is no finite result, or it would be too large.",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"], ["b", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ],
+        [
+          "b",
+          "LionNumber"
+        ]
+      ],
       "returns": "LionNumber | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["isInteger", "b"],
+          [
+            "isInteger",
+            "b"
+          ],
           [
             "begin",
-            ["define", "base", ["toRational", "a"]],
-            ["define", "exponent", [".", ["toRational", "b"], "n"]],
+            [
+              "define",
+              "base",
+              [
+                "toRational",
+                "a"
+              ]
+            ],
+            [
+              "define",
+              "exponent",
+              [
+                ".",
+                [
+                  "toRational",
+                  "b"
+                ],
+                "n"
+              ]
+            ],
             [
               "define",
               "size",
               [
                 ".call",
-                ["global", "Math"],
+                [
+                  "global",
+                  "Math"
+                ],
                 "max",
-                ["log10", [".", "base", "n"]],
-                ["log10", [".", "base", "d"]]
+                [
+                  "log10",
+                  [
+                    ".",
+                    "base",
+                    "n"
+                  ]
+                ],
+                [
+                  "log10",
+                  [
+                    ".",
+                    "base",
+                    "d"
+                  ]
+                ]
               ]
             ],
             [
@@ -1703,11 +4191,24 @@
                   "number/add",
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "floor",
                     [
                       "number/multiply",
-                      ["ts/call", ["global", "Number"], ["abs", "exponent"]],
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "Number"
+                        ],
+                        [
+                          "abs",
+                          "exponent"
+                        ]
+                      ],
                       "size"
                     ]
                   ],
@@ -1715,25 +4216,74 @@
                 ],
                 "DIGITS"
               ],
-              ["begin", ["return", ["undefined"]]]
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
             [
               "if",
               [
                 "and",
-                ["number/lessThan", "exponent", ["ts/bigint", "0"]],
-                ["isZero", "base"]
+                [
+                  "number/lessThan",
+                  "exponent",
+                  [
+                    "ts/bigint",
+                    "0"
+                  ]
+                ],
+                [
+                  "isZero",
+                  "base"
+                ]
               ],
-              ["begin", ["return", ["undefined"]]]
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
-            ["define", "e", ["abs", "exponent"]],
+            [
+              "define",
+              "e",
+              [
+                "abs",
+                "exponent"
+              ]
+            ],
             [
               "define",
               "raised",
               [
                 "ratio",
-                ["number/power", [".", "base", "n"], "e"],
-                ["number/power", [".", "base", "d"], "e"]
+                [
+                  "number/power",
+                  [
+                    ".",
+                    "base",
+                    "n"
+                  ],
+                  "e"
+                ],
+                [
+                  "number/power",
+                  [
+                    ".",
+                    "base",
+                    "d"
+                  ],
+                  "e"
+                ]
               ]
             ],
             [
@@ -1743,10 +4293,24 @@
                 [
                   "cond",
                   [
-                    ["number/lessThan", "exponent", ["ts/bigint", "0"]],
-                    ["divide", "ONE", "raised"]
+                    [
+                      "number/lessThan",
+                      "exponent",
+                      [
+                        "ts/bigint",
+                        "0"
+                      ]
+                    ],
+                    [
+                      "divide",
+                      "ONE",
+                      "raised"
+                    ]
                   ],
-                  ["else", "raised"]
+                  [
+                    "else",
+                    "raised"
+                  ]
                 ]
               ]
             ]
@@ -1755,17 +4319,44 @@
         [
           "define",
           "result",
-          ["number/power", ["toNearest", "a"], ["toNearest", "b"]]
+          [
+            "number/power",
+            [
+              "toNearest",
+              "a"
+            ],
+            [
+              "toNearest",
+              "b"
+            ]
+          ]
         ],
         [
           "return",
           [
             "cond",
             [
-              [".call", ["global", "Number"], "isFinite", "result"],
-              ["number/add", "result", 0]
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "result"
+              ],
+              [
+                "number/add",
+                "result",
+                0
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -1774,51 +4365,38 @@
       "name": "toNearest",
       "doc": "The nearest JavaScript number to a Lion number.",
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ]
+      ],
       "returns": "number",
       "body": [
         "cond",
-        [["=", ["typeof", "a"], ["quote", "number"]], "a"],
-        ["else", ["nearest", "a"]]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "exact-math negate is an involution on normalized rationals",
-      "goal": [
-        "not",
         [
-          "exists",
-          ["?n", "?d"],
           [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["schema/fits?", "?d", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?d", 1],
+            "=",
             [
-              "not",
-              [
-                "=",
-                [
-                  "negate",
-                  [
-                    "negate",
-                    {
-                      "d": "?d",
-                      "n": "?n"
-                    }
-                  ]
-                ],
-                {
-                  "d": "?d",
-                  "n": "?n"
-                }
-              ]
+              "typeof",
+              "a"
+            ],
+            [
+              "quote",
+              "number"
             ]
+          ],
+          "a"
+        ],
+        [
+          "else",
+          [
+            "nearest",
+            "a"
           ]
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

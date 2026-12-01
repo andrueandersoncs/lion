@@ -1,21 +1,53 @@
 {
   "module": "trace",
   "target": "packages/core/src/logic/trace.ts",
+  "tier": "compiled-module",
   "description": "Runtime & WAL trace conformance validation (`proof/trace`). Validates a concrete execution trace against a TLA+-style Lion transition spec and emits a kernel-checkable `trace` certificate.",
   "imports": [
-    { "from": "effect", "names": ["Effect"] },
-    { "from": "@/errors/evaluation", "names": ["logicError"] },
-    { "from": "@/evaluation/special-forms/function", "names": ["call"] },
-    { "from": "@/logic/bmc", "names": ["optionsObjectError"] },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "logicError"
+      ]
+    },
+    {
+      "from": "@/evaluation/special-forms/function",
+      "names": [
+        "call"
+      ]
+    },
+    {
+      "from": "@/logic/bmc",
+      "names": [
+        "optionsObjectError"
+      ]
+    },
     {
       "from": "@/logic/terms",
-      "names": ["isPlainObject", "sameValue", "show"]
+      "names": [
+        "isPlainObject",
+        "sameValue",
+        "show"
+      ]
     },
     {
       "from": "@/logic/trace-kernel",
-      "names": ["checkTraceCertificate as checkTraceKernel"]
+      "names": [
+        "checkTraceCertificate as checkTraceKernel"
+      ]
     },
-    { "from": "@/types/evaluation", "typeNames": ["EvaluationError"] }
+    {
+      "from": "@/types/evaluation",
+      "typeNames": [
+        "EvaluationError"
+      ]
+    }
   ],
   "interfaces": {
     "TraceStepRecord": "{\n  readonly action: string;\n  readonly index: number;\n  readonly stuttering: boolean;\n}",
@@ -39,10 +71,22 @@
       "doc": "Builds a canonical `kind: \"trace\"` proof certificate from step counts and matched actions.",
       "export": false,
       "params": [
-        ["length", "number"],
-        ["abstractSteps", "number"],
-        ["stutteringSteps", "number"],
-        ["matchedActions", "readonly string[]"]
+        [
+          "length",
+          "number"
+        ],
+        [
+          "abstractSteps",
+          "number"
+        ],
+        [
+          "stutteringSteps",
+          "number"
+        ],
+        [
+          "matchedActions",
+          "readonly string[]"
+        ]
       ],
       "returns": "TraceCertificate",
       "body": {
@@ -60,17 +104,50 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["fn", "unknown"],
-        ["args", "readonly unknown[]"],
-        ["label", "string"]
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "label",
+          "string"
+        ]
       ],
       "returns": "Effect.Effect<boolean, EvaluationError>",
       "body": [
         "effect/gen",
-        ["define", "out", ["yield*", ["call", "fn", ["spread", "args"]]]],
+        [
+          "define",
+          "out",
+          [
+            "yield*",
+            [
+              "call",
+              "fn",
+              [
+                "spread",
+                "args"
+              ]
+            ]
+          ]
+        ],
         [
           "if",
-          ["not", ["=", ["typeof", "out"], "boolean"]],
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "out"
+              ],
+              "boolean"
+            ]
+          ],
           [
             "return",
             [
@@ -81,14 +158,20 @@
                   "template",
                   "label",
                   " must return a boolean, but returned ",
-                  ["show", "out"],
+                  [
+                    "show",
+                    "out"
+                  ],
                   "."
                 ]
               ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -96,7 +179,12 @@
       "doc": "Normalizes a raw non-empty trace array into `{ state, action? }` entries.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["raw", "unknown"]],
+      "params": [
+        [
+          "raw",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<readonly { readonly action?: string; readonly state: unknown }[], EvaluationError>",
       "body": [
         "begin",
@@ -104,8 +192,21 @@
           "if",
           [
             "or",
-            ["not", ["value/array?", "raw"]],
-            ["=", ["array/length", "raw"], 0]
+            [
+              "not",
+              [
+                "value/array?",
+                "raw"
+              ]
+            ],
+            [
+              "=",
+              [
+                "array/length",
+                "raw"
+              ],
+              0
+            ]
           ],
           [
             "return",
@@ -114,7 +215,10 @@
               [
                 "template",
                 "proof/trace expects \"trace\" to be a non-empty list of states, but found ",
-                ["show", "raw"],
+                [
+                  "show",
+                  "raw"
+                ],
                 "."
               ]
             ]
@@ -129,27 +233,64 @@
               "raw",
               [
                 "lambda",
-                ["entry"],
+                [
+                  "entry"
+                ],
                 [
                   "cond",
                   [
                     [
                       "and",
-                      ["isPlainObject", "entry"],
-                      ["in-op", "state", "entry"]
+                      [
+                        "isPlainObject",
+                        "entry"
+                      ],
+                      [
+                        "in-op",
+                        "state",
+                        "entry"
+                      ]
                     ],
                     [
                       "object/spread",
                       [
                         "when",
-                        ["=", ["typeof", [".", "entry", "action"]], "string"],
+                        [
+                          "=",
+                          [
+                            "typeof",
+                            [
+                              ".",
+                              "entry",
+                              "action"
+                            ]
+                          ],
+                          "string"
+                        ],
                         "action",
-                        [".", "entry", "action"]
+                        [
+                          ".",
+                          "entry",
+                          "action"
+                        ]
                       ],
-                      ["kv", "state", [".", "entry", "state"]]
+                      [
+                        "kv",
+                        "state",
+                        [
+                          ".",
+                          "entry",
+                          "state"
+                        ]
+                      ]
                     ]
                   ],
-                  ["else", { "state": "entry" }]
+                  [
+                    "else",
+                    {
+                      "state": "entry"
+                    }
+                  ]
                 ]
               ]
             ]
@@ -162,21 +303,56 @@
       "doc": "Validates the optional `actions` map of named transition predicates.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["raw", "unknown"]],
+      "params": [
+        [
+          "raw",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<Readonly<Record<string, unknown>> | undefined, EvaluationError>",
       "body": [
         "begin",
         [
           "if",
-          ["=", "raw", ["undefined"]],
-          ["return", ["effect/succeed", ["undefined"]]]
+          [
+            "=",
+            "raw",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "effect/succeed",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "if",
           [
             "or",
-            ["not", ["isPlainObject", "raw"]],
-            ["=", ["array/length", ["object/keys", "raw"]], 0]
+            [
+              "not",
+              [
+                "isPlainObject",
+                "raw"
+              ]
+            ],
+            [
+              "=",
+              [
+                "array/length",
+                [
+                  "object/keys",
+                  "raw"
+                ]
+              ],
+              0
+            ]
           ],
           [
             "return",
@@ -185,7 +361,10 @@
               [
                 "template",
                 "proof/trace expects \"actions\" to be a non-empty record of transition predicates, but found ",
-                ["show", "raw"],
+                [
+                  "show",
+                  "raw"
+                ],
                 "."
               ]
             ]
@@ -194,10 +373,23 @@
         [
           "for-of",
           "fn",
-          ["object/values", "raw"],
+          [
+            "object/values",
+            "raw"
+          ],
           [
             "if",
-            ["not", ["=", ["typeof", "fn"], "function"]],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  "fn"
+                ],
+                "function"
+              ]
+            ],
             [
               "return",
               [
@@ -205,14 +397,23 @@
                 [
                   "template",
                   "proof/trace expects \"actions\" to be a non-empty record of transition predicates, but found ",
-                  ["show", "fn"],
+                  [
+                    "show",
+                    "fn"
+                  ],
                   "."
                 ]
               ]
             ]
           ]
         ],
-        ["return", ["effect/succeed", "raw"]]
+        [
+          "return",
+          [
+            "effect/succeed",
+            "raw"
+          ]
+        ]
       ]
     },
     {
@@ -221,15 +422,34 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["prev", "unknown"],
-        ["cur", "unknown"],
-        ["hintAction", "string | undefined"],
-        ["actions", "Readonly<Record<string, unknown>>"]
+        [
+          "prev",
+          "unknown"
+        ],
+        [
+          "cur",
+          "unknown"
+        ],
+        [
+          "hintAction",
+          "string | undefined"
+        ],
+        [
+          "actions",
+          "Readonly<Record<string, unknown>>"
+        ]
       ],
       "returns": "Effect.Effect<string | undefined, EvaluationError>",
       "body": [
         "effect/gen",
-        ["define", "names", ["object/keys", "actions"]],
+        [
+          "define",
+          "names",
+          [
+            "object/keys",
+            "actions"
+          ]
+        ],
         [
           "define",
           "ordered",
@@ -238,8 +458,21 @@
             [
               [
                 "and",
-                ["not", ["=", "hintAction", ["undefined"]]],
-                ["object/has?", "actions", "hintAction"]
+                [
+                  "not",
+                  [
+                    "=",
+                    "hintAction",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "object/has?",
+                  "actions",
+                  "hintAction"
+                ]
               ],
               [
                 "array/make",
@@ -249,12 +482,28 @@
                   [
                     "array/filter",
                     "names",
-                    ["lambda", ["n"], ["not", ["=", "n", "hintAction"]]]
+                    [
+                      "lambda",
+                      [
+                        "n"
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "n",
+                          "hintAction"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["else", "names"]
+            [
+              "else",
+              "names"
+            ]
           ]
         ],
         [
@@ -267,15 +516,35 @@
               "yield*",
               [
                 "evalBoolFn",
-                ["index", "actions", "name"],
-                ["array/make", "prev", "cur"],
-                ["template", "proof/trace actions.", "name"]
+                [
+                  "index",
+                  "actions",
+                  "name"
+                ],
+                [
+                  "array/make",
+                  "prev",
+                  "cur"
+                ],
+                [
+                  "template",
+                  "proof/trace actions.",
+                  "name"
+                ]
               ]
             ],
-            ["return", "name"]
+            [
+              "return",
+              "name"
+            ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -284,19 +553,46 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["prev", "unknown"],
-        ["cur", "unknown"],
-        ["hintAction", "string | undefined"],
-        ["nextFn", "unknown | undefined"],
-        ["actions", "Readonly<Record<string, unknown>> | undefined"],
-        ["stuttering", "boolean"]
+        [
+          "prev",
+          "unknown"
+        ],
+        [
+          "cur",
+          "unknown"
+        ],
+        [
+          "hintAction",
+          "string | undefined"
+        ],
+        [
+          "nextFn",
+          "unknown | undefined"
+        ],
+        [
+          "actions",
+          "Readonly<Record<string, unknown>> | undefined"
+        ],
+        [
+          "stuttering",
+          "boolean"
+        ]
       ],
       "returns": "Effect.Effect<{ readonly action: string; readonly matched: boolean; readonly stutter: boolean }, EvaluationError>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["not", ["=", "actions", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "actions",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
@@ -304,26 +600,61 @@
               "hit",
               [
                 "yield*",
-                ["matchNamedActions", "prev", "cur", "hintAction", "actions"]
+                [
+                  "matchNamedActions",
+                  "prev",
+                  "cur",
+                  "hintAction",
+                  "actions"
+                ]
               ]
             ],
             [
               "if",
-              ["not", ["=", "hit", ["undefined"]]],
-              ["return", { "action": "hit", "matched": true, "stutter": false }]
+              [
+                "not",
+                [
+                  "=",
+                  "hit",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                {
+                  "action": "hit",
+                  "matched": true,
+                  "stutter": false
+                }
+              ]
             ]
           ],
           [
             "if",
             [
               "and",
-              ["not", ["=", "nextFn", ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  "nextFn",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "yield*",
                 [
                   "evalBoolFn",
                   "nextFn",
-                  ["array/make", "prev", "cur"],
+                  [
+                    "array/make",
+                    "prev",
+                    "cur"
+                  ],
                   "proof/trace next"
                 ]
               ]
@@ -331,7 +662,11 @@
             [
               "return",
               {
-                "action": ["??", "hintAction", "step"],
+                "action": [
+                  "??",
+                  "hintAction",
+                  "step"
+                ],
                 "matched": true,
                 "stutter": false
               }
@@ -340,10 +675,32 @@
         ],
         [
           "if",
-          ["and", "stuttering", ["sameValue", "prev", "cur"]],
-          ["return", { "action": "stutter", "matched": true, "stutter": true }]
+          [
+            "and",
+            "stuttering",
+            [
+              "sameValue",
+              "prev",
+              "cur"
+            ]
+          ],
+          [
+            "return",
+            {
+              "action": "stutter",
+              "matched": true,
+              "stutter": true
+            }
+          ]
         ],
-        ["return", { "action": "", "matched": false, "stutter": false }]
+        [
+          "return",
+          {
+            "action": "",
+            "matched": false,
+            "stutter": false
+          }
+        ]
       ]
     },
     {
@@ -352,21 +709,62 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["failedAt", "number"],
-        ["reason", "\"action-property\" | \"init\" | \"invariant\" | \"step\""],
-        ["state", "unknown"],
-        ["hasNext", "boolean", false],
-        ["nextState?", "unknown"]
+        [
+          "failedAt",
+          "number"
+        ],
+        [
+          "reason",
+          "\"action-property\" | \"init\" | \"invariant\" | \"step\""
+        ],
+        [
+          "state",
+          "unknown"
+        ],
+        [
+          "hasNext",
+          "boolean",
+          false
+        ],
+        [
+          "nextState?",
+          "unknown"
+        ]
       ],
       "returns": "TraceResult",
       "body": [
         "object/spread",
-        ["kv", "failedAt", "failedAt"],
-        ["when", "hasNext", "nextState", "nextState"],
-        ["kv", "proved", false],
-        ["kv", "reason", "reason"],
-        ["kv", "state", "state"],
-        ["kv", "valid", false]
+        [
+          "kv",
+          "failedAt",
+          "failedAt"
+        ],
+        [
+          "when",
+          "hasNext",
+          "nextState",
+          "nextState"
+        ],
+        [
+          "kv",
+          "proved",
+          false
+        ],
+        [
+          "kv",
+          "reason",
+          "reason"
+        ],
+        [
+          "kv",
+          "state",
+          "state"
+        ],
+        [
+          "kv",
+          "valid",
+          false
+        ]
       ]
     },
     {
@@ -374,24 +772,73 @@
       "doc": "Parses and validates a `proof/trace` specification object.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["spec", "unknown"]],
+      "params": [
+        [
+          "spec",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<ParsedTraceSpec, EvaluationError>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["not", ["isPlainObject", "spec"]],
-          ["return", ["yield*", ["optionsObjectError", "proof/trace", "spec"]]]
+          [
+            "not",
+            [
+              "isPlainObject",
+              "spec"
+            ]
+          ],
+          [
+            "return",
+            [
+              "yield*",
+              [
+                "optionsObjectError",
+                "proof/trace",
+                "spec"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "entries",
-          ["yield*", ["normalizeTraceEntries", [".", "spec", "trace"]]]
+          [
+            "yield*",
+            [
+              "normalizeTraceEntries",
+              [
+                ".",
+                "spec",
+                "trace"
+              ]
+            ]
+          ]
         ],
-        ["define", "initFn", [".", "spec", "init"]],
+        [
+          "define",
+          "initFn",
+          [
+            ".",
+            "spec",
+            "init"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", ["typeof", "initFn"], "function"]],
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "initFn"
+              ],
+              "function"
+            ]
+          ],
           [
             "return",
             [
@@ -401,7 +848,10 @@
                 [
                   "template",
                   "proof/trace expects \"init\" to be a function, but found ",
-                  ["show", "initFn"],
+                  [
+                    "show",
+                    "initFn"
+                  ],
                   "."
                 ]
               ]
@@ -411,15 +861,49 @@
         [
           "define",
           "actions",
-          ["yield*", ["parseActionsMap", [".", "spec", "actions"]]]
+          [
+            "yield*",
+            [
+              "parseActionsMap",
+              [
+                ".",
+                "spec",
+                "actions"
+              ]
+            ]
+          ]
         ],
-        ["define", "nextFn", [".", "spec", "next"]],
+        [
+          "define",
+          "nextFn",
+          [
+            ".",
+            "spec",
+            "next"
+          ]
+        ],
         [
           "if",
           [
             "and",
-            ["=", "actions", ["undefined"]],
-            ["not", ["=", ["typeof", "nextFn"], "function"]]
+            [
+              "=",
+              "actions",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  "nextFn"
+                ],
+                "function"
+              ]
+            ]
           ],
           [
             "return",
@@ -438,10 +922,30 @@
             "actionPropFn": [
               "cond",
               [
-                ["=", ["typeof", [".", "spec", "actionProperty"]], "function"],
-                [".", "spec", "actionProperty"]
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "spec",
+                      "actionProperty"
+                    ]
+                  ],
+                  "function"
+                ],
+                [
+                  ".",
+                  "spec",
+                  "actionProperty"
+                ]
               ],
-              ["else", ["undefined"]]
+              [
+                "else",
+                [
+                  "undefined"
+                ]
+              ]
             ],
             "actions": "actions",
             "entries": "entries",
@@ -449,27 +953,85 @@
             "invFn": [
               "cond",
               [
-                ["=", ["typeof", [".", "spec", "invariant"]], "function"],
-                [".", "spec", "invariant"]
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "spec",
+                      "invariant"
+                    ]
+                  ],
+                  "function"
+                ],
+                [
+                  ".",
+                  "spec",
+                  "invariant"
+                ]
               ],
-              ["else", ["undefined"]]
+              [
+                "else",
+                [
+                  "undefined"
+                ]
+              ]
             ],
             "mapFn": [
               "cond",
               [
-                ["=", ["typeof", [".", "spec", "map"]], "function"],
-                [".", "spec", "map"]
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "spec",
+                      "map"
+                    ]
+                  ],
+                  "function"
+                ],
+                [
+                  ".",
+                  "spec",
+                  "map"
+                ]
               ],
-              ["else", ["undefined"]]
+              [
+                "else",
+                [
+                  "undefined"
+                ]
+              ]
             ],
             "nextFn": "nextFn",
             "stuttering": [
               "cond",
               [
-                ["=", ["typeof", [".", "spec", "stuttering"]], "boolean"],
-                [".", "spec", "stuttering"]
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "spec",
+                      "stuttering"
+                    ]
+                  ],
+                  "boolean"
+                ],
+                [
+                  ".",
+                  "spec",
+                  "stuttering"
+                ]
               ],
-              ["else", true]
+              [
+                "else",
+                true
+              ]
             ]
           }
         ]
@@ -481,11 +1043,26 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["parsed", "ParsedTraceSpec"],
-        ["prev", "unknown"],
-        ["cur", "unknown"],
-        ["hintAction", "string | undefined"],
-        ["index", "number"]
+        [
+          "parsed",
+          "ParsedTraceSpec"
+        ],
+        [
+          "prev",
+          "unknown"
+        ],
+        [
+          "cur",
+          "unknown"
+        ],
+        [
+          "hintAction",
+          "string | undefined"
+        ],
+        [
+          "index",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<{ readonly action: string; readonly ok: true; readonly stutter: boolean } | { readonly failure: TraceResult; readonly ok: false }, EvaluationError>",
       "body": [
@@ -500,19 +1077,45 @@
               "prev",
               "cur",
               "hintAction",
-              [".", "parsed", "nextFn"],
-              [".", "parsed", "actions"],
-              [".", "parsed", "stuttering"]
+              [
+                ".",
+                "parsed",
+                "nextFn"
+              ],
+              [
+                ".",
+                "parsed",
+                "actions"
+              ],
+              [
+                ".",
+                "parsed",
+                "stuttering"
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["not", [".", "stepRes", "matched"]],
+          [
+            "not",
+            [
+              ".",
+              "stepRes",
+              "matched"
+            ]
+          ],
           [
             "return",
             {
-              "failure": ["failTrace", "index", "step", "prev", true, "cur"],
+              "failure": [
+                "failTrace",
+                "index",
+                "step",
+                "prev",
+                true,
+                "cur"
+              ],
               "ok": false
             }
           ]
@@ -521,15 +1124,36 @@
           "if",
           [
             "and",
-            ["not", ["=", [".", "parsed", "actionPropFn"], ["undefined"]]],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "parsed",
+                  "actionPropFn"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             [
               "not",
               [
                 "yield*",
                 [
                   "evalBoolFn",
-                  [".", "parsed", "actionPropFn"],
-                  ["array/make", "prev", "cur"],
+                  [
+                    ".",
+                    "parsed",
+                    "actionPropFn"
+                  ],
+                  [
+                    "array/make",
+                    "prev",
+                    "cur"
+                  ],
                   "proof/trace actionProperty"
                 ]
               ]
@@ -554,15 +1178,35 @@
           "if",
           [
             "and",
-            ["not", ["=", [".", "parsed", "invFn"], ["undefined"]]],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "parsed",
+                  "invFn"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             [
               "not",
               [
                 "yield*",
                 [
                   "evalBoolFn",
-                  [".", "parsed", "invFn"],
-                  ["array/make", "cur"],
+                  [
+                    ".",
+                    "parsed",
+                    "invFn"
+                  ],
+                  [
+                    "array/make",
+                    "cur"
+                  ],
                   "proof/trace invariant"
                 ]
               ]
@@ -571,7 +1215,12 @@
           [
             "return",
             {
-              "failure": ["failTrace", "index", "invariant", "cur"],
+              "failure": [
+                "failTrace",
+                "index",
+                "invariant",
+                "cur"
+              ],
               "ok": false
             }
           ]
@@ -579,9 +1228,17 @@
         [
           "return",
           {
-            "action": [".", "stepRes", "action"],
+            "action": [
+              ".",
+              "stepRes",
+              "action"
+            ],
             "ok": true,
-            "stutter": [".", "stepRes", "stutter"]
+            "stutter": [
+              ".",
+              "stepRes",
+              "stutter"
+            ]
           }
         ]
       ]
@@ -590,30 +1247,82 @@
       "name": "validateTrace",
       "doc": "Validates a concrete execution trace against a Lion transition spec.",
       "runtimeOnly": true,
-      "params": [["spec", "unknown"]],
+      "params": [
+        [
+          "spec",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<TraceResult, EvaluationError>",
       "body": [
         "effect/gen",
-        ["define", "parsed", ["yield*", ["parseTraceSpec", "spec"]]],
-        ["define", "states", ["array/make"], "unknown[]"],
+        [
+          "define",
+          "parsed",
+          [
+            "yield*",
+            [
+              "parseTraceSpec",
+              "spec"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "states",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
         [
           "for-of",
           "entry",
-          [".", "parsed", "entries"],
+          [
+            ".",
+            "parsed",
+            "entries"
+          ],
           [
             "array/push!",
             "states",
             [
               "cond",
               [
-                ["=", [".", "parsed", "mapFn"], ["undefined"]],
-                [".", "entry", "state"]
+                [
+                  "=",
+                  [
+                    ".",
+                    "parsed",
+                    "mapFn"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".",
+                  "entry",
+                  "state"
+                ]
               ],
               [
                 "else",
                 [
                   "yield*",
-                  ["call", [".", "parsed", "mapFn"], [".", "entry", "state"]]
+                  [
+                    "call",
+                    [
+                      ".",
+                      "parsed",
+                      "mapFn"
+                    ],
+                    [
+                      ".",
+                      "entry",
+                      "state"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -627,42 +1336,119 @@
               "yield*",
               [
                 "evalBoolFn",
-                [".", "parsed", "initFn"],
-                ["array/make", ["index", "states", 0]],
+                [
+                  ".",
+                  "parsed",
+                  "initFn"
+                ],
+                [
+                  "array/make",
+                  [
+                    "index",
+                    "states",
+                    0
+                  ]
+                ],
                 "proof/trace init"
               ]
             ]
           ],
-          ["return", ["failTrace", 0, "init", ["index", "states", 0]]]
+          [
+            "return",
+            [
+              "failTrace",
+              0,
+              "init",
+              [
+                "index",
+                "states",
+                0
+              ]
+            ]
+          ]
         ],
         [
           "if",
           [
             "and",
-            ["not", ["=", [".", "parsed", "invFn"], ["undefined"]]],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "parsed",
+                  "invFn"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             [
               "not",
               [
                 "yield*",
                 [
                   "evalBoolFn",
-                  [".", "parsed", "invFn"],
-                  ["array/make", ["index", "states", 0]],
+                  [
+                    ".",
+                    "parsed",
+                    "invFn"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "index",
+                      "states",
+                      0
+                    ]
+                  ],
                   "proof/trace invariant"
                 ]
               ]
             ]
           ],
-          ["return", ["failTrace", 0, "invariant", ["index", "states", 0]]]
+          [
+            "return",
+            [
+              "failTrace",
+              0,
+              "invariant",
+              [
+                "index",
+                "states",
+                0
+              ]
+            ]
+          ]
         ],
-        ["define", "matchedActions", ["array/make"], "string[]"],
-        ["let", "stutteringSteps", 0],
-        ["let", "abstractSteps", 0],
+        [
+          "define",
+          "matchedActions",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "let",
+          "stutteringSteps",
+          0
+        ],
+        [
+          "let",
+          "abstractSteps",
+          0
+        ],
         [
           "for-range",
           "i",
           1,
-          ["array/length", "states"],
+          [
+            "array/length",
+            "states"
+          ],
           [
             "define",
             "checked",
@@ -671,24 +1457,90 @@
               [
                 "checkTraceTransition",
                 "parsed",
-                ["index", "states", ["number/subtract", "i", 1]],
-                ["index", "states", "i"],
-                ["?.", ["index", [".", "parsed", "entries"], "i"], "action"],
+                [
+                  "index",
+                  "states",
+                  [
+                    "number/subtract",
+                    "i",
+                    1
+                  ]
+                ],
+                [
+                  "index",
+                  "states",
+                  "i"
+                ],
+                [
+                  "?.",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "parsed",
+                      "entries"
+                    ],
+                    "i"
+                  ],
+                  "action"
+                ],
                 "i"
               ]
             ]
           ],
           [
             "if",
-            ["not", [".", "checked", "ok"]],
-            ["return", [".", "checked", "failure"]]
+            [
+              "not",
+              [
+                ".",
+                "checked",
+                "ok"
+              ]
+            ],
+            [
+              "return",
+              [
+                ".",
+                "checked",
+                "failure"
+              ]
+            ]
           ],
-          ["array/push!", "matchedActions", [".", "checked", "action"]],
+          [
+            "array/push!",
+            "matchedActions",
+            [
+              ".",
+              "checked",
+              "action"
+            ]
+          ],
           [
             "if",
-            [".", "checked", "stutter"],
-            ["set!", "stutteringSteps", ["number/add", "stutteringSteps", 1]],
-            ["set!", "abstractSteps", ["number/add", "abstractSteps", 1]]
+            [
+              ".",
+              "checked",
+              "stutter"
+            ],
+            [
+              "set!",
+              "stutteringSteps",
+              [
+                "number/add",
+                "stutteringSteps",
+                1
+              ]
+            ],
+            [
+              "set!",
+              "abstractSteps",
+              [
+                "number/add",
+                "abstractSteps",
+                1
+              ]
+            ]
           ]
         ],
         [
@@ -696,7 +1548,10 @@
           "proof",
           [
             "buildTraceCertificate",
-            ["array/length", "states"],
+            [
+              "array/length",
+              "states"
+            ],
             "abstractSteps",
             "stutteringSteps",
             "matchedActions"
@@ -709,7 +1564,14 @@
             "matchedActions": "matchedActions",
             "proof": "proof",
             "proved": true,
-            "steps": ["number/subtract", ["array/length", "states"], 1],
+            "steps": [
+              "number/subtract",
+              [
+                "array/length",
+                "states"
+              ],
+              1
+            ],
             "stutteringSteps": "stutteringSteps",
             "valid": true
           }
@@ -730,21 +1592,78 @@
             4,
             2,
             1,
-            ["array/make", "inc", "stutter", "inc"]
+            [
+              "array/make",
+              "inc",
+              "stutter",
+              "inc"
+            ]
           ]
         ],
         [
           "and",
-          ["=", ["object/get", "cert", "kind", ""], "trace"],
-          ["=", ["object/get", "cert", "length", 0], 4],
-          ["=", ["object/get", "cert", "abstractSteps", 0], 2],
-          ["=", ["object/get", "cert", "stutteringSteps", 0], 1],
-          ["=", ["object/get", "cert", "proved", false], true],
+          [
+            "=",
+            [
+              "object/get",
+              "cert",
+              "kind",
+              ""
+            ],
+            "trace"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "cert",
+              "length",
+              0
+            ],
+            4
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "cert",
+              "abstractSteps",
+              0
+            ],
+            2
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "cert",
+              "stutteringSteps",
+              0
+            ],
+            1
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "cert",
+              "proved",
+              false
+            ],
+            true
+          ],
           [
             "=",
             [
               "array/length",
-              ["object/get", "cert", "matchedActions", ["array/make"]]
+              [
+                "object/get",
+                "cert",
+                "matchedActions",
+                [
+                  "array/make"
+                ]
+              ]
             ],
             3
           ]

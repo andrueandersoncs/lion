@@ -9,90 +9,14 @@
 import { Effect, Result } from "effect";
 import { errorMessage } from "@/errors/evaluation";
 import { lookup, UNBOUND } from "@/evaluation/environment";
-import {
-  contradictionCertificate,
-  type ProofCertificate,
-} from "@/logic/certificate";
+import { contradictionCertificate, type ProofCertificate } from "@/logic/certificate";
 import type { Literal, Solved } from "@/logic/compile";
-import {
-  type NumberSym,
-  numberSym,
-  polyIntegral,
-  polyScale,
-  polySub,
-  sameLinear,
-} from "@/logic/polynomial";
-import {
-  type Constraint,
-  constant,
-  firstWhole,
-  type Linear,
-  minus,
-  plus,
-  type Sort,
-  times,
-  toNumber,
-  variable,
-} from "@/logic/solver";
-import {
-  applyCallable,
-  type Context,
-  callableOf,
-  checkFormulaUnsat,
-  cloneContext,
-  fitsOf,
-  formulaOf,
-  inlineLambda,
-  isClosure,
-  isFormulaSat,
-  shapeFor,
-  term as symbolicTerm,
-} from "@/logic/symbolic";
-import {
-  and,
-  applyPolySubs,
-  atom,
-  boundedShapeOf,
-  type Cases,
-  cleanVar,
-  evalNumberSym,
-  type Formula,
-  isInductiveSchema,
-  isRecursiveNamedSchema,
-  isStructurallyUninhabited,
-  not,
-  one,
-  or,
-  product,
-  type Sym,
-  symKey,
-  TRUE,
-  throughNames,
-  truthSym,
-} from "@/logic/symbols";
-import {
-  buildOf,
-  DeferredCall,
-  getOrSet,
-  isArgumentsOnly,
-  isForm,
-  isPlainObject,
-  type LambdaInfo,
-  type LogicForm,
-  type LogicVariable,
-  lambdaInfo,
-  nameOf,
-  optionalField,
-  show,
-} from "@/logic/terms";
-import {
-  divide,
-  isZero,
-  negate,
-  ONE,
-  type Rational,
-  ratio,
-} from "@/numbers/exact";
+import { type NumberSym, numberSym, polyIntegral, polyScale, polySub, sameLinear } from "@/logic/polynomial";
+import { constant, type Constraint, firstWhole, type Linear, minus, plus, type Sort, times, toNumber, variable } from "@/logic/solver";
+import { applyCallable, callableOf, checkFormulaUnsat, cloneContext, type Context, fitsOf, formulaOf, inlineLambda, isClosure, isFormulaSat, shapeFor, term as symbolicTerm } from "@/logic/symbolic";
+import { and, applyPolySubs, atom, boundedShapeOf, type Cases, cleanVar, evalNumberSym, type Formula, isInductiveSchema, isRecursiveNamedSchema, isStructurallyUninhabited, not, one, or, product, type Sym, symKey, throughNames, TRUE, truthSym } from "@/logic/symbols";
+import { buildOf, DeferredCall, getOrSet, isArgumentsOnly, isForm, isPlainObject, type LambdaInfo, lambdaInfo, type LogicForm, type LogicVariable, nameOf, optionalField, show } from "@/logic/terms";
+import { divide, isZero, negate, ONE, ratio, type Rational } from "@/numbers/exact";
 
 export interface GuardInfo {
   readonly function: string;
@@ -225,8 +149,7 @@ interface IHBranch {
   readonly when: Formula;
 }
 
-export type InductionResult =
-  | { readonly proof: InductionProof; readonly status: "proved" }
+export type InductionResult = | { readonly proof: InductionProof; readonly status: "proved" }
   | {
       readonly status: "disproved";
       readonly witness?: Record<string, unknown>;
@@ -235,8 +158,7 @@ export type InductionResult =
 
 type ReturnSort = "integer" | "real" | "truth" | "list";
 
-type BoundedDomain =
-  | { readonly kind: "schema"; readonly schema: unknown }
+type BoundedDomain = | { readonly kind: "schema"; readonly schema: unknown }
   | { readonly kind: "list"; readonly schema: unknown }
   | {
       readonly base: bigint;
@@ -246,12 +168,10 @@ type BoundedDomain =
 
 type VerifiedMap = Map<unknown, VerifiedFunction & { readonly id: number }>;
 
-type FitAndGoalsResult =
-  | { readonly formula: Formula; readonly ok: true }
+type FitAndGoalsResult = | { readonly formula: Formula; readonly ok: true }
   | { readonly error: string; readonly ok: false };
 
-type StepVerdict =
-  | {
+type StepVerdict = | {
       readonly certificates?: readonly ProofCertificate[];
       readonly unsat: true;
     }
@@ -262,60 +182,33 @@ type StepVerdict =
 
 const errorText = errorMessage;
 
-const cmp = (
-  lhs: Linear,
-  relation: Constraint["relation"],
-  rhs?: Linear
-): Constraint => ({
-  linear: rhs === undefined ? lhs : minus(lhs, rhs),
-  relation,
-});
+const cmp = (lhs: Linear, relation: Constraint["relation"], rhs?: Linear): Constraint =>
+  ({ "linear": rhs === undefined ? lhs : minus(lhs, rhs), relation });
 
 const baseBounds = (lhs: Linear, baseRat: Rational) => {
   const b = constant(baseRat);
-  return { ge: cmp(lhs, ">=", b), lt: cmp(b, ">", lhs) };
+  return { "ge": cmp(lhs, ">=", b), "lt": cmp(b, ">", lhs) };
 };
 
-const ctxUnsat = (
-  formula: Formula,
-  ctx: Pick<Context, "definitions" | "sorts">
-) => checkFormulaUnsat(formula, ctx.definitions, ctx.sorts);
+const ctxUnsat = (formula: Formula, ctx: Pick<Context, "definitions" | "sorts">) =>
+  checkFormulaUnsat(formula, ctx.definitions, ctx.sorts);
 
-const refused = (reason: string): InductionResult => ({
-  reason,
-  status: "refused",
-});
+const refused = (reason: string): InductionResult =>
+  ({ reason, "status": "refused" });
 
-const provedInduction = (
-  basis: InductionProof["basis"],
-  target: string,
-  cases: readonly InductionCaseProof[],
-  guards: readonly GuardInfo[] = []
-): InductionResult => ({
-  proof: { basis, cases, guards, kind: "induction", target },
-  status: "proved",
-});
+const provedInduction = (basis: InductionProof["basis"], target: string, cases: readonly InductionCaseProof[], guards: readonly GuardInfo[] = []): InductionResult =>
+  ({ "proof": { basis, cases, guards, "kind": "induction", target }, "status": "proved" });
 
 const elemSchemaOf = (schema: unknown): unknown =>
-  buildOf(throughNames(schema))?.args?.[0];
+  ((buildOf(throughNames(schema)))?.args)?.[0];
 
-const withVarSymbols = (
-  otherSymbols: ReadonlyMap<string, Cases>,
-  varName: string,
-  sym: Sym
-): Map<string, Cases> => new Map([...otherSymbols, [varName, one(sym)]]);
+const withVarSymbols = (otherSymbols: ReadonlyMap<string, Cases>, varName: string, sym: Sym): Map<string, Cases> =>
+  new Map([...(otherSymbols), [varName, one(sym)]]);
 
-const tryOpt = <A, E>(
-  eff: Effect.Effect<A, E>
-): Effect.Effect<A | undefined, never> =>
-  Effect.map(Effect.result(eff), (r) =>
-    Result.isSuccess(r) ? r.success : undefined
-  );
+const tryOpt = <A, E>(eff: Effect.Effect<A, E>): Effect.Effect<A | undefined, never> =>
+  Effect.map(Effect.result(eff), ((r) => Result.isSuccess(r) ? r.success : undefined));
 
-const sortMatches = (
-  got: ReturnSort | undefined,
-  candidate: ReturnSort
-): boolean => {
+const sortMatches = (got: ReturnSort | undefined, candidate: ReturnSort): boolean => {
   if (got === undefined) {
     return false;
   }
@@ -323,7 +216,7 @@ const sortMatches = (
     return got === "integer";
   }
   if (candidate === "real") {
-    return got === "integer" || got === "real";
+    return (got === "integer") || (got === "real");
   }
   return got === candidate;
 };
@@ -334,13 +227,9 @@ const scopeOf = (fn: unknown): ReadonlyMap<string, Cases> | undefined =>
 const lambdaInfoOf = (fn: unknown): LambdaInfo | undefined =>
   isClosure(fn) ? fn.info : lambdaInfo(fn);
 
-const resolveIn = (
-  name: string,
-  env: LambdaInfo["environment"],
-  scope?: ReadonlyMap<string, Cases>
-): unknown => {
+const resolveIn = (name: string, env: LambdaInfo["environment"], scope?: ReadonlyMap<string, Cases>): unknown => {
   const fromScope = scope?.get(name);
-  if (fromScope !== undefined && fromScope.length === 1) {
+  if ((fromScope !== undefined) && (fromScope.length === 1)) {
     const sym = fromScope[0]?.sym;
     if (sym?.kind === "value") {
       return sym.value;
@@ -352,10 +241,7 @@ const resolveIn = (
   return env === undefined ? UNBOUND : lookup(env, name);
 };
 
-const isPureResolvedHead = (
-  resolved: unknown,
-  seenBodies: Set<unknown>
-): boolean => {
+const isPureResolvedHead = (resolved: unknown, seenBodies: Set<unknown>): boolean => {
   if (resolved === UNBOUND) {
     return true;
   }
@@ -365,100 +251,56 @@ const isPureResolvedHead = (
       return true;
     }
     seenBodies.add(info.body);
-    return isPureExpr(
-      info.body,
-      info.environment,
-      seenBodies,
-      scopeOf(resolved)
-    );
+    return isPureExpr(info.body, info.environment, seenBodies, scopeOf(resolved));
   }
-  return typeof resolved !== "function" || isArgumentsOnly(resolved);
+  return ((typeof resolved) !== "function") || isArgumentsOnly(resolved);
 };
 
 /** Checks that a lambda body (and its pure helpers) has no side effects. */
-const isPureExpr = (
-  expr: unknown,
-  env: LambdaInfo["environment"],
-  seenBodies: Set<unknown>,
-  scope?: ReadonlyMap<string, Cases>
-): boolean => {
-  if (!Array.isArray(expr)) {
-    return isPlainObject(expr)
-      ? Object.values(expr).every((v) => isPureExpr(v, env, seenBodies, scope))
-      : true;
+const isPureExpr = (expr: unknown, env: LambdaInfo["environment"], seenBodies: Set<unknown>, scope?: ReadonlyMap<string, Cases>): boolean => {
+  if (!(Array.isArray(expr))) {
+    return isPlainObject(expr) ? (Object.values(expr)).every(((v) => isPureExpr(v, env, seenBodies, scope))) : true;
   }
   const [head, ...rest] = expr;
-  if (expr.length === 0 || head === "quote") {
+  if ((expr.length === 0) || (head === "quote")) {
     return true;
   }
-  if (typeof head === "string" && IMPURE_FORMS.has(head)) {
+  if (((typeof head) === "string") && IMPURE_FORMS.has(head)) {
     return false;
   }
-  if (head === "lambda" || head === "define") {
-    return rest.length >= 2 && isPureExpr(rest[1], env, seenBodies, scope);
+  if ((head === "lambda") || (head === "define")) {
+    return (rest.length >= 2) && isPureExpr(rest[1], env, seenBodies, scope);
   }
   if (head === "cond") {
-    return rest.every(
-      (clause) =>
-        Array.isArray(clause) &&
-        clause.length === 2 &&
-        clause.every((part) => isPureExpr(part, env, seenBodies, scope))
-    );
+    return rest.every(((clause) => (Array.isArray(clause) && (clause.length === 2)) && clause.every(((part) => isPureExpr(part, env, seenBodies, scope)))));
   }
-  const headPure =
-    typeof head !== "string" ||
-    PURE_PASS_FORMS.has(head) ||
-    isPureResolvedHead(resolveIn(head, env, scope), seenBodies);
-  return (
-    headPure && rest.every((part) => isPureExpr(part, env, seenBodies, scope))
-  );
+  const headPure = (((typeof head) !== "string") || PURE_PASS_FORMS.has(head)) || isPureResolvedHead(resolveIn(head, env, scope), seenBodies);
+  return headPure && rest.every(((part) => isPureExpr(part, env, seenBodies, scope)));
 };
 
 export const isPureLambda = (fn: unknown, info: LambdaInfo): boolean =>
   isPureExpr(info.body, info.environment, new Set([info.body]), scopeOf(fn));
 
-const isIntegralLinear = (
-  linear: Linear,
-  sorts: ReadonlyMap<string, Sort>
-): boolean => polyIntegral(numberSym(linear), sorts);
+const isIntegralLinear = (linear: Linear, sorts: ReadonlyMap<string, Sort>): boolean =>
+  polyIntegral(numberSym(linear), sorts);
 
-const sortOfSym = (
-  sym: Sym,
-  sorts: ReadonlyMap<string, Sort>
-): ReturnSort | undefined => {
+const sortOfSym = (sym: Sym, sorts: ReadonlyMap<string, Sort>): ReturnSort | undefined => {
   if (sym.kind === "truth") {
     return "truth";
   }
   if (sym.kind === "number") {
     return polyIntegral(sym, sorts) ? "integer" : "real";
   }
-  if (
-    sym.kind === "list" ||
-    (sym.kind === "value" && Array.isArray(sym.value)) ||
-    (sym.kind === "inductive" && sym.length !== undefined)
-  ) {
+  if (((sym.kind === "list") || ((sym.kind === "value") && Array.isArray(sym.value))) || ((sym.kind === "inductive") && (sym.length !== undefined))) {
     return "list";
   }
   return undefined;
 };
 
-const makeInductiveSym = (
-  name: string,
-  length: Linear,
-  schema: unknown
-): Extract<Sym, { readonly kind: "inductive" }> => ({
-  depth: 1,
-  kind: "inductive",
-  length,
-  name,
-  schema,
-});
+const makeInductiveSym = (name: string, length: Linear, schema: unknown): Extract<Sym, { readonly kind: "inductive" }> =>
+  ({ "depth": 1, "kind": "inductive", length, name, schema });
 
-const makeInductiveTail = (
-  name: string,
-  schema: unknown,
-  sorts: Map<string, Sort>
-): {
+const makeInductiveTail = (name: string, schema: unknown, sorts: Map<string, Sort>): {
   readonly lenConstraint: Constraint;
   readonly lenNonNeg: Formula;
   readonly tailSym: Extract<Sym, { readonly kind: "inductive" }>;
@@ -466,30 +308,16 @@ const makeInductiveTail = (
   const lenName = `${name}#len`;
   sorts.set(lenName, "integer");
   const lenConstraint = cmp(variable(lenName), ">=");
-  return {
-    lenConstraint,
-    lenNonNeg: atom(lenConstraint),
-    tailSym: makeInductiveSym(name, variable(lenName), schema),
-  };
+  return { lenConstraint, "lenNonNeg": atom(lenConstraint), "tailSym": makeInductiveSym(name, variable(lenName), schema) };
 };
 
-const freshReturnSym = (
-  sort: ReturnSort,
-  name: string,
-  sorts: Map<string, Sort>,
-  listSchema?: unknown,
-  assumptions?: Constraint[]
-): Sym => {
+const freshReturnSym = (sort: ReturnSort, name: string, sorts: Map<string, Sort>, listSchema?: unknown, assumptions?: Constraint[]): Sym => {
   if (sort === "truth") {
     sorts.set(name, "integer");
     return truthSym(atom(cmp(variable(name), "=", constant(ONE))));
   }
   if (sort === "list") {
-    const { lenConstraint, tailSym } = makeInductiveTail(
-      name,
-      listSchema,
-      sorts
-    );
+    const { lenConstraint, tailSym } = makeInductiveTail(name, listSchema, sorts);
     assumptions?.push(lenConstraint);
     return tailSym;
   }
@@ -498,38 +326,21 @@ const freshReturnSym = (
 };
 
 /** True when `recArg` is strictly structurally smaller than `ctorSym`. */
-const isStrictlySmaller = (
-  recArg: Sym | undefined,
-  ctorSym: Sym,
-  subNames: ReadonlySet<string>
-): boolean => {
+const isStrictlySmaller = (recArg: Sym | undefined, ctorSym: Sym, subNames: ReadonlySet<string>): boolean => {
   if (recArg === undefined) {
     return false;
   }
   if (recArg.kind === "inductive") {
     return subNames.has(recArg.name);
   }
-  return (
-    ctorSym.kind === "list" &&
-    ctorSym.tail !== undefined &&
-    recArg.kind === "list" &&
-    recArg.tail?.name === ctorSym.tail.name &&
-    recArg.items.length < ctorSym.items.length
-  );
+  return ((((ctorSym.kind === "list") && (ctorSym.tail !== undefined)) && (recArg.kind === "list")) && (recArg.tail?.name === ctorSym.tail.name)) && (recArg.items.length < ctorSym.items.length);
 };
 
-const isSelfCall = (
-  targetFn: unknown,
-  targetInfo: LambdaInfo,
-  calledFn: unknown,
-  calledInfo: LambdaInfo
-): boolean =>
-  calledFn === targetFn ||
-  calledInfo === targetInfo ||
-  calledInfo.body === targetInfo.body;
+const isSelfCall = (targetFn: unknown, targetInfo: LambdaInfo, calledFn: unknown, calledInfo: LambdaInfo): boolean =>
+  ((calledFn === targetFn) || (calledInfo === targetInfo)) || (calledInfo.body === targetInfo.body);
 
 const fnLabel = (fn: unknown, info: LambdaInfo): string => {
-  if (typeof fn === "function") {
+  if ((typeof fn) === "function") {
     const n = nameOf(fn);
     if (n !== undefined) {
       return n;
@@ -539,23 +350,16 @@ const fnLabel = (fn: unknown, info: LambdaInfo): string => {
   if (scope !== undefined) {
     for (const [k, cases] of scope) {
       const s = cases[0]?.sym;
-      if (
-        s?.kind === "value" &&
-        typeof s.value === "function" &&
-        lambdaInfo(s.value)?.body === info.body
-      ) {
+      if (((s?.kind === "value") && ((typeof s.value) === "function")) && ((lambdaInfo(s.value))?.body === info.body)) {
         return k;
       }
     }
   }
-  return `lambda(${(info.parameters).join(",")})`;
+  return `lambda(${info.parameters.join(",")})`;
 };
 
 /** Collects every `inductive` sub-value inside a constructor shape. */
-const collectInductive = (
-  sym: Sym,
-  out: Extract<Sym, { readonly kind: "inductive" }>[] = []
-): Extract<Sym, { readonly kind: "inductive" }>[] => {
+const collectInductive = (sym: Sym, out: Extract<Sym, { readonly kind: "inductive" }>[] = []): Extract<Sym, { readonly kind: "inductive" }>[] => {
   switch (sym.kind) {
     case "inductive":
       out.push(sym);
@@ -582,280 +386,150 @@ const concreteItemsOf = (sym: Sym): readonly Sym[] | undefined => {
   if (sym.kind === "list") {
     return sym.items;
   }
-  if (sym.kind === "value" && Array.isArray(sym.value)) {
-    return sym.value.map((v) => ({ kind: "value" as const, value: v }));
+  if ((sym.kind === "value") && Array.isArray(sym.value)) {
+    return sym.value.map(((v) => ({ "kind": "value" as const, "value": v })));
   }
   return undefined;
 };
 
-const listItemsFitSchema = (
-  sym: Sym,
-  when: Formula,
-  elemSchema: unknown,
-  guardCtx: Context
-): Effect.Effect<boolean, never> =>
+const listItemsFitSchema = (sym: Sym, when: Formula, elemSchema: unknown, guardCtx: Context): Effect.Effect<boolean, never> =>
   Effect.gen(function* () {
-    if (sym.kind === "inductive") {
-      return true;
-    }
-    const items = concreteItemsOf(sym);
-    if (items === undefined) {
+  if (sym.kind === "inductive") {
+    return true;
+  }
+  const items = concreteItemsOf(sym);
+  if (items === undefined) {
+    return false;
+  }
+  for (const item of items) {
+    const fitRes = yield* Effect.result(fitsOf(item, elemSchema, guardCtx, 0));
+    if (Result.isFailure(fitRes)) {
       return false;
     }
-    for (const item of items) {
-      const fitRes = yield* Effect.result(
-        fitsOf(item, elemSchema, guardCtx, 0)
-      );
-      if (Result.isFailure(fitRes)) {
-        return false;
-      }
-      if (!ctxUnsat(and(when, not(fitRes.success)), guardCtx).unsat) {
-        return false;
-      }
+    if (!((ctxUnsat(and(when, not(fitRes.success)), guardCtx)).unsat)) {
+      return false;
     }
-    return true;
-  });
+  }
+  return true;
+});
 
-const inlineGuarded = (
-  target: GuardTarget,
-  localSorts: Map<string, Sort>,
-  callArgs: readonly Sym[],
-  initGuard: Formula,
-  onSelfCall: (args: readonly Sym[], guard: Formula) => string | undefined,
-  candidateSort: ReturnSort,
-  listSchema?: unknown
-): Effect.Effect<
+const inlineGuarded = (target: GuardTarget, localSorts: Map<string, Sort>, callArgs: readonly Sym[], initGuard: Formula, onSelfCall: (args: readonly Sym[], guard: Formula) => string | undefined, candidateSort: ReturnSort, listSchema?: unknown): Effect.Effect<
   | { readonly cases: Cases; readonly guardCtx: Context; readonly ok: true }
   | { readonly guardError: string; readonly ok: false },
   never
 > =>
   Effect.gen(function* () {
-    const { baseContext, fn, info } = target;
-    let counter = 0;
-    let guardFailed: string | undefined;
-    const guardCtx = cloneContext(baseContext, {
-      guard: initGuard,
-      inductive: {
-        call: (calledFn, calledInfo, args, _ctx, guard = TRUE) => {
-          if (!isSelfCall(fn, info, calledFn, calledInfo)) {
-            return Effect.succeed(undefined);
-          }
-          const err = onSelfCall(args, guard);
-          if (err !== undefined) {
-            guardFailed = err;
-            return Effect.fail(new Error(err));
-          }
-          counter += 1;
-          return Effect.succeed(
-            one(
-              freshReturnSym(
-                candidateSort,
-                `guard$r${counter}`,
-                localSorts,
-                listSchema
-              )
-            )
-          );
-        },
-      },
-      sorts: localSorts,
-    });
-    const res = yield* Effect.result(
-      inlineLambda(info, callArgs, guardCtx, 0, initGuard, scopeOf(fn))
-    );
-    return Result.isFailure(res)
-      ? { guardError: guardFailed ?? errorText(res.failure), ok: false }
-      : { cases: res.success, guardCtx, ok: true };
-  });
+  const { baseContext, fn, info } = target;
+  let counter = 0;
+  let guardFailed: string | undefined;
+  const guardCtx = cloneContext(baseContext, { "guard": initGuard, "inductive": { "call": (calledFn, calledInfo, args, _ctx, guard = TRUE) => {
+  if (!(isSelfCall(fn, info, calledFn, calledInfo))) {
+    return Effect.succeed(undefined);
+  }
+  const err = onSelfCall(args, guard);
+  if (err !== undefined) {
+    guardFailed = err;
+    return Effect.fail(new Error(err));
+  }
+  counter += 1;
+  return Effect.succeed(one(freshReturnSym(candidateSort, `guard$r${counter}`, localSorts, listSchema)));
+} }, "sorts": localSorts });
+  const res = yield* Effect.result(inlineLambda(info, callArgs, guardCtx, 0, initGuard, scopeOf(fn)));
+  return Result.isFailure(res) ? { "guardError": guardFailed ?? errorText(res.failure), "ok": false } : { "cases": res.success, guardCtx, "ok": true };
+});
 
-const checkStructuralSort = (
-  target: GuardTarget,
-  paramName: string,
-  fnName: string,
-  candidateSort: ReturnSort,
-  constructors: readonly { readonly sym: Sym; readonly when: Formula }[],
-  listSchema?: unknown
-): Effect.Effect<
+const checkStructuralSort = (target: GuardTarget, paramName: string, fnName: string, candidateSort: ReturnSort, constructors: readonly { readonly sym: Sym; readonly when: Formula }[], listSchema?: unknown): Effect.Effect<
   "ok" | "wrong-sort" | { readonly guardError: string },
   never
 > =>
   Effect.gen(function* () {
-    const { baseContext, otherArgs, paramIndex } = target;
-    const elemSchema =
-      listSchema === undefined ? undefined : elemSchemaOf(listSchema);
-    for (const ctor of constructors) {
-      const subNames = new Set(collectInductive(ctor.sym).map((s) => s.name));
-      const localSorts = new Map(baseContext.sorts);
-      const callArgs = [...otherArgs];
-      callArgs[paramIndex] = ctor.sym;
-      const inlined = yield* inlineGuarded(
-        target,
-        localSorts,
-        callArgs,
-        ctor.when,
-        (args) =>
-          isStrictlySmaller(args[paramIndex], ctor.sym, subNames)
-            ? undefined
-            : `${fnName} recurses on an argument that is not a strictly smaller sub-part of ${paramName}`,
-        candidateSort,
-        listSchema
-      );
-      if (!inlined.ok) {
-        return { guardError: inlined.guardError };
+  const { baseContext, otherArgs, paramIndex } = target;
+  const elemSchema = listSchema === undefined ? undefined : elemSchemaOf(listSchema);
+  for (const ctor of constructors) {
+    const subNames = new Set((collectInductive(ctor.sym)).map(((s) => s.name)));
+    const localSorts = new Map(baseContext.sorts);
+    const callArgs = [...(otherArgs)];
+    callArgs[paramIndex] = ctor.sym;
+    const inlined = yield* inlineGuarded(target, localSorts, callArgs, ctor.when, ((args) => isStrictlySmaller(args[paramIndex], ctor.sym, subNames) ? undefined : `${fnName} recurses on an argument that is not a strictly smaller sub-part of ${paramName}`), candidateSort, listSchema);
+    if (!(inlined.ok)) {
+      return { "guardError": inlined.guardError };
+    }
+    for (const each of inlined.cases) {
+      if (!(sortMatches(sortOfSym(each.sym, localSorts), candidateSort))) {
+        return "wrong-sort";
       }
-      for (const each of inlined.cases) {
-        if (!sortMatches(sortOfSym(each.sym, localSorts), candidateSort)) {
-          return "wrong-sort";
-        }
-        if (
-          candidateSort === "list" &&
-          elemSchema !== undefined &&
-          !(yield* listItemsFitSchema(
-            each.sym,
-            and(ctor.when, each.when),
-            elemSchema,
-            inlined.guardCtx
-          ))
-        ) {
-          return "wrong-sort";
-        }
+      if (((candidateSort === "list") && (elemSchema !== undefined)) && !((yield* listItemsFitSchema(each.sym, and(ctor.when, each.when), elemSchema, inlined.guardCtx)))) {
+        return "wrong-sort";
       }
     }
-    return "ok";
-  });
+  }
+  return "ok";
+});
 
-const verifyGuardedFunction = (
-  target: GuardTarget,
-  kind: "structural" | "numeric",
-  candidateSorts: readonly ReturnSort[],
-  checkSort: (
+const verifyGuardedFunction = (target: GuardTarget, kind: "structural" | "numeric", candidateSorts: readonly ReturnSort[], checkSort: (
     paramName: string,
     fnName: string,
     candidateSort: ReturnSort
   ) => Effect.Effect<
     "ok" | "wrong-sort" | { readonly guardError: string },
     never
-  >,
-  lookahead?: 1 | 2
-): Effect.Effect<VerifiedFunction | string, never> =>
+  >, lookahead?: 1 | 2): Effect.Effect<VerifiedFunction | string, never> =>
   Effect.gen(function* () {
-    const { fn, info, paramIndex } = target;
-    const params = Array.isArray(info.parameters) ? info.parameters : [];
-    const paramName = params[paramIndex] ?? `arg${paramIndex}`;
-    const fnName = fnLabel(fn, info);
-    if (!isPureLambda(fn, info)) {
-      return `${fnName} is not pure and cannot be admitted to induction`;
+  const { fn, info, paramIndex } = target;
+  const params = Array.isArray(info.parameters) ? info.parameters : [];
+  const paramName = params[paramIndex] ?? `arg${paramIndex}`;
+  const fnName = fnLabel(fn, info);
+  if (!(isPureLambda(fn, info))) {
+    return `${fnName} is not pure and cannot be admitted to induction`;
+  }
+  for (const candidateSort of candidateSorts) {
+    const outcome = yield* checkSort(paramName, fnName, candidateSort);
+    if ((typeof outcome) === "object") {
+      return outcome.guardError;
     }
-    for (const candidateSort of candidateSorts) {
-      const outcome = yield* checkSort(paramName, fnName, candidateSort);
-      if (typeof outcome === "object") {
-        return outcome.guardError;
-      }
-      if (outcome === "ok") {
-        return {
-          guard: { function: fnName, kind, parameter: paramName },
-          ...optionalField("lookahead", lookahead),
-          paramIndex,
-          returnSort: candidateSort,
-        };
-      }
+    if (outcome === "ok") {
+      return { "guard": { "function": fnName, kind, "parameter": paramName }, ...(optionalField("lookahead", lookahead)), paramIndex, "returnSort": candidateSort };
     }
-    return kind === "structural"
-      ? `${fnName} does not return a uniform number, truth, or list sort`
-      : `${fnName} does not return a uniform number or truth sort`;
-  });
+  }
+  return kind === "structural" ? `${fnName} does not return a uniform number, truth, or list sort` : `${fnName} does not return a uniform number or truth sort`;
+});
 
 /** Verifies the CIC structural guard condition and infers return sort for a recursive lambda over constructor shapes (recursive schema or `arrayOf`). */
-const verifyStructuralFunction = (
-  target: GuardTarget,
-  constructors: readonly { readonly sym: Sym; readonly when: Formula }[],
-  listSchema?: unknown,
-  lookahead: 1 | 2 = 1
-): Effect.Effect<VerifiedFunction | string, never> =>
-  verifyGuardedFunction(
-    target,
-    "structural",
-    listSchema === undefined
-      ? ["integer", "real", "truth"]
-      : ["integer", "real", "truth", "list"],
-    (paramName, fnName, candidateSort) =>
-      checkStructuralSort(
-        target,
-        paramName,
-        fnName,
-        candidateSort,
-        constructors,
-        listSchema
-      ),
-    lookahead
-  );
+const verifyStructuralFunction = (target: GuardTarget, constructors: readonly { readonly sym: Sym; readonly when: Formula }[], listSchema?: unknown, lookahead: 1 | 2 = 1): Effect.Effect<VerifiedFunction | string, never> =>
+  verifyGuardedFunction(target, "structural", (listSchema === undefined ? ["integer", "real", "truth"] : ["integer", "real", "truth", "list"]), ((paramName, fnName, candidateSort) => checkStructuralSort(target, paramName, fnName, candidateSort, constructors, listSchema)), lookahead);
 
-const isLinearIntSym = (
-  sym: Sym | undefined,
-  sorts: ReadonlyMap<string, Sort>
-): sym is Extract<Sym, { readonly kind: "number" }> =>
-  sym !== undefined &&
-  sym.kind === "number" &&
-  sym.nonlinear === undefined &&
-  isIntegralLinear(sym.linear, sorts);
+const isLinearIntSym = (sym: Sym | undefined, sorts: ReadonlyMap<string, Sort>): sym is Extract<Sym, { readonly kind: "number" }> =>
+  (((sym !== undefined) && (sym.kind === "number")) && (sym.nonlinear === undefined)) && isIntegralLinear(sym.linear, sorts);
 
-const callDecreasesLex = (
-  call: RecordedNumericCall,
-  j: number,
-  qLinear: Linear,
-  qGeBase: Constraint,
-  env: NumericGuardEnv
-): boolean => {
+const callDecreasesLex = (call: RecordedNumericCall, j: number, qLinear: Linear, qGeBase: Constraint, env: NumericGuardEnv): boolean => {
   const qArg = call.allArgs[j];
-  if (!isLinearIntSym(qArg, env.localSorts)) {
+  if (!(isLinearIntSym(qArg, env.localSorts))) {
     return false;
   }
   const { baseRat, definitions, localSorts, pGeBase, pLinear } = env;
   const bConst = constant(baseRat);
-  const checks: readonly (readonly Constraint[])[] = [
-    [pGeBase, qGeBase, cmp(call.arg, ">", pLinear)],
-    [
-      pGeBase,
-      qGeBase,
-      cmp(call.arg, "=", pLinear),
-      cmp(qArg.linear, ">=", qLinear),
-    ],
-    [pGeBase, qGeBase, cmp(bConst, ">", call.arg)],
-    [pGeBase, qGeBase, cmp(bConst, ">", qArg.linear)],
-  ];
-  return !checks.some((extra) =>
-    isFormulaSat(call.guard, definitions, localSorts, extra)
-  );
+  const checks: readonly (readonly Constraint[])[] = [[pGeBase, qGeBase, cmp(call.arg, ">", pLinear)], [pGeBase, qGeBase, cmp(call.arg, "=", pLinear), cmp(qArg.linear, ">=", qLinear)], [pGeBase, qGeBase, cmp(bConst, ">", call.arg)], [pGeBase, qGeBase, cmp(bConst, ">", qArg.linear)]];
+  return !(checks.some(((extra) => isFormulaSat(call.guard, definitions, localSorts, extra))));
 };
 
-const checkLexicographicCalls = (
-  recorded: readonly RecordedNumericCall[],
-  env: NumericGuardEnv
-): boolean => {
+const checkLexicographicCalls = (recorded: readonly RecordedNumericCall[], env: NumericGuardEnv): boolean => {
   for (let j = 0; j < env.otherArgs.length; j += 1) {
     if (j === env.paramIndex) {
       continue;
     }
     const qSym = env.otherArgs[j];
-    if (!isLinearIntSym(qSym, env.localSorts)) {
+    if (!(isLinearIntSym(qSym, env.localSorts))) {
       continue;
     }
     const qGeBase = cmp(qSym.linear, ">=", constant(env.baseRat));
-    if (
-      recorded.every((call) =>
-        callDecreasesLex(call, j, qSym.linear, qGeBase, env)
-      )
-    ) {
+    if (recorded.every(((call) => callDecreasesLex(call, j, qSym.linear, qGeBase, env)))) {
       return true;
     }
   }
   return false;
 };
 
-const checkNumericCalls = (
-  recorded: readonly RecordedNumericCall[],
-  env: NumericGuardEnv
-): string | undefined => {
+const checkNumericCalls = (recorded: readonly RecordedNumericCall[], env: NumericGuardEnv): string | undefined => {
   const {
     base,
     baseRat,
@@ -867,171 +541,90 @@ const checkNumericCalls = (
     pLinear,
     pLtBase,
   } = env;
-  const neverBelowBase = recorded.every(
-    ({ guard }) => !isFormulaSat(guard, definitions, localSorts, [pLtBase])
-  );
+  const neverBelowBase = recorded.every((({ guard }) => !(isFormulaSat(guard, definitions, localSorts, [pLtBase]))));
   for (const { arg, guard } of recorded) {
-    if (
-      isFormulaSat(guard, definitions, localSorts, [
-        pGeBase,
-        cmp(arg, ">=", pLinear),
-      ])
-    ) {
-      return checkLexicographicCalls(recorded, env)
-        ? undefined
-        : `${fnName} does not strictly decrease ${paramName} on every recursive call`;
+    if (isFormulaSat(guard, definitions, localSorts, [pGeBase, cmp(arg, ">=", pLinear)])) {
+      return checkLexicographicCalls(recorded, env) ? undefined : `${fnName} does not strictly decrease ${paramName} on every recursive call`;
     }
-    if (
-      !neverBelowBase &&
-      isFormulaSat(guard, definitions, localSorts, [
-        pGeBase,
-        cmp(constant(baseRat), ">", arg),
-      ])
-    ) {
+    if (!(neverBelowBase) && isFormulaSat(guard, definitions, localSorts, [pGeBase, cmp(constant(baseRat), ">", arg)])) {
       return `${fnName} can pass a value below ${base} to a recursive call`;
     }
   }
   return undefined;
 };
 
-const numericReturnMatches = (
-  cases: Cases,
-  candidateSort: ReturnSort,
-  env: NumericGuardEnv
-): boolean =>
-  cases.every(
-    (each) =>
-      !isFormulaSat(each.when, env.definitions, env.localSorts, [
-        env.pGeBase,
-      ]) || sortMatches(sortOfSym(each.sym, env.localSorts), candidateSort)
-  );
+const numericReturnMatches = (cases: Cases, candidateSort: ReturnSort, env: NumericGuardEnv): boolean =>
+  cases.every(((each) => !(isFormulaSat(each.when, env.definitions, env.localSorts, [env.pGeBase])) || sortMatches(sortOfSym(each.sym, env.localSorts), candidateSort)));
 
-const checkNumericSort = (
-  target: GuardTarget,
-  paramName: string,
-  fnName: string,
-  base: bigint,
-  candidateSort: ReturnSort,
-  paramGuard: Formula = TRUE
-): Effect.Effect<
+const checkNumericSort = (target: GuardTarget, paramName: string, fnName: string, base: bigint, candidateSort: ReturnSort, paramGuard: Formula = TRUE): Effect.Effect<
   "ok" | "wrong-sort" | { readonly guardError: string },
   never
 > =>
   Effect.gen(function* () {
-    const { baseContext, otherArgs, paramIndex } = target;
-    const baseRat = ratio(base);
-    const pName = `guard$${paramName}`;
-    const pLinear = variable(pName);
-    const { ge: pGeBase, lt: pLtBase } = baseBounds(pLinear, baseRat);
-    const localSorts = new Map(baseContext.sorts);
-    localSorts.set(pName, "integer");
-    const recorded: RecordedNumericCall[] = [];
-    const callArgs = [...otherArgs];
-    callArgs[paramIndex] = numberSym(pLinear);
-    const inlined = yield* inlineGuarded(
-      target,
-      localSorts,
-      callArgs,
-      and(atom(pGeBase), paramGuard),
-      (args, guard) => {
-        const recArg = args[paramIndex];
-        if (!isLinearIntSym(recArg, localSorts)) {
-          return `${fnName} recurses on an argument that is not a linear integer expression in ${paramName}`;
-        }
-        recorded.push({ allArgs: args, arg: recArg.linear, guard });
-        return undefined;
-      },
-      candidateSort
-    );
-    if (!inlined.ok) {
-      return { guardError: inlined.guardError };
-    }
-    const env: NumericGuardEnv = {
-      base,
-      baseRat,
-      definitions: inlined.guardCtx.definitions,
-      fnName,
-      localSorts,
-      otherArgs,
-      paramIndex,
-      paramName,
-      pGeBase,
-      pLinear,
-      pLtBase,
-    };
-    const callError = checkNumericCalls(recorded, env);
-    if (callError !== undefined) {
-      return { guardError: callError };
-    }
-    return numericReturnMatches(inlined.cases, candidateSort, env)
-      ? "ok"
-      : "wrong-sort";
-  });
+  const { baseContext, otherArgs, paramIndex } = target;
+  const baseRat = ratio(base);
+  const pName = `guard$${paramName}`;
+  const pLinear = variable(pName);
+  const { ge: pGeBase, lt: pLtBase } = baseBounds(pLinear, baseRat);
+  const localSorts = new Map(baseContext.sorts);
+  localSorts.set(pName, "integer");
+  const recorded: RecordedNumericCall[] = [];
+  const callArgs = [...(otherArgs)];
+  callArgs[paramIndex] = numberSym(pLinear);
+  const inlined = yield* inlineGuarded(target, localSorts, callArgs, and(atom(pGeBase), paramGuard), ((args, guard) => {
+  const recArg = args[paramIndex];
+  if (!(isLinearIntSym(recArg, localSorts))) {
+    return `${fnName} recurses on an argument that is not a linear integer expression in ${paramName}`;
+  }
+  recorded.push({ "allArgs": args, "arg": recArg.linear, guard });
+  return undefined;
+}), candidateSort);
+  if (!(inlined.ok)) {
+    return { "guardError": inlined.guardError };
+  }
+  const env: NumericGuardEnv = { base, baseRat, "definitions": inlined.guardCtx.definitions, fnName, localSorts, otherArgs, paramIndex, paramName, pGeBase, pLinear, pLtBase };
+  const callError = checkNumericCalls(recorded, env);
+  if (callError !== undefined) {
+    return { "guardError": callError };
+  }
+  return numericReturnMatches(inlined.cases, candidateSort, env) ? "ok" : "wrong-sort";
+});
 
 /** Verifies the CIC numeric well-founded guard condition (`base <= arg' < n`, or `arg' < n` with no recursion below `base`, or lexicographic descent) and infers return sort. */
-const verifyNumericFunction = (
-  target: GuardTarget,
-  base: bigint,
-  paramGuard: Formula = TRUE
-): Effect.Effect<VerifiedFunction | string, never> =>
-  verifyGuardedFunction(
-    target,
-    "numeric",
-    ["integer", "real", "truth"],
-    (paramName, fnName, candidateSort) =>
-      checkNumericSort(
-        target,
-        paramName,
-        fnName,
-        base,
-        candidateSort,
-        paramGuard
-      )
-  );
+const verifyNumericFunction = (target: GuardTarget, base: bigint, paramGuard: Formula = TRUE): Effect.Effect<VerifiedFunction | string, never> =>
+  verifyGuardedFunction(target, "numeric", ["integer", "real", "truth"], ((paramName, fnName, candidateSort) => checkNumericSort(target, paramName, fnName, base, candidateSort, paramGuard)));
 
 /** Evaluates a list of goals under a symbolic context into a single DNF formula. */
-const evaluateGoals = (
-  goals: readonly Literal[],
-  defines: Solved["defines"],
-  context: Context
-): Effect.Effect<Formula, Error> =>
+const evaluateGoals = (goals: readonly Literal[], defines: Solved["defines"], context: Context): Effect.Effect<Formula, Error> =>
   Effect.gen(function* () {
-    let formula: Formula = TRUE;
-    for (const [name, value, by] of defines) {
-      if (isForm(by, "in")) {
-        return yield* Effect.fail(
-          new Error("inductive proof does not support `in` over symbolic lists")
-        );
-      }
-      const cases = yield* symbolicTerm(value, context);
-      (context.symbols as Map<string, Cases>).set(name, cases);
+  let formula: Formula = TRUE;
+  for (const [name, value, by] of defines) {
+    if (isForm(by, "in")) {
+      return yield* Effect.fail(new Error("inductive proof does not support `in` over symbolic lists"));
     }
-    for (const goal of goals) {
-      const cases = yield* symbolicTerm(goal, context);
-      const goalFormula = yield* formulaOf(cases);
-      formula = and(formula, goalFormula);
-      if (formula.length === 0) {
-        return [];
-      }
+    const cases = yield* symbolicTerm(value, context);
+    ((context.symbols as Map<string, Cases>)).set(name, cases);
+  }
+  for (const goal of goals) {
+    const cases = yield* symbolicTerm(goal, context);
+    const goalFormula = yield* formulaOf(cases);
+    formula = and(formula, goalFormula);
+    if (formula.length === 0) {
+      return [];
     }
-    return formula;
-  });
+  }
+  return formula;
+});
 
 /** Extracts a linear/polynomial equality `r = poly` when `a` and `b` equate a fresh IH variable `r` (coefficient ±1) to a polynomial not mentioning `r`. */
-const extractPolyEquality = (
-  a: NumberSym,
-  b: NumberSym,
-  ihVars: ReadonlySet<string>
-): readonly [string, NumberSym] | undefined => {
+const extractPolyEquality = (a: NumberSym, b: NumberSym, ihVars: ReadonlySet<string>): readonly [string, NumberSym] | undefined => {
   const diff = polySub(a, b);
   for (const v of ihVars) {
     const coeff = diff.linear.coefficients.get(v);
-    if (coeff === undefined || isZero(coeff)) {
+    if ((coeff === undefined) || isZero(coeff)) {
       continue;
     }
-    const appearsNonlinear =
-      diff.nonlinear !== undefined &&
-      [...diff.nonlinear.keys()].some((k) => k.split("*").includes(v));
+    const appearsNonlinear = (diff.nonlinear !== undefined) && ([...(diff.nonlinear.keys())]).some(((k) => (k.split("*")).includes(v)));
     if (appearsNonlinear) {
       continue;
     }
@@ -1042,35 +635,22 @@ const extractPolyEquality = (
   return undefined;
 };
 
-const constraintLowerBound = (
-  c: Constraint,
-  varName: string
-): bigint | undefined => {
-  if (
-    c.linear.coefficients.size !== 1 ||
-    !c.linear.coefficients.has(varName) ||
-    (c.relation !== ">=" && c.relation !== ">" && c.relation !== "=")
-  ) {
+const constraintLowerBound = (c: Constraint, varName: string): bigint | undefined => {
+  if (((c.linear.coefficients.size !== 1) || !(c.linear.coefficients.has(varName))) || (((c.relation !== ">=") && (c.relation !== ">")) && (c.relation !== "="))) {
     return undefined;
   }
   const a = c.linear.coefficients.get(varName) as Rational;
   if (a.n <= 0n) {
     return undefined;
   }
-  return firstWhole({
-    strict: c.relation === ">",
-    value: divide(negate(c.linear.constant), a),
-  });
+  return firstWhole({ "strict": c.relation === ">", "value": divide(negate(c.linear.constant), a) });
 };
 
-const conjunctionLowerBound = (
-  conj: readonly Constraint[],
-  varName: string
-): bigint | undefined => {
+const conjunctionLowerBound = (conj: readonly Constraint[], varName: string): bigint | undefined => {
   let conjBest: bigint | undefined;
   for (const c of conj) {
     const lb = constraintLowerBound(c, varName);
-    if (lb !== undefined && (conjBest === undefined || lb > conjBest)) {
+    if ((lb !== undefined) && ((conjBest === undefined) || (lb > conjBest))) {
       conjBest = lb;
     }
   }
@@ -1078,424 +658,190 @@ const conjunctionLowerBound = (
 };
 
 /** Extracts a tight integer lower bound `base` for integer variable `varName` from the non-recursive goals of `step`. */
-const findIntegerLowerBound = (
-  varName: string,
-  schema: unknown,
-  goals: readonly Literal[],
-  baseContext: Context
-): Effect.Effect<bigint | undefined, never> =>
+const findIntegerLowerBound = (varName: string, schema: unknown, goals: readonly Literal[], baseContext: Context): Effect.Effect<bigint | undefined, never> =>
   Effect.gen(function* () {
-    const sorts = new Map(baseContext.sorts);
-    sorts.set(varName, "integer");
-    const sym = numberSym(variable(varName));
-    const ctx = cloneContext(baseContext, {
-      sorts,
-      symbols: new Map([[varName, one(sym)]]),
-    });
-    let formula: Formula = TRUE;
-    const fitRes = yield* Effect.result(fitsOf(sym, schema, ctx, 0));
-    if (Result.isSuccess(fitRes)) {
-      formula = and(formula, fitRes.success);
+  const sorts = new Map(baseContext.sorts);
+  sorts.set(varName, "integer");
+  const sym = numberSym(variable(varName));
+  const ctx = cloneContext(baseContext, { sorts, "symbols": new Map([[varName, one(sym)]]) });
+  let formula: Formula = TRUE;
+  const fitRes = yield* Effect.result(fitsOf(sym, schema, ctx, 0));
+  if (Result.isSuccess(fitRes)) {
+    formula = and(formula, fitRes.success);
+  }
+  for (const goal of goals) {
+    const res = yield* Effect.result(Effect.flatMap(symbolicTerm(goal, ctx), formulaOf));
+    if (Result.isSuccess(res)) {
+      formula = and(formula, res.success);
     }
-    for (const goal of goals) {
-      const res = yield* Effect.result(
-        Effect.flatMap(symbolicTerm(goal, ctx), formulaOf)
-      );
-      if (Result.isSuccess(res)) {
-        formula = and(formula, res.success);
-      }
+  }
+  let best: bigint | undefined;
+  for (const conj of formula) {
+    const conjBest = conjunctionLowerBound(conj, varName);
+    if (conjBest === undefined) {
+      return undefined;
     }
-    let best: bigint | undefined;
-    for (const conj of formula) {
-      const conjBest = conjunctionLowerBound(conj, varName);
-      if (conjBest === undefined) {
-        return undefined;
-      }
-      if (best === undefined || conjBest < best) {
-        best = conjBest;
-      }
+    if ((best === undefined) || (conjBest < best)) {
+      best = conjBest;
     }
-    return best;
-  });
+  }
+  return best;
+});
 
-const witnessValueOf = (
-  domainKind: "schema" | "list" | "integer",
-  sym: Sym
-): unknown => {
-  if (domainKind === "integer" && sym.kind === "number") {
+const witnessValueOf = (domainKind: "schema" | "list" | "integer", sym: Sym): unknown => {
+  if ((domainKind === "integer") && (sym.kind === "number")) {
     return toNumber(sym.linear.constant);
   }
   return sym.kind === "value" ? sym.value : undefined;
 };
 
-const boundedInstancesFor = (
-  varName: string,
-  domain: BoundedDomain,
-  sorts: Map<string, Sort>
-): Cases => {
+const boundedInstancesFor = (varName: string, domain: BoundedDomain, sorts: Map<string, Sort>): Cases => {
   if (domain.kind === "integer") {
-    return [0n, 1n, 2n, 3n, 4n].map((d) => ({
-      sym: numberSym(constant(ratio(domain.base + d))),
-      when: TRUE,
-    }));
+    return ([0n, 1n, 2n, 3n, 4n]).map(((d) => ({ "sym": numberSym(constant(ratio((domain.base + d)))), "when": TRUE })));
   }
-  return boundedShapeOf(
-    domain.schema,
-    varName,
-    sorts,
-    3,
-    domain.kind === "list" ? 8 : 3
-  );
+  return boundedShapeOf(domain.schema, varName, sorts, 3, (domain.kind === "list" ? 8 : 3));
 };
 
-const caseProof = (
-  label: string,
-  certificates?: readonly ProofCertificate[]
-): InductionCaseProof => ({
-  case: label,
-  ...optionalField("certificates", certificates),
-});
+const caseProof = (label: string, certificates?: readonly ProofCertificate[]): InductionCaseProof =>
+  ({ "case": label, ...(optionalField("certificates", certificates)) });
 
-const evalFitAndGoals = (
-  sym: Sym,
-  schema: unknown,
-  goals: readonly Literal[],
-  defines: Solved["defines"],
-  ctx: Context
-): Effect.Effect<FitAndGoalsResult, never> =>
-  Effect.flatMap(
-    Effect.result(fitsOf(sym, schema, ctx, 0)),
-    (fitRes): Effect.Effect<FitAndGoalsResult, never> => {
-      if (Result.isFailure(fitRes)) {
-        return Effect.succeed({ error: errorText(fitRes.failure), ok: false });
-      }
-      return Effect.map(
-        Effect.result(evaluateGoals(goals, defines, ctx)),
-        (goalRes): FitAndGoalsResult =>
-          Result.isFailure(goalRes)
-            ? { error: errorText(goalRes.failure), ok: false }
-            : { formula: and(fitRes.success, goalRes.success), ok: true }
-      );
-    }
-  );
+const evalFitAndGoals = (sym: Sym, schema: unknown, goals: readonly Literal[], defines: Solved["defines"], ctx: Context): Effect.Effect<FitAndGoalsResult, never> =>
+  Effect.flatMap(Effect.result(fitsOf(sym, schema, ctx, 0)), ((fitRes): Effect.Effect<FitAndGoalsResult, never> => {
+  if (Result.isFailure(fitRes)) {
+    return Effect.succeed({ "error": errorText(fitRes.failure), "ok": false });
+  }
+  return Effect.map(Effect.result(evaluateGoals(goals, defines, ctx)), ((goalRes): FitAndGoalsResult => Result.isFailure(goalRes) ? { "error": errorText(goalRes.failure), "ok": false } : { "formula": and(fitRes.success, goalRes.success), "ok": true }));
+}));
 
 /** Checks if any bounded concrete unfolding of the inducted variable satisfies `goals` (i.e. yields a genuine counterexample). */
-const findBoundedCounterexample = (
-  problem: InductionProblem,
-  domain: BoundedDomain
-): Effect.Effect<Record<string, unknown> | undefined, never> =>
+const findBoundedCounterexample = (problem: InductionProblem, domain: BoundedDomain): Effect.Effect<Record<string, unknown> | undefined, never> =>
   Effect.gen(function* () {
-    const { baseContext, defines, goals, otherSymbols, varName } = problem;
-    const sorts = new Map(baseContext.sorts);
-    const instances = boundedInstancesFor(varName, domain, sorts);
-    for (const inst of instances) {
-      const localSorts = new Map(sorts);
-      const ctx = cloneContext(baseContext, {
-        sorts: localSorts,
-        symbols: new Map([...otherSymbols, [varName, [inst]]]),
-      });
-      const evaled = yield* evalFitAndGoals(
-        inst.sym,
-        domain.schema,
-        goals,
-        defines,
-        ctx
-      );
-      if (!evaled.ok) {
-        continue;
-      }
-      if (
-        !checkFormulaUnsat(
-          and(inst.when, evaled.formula),
-          ctx.definitions,
-          localSorts
-        ).unsat
-      ) {
-        const val = witnessValueOf(domain.kind, inst.sym);
-        return val === undefined ? {} : { [`?${varName}`]: val };
-      }
+  const { baseContext, defines, goals, otherSymbols, varName } = problem;
+  const sorts = new Map(baseContext.sorts);
+  const instances = boundedInstancesFor(varName, domain, sorts);
+  for (const inst of instances) {
+    const localSorts = new Map(sorts);
+    const ctx = cloneContext(baseContext, { "sorts": localSorts, "symbols": new Map([...(otherSymbols), [varName, [inst]]]) });
+    const evaled = yield* evalFitAndGoals(inst.sym, domain.schema, goals, defines, ctx);
+    if (!(evaled.ok)) {
+      continue;
     }
-    return undefined;
-  });
+    if (!((checkFormulaUnsat(and(inst.when, evaled.formula), ctx.definitions, localSorts)).unsat)) {
+      const val = witnessValueOf(domain.kind, inst.sym);
+      return val === undefined ? {  } : { [`?${varName}`]: val };
+    }
+  }
+  return undefined;
+});
 
-const disproveOrRefuse = (
-  problem: InductionProblem,
-  domain: BoundedDomain,
-  fallback: InductionResult
-): Effect.Effect<InductionResult, never> =>
-  Effect.map(findBoundedCounterexample(problem, domain), (witness) =>
-    witness === undefined ? fallback : { status: "disproved" as const, witness }
-  );
+const disproveOrRefuse = (problem: InductionProblem, domain: BoundedDomain, fallback: InductionResult): Effect.Effect<InductionResult, never> =>
+  Effect.map(findBoundedCounterexample(problem, domain), ((witness) => witness === undefined ? fallback : { "status": "disproved" as const, witness }));
 
 const unfoldFailure = (what: string, error: unknown): InductionResult =>
   refused(`cannot unfold ${what}: ${errorMessage(error)}`);
 
 const stepUnproved = (label: string): InductionResult =>
-  refused(
-    `induction step "${label}" could not be proved (the property may need a stronger invariant)`
-  );
+  refused(`induction step "${label}" could not be proved (the property may need a stronger invariant)`);
 
-const makeShapeContext = (
-  baseContext: Context,
-  sorts: Map<string, Sort>
-): Context =>
-  cloneContext(baseContext, { broad: true, sorts, symbols: new Map() });
+const makeShapeContext = (baseContext: Context, sorts: Map<string, Sort>): Context =>
+  cloneContext(baseContext, { "broad": true, sorts, "symbols": new Map() });
 
-const listCtor = (
-  label: string,
-  items: readonly Sym[],
-  when: Formula,
-  rest?: unknown,
-  tail?: Extract<Sym, { readonly kind: "inductive" }>
-): StructuralCtor => ({
-  label,
-  sym: {
-    items,
-    kind: "list",
-    ...optionalField("rest", rest),
-    ...optionalField("tail", tail),
-  },
-  when,
+const listCtor = (label: string, items: readonly Sym[], when: Formula, rest?: unknown, tail?: Extract<Sym, { readonly kind: "inductive" }>): StructuralCtor =>
+  ({ label, "sym": { items, "kind": "list", ...(optionalField("rest", rest)), ...(optionalField("tail", tail)) }, when });
+
+const buildListConstructors = (varName: string, schema: unknown, lookahead: 1 | 2, ctorSorts: Map<string, Sort>, baseContext: Context): Effect.Effect<readonly StructuralCtor[] | InductionResult, never> =>
+  Effect.gen(function* () {
+  const shapeCtx = makeShapeContext(baseContext, ctorSorts);
+  const elemSchema = elemSchemaOf(schema);
+  const elem1 = yield* Effect.result(shapeFor(`${varName}.${lookahead === 1 ? "head" : "h1"}`, elemSchema, shapeCtx));
+  if (Result.isFailure(elem1)) {
+    return unfoldFailure("list element schema", elem1.failure);
+  }
+  const { lenNonNeg, tailSym } = makeInductiveTail(`${varName}.${lookahead === 1 ? "tail" : "t2"}`, schema, ctorSorts);
+  const empty = listCtor("base: []", [], TRUE);
+  if (lookahead === 1) {
+    return [empty, ...(elem1.success.cases.map(((ec, i) => listCtor((elem1.success.cases.length === 1 ? "step(cons)" : `step(${i + 1}:cons)`), [ec.sym], and(ec.when, lenNonNeg), elemSchema, tailSym))))];
+  }
+  const elem2 = yield* Effect.result(shapeFor(`${varName}.h2`, elemSchema, shapeCtx));
+  if (Result.isFailure(elem2)) {
+    return unfoldFailure("list element schema", elem2.failure);
+  }
+  const singletons = elem1.success.cases.map(((ec, i) => listCtor((elem1.success.cases.length === 1 ? "base: [h]" : `base(${i + 1}:[h])`), [ec.sym], ec.when)));
+  const cons2 = elem1.success.cases.flatMap(((e1) => elem2.success.cases.map(((e2) => listCtor("step(cons2)", [e1.sym, e2.sym], and(and(e1.when, e2.when), lenNonNeg), elemSchema, tailSym)))));
+  return [empty, ...(singletons), ...(cons2)];
 });
 
-const buildListConstructors = (
-  varName: string,
-  schema: unknown,
-  lookahead: 1 | 2,
-  ctorSorts: Map<string, Sort>,
-  baseContext: Context
-): Effect.Effect<readonly StructuralCtor[] | InductionResult, never> =>
-  Effect.gen(function* () {
-    const shapeCtx = makeShapeContext(baseContext, ctorSorts);
-    const elemSchema = elemSchemaOf(schema);
-    const elem1 = yield* Effect.result(
-      shapeFor(
-        `${varName}.${lookahead === 1 ? "head" : "h1"}`,
-        elemSchema,
-        shapeCtx
-      )
-    );
-    if (Result.isFailure(elem1)) {
-      return unfoldFailure("list element schema", elem1.failure);
-    }
-    const { lenNonNeg, tailSym } = makeInductiveTail(
-      `${varName}.${lookahead === 1 ? "tail" : "t2"}`,
-      schema,
-      ctorSorts
-    );
-    const empty = listCtor("base: []", [], TRUE);
-    if (lookahead === 1) {
-      return [
-        empty,
-        ...elem1.success.cases.map((ec, i) =>
-          listCtor(
-            elem1.success.cases.length === 1
-              ? "step(cons)"
-              : `step(${i + 1}:cons)`,
-            [ec.sym],
-            and(ec.when, lenNonNeg),
-            elemSchema,
-            tailSym
-          )
-        ),
-      ];
-    }
-    const elem2 = yield* Effect.result(
-      shapeFor(`${varName}.h2`, elemSchema, shapeCtx)
-    );
-    if (Result.isFailure(elem2)) {
-      return unfoldFailure("list element schema", elem2.failure);
-    }
-    const singletons = elem1.success.cases.map((ec, i) =>
-      listCtor(
-        elem1.success.cases.length === 1 ? "base: [h]" : `base(${i + 1}:[h])`,
-        [ec.sym],
-        ec.when
-      )
-    );
-    const cons2 = elem1.success.cases.flatMap((e1) =>
-      elem2.success.cases.map((e2) =>
-        listCtor(
-          "step(cons2)",
-          [e1.sym, e2.sym],
-          and(and(e1.when, e2.when), lenNonNeg),
-          elemSchema,
-          tailSym
-        )
-      )
-    );
-    return [empty, ...singletons, ...cons2];
-  });
+const buildStructuralConstructors = (varName: string, schema: unknown, isList: boolean, ctorSorts: Map<string, Sort>, baseContext: Context): Effect.Effect<readonly StructuralCtor[] | InductionResult, never> =>
+  isList ? buildListConstructors(varName, schema, 1, ctorSorts, baseContext) : Effect.map(Effect.result(shapeFor(varName, schema, makeShapeContext(baseContext, ctorSorts))), ((shaped) => Result.isFailure(shaped) ? unfoldFailure("recursive schema", shaped.failure) : shaped.success.cases.map(((c, i) => ({ "label": (collectInductive(c.sym)).length === 0 ? `base ${i + 1}` : `step ${i + 1}`, "sym": c.sym, "when": c.when })))));
 
-const buildStructuralConstructors = (
-  varName: string,
-  schema: unknown,
-  isList: boolean,
-  ctorSorts: Map<string, Sort>,
-  baseContext: Context
-): Effect.Effect<readonly StructuralCtor[] | InductionResult, never> =>
-  isList
-    ? buildListConstructors(varName, schema, 1, ctorSorts, baseContext)
-    : Effect.map(
-        Effect.result(
-          shapeFor(varName, schema, makeShapeContext(baseContext, ctorSorts))
-        ),
-        (shaped) =>
-          Result.isFailure(shaped)
-            ? unfoldFailure("recursive schema", shaped.failure)
-            : shaped.success.cases.map((c, i) => ({
-                label:
-                  collectInductive(c.sym).length === 0
-                    ? `base ${i + 1}`
-                    : `step ${i + 1}`,
-                sym: c.sym,
-                when: c.when,
-              }))
-      );
-
-const getOrVerify = (
-  verified: VerifiedMap,
-  guards: GuardInfo[],
-  info: LambdaInfo,
-  verify: () => Effect.Effect<VerifiedFunction | string, never>
-): Effect.Effect<VerifiedFunction & { readonly id: number }, Error> => {
+const getOrVerify = (verified: VerifiedMap, guards: GuardInfo[], info: LambdaInfo, verify: () => Effect.Effect<VerifiedFunction | string, never>): Effect.Effect<VerifiedFunction & { readonly id: number }, Error> => {
   const existing = verified.get(info.body);
   if (existing !== undefined) {
     return Effect.succeed(existing);
   }
-  return Effect.flatMap(verify(), (check) => {
-    if (typeof check === "string") {
-      return Effect.fail(new Error(check));
-    }
-    const created = { ...check, id: verified.size };
-    verified.set(info.body, created);
-    guards.push(check.guard);
-    return Effect.succeed(created);
-  });
+  return Effect.flatMap(verify(), ((check) => {
+  if ((typeof check) === "string") {
+    return Effect.fail(new Error(check));
+  }
+  const created = { ...(check), "id": verified.size };
+  verified.set(info.body, created);
+  guards.push(check.guard);
+  return Effect.succeed(created);
+}));
 };
 
-const ensureStructuralVerified = (
-  fn: unknown,
-  info: LambdaInfo,
-  idx: number,
-  args: readonly Sym[],
-  env: StructuralEnv,
-  localCtx: Context
-): Effect.Effect<VerifiedFunction & { readonly id: number }, Error> =>
-  getOrVerify(env.verified, env.guards, info, () =>
-    Effect.gen(function* () {
-      const listSchema = env.isList ? env.problem.schema : undefined;
-      const target: GuardTarget = {
-        baseContext: localCtx,
-        fn,
-        info,
-        otherArgs: args,
-        paramIndex: idx,
-      };
-      const check = yield* verifyStructuralFunction(
-        target,
-        env.constructors,
-        listSchema,
-        1
-      );
-      if (typeof check === "string" && env.constructors2 !== undefined) {
-        const check2 = yield* verifyStructuralFunction(
-          target,
-          env.constructors2,
-          listSchema,
-          2
-        );
-        if (typeof check2 !== "string") {
-          return check2;
-        }
-      }
-      return check;
-    })
-  );
+const ensureStructuralVerified = (fn: unknown, info: LambdaInfo, idx: number, args: readonly Sym[], env: StructuralEnv, localCtx: Context): Effect.Effect<VerifiedFunction & { readonly id: number }, Error> =>
+  getOrVerify(env.verified, env.guards, info, (() => Effect.gen(function* () {
+  const listSchema = env.isList ? env.problem.schema : undefined;
+  const target: GuardTarget = { "baseContext": localCtx, fn, info, "otherArgs": args, "paramIndex": idx };
+  const check = yield* verifyStructuralFunction(target, env.constructors, listSchema, 1);
+  if (((typeof check) === "string") && (env.constructors2 !== undefined)) {
+    const check2 = yield* verifyStructuralFunction(target, env.constructors2, listSchema, 2);
+    if ((typeof check2) !== "string") {
+      return check2;
+    }
+  }
+  return check;
+})));
 
-const makeStructuralInterceptor = (
-  subNames: ReadonlySet<string>,
-  env: StructuralEnv,
-  localSorts: Map<string, Sort>,
-  localCtx: Context,
-  assumptions: Constraint[]
-): NonNullable<Context["inductive"]> => {
+const makeStructuralInterceptor = (subNames: ReadonlySet<string>, env: StructuralEnv, localSorts: Map<string, Sort>, localCtx: Context, assumptions: Constraint[]): NonNullable<Context["inductive"]> => {
   const memo = new Map<string, Sym>();
   const listSchema = env.isList ? env.problem.schema : undefined;
   let callCounter = 0;
-  return {
-    call: (rawFn, rawInfo, rawArgs) =>
-      Effect.gen(function* () {
-        const unwrapped = unwrapRecursiveCall(rawFn, rawInfo, rawArgs);
-        if (unwrapped === undefined) {
-          return undefined;
-        }
-        const { args, fn, info } = unwrapped;
-        const idx = args.findIndex(
-          (a) =>
-            (a.kind === "inductive" &&
-              (subNames.has(a.name) ||
-                (env.isList && a.length !== undefined))) ||
-            (env.constructors2 !== undefined &&
-              a.kind === "list" &&
-              a.tail !== undefined &&
-              a.items.length === 1)
-        );
-        if (idx < 0) {
-          return undefined;
-        }
-        const targetArg = args[idx] as Sym;
-        const infoVerified = yield* ensureStructuralVerified(
-          fn,
-          info,
-          idx,
-          args,
-          env,
-          localCtx
-        );
-        if (
-          targetArg.kind === "list" &&
-          ((infoVerified.lookahead ?? 1) < 2 ||
-            infoVerified.returnSort === "list")
-        ) {
-          return undefined;
-        }
-        const key = `f${infoVerified.id}#${(args.map(symKey)).join(",")}`;
-        const sym = getOrSet(memo, key, () => {
-          callCounter += 1;
-          return freshReturnSym(
-            infoVerified.returnSort,
-            `ih$r${callCounter}`,
-            localSorts,
-            listSchema,
-            assumptions
-          );
-        });
-        return one(sym);
-      }),
-  };
+  return { "call": (rawFn, rawInfo, rawArgs) => Effect.gen(function* () {
+  const unwrapped = unwrapRecursiveCall(rawFn, rawInfo, rawArgs);
+  if (unwrapped === undefined) {
+    return undefined;
+  }
+  const { args, fn, info } = unwrapped;
+  const idx = args.findIndex(((a) => ((a.kind === "inductive") && (subNames.has(a.name) || (env.isList && (a.length !== undefined)))) || ((((env.constructors2 !== undefined) && (a.kind === "list")) && (a.tail !== undefined)) && (a.items.length === 1))));
+  if (idx < 0) {
+    return undefined;
+  }
+  const targetArg = args[idx] as Sym;
+  const infoVerified = yield* ensureStructuralVerified(fn, info, idx, args, env, localCtx);
+  if ((targetArg.kind === "list") && (((infoVerified.lookahead ?? 1) < 2) || (infoVerified.returnSort === "list"))) {
+    return undefined;
+  }
+  const key = `f${infoVerified.id}#${(args.map(symKey)).join(",")}`;
+  const sym = getOrSet(memo, key, (() => {
+  callCounter += 1;
+  return freshReturnSym(infoVerified.returnSort, `ih$r${callCounter}`, localSorts, listSchema, assumptions);
+}));
+  return one(sym);
+}) };
 };
 
 const subConsOf = (sym: Sym): Sym | undefined =>
-  sym.kind === "list" && sym.tail !== undefined && sym.items.length === 2
-    ? {
-        items: [sym.items[1] as Sym],
-        kind: "list",
-        ...optionalField("rest", sym.rest),
-        tail: sym.tail,
-      }
-    : undefined;
+  ((sym.kind === "list") && (sym.tail !== undefined)) && (sym.items.length === 2) ? { "items": [(sym.items[1] as Sym)], "kind": "list", ...(optionalField("rest", sym.rest)), "tail": sym.tail } : undefined;
 
 const subValuesOf = (ctorSym: Sym, lookahead2: boolean): readonly Sym[] => {
   const subs: Sym[] = collectInductive(ctorSym);
   const cons = lookahead2 ? subConsOf(ctorSym) : undefined;
-  return cons === undefined ? subs : [cons, ...subs];
+  return cons === undefined ? subs : [cons, ...(subs)];
 };
 
-const conjoinAll = (
-  formula: Formula,
-  constraints: readonly Constraint[]
-): Formula => {
+const conjoinAll = (formula: Formula, constraints: readonly Constraint[]): Formula => {
   let out = formula;
   for (const c of constraints) {
     out = and(out, atom(c));
@@ -1503,100 +849,55 @@ const conjoinAll = (
   return out;
 };
 
-const conjoinStructuralIH = (
-  initial: Formula,
-  subValues: readonly Sym[],
-  problem: InductionProblem,
-  guardCtx: Context,
-  interceptor: NonNullable<Context["inductive"]>
-): Effect.Effect<Formula | string, never> =>
+const conjoinStructuralIH = (initial: Formula, subValues: readonly Sym[], problem: InductionProblem, guardCtx: Context, interceptor: NonNullable<Context["inductive"]>): Effect.Effect<Formula | string, never> =>
   Effect.gen(function* () {
-    let combined = initial;
-    for (const sub of subValues) {
-      const ihCtx: Context = {
-        ...guardCtx,
-        inductive: interceptor,
-        symbols: withVarSymbols(problem.otherSymbols, problem.varName, sub),
-      };
-      const subBad = yield* Effect.result(
-        evaluateGoals(problem.goals, problem.defines, ihCtx)
-      );
-      if (Result.isFailure(subBad)) {
-        return errorText(subBad.failure);
-      }
-      combined = and(combined, not(subBad.success));
+  let combined = initial;
+  for (const sub of subValues) {
+    const ihCtx: Context = { ...(guardCtx), "inductive": interceptor, "symbols": withVarSymbols(problem.otherSymbols, problem.varName, sub) };
+    const subBad = yield* Effect.result(evaluateGoals(problem.goals, problem.defines, ihCtx));
+    if (Result.isFailure(subBad)) {
+      return errorText(subBad.failure);
     }
-    return combined;
-  });
+    combined = and(combined, not(subBad.success));
+  }
+  return combined;
+});
 
-const checkStructuralCtor = (
-  ctor: StructuralCtor,
-  env: StructuralEnv
-): Effect.Effect<InductionCaseProof | InductionResult, never> =>
+const checkStructuralCtor = (ctor: StructuralCtor, env: StructuralEnv): Effect.Effect<InductionCaseProof | InductionResult, never> =>
   Effect.gen(function* () {
-    const { isList, problem } = env;
-    const { baseContext, defines, goals, otherSymbols, schema, varName } =
-      problem;
-    const inductiveSubs = collectInductive(ctor.sym);
-    const subValues = subValuesOf(ctor.sym, env.constructors2 !== undefined);
-    const subNames = new Set(inductiveSubs.map((s) => s.name));
-    const localSorts = new Map(env.ctorSorts);
-    const localDefs = new Map(baseContext.definitions);
-    const assumptions: Constraint[] = [];
-    const guardCtx = cloneContext(baseContext, {
-      definitions: localDefs,
-      sorts: localSorts,
-    });
-    const interceptor = makeStructuralInterceptor(
-      subNames,
-      env,
-      localSorts,
-      guardCtx,
-      assumptions
-    );
-    const stepCtx: Context = {
-      ...guardCtx,
-      inductive: interceptor,
-      symbols: withVarSymbols(otherSymbols, varName, ctor.sym),
-    };
-    const badRes = yield* Effect.result(evaluateGoals(goals, defines, stepCtx));
-    if (Result.isFailure(badRes)) {
-      return refused(errorText(badRes.failure));
-    }
-    const withIH = yield* conjoinStructuralIH(
-      and(ctor.when, badRes.success),
-      subValues,
-      problem,
-      guardCtx,
-      interceptor
-    );
-    if (typeof withIH === "string") {
-      return refused(withIH);
-    }
-    const verdict = ctxUnsat(conjoinAll(withIH, assumptions), guardCtx);
-    if (!verdict.unsat) {
-      return yield* disproveOrRefuse(
-        problem,
-        { kind: isList ? "list" : "schema", schema },
-        stepUnproved(ctor.label)
-      );
-    }
-    return caseProof(ctor.label, verdict.certificates);
-  });
+  const { isList, problem } = env;
+  const { baseContext, defines, goals, otherSymbols, schema, varName } = problem;
+  const inductiveSubs = collectInductive(ctor.sym);
+  const subValues = subValuesOf(ctor.sym, (env.constructors2 !== undefined));
+  const subNames = new Set(inductiveSubs.map(((s) => s.name)));
+  const localSorts = new Map(env.ctorSorts);
+  const localDefs = new Map(baseContext.definitions);
+  const assumptions: Constraint[] = [];
+  const guardCtx = cloneContext(baseContext, { "definitions": localDefs, "sorts": localSorts });
+  const interceptor = makeStructuralInterceptor(subNames, env, localSorts, guardCtx, assumptions);
+  const stepCtx: Context = { ...(guardCtx), "inductive": interceptor, "symbols": withVarSymbols(otherSymbols, varName, ctor.sym) };
+  const badRes = yield* Effect.result(evaluateGoals(goals, defines, stepCtx));
+  if (Result.isFailure(badRes)) {
+    return refused(errorText(badRes.failure));
+  }
+  const withIH = yield* conjoinStructuralIH(and(ctor.when, badRes.success), subValues, problem, guardCtx, interceptor);
+  if ((typeof withIH) === "string") {
+    return refused(withIH);
+  }
+  const verdict = ctxUnsat(conjoinAll(withIH, assumptions), guardCtx);
+  if (!(verdict.unsat)) {
+    return yield* disproveOrRefuse(problem, { "kind": isList ? "list" : "schema", schema }, stepUnproved(ctor.label));
+  }
+  return caseProof(ctor.label, verdict.certificates);
+});
 
-const invokeStepFn = (
-  fnSym: Sym,
-  args: readonly Sym[],
-  ctx: Context
-): Effect.Effect<Cases, Error> => {
+const invokeStepFn = (fnSym: Sym, args: readonly Sym[], ctx: Context): Effect.Effect<Cases, Error> => {
   const fn = callableOf(fnSym);
   if (fn === undefined) {
     return Effect.fail(new Error("fold step is not a callable function"));
   }
   const info = lambdaInfoOf(fn);
-  return info === undefined
-    ? applyCallable(fn, args, ctx, 0)
-    : inlineLambda(info, args, ctx, 0, TRUE, scopeOf(fn));
+  return info === undefined ? applyCallable(fn, args, ctx, 0) : inlineLambda(info, args, ctx, 0, TRUE, scopeOf(fn));
 };
 
 const isPureCallableSym = (fnSym: Sym): boolean => {
@@ -1613,7 +914,7 @@ const fnBodyOf = (sym: Sym): unknown => {
   if (fn === undefined) {
     return undefined;
   }
-  return lambdaInfoOf(fn)?.body ?? (typeof fn === "function" ? fn : undefined);
+  return (lambdaInfoOf(fn))?.body ?? ((typeof fn) === "function" ? fn : undefined);
 };
 
 const sameFoldSpec = (a: DiscoveredFold, b: DiscoveredFold): boolean => {
@@ -1622,387 +923,203 @@ const sameFoldSpec = (a: DiscoveredFold, b: DiscoveredFold): boolean => {
   }
   const bodyA = fnBodyOf(a.fn);
   const bodyB = fnBodyOf(b.fn);
-  return (
-    bodyA !== undefined &&
-    bodyB !== undefined &&
-    (bodyA === bodyB || show(bodyA) === show(bodyB))
-  );
+  return ((bodyA !== undefined) && (bodyB !== undefined)) && ((bodyA === bodyB) || (show(bodyA) === show(bodyB)));
 };
 
 /** Discovers whether `goals` passes `varName` into a pure `array/reduce(xs, init, step)`. */
-const discoverListFold = (
-  problem: InductionProblem
-): Effect.Effect<DiscoveredFold | undefined, never> =>
+const discoverListFold = (problem: InductionProblem): Effect.Effect<DiscoveredFold | undefined, never> =>
   Effect.gen(function* () {
-    const { baseContext, defines, goals, otherSymbols, schema, varName } =
-      problem;
-    const probeSorts = new Map(baseContext.sorts);
-    const { tailSym: probeSym } = makeInductiveTail(
-      `${varName}.probe`,
-      schema,
-      probeSorts
-    );
-    let found: DiscoveredFold | undefined;
-    let mismatch = false;
-    const probeCtx = cloneContext(baseContext, {
-      inductive: {
-        call: () => Effect.succeed(undefined),
-        reduce: (list, initial, fn) => {
-          if (list.kind !== "inductive" || list.name !== probeSym.name) {
-            return Effect.succeed(undefined);
-          }
-          const spec = { fn, initial };
-          if (found === undefined) {
-            found = spec;
-          } else if (!sameFoldSpec(found, spec)) {
-            mismatch = true;
-            return Effect.fail(new Error("multiple distinct folds"));
-          }
-          return Effect.succeed(one(initial));
-        },
-      },
-      sorts: probeSorts,
-      symbols: new Map([...otherSymbols, [varName, one(probeSym)]]),
-    });
-    yield* Effect.result(evaluateGoals(goals, defines, probeCtx));
-    if (mismatch || found === undefined || !isPureCallableSym(found.fn)) {
-      return undefined;
-    }
-    return found;
-  });
+  const { baseContext, defines, goals, otherSymbols, schema, varName } = problem;
+  const probeSorts = new Map(baseContext.sorts);
+  const { tailSym: probeSym } = makeInductiveTail(`${varName}.probe`, schema, probeSorts);
+  let found: DiscoveredFold | undefined;
+  let mismatch = false;
+  const probeCtx = cloneContext(baseContext, { "inductive": { "call": () => Effect.succeed(undefined), "reduce": (list, initial, fn) => {
+  if ((list.kind !== "inductive") || (list.name !== probeSym.name)) {
+    return Effect.succeed(undefined);
+  }
+  const spec = { fn, initial };
+  if (found === undefined) {
+    found = spec;
+  } else if (!(sameFoldSpec(found, spec))) {
+    mismatch = true;
+    return Effect.fail(new Error("multiple distinct folds"));
+  }
+  return Effect.succeed(one(initial));
+} }, "sorts": probeSorts, "symbols": new Map([...(otherSymbols), [varName, one(probeSym)]]) });
+  yield* Effect.result(evaluateGoals(goals, defines, probeCtx));
+  if ((mismatch || (found === undefined)) || !(isPureCallableSym(found.fn))) {
+    return undefined;
+  }
+  return found;
+});
 
-const foldCaseProof = (
-  label: string,
-  verdict: ReturnType<typeof checkFormulaUnsat>
-): InductionCaseProof | undefined =>
+const foldCaseProof = (label: string, verdict: ReturnType<typeof checkFormulaUnsat>): InductionCaseProof | undefined =>
   verdict.unsat ? caseProof(`fold:${label}`, verdict.certificates) : undefined;
 
-const trySnocSubIH = (
-  baseFormula: Formula,
-  subCons: Sym,
-  subStepCases: Cases,
-  inLen: Linear,
-  outLen: Linear,
-  tag: string,
-  env: SnocSubEnv,
-  extraDisjunct?: Formula
-): Effect.Effect<Formula | undefined, never> =>
+const trySnocSubIH = (baseFormula: Formula, subCons: Sym, subStepCases: Cases, inLen: Linear, outLen: Linear, tag: string, env: SnocSubEnv, extraDisjunct?: Formula): Effect.Effect<Formula | undefined, never> =>
   Effect.gen(function* () {
-    const subIn = yield* tryOpt(env.evalAt(inLen, `subin${tag}`, one(subCons)));
-    const subOut = yield* tryOpt(
-      env.evalAt(outLen, `subout${tag}`, subStepCases)
-    );
-    if (subIn === undefined || subOut === undefined) {
-      return undefined;
-    }
-    const ih =
-      extraDisjunct === undefined
-        ? or(subIn, not(subOut))
-        : or(or(extraDisjunct, subIn), not(subOut));
-    return and(baseFormula, ih);
-  });
+  const subIn = yield* tryOpt(env.evalAt(inLen, `subin${tag}`, one(subCons)));
+  const subOut = yield* tryOpt(env.evalAt(outLen, `subout${tag}`, subStepCases));
+  if ((subIn === undefined) || (subOut === undefined)) {
+    return undefined;
+  }
+  const ih = extraDisjunct === undefined ? or(subIn, not(subOut)) : or(or(extraDisjunct, subIn), not(subOut));
+  return and(baseFormula, ih);
+});
 
-const proveSnocSubCons = (
-  combined: Formula,
-  subCons: Sym,
-  env: SnocSubEnv
-): Effect.Effect<InductionCaseProof | undefined, never> =>
+const proveSnocSubCons = (combined: Formula, subCons: Sym, env: SnocSubEnv): Effect.Effect<InductionCaseProof | undefined, never> =>
   Effect.gen(function* () {
-    const { assumptions, fold, label, lastSym, nLinear, stepCtx } = env;
-    const subStep = yield* tryOpt(
-      invokeStepFn(fold.fn, [subCons, lastSym], stepCtx)
-    );
-    if (subStep === undefined) {
-      return undefined;
-    }
-    const nLt1 = atom(cmp(constant(ONE), ">", nLinear));
-    const withIH1 = yield* trySnocSubIH(
-      combined,
-      subCons,
-      subStep,
-      minus(nLinear, constant(ONE)),
-      nLinear,
-      "1",
-      env,
-      nLt1
-    );
-    if (withIH1 === undefined) {
-      return undefined;
-    }
-    const full1 = conjoinAll(withIH1, assumptions);
-    const first = ctxUnsat(full1, stepCtx);
-    if (first.unsat) {
-      return foldCaseProof(label, first);
-    }
-    const withIH0 = yield* trySnocSubIH(
-      full1,
-      subCons,
-      subStep,
-      nLinear,
-      plus(nLinear, constant(ONE)),
-      "0",
-      env
-    );
-    return withIH0 === undefined
-      ? undefined
-      : foldCaseProof(label, ctxUnsat(withIH0, stepCtx));
-  });
+  const { assumptions, fold, label, lastSym, nLinear, stepCtx } = env;
+  const subStep = yield* tryOpt(invokeStepFn(fold.fn, [subCons, lastSym], stepCtx));
+  if (subStep === undefined) {
+    return undefined;
+  }
+  const nLt1 = atom(cmp(constant(ONE), ">", nLinear));
+  const withIH1 = yield* trySnocSubIH(combined, subCons, subStep, minus(nLinear, constant(ONE)), nLinear, "1", env, nLt1);
+  if (withIH1 === undefined) {
+    return undefined;
+  }
+  const full1 = conjoinAll(withIH1, assumptions);
+  const first = ctxUnsat(full1, stepCtx);
+  if (first.unsat) {
+    return foldCaseProof(label, first);
+  }
+  const withIH0 = yield* trySnocSubIH(full1, subCons, subStep, nLinear, plus(nLinear, constant(ONE)), "0", env);
+  return withIH0 === undefined ? undefined : foldCaseProof(label, ctxUnsat(withIH0, stepCtx));
+});
 
-const checkSnocFoldCtor = (
-  ctor: StructuralCtor,
-  lastCase: { readonly sym: Sym; readonly when: Formula },
-  fold: DiscoveredFold,
-  env: StructuralEnv
-): Effect.Effect<InductionCaseProof | undefined, never> =>
+const checkSnocFoldCtor = (ctor: StructuralCtor, lastCase: { readonly sym: Sym; readonly when: Formula }, fold: DiscoveredFold, env: StructuralEnv): Effect.Effect<InductionCaseProof | undefined, never> =>
   Effect.gen(function* () {
-    const { baseContext, defines, goals, otherSymbols, schema, varName } =
-      env.problem;
-    const subNames = new Set(collectInductive(ctor.sym).map((s) => s.name));
-    const localSorts = new Map(env.ctorSorts);
-    const nName = `${varName}.n`;
-    localSorts.set(nName, "integer");
-    const nLinear = variable(nName);
-    const localDefs = new Map(baseContext.definitions);
-    const assumptions: Constraint[] = [cmp(nLinear, ">=")];
-    const guardCtx = cloneContext(baseContext, {
-      definitions: localDefs,
-      sorts: localSorts,
-    });
-    const baseInterceptor = makeStructuralInterceptor(
-      subNames,
-      env,
-      localSorts,
-      guardCtx,
-      assumptions
-    );
-    const evalAt = (
-      lenExpr: Linear,
-      tag: string,
-      foldCases: Cases
-    ): Effect.Effect<Formula, Error> => {
-      const xsSym = makeInductiveSym(`${varName}.${tag}`, lenExpr, schema);
-      const ctx: Context = {
-        ...guardCtx,
-        inductive: {
-          ...baseInterceptor,
-          reduce: (list, initial, fn) =>
-            list.kind === "inductive" &&
-            list.name === xsSym.name &&
-            sameFoldSpec(fold, { fn, initial })
-              ? Effect.succeed(foldCases)
-              : Effect.succeed(undefined),
-        },
-        symbols: withVarSymbols(otherSymbols, varName, xsSym),
-      };
-      return evaluateGoals(goals, defines, ctx);
-    };
-    const stepCtx: Context = { ...guardCtx, inductive: baseInterceptor };
-    const stepOut = yield* tryOpt(
-      invokeStepFn(fold.fn, [ctor.sym, lastCase.sym], stepCtx)
-    );
-    if (stepOut === undefined) {
-      return undefined;
-    }
-    const outerIH = yield* tryOpt(evalAt(nLinear, "ih", one(ctor.sym)));
-    const outerStep = yield* tryOpt(
-      evalAt(plus(nLinear, constant(ONE)), "step", stepOut)
-    );
-    if (outerIH === undefined || outerStep === undefined) {
-      return undefined;
-    }
-    const combined = conjoinAll(
-      and(and(and(ctor.when, lastCase.when), not(outerIH)), outerStep),
-      assumptions
-    );
-    const subCons = subConsOf(ctor.sym);
-    if (subCons !== undefined) {
-      return yield* proveSnocSubCons(combined, subCons, {
-        assumptions,
-        evalAt,
-        fold,
-        label: ctor.label,
-        lastSym: lastCase.sym,
-        nLinear,
-        stepCtx,
-      });
-    }
-    return foldCaseProof(ctor.label, ctxUnsat(combined, guardCtx));
-  });
+  const { baseContext, defines, goals, otherSymbols, schema, varName } = env.problem;
+  const subNames = new Set((collectInductive(ctor.sym)).map(((s) => s.name)));
+  const localSorts = new Map(env.ctorSorts);
+  const nName = `${varName}.n`;
+  localSorts.set(nName, "integer");
+  const nLinear = variable(nName);
+  const localDefs = new Map(baseContext.definitions);
+  const assumptions: Constraint[] = [cmp(nLinear, ">=")];
+  const guardCtx = cloneContext(baseContext, { "definitions": localDefs, "sorts": localSorts });
+  const baseInterceptor = makeStructuralInterceptor(subNames, env, localSorts, guardCtx, assumptions);
+  const evalAt = (lenExpr: Linear, tag: string, foldCases: Cases): Effect.Effect<Formula, Error> => {
+  const xsSym = makeInductiveSym(`${varName}.${tag}`, lenExpr, schema);
+  const ctx: Context = { ...(guardCtx), "inductive": { ...(baseInterceptor), "reduce": (list, initial, fn) => ((list.kind === "inductive") && (list.name === xsSym.name)) && sameFoldSpec(fold, { fn, initial }) ? Effect.succeed(foldCases) : Effect.succeed(undefined) }, "symbols": withVarSymbols(otherSymbols, varName, xsSym) };
+  return evaluateGoals(goals, defines, ctx);
+};
+  const stepCtx: Context = { ...(guardCtx), "inductive": baseInterceptor };
+  const stepOut = yield* tryOpt(invokeStepFn(fold.fn, [ctor.sym, lastCase.sym], stepCtx));
+  if (stepOut === undefined) {
+    return undefined;
+  }
+  const outerIH = yield* tryOpt(evalAt(nLinear, "ih", one(ctor.sym)));
+  const outerStep = yield* tryOpt(evalAt(plus(nLinear, constant(ONE)), "step", stepOut));
+  if ((outerIH === undefined) || (outerStep === undefined)) {
+    return undefined;
+  }
+  const combined = conjoinAll(and(and(and(ctor.when, lastCase.when), not(outerIH)), outerStep), assumptions);
+  const subCons = subConsOf(ctor.sym);
+  if (subCons !== undefined) {
+    return yield* proveSnocSubCons(combined, subCons, { assumptions, evalAt, fold, "label": ctor.label, "lastSym": lastCase.sym, nLinear, stepCtx });
+  }
+  return foldCaseProof(ctor.label, ctxUnsat(combined, guardCtx));
+});
 
-const checkListBaseCase = (
-  problem: InductionProblem
-): Effect.Effect<InductionCaseProof | undefined, never> => {
+const checkListBaseCase = (problem: InductionProblem): Effect.Effect<InductionCaseProof | undefined, never> => {
   const { baseContext, defines, goals, otherSymbols, varName } = problem;
-  const baseCtx = cloneContext(baseContext, {
-    symbols: withVarSymbols(otherSymbols, varName, { items: [], kind: "list" }),
-  });
-  return Effect.map(tryOpt(evaluateGoals(goals, defines, baseCtx)), (base) => {
-    if (base === undefined) {
-      return undefined;
-    }
-    const verdict = ctxUnsat(base, baseCtx);
-    return verdict.unsat
-      ? caseProof("base: []", verdict.certificates)
-      : undefined;
-  });
+  const baseCtx = cloneContext(baseContext, { "symbols": withVarSymbols(otherSymbols, varName, { "items": [], "kind": "list" }) });
+  return Effect.map(tryOpt(evaluateGoals(goals, defines, baseCtx)), ((base) => {
+  if (base === undefined) {
+    return undefined;
+  }
+  const verdict = ctxUnsat(base, baseCtx);
+  return verdict.unsat ? caseProof("base: []", verdict.certificates) : undefined;
+}));
 };
 
 /** Snoc-induction for `array/reduce` over unbounded `schema/arrayOf` lists: proves the base case `xs = []`, then proves the fold step lemma `∀ acc, x, n >= 0. P(n, acc) => P(n + 1, step(acc, x))` by nested 2-lookahead structural induction on `acc`. */
-const proveListSnocFold = (
-  problem: InductionProblem
-): Effect.Effect<InductionResult | undefined, never> =>
+const proveListSnocFold = (problem: InductionProblem): Effect.Effect<InductionResult | undefined, never> =>
   Effect.gen(function* () {
-    const { baseContext, schema, varName } = problem;
-    const fold = yield* discoverListFold(problem);
-    if (
-      fold === undefined ||
-      sortOfSym(fold.initial, baseContext.sorts) !== "list"
-    ) {
-      return undefined;
-    }
-    const baseProof = yield* checkListBaseCase(problem);
-    if (baseProof === undefined) {
-      return undefined;
-    }
-    const ctorSorts = new Map(baseContext.sorts);
-    const elemSchema = elemSchemaOf(schema);
-    const shapeCtx = makeShapeContext(baseContext, ctorSorts);
-    const lastShape = yield* tryOpt(
-      shapeFor(`${varName}.last`, elemSchema, shapeCtx)
-    );
-    const ctors1 = yield* buildListConstructors(
-      `${varName}.acc`,
-      schema,
-      1,
-      ctorSorts,
-      baseContext
-    );
-    const ctors2 = yield* buildListConstructors(
-      `${varName}.acc`,
-      schema,
-      2,
-      ctorSorts,
-      baseContext
-    );
-    if (
-      lastShape === undefined ||
-      !(Array.isArray(ctors1) && Array.isArray(ctors2))
-    ) {
-      return undefined;
-    }
-    const env: StructuralEnv = {
-      constructors: ctors1,
-      constructors2: ctors2,
-      ctorSorts,
-      guards: [],
-      isList: true,
-      problem,
-      verified: new Map(),
-    };
-    const caseProofs: InductionCaseProof[] = [baseProof];
-    for (const lastCase of lastShape.cases) {
-      for (const ctor of ctors2) {
-        const res = yield* checkSnocFoldCtor(ctor, lastCase, fold, env);
-        if (res === undefined) {
-          return undefined;
-        }
-        caseProofs.push(res);
+  const { baseContext, schema, varName } = problem;
+  const fold = yield* discoverListFold(problem);
+  if ((fold === undefined) || (sortOfSym(fold.initial, baseContext.sorts) !== "list")) {
+    return undefined;
+  }
+  const baseProof = yield* checkListBaseCase(problem);
+  if (baseProof === undefined) {
+    return undefined;
+  }
+  const ctorSorts = new Map(baseContext.sorts);
+  const elemSchema = elemSchemaOf(schema);
+  const shapeCtx = makeShapeContext(baseContext, ctorSorts);
+  const lastShape = yield* tryOpt(shapeFor(`${varName}.last`, elemSchema, shapeCtx));
+  const ctors1 = yield* buildListConstructors(`${varName}.acc`, schema, 1, ctorSorts, baseContext);
+  const ctors2 = yield* buildListConstructors(`${varName}.acc`, schema, 2, ctorSorts, baseContext);
+  if ((lastShape === undefined) || !((Array.isArray(ctors1) && Array.isArray(ctors2)))) {
+    return undefined;
+  }
+  const env: StructuralEnv = { "constructors": ctors1, "constructors2": ctors2, ctorSorts, "guards": [], "isList": true, problem, "verified": new Map() };
+  const caseProofs: InductionCaseProof[] = [baseProof];
+  for (const lastCase of lastShape.cases) {
+    for (const ctor of ctors2) {
+      const res = yield* checkSnocFoldCtor(ctor, lastCase, fold, env);
+      if (res === undefined) {
+        return undefined;
       }
+      caseProofs.push(res);
     }
-    return provedInduction("list", `?${varName}`, caseProofs, env.guards);
-  });
+  }
+  return provedInduction("list", `?${varName}`, caseProofs, env.guards);
+});
 
 /** Attempts structural induction over a recursive schema or unbounded `arrayOf`. */
-const proveStructural = (
-  problem: InductionProblem,
-  isList: boolean
-): Effect.Effect<InductionResult, never> =>
+const proveStructural = (problem: InductionProblem, isList: boolean): Effect.Effect<InductionResult, never> =>
   Effect.gen(function* () {
-    const { baseContext, schema, varName } = problem;
-    if (isStructurallyUninhabited(schema)) {
-      return provedInduction("schema", cleanVar(varName), [
-        caseProof("uninhabited", [contradictionCertificate()]),
-      ]);
+  const { baseContext, schema, varName } = problem;
+  if (isStructurallyUninhabited(schema)) {
+    return provedInduction("schema", cleanVar(varName), [caseProof("uninhabited", [contradictionCertificate()])]);
+  }
+  const ctorSorts = new Map(baseContext.sorts);
+  const builtCtors = yield* buildStructuralConstructors(varName, schema, isList, ctorSorts, baseContext);
+  if (!(Array.isArray(builtCtors))) {
+    return builtCtors as InductionResult;
+  }
+  const runCtors = (ctors: readonly StructuralCtor[], constructors2?: readonly StructuralCtor[]) => Effect.gen(function* () {
+  const env: StructuralEnv = { "constructors": builtCtors, ...(optionalField("constructors2", constructors2)), ctorSorts, "guards": [], isList, problem, "verified": new Map() };
+  const caseProofs: InductionCaseProof[] = [];
+  for (const ctor of ctors) {
+    const res = yield* checkStructuralCtor(ctor, env);
+    if ("status" in res) {
+      return res;
     }
-    const ctorSorts = new Map(baseContext.sorts);
-    const builtCtors = yield* buildStructuralConstructors(
-      varName,
-      schema,
-      isList,
-      ctorSorts,
-      baseContext
-    );
-    if (!Array.isArray(builtCtors)) {
-      return builtCtors as InductionResult;
+    caseProofs.push(res);
+  }
+  return provedInduction((isList ? "list" : "schema"), `?${varName}`, caseProofs, env.guards);
+});
+  const first = yield* runCtors(builtCtors);
+  if (((first.status === "proved") || (first.status === "disproved")) || !(isList)) {
+    return first;
+  }
+  const ctors2 = yield* buildListConstructors(varName, schema, 2, ctorSorts, baseContext);
+  if (Array.isArray(ctors2)) {
+    const second = yield* runCtors(ctors2, ctors2);
+    if ((second.status === "proved") || (second.status === "disproved")) {
+      return second;
     }
-    const runCtors = (
-      ctors: readonly StructuralCtor[],
-      constructors2?: readonly StructuralCtor[]
-    ) =>
-      Effect.gen(function* () {
-        const env: StructuralEnv = {
-          constructors: builtCtors,
-          ...optionalField("constructors2", constructors2),
-          ctorSorts,
-          guards: [],
-          isList,
-          problem,
-          verified: new Map(),
-        };
-        const caseProofs: InductionCaseProof[] = [];
-        for (const ctor of ctors) {
-          const res = yield* checkStructuralCtor(ctor, env);
-          if ("status" in res) {
-            return res;
-          }
-          caseProofs.push(res);
-        }
-        return provedInduction(
-          isList ? "list" : "schema",
-          `?${varName}`,
-          caseProofs,
-          env.guards
-        );
-      });
-    const first = yield* runCtors(builtCtors);
-    if (first.status === "proved" || first.status === "disproved" || !isList) {
-      return first;
-    }
-    const ctors2 = yield* buildListConstructors(
-      varName,
-      schema,
-      2,
-      ctorSorts,
-      baseContext
-    );
-    if (Array.isArray(ctors2)) {
-      const second = yield* runCtors(ctors2, ctors2);
-      if (second.status === "proved" || second.status === "disproved") {
-        return second;
-      }
-    }
-    const folded = yield* proveListSnocFold(problem);
-    if (folded !== undefined) {
-      return folded;
-    }
-    return yield* disproveOrRefuse(problem, { kind: "list", schema }, first);
-  });
+  }
+  const folded = yield* proveListSnocFold(problem);
+  if (folded !== undefined) {
+    return folded;
+  }
+  return yield* disproveOrRefuse(problem, { "kind": "list", schema }, first);
+});
 
-const findNumericParamIndex = (
-  args: readonly Sym[],
-  kName: string,
-  kLinear: Linear,
-  discoverOnly: boolean
-): number => {
+const findNumericParamIndex = (args: readonly Sym[], kName: string, kLinear: Linear, discoverOnly: boolean): number => {
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
-    if (a === undefined || a.kind !== "number" || a.nonlinear !== undefined) {
+    if (((a === undefined) || (a.kind !== "number")) || (a.nonlinear !== undefined)) {
       continue;
     }
-    if (
-      sameLinear(a.linear, kLinear) ||
-      (discoverOnly && a.linear.coefficients.has(kName))
-    ) {
+    if (sameLinear(a.linear, kLinear) || (discoverOnly && a.linear.coefficients.has(kName))) {
       return i;
     }
   }
@@ -2010,45 +1127,25 @@ const findNumericParamIndex = (
 };
 
 const linearVarName = (sym: Sym | undefined): string | undefined => {
-  if (
-    sym === undefined ||
-    sym.kind !== "number" ||
-    sym.nonlinear !== undefined ||
-    !isZero(sym.linear.constant) ||
-    sym.linear.coefficients.size !== 1
-  ) {
+  if (((((sym === undefined) || (sym.kind !== "number")) || (sym.nonlinear !== undefined)) || !(isZero(sym.linear.constant))) || (sym.linear.coefficients.size !== 1)) {
     return undefined;
   }
-  const entry = [...sym.linear.coefficients.entries()][0];
-  return entry !== undefined && entry[1].n === 1n && entry[1].d === 1n
-    ? entry[0]
-    : undefined;
+  const entry = ([...(sym.linear.coefficients.entries())])[0];
+  return ((entry !== undefined) && (entry[1].n === 1n)) && (entry[1].d === 1n) ? entry[0] : undefined;
 };
 
-const isProvedStrictlySmaller = (
-  arg: Sym | undefined,
-  state: NumericInductiveState,
-  guard: Formula,
-  ctx: Context
-): boolean => {
-  if (!isLinearIntSym(arg, ctx.sorts)) {
+const isProvedStrictlySmaller = (arg: Sym | undefined, state: NumericInductiveState, guard: Formula, ctx: Context): boolean => {
+  if (!(isLinearIntSym(arg, ctx.sorts))) {
     return false;
   }
   const baseRat = ratio(state.base);
   const kGeBase = cmp(state.kLinear, ">=", constant(baseRat));
   const gtK = cmp(arg.linear, ">", state.kLinear);
   const belowBase = cmp(constant(baseRat), ">", arg.linear);
-  return !(
-    isFormulaSat(guard, ctx.definitions, ctx.sorts, [kGeBase, gtK]) ||
-    isFormulaSat(guard, ctx.definitions, ctx.sorts, [kGeBase, belowBase])
-  );
+  return !((isFormulaSat(guard, ctx.definitions, ctx.sorts, [kGeBase, gtK]) || isFormulaSat(guard, ctx.definitions, ctx.sorts, [kGeBase, belowBase])));
 };
 
-const matchOtherParamBindings = (
-  args: readonly Sym[],
-  idx: number,
-  otherSymbols: ReadonlyMap<string, Cases>
-): readonly (readonly [number, string])[] => {
+const matchOtherParamBindings = (args: readonly Sym[], idx: number, otherSymbols: ReadonlyMap<string, Cases>): readonly (readonly [number, string])[] => {
   const bindings: (readonly [number, string])[] = [];
   for (let i = 0; i < args.length; i += 1) {
     if (i === idx) {
@@ -2059,10 +1156,7 @@ const matchOtherParamBindings = (
       continue;
     }
     for (const [otherName, otherCases] of otherSymbols) {
-      if (
-        otherCases.length === 1 &&
-        linearVarName(otherCases[0]?.sym) === argVar
-      ) {
+      if ((otherCases.length === 1) && (linearVarName(otherCases[0]?.sym) === argVar)) {
         bindings.push([i, otherName]);
         break;
       }
@@ -2071,165 +1165,72 @@ const matchOtherParamBindings = (
   return bindings;
 };
 
-const ensureNumericVerified = (
-  state: NumericInductiveState,
-  fn: unknown,
-  info: LambdaInfo,
-  idx: number,
-  args: readonly Sym[]
-): Effect.Effect<VerifiedFunction & { readonly id: number }, Error> =>
-  getOrVerify(state.verified, state.guards, info, () => {
-    state.paramBindings.set(
-      info.body,
-      matchOtherParamBindings(args, idx, state.problem.otherSymbols)
-    );
-    return verifyNumericFunction(
-      {
-        baseContext: {
-          ...state.problem.baseContext,
-          definitions: state.localDefs,
-          floors: state.localFloors,
-          sorts: state.localSorts,
-        },
-        fn,
-        info,
-        otherArgs: args,
-        paramIndex: idx,
-      },
-      state.base,
-      state.paramGuard
-    );
-  });
+const ensureNumericVerified = (state: NumericInductiveState, fn: unknown, info: LambdaInfo, idx: number, args: readonly Sym[]): Effect.Effect<VerifiedFunction & { readonly id: number }, Error> =>
+  getOrVerify(state.verified, state.guards, info, (() => {
+  state.paramBindings.set(info.body, matchOtherParamBindings(args, idx, state.problem.otherSymbols));
+  return verifyNumericFunction({ "baseContext": { ...(state.problem.baseContext), "definitions": state.localDefs, "floors": state.localFloors, "sorts": state.localSorts }, fn, info, "otherArgs": args, "paramIndex": idx }, state.base, state.paramGuard);
+}));
 
-const interceptStrongNumericCall = (
-  state: NumericInductiveState,
-  info: LambdaInfo,
-  args: readonly Sym[],
-  ctx: Context,
-  guard: Formula,
-  discoverOnly: boolean,
-  strongCalls: StrongNumericCall[] | undefined
-): Cases | undefined => {
+const interceptStrongNumericCall = (state: NumericInductiveState, info: LambdaInfo, args: readonly Sym[], ctx: Context, guard: Formula, discoverOnly: boolean, strongCalls: StrongNumericCall[] | undefined): Cases | undefined => {
   const verified = state.verified.get(info.body);
   if (verified === undefined) {
     return undefined;
   }
   if (discoverOnly) {
     state.callCounter += 1;
-    return one(
-      freshReturnSym(
-        verified.returnSort,
-        `probe$r${state.callCounter}`,
-        ctx.sorts
-      )
-    );
+    return one(freshReturnSym(verified.returnSort, `probe$r${state.callCounter}`, ctx.sorts));
   }
-  if (
-    strongCalls === undefined ||
-    !isProvedStrictlySmaller(args[verified.paramIndex], state, guard, ctx)
-  ) {
+  if ((strongCalls === undefined) || !(isProvedStrictlySmaller(args[verified.paramIndex], state, guard, ctx))) {
     return undefined;
   }
   state.callCounter += 1;
   const rName = `ih$s${state.callCounter}`;
   const sym = freshReturnSym(verified.returnSort, rName, ctx.sorts);
-  state.localSorts.set(rName, ctx.sorts.get(rName) ?? "real");
-  strongCalls.push({
-    args,
-    body: info.body,
-    paramIndex: verified.paramIndex,
-    sym,
-  });
+  state.localSorts.set(rName, (ctx.sorts.get(rName) ?? "real"));
+  strongCalls.push({ args, "body": info.body, "paramIndex": verified.paramIndex, sym });
   return one(sym);
 };
 
-const makeNumericInterceptor = (
-  state: NumericInductiveState,
-  allowOnK: boolean,
-  substitutions?: ReadonlyMap<string, NumberSym>,
-  discoverOnly = false,
-  strongCalls?: StrongNumericCall[]
-): NonNullable<Context["inductive"]> => ({
-  call: (rawFn, rawInfo, rawArgs, ctx, guard = TRUE) =>
-    Effect.gen(function* () {
-      const unwrapped = unwrapRecursiveCall(rawFn, rawInfo, rawArgs);
-      if (unwrapped === undefined) {
-        return undefined;
-      }
-      const { args, fn, info } = unwrapped;
-      const idx = findNumericParamIndex(
-        args,
-        state.kName,
-        state.kLinear,
-        discoverOnly
-      );
-      if (idx < 0) {
-        return interceptStrongNumericCall(
-          state,
-          info,
-          args,
-          ctx,
-          guard,
-          discoverOnly,
-          strongCalls
-        );
-      }
-      const entry = yield* ensureNumericVerified(state, fn, info, idx, args);
-      if (
-        !allowOnK &&
-        discoverOnly &&
-        !sameLinear((args[idx] as NumberSym).linear, state.kLinear)
-      ) {
-        return undefined;
-      }
-      const key = `f${entry.id}#k#${(args.map((a, i) => (i === idx ? "_" : show(a)))).join(",")}`;
-      const cached = getOrSet(state.memo, key, () => {
-        state.callCounter += 1;
-        const rName = `ih$r${state.callCounter}`;
-        state.ihVars.add(rName);
-        return {
-          sym: freshReturnSym(entry.returnSort, rName, state.localSorts),
-          varName: rName,
-        };
-      });
-      return one(substitutions?.get(cached.varName) ?? cached.sym);
-    }),
-  ...optionalField("substitutions", substitutions),
-});
+const makeNumericInterceptor = (state: NumericInductiveState, allowOnK: boolean, substitutions?: ReadonlyMap<string, NumberSym>, discoverOnly = false, strongCalls?: StrongNumericCall[]): NonNullable<Context["inductive"]> =>
+  ({ "call": (rawFn, rawInfo, rawArgs, ctx, guard = TRUE) => Effect.gen(function* () {
+  const unwrapped = unwrapRecursiveCall(rawFn, rawInfo, rawArgs);
+  if (unwrapped === undefined) {
+    return undefined;
+  }
+  const { args, fn, info } = unwrapped;
+  const idx = findNumericParamIndex(args, state.kName, state.kLinear, discoverOnly);
+  if (idx < 0) {
+    return interceptStrongNumericCall(state, info, args, ctx, guard, discoverOnly, strongCalls);
+  }
+  const entry = yield* ensureNumericVerified(state, fn, info, idx, args);
+  if ((!(allowOnK) && discoverOnly) && !(sameLinear(((args[idx] as NumberSym)).linear, state.kLinear))) {
+    return undefined;
+  }
+  const key = `f${entry.id}#k#${(args.map(((a, i) => i === idx ? "_" : show(a)))).join(",")}`;
+  const cached = getOrSet(state.memo, key, (() => {
+  state.callCounter += 1;
+  const rName = `ih$r${state.callCounter}`;
+  state.ihVars.add(rName);
+  return { "sym": freshReturnSym(entry.returnSort, rName, state.localSorts), "varName": rName };
+}));
+  return one((substitutions?.get(cached.varName) ?? cached.sym));
+}), ...(optionalField("substitutions", substitutions)) });
 
-const checkNumericBaseCase = (
-  problem: InductionProblem,
-  base: bigint
-): Effect.Effect<InductionCaseProof | InductionResult, never> => {
-  const { baseContext, defines, goals, otherSymbols, schema, varName } =
-    problem;
+const checkNumericBaseCase = (problem: InductionProblem, base: bigint): Effect.Effect<InductionCaseProof | InductionResult, never> => {
+  const { baseContext, defines, goals, otherSymbols, schema, varName } = problem;
   const baseRat = ratio(base);
   const baseSym = numberSym(constant(baseRat));
-  const baseCtx = cloneContext(baseContext, {
-    symbols: withVarSymbols(otherSymbols, varName, baseSym),
-  });
-  return Effect.map(
-    evalFitAndGoals(baseSym, schema, goals, defines, baseCtx),
-    (evaled) => {
-      if (!evaled.ok) {
-        return refused(evaled.error);
-      }
-      const verdict = ctxUnsat(evaled.formula, baseCtx);
-      return verdict.unsat
-        ? caseProof(`base(?${varName}=${base})`, verdict.certificates)
-        : {
-            status: "disproved" as const,
-            witness: { [`?${varName}`]: toNumber(baseRat) },
-          };
-    }
-  );
+  const baseCtx = cloneContext(baseContext, { "symbols": withVarSymbols(otherSymbols, varName, baseSym) });
+  return Effect.map(evalFitAndGoals(baseSym, schema, goals, defines, baseCtx), ((evaled) => {
+  if (!(evaled.ok)) {
+    return refused(evaled.error);
+  }
+  const verdict = ctxUnsat(evaled.formula, baseCtx);
+  return verdict.unsat ? caseProof(`base(?${varName}=${base})`, verdict.certificates) : { "status": "disproved" as const, "witness": { [`?${varName}`]: toNumber(baseRat) } };
+}));
 };
 
-const strongIhForCall = (
-  call: StrongNumericCall,
-  state: NumericInductiveState,
-  stepCtx: Context
-): Effect.Effect<Formula, never> => {
+const strongIhForCall = (call: StrongNumericCall, state: NumericInductiveState, stepCtx: Context): Effect.Effect<Formula, never> => {
   const { defines, goals, otherSymbols, schema, varName } = state.problem;
   const varSym = call.args[call.paramIndex];
   if (varSym === undefined) {
@@ -2243,282 +1244,137 @@ const strongIhForCall = (
       callSymbols.set(otherVar, one(boundSym));
     }
   }
-  const callCtx: Context = {
-    ...stepCtx,
-    inductive: {
-      call: (rawFn, rawInfo, rawArgs) => {
-        const unwrapped = unwrapRecursiveCall(rawFn, rawInfo, rawArgs);
-        return Effect.succeed(
-          unwrapped !== undefined && unwrapped.info.body === call.body
-            ? one(call.sym)
-            : undefined
-        );
-      },
-    },
-    symbols: callSymbols,
-  };
-  return Effect.map(
-    evalFitAndGoals(varSym, schema, goals, defines, callCtx),
-    (evaled) => (evaled.ok ? not(evaled.formula) : TRUE)
-  );
+  const callCtx: Context = { ...(stepCtx), "inductive": { "call": (rawFn, rawInfo, rawArgs) => {
+  const unwrapped = unwrapRecursiveCall(rawFn, rawInfo, rawArgs);
+  return Effect.succeed(((unwrapped !== undefined) && (unwrapped.info.body === call.body) ? one(call.sym) : undefined));
+} }, "symbols": callSymbols };
+  return Effect.map(evalFitAndGoals(varSym, schema, goals, defines, callCtx), ((evaled) => evaled.ok ? not(evaled.formula) : TRUE));
 };
 
-const evaluateNumericStepWithStrongIh = (
-  baseBranchCond: Formula,
-  strongCalls: readonly StrongNumericCall[],
-  state: NumericInductiveState,
-  stepCtx: Context
-): Effect.Effect<StepVerdict | string, never> =>
+const evaluateNumericStepWithStrongIh = (baseBranchCond: Formula, strongCalls: readonly StrongNumericCall[], state: NumericInductiveState, stepCtx: Context): Effect.Effect<StepVerdict | string, never> =>
   Effect.gen(function* () {
-    const { defines, goals } = state.problem;
-    const directGoals = yield* Effect.result(
-      evaluateGoals(goals, defines, stepCtx)
-    );
-    if (!Result.isSuccess(directGoals)) {
-      return yield* evaluateStepEqualityFallback(
-        goals,
-        defines,
-        baseBranchCond,
-        stepCtx,
-        errorText(directGoals.failure)
-      );
-    }
-    let combinedCond = baseBranchCond;
-    const initial = ctxUnsat(and(combinedCond, directGoals.success), stepCtx);
-    if (initial.unsat || strongCalls.length === 0) {
-      return initial;
-    }
-    for (const call of strongCalls) {
-      combinedCond = and(
-        combinedCond,
-        yield* strongIhForCall(call, state, stepCtx)
-      );
-    }
-    return ctxUnsat(and(combinedCond, directGoals.success), stepCtx);
-  });
-
-const makeNumericContext = (
-  state: NumericInductiveState,
-  sym: Sym,
-  inductive: NonNullable<Context["inductive"]>,
-  options: { readonly cloneMaps?: boolean; readonly guard?: Formula } = {}
-): Context => ({
-  ...state.problem.baseContext,
-  definitions: options.cloneMaps ? new Map(state.localDefs) : state.localDefs,
-  floors: options.cloneMaps ? new Map(state.localFloors) : state.localFloors,
-  ...optionalField("guard", options.guard),
-  inductive,
-  sorts: options.cloneMaps ? new Map(state.localSorts) : state.localSorts,
-  symbols: withVarSymbols(
-    state.problem.otherSymbols,
-    state.problem.varName,
-    sym
-  ),
+  const { defines, goals } = state.problem;
+  const directGoals = yield* Effect.result(evaluateGoals(goals, defines, stepCtx));
+  if (!(Result.isSuccess(directGoals))) {
+    return yield* evaluateStepEqualityFallback(goals, defines, baseBranchCond, stepCtx, errorText(directGoals.failure));
+  }
+  let combinedCond = baseBranchCond;
+  const initial = ctxUnsat(and(combinedCond, directGoals.success), stepCtx);
+  if (initial.unsat || (strongCalls.length === 0)) {
+    return initial;
+  }
+  for (const call of strongCalls) {
+    combinedCond = and(combinedCond, (yield* strongIhForCall(call, state, stepCtx)));
+  }
+  return ctxUnsat(and(combinedCond, directGoals.success), stepCtx);
 });
 
-const checkNumericStepBranch = (
-  branch: IHBranch,
-  state: NumericInductiveState
-): Effect.Effect<
+const makeNumericContext = (state: NumericInductiveState, sym: Sym, inductive: NonNullable<Context["inductive"]>, options: { readonly cloneMaps?: boolean; readonly guard?: Formula } = {  }): Context =>
+  ({ ...(state.problem.baseContext), "definitions": options.cloneMaps ? new Map(state.localDefs) : state.localDefs, "floors": options.cloneMaps ? new Map(state.localFloors) : state.localFloors, ...(optionalField("guard", options.guard)), inductive, "sorts": options.cloneMaps ? new Map(state.localSorts) : state.localSorts, "symbols": withVarSymbols(state.problem.otherSymbols, state.problem.varName, sym) });
+
+const checkNumericStepBranch = (branch: IHBranch, state: NumericInductiveState): Effect.Effect<
   | { readonly certificates?: readonly ProofCertificate[]; readonly ok: true }
   | InductionResult,
   never
 > =>
   Effect.gen(function* () {
-    const { schema, varName } = state.problem;
-    const strongCalls: StrongNumericCall[] = [];
-    const stepCtx = makeNumericContext(
-      state,
-      state.kPlus1Sym,
-      makeNumericInterceptor(state, false, branch.subs, false, strongCalls),
-      { cloneMaps: true, guard: and(state.kGeBaseFormula, state.paramGuard) }
-    );
-    const fitRes = yield* Effect.result(
-      fitsOf(state.kPlus1Sym, schema, stepCtx, 0)
-    );
-    if (Result.isFailure(fitRes)) {
-      return refused(errorText(fitRes.failure));
-    }
-    const baseBranchCond = and(
-      and(state.kGeBaseFormula, branch.when),
-      fitRes.success
-    );
-    stepCtx.guard = and(baseBranchCond, state.paramGuard);
-    const finalRes = yield* evaluateNumericStepWithStrongIh(
-      baseBranchCond,
-      strongCalls,
-      state,
-      stepCtx
-    );
-    if (typeof finalRes === "string") {
-      return refused(finalRes);
-    }
-    if (finalRes.unsat) {
-      return {
-        ...optionalField("certificates", finalRes.certificates),
-        ok: true as const,
-      };
-    }
-    if (branch.unique && strongCalls.length === 0) {
-      const kVal = finalRes.assignment.get(state.kName);
-      return {
-        status: "disproved" as const,
-        witness:
-          kVal === undefined
-            ? {}
-            : {
-                [`?${varName}`]: toNumber(
-                  plus(constant(kVal), constant(ONE)).constant
-                ),
-              },
-      };
-    }
-    return yield* disproveOrRefuse(
-      state.problem,
-      { base: state.base, kind: "integer", schema },
-      stepUnproved(`?${varName}=k+1`)
-    );
-  });
+  const { schema, varName } = state.problem;
+  const strongCalls: StrongNumericCall[] = [];
+  const stepCtx = makeNumericContext(state, state.kPlus1Sym, makeNumericInterceptor(state, false, branch.subs, false, strongCalls), { "cloneMaps": true, "guard": and(state.kGeBaseFormula, state.paramGuard) });
+  const fitRes = yield* Effect.result(fitsOf(state.kPlus1Sym, schema, stepCtx, 0));
+  if (Result.isFailure(fitRes)) {
+    return refused(errorText(fitRes.failure));
+  }
+  const baseBranchCond = and(and(state.kGeBaseFormula, branch.when), fitRes.success);
+  stepCtx.guard = and(baseBranchCond, state.paramGuard);
+  const finalRes = yield* evaluateNumericStepWithStrongIh(baseBranchCond, strongCalls, state, stepCtx);
+  if ((typeof finalRes) === "string") {
+    return refused(finalRes);
+  }
+  if (finalRes.unsat) {
+    return { ...(optionalField("certificates", finalRes.certificates)), "ok": true as const };
+  }
+  if (branch.unique && (strongCalls.length === 0)) {
+    const kVal = finalRes.assignment.get(state.kName);
+    return { "status": "disproved" as const, "witness": kVal === undefined ? {  } : { [`?${varName}`]: toNumber((plus(constant(kVal), constant(ONE))).constant) } };
+  }
+  return yield* disproveOrRefuse(state.problem, { "base": state.base, "kind": "integer", schema }, stepUnproved(`?${varName}=k+1`));
+});
 
-const appendProofCerts = (
-  acc: ProofCertificate[] | undefined,
-  next: readonly ProofCertificate[] | undefined
-): ProofCertificate[] | undefined => {
-  if (acc === undefined || next === undefined) {
+const appendProofCerts = (acc: ProofCertificate[] | undefined, next: readonly ProofCertificate[] | undefined): ProofCertificate[] | undefined => {
+  if ((acc === undefined) || (next === undefined)) {
     return undefined;
   }
-  acc.push(...next);
+  acc.push(...(next));
   return acc;
 };
 
-const runNumericStepBranches = (
-  ihBranches: readonly IHBranch[],
-  state: NumericInductiveState
-): Effect.Effect<InductionCaseProof | InductionResult, never> =>
+const runNumericStepBranches = (ihBranches: readonly IHBranch[], state: NumericInductiveState): Effect.Effect<InductionCaseProof | InductionResult, never> =>
   Effect.gen(function* () {
-    let stepCerts: ProofCertificate[] | undefined = [];
-    for (const branch of ihBranches) {
-      const res = yield* checkNumericStepBranch(branch, state);
-      if ("status" in res) {
-        return res;
-      }
-      stepCerts = appendProofCerts(stepCerts, res.certificates);
+  let stepCerts: ProofCertificate[] | undefined = [];
+  for (const branch of ihBranches) {
+    const res = yield* checkNumericStepBranch(branch, state);
+    if ("status" in res) {
+      return res;
     }
-    return caseProof(`step(?${state.problem.varName}=k+1)`, stepCerts);
-  });
+    stepCerts = appendProofCerts(stepCerts, res.certificates);
+  }
+  return caseProof(`step(?${state.problem.varName}=k+1)`, stepCerts);
+});
 
 /** Attempts numeric induction on integer `?n >= base` for goals calling a guarded recursive lambda on `?n`. Supports both linear inequalities and polynomial equality cancellation (`sum-odd(n) = n^2`, etc.). */
-const proveNumeric = (
-  problem: InductionProblem,
-  base: bigint
-): Effect.Effect<InductionResult, never> =>
+const proveNumeric = (problem: InductionProblem, base: bigint): Effect.Effect<InductionResult, never> =>
   Effect.gen(function* () {
-    const { baseContext, defines, goals, otherSymbols, varName } = problem;
-    const baseRat = ratio(base);
-    const kName = `${varName}$k`;
-    const kLinear = variable(kName);
-    const kSym = numberSym(kLinear);
-    const kPlus1Sym = numberSym(plus(kLinear, constant(ONE)));
-    const kGeBaseFormula = atom(cmp(kLinear, ">=", constant(baseRat)));
-    const localSorts = new Map(baseContext.sorts);
-    localSorts.set(kName, "integer");
-    const paramDefs = new Map(baseContext.definitions);
-    const paramFloors = new Map(baseContext.floors);
-    const paramCtx: Context = {
-      ...baseContext,
-      definitions: paramDefs,
-      floors: paramFloors,
-      sorts: localSorts,
-      symbols: otherSymbols,
-    };
-    const independentGoals = goals.filter(
-      (g) => !g.variables.includes(varName)
-    );
-    const paramGuardRes =
-      independentGoals.length > 0
-        ? yield* Effect.result(evaluateGoals(independentGoals, [], paramCtx))
-        : Result.succeed(TRUE);
-    const paramGuard = Result.isSuccess(paramGuardRes)
-      ? paramGuardRes.success
-      : TRUE;
-    const state: NumericInductiveState = {
-      base,
-      callCounter: 0,
-      guards: [],
-      ihVars: new Set<string>(),
-      kGeBaseFormula,
-      kLinear,
-      kName,
-      kPlus1Sym,
-      kSym,
-      localDefs: new Map(paramDefs),
-      localFloors: new Map(paramFloors),
-      localSorts,
-      memo: new Map(),
-      paramBindings: new Map(),
-      paramGuard,
-      problem,
-      verified: new Map(),
-    };
-    const probeCtx = makeNumericContext(
-      state,
-      kPlus1Sym,
-      makeNumericInterceptor(state, false, undefined, true),
-      { guard: and(kGeBaseFormula, paramGuard) }
-    );
-    const probeRes = yield* Effect.result(
-      evaluateGoals(goals, defines, probeCtx)
-    );
-    if (state.verified.size === 0) {
-      return refused(
-        Result.isFailure(probeRes)
-          ? errorText(probeRes.failure)
-          : "no guarded recursive function found for numeric induction"
-      );
-    }
-    const baseCase = yield* checkNumericBaseCase(problem, base);
-    if ("status" in baseCase) {
-      return baseCase;
-    }
-    const ihBranches = yield* buildNumericIHBranches(state);
-    if (typeof ihBranches === "string") {
-      return refused(ihBranches);
-    }
-    const stepCase = yield* runNumericStepBranches(ihBranches, state);
-    if ("status" in stepCase) {
-      return stepCase;
-    }
-    return provedInduction(
-      "integer",
-      `?${varName}`,
-      [baseCase, stepCase],
-      state.guards
-    );
-  });
+  const { baseContext, defines, goals, otherSymbols, varName } = problem;
+  const baseRat = ratio(base);
+  const kName = `${varName}$k`;
+  const kLinear = variable(kName);
+  const kSym = numberSym(kLinear);
+  const kPlus1Sym = numberSym(plus(kLinear, constant(ONE)));
+  const kGeBaseFormula = atom(cmp(kLinear, ">=", constant(baseRat)));
+  const localSorts = new Map(baseContext.sorts);
+  localSorts.set(kName, "integer");
+  const paramDefs = new Map(baseContext.definitions);
+  const paramFloors = new Map(baseContext.floors);
+  const paramCtx: Context = { ...(baseContext), "definitions": paramDefs, "floors": paramFloors, "sorts": localSorts, "symbols": otherSymbols };
+  const independentGoals = goals.filter(((g) => !(g.variables.includes(varName))));
+  const paramGuardRes = independentGoals.length > 0 ? (yield* Effect.result(evaluateGoals(independentGoals, [], paramCtx))) : Result.succeed(TRUE);
+  const paramGuard = Result.isSuccess(paramGuardRes) ? paramGuardRes.success : TRUE;
+  const state: NumericInductiveState = { base, "callCounter": 0, "guards": [], "ihVars": new Set<string>(), kGeBaseFormula, kLinear, kName, kPlus1Sym, kSym, "localDefs": new Map(paramDefs), "localFloors": new Map(paramFloors), localSorts, "memo": new Map(), "paramBindings": new Map(), paramGuard, problem, "verified": new Map() };
+  const probeCtx = makeNumericContext(state, kPlus1Sym, makeNumericInterceptor(state, false, undefined, true), { "guard": and(kGeBaseFormula, paramGuard) });
+  const probeRes = yield* Effect.result(evaluateGoals(goals, defines, probeCtx));
+  if (state.verified.size === 0) {
+    return refused((Result.isFailure(probeRes) ? errorText(probeRes.failure) : "no guarded recursive function found for numeric induction"));
+  }
+  const baseCase = yield* checkNumericBaseCase(problem, base);
+  if ("status" in baseCase) {
+    return baseCase;
+  }
+  const ihBranches = yield* buildNumericIHBranches(state);
+  if ((typeof ihBranches) === "string") {
+    return refused(ihBranches);
+  }
+  const stepCase = yield* runNumericStepBranches(ihBranches, state);
+  if ("status" in stepCase) {
+    return stepCase;
+  }
+  return provedInduction("integer", `?${varName}`, [baseCase, stepCase], state.guards);
+});
 
-const mapWrapperArgs = (
-  innerInfo: LambdaInfo,
-  outerInfo: LambdaInfo,
-  args: readonly Sym[]
-): readonly Sym[] | undefined => {
+const mapWrapperArgs = (innerInfo: LambdaInfo, outerInfo: LambdaInfo, args: readonly Sym[]): readonly Sym[] | undefined => {
   const mapped: Sym[] = [];
   for (const p of innerInfo.parameters) {
     const at = outerInfo.parameters.indexOf(p);
-    if (at < 0 || args[at] === undefined) {
+    if ((at < 0) || (args[at] === undefined)) {
       return undefined;
     }
-    mapped.push(args[at] as Sym);
+    mapped.push((args[at] as Sym));
   }
   return mapped;
 };
 
 /** Normalizes a call `(fn, info, args)` when `fn` is either a recursive lambda directly or a `suspendIn`-created wrapper carrying the recursive lambda and its closed-over bindings as extra parameters. Returns the canonical recursive `{ fn, info, args }` (matching `info.parameters`), or undefined if not recursive. */
-const unwrapRecursiveCall = (
-  fn: unknown,
-  info: LambdaInfo,
-  args: readonly Sym[]
-):
-  | {
+const unwrapRecursiveCall = (fn: unknown, info: LambdaInfo, args: readonly Sym[]): | {
       readonly args: readonly Sym[];
       readonly fn: unknown;
       readonly info: LambdaInfo;
@@ -2526,17 +1382,10 @@ const unwrapRecursiveCall = (
   | undefined => {
   for (const arg of args) {
     const candidate = callableOf(arg);
-    const innerInfo =
-      candidate === undefined ? undefined : lambdaInfoOf(candidate);
-    if (
-      innerInfo !== undefined &&
-      innerInfo.body === info.body &&
-      innerInfo.parameters.length < info.parameters.length
-    ) {
+    const innerInfo = candidate === undefined ? undefined : lambdaInfoOf(candidate);
+    if (((innerInfo !== undefined) && (innerInfo.body === info.body)) && (innerInfo.parameters.length < info.parameters.length)) {
       const mappedArgs = mapWrapperArgs(innerInfo, info, args);
-      return mappedArgs === undefined
-        ? undefined
-        : { args: mappedArgs, fn: candidate, info: innerInfo };
+      return mappedArgs === undefined ? undefined : { "args": mappedArgs, "fn": candidate, "info": innerInfo };
     }
   }
   return mentionsSelf(fn, info) ? { args, fn, info } : undefined;
@@ -2546,180 +1395,113 @@ const unwrapRecursiveCall = (
 const mentionsSelf = (fn: unknown, info: LambdaInfo): boolean => {
   const scope = scopeOf(fn);
   const walk = (node: unknown): boolean => {
-    if (typeof node === "string") {
-      const resolved = resolveIn(node, info.environment, scope);
-      return (
-        resolved !== UNBOUND &&
-        (resolved === fn || lambdaInfoOf(resolved)?.body === info.body)
-      );
-    }
-    if (Array.isArray(node)) {
-      return node[0] !== "quote" && node.some(walk);
-    }
-    return isPlainObject(node) && Object.values(node).some(walk);
-  };
+  if ((typeof node) === "string") {
+    const resolved = resolveIn(node, info.environment, scope);
+    return (resolved !== UNBOUND) && ((resolved === fn) || ((lambdaInfoOf(resolved))?.body === info.body));
+  }
+  if (Array.isArray(node)) {
+    return (node[0] !== "quote") && node.some(walk);
+  }
+  return isPlainObject(node) && (Object.values(node)).some(walk);
+};
   return walk(info.body);
 };
 
 /** Extracts `[left, right]` from `not (= a b)` or `not (number/equals? a b)`. */
-const extractDeniedEquality = (
-  goal: Literal
-): readonly [unknown, unknown] | undefined => {
-  if (!isForm(goal, "not")) {
+const extractDeniedEquality = (goal: Literal): readonly [unknown, unknown] | undefined => {
+  if (!(isForm(goal, "not"))) {
     return undefined;
   }
   const inner = goal.parts[0];
   if (isForm(inner, "=")) {
     return [inner.parts[0], inner.parts[1]];
   }
-  if (
-    inner instanceof DeferredCall &&
-    nameOf(inner.fn) === "number/equals?" &&
-    inner.args.length === 2
-  ) {
+  if (((inner instanceof DeferredCall) && (nameOf(inner.fn) === "number/equals?")) && (inner.args.length === 2)) {
     return [inner.args[0], inner.args[1]];
   }
   return undefined;
 };
 
-const evalDeniedEquality = (
-  goals: readonly Literal[],
-  eqGoalIndex: number,
-  ctx: Context
-): Effect.Effect<
+const evalDeniedEquality = (goals: readonly Literal[], eqGoalIndex: number, ctx: Context): Effect.Effect<
   | { readonly left: Cases; readonly pre: Formula; readonly right: Cases }
   | undefined,
   never
 > =>
   Effect.gen(function* () {
-    const [eqLeft, eqRight] = extractDeniedEquality(
-      goals[eqGoalIndex] as Literal
-    ) as readonly [unknown, unknown];
-    const preGoals = goals.filter((_, i) => i !== eqGoalIndex);
-    const pre = yield* tryOpt(evaluateGoals(preGoals, [], ctx));
-    const left = yield* tryOpt(symbolicTerm(eqLeft, ctx));
-    const right = yield* tryOpt(symbolicTerm(eqRight, ctx));
-    return pre !== undefined && left !== undefined && right !== undefined
-      ? { left, pre, right }
-      : undefined;
-  });
+  const [eqLeft, eqRight] = extractDeniedEquality((goals[eqGoalIndex] as Literal)) as readonly [unknown, unknown];
+  const preGoals = goals.filter(((_, i) => i !== eqGoalIndex));
+  const pre = yield* tryOpt(evaluateGoals(preGoals, [], ctx));
+  const left = yield* tryOpt(symbolicTerm(eqLeft, ctx));
+  const right = yield* tryOpt(symbolicTerm(eqRight, ctx));
+  return ((pre !== undefined) && (left !== undefined)) && (right !== undefined) ? { left, pre, right } : undefined;
+});
 
-const extractBranchesFromPairs = (
-  leftCases: Cases,
-  rightCases: Cases,
-  kGeBaseFormula: Formula,
-  state: NumericInductiveState
-): readonly IHBranch[] | undefined => {
+const extractBranchesFromPairs = (leftCases: Cases, rightCases: Cases, kGeBaseFormula: Formula, state: NumericInductiveState): readonly IHBranch[] | undefined => {
   const branches: IHBranch[] = [];
   for (const {
     syms: [a, b],
     when,
   } of product([leftCases, rightCases])) {
     const cond = and(kGeBaseFormula, when);
-    if (checkFormulaUnsat(cond, state.localDefs, state.localSorts).unsat) {
+    if ((checkFormulaUnsat(cond, state.localDefs, state.localSorts)).unsat) {
       continue;
     }
-    if (a?.kind !== "number" || b?.kind !== "number") {
+    if ((a?.kind !== "number") || (b?.kind !== "number")) {
       return undefined;
     }
     const eq = extractPolyEquality(a, b, state.ihVars);
     if (eq === undefined) {
       return undefined;
     }
-    branches.push({
-      subs: new Map([eq]),
-      unique: state.ihVars.size === 1,
-      when: cond,
-    });
+    branches.push({ "subs": new Map([eq]), "unique": state.ihVars.size === 1, "when": cond });
   }
   return branches.length > 0 ? branches : undefined;
 };
 
-const tryPolyEqualityIHBranches = (
-  eqGoalIndex: number,
-  state: NumericInductiveState
-): Effect.Effect<readonly IHBranch[] | undefined, never> =>
+const tryPolyEqualityIHBranches = (eqGoalIndex: number, state: NumericInductiveState): Effect.Effect<readonly IHBranch[] | undefined, never> =>
   Effect.gen(function* () {
-    const { goals, schema } = state.problem;
-    const preCtx = makeNumericContext(
-      state,
-      state.kSym,
-      makeNumericInterceptor(state, true)
-    );
-    const fitK = yield* Effect.result(fitsOf(state.kSym, schema, preCtx, 0));
-    const evaled = yield* evalDeniedEquality(goals, eqGoalIndex, preCtx);
-    if (Result.isFailure(fitK) || evaled === undefined) {
-      return undefined;
-    }
-    const preFormula = and(and(state.kGeBaseFormula, fitK.success), evaled.pre);
-    if (
-      !checkFormulaUnsat(
-        and(state.kGeBaseFormula, not(preFormula)),
-        state.localDefs,
-        state.localSorts
-      ).unsat
-    ) {
-      return undefined;
-    }
-    return extractBranchesFromPairs(
-      evaled.left,
-      evaled.right,
-      state.kGeBaseFormula,
-      state
-    );
-  });
+  const { goals, schema } = state.problem;
+  const preCtx = makeNumericContext(state, state.kSym, makeNumericInterceptor(state, true));
+  const fitK = yield* Effect.result(fitsOf(state.kSym, schema, preCtx, 0));
+  const evaled = yield* evalDeniedEquality(goals, eqGoalIndex, preCtx);
+  if (Result.isFailure(fitK) || (evaled === undefined)) {
+    return undefined;
+  }
+  const preFormula = and(and(state.kGeBaseFormula, fitK.success), evaled.pre);
+  if (!((checkFormulaUnsat(and(state.kGeBaseFormula, not(preFormula)), state.localDefs, state.localSorts)).unsat)) {
+    return undefined;
+  }
+  return extractBranchesFromPairs(evaled.left, evaled.right, state.kGeBaseFormula, state);
+});
 
-const findDeniedEqualityIndex = (
-  goals: readonly Literal[],
-  defines: Solved["defines"]
-): number =>
-  defines.length > 0
-    ? -1
-    : goals.findIndex((g) => extractDeniedEquality(g) !== undefined);
+const findDeniedEqualityIndex = (goals: readonly Literal[], defines: Solved["defines"]): number =>
+  defines.length > 0 ? -1 : goals.findIndex(((g) => extractDeniedEquality(g) !== undefined));
 
 /** Builds the Induction Hypothesis branches for `¬Bad(k)`. Handles both standard linear IH formulas and nonlinear equality IHs (`not (sum-odd(k) = f(k))` -> `IH: r_0 = f(k)` per branch of `f(k)`). */
-const buildNumericIHBranches = (
-  state: NumericInductiveState
-): Effect.Effect<readonly IHBranch[] | string, never> =>
+const buildNumericIHBranches = (state: NumericInductiveState): Effect.Effect<readonly IHBranch[] | string, never> =>
   Effect.gen(function* () {
-    const { defines, goals } = state.problem;
-    const eqGoalIndex = findDeniedEqualityIndex(goals, defines);
-    if (eqGoalIndex >= 0) {
-      const polyBranches = yield* tryPolyEqualityIHBranches(eqGoalIndex, state);
-      if (polyBranches !== undefined) {
-        return polyBranches;
-      }
+  const { defines, goals } = state.problem;
+  const eqGoalIndex = findDeniedEqualityIndex(goals, defines);
+  if (eqGoalIndex >= 0) {
+    const polyBranches = yield* tryPolyEqualityIHBranches(eqGoalIndex, state);
+    if (polyBranches !== undefined) {
+      return polyBranches;
     }
-    const ihCtx = makeNumericContext(
-      state,
-      state.kSym,
-      makeNumericInterceptor(state, true)
-    );
-    const badK = yield* Effect.result(evaluateGoals(goals, defines, ihCtx));
-    if (Result.isFailure(badK)) {
-      return errorText(badK.failure);
-    }
-    return [
-      {
-        subs: new Map(),
-        unique: false,
-        when: and(state.kGeBaseFormula, not(badK.success)),
-      },
-    ];
-  });
+  }
+  const ihCtx = makeNumericContext(state, state.kSym, makeNumericInterceptor(state, true));
+  const badK = yield* Effect.result(evaluateGoals(goals, defines, ihCtx));
+  if (Result.isFailure(badK)) {
+    return errorText(badK.failure);
+  }
+  return [{ "subs": new Map(), "unique": false, "when": and(state.kGeBaseFormula, not(badK.success)) }];
+});
 
-const checkStepEqualityCase = (
-  a: Sym | undefined,
-  b: Sym | undefined,
-  cond: Formula,
-  stepCtx: Context,
-  fallbackError: string
-): StepVerdict | string => {
+const checkStepEqualityCase = (a: Sym | undefined, b: Sym | undefined, cond: Formula, stepCtx: Context, fallbackError: string): StepVerdict | string => {
   const condVerdict = ctxUnsat(cond, stepCtx);
   if (condVerdict.unsat) {
     return condVerdict;
   }
-  if (a?.kind !== "number" || b?.kind !== "number") {
+  if ((a?.kind !== "number") || (b?.kind !== "number")) {
     return fallbackError;
   }
   const subs = stepCtx.inductive?.substitutions;
@@ -2728,204 +1510,102 @@ const checkStepEqualityCase = (
     return ctxUnsat(and(cond, not(atom(cmp(diff.linear, "=")))), stepCtx);
   }
   const val = evalNumberSym(diff, condVerdict.assignment);
-  return val !== undefined && !isZero(val)
-    ? { assignment: condVerdict.assignment, unsat: false }
-    : fallbackError;
+  return (val !== undefined) && !(isZero(val)) ? { "assignment": condVerdict.assignment, "unsat": false } : fallbackError;
 };
 
 /** Fallback for `Bad(k + 1)` under an IH branch `branchCond` when direct evaluation fails (e.g., polynomial equality cancellation): splits the denied equality and evaluates concrete nonlinear points when pinned. */
-const evaluateStepEqualityFallback = (
-  goals: readonly Literal[],
-  defines: Solved["defines"],
-  branchCond: Formula,
-  stepCtx: Context,
-  fallbackError: string
-): Effect.Effect<StepVerdict | string, never> =>
+const evaluateStepEqualityFallback = (goals: readonly Literal[], defines: Solved["defines"], branchCond: Formula, stepCtx: Context, fallbackError: string): Effect.Effect<StepVerdict | string, never> =>
   Effect.gen(function* () {
-    const eqGoalIndex = findDeniedEqualityIndex(goals, defines);
-    if (eqGoalIndex < 0) {
-      return fallbackError;
-    }
-    const evaled = yield* evalDeniedEquality(goals, eqGoalIndex, stepCtx);
-    if (evaled === undefined) {
-      return fallbackError;
-    }
-    let allCerts: ProofCertificate[] | undefined = [];
-    for (const {
+  const eqGoalIndex = findDeniedEqualityIndex(goals, defines);
+  if (eqGoalIndex < 0) {
+    return fallbackError;
+  }
+  const evaled = yield* evalDeniedEquality(goals, eqGoalIndex, stepCtx);
+  if (evaled === undefined) {
+    return fallbackError;
+  }
+  let allCerts: ProofCertificate[] | undefined = [];
+  for (const {
       syms: [a, b],
       when,
     } of product([evaled.left, evaled.right])) {
-      const verdict = checkStepEqualityCase(
-        a,
-        b,
-        and(and(branchCond, evaled.pre), when),
-        stepCtx,
-        fallbackError
-      );
-      if (typeof verdict === "string" || !verdict.unsat) {
-        return verdict;
-      }
-      allCerts = appendProofCerts(allCerts, verdict.certificates);
+    const verdict = checkStepEqualityCase(a, b, and(and(branchCond, evaled.pre), when), stepCtx, fallbackError);
+    if (((typeof verdict) === "string") || !(verdict.unsat)) {
+      return verdict;
     }
-    return { ...optionalField("certificates", allCerts), unsat: true };
-  });
+    allCerts = appendProofCerts(allCerts, verdict.certificates);
+  }
+  return { ...(optionalField("certificates", allCerts)), "unsat": true };
+});
 
-const shapeOtherVars = (
-  typedSchemas: readonly { readonly name: string; readonly schema: unknown }[],
-  skipName: string,
-  baseContext: Context
-): Effect.Effect<Map<string, Cases> | string, never> =>
+const shapeOtherVars = (typedSchemas: readonly { readonly name: string; readonly schema: unknown }[], skipName: string, baseContext: Context): Effect.Effect<Map<string, Cases> | string, never> =>
   Effect.gen(function* () {
-    const otherSymbols = new Map<string, Cases>();
-    for (const { name, schema } of typedSchemas) {
-      if (name === skipName) {
-        continue;
-      }
-      const shaped = yield* Effect.result(shapeFor(name, schema, baseContext));
-      if (Result.isFailure(shaped)) {
-        return errorText(shaped.failure);
-      }
-      otherSymbols.set(name, shaped.success.cases);
+  const otherSymbols = new Map<string, Cases>();
+  for (const { name, schema } of typedSchemas) {
+    if (name === skipName) {
+      continue;
     }
-    return otherSymbols;
-  });
+    const shaped = yield* Effect.result(shapeFor(name, schema, baseContext));
+    if (Result.isFailure(shaped)) {
+      return errorText(shaped.failure);
+    }
+    otherSymbols.set(name, shaped.success.cases);
+  }
+  return otherSymbols;
+});
 
-const tryNumericCandidates = (
-  typedSchemas: readonly { readonly name: string; readonly schema: unknown }[],
-  goals: readonly Literal[],
-  defines: Solved["defines"],
-  baseContext: Context
-): Effect.Effect<InductionResult | undefined, never> =>
+const tryNumericCandidates = (typedSchemas: readonly { readonly name: string; readonly schema: unknown }[], goals: readonly Literal[], defines: Solved["defines"], baseContext: Context): Effect.Effect<InductionResult | undefined, never> =>
   Effect.gen(function* () {
-    let firstRefused: InductionResult | undefined;
-    for (const candidate of typedSchemas) {
-      const base = yield* findIntegerLowerBound(
-        candidate.name,
-        candidate.schema,
-        goals,
-        baseContext
-      );
-      if (base === undefined) {
-        continue;
-      }
-      const otherSymbols = yield* shapeOtherVars(
-        typedSchemas,
-        candidate.name,
-        baseContext
-      );
-      if (typeof otherSymbols === "string") {
-        continue;
-      }
-      const res = yield* proveNumeric(
-        {
-          baseContext,
-          defines,
-          goals,
-          otherSymbols,
-          schema: candidate.schema,
-          varName: candidate.name,
-        },
-        base
-      );
-      if (res.status !== "refused") {
-        return res;
-      }
-      firstRefused ??= res;
+  let firstRefused: InductionResult | undefined;
+  for (const candidate of typedSchemas) {
+    const base = yield* findIntegerLowerBound(candidate.name, candidate.schema, goals, baseContext);
+    if (base === undefined) {
+      continue;
     }
-    return firstRefused;
-  });
+    const otherSymbols = yield* shapeOtherVars(typedSchemas, candidate.name, baseContext);
+    if ((typeof otherSymbols) === "string") {
+      continue;
+    }
+    const res = yield* proveNumeric({ baseContext, defines, goals, otherSymbols, "schema": candidate.schema, "varName": candidate.name }, base);
+    if (res.status !== "refused") {
+      return res;
+    }
+    firstRefused ??= res;
+  }
+  return firstRefused;
+});
 
 /** Entry point called by `model.ts` when a universal proof step (`keeps === []`) involves an inductive schema (`Tree`, `PosList`, unbounded `arrayOf`) or a recursive lambda on a lower-bounded integer. */
-export const proveByInduction = (
-  step: Solved,
-  evaluate: (part: unknown) => Effect.Effect<unknown, Error>
-): Effect.Effect<InductionResult, never> =>
+export const proveByInduction = (step: Solved, evaluate: (part: unknown) => Effect.Effect<unknown, Error>): Effect.Effect<InductionResult, never> =>
   Effect.gen(function* () {
-    const baseContext: Context = {
-      definitions: new Map(),
-      evaluate,
-      floors: new Map(),
-      sorts: new Map<string, Sort>(),
-      symbols: new Map(),
-    };
-    const typing = (literal: unknown) =>
-      isForm(literal, "schema/fits?") &&
-      step.symbols.includes((literal.parts[0] as LogicVariable).name);
-    const typedSchemas: { readonly name: string; readonly schema: unknown }[] =
-      [];
-    for (const literal of step.parts) {
-      if (!typing(literal)) {
-        continue;
-      }
-      const form = literal as LogicForm;
-      const schemaRes = yield* Effect.result(evaluate(form.parts[1]));
-      if (Result.isFailure(schemaRes)) {
-        return refused(errorText(schemaRes.failure));
-      }
-      typedSchemas.push({
-        name: (form.parts[0] as LogicVariable).name,
-        schema: schemaRes.success,
-      });
+  const baseContext: Context = { "definitions": new Map(), evaluate, "floors": new Map(), "sorts": new Map<string, Sort>(), "symbols": new Map() };
+  const typing = (literal: unknown) => isForm(literal, "schema/fits?") && step.symbols.includes(((literal.parts[0] as LogicVariable)).name);
+  const typedSchemas: { readonly name: string; readonly schema: unknown }[] = [];
+  for (const literal of step.parts) {
+    if (!(typing(literal))) {
+      continue;
     }
-    const goals = (step.parts as readonly Literal[]).filter(
-      (literal) =>
-        !(typing(literal) || step.defines.some(([, , by]) => by === literal))
-    );
-    const inductiveVar = typedSchemas.find(({ schema }) =>
-      isInductiveSchema(schema)
-    );
-    if (inductiveVar !== undefined) {
-      const otherSymbols = yield* shapeOtherVars(
-        typedSchemas,
-        inductiveVar.name,
-        baseContext
-      );
-      if (typeof otherSymbols === "string") {
-        return refused(otherSymbols);
-      }
-      return yield* proveStructural(
-        {
-          baseContext,
-          defines: step.defines,
-          goals,
-          otherSymbols,
-          schema: inductiveVar.schema,
-          varName: inductiveVar.name,
-        },
-        !isRecursiveNamedSchema(inductiveVar.schema)
-      );
+    const form = literal as LogicForm;
+    const schemaRes = yield* Effect.result(evaluate(form.parts[1]));
+    if (Result.isFailure(schemaRes)) {
+      return refused(errorText(schemaRes.failure));
     }
-    const numeric = yield* tryNumericCandidates(
-      typedSchemas,
-      goals,
-      step.defines,
-      baseContext
-    );
-    return (
-      numeric ??
-      refused("no inductive schema or lower-bounded integer variable found")
-    );
-  });
+    typedSchemas.push({ "name": ((form.parts[0] as LogicVariable)).name, "schema": schemaRes.success });
+  }
+  const goals = ((step.parts as readonly Literal[])).filter(((literal) => !((typing(literal) || step.defines.some((([, , by]) => by === literal))))));
+  const inductiveVar = typedSchemas.find((({ schema }) => isInductiveSchema(schema)));
+  if (inductiveVar !== undefined) {
+    const otherSymbols = yield* shapeOtherVars(typedSchemas, inductiveVar.name, baseContext);
+    if ((typeof otherSymbols) === "string") {
+      return refused(otherSymbols);
+    }
+    return yield* proveStructural({ baseContext, "defines": step.defines, goals, otherSymbols, "schema": inductiveVar.schema, "varName": inductiveVar.name }, !(isRecursiveNamedSchema(inductiveVar.schema)));
+  }
+  const numeric = yield* tryNumericCandidates(typedSchemas, goals, step.defines, baseContext);
+  return numeric ?? refused("no inductive schema or lower-bounded integer variable found");
+});
 
 /** Special forms that are impure or cannot participate in pure inductive proofs. */
-const IMPURE_FORMS = new Set([
-  "assuming",
-  "delay",
-  "eval",
-  "fact",
-  "find",
-  "invariant",
-  "proof/bounds",
-  "proof/optimize",
-  "proof/prove",
-  "proof/sensitivity",
-  "query",
-  "relation",
-  "retract",
-  "rule",
-  "schema",
-  "set!",
-  "why",
-]);
+const IMPURE_FORMS = new Set(["assuming", "delay", "eval", "fact", "find", "invariant", "proof/bounds", "proof/optimize", "proof/prove", "proof/sensitivity", "query", "relation", "retract", "rule", "schema", "set!", "why"]);
 
 const PURE_PASS_FORMS = new Set(["begin", "and", "or", "not", "=", "match"]);

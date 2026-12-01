@@ -1,6 +1,7 @@
 {
   "module": "magic",
   "target": "packages/core/src/logic/magic.ts",
+  "tier": "compiled-module",
   "description": "Magic Sets query-driven Datalog rewriting for demand-bound evaluation.",
   "imports": [
     {
@@ -13,16 +14,27 @@
         "planLiterals",
         "scopeOf"
       ],
-      "typeNames": ["CompiledRule", "Literal"]
+      "typeNames": [
+        "CompiledRule",
+        "Literal"
+      ]
     },
     {
       "from": "@/logic/magic-kernel",
       "fromSpec": "specs/magic-kernel.lion.json",
-      "names": ["adornedName", "factsName", "magicName"]
+      "names": [
+        "adornedName",
+        "factsName",
+        "magicName"
+      ]
     },
     {
       "from": "@/logic/strata",
-      "names": ["dependencyEdges", "reachableFrom", "strataOf"]
+      "names": [
+        "dependencyEdges",
+        "reachableFrom",
+        "strataOf"
+      ]
     },
     {
       "from": "@/logic/terms",
@@ -35,7 +47,9 @@
         "pushMap",
         "termVariables"
       ],
-      "typeNames": ["RelationInfo"]
+      "typeNames": [
+        "RelationInfo"
+      ]
     }
   ],
   "interfaces": {
@@ -54,12 +68,17 @@
           "name": "rules",
           "modifiers": "readonly",
           "type": "CompiledRule[]",
-          "init": ["array/make"]
+          "init": [
+            "array/make"
+          ]
         },
         {
           "name": "facts",
           "modifiers": "readonly",
-          "init": ["new", "Set<string>"]
+          "init": [
+            "new",
+            "Set<string>"
+          ]
         },
         {
           "name": "directed",
@@ -74,7 +93,10 @@
         {
           "name": "done",
           "modifiers": "private readonly",
-          "init": ["new", "Set<string>"]
+          "init": [
+            "new",
+            "Set<string>"
+          ]
         },
         {
           "name": "eligible",
@@ -90,7 +112,9 @@
           "name": "pending",
           "modifiers": "private readonly",
           "type": "[RelationInfo, Adornment][]",
-          "init": ["array/make"]
+          "init": [
+            "array/make"
+          ]
         }
       ],
       "methods": [
@@ -98,13 +122,29 @@
           "kind": "constructor",
           "name": "constructor",
           "params": [
-            ["rules", "readonly CompiledRule[]"],
-            ["eligible", "(relation: string) => boolean"],
-            ["hasFacts", "(relation: string) => boolean"]
+            [
+              "rules",
+              "readonly CompiledRule[]"
+            ],
+            [
+              "eligible",
+              "(relation: string) => boolean"
+            ],
+            [
+              "hasFacts",
+              "(relation: string) => boolean"
+            ]
           ],
           "body": [
             "begin",
-            ["define", "byRelation", ["new", "Map<string, CompiledRule[]>"]],
+            [
+              "define",
+              "byRelation",
+              [
+                "new",
+                "Map<string, CompiledRule[]>"
+              ]
+            ],
             [
               "for-of",
               "rule",
@@ -112,28 +152,85 @@
               [
                 "pushMap",
                 "byRelation",
-                [".", [".", [".", "rule", "head"], "relation"], "name"],
+                [
+                  ".",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "rule",
+                      "head"
+                    ],
+                    "relation"
+                  ],
+                  "name"
+                ],
                 "rule"
               ]
             ],
-            ["set-prop!", "this", "byRelation", "byRelation"],
-            ["set-prop!", "this", "eligible", "eligible"],
-            ["set-prop!", "this", "hasFacts", "hasFacts"]
+            [
+              "set-prop!",
+              "this",
+              "byRelation",
+              "byRelation"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "eligible",
+              "eligible"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "hasFacts",
+              "hasFacts"
+            ]
           ]
         },
         {
           "doc": "Swaps eligible relation goals in a planned body for their rewritten copies. Each swap adds a magic rule that asks the copy about the arguments known at that point: the literals before the goal are the magic rule's body.",
           "name": "body",
           "params": [
-            ["planned", "readonly Literal[]"],
-            ["source", "unknown"],
-            ["isQuery", "boolean"]
+            [
+              "planned",
+              "readonly Literal[]"
+            ],
+            [
+              "source",
+              "unknown"
+            ],
+            [
+              "isQuery",
+              "boolean"
+            ]
           ],
           "body": [
             "begin",
-            ["define", "out", ["array/make"], "Literal[]"],
-            ["define", "bound", ["new", "Set<string>"]],
-            ["define", "scope", ["scopeOf", "planned"]],
+            [
+              "define",
+              "out",
+              [
+                "array/make"
+              ],
+              "Literal[]"
+            ],
+            [
+              "define",
+              "bound",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
+            [
+              "define",
+              "scope",
+              [
+                "scopeOf",
+                "planned"
+              ]
+            ],
             [
               "for-of",
               "literal",
@@ -146,38 +243,83 @@
                   [
                     [
                       "and",
-                      ["instanceof", "literal", "Atom"],
+                      [
+                        "instanceof",
+                        "literal",
+                        "Atom"
+                      ],
                       [
                         ".call",
                         "this",
                         "eligible",
-                        [".", [".", "literal", "relation"], "name"]
+                        [
+                          ".",
+                          [
+                            ".",
+                            "literal",
+                            "relation"
+                          ],
+                          "name"
+                        ]
                       ]
                     ],
                     [
                       ".call",
-                      [".", "literal", "args"],
+                      [
+                        ".",
+                        "literal",
+                        "args"
+                      ],
                       "map",
                       [
                         "lambda",
-                        ["arg"],
-                        ["isKnown", "arg", "bound", "scope", "isQuery"]
+                        [
+                          "arg"
+                        ],
+                        [
+                          "isKnown",
+                          "arg",
+                          "bound",
+                          "scope",
+                          "isQuery"
+                        ]
                       ]
                     ]
                   ],
-                  ["else", ["array/make"]]
+                  [
+                    "else",
+                    [
+                      "array/make"
+                    ]
+                  ]
                 ]
               ],
               [
                 "define",
                 "copied",
-                [".call", "adornment", "some", ["global", "Boolean"]]
+                [
+                  ".call",
+                  "adornment",
+                  "some",
+                  [
+                    "global",
+                    "Boolean"
+                  ]
+                ]
               ],
               [
                 "assign",
-                [".", "this", "directed"],
+                [
+                  ".",
+                  "this",
+                  "directed"
+                ],
                 "||=",
-                ["and", "isQuery", "copied"]
+                [
+                  "and",
+                  "isQuery",
+                  "copied"
+                ]
               ],
               [
                 ".call",
@@ -191,67 +333,155 @@
                       ".call",
                       "this",
                       "copy",
-                      ["as", "literal", "Atom"],
+                      [
+                        "as",
+                        "literal",
+                        "Atom"
+                      ],
                       "adornment",
                       "out",
                       "source"
                     ]
                   ],
-                  ["else", "literal"]
+                  [
+                    "else",
+                    "literal"
+                  ]
                 ]
               ],
-              ["bindVariables", "literal", "bound", ["not", "isQuery"]]
+              [
+                "bindVariables",
+                "literal",
+                "bound",
+                [
+                  "not",
+                  "isQuery"
+                ]
+              ]
             ],
-            ["return", "out"]
+            [
+              "return",
+              "out"
+            ]
           ]
         },
         {
           "doc": "The copy a goal reads for the arguments it knows, and the magic rule that asks it about them once the literals `before` the goal have run.",
           "modifiers": "private",
           "name": "copy",
-          "localNames": ["args", "relation", "adornment", "before", "source"],
+          "localNames": [
+            "args",
+            "relation",
+            "adornment",
+            "before",
+            "source"
+          ],
           "params": [
-            ["{ args, relation }", "Atom"],
-            ["adornment", "Adornment"],
-            ["before", "readonly Literal[]"],
-            ["source", "unknown"]
+            [
+              "{ args, relation }",
+              "Atom"
+            ],
+            [
+              "adornment",
+              "Adornment"
+            ],
+            [
+              "before",
+              "readonly Literal[]"
+            ],
+            [
+              "source",
+              "unknown"
+            ]
           ],
           "body": [
             "begin",
             [
               ".call",
-              [".", "this", "rules"],
+              [
+                ".",
+                "this",
+                "rules"
+              ],
               "push",
               [
                 "object/spread",
-                ["kv", "aggregates", ["array/make"]],
-                ["kv", "body", ["array/make", ["spread", "before"]]],
-                ["kv", "demand", true],
+                [
+                  "kv",
+                  "aggregates",
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "kv",
+                  "body",
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      "before"
+                    ]
+                  ]
+                ],
+                [
+                  "kv",
+                  "demand",
+                  true
+                ],
                 [
                   "kv",
                   "head",
                   [
                     "new",
                     "Atom",
-                    [".call", "this", "magic", "relation", "adornment"],
-                    ["pick", "args", "adornment"]
+                    [
+                      ".call",
+                      "this",
+                      "magic",
+                      "relation",
+                      "adornment"
+                    ],
+                    [
+                      "pick",
+                      "args",
+                      "adornment"
+                    ]
                   ]
                 ],
-                ["kv", "source", "source"]
+                [
+                  "kv",
+                  "source",
+                  "source"
+                ]
               ]
             ],
             [
               ".call",
-              [".", "this", "pending"],
+              [
+                ".",
+                "this",
+                "pending"
+              ],
               "push",
-              ["array/make", "relation", "adornment"]
+              [
+                "array/make",
+                "relation",
+                "adornment"
+              ]
             ],
             [
               "return",
               [
                 "new",
                 "Atom",
-                [".call", "this", "adorned", "relation", "adornment"],
+                [
+                  ".call",
+                  "this",
+                  "adorned",
+                  "relation",
+                  "adornment"
+                ],
                 "args"
               ]
             ]
@@ -265,32 +495,99 @@
             "begin",
             [
               "for",
-              ["let", "next", [".call", [".", "this", "pending"], "pop"]],
-              ["not", ["=", "next", ["undefined"]]],
+              [
+                "let",
+                "next",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "pending"
+                  ],
+                  "pop"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "next",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "assign",
                 "next",
                 "=",
-                [".call", [".", "this", "pending"], "pop"]
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "pending"
+                  ],
+                  "pop"
+                ]
               ],
               [
                 "define-destr",
                 "[relation, adornment]",
-                ["relation", "adornment"],
+                [
+                  "relation",
+                  "adornment"
+                ],
                 "next"
               ],
               [
                 "define",
                 "name",
-                ["adornedName", [".", "relation", "name"], "adornment"]
+                [
+                  "adornedName",
+                  [
+                    ".",
+                    "relation",
+                    "name"
+                  ],
+                  "adornment"
+                ]
               ],
               [
                 "if",
-                ["not", [".call", [".", "this", "done"], "has", "name"]],
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "done"
+                    ],
+                    "has",
+                    "name"
+                  ]
+                ],
                 [
                   "begin",
-                  [".call", [".", "this", "done"], "add", "name"],
-                  [".call", "this", "relation", "relation", "adornment"]
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "done"
+                    ],
+                    "add",
+                    "name"
+                  ],
+                  [
+                    ".call",
+                    "this",
+                    "relation",
+                    "relation",
+                    "adornment"
+                  ]
                 ]
               ]
             ]
@@ -299,7 +596,16 @@
         {
           "modifiers": "private",
           "name": "adorned",
-          "params": [["relation", "RelationInfo"], ["adornment", "Adornment"]],
+          "params": [
+            [
+              "relation",
+              "RelationInfo"
+            ],
+            [
+              "adornment",
+              "Adornment"
+            ]
+          ],
           "returns": "RelationInfo",
           "body": [
             "begin",
@@ -307,11 +613,22 @@
               "return",
               [
                 "object/spread",
-                ["...", "relation"],
+                [
+                  "...",
+                  "relation"
+                ],
                 [
                   "kv",
                   "name",
-                  ["adornedName", [".", "relation", "name"], "adornment"]
+                  [
+                    "adornedName",
+                    [
+                      ".",
+                      "relation",
+                      "name"
+                    ],
+                    "adornment"
+                  ]
                 ]
               ]
             ]
@@ -320,7 +637,16 @@
         {
           "modifiers": "private",
           "name": "magic",
-          "params": [["relation", "RelationInfo"], ["adornment", "Adornment"]],
+          "params": [
+            [
+              "relation",
+              "RelationInfo"
+            ],
+            [
+              "adornment",
+              "Adornment"
+            ]
+          ],
           "returns": "RelationInfo",
           "body": [
             "begin",
@@ -331,12 +657,28 @@
                 [
                   "kv",
                   "name",
-                  ["magicName", [".", "relation", "name"], "adornment"]
+                  [
+                    "magicName",
+                    [
+                      ".",
+                      "relation",
+                      "name"
+                    ],
+                    "adornment"
+                  ]
                 ],
                 [
                   "kv",
                   "columns",
-                  ["pick", [".", "relation", "columns"], "adornment"]
+                  [
+                    "pick",
+                    [
+                      ".",
+                      "relation",
+                      "columns"
+                    ],
+                    "adornment"
+                  ]
                 ]
               ]
             ]
@@ -346,23 +688,49 @@
           "doc": "The copy of one relation for one adornment, guarded by its magic.",
           "modifiers": "private",
           "name": "relation",
-          "params": [["relation", "RelationInfo"], ["adornment", "Adornment"]],
+          "params": [
+            [
+              "relation",
+              "RelationInfo"
+            ],
+            [
+              "adornment",
+              "Adornment"
+            ]
+          ],
           "body": [
             "begin",
             [
               "define",
               "magic",
-              [".call", "this", "magic", "relation", "adornment"]
+              [
+                ".call",
+                "this",
+                "magic",
+                "relation",
+                "adornment"
+              ]
             ],
             [
               "define",
               "head",
-              [".call", "this", "adorned", "relation", "adornment"]
+              [
+                ".call",
+                "this",
+                "adorned",
+                "relation",
+                "adornment"
+              ]
             ],
             [
               "for-of",
               "rule",
-              [".call", "this", "rulesOf", "relation"],
+              [
+                ".call",
+                "this",
+                "rulesOf",
+                "relation"
+              ],
               [
                 "define",
                 "guard",
@@ -370,16 +738,38 @@
                   "new",
                   "Atom",
                   "magic",
-                  ["pick", [".", [".", "rule", "head"], "args"], "adornment"]
+                  [
+                    "pick",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "rule",
+                        "head"
+                      ],
+                      "args"
+                    ],
+                    "adornment"
+                  ]
                 ]
               ],
               [
                 ".call",
-                [".", "this", "rules"],
+                [
+                  ".",
+                  "this",
+                  "rules"
+                ],
                 "push",
                 [
                   "object/spread",
-                  ["kv", "aggregates", ["array/make"]],
+                  [
+                    "kv",
+                    "aggregates",
+                    [
+                      "array/make"
+                    ]
+                  ],
                   [
                     "kv",
                     "body",
@@ -387,8 +777,20 @@
                       ".call",
                       "this",
                       "body",
-                      ["guarded", [".", "rule", "body"], "guard"],
-                      [".", "rule", "source"],
+                      [
+                        "guarded",
+                        [
+                          ".",
+                          "rule",
+                          "body"
+                        ],
+                        "guard"
+                      ],
+                      [
+                        ".",
+                        "rule",
+                        "source"
+                      ],
                       false
                     ]
                   ],
@@ -399,10 +801,26 @@
                       "new",
                       "Atom",
                       "head",
-                      [".", [".", "rule", "head"], "args"]
+                      [
+                        ".",
+                        [
+                          ".",
+                          "rule",
+                          "head"
+                        ],
+                        "args"
+                      ]
                     ]
                   ],
-                  ["kv", "source", [".", "rule", "source"]]
+                  [
+                    "kv",
+                    "source",
+                    [
+                      ".",
+                      "rule",
+                      "source"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -412,7 +830,12 @@
           "doc": "A relation's rules, and for a relation with facts, a rule that reads them, under `factsName`.",
           "modifiers": "private",
           "name": "rulesOf",
-          "params": [["relation", "RelationInfo"]],
+          "params": [
+            [
+              "relation",
+              "RelationInfo"
+            ]
+          ],
           "returns": "readonly CompiledRule[]",
           "body": [
             "begin",
@@ -423,33 +846,88 @@
                 "??",
                 [
                   ".call",
-                  [".", "this", "byRelation"],
+                  [
+                    ".",
+                    "this",
+                    "byRelation"
+                  ],
                   "get",
-                  [".", "relation", "name"]
+                  [
+                    ".",
+                    "relation",
+                    "name"
+                  ]
                 ],
-                ["array/make"]
+                [
+                  "array/make"
+                ]
               ]
             ],
             [
               "if",
-              ["not", [".call", "this", "hasFacts", [".", "relation", "name"]]],
-              ["begin", ["return", "rules"]]
+              [
+                "not",
+                [
+                  ".call",
+                  "this",
+                  "hasFacts",
+                  [
+                    ".",
+                    "relation",
+                    "name"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  "rules"
+                ]
+              ]
             ],
-            [".call", [".", "this", "facts"], "add", [".", "relation", "name"]],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "facts"
+              ],
+              "add",
+              [
+                ".",
+                "relation",
+                "name"
+              ]
+            ],
             [
               "define",
               "vars",
               [
                 ".call",
-                [".", "relation", "columns"],
+                [
+                  ".",
+                  "relation",
+                  "columns"
+                ],
                 "map",
                 [
                   "lambda",
-                  ["_", "position"],
+                  [
+                    "_",
+                    "position"
+                  ],
                   [
                     "new",
                     "LogicVariable",
-                    ["template", ["quote", "_fact"], "position"]
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "_fact"
+                      ],
+                      "position"
+                    ]
                   ]
                 ]
               ]
@@ -458,10 +936,19 @@
               "return",
               [
                 "array/make",
-                ["spread", "rules"],
+                [
+                  "spread",
+                  "rules"
+                ],
                 [
                   "object/spread",
-                  ["kv", "aggregates", ["array/make"]],
+                  [
+                    "kv",
+                    "aggregates",
+                    [
+                      "array/make"
+                    ]
+                  ],
                   [
                     "kv",
                     "body",
@@ -472,18 +959,37 @@
                         "Atom",
                         [
                           "object/spread",
-                          ["...", "relation"],
+                          [
+                            "...",
+                            "relation"
+                          ],
                           [
                             "kv",
                             "name",
-                            ["factsName", [".", "relation", "name"]]
+                            [
+                              "factsName",
+                              [
+                                ".",
+                                "relation",
+                                "name"
+                              ]
+                            ]
                           ]
                         ],
                         "vars"
                       ]
                     ]
                   ],
-                  ["kv", "head", ["new", "Atom", "relation", "vars"]],
+                  [
+                    "kv",
+                    "head",
+                    [
+                      "new",
+                      "Atom",
+                      "relation",
+                      "vars"
+                    ]
+                  ],
                   [
                     "kv",
                     "source",
@@ -492,10 +998,23 @@
                       "fact",
                       [
                         "array/make",
-                        [".", "relation", "name"],
+                        [
+                          ".",
+                          "relation",
+                          "name"
+                        ],
                         [
                           "spread",
-                          [".call", "vars", "map", ["lambda", [], "?_"]]
+                          [
+                            ".call",
+                            "vars",
+                            "map",
+                            [
+                              "lambda",
+                              [],
+                              "?_"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -515,20 +1034,48 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["term", "unknown"],
-        ["bound", "ReadonlySet<string>"],
-        ["scope", "ReadonlySet<string>"],
-        ["isQuery", "boolean"]
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "bound",
+          "ReadonlySet<string>"
+        ],
+        [
+          "scope",
+          "ReadonlySet<string>"
+        ],
+        [
+          "isQuery",
+          "boolean"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "term", "LogicVariable"],
+          [
+            "instanceof",
+            "term",
+            "LogicVariable"
+          ],
           [
             "begin",
-            ["return", [".call", "bound", "has", [".", "term", "name"]]]
+            [
+              "return",
+              [
+                ".call",
+                "bound",
+                "has",
+                [
+                  ".",
+                  "term",
+                  "name"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -536,10 +1083,29 @@
           [
             "cond",
             [
-              ["instanceof", "term", "LogicValue"],
-              ["and", "isQuery", ["isEvaluable", "term", "bound", "scope"]]
+              [
+                "instanceof",
+                "term",
+                "LogicValue"
+              ],
+              [
+                "and",
+                "isQuery",
+                [
+                  "isEvaluable",
+                  "term",
+                  "bound",
+                  "scope"
+                ]
+              ]
             ],
-            ["else", ["isGroundValue", "term"]]
+            [
+              "else",
+              [
+                "isGroundValue",
+                "term"
+              ]
+            ]
           ]
         ]
       ]
@@ -549,13 +1115,33 @@
       "export": false,
       "typeParams": "T",
       "runtimeOnly": true,
-      "params": [["items", "readonly T[]"], ["adornment", "Adornment"]],
+      "params": [
+        [
+          "items",
+          "readonly T[]"
+        ],
+        [
+          "adornment",
+          "Adornment"
+        ]
+      ],
       "returns": "",
       "body": [
         ".call",
         "items",
         "filter",
-        ["lambda", ["_", "position"], ["index", "adornment", "position"]]
+        [
+          "lambda",
+          [
+            "_",
+            "position"
+          ],
+          [
+            "index",
+            "adornment",
+            "position"
+          ]
+        ]
       ]
     },
     {
@@ -563,28 +1149,86 @@
       "doc": "True when an argument is data once the variables in `bound` have values, so rows can be looked up by it: data, one of those variables, or a record or list made of such.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["arg", "unknown"], ["bound", "ReadonlySet<string>"]],
+      "params": [
+        [
+          "arg",
+          "unknown"
+        ],
+        [
+          "bound",
+          "ReadonlySet<string>"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "arg", "LogicVariable"],
-          ["begin", ["return", [".call", "bound", "has", [".", "arg", "name"]]]]
+          [
+            "instanceof",
+            "arg",
+            "LogicVariable"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "bound",
+                "has",
+                [
+                  ".",
+                  "arg",
+                  "name"
+                ]
+              ]
+            ]
+          ]
         ],
-        ["define", "parts", ["patternParts", "arg", false]],
+        [
+          "define",
+          "parts",
+          [
+            "patternParts",
+            "arg",
+            false
+          ]
+        ],
         [
           "return",
           [
             "cond",
-            [["=", "parts", ["undefined"]], ["isGroundValue", "arg"]],
+            [
+              [
+                "=",
+                "parts",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "isGroundValue",
+                "arg"
+              ]
+            ],
             [
               "else",
               [
                 ".call",
                 "parts",
                 "every",
-                ["lambda", ["part"], ["isLookup", "part", "bound"]]
+                [
+                  "lambda",
+                  [
+                    "part"
+                  ],
+                  [
+                    "isLookup",
+                    "part",
+                    "bound"
+                  ]
+                ]
               ]
             ]
           ]
@@ -595,12 +1239,32 @@
       "name": "guarded",
       "doc": "A rule's planned body with the guard of its copy, which holds the arguments asked about. The guard leads when a relation goal of the body can look rows up by what it binds: the copy runs the guard, then that goal, then the rest of the body planned with all of that bound, and so reads only the rows asked about. Otherwise leading would make the rule scan the same rows once for each argument asked about, so the guard is a test instead, placed where the rule's own plan has bound what it holds: the copy does no more than the rule does, and keeps only what was asked.",
       "runtimeOnly": true,
-      "params": [["body", "readonly Literal[]"], ["guard", "Atom"]],
+      "params": [
+        [
+          "body",
+          "readonly Literal[]"
+        ],
+        [
+          "guard",
+          "Atom"
+        ]
+      ],
       "returns": "Literal[]",
       "body": [
         "begin",
-        ["define", "given", ["new", "Set<string>"]],
-        ["bindVariables", "guard", "given"],
+        [
+          "define",
+          "given",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "bindVariables",
+          "guard",
+          "given"
+        ],
         [
           "define",
           "lookup",
@@ -610,26 +1274,56 @@
             "find",
             [
               "lambda",
-              ["literal"],
+              [
+                "literal"
+              ],
               [
                 "and",
-                ["instanceof", "literal", "Atom"],
+                [
+                  "instanceof",
+                  "literal",
+                  "Atom"
+                ],
                 [
                   ".call",
-                  [".", "literal", "args"],
+                  [
+                    ".",
+                    "literal",
+                    "args"
+                  ],
                   "some",
                   [
                     "lambda",
-                    ["arg"],
+                    [
+                      "arg"
+                    ],
                     [
                       "and",
                       [
                         ".call",
-                        ["termVariables", "arg"],
+                        [
+                          "termVariables",
+                          "arg"
+                        ],
                         "some",
-                        ["lambda", ["name"], [".call", "given", "has", "name"]]
+                        [
+                          "lambda",
+                          [
+                            "name"
+                          ],
+                          [
+                            ".call",
+                            "given",
+                            "has",
+                            "name"
+                          ]
+                        ]
                       ],
-                      ["isLookup", "arg", "given"]
+                      [
+                        "isLookup",
+                        "arg",
+                        "given"
+                      ]
                     ]
                   ]
                 ]
@@ -642,7 +1336,18 @@
           "led",
           [
             "cond",
-            [["=", "lookup", ["undefined"]], ["undefined"]],
+            [
+              [
+                "=",
+                "lookup",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
             [
               "else",
               [
@@ -652,9 +1357,28 @@
                   [],
                   [
                     "begin",
-                    ["define", "bound", ["new", "Set", "given"]],
-                    ["planLiterals", ["array/make", "lookup"], "bound"],
-                    ["bindVariables", "lookup", "bound"],
+                    [
+                      "define",
+                      "bound",
+                      [
+                        "new",
+                        "Set",
+                        "given"
+                      ]
+                    ],
+                    [
+                      "planLiterals",
+                      [
+                        "array/make",
+                        "lookup"
+                      ],
+                      "bound"
+                    ],
+                    [
+                      "bindVariables",
+                      "lookup",
+                      "bound"
+                    ],
                     [
                       "define",
                       "rest",
@@ -664,8 +1388,17 @@
                         "filter",
                         [
                           "lambda",
-                          ["literal"],
-                          ["not", ["=", "literal", "lookup"]]
+                          [
+                            "literal"
+                          ],
+                          [
+                            "not",
+                            [
+                              "=",
+                              "literal",
+                              "lookup"
+                            ]
+                          ]
                         ]
                       ]
                     ],
@@ -675,7 +1408,14 @@
                         "array/make",
                         "guard",
                         "lookup",
-                        ["spread", ["planLiterals", "rest", "bound"]]
+                        [
+                          "spread",
+                          [
+                            "planLiterals",
+                            "rest",
+                            "bound"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -686,30 +1426,113 @@
         ],
         [
           "if",
-          ["not", ["=", "led", ["undefined"]]],
-          ["begin", ["return", "led"]]
+          [
+            "not",
+            [
+              "=",
+              "led",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "led"
+            ]
+          ]
         ],
-        ["define", "scope", ["scopeOf", "body"]],
-        ["define", "known", ["new", "Set<string>"]],
-        ["let", "at", 0],
+        [
+          "define",
+          "scope",
+          [
+            "scopeOf",
+            "body"
+          ]
+        ],
+        [
+          "define",
+          "known",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "let",
+          "at",
+          0
+        ],
         [
           "for",
           null,
           [
             "and",
-            ["number/lessThan", "at", [".", "body", "length"]],
-            ["not", ["isEvaluable", "guard", "known", "scope"]]
+            [
+              "number/lessThan",
+              "at",
+              [
+                ".",
+                "body",
+                "length"
+              ]
+            ],
+            [
+              "not",
+              [
+                "isEvaluable",
+                "guard",
+                "known",
+                "scope"
+              ]
+            ]
           ],
-          ["assign", "at", "+=", 1],
-          ["bindVariables", ["as", ["index", "body", "at"], "Literal"], "known"]
+          [
+            "assign",
+            "at",
+            "+=",
+            1
+          ],
+          [
+            "bindVariables",
+            [
+              "as",
+              [
+                "index",
+                "body",
+                "at"
+              ],
+              "Literal"
+            ],
+            "known"
+          ]
         ],
         [
           "return",
           [
             "array/make",
-            ["spread", [".call", "body", "slice", 0, "at"]],
+            [
+              "spread",
+              [
+                ".call",
+                "body",
+                "slice",
+                0,
+                "at"
+              ]
+            ],
             "guard",
-            ["spread", [".call", "body", "slice", "at"]]
+            [
+              "spread",
+              [
+                ".call",
+                "body",
+                "slice",
+                "at"
+              ]
+            ]
           ]
         ]
       ]
@@ -719,7 +1542,12 @@
       "doc": "Relations in or downstream of any well-founded (recursive-`not`) stratum.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["rules", "readonly CompiledRule[]"]],
+      "params": [
+        [
+          "rules",
+          "readonly CompiledRule[]"
+        ]
+      ],
       "returns": "Set<string>",
       "body": [
         "begin",
@@ -732,48 +1560,153 @@
               ".call",
               [
                 "array/make",
-                ["spread", [".call", ["strataOf", "rules"], "values"]]
+                [
+                  "spread",
+                  [
+                    ".call",
+                    [
+                      "strataOf",
+                      "rules"
+                    ],
+                    "values"
+                  ]
+                ]
               ],
               "filter",
-              ["lambda", ["stratum"], [".", "stratum", "wellFounded"]]
+              [
+                "lambda",
+                [
+                  "stratum"
+                ],
+                [
+                  ".",
+                  "stratum",
+                  "wellFounded"
+                ]
+              ]
             ],
             "flatMap",
             [
               "lambda",
-              ["stratum"],
-              ["array/make", ["spread", [".", "stratum", "members"]]]
+              [
+                "stratum"
+              ],
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "stratum",
+                    "members"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["=", [".", "seeds", "length"], 0],
-          ["begin", ["return", ["new", "Set"]]]
+          [
+            "=",
+            [
+              ".",
+              "seeds",
+              "length"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "new",
+                "Set"
+              ]
+            ]
+          ]
         ],
-        ["define", "reverse", ["new", "Map<string, string[]>"]],
+        [
+          "define",
+          "reverse",
+          [
+            "new",
+            "Map<string, string[]>"
+          ]
+        ],
         [
           "for-of",
-          ["from", "targets"],
-          ["dependencyEdges", "rules"],
-          ["for-of", "to", "targets", ["pushMap", "reverse", "to", "from"]]
+          [
+            "from",
+            "targets"
+          ],
+          [
+            "dependencyEdges",
+            "rules"
+          ],
+          [
+            "for-of",
+            "to",
+            "targets",
+            [
+              "pushMap",
+              "reverse",
+              "to",
+              "from"
+            ]
+          ]
         ],
-        ["return", ["reachableFrom", "seeds", "reverse"]]
+        [
+          "return",
+          [
+            "reachableFrom",
+            "seeds",
+            "reverse"
+          ]
+        ]
       ]
     },
     {
       "name": "rewriteQueries",
       "runtimeOnly": true,
       "params": [
-        ["rules", "readonly CompiledRule[]"],
-        ["bodies", "readonly (readonly Literal[])[]"],
-        ["hasFacts", "(relation: string) => boolean"],
-        ["isComplete", "(relation: string) => boolean"]
+        [
+          "rules",
+          "readonly CompiledRule[]"
+        ],
+        [
+          "bodies",
+          "readonly (readonly Literal[])[]"
+        ],
+        [
+          "hasFacts",
+          "(relation: string) => boolean"
+        ],
+        [
+          "isComplete",
+          "(relation: string) => boolean"
+        ]
       ],
       "returns": "MagicProgram | undefined",
       "body": [
         "begin",
-        ["define", "threeValued", ["threeValuedRelations", "rules"]],
-        ["define", "derived", ["new", "Map<string, boolean>"]],
+        [
+          "define",
+          "threeValued",
+          [
+            "threeValuedRelations",
+            "rules"
+          ]
+        ],
+        [
+          "define",
+          "derived",
+          [
+            "new",
+            "Map<string, boolean>"
+          ]
+        ],
         [
           "for-of",
           "rule",
@@ -783,19 +1716,54 @@
             "plain",
             [
               "and",
-              ["=", [".", [".", "rule", "aggregates"], "length"], 0],
-              ["=", [".", "rule", "invents"], ["undefined"]]
+              [
+                "=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "rule",
+                    "aggregates"
+                  ],
+                  "length"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "rule",
+                  "invents"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
             ]
           ],
           [
             "for-of",
-            ["destr", "{ relation }", ["relation"]],
-            ["headsOf", "rule"],
+            [
+              "destr",
+              "{ relation }",
+              [
+                "relation"
+              ]
+            ],
+            [
+              "headsOf",
+              "rule"
+            ],
             [
               ".call",
               "derived",
               "set",
-              [".", "relation", "name"],
+              [
+                ".",
+                "relation",
+                "name"
+              ],
               [
                 "and",
                 [
@@ -803,14 +1771,32 @@
                   "plain",
                   [
                     "not",
-                    [".call", "threeValued", "has", [".", "relation", "name"]]
+                    [
+                      ".call",
+                      "threeValued",
+                      "has",
+                      [
+                        ".",
+                        "relation",
+                        "name"
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "not",
                   [
                     "=",
-                    [".call", "derived", "get", [".", "relation", "name"]],
+                    [
+                      ".call",
+                      "derived",
+                      "get",
+                      [
+                        ".",
+                        "relation",
+                        "name"
+                      ]
+                    ],
                     false
                   ]
                 ]
@@ -827,11 +1813,28 @@
             "rules",
             [
               "lambda",
-              ["relation"],
+              [
+                "relation"
+              ],
               [
                 "and",
-                ["=", [".call", "derived", "get", "relation"], true],
-                ["not", ["isComplete", "relation"]]
+                [
+                  "=",
+                  [
+                    ".call",
+                    "derived",
+                    "get",
+                    "relation"
+                  ],
+                  true
+                ],
+                [
+                  "not",
+                  [
+                    "isComplete",
+                    "relation"
+                  ]
+                ]
               ]
             ],
             "hasFacts"
@@ -846,15 +1849,41 @@
             "map",
             [
               "lambda",
-              ["body"],
-              [".call", "rewrite", "body", "body", ["undefined"], true]
+              [
+                "body"
+              ],
+              [
+                ".call",
+                "rewrite",
+                "body",
+                "body",
+                [
+                  "undefined"
+                ],
+                true
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["not", [".", "rewrite", "directed"]],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "not",
+            [
+              ".",
+              "rewrite",
+              "directed"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "return",
@@ -865,14 +1894,38 @@
               [],
               [
                 "begin",
-                [".call", "rewrite", "drain"],
+                [
+                  ".call",
+                  "rewrite",
+                  "drain"
+                ],
                 [
                   "return",
                   [
                     "object/spread",
-                    ["kv", "bodies", "rewritten"],
-                    ["kv", "facts", [".", "rewrite", "facts"]],
-                    ["kv", "rules", [".", "rewrite", "rules"]]
+                    [
+                      "kv",
+                      "bodies",
+                      "rewritten"
+                    ],
+                    [
+                      "kv",
+                      "facts",
+                      [
+                        ".",
+                        "rewrite",
+                        "facts"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "rules",
+                      [
+                        ".",
+                        "rewrite",
+                        "rules"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -891,16 +1944,45 @@
           "=",
           [
             "originalName",
-            ["adornedName", "path", ["array/make", true, false]]
+            [
+              "adornedName",
+              "path",
+              [
+                "array/make",
+                true,
+                false
+              ]
+            ]
           ],
           "path"
         ],
         [
           "=",
-          ["originalName", ["magicName", "path", ["array/make", true, false]]],
+          [
+            "originalName",
+            [
+              "magicName",
+              "path",
+              [
+                "array/make",
+                true,
+                false
+              ]
+            ]
+          ],
           "path"
         ],
-        ["=", ["factsOf", ["factsName", "path"]], "path"]
+        [
+          "=",
+          [
+            "factsOf",
+            [
+              "factsName",
+              "path"
+            ]
+          ],
+          "path"
+        ]
       ]
     }
   ]

@@ -1,46 +1,83 @@
 {
   "module": "sf-eval",
   "target": "packages/core/src/evaluation/special-forms/eval.ts",
+  "tier": "compiled-module",
   "description": "Lion `eval` special form dynamically evaluating JSON expressions in the current environment.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/evaluation/asking",
-      "names": ["answer", "isWriting"]
+      "names": [
+        "answer",
+        "isWriting"
+      ]
     },
     {
       "from": "@/evaluation/compiled",
-      "names": ["andThen", "Pending", "returned", "toEffect"],
-      "typeNames": ["Compiled"]
+      "names": [
+        "andThen",
+        "Pending",
+        "returned",
+        "toEffect"
+      ],
+      "typeNames": [
+        "Compiled"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "names": ["asWritten", "bodyOf", "predeclare", "topOf"],
-      "typeNames": ["Environment", "Scope"]
+      "names": [
+        "asWritten",
+        "bodyOf",
+        "predeclare",
+        "topOf"
+      ],
+      "typeNames": [
+        "Environment",
+        "Scope"
+      ]
     },
     {
       "from": "@/evaluation/evaluate.ts",
-      "names": ["compile"]
+      "names": [
+        "compile"
+      ]
     },
     {
       "from": "@/evaluation/hoisting",
-      "names": ["declaredIn", "definedIn"]
+      "names": [
+        "declaredIn",
+        "definedIn"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["DeferredCall", "isWaiting", "LogicValue", "nameFunctions"]
+      "names": [
+        "DeferredCall",
+        "isWaiting",
+        "LogicValue",
+        "nameFunctions"
+      ]
     },
     {
       "from": "@/schemas/evaluation",
-      "typeNames": ["EvalFormSchema"]
+      "typeNames": [
+        "EvalFormSchema"
+      ]
     },
     {
       "from": "@/schemas/lion-expression",
-      "names": ["decodeExpression"],
-      "typeNames": ["LionExpressionType"]
+      "names": [
+        "decodeExpression"
+      ],
+      "typeNames": [
+        "LionExpressionType"
+      ]
     }
   ],
   "constants": [
@@ -58,37 +95,102 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["code", "unknown"],
-        ["environment", "Environment"],
-        ["depth", "number"]
+        [
+          "code",
+          "unknown"
+        ],
+        [
+          "environment",
+          "Environment"
+        ],
+        [
+          "depth",
+          "number"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "andThen",
-        ["returned", ["decode", "code"], ["undefined"]],
+        [
+          "returned",
+          [
+            "decode",
+            "code"
+          ],
+          [
+            "undefined"
+          ]
+        ],
         "depth",
         [
           "lambda",
-          ["checked", "now"],
+          [
+            "checked",
+            "now"
+          ],
           [
             "begin",
-            ["define", "program", ["as", "checked", "LionExpressionType"]],
-            ["define", "scope", ["asWritten", "environment"]],
             [
-              "predeclare",
-              [".", ["bodyOf", "environment"], "bindings"],
-              ["definedIn", "program", "scope"]
+              "define",
+              "program",
+              [
+                "as",
+                "checked",
+                "LionExpressionType"
+              ]
+            ],
+            [
+              "define",
+              "scope",
+              [
+                "asWritten",
+                "environment"
+              ]
             ],
             [
               "predeclare",
-              [".", ["topOf", "environment"], "bindings"],
-              ["declaredIn", "program", "scope"]
+              [
+                ".",
+                [
+                  "bodyOf",
+                  "environment"
+                ],
+                "bindings"
+              ],
+              [
+                "definedIn",
+                "program",
+                "scope"
+              ]
+            ],
+            [
+              "predeclare",
+              [
+                ".",
+                [
+                  "topOf",
+                  "environment"
+                ],
+                "bindings"
+              ],
+              [
+                "declaredIn",
+                "program",
+                "scope"
+              ]
             ],
             [
               "return",
               [
                 "ts/call",
-                ["compile", "program", ["asWritten", "environment"]],
+                [
+                  "compile",
+                  "program",
+                  [
+                    "asWritten",
+                    "environment"
+                  ]
+                ],
                 "environment",
                 "now"
               ]
@@ -100,36 +202,79 @@
     {
       "name": "compileEval",
       "doc": "Evaluates its argument, then evaluates the result as code, in the scope the form was written in. Code that is not known yet waits.",
-      "localNames": ["_", "expression", "scope"],
+      "localNames": [
+        "_",
+        "expression",
+        "scope"
+      ],
       "runtimeOnly": true,
       "params": [
-        ["[_, expression]", "typeof EvalFormSchema.Type"],
-        ["scope", "Scope | undefined"]
+        [
+          "[_, expression]",
+          "typeof EvalFormSchema.Type"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "Compiled",
       "body": [
         "begin",
-        ["define", "code", ["compile", "expression", "scope"]],
+        [
+          "define",
+          "code",
+          [
+            "compile",
+            "expression",
+            "scope"
+          ]
+        ],
         [
           "return",
           [
             "lambda",
-            ["environment", "depth"],
+            [
+              "environment",
+              "depth"
+            ],
             [
               "andThen",
-              ["code", "environment", "depth"],
+              [
+                "code",
+                "environment",
+                "depth"
+              ],
               "depth",
               [
                 "lambda",
-                ["made", "now"],
+                [
+                  "made",
+                  "now"
+                ],
                 [
                   "begin",
                   [
                     "if",
-                    ["not", ["instanceof", "made", "LogicValue"]],
+                    [
+                      "not",
+                      [
+                        "instanceof",
+                        "made",
+                        "LogicValue"
+                      ]
+                    ],
                     [
                       "begin",
-                      ["return", ["runCode", "made", "environment", "now"]]
+                      [
+                        "return",
+                        [
+                          "runCode",
+                          "made",
+                          "environment",
+                          "now"
+                        ]
+                      ]
                     ]
                   ],
                   [
@@ -137,7 +282,12 @@
                     "run",
                     [
                       "lambda",
-                      [["later", "unknown"]],
+                      [
+                        [
+                          "later",
+                          "unknown"
+                        ]
+                      ],
                       [
                         ".call",
                         "Effect",
@@ -145,7 +295,15 @@
                         [
                           "lambda",
                           [],
-                          ["toEffect", ["runCode", "later", "environment", 0]]
+                          [
+                            "toEffect",
+                            [
+                              "runCode",
+                              "later",
+                              "environment",
+                              0
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -160,7 +318,14 @@
                         "begin",
                         [
                           "nameFunctions",
-                          ["object/spread", ["kv", "eval", "run"]]
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "eval",
+                              "run"
+                            ]
+                          ]
                         ],
                         [
                           "return",
@@ -168,8 +333,14 @@
                             "new",
                             "DeferredCall",
                             "run",
-                            ["quote", "eval"],
-                            ["array/make", "made"]
+                            [
+                              "quote",
+                              "eval"
+                            ],
+                            [
+                              "array/make",
+                              "made"
+                            ]
                           ]
                         ]
                       ]
@@ -177,8 +348,19 @@
                   ],
                   [
                     "if",
-                    ["isWaiting", "made"],
-                    ["begin", ["return", ["wait"]]]
+                    [
+                      "isWaiting",
+                      "made"
+                    ],
+                    [
+                      "begin",
+                      [
+                        "return",
+                        [
+                          "wait"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "return",
@@ -192,12 +374,21 @@
                         "isWriting",
                         [
                           "lambda",
-                          ["writing"],
+                          [
+                            "writing"
+                          ],
                           [
                             "cond",
                             [
                               "writing",
-                              [".call", "Effect", "succeed", ["wait"]]
+                              [
+                                ".call",
+                                "Effect",
+                                "succeed",
+                                [
+                                  "wait"
+                                ]
+                              ]
                             ],
                             [
                               "else",
@@ -205,7 +396,10 @@
                                 ".call",
                                 "Effect",
                                 "flatMap",
-                                ["answer", "made"],
+                                [
+                                  "answer",
+                                  "made"
+                                ],
                                 "run"
                               ]
                             ]
@@ -222,22 +416,5 @@
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "eval argument count is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

@@ -1,27 +1,41 @@
 {
   "module": "prolly",
   "target": "packages/core/src/logic/prolly.ts",
+  "tier": "compiled-module",
   "description": "Content-addressed Prolly B-tree providing deterministic chunking, structural sharing, and O(diff) tree diffs.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["errorMessage", "LogicError"]
+      "names": [
+        "errorMessage",
+        "LogicError"
+      ]
     },
     {
       "from": "@/evaluation/wire",
-      "names": ["decodeWire", "encodeWire"]
+      "names": [
+        "decodeWire",
+        "encodeWire"
+      ]
     },
     {
       "from": "@/logic/database",
-      "typeNames": ["LogicDatabase"]
+      "typeNames": [
+        "LogicDatabase"
+      ]
     },
     {
       "from": "@/logic/envelope",
-      "names": ["canonicalJson", "sha256Hex"]
+      "names": [
+        "canonicalJson",
+        "sha256Hex"
+      ]
     },
     {
       "from": "@/logic/prolly-kernel",
@@ -38,16 +52,27 @@
     },
     {
       "from": "@/logic/snapshot",
-      "names": ["databaseSnapshotParts", "loadDatabase", "snapshotWriter"],
-      "typeNames": ["SnapshotOptions"]
+      "names": [
+        "databaseSnapshotParts",
+        "loadDatabase",
+        "snapshotWriter"
+      ],
+      "typeNames": [
+        "SnapshotOptions"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["valueKey", "write"]
+      "names": [
+        "valueKey",
+        "write"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluationError"]
+      "typeNames": [
+        "EvaluationError"
+      ]
     }
   ],
   "interfaces": {
@@ -80,7 +105,10 @@
         {
           "name": "blocks",
           "modifiers": "private readonly",
-          "init": ["new", "Map<string, ProllyNode>"]
+          "init": [
+            "new",
+            "Map<string, ProllyNode>"
+          ]
         }
       ],
       "methods": [
@@ -89,11 +117,30 @@
           "name": "size",
           "params": [],
           "returns": "number",
-          "body": ["begin", ["return", [".", [".", "this", "blocks"], "size"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                [
+                  ".",
+                  "this",
+                  "blocks"
+                ],
+                "size"
+              ]
+            ]
+          ]
         },
         {
           "name": "get",
-          "params": [["hash", "string"]],
+          "params": [
+            [
+              "hash",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<ProllyNode | undefined, LogicError>",
           "body": [
             "begin",
@@ -106,7 +153,16 @@
                 [
                   "lambda",
                   [],
-                  [".call", [".", "this", "blocks"], "get", "hash"]
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "blocks"
+                    ],
+                    "get",
+                    "hash"
+                  ]
                 ]
               ]
             ]
@@ -114,7 +170,12 @@
         },
         {
           "name": "has",
-          "params": [["hash", "string"]],
+          "params": [
+            [
+              "hash",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<boolean, LogicError>",
           "body": [
             "begin",
@@ -127,7 +188,16 @@
                 [
                   "lambda",
                   [],
-                  [".call", [".", "this", "blocks"], "has", "hash"]
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "blocks"
+                    ],
+                    "has",
+                    "hash"
+                  ]
                 ]
               ]
             ]
@@ -135,7 +205,16 @@
         },
         {
           "name": "put",
-          "params": [["hash", "string"], ["node", "ProllyNode"]],
+          "params": [
+            [
+              "hash",
+              "string"
+            ],
+            [
+              "node",
+              "ProllyNode"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -154,13 +233,26 @@
                       "if",
                       [
                         "not",
-                        [".call", [".", "this", "blocks"], "has", "hash"]
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "this",
+                            "blocks"
+                          ],
+                          "has",
+                          "hash"
+                        ]
                       ],
                       [
                         "begin",
                         [
                           ".call",
-                          [".", "this", "blocks"],
+                          [
+                            ".",
+                            "this",
+                            "blocks"
+                          ],
                           "set",
                           "hash",
                           "node"
@@ -183,7 +275,10 @@
         {
           "name": "cache",
           "modifiers": "private readonly",
-          "init": ["new", "Map<string, ProllyNode>"]
+          "init": [
+            "new",
+            "Map<string, ProllyNode>"
+          ]
         },
         {
           "name": "maxBlocks",
@@ -215,15 +310,39 @@
         {
           "kind": "constructor",
           "name": "constructor",
-          "params": [["backing", "BlockStore"], ["maxBlocks", "", 256]],
+          "params": [
+            [
+              "backing",
+              "BlockStore"
+            ],
+            [
+              "maxBlocks",
+              "",
+              256
+            ]
+          ],
           "body": [
             "begin",
-            ["set-prop!", "this", "backing", "backing"],
+            [
+              "set-prop!",
+              "this",
+              "backing",
+              "backing"
+            ],
             [
               "set-prop!",
               "this",
               "maxBlocks",
-              [".call", ["global", "Math"], "max", 1, "maxBlocks"]
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                1,
+                "maxBlocks"
+              ]
             ]
           ]
         },
@@ -237,11 +356,55 @@
               "return",
               [
                 "object/spread",
-                ["kv", "evictions", [".", "this", "_evictions"]],
-                ["kv", "hits", [".", "this", "_hits"]],
-                ["kv", "maxBlocks", [".", "this", "maxBlocks"]],
-                ["kv", "misses", [".", "this", "_misses"]],
-                ["kv", "size", [".", [".", "this", "cache"], "size"]]
+                [
+                  "kv",
+                  "evictions",
+                  [
+                    ".",
+                    "this",
+                    "_evictions"
+                  ]
+                ],
+                [
+                  "kv",
+                  "hits",
+                  [
+                    ".",
+                    "this",
+                    "_hits"
+                  ]
+                ],
+                [
+                  "kv",
+                  "maxBlocks",
+                  [
+                    ".",
+                    "this",
+                    "maxBlocks"
+                  ]
+                ],
+                [
+                  "kv",
+                  "misses",
+                  [
+                    ".",
+                    "this",
+                    "_misses"
+                  ]
+                ],
+                [
+                  "kv",
+                  "size",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "cache"
+                    ],
+                    "size"
+                  ]
+                ]
               ]
             ]
           ]
@@ -252,26 +415,79 @@
           "returns": "void",
           "body": [
             "begin",
-            ["stmt", [".call", [".", "this", "cache"], "clear"]]
+            [
+              "stmt",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "cache"
+                ],
+                "clear"
+              ]
+            ]
           ]
         },
         {
           "modifiers": "private",
           "name": "remember",
-          "params": [["hash", "string"], ["node", "ProllyNode"]],
+          "params": [
+            [
+              "hash",
+              "string"
+            ],
+            [
+              "node",
+              "ProllyNode"
+            ]
+          ],
           "returns": "void",
           "body": [
             "begin",
             [
               "if",
-              [".call", [".", "this", "cache"], "has", "hash"],
-              ["begin", [".call", [".", "this", "cache"], "delete", "hash"]],
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "cache"
+                ],
+                "has",
+                "hash"
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "cache"
+                  ],
+                  "delete",
+                  "hash"
+                ]
+              ],
               [
                 "if",
                 [
                   "number/greaterThanOrEqualTo",
-                  [".", [".", "this", "cache"], "size"],
-                  [".", "this", "maxBlocks"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "cache"
+                    ],
+                    "size"
+                  ],
+                  [
+                    ".",
+                    "this",
+                    "maxBlocks"
+                  ]
                 ],
                 [
                   "begin",
@@ -282,7 +498,15 @@
                       ".",
                       [
                         ".call",
-                        [".call", [".", "this", "cache"], "keys"],
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "this",
+                            "cache"
+                          ],
+                          "keys"
+                        ],
                         "next"
                       ],
                       "value"
@@ -290,22 +514,67 @@
                   ],
                   [
                     "if",
-                    ["not", ["=", "oldest", ["undefined"]]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "oldest",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     [
                       "begin",
-                      [".call", [".", "this", "cache"], "delete", "oldest"],
-                      ["assign", [".", "this", "_evictions"], "+=", 1]
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "cache"
+                        ],
+                        "delete",
+                        "oldest"
+                      ],
+                      [
+                        "assign",
+                        [
+                          ".",
+                          "this",
+                          "_evictions"
+                        ],
+                        "+=",
+                        1
+                      ]
                     ]
                   ]
                 ]
               ]
             ],
-            ["stmt", [".call", [".", "this", "cache"], "set", "hash", "node"]]
+            [
+              "stmt",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "cache"
+                ],
+                "set",
+                "hash",
+                "node"
+              ]
+            ]
           ]
         },
         {
           "name": "get",
-          "params": [["hash", "string"]],
+          "params": [
+            [
+              "hash",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<ProllyNode | undefined, LogicError>",
           "body": [
             "begin",
@@ -317,51 +586,175 @@
                 [
                   "define",
                   "cached",
-                  [".call", [".", "this", "cache"], "get", "hash"]
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "cache"
+                    ],
+                    "get",
+                    "hash"
+                  ]
                 ],
                 [
                   "if",
-                  ["not", ["=", "cached", ["undefined"]]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "cached",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
                   [
                     "begin",
-                    ["assign", [".", "this", "_hits"], "+=", 1],
-                    [".call", "this", "remember", "hash", "cached"],
-                    ["return", "cached"]
+                    [
+                      "assign",
+                      [
+                        ".",
+                        "this",
+                        "_hits"
+                      ],
+                      "+=",
+                      1
+                    ],
+                    [
+                      ".call",
+                      "this",
+                      "remember",
+                      "hash",
+                      "cached"
+                    ],
+                    [
+                      "return",
+                      "cached"
+                    ]
                   ]
                 ],
-                ["assign", [".", "this", "_misses"], "+=", 1],
+                [
+                  "assign",
+                  [
+                    ".",
+                    "this",
+                    "_misses"
+                  ],
+                  "+=",
+                  1
+                ],
                 [
                   "define",
                   "loaded",
-                  ["yield*", [".call", [".", "this", "backing"], "get", "hash"]]
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "backing"
+                      ],
+                      "get",
+                      "hash"
+                    ]
+                  ]
                 ],
                 [
                   "if",
-                  ["not", ["=", "loaded", ["undefined"]]],
-                  ["begin", [".call", "this", "remember", "hash", "loaded"]]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "loaded",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      ".call",
+                      "this",
+                      "remember",
+                      "hash",
+                      "loaded"
+                    ]
+                  ]
                 ],
-                ["return", "loaded"]
+                [
+                  "return",
+                  "loaded"
+                ]
               ]
             ]
           ]
         },
         {
           "name": "has",
-          "params": [["hash", "string"]],
+          "params": [
+            [
+              "hash",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<boolean, LogicError>",
           "body": [
             "begin",
             [
               "if",
-              [".call", [".", "this", "cache"], "has", "hash"],
-              ["begin", ["return", [".call", "Effect", "succeed", true]]]
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "cache"
+                ],
+                "has",
+                "hash"
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    true
+                  ]
+                ]
+              ]
             ],
-            ["return", [".call", [".", "this", "backing"], "has", "hash"]]
+            [
+              "return",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "backing"
+                ],
+                "has",
+                "hash"
+              ]
+            ]
           ]
         },
         {
           "name": "put",
-          "params": [["hash", "string"], ["node", "ProllyNode"]],
+          "params": [
+            [
+              "hash",
+              "string"
+            ],
+            [
+              "node",
+              "ProllyNode"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -371,13 +764,32 @@
                 ".call",
                 "Effect",
                 "map",
-                [".call", [".", "this", "backing"], "put", "hash", "node"],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "backing"
+                  ],
+                  "put",
+                  "hash",
+                  "node"
+                ],
                 [
                   "lambda",
                   [],
                   [
                     "begin",
-                    ["stmt", [".call", "this", "remember", "hash", "node"]]
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "this",
+                        "remember",
+                        "hash",
+                        "node"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -393,7 +805,16 @@
       "doc": "Deterministic multiplicative hash of a key + level for boundary decisions.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["key", "string"], ["level", "number"]],
+      "params": [
+        [
+          "key",
+          "string"
+        ],
+        [
+          "level",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
@@ -402,15 +823,40 @@
           "hash",
           [
             "number/remainder",
-            ["number/add", ["number/multiply", "level", 131], 17],
+            [
+              "number/add",
+              [
+                "number/multiply",
+                "level",
+                131
+              ],
+              17
+            ],
             "HASH_MOD"
           ]
         ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", [".", "key", "length"]],
-          ["assign", "i", "+=", 1],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "key",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
           [
             "set!",
             "hash",
@@ -420,8 +866,17 @@
                 "number/add",
                 [
                   "number/add",
-                  ["number/multiply", "hash", "HASH_BASE"],
-                  [".call", "key", "charCodeAt", "i"]
+                  [
+                    "number/multiply",
+                    "hash",
+                    "HASH_BASE"
+                  ],
+                  [
+                    ".call",
+                    "key",
+                    "charCodeAt",
+                    "i"
+                  ]
                 ],
                 1
               ],
@@ -429,7 +884,10 @@
             ]
           ]
         ],
-        ["return", "hash"]
+        [
+          "return",
+          "hash"
+        ]
       ]
     },
     {
@@ -438,11 +896,26 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["key", "string"],
-        ["level", "number"],
-        ["chunkLen", "number"],
-        ["minChunk", "number"],
-        ["target", "number"]
+        [
+          "key",
+          "string"
+        ],
+        [
+          "level",
+          "number"
+        ],
+        [
+          "chunkLen",
+          "number"
+        ],
+        [
+          "minChunk",
+          "number"
+        ],
+        [
+          "target",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
@@ -450,14 +923,23 @@
         "chunkLen",
         "minChunk",
         "target",
-        ["hashKeyAtLevel", "key", "level"]
+        [
+          "hashKeyAtLevel",
+          "key",
+          "level"
+        ]
       ]
     },
     {
       "name": "missingBlockError",
       "export": false,
       "runtimeOnly": true,
-      "params": [["hash", "string"]],
+      "params": [
+        [
+          "hash",
+          "string"
+        ]
+      ],
       "returns": "LogicError",
       "body": [
         "new",
@@ -469,9 +951,15 @@
             "message",
             [
               "template",
-              ["quote", "Missing Prolly block \""],
+              [
+                "quote",
+                "Missing Prolly block \""
+              ],
               "hash",
-              ["quote", "\"."]
+              [
+                "quote",
+                "\"."
+              ]
             ]
           ]
         ]
@@ -481,7 +969,16 @@
       "name": "putNode",
       "export": false,
       "runtimeOnly": true,
-      "params": [["node", "ProllyNode"], ["store", "BlockStore"]],
+      "params": [
+        [
+          "node",
+          "ProllyNode"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ]
+      ],
       "returns": "Effect.Effect<string, LogicError>",
       "body": [
         "effect/gen",
@@ -490,42 +987,121 @@
           "hash",
           [
             "yield*",
-            ["sha256Hex", [".call", ["global", "JSON"], "stringify", "node"]]
+            [
+              "sha256Hex",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                "node"
+              ]
+            ]
           ]
         ],
-        ["define", "exists", ["yield*", [".call", "store", "has", "hash"]]],
+        [
+          "define",
+          "exists",
+          [
+            "yield*",
+            [
+              ".call",
+              "store",
+              "has",
+              "hash"
+            ]
+          ]
+        ],
         [
           "if",
-          ["not", "exists"],
-          ["begin", ["yield*", [".call", "store", "put", "hash", "node"]]]
+          [
+            "not",
+            "exists"
+          ],
+          [
+            "begin",
+            [
+              "yield*",
+              [
+                ".call",
+                "store",
+                "put",
+                "hash",
+                "node"
+              ]
+            ]
+          ]
         ],
-        ["return", "hash"]
+        [
+          "return",
+          "hash"
+        ]
       ]
     },
     {
       "name": "readNode",
       "export": false,
       "runtimeOnly": true,
-      "params": [["hash", "string"], ["store", "BlockStore"]],
+      "params": [
+        [
+          "hash",
+          "string"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ]
+      ],
       "returns": "Effect.Effect<ProllyNode, LogicError>",
       "body": [
         "effect/gen",
-        ["define", "node", ["yield*", [".call", "store", "get", "hash"]]],
+        [
+          "define",
+          "node",
+          [
+            "yield*",
+            [
+              ".call",
+              "store",
+              "get",
+              "hash"
+            ]
+          ]
+        ],
         [
           "if",
-          ["=", "node", ["undefined"]],
+          [
+            "=",
+            "node",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
               "return",
               [
                 "yield*",
-                [".call", "Effect", "fail", ["missingBlockError", "hash"]]
+                [
+                  ".call",
+                  "Effect",
+                  "fail",
+                  [
+                    "missingBlockError",
+                    "hash"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", "node"]
+        [
+          "return",
+          "node"
+        ]
       ]
     },
     {
@@ -533,13 +1109,26 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["entries", "readonly ProllyEntry[]"],
-        ["mutations?", "ReadonlyMap<string, string | undefined>"]
+        [
+          "entries",
+          "readonly ProllyEntry[]"
+        ],
+        [
+          "mutations?",
+          "ReadonlyMap<string, string | undefined>"
+        ]
       ],
       "returns": "ProllyEntry[]",
       "body": [
         "begin",
-        ["define", "merged", ["new", "Map<string, string>"]],
+        [
+          "define",
+          "merged",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
         [
           "for-of",
           "entry",
@@ -548,24 +1137,67 @@
             ".call",
             "merged",
             "set",
-            [".", "entry", "key"],
-            [".", "entry", "value"]
+            [
+              ".",
+              "entry",
+              "key"
+            ],
+            [
+              ".",
+              "entry",
+              "value"
+            ]
           ]
         ],
         [
           "if",
-          ["not", ["=", "mutations", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "mutations",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
               "for-of",
-              ["key", "value"],
+              [
+                "key",
+                "value"
+              ],
               "mutations",
               [
                 "if",
-                ["=", "value", ["undefined"]],
-                ["begin", [".call", "merged", "delete", "key"]],
-                ["begin", [".call", "merged", "set", "key", "value"]]
+                [
+                  "=",
+                  "value",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "merged",
+                    "delete",
+                    "key"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "merged",
+                    "set",
+                    "key",
+                    "value"
+                  ]
+                ]
               ]
             ]
           ]
@@ -576,23 +1208,60 @@
             ".call",
             [
               ".call",
-              ["array/make", ["spread", [".call", "merged", "entries"]]],
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".call",
+                    "merged",
+                    "entries"
+                  ]
+                ]
+              ],
               "sort",
               [
                 "lambda",
-                ["[a]", "[b]"],
-                ["compareKeys", "a", "b"],
+                [
+                  "[a]",
+                  "[b]"
+                ],
+                [
+                  "compareKeys",
+                  "a",
+                  "b"
+                ],
                 "",
-                ["a", "b"]
+                [
+                  "a",
+                  "b"
+                ]
               ]
             ],
             "map",
             [
               "lambda",
-              ["[key, value]"],
-              ["object/spread", ["kv", "key", "key"], ["kv", "value", "value"]],
+              [
+                "[key, value]"
+              ],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "key",
+                  "key"
+                ],
+                [
+                  "kv",
+                  "value",
+                  "value"
+                ]
+              ],
               "",
-              ["key", "value"]
+              [
+                "key",
+                "value"
+              ]
             ]
           ]
         ]
@@ -604,41 +1273,159 @@
       "typeParams": "T",
       "runtimeOnly": true,
       "params": [
-        ["items", "readonly T[]"],
-        ["level", "number"],
-        ["store", "BlockStore"],
-        ["minChunk", "number"],
-        ["target", "number"],
-        ["keyOf", "(item: T) => string"],
-        ["countOf", "(item: T) => number"],
-        ["toNode", "(chunk: T[]) => ProllyNode"]
+        [
+          "items",
+          "readonly T[]"
+        ],
+        [
+          "level",
+          "number"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "minChunk",
+          "number"
+        ],
+        [
+          "target",
+          "number"
+        ],
+        [
+          "keyOf",
+          "(item: T) => string"
+        ],
+        [
+          "countOf",
+          "(item: T) => number"
+        ],
+        [
+          "toNode",
+          "(chunk: T[]) => ProllyNode"
+        ]
       ],
       "returns": "Effect.Effect<ProllyPointer[], LogicError>",
       "body": [
         "effect/gen",
-        ["define", "out", ["array/make"], "ProllyPointer[]"],
-        ["let", "chunk", ["array/make"], "T[]"],
-        ["let", "count", 0],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "ProllyPointer[]"
+        ],
+        [
+          "let",
+          "chunk",
+          [
+            "array/make"
+          ],
+          "T[]"
+        ],
+        [
+          "let",
+          "count",
+          0
+        ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", [".", "items", "length"]],
-          ["assign", "i", "+=", 1],
-          ["define", "item", ["index", "items", "i"]],
-          ["if", ["=", "item", ["undefined"]], ["begin", ["continue"]]],
-          [".call", "chunk", "push", "item"],
-          ["assign", "count", "+=", ["countOf", "item"]],
-          ["define", "maxKey", ["keyOf", "item"]],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "items",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "item",
+            [
+              "index",
+              "items",
+              "i"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "item",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "chunk",
+            "push",
+            "item"
+          ],
+          [
+            "assign",
+            "count",
+            "+=",
+            [
+              "countOf",
+              "item"
+            ]
+          ],
+          [
+            "define",
+            "maxKey",
+            [
+              "keyOf",
+              "item"
+            ]
+          ],
           [
             "if",
             [
               "or",
-              ["=", "i", ["number/subtract", [".", "items", "length"], 1]],
+              [
+                "=",
+                "i",
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "items",
+                    "length"
+                  ],
+                  1
+                ]
+              ],
               [
                 "isBoundary",
                 "maxKey",
                 "level",
-                [".", "chunk", "length"],
+                [
+                  ".",
+                  "chunk",
+                  "length"
+                ],
                 "minChunk",
                 "target"
               ]
@@ -648,7 +1435,17 @@
               [
                 "define",
                 "hash",
-                ["yield*", ["putNode", ["toNode", "chunk"], "store"]]
+                [
+                  "yield*",
+                  [
+                    "putNode",
+                    [
+                      "toNode",
+                      "chunk"
+                    ],
+                    "store"
+                  ]
+                ]
               ],
               [
                 ".call",
@@ -656,17 +1453,42 @@
                 "push",
                 [
                   "object/spread",
-                  ["kv", "count", "count"],
-                  ["kv", "hash", "hash"],
-                  ["kv", "maxKey", "maxKey"]
+                  [
+                    "kv",
+                    "count",
+                    "count"
+                  ],
+                  [
+                    "kv",
+                    "hash",
+                    "hash"
+                  ],
+                  [
+                    "kv",
+                    "maxKey",
+                    "maxKey"
+                  ]
                 ]
               ],
-              ["set!", "chunk", ["array/make"]],
-              ["set!", "count", 0]
+              [
+                "set!",
+                "chunk",
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "set!",
+                "count",
+                0
+              ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -674,10 +1496,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["sorted", "readonly ProllyEntry[]"],
-        ["store", "BlockStore"],
-        ["minChunk", "number"],
-        ["target", "number"]
+        [
+          "sorted",
+          "readonly ProllyEntry[]"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "minChunk",
+          "number"
+        ],
+        [
+          "target",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<ProllyPointer[], LogicError>",
       "body": [
@@ -687,15 +1521,39 @@
         "store",
         "minChunk",
         "target",
-        ["lambda", ["entry"], [".", "entry", "key"]],
-        ["lambda", [], 1],
         [
           "lambda",
-          ["entries"],
+          [
+            "entry"
+          ],
+          [
+            ".",
+            "entry",
+            "key"
+          ]
+        ],
+        [
+          "lambda",
+          [],
+          1
+        ],
+        [
+          "lambda",
+          [
+            "entries"
+          ],
           [
             "object/spread",
-            ["kv", "entries", "entries"],
-            ["kv", "kind", "leaf"]
+            [
+              "kv",
+              "entries",
+              "entries"
+            ],
+            [
+              "kv",
+              "kind",
+              "leaf"
+            ]
           ]
         ]
       ]
@@ -704,12 +1562,33 @@
       "name": "resolveChunkBounds",
       "export": false,
       "runtimeOnly": true,
-      "params": [["options", "ProllyOptions"]],
+      "params": [
+        [
+          "options",
+          "ProllyOptions"
+        ]
+      ],
       "returns": "",
       "body": [
         "clampChunkBounds",
-        ["??", [".", "options", "targetChunkEntries"], "DEFAULT_TARGET_CHUNK"],
-        ["??", [".", "options", "minChunkEntries"], "DEFAULT_MIN_CHUNK"]
+        [
+          "??",
+          [
+            ".",
+            "options",
+            "targetChunkEntries"
+          ],
+          "DEFAULT_TARGET_CHUNK"
+        ],
+        [
+          "??",
+          [
+            ".",
+            "options",
+            "minChunkEntries"
+          ],
+          "DEFAULT_MIN_CHUNK"
+        ]
       ]
     },
     {
@@ -717,17 +1596,37 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["leaves", "ProllyPointer[]"],
-        ["store", "BlockStore"],
-        ["minChunk", "number"],
-        ["target", "number"]
+        [
+          "leaves",
+          "ProllyPointer[]"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "minChunk",
+          "number"
+        ],
+        [
+          "target",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<ProllyRoot, LogicError>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["=", [".", "leaves", "length"], 0],
+          [
+            "=",
+            [
+              ".",
+              "leaves",
+              "length"
+            ],
+            0
+          ],
           [
             "begin",
             [
@@ -739,8 +1638,18 @@
                   "putNode",
                   [
                     "object/spread",
-                    ["kv", "entries", ["array/make"]],
-                    ["kv", "kind", "leaf"]
+                    [
+                      "kv",
+                      "entries",
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "kind",
+                      "leaf"
+                    ]
                   ],
                   "store"
                 ]
@@ -750,18 +1659,46 @@
               "return",
               [
                 "object/spread",
-                ["kv", "count", 0],
-                ["kv", "hash", "hash"],
-                ["kv", "height", 1]
+                [
+                  "kv",
+                  "count",
+                  0
+                ],
+                [
+                  "kv",
+                  "hash",
+                  "hash"
+                ],
+                [
+                  "kv",
+                  "height",
+                  1
+                ]
               ]
             ]
           ]
         ],
-        ["let", "current", "leaves"],
-        ["let", "height", 1],
+        [
+          "let",
+          "current",
+          "leaves"
+        ],
+        [
+          "let",
+          "height",
+          1
+        ],
         [
           "while",
-          ["number/greaterThan", [".", "current", "length"], 1],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "current",
+              "length"
+            ],
+            1
+          ],
           [
             "set!",
             "current",
@@ -774,30 +1711,101 @@
                 "store",
                 "minChunk",
                 "target",
-                ["lambda", ["ptr"], [".", "ptr", "maxKey"]],
-                ["lambda", ["ptr"], [".", "ptr", "count"]],
                 [
                   "lambda",
-                  ["children"],
+                  [
+                    "ptr"
+                  ],
+                  [
+                    ".",
+                    "ptr",
+                    "maxKey"
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "ptr"
+                  ],
+                  [
+                    ".",
+                    "ptr",
+                    "count"
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "children"
+                  ],
                   [
                     "object/spread",
-                    ["kv", "children", "children"],
-                    ["kv", "kind", "internal"]
+                    [
+                      "kv",
+                      "children",
+                      "children"
+                    ],
+                    [
+                      "kv",
+                      "kind",
+                      "internal"
+                    ]
                   ]
                 ]
               ]
             ]
           ],
-          ["assign", "height", "+=", 1]
+          [
+            "assign",
+            "height",
+            "+=",
+            1
+          ]
         ],
-        ["define", "top", ["index", "current", 0]],
+        [
+          "define",
+          "top",
+          [
+            "index",
+            "current",
+            0
+          ]
+        ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "count", ["??", ["?.", "top", "count"], 0]],
-            ["kv", "hash", ["??", ["?.", "top", "hash"], ""]],
-            ["kv", "height", "height"]
+            [
+              "kv",
+              "count",
+              [
+                "??",
+                [
+                  "?.",
+                  "top",
+                  "count"
+                ],
+                0
+              ]
+            ],
+            [
+              "kv",
+              "hash",
+              [
+                "??",
+                [
+                  "?.",
+                  "top",
+                  "hash"
+                ],
+                ""
+              ]
+            ],
+            [
+              "kv",
+              "height",
+              "height"
+            ]
           ]
         ]
       ]
@@ -807,9 +1815,21 @@
       "doc": "Builds a history-independent content-addressed Prolly tree from `entries` and stores its immutable chunks in `store`.",
       "runtimeOnly": true,
       "params": [
-        ["entries", "readonly ProllyEntry[]"],
-        ["store", "BlockStore"],
-        ["options", "ProllyOptions", ["object/spread"]]
+        [
+          "entries",
+          "readonly ProllyEntry[]"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "options",
+          "ProllyOptions",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "Effect.Effect<ProllyRoot, LogicError>",
       "body": [
@@ -817,21 +1837,53 @@
         [
           "define-destr",
           "{ minChunk, target }",
-          ["minChunk", "target"],
-          ["resolveChunkBounds", "options"]
+          [
+            "minChunk",
+            "target"
+          ],
+          [
+            "resolveChunkBounds",
+            "options"
+          ]
         ],
-        ["define", "sorted", ["mergeAffectedEntries", "entries"]],
+        [
+          "define",
+          "sorted",
+          [
+            "mergeAffectedEntries",
+            "entries"
+          ]
+        ],
         [
           "define",
           "leaves",
           [
             "cond",
-            [["=", [".", "sorted", "length"], 0], ["array/make"]],
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "sorted",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "array/make"
+              ]
+            ],
             [
               "else",
               [
                 "yield*",
-                ["buildLeaves", "sorted", "store", "minChunk", "target"]
+                [
+                  "buildLeaves",
+                  "sorted",
+                  "store",
+                  "minChunk",
+                  "target"
+                ]
               ]
             ]
           ]
@@ -840,7 +1892,13 @@
           "return",
           [
             "yield*",
-            ["assembleProllyRoot", "leaves", "store", "minChunk", "target"]
+            [
+              "assembleProllyRoot",
+              "leaves",
+              "store",
+              "minChunk",
+              "target"
+            ]
           ]
         ]
       ]
@@ -849,45 +1907,164 @@
       "name": "searchLeaf",
       "export": false,
       "runtimeOnly": true,
-      "params": [["entries", "readonly ProllyEntry[]"], ["key", "string"]],
+      "params": [
+        [
+          "entries",
+          "readonly ProllyEntry[]"
+        ],
+        [
+          "key",
+          "string"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "begin",
-        ["let", "lo", 0],
-        ["let", "hi", ["number/subtract", [".", "entries", "length"], 1]],
+        [
+          "let",
+          "lo",
+          0
+        ],
+        [
+          "let",
+          "hi",
+          [
+            "number/subtract",
+            [
+              ".",
+              "entries",
+              "length"
+            ],
+            1
+          ]
+        ],
         [
           "while",
-          ["number/lessThanOrEqualTo", "lo", "hi"],
+          [
+            "number/lessThanOrEqualTo",
+            "lo",
+            "hi"
+          ],
           [
             "define",
             "mid",
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "floor",
-              ["number/divide", ["number/add", "lo", "hi"], 2]
+              [
+                "number/divide",
+                [
+                  "number/add",
+                  "lo",
+                  "hi"
+                ],
+                2
+              ]
             ]
           ],
-          ["define", "item", ["index", "entries", "mid"]],
           [
-            "if",
-            ["=", "item", ["undefined"]],
-            ["begin", ["return", ["undefined"]]]
-          ],
-          ["define", "cmp", ["compareKeys", [".", "item", "key"], "key"]],
-          [
-            "if",
-            ["=", "cmp", 0],
-            ["begin", ["return", [".", "item", "value"]]]
+            "define",
+            "item",
+            [
+              "index",
+              "entries",
+              "mid"
+            ]
           ],
           [
             "if",
-            ["number/lessThan", "cmp", 0],
-            ["begin", ["set!", "lo", ["number/add", "mid", 1]]],
-            ["begin", ["set!", "hi", ["number/subtract", "mid", 1]]]
+            [
+              "=",
+              "item",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "cmp",
+            [
+              "compareKeys",
+              [
+                ".",
+                "item",
+                "key"
+              ],
+              "key"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "cmp",
+              0
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  ".",
+                  "item",
+                  "value"
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "number/lessThan",
+              "cmp",
+              0
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "lo",
+                [
+                  "number/add",
+                  "mid",
+                  1
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "hi",
+                [
+                  "number/subtract",
+                  "mid",
+                  1
+                ]
+              ]
+            ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -895,26 +2072,73 @@
       "doc": "Looks up a single key in O(log N) blocks.",
       "runtimeOnly": true,
       "params": [
-        ["root", "ProllyRoot"],
-        ["key", "string"],
-        ["store", "BlockStore"]
+        [
+          "root",
+          "ProllyRoot"
+        ],
+        [
+          "key",
+          "string"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ]
       ],
       "returns": "Effect.Effect<string | undefined, LogicError>",
       "body": [
         "effect/gen",
-        ["let", "hash", [".", "root", "hash"]],
+        [
+          "let",
+          "hash",
+          [
+            ".",
+            "root",
+            "hash"
+          ]
+        ],
         [
           "for",
           null,
           null,
           null,
-          ["define", "node", ["yield*", ["readNode", "hash", "store"]]],
+          [
+            "define",
+            "node",
+            [
+              "yield*",
+              [
+                "readNode",
+                "hash",
+                "store"
+              ]
+            ]
+          ],
           [
             "if",
-            ["=", [".", "node", "kind"], "leaf"],
+            [
+              "=",
+              [
+                ".",
+                "node",
+                "kind"
+              ],
+              "leaf"
+            ],
             [
               "begin",
-              ["return", ["searchLeaf", [".", "node", "entries"], "key"]]
+              [
+                "return",
+                [
+                  "searchLeaf",
+                  [
+                    ".",
+                    "node",
+                    "entries"
+                  ],
+                  "key"
+                ]
+              ]
             ]
           ],
           [
@@ -922,14 +2146,28 @@
             "child",
             [
               ".call",
-              [".", "node", "children"],
+              [
+                ".",
+                "node",
+                "children"
+              ],
               "find",
               [
                 "lambda",
-                ["ptr"],
+                [
+                  "ptr"
+                ],
                 [
                   "number/lessThanOrEqualTo",
-                  ["compareKeys", "key", [".", "ptr", "maxKey"]],
+                  [
+                    "compareKeys",
+                    "key",
+                    [
+                      ".",
+                      "ptr",
+                      "maxKey"
+                    ]
+                  ],
                   0
                 ]
               ]
@@ -937,10 +2175,32 @@
           ],
           [
             "if",
-            ["=", "child", ["undefined"]],
-            ["begin", ["return", ["undefined"]]]
+            [
+              "=",
+              "child",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
-          ["set!", "hash", [".", "child", "hash"]]
+          [
+            "set!",
+            "hash",
+            [
+              ".",
+              "child",
+              "hash"
+            ]
+          ]
         ]
       ]
     },
@@ -948,41 +2208,126 @@
       "name": "readProllyEntries",
       "doc": "Reads every key-value entry in sorted key order.",
       "runtimeOnly": true,
-      "params": [["root", "ProllyRoot"], ["store", "BlockStore"]],
+      "params": [
+        [
+          "root",
+          "ProllyRoot"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ]
+      ],
       "returns": "Effect.Effect<readonly ProllyEntry[], LogicError>",
-      "body": ["scanProllyRange", "root", "store"]
+      "body": [
+        "scanProllyRange",
+        "root",
+        "store"
+      ]
     },
     {
       "name": "walkBlockHashes",
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["hash", "string"],
-        ["store", "BlockStore"],
-        ["visited", "Set<string>"]
+        [
+          "hash",
+          "string"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "visited",
+          "Set<string>"
+        ]
       ],
       "returns": "Effect.Effect<void, LogicError>",
       "body": [
         "effect/gen",
-        ["if", [".call", "visited", "has", "hash"], ["begin", ["return"]]],
-        [".call", "visited", "add", "hash"],
-        ["define", "node", ["yield*", [".call", "store", "get", "hash"]]],
+        [
+          "if",
+          [
+            ".call",
+            "visited",
+            "has",
+            "hash"
+          ],
+          [
+            "begin",
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "visited",
+          "add",
+          "hash"
+        ],
+        [
+          "define",
+          "node",
+          [
+            "yield*",
+            [
+              ".call",
+              "store",
+              "get",
+              "hash"
+            ]
+          ]
+        ],
         [
           "if",
           [
             "or",
-            ["=", "node", ["undefined"]],
-            ["=", [".", "node", "kind"], "leaf"]
+            [
+              "=",
+              "node",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "node",
+                "kind"
+              ],
+              "leaf"
+            ]
           ],
-          ["begin", ["return"]]
+          [
+            "begin",
+            [
+              "return"
+            ]
+          ]
         ],
         [
           "for-of",
           "child",
-          [".", "node", "children"],
+          [
+            ".",
+            "node",
+            "children"
+          ],
           [
             "yield*",
-            ["walkBlockHashes", [".", "child", "hash"], "store", "visited"]
+            [
+              "walkBlockHashes",
+              [
+                ".",
+                "child",
+                "hash"
+              ],
+              "store",
+              "visited"
+            ]
           ]
         ]
       ]
@@ -992,33 +2337,89 @@
       "doc": "Collects every content-addressed block hash reachable from `root` into `visited` (skipping subtrees already marked). Used by mark-and-sweep GC.",
       "runtimeOnly": true,
       "params": [
-        ["root", "ProllyRoot"],
-        ["store", "BlockStore"],
-        ["visited", "", ["new", "Set<string>"]]
+        [
+          "root",
+          "ProllyRoot"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "visited",
+          "",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ]
       ],
       "returns": "Effect.Effect<ReadonlySet<string>, LogicError>",
       "body": [
         ".call",
         "Effect",
         "map",
-        ["walkBlockHashes", [".", "root", "hash"], "store", "visited"],
-        ["lambda", [], "visited"]
+        [
+          "walkBlockHashes",
+          [
+            ".",
+            "root",
+            "hash"
+          ],
+          "store",
+          "visited"
+        ],
+        [
+          "lambda",
+          [],
+          "visited"
+        ]
       ]
     },
     {
       "name": "isBelowRange",
       "export": false,
       "runtimeOnly": true,
-      "params": [["key", "string"], ["options", "ProllyRangeOptions"]],
+      "params": [
+        [
+          "key",
+          "string"
+        ],
+        [
+          "options",
+          "ProllyRangeOptions"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
         [
           "and",
-          ["not", ["=", [".", "options", "startKey"], ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "options",
+                "startKey"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "number/lessThan",
-            ["compareKeys", "key", [".", "options", "startKey"]],
+            [
+              "compareKeys",
+              "key",
+              [
+                ".",
+                "options",
+                "startKey"
+              ]
+            ],
             0
           ]
         ],
@@ -1026,12 +2427,45 @@
           "and",
           [
             "and",
-            ["not", ["=", [".", "options", "prefix"], ["undefined"]]],
-            ["not", [".call", "key", "startsWith", [".", "options", "prefix"]]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "prefix"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                "key",
+                "startsWith",
+                [
+                  ".",
+                  "options",
+                  "prefix"
+                ]
+              ]
+            ]
           ],
           [
             "number/lessThan",
-            ["compareKeys", "key", [".", "options", "prefix"]],
+            [
+              "compareKeys",
+              "key",
+              [
+                ".",
+                "options",
+                "prefix"
+              ]
+            ],
             0
           ]
         ]
@@ -1041,16 +2475,46 @@
       "name": "isPastRange",
       "export": false,
       "runtimeOnly": true,
-      "params": [["key", "string"], ["options", "ProllyRangeOptions"]],
+      "params": [
+        [
+          "key",
+          "string"
+        ],
+        [
+          "options",
+          "ProllyRangeOptions"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
         [
           "and",
-          ["not", ["=", [".", "options", "endKey"], ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "options",
+                "endKey"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "number/greaterThanOrEqualTo",
-            ["compareKeys", "key", [".", "options", "endKey"]],
+            [
+              "compareKeys",
+              "key",
+              [
+                ".",
+                "options",
+                "endKey"
+              ]
+            ],
             0
           ]
         ],
@@ -1058,12 +2522,45 @@
           "and",
           [
             "and",
-            ["not", ["=", [".", "options", "prefix"], ["undefined"]]],
-            ["not", [".call", "key", "startsWith", [".", "options", "prefix"]]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "prefix"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                "key",
+                "startsWith",
+                [
+                  ".",
+                  "options",
+                  "prefix"
+                ]
+              ]
+            ]
           ],
           [
             "number/greaterThan",
-            ["compareKeys", "key", [".", "options", "prefix"]],
+            [
+              "compareKeys",
+              "key",
+              [
+                ".",
+                "options",
+                "prefix"
+              ]
+            ],
             0
           ]
         ]
@@ -1074,17 +2571,46 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["entries", "readonly ProllyEntry[]"],
-        ["options", "ProllyRangeOptions | undefined"],
-        ["out", "ProllyEntry[]"]
+        [
+          "entries",
+          "readonly ProllyEntry[]"
+        ],
+        [
+          "options",
+          "ProllyRangeOptions | undefined"
+        ],
+        [
+          "out",
+          "ProllyEntry[]"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
         [
           "if",
-          ["=", "options", ["undefined"]],
-          ["begin", [".call", "out", "push", ["spread", "entries"]], ["return"]]
+          [
+            "=",
+            "options",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "out",
+              "push",
+              [
+                "spread",
+                "entries"
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
         ],
         [
           "for-of",
@@ -1094,26 +2620,83 @@
             "if",
             [
               "and",
-              ["not", ["=", [".", "options", "limit"], ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "options",
+                    "limit"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "number/greaterThanOrEqualTo",
-                [".", "out", "length"],
-                [".", "options", "limit"]
+                [
+                  ".",
+                  "out",
+                  "length"
+                ],
+                [
+                  ".",
+                  "options",
+                  "limit"
+                ]
               ]
             ],
-            ["begin", ["return"]]
+            [
+              "begin",
+              [
+                "return"
+              ]
+            ]
           ],
           [
             "if",
-            ["isBelowRange", [".", "entry", "key"], "options"],
-            ["begin", ["continue"]]
+            [
+              "isBelowRange",
+              [
+                ".",
+                "entry",
+                "key"
+              ],
+              "options"
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "if",
-            ["isPastRange", [".", "entry", "key"], "options"],
-            ["begin", ["return"]]
+            [
+              "isPastRange",
+              [
+                ".",
+                "entry",
+                "key"
+              ],
+              "options"
+            ],
+            [
+              "begin",
+              [
+                "return"
+              ]
+            ]
           ],
-          [".call", "out", "push", "entry"]
+          [
+            ".call",
+            "out",
+            "push",
+            "entry"
+          ]
         ]
       ]
     },
@@ -1122,14 +2705,41 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["options", "ProllyRangeOptions | undefined"],
-        ["count", "number"]
+        [
+          "options",
+          "ProllyRangeOptions | undefined"
+        ],
+        [
+          "count",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["not", ["=", ["?.", "options", "limit"], ["undefined"]]],
-        ["number/greaterThanOrEqualTo", "count", [".", "options", "limit"]]
+        [
+          "not",
+          [
+            "=",
+            [
+              "?.",
+              "options",
+              "limit"
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "count",
+          [
+            ".",
+            "options",
+            "limit"
+          ]
+        ]
       ]
     },
     {
@@ -1137,52 +2747,150 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["hash", "string"],
-        ["store", "BlockStore"],
-        ["options", "ProllyRangeOptions | undefined"],
-        ["out", "ProllyEntry[]"]
+        [
+          "hash",
+          "string"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "options",
+          "ProllyRangeOptions | undefined"
+        ],
+        [
+          "out",
+          "ProllyEntry[]"
+        ]
       ],
       "returns": "Effect.Effect<void, LogicError>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["atRangeLimit", "options", [".", "out", "length"]],
-          ["begin", ["return"]]
-        ],
-        ["define", "node", ["yield*", ["readNode", "hash", "store"]]],
-        [
-          "if",
-          ["=", [".", "node", "kind"], "leaf"],
+          [
+            "atRangeLimit",
+            "options",
+            [
+              ".",
+              "out",
+              "length"
+            ]
+          ],
           [
             "begin",
-            ["collectLeafRange", [".", "node", "entries"], "options", "out"],
-            ["return"]
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "node",
+          [
+            "yield*",
+            [
+              "readNode",
+              "hash",
+              "store"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "node",
+              "kind"
+            ],
+            "leaf"
+          ],
+          [
+            "begin",
+            [
+              "collectLeafRange",
+              [
+                ".",
+                "node",
+                "entries"
+              ],
+              "options",
+              "out"
+            ],
+            [
+              "return"
+            ]
           ]
         ],
         [
           "for-of",
           "child",
-          [".", "node", "children"],
+          [
+            ".",
+            "node",
+            "children"
+          ],
           [
             "if",
-            ["atRangeLimit", "options", [".", "out", "length"]],
-            ["begin", ["return"]]
+            [
+              "atRangeLimit",
+              "options",
+              [
+                ".",
+                "out",
+                "length"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return"
+              ]
+            ]
           ],
           [
             "if",
             [
               "and",
-              ["not", ["=", "options", ["undefined"]]],
-              ["isBelowRange", [".", "child", "maxKey"], "options"]
+              [
+                "not",
+                [
+                  "=",
+                  "options",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "isBelowRange",
+                [
+                  ".",
+                  "child",
+                  "maxKey"
+                ],
+                "options"
+              ]
             ],
-            ["begin", ["continue"]]
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "yield*",
             [
               "collectRangeEntries",
-              [".", "child", "hash"],
+              [
+                ".",
+                "child",
+                "hash"
+              ],
               "store",
               "options",
               "out"
@@ -1192,10 +2900,32 @@
             "if",
             [
               "and",
-              ["not", ["=", "options", ["undefined"]]],
-              ["isPastRange", [".", "child", "maxKey"], "options"]
+              [
+                "not",
+                [
+                  "=",
+                  "options",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "isPastRange",
+                [
+                  ".",
+                  "child",
+                  "maxKey"
+                ],
+                "options"
+              ]
             ],
-            ["begin", ["return"]]
+            [
+              "begin",
+              [
+                "return"
+              ]
+            ]
           ]
         ]
       ]
@@ -1205,25 +2935,48 @@
       "doc": "Scans entries within `[startKey, endKey)` or matching `prefix` in O(log N + K) blocks by pruning Prolly subtrees outside the requested key bounds.",
       "runtimeOnly": true,
       "params": [
-        ["root", "ProllyRoot"],
-        ["store", "BlockStore"],
-        ["options?", "ProllyRangeOptions"]
+        [
+          "root",
+          "ProllyRoot"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "options?",
+          "ProllyRangeOptions"
+        ]
       ],
       "returns": "Effect.Effect<readonly ProllyEntry[], LogicError>",
       "body": [
         "effect/gen",
-        ["define", "out", ["array/make"], "ProllyEntry[]"],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "ProllyEntry[]"
+        ],
         [
           "yield*",
           [
             "collectRangeEntries",
-            [".", "root", "hash"],
+            [
+              ".",
+              "root",
+              "hash"
+            ],
             "store",
             "options",
             "out"
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -1231,23 +2984,73 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["hash", "string"],
-        ["store", "BlockStore"],
-        ["out", "ProllyPointer[]"]
+        [
+          "hash",
+          "string"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "out",
+          "ProllyPointer[]"
+        ]
       ],
       "returns": "Effect.Effect<void, LogicError>",
       "body": [
         "effect/gen",
-        ["define", "node", ["yield*", ["readNode", "hash", "store"]]],
+        [
+          "define",
+          "node",
+          [
+            "yield*",
+            [
+              "readNode",
+              "hash",
+              "store"
+            ]
+          ]
+        ],
         [
           "if",
-          ["=", [".", "node", "kind"], "leaf"],
+          [
+            "=",
+            [
+              ".",
+              "node",
+              "kind"
+            ],
+            "leaf"
+          ],
           [
             "begin",
-            ["define", "last", [".call", [".", "node", "entries"], "at", -1]],
+            [
+              "define",
+              "last",
+              [
+                ".call",
+                [
+                  ".",
+                  "node",
+                  "entries"
+                ],
+                "at",
+                -1
+              ]
+            ],
             [
               "if",
-              ["not", ["=", "last", ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  "last",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "begin",
                 [
@@ -1256,34 +3059,100 @@
                   "push",
                   [
                     "object/spread",
-                    ["kv", "count", [".", [".", "node", "entries"], "length"]],
-                    ["kv", "hash", "hash"],
-                    ["kv", "maxKey", [".", "last", "key"]]
+                    [
+                      "kv",
+                      "count",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "node",
+                          "entries"
+                        ],
+                        "length"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "hash",
+                      "hash"
+                    ],
+                    [
+                      "kv",
+                      "maxKey",
+                      [
+                        ".",
+                        "last",
+                        "key"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["return"]
+            [
+              "return"
+            ]
           ]
         ],
         [
           "for-of",
           "child",
-          [".", "node", "children"],
+          [
+            ".",
+            "node",
+            "children"
+          ],
           [
             "define",
             "childNode",
-            ["yield*", ["readNode", [".", "child", "hash"], "store"]]
+            [
+              "yield*",
+              [
+                "readNode",
+                [
+                  ".",
+                  "child",
+                  "hash"
+                ],
+                "store"
+              ]
+            ]
           ],
           [
             "if",
-            ["=", [".", "childNode", "kind"], "leaf"],
-            ["begin", [".call", "out", "push", "child"]],
+            [
+              "=",
+              [
+                ".",
+                "childNode",
+                "kind"
+              ],
+              "leaf"
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "out",
+                "push",
+                "child"
+              ]
+            ],
             [
               "begin",
               [
                 "yield*",
-                ["collectLeafPointers", [".", "child", "hash"], "store", "out"]
+                [
+                  "collectLeafPointers",
+                  [
+                    ".",
+                    "child",
+                    "hash"
+                  ],
+                  "store",
+                  "out"
+                ]
               ]
             ]
           ]
@@ -1295,23 +3164,90 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["leafPtrs", "readonly ProllyPointer[]"],
-        ["minMutKey", "string"],
-        ["store", "BlockStore"]
+        [
+          "leafPtrs",
+          "readonly ProllyPointer[]"
+        ],
+        [
+          "minMutKey",
+          "string"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ]
       ],
       "returns": "Effect.Effect<\n  {\n    readonly prefixLeaves: readonly ProllyPointer[];\n    readonly tailEntries: readonly ProllyEntry[];\n  },\n  LogicError\n>",
       "body": [
         "effect/gen",
-        ["define", "prefixLeaves", ["array/make"], "ProllyPointer[]"],
-        ["define", "tailEntries", ["array/make"], "ProllyEntry[]"],
-        ["let", "splitReached", false],
+        [
+          "define",
+          "prefixLeaves",
+          [
+            "array/make"
+          ],
+          "ProllyPointer[]"
+        ],
+        [
+          "define",
+          "tailEntries",
+          [
+            "array/make"
+          ],
+          "ProllyEntry[]"
+        ],
+        [
+          "let",
+          "splitReached",
+          false
+        ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", [".", "leafPtrs", "length"]],
-          ["assign", "i", "+=", 1],
-          ["define", "ptr", ["index", "leafPtrs", "i"]],
-          ["if", ["=", "ptr", ["undefined"]], ["begin", ["continue"]]],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "leafPtrs",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "ptr",
+            [
+              "index",
+              "leafPtrs",
+              "i"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "ptr",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
           [
             "if",
             [
@@ -1324,27 +3260,61 @@
                   [
                     "=",
                     "i",
-                    ["number/subtract", [".", "leafPtrs", "length"], 1]
+                    [
+                      "number/subtract",
+                      [
+                        ".",
+                        "leafPtrs",
+                        "length"
+                      ],
+                      1
+                    ]
                   ]
                 ]
               ],
               [
                 "number/lessThan",
-                ["compareKeys", [".", "ptr", "maxKey"], "minMutKey"],
+                [
+                  "compareKeys",
+                  [
+                    ".",
+                    "ptr",
+                    "maxKey"
+                  ],
+                  "minMutKey"
+                ],
                 0
               ]
             ],
-            ["begin", [".call", "prefixLeaves", "push", "ptr"]],
             [
               "begin",
-              ["set!", "splitReached", true],
+              [
+                ".call",
+                "prefixLeaves",
+                "push",
+                "ptr"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "splitReached",
+                true
+              ],
               [
                 "yield*",
                 [
                   "collectRangeEntries",
-                  [".", "ptr", "hash"],
+                  [
+                    ".",
+                    "ptr",
+                    "hash"
+                  ],
                   "store",
-                  ["undefined"],
+                  [
+                    "undefined"
+                  ],
                   "tailEntries"
                 ]
               ]
@@ -1355,8 +3325,16 @@
           "return",
           [
             "object/spread",
-            ["kv", "prefixLeaves", "prefixLeaves"],
-            ["kv", "tailEntries", "tailEntries"]
+            [
+              "kv",
+              "prefixLeaves",
+              "prefixLeaves"
+            ],
+            [
+              "kv",
+              "tailEntries",
+              "tailEntries"
+            ]
           ]
         ]
       ]
@@ -1366,24 +3344,59 @@
       "doc": "Applies a batch of key inserts, updates, and deletes while maintaining history-independent chunking and structurally sharing unchanged blocks in `store`. Untouched leaf chunks strictly before the first mutated key are reused directly as pointers without reading or re-hashing their contents.",
       "runtimeOnly": true,
       "params": [
-        ["root", "ProllyRoot"],
-        ["mutations", "readonly ProllyMutation[]"],
-        ["store", "BlockStore"],
-        ["options", "ProllyOptions", ["object/spread"]]
+        [
+          "root",
+          "ProllyRoot"
+        ],
+        [
+          "mutations",
+          "readonly ProllyMutation[]"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "options",
+          "ProllyOptions",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "Effect.Effect<ProllyRoot, LogicError>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["=", [".", "mutations", "length"], 0],
-          ["begin", ["return", "root"]]
+          [
+            "=",
+            [
+              ".",
+              "mutations",
+              "length"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "root"
+            ]
+          ]
         ],
         [
           "define-destr",
           "{ minChunk, target }",
-          ["minChunk", "target"],
-          ["resolveChunkBounds", "options"]
+          [
+            "minChunk",
+            "target"
+          ],
+          [
+            "resolveChunkBounds",
+            "options"
+          ]
         ],
         [
           "define",
@@ -1397,8 +3410,22 @@
               "map",
               [
                 "lambda",
-                ["m"],
-                ["array/make", [".", "m", "key"], [".", "m", "value"]]
+                [
+                  "m"
+                ],
+                [
+                  "array/make",
+                  [
+                    ".",
+                    "m",
+                    "key"
+                  ],
+                  [
+                    ".",
+                    "m",
+                    "value"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1410,7 +3437,17 @@
             "index",
             [
               ".call",
-              ["array/make", ["spread", [".call", "mutMap", "keys"]]],
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".call",
+                    "mutMap",
+                    "keys"
+                  ]
+                ]
+              ],
               "sort",
               "compareKeys"
             ],
@@ -1419,36 +3456,98 @@
         ],
         [
           "if",
-          ["=", "minMutKey", ["undefined"]],
-          ["begin", ["return", "root"]]
+          [
+            "=",
+            "minMutKey",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "root"
+            ]
+          ]
         ],
-        ["define", "leafPtrs", ["array/make"], "ProllyPointer[]"],
+        [
+          "define",
+          "leafPtrs",
+          [
+            "array/make"
+          ],
+          "ProllyPointer[]"
+        ],
         [
           "yield*",
-          ["collectLeafPointers", [".", "root", "hash"], "store", "leafPtrs"]
+          [
+            "collectLeafPointers",
+            [
+              ".",
+              "root",
+              "hash"
+            ],
+            "store",
+            "leafPtrs"
+          ]
         ],
         [
           "define-destr",
           "{ prefixLeaves, tailEntries }",
-          ["prefixLeaves", "tailEntries"],
-          ["yield*", ["splitPrefixAndTail", "leafPtrs", "minMutKey", "store"]]
+          [
+            "prefixLeaves",
+            "tailEntries"
+          ],
+          [
+            "yield*",
+            [
+              "splitPrefixAndTail",
+              "leafPtrs",
+              "minMutKey",
+              "store"
+            ]
+          ]
         ],
         [
           "define",
           "updatedTail",
-          ["mergeAffectedEntries", "tailEntries", "mutMap"]
+          [
+            "mergeAffectedEntries",
+            "tailEntries",
+            "mutMap"
+          ]
         ],
         [
           "define",
           "tailLeaves",
           [
             "cond",
-            [["=", [".", "updatedTail", "length"], 0], ["array/make"]],
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "updatedTail",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "array/make"
+              ]
+            ],
             [
               "else",
               [
                 "yield*",
-                ["buildLeaves", "updatedTail", "store", "minChunk", "target"]
+                [
+                  "buildLeaves",
+                  "updatedTail",
+                  "store",
+                  "minChunk",
+                  "target"
+                ]
               ]
             ]
           ]
@@ -1461,8 +3560,14 @@
               "assembleProllyRoot",
               [
                 "array/make",
-                ["spread", "prefixLeaves"],
-                ["spread", "tailLeaves"]
+                [
+                  "spread",
+                  "prefixLeaves"
+                ],
+                [
+                  "spread",
+                  "tailLeaves"
+                ]
               ],
               "store",
               "minChunk",
@@ -1477,17 +3582,67 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["pA", "ProllyPointer | undefined"],
-        ["pB", "ProllyPointer | undefined"]
+        [
+          "pA",
+          "ProllyPointer | undefined"
+        ],
+        [
+          "pB",
+          "ProllyPointer | undefined"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["if", ["=", "pA", ["undefined"]], ["begin", ["return", 1]]],
-        ["if", ["=", "pB", ["undefined"]], ["begin", ["return", -1]]],
+        [
+          "if",
+          [
+            "=",
+            "pA",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              1
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "pB",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              -1
+            ]
+          ]
+        ],
         [
           "return",
-          ["compareKeys", [".", "pA", "maxKey"], [".", "pB", "maxKey"]]
+          [
+            "compareKeys",
+            [
+              ".",
+              "pA",
+              "maxKey"
+            ],
+            [
+              ".",
+              "pB",
+              "maxKey"
+            ]
+          ]
         ]
       ]
     },
@@ -1496,9 +3651,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["nodeA", "ProllyInternalNode"],
-        ["nodeB", "ProllyInternalNode"],
-        ["acc", "DiffAcc"]
+        [
+          "nodeA",
+          "ProllyInternalNode"
+        ],
+        [
+          "nodeB",
+          "ProllyInternalNode"
+        ],
+        [
+          "acc",
+          "DiffAcc"
+        ]
       ],
       "returns": "Effect.Effect<void, LogicError>",
       "body": [
@@ -1511,9 +3675,23 @@
             "Set",
             [
               ".call",
-              [".", "nodeA", "children"],
+              [
+                ".",
+                "nodeA",
+                "children"
+              ],
               "map",
-              ["lambda", ["ptr"], [".", "ptr", "hash"]]
+              [
+                "lambda",
+                [
+                  "ptr"
+                ],
+                [
+                  ".",
+                  "ptr",
+                  "hash"
+                ]
+              ]
             ]
           ]
         ],
@@ -1527,16 +3705,41 @@
               ".call",
               [
                 ".call",
-                [".", "nodeB", "children"],
+                [
+                  ".",
+                  "nodeB",
+                  "children"
+                ],
                 "filter",
                 [
                   "lambda",
-                  ["ptr"],
-                  [".call", "aHashes", "has", [".", "ptr", "hash"]]
+                  [
+                    "ptr"
+                  ],
+                  [
+                    ".call",
+                    "aHashes",
+                    "has",
+                    [
+                      ".",
+                      "ptr",
+                      "hash"
+                    ]
+                  ]
                 ]
               ],
               "map",
-              ["lambda", ["ptr"], [".", "ptr", "hash"]]
+              [
+                "lambda",
+                [
+                  "ptr"
+                ],
+                [
+                  ".",
+                  "ptr",
+                  "hash"
+                ]
+              ]
             ]
           ]
         ],
@@ -1545,12 +3748,30 @@
           "remA",
           [
             ".call",
-            [".", "nodeA", "children"],
+            [
+              ".",
+              "nodeA",
+              "children"
+            ],
             "filter",
             [
               "lambda",
-              ["ptr"],
-              ["not", [".call", "shared", "has", [".", "ptr", "hash"]]]
+              [
+                "ptr"
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "shared",
+                  "has",
+                  [
+                    ".",
+                    "ptr",
+                    "hash"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
@@ -1559,60 +3780,146 @@
           "remB",
           [
             ".call",
-            [".", "nodeB", "children"],
+            [
+              ".",
+              "nodeB",
+              "children"
+            ],
             "filter",
             [
               "lambda",
-              ["ptr"],
-              ["not", [".call", "shared", "has", [".", "ptr", "hash"]]]
+              [
+                "ptr"
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "shared",
+                  "has",
+                  [
+                    ".",
+                    "ptr",
+                    "hash"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["let", "i", 0],
-        ["let", "j", 0],
+        [
+          "let",
+          "i",
+          0
+        ],
+        [
+          "let",
+          "j",
+          0
+        ],
         [
           "while",
           [
             "or",
-            ["number/lessThan", "i", [".", "remA", "length"]],
-            ["number/lessThan", "j", [".", "remB", "length"]]
+            [
+              "number/lessThan",
+              "i",
+              [
+                ".",
+                "remA",
+                "length"
+              ]
+            ],
+            [
+              "number/lessThan",
+              "j",
+              [
+                ".",
+                "remB",
+                "length"
+              ]
+            ]
           ],
-          ["define", "pA", ["index", "remA", "i"]],
-          ["define", "pB", ["index", "remB", "j"]],
-          ["define", "cmp", ["compareOptionalPtrs", "pA", "pB"]],
+          [
+            "define",
+            "pA",
+            [
+              "index",
+              "remA",
+              "i"
+            ]
+          ],
+          [
+            "define",
+            "pB",
+            [
+              "index",
+              "remB",
+              "j"
+            ]
+          ],
+          [
+            "define",
+            "cmp",
+            [
+              "compareOptionalPtrs",
+              "pA",
+              "pB"
+            ]
+          ],
           [
             "if",
-            ["=", "cmp", 0],
+            [
+              "=",
+              "cmp",
+              0
+            ],
             [
               "begin",
               [
                 "yield*",
                 [
                   "collectDiffering",
-                  [".", ["as", "pA", "ProllyPointer"], "hash"],
-                  [".", ["as", "pB", "ProllyPointer"], "hash"],
+                  [
+                    ".",
+                    [
+                      "as",
+                      "pA",
+                      "ProllyPointer"
+                    ],
+                    "hash"
+                  ],
+                  [
+                    ".",
+                    [
+                      "as",
+                      "pB",
+                      "ProllyPointer"
+                    ],
+                    "hash"
+                  ],
                   "acc"
                 ]
               ],
-              ["assign", "i", "+=", 1],
-              ["assign", "j", "+=", 1]
+              [
+                "assign",
+                "i",
+                "+=",
+                1
+              ],
+              [
+                "assign",
+                "j",
+                "+=",
+                1
+              ]
             ],
             [
               "if",
-              ["number/lessThan", "cmp", 0],
               [
-                "begin",
-                [
-                  "yield*",
-                  [
-                    "collectRangeEntries",
-                    [".", ["as", "pA", "ProllyPointer"], "hash"],
-                    [".", "acc", "store"],
-                    ["undefined"],
-                    [".", "acc", "beforeLeaves"]
-                  ]
-                ],
-                ["assign", "i", "+=", 1]
+                "number/lessThan",
+                "cmp",
+                0
               ],
               [
                 "begin",
@@ -1620,13 +3927,73 @@
                   "yield*",
                   [
                     "collectRangeEntries",
-                    [".", ["as", "pB", "ProllyPointer"], "hash"],
-                    [".", "acc", "store"],
-                    ["undefined"],
-                    [".", "acc", "afterLeaves"]
+                    [
+                      ".",
+                      [
+                        "as",
+                        "pA",
+                        "ProllyPointer"
+                      ],
+                      "hash"
+                    ],
+                    [
+                      ".",
+                      "acc",
+                      "store"
+                    ],
+                    [
+                      "undefined"
+                    ],
+                    [
+                      ".",
+                      "acc",
+                      "beforeLeaves"
+                    ]
                   ]
                 ],
-                ["assign", "j", "+=", 1]
+                [
+                  "assign",
+                  "i",
+                  "+=",
+                  1
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "yield*",
+                  [
+                    "collectRangeEntries",
+                    [
+                      ".",
+                      [
+                        "as",
+                        "pB",
+                        "ProllyPointer"
+                      ],
+                      "hash"
+                    ],
+                    [
+                      ".",
+                      "acc",
+                      "store"
+                    ],
+                    [
+                      "undefined"
+                    ],
+                    [
+                      ".",
+                      "acc",
+                      "afterLeaves"
+                    ]
+                  ]
+                ],
+                [
+                  "assign",
+                  "j",
+                  "+=",
+                  1
+                ]
               ]
             ]
           ]
@@ -1637,32 +4004,106 @@
       "name": "collectDiffering",
       "export": false,
       "runtimeOnly": true,
-      "params": [["hashA", "string"], ["hashB", "string"], ["acc", "DiffAcc"]],
+      "params": [
+        [
+          "hashA",
+          "string"
+        ],
+        [
+          "hashB",
+          "string"
+        ],
+        [
+          "acc",
+          "DiffAcc"
+        ]
+      ],
       "returns": "Effect.Effect<void, LogicError>",
       "body": [
         "effect/gen",
-        ["if", ["=", "hashA", "hashB"], ["begin", ["return"]]],
+        [
+          "if",
+          [
+            "=",
+            "hashA",
+            "hashB"
+          ],
+          [
+            "begin",
+            [
+              "return"
+            ]
+          ]
+        ],
         [
           "define",
           "nodeA",
-          ["yield*", ["readNode", "hashA", [".", "acc", "store"]]]
+          [
+            "yield*",
+            [
+              "readNode",
+              "hashA",
+              [
+                ".",
+                "acc",
+                "store"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "nodeB",
-          ["yield*", ["readNode", "hashB", [".", "acc", "store"]]]
+          [
+            "yield*",
+            [
+              "readNode",
+              "hashB",
+              [
+                ".",
+                "acc",
+                "store"
+              ]
+            ]
+          ]
         ],
         [
           "if",
           [
             "and",
-            ["=", [".", "nodeA", "kind"], "internal"],
-            ["=", [".", "nodeB", "kind"], "internal"]
+            [
+              "=",
+              [
+                ".",
+                "nodeA",
+                "kind"
+              ],
+              "internal"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "nodeB",
+                "kind"
+              ],
+              "internal"
+            ]
           ],
           [
             "begin",
-            ["yield*", ["collectDifferingInternal", "nodeA", "nodeB", "acc"]],
-            ["return"]
+            [
+              "yield*",
+              [
+                "collectDifferingInternal",
+                "nodeA",
+                "nodeB",
+                "acc"
+              ]
+            ],
+            [
+              "return"
+            ]
           ]
         ],
         [
@@ -1670,9 +4111,19 @@
           [
             "collectRangeEntries",
             "hashA",
-            [".", "acc", "store"],
-            ["undefined"],
-            [".", "acc", "beforeLeaves"]
+            [
+              ".",
+              "acc",
+              "store"
+            ],
+            [
+              "undefined"
+            ],
+            [
+              ".",
+              "acc",
+              "beforeLeaves"
+            ]
           ]
         ],
         [
@@ -1680,9 +4131,19 @@
           [
             "collectRangeEntries",
             "hashB",
-            [".", "acc", "store"],
-            ["undefined"],
-            [".", "acc", "afterLeaves"]
+            [
+              ".",
+              "acc",
+              "store"
+            ],
+            [
+              "undefined"
+            ],
+            [
+              ".",
+              "acc",
+              "afterLeaves"
+            ]
           ]
         ]
       ]
@@ -1692,8 +4153,14 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["beforeLeaves", "readonly ProllyEntry[]"],
-        ["afterLeaves", "readonly ProllyEntry[]"]
+        [
+          "beforeLeaves",
+          "readonly ProllyEntry[]"
+        ],
+        [
+          "afterLeaves",
+          "readonly ProllyEntry[]"
+        ]
       ],
       "returns": "ProllyDiff",
       "body": [
@@ -1710,8 +4177,22 @@
               "map",
               [
                 "lambda",
-                ["e"],
-                ["array/make", [".", "e", "key"], [".", "e", "value"]]
+                [
+                  "e"
+                ],
+                [
+                  "array/make",
+                  [
+                    ".",
+                    "e",
+                    "key"
+                  ],
+                  [
+                    ".",
+                    "e",
+                    "value"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1728,35 +4209,107 @@
               "map",
               [
                 "lambda",
-                ["e"],
-                ["array/make", [".", "e", "key"], [".", "e", "value"]]
+                [
+                  "e"
+                ],
+                [
+                  "array/make",
+                  [
+                    ".",
+                    "e",
+                    "key"
+                  ],
+                  [
+                    ".",
+                    "e",
+                    "value"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "added", ["array/make"], "ProllyEntry[]"],
-        ["define", "removed", ["array/make"], "ProllyEntry[]"],
-        ["define", "updated", ["array/make"], "ProllyDiffEntry[]"],
+        [
+          "define",
+          "added",
+          [
+            "array/make"
+          ],
+          "ProllyEntry[]"
+        ],
+        [
+          "define",
+          "removed",
+          [
+            "array/make"
+          ],
+          "ProllyEntry[]"
+        ],
+        [
+          "define",
+          "updated",
+          [
+            "array/make"
+          ],
+          "ProllyDiffEntry[]"
+        ],
         [
           "for-of",
-          ["key", "valA"],
+          [
+            "key",
+            "valA"
+          ],
           "mapA",
-          ["define", "valB", [".call", "mapB", "get", "key"]],
+          [
+            "define",
+            "valB",
+            [
+              ".call",
+              "mapB",
+              "get",
+              "key"
+            ]
+          ],
           [
             "if",
-            ["=", "valB", ["undefined"]],
+            [
+              "=",
+              "valB",
+              [
+                "undefined"
+              ]
+            ],
             [
               "begin",
               [
                 ".call",
                 "removed",
                 "push",
-                ["object/spread", ["kv", "key", "key"], ["kv", "value", "valA"]]
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "key",
+                    "key"
+                  ],
+                  [
+                    "kv",
+                    "value",
+                    "valA"
+                  ]
+                ]
               ]
             ],
             [
               "if",
-              ["not", ["=", "valA", "valB"]],
+              [
+                "not",
+                [
+                  "=",
+                  "valA",
+                  "valB"
+                ]
+              ],
               [
                 "begin",
                 [
@@ -1765,9 +4318,21 @@
                   "push",
                   [
                     "object/spread",
-                    ["kv", "after", "valB"],
-                    ["kv", "before", "valA"],
-                    ["kv", "key", "key"]
+                    [
+                      "kv",
+                      "after",
+                      "valB"
+                    ],
+                    [
+                      "kv",
+                      "before",
+                      "valA"
+                    ],
+                    [
+                      "kv",
+                      "key",
+                      "key"
+                    ]
                   ]
                 ]
               ]
@@ -1776,18 +4341,41 @@
         ],
         [
           "for-of",
-          ["key", "valB"],
+          [
+            "key",
+            "valB"
+          ],
           "mapB",
           [
             "if",
-            ["not", [".call", "mapA", "has", "key"]],
+            [
+              "not",
+              [
+                ".call",
+                "mapA",
+                "has",
+                "key"
+              ]
+            ],
             [
               "begin",
               [
                 ".call",
                 "added",
                 "push",
-                ["object/spread", ["kv", "key", "key"], ["kv", "value", "valB"]]
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "key",
+                    "key"
+                  ],
+                  [
+                    "kv",
+                    "value",
+                    "valB"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1798,8 +4386,23 @@
           "sort",
           [
             "lambda",
-            ["a", "b"],
-            ["compareKeys", [".", "a", "key"], [".", "b", "key"]]
+            [
+              "a",
+              "b"
+            ],
+            [
+              "compareKeys",
+              [
+                ".",
+                "a",
+                "key"
+              ],
+              [
+                ".",
+                "b",
+                "key"
+              ]
+            ]
           ]
         ],
         [
@@ -1808,8 +4411,23 @@
           "sort",
           [
             "lambda",
-            ["a", "b"],
-            ["compareKeys", [".", "a", "key"], [".", "b", "key"]]
+            [
+              "a",
+              "b"
+            ],
+            [
+              "compareKeys",
+              [
+                ".",
+                "a",
+                "key"
+              ],
+              [
+                ".",
+                "b",
+                "key"
+              ]
+            ]
           ]
         ],
         [
@@ -1818,17 +4436,44 @@
           "sort",
           [
             "lambda",
-            ["a", "b"],
-            ["compareKeys", [".", "a", "key"], [".", "b", "key"]]
+            [
+              "a",
+              "b"
+            ],
+            [
+              "compareKeys",
+              [
+                ".",
+                "a",
+                "key"
+              ],
+              [
+                ".",
+                "b",
+                "key"
+              ]
+            ]
           ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "added", "added"],
-            ["kv", "removed", "removed"],
-            ["kv", "updated", "updated"]
+            [
+              "kv",
+              "added",
+              "added"
+            ],
+            [
+              "kv",
+              "removed",
+              "removed"
+            ],
+            [
+              "kv",
+              "updated",
+              "updated"
+            ]
           ]
         ]
       ]
@@ -1838,25 +4483,64 @@
       "doc": "Computes the diff between two Prolly trees in O(diff) time by skipping any subtrees whose content hashes match.",
       "runtimeOnly": true,
       "params": [
-        ["before", "ProllyRoot"],
-        ["after", "ProllyRoot"],
-        ["store", "BlockStore"]
+        [
+          "before",
+          "ProllyRoot"
+        ],
+        [
+          "after",
+          "ProllyRoot"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ]
       ],
       "returns": "Effect.Effect<ProllyDiff, LogicError>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["=", [".", "before", "hash"], [".", "after", "hash"]],
+          [
+            "=",
+            [
+              ".",
+              "before",
+              "hash"
+            ],
+            [
+              ".",
+              "after",
+              "hash"
+            ]
+          ],
           [
             "begin",
             [
               "return",
               [
                 "object/spread",
-                ["kv", "added", ["array/make"]],
-                ["kv", "removed", ["array/make"]],
-                ["kv", "updated", ["array/make"]]
+                [
+                  "kv",
+                  "added",
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "kv",
+                  "removed",
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "kv",
+                  "updated",
+                  [
+                    "array/make"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1866,9 +4550,25 @@
           "acc",
           [
             "object/spread",
-            ["kv", "afterLeaves", ["array/make"]],
-            ["kv", "beforeLeaves", ["array/make"]],
-            ["kv", "store", "store"]
+            [
+              "kv",
+              "afterLeaves",
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "kv",
+              "beforeLeaves",
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "kv",
+              "store",
+              "store"
+            ]
           ],
           "DiffAcc"
         ],
@@ -1876,8 +4576,16 @@
           "yield*",
           [
             "collectDiffering",
-            [".", "before", "hash"],
-            [".", "after", "hash"],
+            [
+              ".",
+              "before",
+              "hash"
+            ],
+            [
+              ".",
+              "after",
+              "hash"
+            ],
             "acc"
           ]
         ],
@@ -1885,8 +4593,16 @@
           "return",
           [
             "diffCollectedEntries",
-            [".", "acc", "beforeLeaves"],
-            [".", "acc", "afterLeaves"]
+            [
+              ".",
+              "acc",
+              "beforeLeaves"
+            ],
+            [
+              ".",
+              "acc",
+              "afterLeaves"
+            ]
           ]
         ]
       ]
@@ -1896,18 +4612,39 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["goal", "(item: unknown) => unknown"],
-        ["out", "ProllyEntry[]"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "goal",
+          "(item: unknown) => unknown"
+        ],
+        [
+          "out",
+          "ProllyEntry[]"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
-        ["define", "parts", ["databaseSnapshotParts", "database", "goal"]],
+        [
+          "define",
+          "parts",
+          [
+            "databaseSnapshotParts",
+            "database",
+            "goal"
+          ]
+        ],
         [
           "for-of",
           "rel",
-          [".", "parts", "relations"],
+          [
+            ".",
+            "parts",
+            "relations"
+          ],
           [
             ".call",
             "out",
@@ -1921,24 +4658,59 @@
                   "template",
                   [
                     "cond",
-                    [[".", "rel", "custom"], "2z:rel:"],
-                    ["else", "0:rel:"]
+                    [
+                      [
+                        ".",
+                        "rel",
+                        "custom"
+                      ],
+                      "2z:rel:"
+                    ],
+                    [
+                      "else",
+                      "0:rel:"
+                    ]
                   ],
-                  [".", "rel", "name"]
+                  [
+                    ".",
+                    "rel",
+                    "name"
+                  ]
                 ]
               ],
               [
                 "kv",
                 "value",
-                ["canonicalJson", ["encodeWire", [".", "rel", "form"]]]
+                [
+                  "canonicalJson",
+                  [
+                    "encodeWire",
+                    [
+                      ".",
+                      "rel",
+                      "form"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "for-of",
-          ["destr", "{ form, group }", ["form", "group"]],
-          [".", "parts", "schemas"],
+          [
+            "destr",
+            "{ form, group }",
+            [
+              "form",
+              "group"
+            ]
+          ],
+          [
+            ".",
+            "parts",
+            "schemas"
+          ],
           [
             ".call",
             "out",
@@ -1950,58 +4722,166 @@
                 "key",
                 [
                   "template",
-                  ["quote", "1:schema:"],
-                  [".call", "group", "join", ","]
+                  [
+                    "quote",
+                    "1:schema:"
+                  ],
+                  [
+                    ".call",
+                    "group",
+                    "join",
+                    ","
+                  ]
                 ]
               ],
-              ["kv", "value", ["canonicalJson", ["encodeWire", "form"]]]
+              [
+                "kv",
+                "value",
+                [
+                  "canonicalJson",
+                  [
+                    "encodeWire",
+                    "form"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         [
           "for-of",
-          ["destr", "{ form, name }", ["form", "name"]],
-          [".", "parts", "definitions"],
+          [
+            "destr",
+            "{ form, name }",
+            [
+              "form",
+              "name"
+            ]
+          ],
+          [
+            ".",
+            "parts",
+            "definitions"
+          ],
           [
             ".call",
             "out",
             "push",
             [
               "object/spread",
-              ["kv", "key", ["template", ["quote", "2:def:"], "name"]],
-              ["kv", "value", ["canonicalJson", ["encodeWire", "form"]]]
+              [
+                "kv",
+                "key",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "2:def:"
+                  ],
+                  "name"
+                ]
+              ],
+              [
+                "kv",
+                "value",
+                [
+                  "canonicalJson",
+                  [
+                    "encodeWire",
+                    "form"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         [
           "for-of",
           "rule",
-          [".", "parts", "rules"],
-          ["define", "encoded", ["canonicalJson", ["encodeWire", "rule"]]],
+          [
+            ".",
+            "parts",
+            "rules"
+          ],
+          [
+            "define",
+            "encoded",
+            [
+              "canonicalJson",
+              [
+                "encodeWire",
+                "rule"
+              ]
+            ]
+          ],
           [
             ".call",
             "out",
             "push",
             [
               "object/spread",
-              ["kv", "key", ["template", ["quote", "3:rule:"], "encoded"]],
-              ["kv", "value", "encoded"]
+              [
+                "kv",
+                "key",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "3:rule:"
+                  ],
+                  "encoded"
+                ]
+              ],
+              [
+                "kv",
+                "value",
+                "encoded"
+              ]
             ]
           ]
         ],
         [
           "for-of",
           "invariant",
-          [".", "parts", "invariants"],
-          ["define", "encoded", ["canonicalJson", ["encodeWire", "invariant"]]],
+          [
+            ".",
+            "parts",
+            "invariants"
+          ],
+          [
+            "define",
+            "encoded",
+            [
+              "canonicalJson",
+              [
+                "encodeWire",
+                "invariant"
+              ]
+            ]
+          ],
           [
             ".call",
             "out",
             "push",
             [
               "object/spread",
-              ["kv", "key", ["template", ["quote", "5:inv:"], "encoded"]],
-              ["kv", "value", "encoded"]
+              [
+                "kv",
+                "key",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "5:inv:"
+                  ],
+                  "encoded"
+                ]
+              ],
+              [
+                "kv",
+                "value",
+                "encoded"
+              ]
             ]
           ]
         ]
@@ -2012,21 +4892,46 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["goal", "(item: unknown) => unknown"],
-        ["out", "ProllyEntry[]"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "goal",
+          "(item: unknown) => unknown"
+        ],
+        [
+          "out",
+          "ProllyEntry[]"
+        ]
       ],
       "returns": "Effect.Effect<void, LogicError>",
       "body": [
         "effect/gen",
         [
           "for-of",
-          ["name", "rows"],
-          [".", "database", "facts"],
+          [
+            "name",
+            "rows"
+          ],
+          [
+            ".",
+            "database",
+            "facts"
+          ],
           [
             "define",
             "spine",
-            [".call", [".", "database", "spines"], "get", "name"]
+            [
+              ".call",
+              [
+                ".",
+                "database",
+                "spines"
+              ],
+              "get",
+              "name"
+            ]
           ],
           [
             "define",
@@ -2036,12 +4941,25 @@
               [
                 [
                   "and",
-                  ["not", ["=", "spine", ["undefined"]]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "spine",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
                   [
                     "not",
                     [
                       ".call",
-                      [".", "database", "hydratedSpines"],
+                      [
+                        ".",
+                        "database",
+                        "hydratedSpines"
+                      ],
                       "has",
                       "name"
                     ]
@@ -2049,12 +4967,36 @@
                 ],
                 [
                   ".call",
-                  ["yield*", [".call", "spine", "scan"]],
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "spine",
+                      "scan"
+                    ]
+                  ],
                   "map",
-                  ["lambda", ["{ tuple }"], "tuple", "", ["tuple"]]
+                  [
+                    "lambda",
+                    [
+                      "{ tuple }"
+                    ],
+                    "tuple",
+                    "",
+                    [
+                      "tuple"
+                    ]
+                  ]
                 ]
               ],
-              ["else", [".call", "rows", "values"]]
+              [
+                "else",
+                [
+                  ".call",
+                  "rows",
+                  "values"
+                ]
+              ]
             ]
           ],
           [
@@ -2072,10 +5014,19 @@
                   "key",
                   [
                     "template",
-                    ["quote", "4:fact:"],
+                    [
+                      "quote",
+                      "4:fact:"
+                    ],
                     "name",
-                    ["quote", "\u0000"],
-                    ["valueKey", "tuple"]
+                    [
+                      "quote",
+                      "\u0000"
+                    ],
+                    [
+                      "valueKey",
+                      "tuple"
+                    ]
                   ]
                 ],
                 [
@@ -2083,14 +5034,25 @@
                   "value",
                   [
                     ".call",
-                    ["global", "JSON"],
+                    [
+                      "global",
+                      "JSON"
+                    ],
                     "stringify",
                     [
                       "encodeWire",
                       [
                         "array/make",
                         "name",
-                        ["spread", [".call", "tuple", "map", "goal"]]
+                        [
+                          "spread",
+                          [
+                            ".call",
+                            "tuple",
+                            "map",
+                            "goal"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -2106,9 +5068,21 @@
       "doc": "Encodes a `LogicDatabase` (relations, schemas, definitions, rules, facts, invariants — including unhydrated spilled spines) into a history-independent, content-addressed Prolly tree. Identical logical database states yield the exact same Merkle root hash regardless of the order facts were inserted, and two snapshots share every unmodified chunk in `store`.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["store", "BlockStore"],
-        ["options", "ProllyOptions & SnapshotOptions", ["object/spread"]]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "options",
+          "ProllyOptions & SnapshotOptions",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "Effect.Effect<ProllyRoot, LogicError>",
       "body": [
@@ -2140,9 +5114,29 @@
         [
           "define",
           "goal",
-          ["lambda", [["item", "unknown"]], ["write", "item", "written"]]
+          [
+            "lambda",
+            [
+              [
+                "item",
+                "unknown"
+              ]
+            ],
+            [
+              "write",
+              "item",
+              "written"
+            ]
+          ]
         ],
-        ["define", "out", ["array/make"], "ProllyEntry[]"],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "ProllyEntry[]"
+        ],
         [
           "yield*",
           [
@@ -2156,7 +5150,9 @@
                 "catch",
                 [
                   "lambda",
-                  ["error"],
+                  [
+                    "error"
+                  ],
                   [
                     "new",
                     "LogicError",
@@ -2167,9 +5163,18 @@
                         "message",
                         [
                           "template",
-                          ["quote", "Cannot build Prolly snapshot: "],
-                          ["errorMessage", "error"],
-                          ["quote", "."]
+                          [
+                            "quote",
+                            "Cannot build Prolly snapshot: "
+                          ],
+                          [
+                            "errorMessage",
+                            "error"
+                          ],
+                          [
+                            "quote",
+                            "."
+                          ]
                         ]
                       ]
                     ]
@@ -2182,14 +5187,38 @@
                 [
                   "lambda",
                   [],
-                  ["encodeDatabaseStructure", "database", "goal", "out"]
+                  [
+                    "encodeDatabaseStructure",
+                    "database",
+                    "goal",
+                    "out"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["yield*", ["encodeDatabaseFacts", "database", "goal", "out"]],
-        ["return", ["yield*", ["buildProllyTree", "out", "store", "options"]]]
+        [
+          "yield*",
+          [
+            "encodeDatabaseFacts",
+            "database",
+            "goal",
+            "out"
+          ]
+        ],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "buildProllyTree",
+              "out",
+              "store",
+              "options"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -2197,9 +5226,18 @@
       "doc": "Reconstructs a `LogicDatabase` directly from an incremental content-addressed Prolly checkpoint root stored in `store`.",
       "runtimeOnly": true,
       "params": [
-        ["root", "ProllyRoot"],
-        ["store", "BlockStore"],
-        ["environment", "Record<string, unknown>"]
+        [
+          "root",
+          "ProllyRoot"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ]
       ],
       "returns": "Effect.Effect<LogicDatabase, EvaluationError>",
       "body": [
@@ -2207,11 +5245,39 @@
         [
           "define",
           "entries",
-          ["yield*", ["readProllyEntries", "root", "store"]]
+          [
+            "yield*",
+            [
+              "readProllyEntries",
+              "root",
+              "store"
+            ]
+          ]
         ],
-        ["define", "prelude", ["array/make"], "unknown[]"],
-        ["define", "facts", ["array/make"], "unknown[]"],
-        ["define", "invariants", ["array/make"], "unknown[]"],
+        [
+          "define",
+          "prelude",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "define",
+          "facts",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "define",
+          "invariants",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
         [
           "for-of",
           "entry",
@@ -2232,7 +5298,9 @@
                     "catch",
                     [
                       "lambda",
-                      ["error"],
+                      [
+                        "error"
+                      ],
                       [
                         "new",
                         "LogicError",
@@ -2243,9 +5311,18 @@
                             "message",
                             [
                               "template",
-                              ["quote", "Cannot build Prolly snapshot: "],
-                              ["errorMessage", "error"],
-                              ["quote", "."]
+                              [
+                                "quote",
+                                "Cannot build Prolly snapshot: "
+                              ],
+                              [
+                                "errorMessage",
+                                "error"
+                              ],
+                              [
+                                "quote",
+                                "."
+                              ]
                             ]
                           ]
                         ]
@@ -2262,9 +5339,16 @@
                         "as",
                         [
                           ".call",
-                          ["global", "JSON"],
+                          [
+                            "global",
+                            "JSON"
+                          ],
                           "parse",
-                          [".", "entry", "value"]
+                          [
+                            ".",
+                            "entry",
+                            "value"
+                          ]
                         ],
                         "unknown"
                       ]
@@ -2274,16 +5358,68 @@
               ]
             ]
           ],
-          ["define", "decoded", ["yield*", ["decodeWire", "parsed"]]],
+          [
+            "define",
+            "decoded",
+            [
+              "yield*",
+              [
+                "decodeWire",
+                "parsed"
+              ]
+            ]
+          ],
           [
             "if",
-            [".call", [".", "entry", "key"], "startsWith", "4:fact:"],
-            ["begin", [".call", "facts", "push", "decoded"]],
+            [
+              ".call",
+              [
+                ".",
+                "entry",
+                "key"
+              ],
+              "startsWith",
+              "4:fact:"
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "facts",
+                "push",
+                "decoded"
+              ]
+            ],
             [
               "if",
-              [".call", [".", "entry", "key"], "startsWith", "5:inv:"],
-              ["begin", [".call", "invariants", "push", "decoded"]],
-              ["begin", [".call", "prelude", "push", "decoded"]]
+              [
+                ".call",
+                [
+                  ".",
+                  "entry",
+                  "key"
+                ],
+                "startsWith",
+                "5:inv:"
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "invariants",
+                  "push",
+                  "decoded"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "prelude",
+                  "push",
+                  "decoded"
+                ]
+              ]
             ]
           ]
         ],
@@ -2292,19 +5428,48 @@
           "forms",
           [
             "array/make",
-            ["spread", "prelude"],
+            [
+              "spread",
+              "prelude"
+            ],
             [
               "spread",
               [
                 "cond",
                 [
-                  ["number/greaterThan", [".", "facts", "length"], 0],
-                  ["array/make", ["array/make", "fact", ["spread", "facts"]]]
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "facts",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "array/make",
+                      "fact",
+                      [
+                        "spread",
+                        "facts"
+                      ]
+                    ]
+                  ]
                 ],
-                ["else", ["array/make"]]
+                [
+                  "else",
+                  [
+                    "array/make"
+                  ]
+                ]
               ]
             ],
-            ["spread", "invariants"]
+            [
+              "spread",
+              "invariants"
+            ]
           ],
           "unknown[]"
         ],
@@ -2314,7 +5479,14 @@
             "yield*",
             [
               "loadDatabase",
-              ["array/make", "begin", ["spread", "forms"]],
+              [
+                "array/make",
+                "begin",
+                [
+                  "spread",
+                  "forms"
+                ]
+              ],
               "environment"
             ]
           ]
@@ -2325,20 +5497,43 @@
       "name": "verifyBlock",
       "export": false,
       "runtimeOnly": true,
-      "params": [["hash", "string"], ["node", "ProllyNode | undefined"]],
+      "params": [
+        [
+          "hash",
+          "string"
+        ],
+        [
+          "node",
+          "ProllyNode | undefined"
+        ]
+      ],
       "returns": "Effect.Effect<ProllyNode, LogicError>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["=", "node", ["undefined"]],
+          [
+            "=",
+            "node",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
               "return",
               [
                 "yield*",
-                [".call", "Effect", "fail", ["missingBlockError", "hash"]]
+                [
+                  ".call",
+                  "Effect",
+                  "fail",
+                  [
+                    "missingBlockError",
+                    "hash"
+                  ]
+                ]
               ]
             ]
           ]
@@ -2348,12 +5543,30 @@
           "actual",
           [
             "yield*",
-            ["sha256Hex", [".call", ["global", "JSON"], "stringify", "node"]]
+            [
+              "sha256Hex",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                "node"
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["not", ["=", "actual", "hash"]],
+          [
+            "not",
+            [
+              "=",
+              "actual",
+              "hash"
+            ]
+          ],
           [
             "begin",
             [
@@ -2374,9 +5587,15 @@
                         "message",
                         [
                           "template",
-                          ["quote", "Corrupt Prolly block \""],
+                          [
+                            "quote",
+                            "Corrupt Prolly block \""
+                          ],
                           "hash",
-                          ["quote", "\": hash mismatch."]
+                          [
+                            "quote",
+                            "\": hash mismatch."
+                          ]
                         ]
                       ]
                     ]
@@ -2386,32 +5605,99 @@
             ]
           ]
         ],
-        ["return", "node"]
+        [
+          "return",
+          "node"
+        ]
       ]
     },
     {
       "name": "findMissingHashes",
       "export": false,
       "runtimeOnly": true,
-      "params": [["pending", "readonly string[]"], ["store", "BlockStore"]],
+      "params": [
+        [
+          "pending",
+          "readonly string[]"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ]
+      ],
       "returns": "Effect.Effect<string[], LogicError>",
       "body": [
         "effect/gen",
-        ["define", "missing", ["array/make"], "string[]"],
-        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "define",
+          "missing",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "hash",
           "pending",
-          ["if", [".call", "seen", "has", "hash"], ["begin", ["continue"]]],
-          [".call", "seen", "add", "hash"],
           [
             "if",
-            ["not", ["yield*", [".call", "store", "has", "hash"]]],
-            ["begin", [".call", "missing", "push", "hash"]]
+            [
+              ".call",
+              "seen",
+              "has",
+              "hash"
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "seen",
+            "add",
+            "hash"
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "store",
+                  "has",
+                  "hash"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "missing",
+                "push",
+                "hash"
+              ]
+            ]
           ]
         ],
-        ["return", "missing"]
+        [
+          "return",
+          "missing"
+        ]
       ]
     },
     {
@@ -2419,21 +5705,49 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["missing", "readonly string[]"],
-        ["store", "BlockStore"],
-        ["fetchRemoteBlocks", "ProllyBlockFetcher"]
+        [
+          "missing",
+          "readonly string[]"
+        ],
+        [
+          "store",
+          "BlockStore"
+        ],
+        [
+          "fetchRemoteBlocks",
+          "ProllyBlockFetcher"
+        ]
       ],
       "returns": "Effect.Effect<\n  {\n    readonly internals: readonly (readonly [string, ProllyNode])[];\n    readonly nextLevel: string[];\n  },\n  LogicError\n>",
       "body": [
         "effect/gen",
-        ["define", "received", ["yield*", ["fetchRemoteBlocks", "missing"]]],
+        [
+          "define",
+          "received",
+          [
+            "yield*",
+            [
+              "fetchRemoteBlocks",
+              "missing"
+            ]
+          ]
+        ],
         [
           "define",
           "internals",
-          ["array/make"],
+          [
+            "array/make"
+          ],
           "(readonly [string, ProllyNode])[]"
         ],
-        ["define", "nextLevel", ["array/make"], "string[]"],
+        [
+          "define",
+          "nextLevel",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
         [
           "for-of",
           "hash",
@@ -2441,20 +5755,73 @@
           [
             "define",
             "node",
-            ["yield*", ["verifyBlock", "hash", ["index", "received", "hash"]]]
+            [
+              "yield*",
+              [
+                "verifyBlock",
+                "hash",
+                [
+                  "index",
+                  "received",
+                  "hash"
+                ]
+              ]
+            ]
           ],
           [
             "if",
-            ["=", [".", "node", "kind"], "leaf"],
-            ["begin", ["yield*", [".call", "store", "put", "hash", "node"]]],
+            [
+              "=",
+              [
+                ".",
+                "node",
+                "kind"
+              ],
+              "leaf"
+            ],
             [
               "begin",
-              [".call", "internals", "push", ["array/make", "hash", "node"]],
+              [
+                "yield*",
+                [
+                  ".call",
+                  "store",
+                  "put",
+                  "hash",
+                  "node"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "internals",
+                "push",
+                [
+                  "array/make",
+                  "hash",
+                  "node"
+                ]
+              ],
               [
                 "for-of",
                 "child",
-                [".", "node", "children"],
-                [".call", "nextLevel", "push", [".", "child", "hash"]]
+                [
+                  ".",
+                  "node",
+                  "children"
+                ],
+                [
+                  ".call",
+                  "nextLevel",
+                  "push",
+                  [
+                    ".",
+                    "child",
+                    "hash"
+                  ]
+                ]
               ]
             ]
           ]
@@ -2463,8 +5830,16 @@
           "return",
           [
             "object/spread",
-            ["kv", "internals", "internals"],
-            ["kv", "nextLevel", "nextLevel"]
+            [
+              "kv",
+              "internals",
+              "internals"
+            ],
+            [
+              "kv",
+              "nextLevel",
+              "nextLevel"
+            ]
           ]
         ]
       ]
@@ -2474,17 +5849,41 @@
       "doc": "Synchronizes a remote Prolly tree into `localStore` in O(height) round-trips and O(diff) blocks by level-walking `remoteRoot`, skipping every subtree whose content hash already exists in `localStore`, verifying each fetched block's SHA-256 hash, persisting internal nodes bottom-up so no aborted sync can leave dangling pointers, and computing the exact diff against `localRoot`.",
       "runtimeOnly": true,
       "params": [
-        ["localRoot", "ProllyRoot"],
-        ["remoteRoot", "ProllyRoot"],
-        ["localStore", "BlockStore"],
-        ["fetchRemoteBlocks", "ProllyBlockFetcher"]
+        [
+          "localRoot",
+          "ProllyRoot"
+        ],
+        [
+          "remoteRoot",
+          "ProllyRoot"
+        ],
+        [
+          "localStore",
+          "BlockStore"
+        ],
+        [
+          "fetchRemoteBlocks",
+          "ProllyBlockFetcher"
+        ]
       ],
       "returns": "Effect.Effect<ProllySyncResult, LogicError>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["=", [".", "localRoot", "hash"], [".", "remoteRoot", "hash"]],
+          [
+            "=",
+            [
+              ".",
+              "localRoot",
+              "hash"
+            ],
+            [
+              ".",
+              "remoteRoot",
+              "hash"
+            ]
+          ],
           [
             "begin",
             [
@@ -2496,13 +5895,39 @@
                   "diff",
                   [
                     "object/spread",
-                    ["kv", "added", ["array/make"]],
-                    ["kv", "removed", ["array/make"]],
-                    ["kv", "updated", ["array/make"]]
+                    [
+                      "kv",
+                      "added",
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "removed",
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "updated",
+                      [
+                        "array/make"
+                      ]
+                    ]
                   ]
                 ],
-                ["kv", "fetchedBlocks", 0],
-                ["kv", "roundTrips", 0]
+                [
+                  "kv",
+                  "fetchedBlocks",
+                  0
+                ],
+                [
+                  "kv",
+                  "roundTrips",
+                  0
+                ]
               ]
             ]
           ]
@@ -2510,40 +5935,107 @@
         [
           "let",
           "pending",
-          ["array/make", [".", "remoteRoot", "hash"]],
+          [
+            "array/make",
+            [
+              ".",
+              "remoteRoot",
+              "hash"
+            ]
+          ],
           "string[]"
         ],
-        ["let", "fetchedBlocks", 0],
-        ["let", "roundTrips", 0],
+        [
+          "let",
+          "fetchedBlocks",
+          0
+        ],
+        [
+          "let",
+          "roundTrips",
+          0
+        ],
         [
           "define",
           "deferredInternals",
-          ["array/make"],
+          [
+            "array/make"
+          ],
           "(readonly (readonly [string, ProllyNode])[])[]"
         ],
         [
           "while",
-          ["number/greaterThan", [".", "pending", "length"], 0],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "pending",
+              "length"
+            ],
+            0
+          ],
           [
             "define",
             "missing",
-            ["yield*", ["findMissingHashes", "pending", "localStore"]]
+            [
+              "yield*",
+              [
+                "findMissingHashes",
+                "pending",
+                "localStore"
+              ]
+            ]
           ],
-          ["if", ["=", [".", "missing", "length"], 0], ["begin", ["break"]]],
-          ["assign", "roundTrips", "+=", 1],
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "missing",
+                "length"
+              ],
+              0
+            ],
+            [
+              "begin",
+              [
+                "break"
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "roundTrips",
+            "+=",
+            1
+          ],
           [
             "define",
             "level",
             [
               "yield*",
-              ["fetchSyncLevel", "missing", "localStore", "fetchRemoteBlocks"]
+              [
+                "fetchSyncLevel",
+                "missing",
+                "localStore",
+                "fetchRemoteBlocks"
+              ]
             ]
           ],
           [
             "if",
             [
               "number/greaterThan",
-              [".", [".", "level", "internals"], "length"],
+              [
+                ".",
+                [
+                  ".",
+                  "level",
+                  "internals"
+                ],
+                "length"
+              ],
               0
             ],
             [
@@ -2552,27 +6044,87 @@
                 ".call",
                 "deferredInternals",
                 "push",
-                [".", "level", "internals"]
+                [
+                  ".",
+                  "level",
+                  "internals"
+                ]
               ]
             ]
           ],
-          ["set!", "pending", [".", "level", "nextLevel"]],
-          ["assign", "fetchedBlocks", "+=", [".", "missing", "length"]]
+          [
+            "set!",
+            "pending",
+            [
+              ".",
+              "level",
+              "nextLevel"
+            ]
+          ],
+          [
+            "assign",
+            "fetchedBlocks",
+            "+=",
+            [
+              ".",
+              "missing",
+              "length"
+            ]
+          ]
         ],
         [
           "for",
           [
             "let",
             "i",
-            ["number/subtract", [".", "deferredInternals", "length"], 1]
+            [
+              "number/subtract",
+              [
+                ".",
+                "deferredInternals",
+                "length"
+              ],
+              1
+            ]
           ],
-          ["number/greaterThanOrEqualTo", "i", 0],
-          ["assign", "i", "-=", 1],
+          [
+            "number/greaterThanOrEqualTo",
+            "i",
+            0
+          ],
+          [
+            "assign",
+            "i",
+            "-=",
+            1
+          ],
           [
             "for-of",
-            ["hash", "node"],
-            ["??", ["index", "deferredInternals", "i"], ["array/make"]],
-            ["yield*", [".call", "localStore", "put", "hash", "node"]]
+            [
+              "hash",
+              "node"
+            ],
+            [
+              "??",
+              [
+                "index",
+                "deferredInternals",
+                "i"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "yield*",
+              [
+                ".call",
+                "localStore",
+                "put",
+                "hash",
+                "node"
+              ]
+            ]
           ]
         ],
         [
@@ -2580,16 +6132,33 @@
           "diff",
           [
             "yield*",
-            ["diffProllyTrees", "localRoot", "remoteRoot", "localStore"]
+            [
+              "diffProllyTrees",
+              "localRoot",
+              "remoteRoot",
+              "localStore"
+            ]
           ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "diff", "diff"],
-            ["kv", "fetchedBlocks", "fetchedBlocks"],
-            ["kv", "roundTrips", "roundTrips"]
+            [
+              "kv",
+              "diff",
+              "diff"
+            ],
+            [
+              "kv",
+              "fetchedBlocks",
+              "fetchedBlocks"
+            ],
+            [
+              "kv",
+              "roundTrips",
+              "roundTrips"
+            ]
           ]
         ]
       ]
@@ -2599,8 +6168,14 @@
       "doc": "Extracts wire-encoded `[relation, ...args]` fact entries from a `ProllyDiff` (added and updated entries under `4:fact:`), optionally restricted to `allowedRelations` (such as CALM-confluent relations).",
       "runtimeOnly": true,
       "params": [
-        ["diff", "ProllyDiff"],
-        ["allowedRelations?", "ReadonlySet<string>"]
+        [
+          "diff",
+          "ProllyDiff"
+        ],
+        [
+          "allowedRelations?",
+          "ReadonlySet<string>"
+        ]
       ],
       "returns": "Effect.Effect<ExtractedProllyFacts, LogicError>",
       "body": [
@@ -2614,7 +6189,9 @@
             "catch",
             [
               "lambda",
-              ["error"],
+              [
+                "error"
+              ],
               [
                 "new",
                 "LogicError",
@@ -2625,9 +6202,18 @@
                     "message",
                     [
                       "template",
-                      ["quote", "Cannot extract Prolly delta facts: "],
-                      ["errorMessage", "error"],
-                      ["quote", "."]
+                      [
+                        "quote",
+                        "Cannot extract Prolly delta facts: "
+                      ],
+                      [
+                        "errorMessage",
+                        "error"
+                      ],
+                      [
+                        "quote",
+                        "."
+                      ]
                     ]
                   ]
                 ]
@@ -2642,8 +6228,22 @@
               [],
               [
                 "begin",
-                ["define", "facts", ["array/make"], "(readonly unknown[])[]"],
-                ["define", "skipped", ["new", "Set<string>"]],
+                [
+                  "define",
+                  "facts",
+                  [
+                    "array/make"
+                  ],
+                  "(readonly unknown[])[]"
+                ],
+                [
+                  "define",
+                  "skipped",
+                  [
+                    "new",
+                    "Set<string>"
+                  ]
+                ],
                 [
                   "define",
                   "candidates",
@@ -2653,15 +6253,37 @@
                       "spread",
                       [
                         ".call",
-                        [".", "diff", "added"],
+                        [
+                          ".",
+                          "diff",
+                          "added"
+                        ],
                         "map",
                         [
                           "lambda",
-                          ["entry"],
+                          [
+                            "entry"
+                          ],
                           [
                             "object/spread",
-                            ["kv", "key", [".", "entry", "key"]],
-                            ["kv", "raw", [".", "entry", "value"]]
+                            [
+                              "kv",
+                              "key",
+                              [
+                                ".",
+                                "entry",
+                                "key"
+                              ]
+                            ],
+                            [
+                              "kv",
+                              "raw",
+                              [
+                                ".",
+                                "entry",
+                                "value"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -2670,15 +6292,37 @@
                       "spread",
                       [
                         ".call",
-                        [".", "diff", "updated"],
+                        [
+                          ".",
+                          "diff",
+                          "updated"
+                        ],
                         "map",
                         [
                           "lambda",
-                          ["entry"],
+                          [
+                            "entry"
+                          ],
                           [
                             "object/spread",
-                            ["kv", "key", [".", "entry", "key"]],
-                            ["kv", "raw", [".", "entry", "after"]]
+                            [
+                              "kv",
+                              "key",
+                              [
+                                ".",
+                                "entry",
+                                "key"
+                              ]
+                            ],
+                            [
+                              "kv",
+                              "raw",
+                              [
+                                ".",
+                                "entry",
+                                "after"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -2687,42 +6331,117 @@
                 ],
                 [
                   "for-of",
-                  ["destr", "{ key, raw }", ["key", "raw"]],
+                  [
+                    "destr",
+                    "{ key, raw }",
+                    [
+                      "key",
+                      "raw"
+                    ]
+                  ],
                   "candidates",
                   [
                     "if",
-                    ["not", [".call", "key", "startsWith", "4:fact:"]],
-                    ["begin", ["continue"]]
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "key",
+                        "startsWith",
+                        "4:fact:"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "continue"
+                      ]
+                    ]
                   ],
                   [
                     "define",
                     "rest",
-                    [".call", "key", "slice", [".", "4:fact:", "length"]]
+                    [
+                      ".call",
+                      "key",
+                      "slice",
+                      [
+                        ".",
+                        "4:fact:",
+                        "length"
+                      ]
+                    ]
                   ],
-                  ["define", "sepIdx", [".call", "rest", "indexOf", "\u0000"]],
+                  [
+                    "define",
+                    "sepIdx",
+                    [
+                      ".call",
+                      "rest",
+                      "indexOf",
+                      "\u0000"
+                    ]
+                  ],
                   [
                     "define",
                     "relName",
                     [
                       "cond",
                       [
-                        ["number/greaterThanOrEqualTo", "sepIdx", 0],
-                        [".call", "rest", "slice", 0, "sepIdx"]
+                        [
+                          "number/greaterThanOrEqualTo",
+                          "sepIdx",
+                          0
+                        ],
+                        [
+                          ".call",
+                          "rest",
+                          "slice",
+                          0,
+                          "sepIdx"
+                        ]
                       ],
-                      ["else", "rest"]
+                      [
+                        "else",
+                        "rest"
+                      ]
                     ]
                   ],
                   [
                     "if",
                     [
                       "and",
-                      ["not", ["=", "allowedRelations", ["undefined"]]],
-                      ["not", [".call", "allowedRelations", "has", "relName"]]
+                      [
+                        "not",
+                        [
+                          "=",
+                          "allowedRelations",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "allowedRelations",
+                          "has",
+                          "relName"
+                        ]
+                      ]
                     ],
                     [
                       "begin",
-                      [".call", "skipped", "add", "relName"],
-                      ["continue"]
+                      [
+                        ".call",
+                        "skipped",
+                        "add",
+                        "relName"
+                      ],
+                      [
+                        "continue"
+                      ]
                     ]
                   ],
                   [
@@ -2731,7 +6450,15 @@
                     "push",
                     [
                       "as",
-                      [".call", ["global", "JSON"], "parse", "raw"],
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "parse",
+                        "raw"
+                      ],
                       "readonly unknown[]"
                     ]
                   ]
@@ -2740,11 +6467,25 @@
                   "return",
                   [
                     "object/spread",
-                    ["kv", "facts", "facts"],
+                    [
+                      "kv",
+                      "facts",
+                      "facts"
+                    ],
                     [
                       "kv",
                       "skippedRelations",
-                      [".call", ["array/make", ["spread", "skipped"]], "sort"]
+                      [
+                        ".call",
+                        [
+                          "array/make",
+                          [
+                            "spread",
+                            "skipped"
+                          ]
+                        ],
+                        "sort"
+                      ]
                     ]
                   ]
                 ]
@@ -2760,9 +6501,33 @@
       "name": "compareKeys is antisymmetric and reflexive on strings",
       "goal": [
         "and",
-        ["=", ["compareKeys", "a", "a"], 0],
-        ["=", ["compareKeys", "a", "b"], -1],
-        ["=", ["compareKeys", "b", "a"], 1]
+        [
+          "=",
+          [
+            "compareKeys",
+            "a",
+            "a"
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "compareKeys",
+            "a",
+            "b"
+          ],
+          -1
+        ],
+        [
+          "=",
+          [
+            "compareKeys",
+            "b",
+            "a"
+          ],
+          1
+        ]
       ]
     }
   ]

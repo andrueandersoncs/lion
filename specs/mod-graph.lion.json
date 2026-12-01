@@ -1,19 +1,26 @@
 {
   "module": "mod-graph",
   "target": "packages/core/src/modules/graph.ts",
+  "tier": "compiled-module",
   "description": "Lion standard library `graph/*` algorithms: Dijkstra, A*, BFS/DFS, Tarjan SCC, PageRank, Brandes betweenness, MST, and max-flow.",
   "imports": [
     {
       "from": "@/logic/algorithms",
-      "names": ["defineAlgorithm"]
+      "names": [
+        "defineAlgorithm"
+      ]
     },
     {
       "from": "@/logic/query-options-kernel",
-      "names": ["isNonNegativeInt"]
+      "names": [
+        "isNonNegativeInt"
+      ]
     },
     {
       "from": "@/logic/strata",
-      "names": ["stronglyConnected as stronglyConnectedGroups"]
+      "names": [
+        "stronglyConnected as stronglyConnectedGroups"
+      ]
     },
     {
       "from": "@/logic/terms",
@@ -51,7 +58,10 @@
         "toRational",
         "ZERO as ZERO_RAT"
       ],
-      "typeNames": ["LionNumber", "Rational"]
+      "typeNames": [
+        "LionNumber",
+        "Rational"
+      ]
     }
   ],
   "interfaces": {
@@ -109,8 +119,19 @@
         "as",
         [
           "object/spread",
-          ["kv", "kind", "relation"],
-          ["kv", "name", ["quote", "edges"]]
+          [
+            "kv",
+            "kind",
+            "relation"
+          ],
+          [
+            "kv",
+            "name",
+            [
+              "quote",
+              "edges"
+            ]
+          ]
         ],
         "const"
       ]
@@ -125,103 +146,297 @@
         "array/make",
         [
           "array/make",
-          ["quote", "betweenness"],
+          [
+            "quote",
+            "betweenness"
+          ],
           true,
-          ["array/make"],
-          ["array/make", ["quote", "node"], "score"],
+          [
+            "array/make"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "node"
+            ],
+            "score"
+          ],
           "betweenness"
         ],
         [
           "array/make",
           "components",
           false,
-          ["array/make"],
-          ["array/make", ["quote", "node"], "component"],
-          ["groups", true]
+          [
+            "array/make"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "node"
+            ],
+            "component"
+          ],
+          [
+            "groups",
+            true
+          ]
         ],
         [
           "array/make",
-          ["quote", "cycles"],
+          [
+            "quote",
+            "cycles"
+          ],
           false,
-          ["array/make"],
-          ["array/make", "component", "cycle"],
+          [
+            "array/make"
+          ],
+          [
+            "array/make",
+            "component",
+            "cycle"
+          ],
           "cycles"
         ],
         [
           "array/make",
-          ["quote", "dominators"],
+          [
+            "quote",
+            "dominators"
+          ],
           false,
-          ["array/make", ["quote", "start"]],
-          ["array/make", ["quote", "node"], "dominator"],
+          [
+            "array/make",
+            [
+              "quote",
+              "start"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "node"
+            ],
+            "dominator"
+          ],
           "dominators"
         ],
         [
           "array/make",
-          ["quote", "influence"],
+          [
+            "quote",
+            "influence"
+          ],
           true,
-          ["array/make", ["quote", "start"]],
-          ["array/make", ["quote", "to"], ["quote", "weight"]],
+          [
+            "array/make",
+            [
+              "quote",
+              "start"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "to"
+            ],
+            [
+              "quote",
+              "weight"
+            ]
+          ],
           "influence"
         ],
         [
           "array/make",
-          ["quote", "lca"],
+          [
+            "quote",
+            "lca"
+          ],
           false,
-          ["array/make", ["quote", "a"], ["quote", "b"]],
-          ["array/make", ["quote", "lca"], "distA", "distB"],
+          [
+            "array/make",
+            [
+              "quote",
+              "a"
+            ],
+            [
+              "quote",
+              "b"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "lca"
+            ],
+            "distA",
+            "distB"
+          ],
           "lca"
         ],
         [
           "array/make",
-          ["quote", "pageRank"],
+          [
+            "quote",
+            "pageRank"
+          ],
           false,
-          ["array/make"],
-          ["array/make", ["quote", "node"], ["quote", "rank"]],
+          [
+            "array/make"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "node"
+            ],
+            [
+              "quote",
+              "rank"
+            ]
+          ],
           "pageRank"
         ],
         [
           "array/make",
-          ["quote", "shortestPath"],
+          [
+            "quote",
+            "shortestPath"
+          ],
           true,
-          ["array/make", ["quote", "start"]],
-          ["array/make", ["quote", "to"], ["quote", "cost"], ["quote", "path"]],
+          [
+            "array/make",
+            [
+              "quote",
+              "start"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "to"
+            ],
+            [
+              "quote",
+              "cost"
+            ],
+            [
+              "quote",
+              "path"
+            ]
+          ],
           "shortestPath"
         ],
         [
           "array/make",
-          ["quote", "simplePaths"],
+          [
+            "quote",
+            "simplePaths"
+          ],
           true,
           [
             "array/make",
-            ["quote", "start"],
-            ["quote", "end"],
-            ["quote", "maxHops"]
+            [
+              "quote",
+              "start"
+            ],
+            [
+              "quote",
+              "end"
+            ],
+            [
+              "quote",
+              "maxHops"
+            ]
           ],
-          ["array/make", ["quote", "cost"], ["quote", "path"]],
+          [
+            "array/make",
+            [
+              "quote",
+              "cost"
+            ],
+            [
+              "quote",
+              "path"
+            ]
+          ],
           "simplePaths"
         ],
         [
           "array/make",
-          ["quote", "stronglyConnected"],
+          [
+            "quote",
+            "stronglyConnected"
+          ],
           false,
-          ["array/make"],
-          ["array/make", ["quote", "node"], "component"],
-          ["groups", false]
+          [
+            "array/make"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "node"
+            ],
+            "component"
+          ],
+          [
+            "groups",
+            false
+          ]
         ],
         [
           "array/make",
-          ["quote", "topologicalOrder"],
+          [
+            "quote",
+            "topologicalOrder"
+          ],
           false,
-          ["array/make"],
-          ["array/make", ["quote", "node"], ["quote", "position"]],
+          [
+            "array/make"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "node"
+            ],
+            [
+              "quote",
+              "position"
+            ]
+          ],
           "topologicalOrder"
         ],
         [
           "array/make",
-          ["quote", "transitiveReduction"],
+          [
+            "quote",
+            "transitiveReduction"
+          ],
           false,
-          ["array/make"],
-          ["array/make", ["quote", "from"], ["quote", "to"]],
+          [
+            "array/make"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "from"
+            ],
+            [
+              "quote",
+              "to"
+            ]
+          ],
           "transitiveReduction"
         ]
       ]
@@ -232,12 +447,26 @@
       "runtimeOnly": true,
       "value": [
         "object/spread",
-        ["kv", "symbol", ["ts/call", ["global", "Symbol"], "graph"]],
+        [
+          "kv",
+          "symbol",
+          [
+            "ts/call",
+            [
+              "global",
+              "Symbol"
+            ],
+            "graph"
+          ]
+        ],
         [
           "...",
           [
             ".call",
-            ["global", "Object"],
+            [
+              "global",
+              "Object"
+            ],
             "fromEntries",
             [
               ".call",
@@ -245,13 +474,22 @@
               "map",
               [
                 "lambda",
-                ["[key, weighted, extraInputs, columns, compute]"],
+                [
+                  "[key, weighted, extraInputs, columns, compute]"
+                ],
                 [
                   "array/make",
                   "key",
                   [
                     "graphAlgorithm",
-                    ["template", ["quote", "graph/"], "key"],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "graph/"
+                      ],
+                      "key"
+                    ],
                     "weighted",
                     "extraInputs",
                     "columns",
@@ -259,7 +497,13 @@
                   ]
                 ],
                 "",
-                ["key", "weighted", "extraInputs", "columns", "compute"]
+                [
+                  "key",
+                  "weighted",
+                  "extraInputs",
+                  "columns",
+                  "compute"
+                ]
               ]
             ]
           ]
@@ -279,7 +523,9 @@
           "name": "items",
           "modifiers": "private readonly",
           "type": "T[]",
-          "init": ["array/make"]
+          "init": [
+            "array/make"
+          ]
         },
         {
           "name": "before",
@@ -291,27 +537,94 @@
         {
           "kind": "constructor",
           "name": "constructor",
-          "params": [["before", "(a: T, b: T) => boolean"]],
-          "body": ["begin", ["set-prop!", "this", "before", "before"]]
+          "params": [
+            [
+              "before",
+              "(a: T, b: T) => boolean"
+            ]
+          ],
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "before",
+              "before"
+            ]
+          ]
         },
         {
           "kind": "get",
           "name": "size",
           "params": [],
-          "body": ["begin", ["return", [".", [".", "this", "items"], "length"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                [
+                  ".",
+                  "this",
+                  "items"
+                ],
+                "length"
+              ]
+            ]
+          ]
         },
         {
           "name": "push",
-          "params": [["item", "T"]],
+          "params": [
+            [
+              "item",
+              "T"
+            ]
+          ],
           "body": [
             "begin",
-            ["define-destr", "{ items }", ["items"], "this"],
-            [".call", "items", "push", "item"],
-            ["let", "at", ["number/subtract", [".", "items", "length"], 1]],
+            [
+              "define-destr",
+              "{ items }",
+              [
+                "items"
+              ],
+              "this"
+            ],
+            [
+              ".call",
+              "items",
+              "push",
+              "item"
+            ],
+            [
+              "let",
+              "at",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "items",
+                  "length"
+                ],
+                1
+              ]
+            ],
             [
               "while",
-              ["number/greaterThan", "at", 0],
-              ["define", "parent", ["heapParent", "at"]],
+              [
+                "number/greaterThan",
+                "at",
+                0
+              ],
+              [
+                "define",
+                "parent",
+                [
+                  "heapParent",
+                  "at"
+                ]
+              ],
               [
                 "if",
                 [
@@ -320,27 +633,76 @@
                     ".call",
                     "this",
                     "before",
-                    ["as", ["index", "items", "at"], "T"],
-                    ["as", ["index", "items", "parent"], "T"]
+                    [
+                      "as",
+                      [
+                        "index",
+                        "items",
+                        "at"
+                      ],
+                      "T"
+                    ],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "items",
+                        "parent"
+                      ],
+                      "T"
+                    ]
                   ]
                 ],
-                ["begin", ["break"]]
+                [
+                  "begin",
+                  [
+                    "break"
+                  ]
+                ]
               ],
               [
                 "assign",
                 [
                   "array/make",
-                  ["index", "items", "at"],
-                  ["index", "items", "parent"]
+                  [
+                    "index",
+                    "items",
+                    "at"
+                  ],
+                  [
+                    "index",
+                    "items",
+                    "parent"
+                  ]
                 ],
                 "=",
                 [
                   "array/make",
-                  ["as", ["index", "items", "parent"], "T"],
-                  ["as", ["index", "items", "at"], "T"]
+                  [
+                    "as",
+                    [
+                      "index",
+                      "items",
+                      "parent"
+                    ],
+                    "T"
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "items",
+                      "at"
+                    ],
+                    "T"
+                  ]
                 ]
               ],
-              ["set!", "at", "parent"]
+              [
+                "set!",
+                "at",
+                "parent"
+              ]
             ]
           ]
         },
@@ -350,78 +712,251 @@
           "returns": "T | undefined",
           "body": [
             "begin",
-            ["define-destr", "{ items }", ["items"], "this"],
-            ["define", "top", ["index", "items", 0]],
-            ["define", "last", [".call", "items", "pop"]],
+            [
+              "define-destr",
+              "{ items }",
+              [
+                "items"
+              ],
+              "this"
+            ],
+            [
+              "define",
+              "top",
+              [
+                "index",
+                "items",
+                0
+              ]
+            ],
+            [
+              "define",
+              "last",
+              [
+                ".call",
+                "items",
+                "pop"
+              ]
+            ],
             [
               "if",
               [
                 "and",
-                ["number/greaterThan", [".", "items", "length"], 0],
-                ["not", ["=", "last", ["undefined"]]]
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "items",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "last",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
               ],
               [
                 "begin",
-                ["set-index!", "items", 0, "last"],
-                ["let", "at", 0],
+                [
+                  "set-index!",
+                  "items",
+                  0,
+                  "last"
+                ],
+                [
+                  "let",
+                  "at",
+                  0
+                ],
                 [
                   "for",
                   null,
                   null,
                   null,
-                  ["define", "left", ["heapLeft", "at"]],
-                  ["define", "right", ["heapRight", "at"]],
-                  ["let", "next", "at"],
                   [
-                    "if",
+                    "define",
+                    "left",
                     [
-                      "and",
-                      ["number/lessThan", "left", [".", "items", "length"]],
-                      [
-                        ".call",
-                        "this",
-                        "before",
-                        ["as", ["index", "items", "left"], "T"],
-                        ["as", ["index", "items", "next"], "T"]
-                      ]
-                    ],
-                    ["begin", ["set!", "next", "left"]]
+                      "heapLeft",
+                      "at"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "right",
+                    [
+                      "heapRight",
+                      "at"
+                    ]
+                  ],
+                  [
+                    "let",
+                    "next",
+                    "at"
                   ],
                   [
                     "if",
                     [
                       "and",
-                      ["number/lessThan", "right", [".", "items", "length"]],
+                      [
+                        "number/lessThan",
+                        "left",
+                        [
+                          ".",
+                          "items",
+                          "length"
+                        ]
+                      ],
                       [
                         ".call",
                         "this",
                         "before",
-                        ["as", ["index", "items", "right"], "T"],
-                        ["as", ["index", "items", "next"], "T"]
+                        [
+                          "as",
+                          [
+                            "index",
+                            "items",
+                            "left"
+                          ],
+                          "T"
+                        ],
+                        [
+                          "as",
+                          [
+                            "index",
+                            "items",
+                            "next"
+                          ],
+                          "T"
+                        ]
                       ]
                     ],
-                    ["begin", ["set!", "next", "right"]]
+                    [
+                      "begin",
+                      [
+                        "set!",
+                        "next",
+                        "left"
+                      ]
+                    ]
                   ],
-                  ["if", ["=", "next", "at"], ["begin", ["break"]]],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        "number/lessThan",
+                        "right",
+                        [
+                          ".",
+                          "items",
+                          "length"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "this",
+                        "before",
+                        [
+                          "as",
+                          [
+                            "index",
+                            "items",
+                            "right"
+                          ],
+                          "T"
+                        ],
+                        [
+                          "as",
+                          [
+                            "index",
+                            "items",
+                            "next"
+                          ],
+                          "T"
+                        ]
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "set!",
+                        "next",
+                        "right"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "=",
+                      "next",
+                      "at"
+                    ],
+                    [
+                      "begin",
+                      [
+                        "break"
+                      ]
+                    ]
+                  ],
                   [
                     "assign",
                     [
                       "array/make",
-                      ["index", "items", "at"],
-                      ["index", "items", "next"]
+                      [
+                        "index",
+                        "items",
+                        "at"
+                      ],
+                      [
+                        "index",
+                        "items",
+                        "next"
+                      ]
                     ],
                     "=",
                     [
                       "array/make",
-                      ["as", ["index", "items", "next"], "T"],
-                      ["as", ["index", "items", "at"], "T"]
+                      [
+                        "as",
+                        [
+                          "index",
+                          "items",
+                          "next"
+                        ],
+                        "T"
+                      ],
+                      [
+                        "as",
+                        [
+                          "index",
+                          "items",
+                          "at"
+                        ],
+                        "T"
+                      ]
                     ]
                   ],
-                  ["set!", "at", "next"]
+                  [
+                    "set!",
+                    "at",
+                    "next"
+                  ]
                 ]
               ]
             ],
-            ["return", "top"]
+            [
+              "return",
+              "top"
+            ]
           ]
         }
       ]
@@ -432,9 +967,22 @@
       "name": "show",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "",
-      "body": [".call", ["global", "JSON"], "stringify", "value"]
+      "body": [
+        ".call",
+        [
+          "global",
+          "JSON"
+        ],
+        "stringify",
+        "value"
+      ]
     },
     {
       "name": "readEdges",
@@ -442,21 +990,45 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["name", "string"],
-        ["tuples", "readonly Row[]"],
-        ["weighted", "boolean"]
+        [
+          "name",
+          "string"
+        ],
+        [
+          "tuples",
+          "readonly Row[]"
+        ],
+        [
+          "weighted",
+          "boolean"
+        ]
       ],
       "returns": "Edge[] | string",
       "body": [
         "begin",
-        ["define", "edges", ["array/make"], "Edge[]"],
+        [
+          "define",
+          "edges",
+          [
+            "array/make"
+          ],
+          "Edge[]"
+        ],
         [
           "for-of",
           "tuple",
           "tuples",
           [
             "if",
-            ["number/lessThan", [".", "tuple", "length"], 2],
+            [
+              "number/lessThan",
+              [
+                ".",
+                "tuple",
+                "length"
+              ],
+              2
+            ],
             [
               "begin",
               [
@@ -481,19 +1053,48 @@
                 [
                   "and",
                   "weighted",
-                  ["number/greaterThan", [".", "tuple", "length"], 2]
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "tuple",
+                      "length"
+                    ],
+                    2
+                  ]
                 ],
-                ["index", "tuple", 2]
+                [
+                  "index",
+                  "tuple",
+                  2
+                ]
               ],
-              ["else", 1]
+              [
+                "else",
+                1
+              ]
             ]
           ],
           [
             "if",
             [
               "or",
-              ["not", ["isNumber", "weight"]],
-              ["number/lessThan", ["compareNumbers", "weight", 0], 0]
+              [
+                "not",
+                [
+                  "isNumber",
+                  "weight"
+                ]
+              ],
+              [
+                "number/lessThan",
+                [
+                  "compareNumbers",
+                  "weight",
+                  0
+                ],
+                0
+              ]
             ],
             [
               "begin",
@@ -506,8 +1107,14 @@
                     "quote",
                     " needs weights of at least 0 in the third column, but found "
                   ],
-                  ["show", "weight"],
-                  ["quote", "."]
+                  [
+                    "show",
+                    "weight"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ]
                 ]
               ]
             ]
@@ -518,13 +1125,36 @@
             "push",
             [
               "object/spread",
-              ["kv", "from", ["index", "tuple", 0]],
-              ["kv", "to", ["index", "tuple", 1]],
-              ["kv", "weight", "weight"]
+              [
+                "kv",
+                "from",
+                [
+                  "index",
+                  "tuple",
+                  0
+                ]
+              ],
+              [
+                "kv",
+                "to",
+                [
+                  "index",
+                  "tuple",
+                  1
+                ]
+              ],
+              [
+                "kv",
+                "weight",
+                "weight"
+              ]
             ]
           ]
         ],
-        ["return", "edges"]
+        [
+          "return",
+          "edges"
+        ]
       ]
     },
     {
@@ -532,29 +1162,85 @@
       "doc": "Every node mentioned by an edge, sorted, with key-to-node and key-to-index maps.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "byKey", ["new", "Map<string, unknown>"]],
+        [
+          "define",
+          "byKey",
+          [
+            "new",
+            "Map<string, unknown>"
+          ]
+        ],
         [
           "for-of",
-          ["destr", "{ from, to }", ["from", "to"]],
+          [
+            "destr",
+            "{ from, to }",
+            [
+              "from",
+              "to"
+            ]
+          ],
           "edges",
-          [".call", "byKey", "set", ["valueKey", "from"], "from"],
-          [".call", "byKey", "set", ["valueKey", "to"], "to"]
+          [
+            ".call",
+            "byKey",
+            "set",
+            [
+              "valueKey",
+              "from"
+            ],
+            "from"
+          ],
+          [
+            ".call",
+            "byKey",
+            "set",
+            [
+              "valueKey",
+              "to"
+            ],
+            "to"
+          ]
         ],
         [
           "define",
           "nodes",
           [
             ".call",
-            ["array/make", ["spread", [".call", "byKey", "values"]]],
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  ".call",
+                  "byKey",
+                  "values"
+                ]
+              ]
+            ],
             "sort",
             "compareValues"
           ]
         ],
-        ["define", "keys", [".call", "nodes", "map", "valueKey"]],
+        [
+          "define",
+          "keys",
+          [
+            ".call",
+            "nodes",
+            "map",
+            "valueKey"
+          ]
+        ],
         [
           "define",
           "index",
@@ -565,7 +1251,18 @@
               ".call",
               "keys",
               "map",
-              ["lambda", ["k", "at"], ["array/make", "k", "at"]]
+              [
+                "lambda",
+                [
+                  "k",
+                  "at"
+                ],
+                [
+                  "array/make",
+                  "k",
+                  "at"
+                ]
+              ]
             ]
           ]
         ],
@@ -573,10 +1270,26 @@
           "return",
           [
             "object/spread",
-            ["kv", "byKey", "byKey"],
-            ["kv", "index", "index"],
-            ["kv", "keys", "keys"],
-            ["kv", "nodes", "nodes"]
+            [
+              "kv",
+              "byKey",
+              "byKey"
+            ],
+            [
+              "kv",
+              "index",
+              "index"
+            ],
+            [
+              "kv",
+              "keys",
+              "keys"
+            ],
+            [
+              "kv",
+              "nodes",
+              "nodes"
+            ]
           ]
         ]
       ]
@@ -585,53 +1298,159 @@
       "name": "adjacency",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "out", ["new", "Map<string, Edge[]>"]],
+        [
+          "define",
+          "out",
+          [
+            "new",
+            "Map<string, Edge[]>"
+          ]
+        ],
         [
           "for-of",
           "edge",
           "edges",
-          ["pushMap", "out", ["valueKey", [".", "edge", "from"]], "edge"]
+          [
+            "pushMap",
+            "out",
+            [
+              "valueKey",
+              [
+                ".",
+                "edge",
+                "from"
+              ]
+            ],
+            "edge"
+          ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
       "name": "targetSets",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"], ["bothWays", "", false]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ],
+        [
+          "bothWays",
+          "",
+          false
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "out", ["new", "Map<string, Set<string>>"]],
+        [
+          "define",
+          "out",
+          [
+            "new",
+            "Map<string, Set<string>>"
+          ]
+        ],
         [
           "for-of",
-          ["destr", "{ from, to }", ["from", "to"]],
+          [
+            "destr",
+            "{ from, to }",
+            [
+              "from",
+              "to"
+            ]
+          ],
           "edges",
-          ["define", "u", ["valueKey", "from"]],
-          ["define", "v", ["valueKey", "to"]],
-          ["addMapSet", "out", "u", "v"],
-          ["if", "bothWays", ["begin", ["addMapSet", "out", "v", "u"]]]
+          [
+            "define",
+            "u",
+            [
+              "valueKey",
+              "from"
+            ]
+          ],
+          [
+            "define",
+            "v",
+            [
+              "valueKey",
+              "to"
+            ]
+          ],
+          [
+            "addMapSet",
+            "out",
+            "u",
+            "v"
+          ],
+          [
+            "if",
+            "bothWays",
+            [
+              "begin",
+              [
+                "addMapSet",
+                "out",
+                "v",
+                "u"
+              ]
+            ]
+          ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
       "name": "shorter",
       "export": false,
       "runtimeOnly": true,
-      "params": [["a", "Route"], ["b", "Route"]],
+      "params": [
+        [
+          "a",
+          "Route"
+        ],
+        [
+          "b",
+          "Route"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "define",
           "order",
-          ["compareNumbers", [".", "a", "cost"], [".", "b", "cost"]]
+          [
+            "compareNumbers",
+            [
+              ".",
+              "a",
+              "cost"
+            ],
+            [
+              ".",
+              "b",
+              "cost"
+            ]
+          ]
         ],
         [
           "return",
@@ -641,10 +1460,29 @@
             [
               "cond",
               [
-                ["=", "order", 0],
-                ["compareValues", [".", "a", "path"], [".", "b", "path"]]
+                [
+                  "=",
+                  "order",
+                  0
+                ],
+                [
+                  "compareValues",
+                  [
+                    ".",
+                    "a",
+                    "path"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "path"
+                  ]
+                ]
               ],
-              ["else", 0]
+              [
+                "else",
+                0
+              ]
             ]
           ]
         ]
@@ -655,59 +1493,220 @@
       "doc": "Dijkstra's algorithm from one start node, in order of cost.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"], ["start", "unknown"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ],
+        [
+          "start",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "out", ["adjacency", "edges"]],
-        ["define", "best", ["new", "Map<string, Route>"]],
-        ["define", "settled", ["new", "Set<string>"]],
-        ["define", "rows", ["array/make"], "Row[]"],
-        ["define", "queue", ["new", "Heap<Route>", "shorter"]],
+        [
+          "define",
+          "out",
+          [
+            "adjacency",
+            "edges"
+          ]
+        ],
+        [
+          "define",
+          "best",
+          [
+            "new",
+            "Map<string, Route>"
+          ]
+        ],
+        [
+          "define",
+          "settled",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "rows",
+          [
+            "array/make"
+          ],
+          "Row[]"
+        ],
+        [
+          "define",
+          "queue",
+          [
+            "new",
+            "Heap<Route>",
+            "shorter"
+          ]
+        ],
         [
           "define",
           "first",
           [
             "object/spread",
-            ["kv", "cost", 0],
-            ["kv", "node", "start"],
-            ["kv", "path", ["array/make", "start"]]
+            [
+              "kv",
+              "cost",
+              0
+            ],
+            [
+              "kv",
+              "node",
+              "start"
+            ],
+            [
+              "kv",
+              "path",
+              [
+                "array/make",
+                "start"
+              ]
+            ]
           ],
           "Route"
         ],
-        [".call", "best", "set", ["valueKey", "start"], "first"],
-        [".call", "queue", "push", "first"],
+        [
+          ".call",
+          "best",
+          "set",
+          [
+            "valueKey",
+            "start"
+          ],
+          "first"
+        ],
+        [
+          ".call",
+          "queue",
+          "push",
+          "first"
+        ],
         [
           "for",
-          ["let", "route", [".call", "queue", "pop"]],
-          ["not", ["=", "route", ["undefined"]]],
-          ["assign", "route", "=", [".call", "queue", "pop"]],
-          ["define", "key", ["valueKey", [".", "route", "node"]]],
+          [
+            "let",
+            "route",
+            [
+              ".call",
+              "queue",
+              "pop"
+            ]
+          ],
+          [
+            "not",
+            [
+              "=",
+              "route",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "route",
+            "=",
+            [
+              ".call",
+              "queue",
+              "pop"
+            ]
+          ],
+          [
+            "define",
+            "key",
+            [
+              "valueKey",
+              [
+                ".",
+                "route",
+                "node"
+              ]
+            ]
+          ],
           [
             "if",
             [
               "or",
-              [".call", "settled", "has", "key"],
-              ["not", ["=", [".call", "best", "get", "key"], "route"]]
+              [
+                ".call",
+                "settled",
+                "has",
+                "key"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".call",
+                    "best",
+                    "get",
+                    "key"
+                  ],
+                  "route"
+                ]
+              ]
             ],
-            ["begin", ["continue"]]
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
-          [".call", "settled", "add", "key"],
+          [
+            ".call",
+            "settled",
+            "add",
+            "key"
+          ],
           [
             ".call",
             "rows",
             "push",
             [
               "array/make",
-              [".", "route", "node"],
-              [".", "route", "cost"],
-              [".", "route", "path"]
+              [
+                ".",
+                "route",
+                "node"
+              ],
+              [
+                ".",
+                "route",
+                "cost"
+              ],
+              [
+                ".",
+                "route",
+                "path"
+              ]
             ]
           ],
           [
             "for-of",
             "edge",
-            ["??", [".call", "out", "get", "key"], ["array/make"]],
+            [
+              "??",
+              [
+                ".call",
+                "out",
+                "get",
+                "key"
+              ],
+              [
+                "array/make"
+              ]
+            ],
             [
               "define",
               "next",
@@ -716,42 +1715,125 @@
                 [
                   "kv",
                   "cost",
-                  ["sum", [".", "route", "cost"], [".", "edge", "weight"]]
+                  [
+                    "sum",
+                    [
+                      ".",
+                      "route",
+                      "cost"
+                    ],
+                    [
+                      ".",
+                      "edge",
+                      "weight"
+                    ]
+                  ]
                 ],
-                ["kv", "node", [".", "edge", "to"]],
+                [
+                  "kv",
+                  "node",
+                  [
+                    ".",
+                    "edge",
+                    "to"
+                  ]
+                ],
                 [
                   "kv",
                   "path",
                   [
                     "array/make",
-                    ["spread", [".", "route", "path"]],
-                    [".", "edge", "to"]
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "route",
+                        "path"
+                      ]
+                    ],
+                    [
+                      ".",
+                      "edge",
+                      "to"
+                    ]
                   ]
                 ]
               ]
             ],
-            ["define", "target", ["valueKey", [".", "edge", "to"]]],
-            ["define", "known", [".call", "best", "get", "target"]],
+            [
+              "define",
+              "target",
+              [
+                "valueKey",
+                [
+                  ".",
+                  "edge",
+                  "to"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "known",
+              [
+                ".call",
+                "best",
+                "get",
+                "target"
+              ]
+            ],
             [
               "if",
               [
                 "and",
-                ["not", [".call", "settled", "has", "target"]],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "settled",
+                    "has",
+                    "target"
+                  ]
+                ],
                 [
                   "or",
-                  ["=", "known", ["undefined"]],
-                  ["shorter", "next", "known"]
+                  [
+                    "=",
+                    "known",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "shorter",
+                    "next",
+                    "known"
+                  ]
                 ]
               ],
               [
                 "begin",
-                [".call", "best", "set", "target", "next"],
-                [".call", "queue", "push", "next"]
+                [
+                  ".call",
+                  "best",
+                  "set",
+                  "target",
+                  "next"
+                ],
+                [
+                  ".call",
+                  "queue",
+                  "push",
+                  "next"
+                ]
               ]
             ]
           ]
         ],
-        ["return", "rows"]
+        [
+          "return",
+          "rows"
+        ]
       ]
     },
     {
@@ -759,37 +1841,99 @@
       "doc": "PageRank with damping 0.85; dangling nodes share their rank evenly.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "define-destr",
           "{ index, nodes }",
-          ["index", "nodes"],
-          ["indexedNodes", "edges"]
+          [
+            "index",
+            "nodes"
+          ],
+          [
+            "indexedNodes",
+            "edges"
+          ]
         ],
         [
           "define",
           "links",
-          [".call", "nodes", "map", ["lambda", [], ["new", "Set<number>"]]]
+          [
+            ".call",
+            "nodes",
+            "map",
+            [
+              "lambda",
+              [],
+              [
+                "new",
+                "Set<number>"
+              ]
+            ]
+          ]
         ],
         [
           "for-of",
-          ["destr", "{ from, to }", ["from", "to"]],
+          [
+            "destr",
+            "{ from, to }",
+            [
+              "from",
+              "to"
+            ]
+          ],
           "edges",
           [
             "ts/opt-mcall",
             [
               "index",
               "links",
-              ["??", [".call", "index", "get", ["valueKey", "from"]], 0]
+              [
+                "??",
+                [
+                  ".call",
+                  "index",
+                  "get",
+                  [
+                    "valueKey",
+                    "from"
+                  ]
+                ],
+                0
+              ]
             ],
             "add",
-            ["??", [".call", "index", "get", ["valueKey", "to"]], 0]
+            [
+              "??",
+              [
+                ".call",
+                "index",
+                "get",
+                [
+                  "valueKey",
+                  "to"
+                ]
+              ],
+              0
+            ]
           ]
         ],
-        ["define", "count", [".", "nodes", "length"]],
+        [
+          "define",
+          "count",
+          [
+            ".",
+            "nodes",
+            "length"
+          ]
+        ],
         [
           "let",
           "rank",
@@ -797,15 +1941,36 @@
             ".call",
             "nodes",
             "map",
-            ["lambda", [], ["number/divide", 1, "count"]]
+            [
+              "lambda",
+              [],
+              [
+                "number/divide",
+                1,
+                "count"
+              ]
+            ]
           ],
           "number[]"
         ],
         [
           "for",
-          ["let", "iteration", 0],
-          ["number/lessThan", "iteration", "MAX_ITERATIONS"],
-          ["assign", "iteration", "+=", 1],
+          [
+            "let",
+            "iteration",
+            0
+          ],
+          [
+            "number/lessThan",
+            "iteration",
+            "MAX_ITERATIONS"
+          ],
+          [
+            "assign",
+            "iteration",
+            "+=",
+            1
+          ],
           [
             "define",
             "dangling",
@@ -815,14 +1980,37 @@
               "reduce",
               [
                 "lambda",
-                ["total", "value", "at"],
+                [
+                  "total",
+                  "value",
+                  "at"
+                ],
                 [
                   "cond",
                   [
-                    ["=", ["?.", ["index", "links", "at"], "size"], 0],
-                    ["number/add", "total", "value"]
+                    [
+                      "=",
+                      [
+                        "?.",
+                        [
+                          "index",
+                          "links",
+                          "at"
+                        ],
+                        "size"
+                      ],
+                      0
+                    ],
+                    [
+                      "number/add",
+                      "total",
+                      "value"
+                    ]
                   ],
-                  ["else", "total"]
+                  [
+                    "else",
+                    "total"
+                  ]
                 ]
               ],
               0
@@ -831,13 +2019,38 @@
           [
             "define",
             "base",
-            ["pageRankBaseMass", "DAMPING", "dangling", "count"]
+            [
+              "pageRankBaseMass",
+              "DAMPING",
+              "dangling",
+              "count"
+            ]
           ],
-          ["define", "next", [".call", "nodes", "map", ["lambda", [], "base"]]],
+          [
+            "define",
+            "next",
+            [
+              ".call",
+              "nodes",
+              "map",
+              [
+                "lambda",
+                [],
+                "base"
+              ]
+            ]
+          ],
           [
             "for-of",
-            ["at", "targets"],
-            [".call", "links", "entries"],
+            [
+              "at",
+              "targets"
+            ],
+            [
+              ".call",
+              "links",
+              "entries"
+            ],
             [
               "for-of",
               "target",
@@ -848,15 +2061,35 @@
                 "target",
                 [
                   "number/add",
-                  ["??", ["index", "next", "target"], 0],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "next",
+                      "target"
+                    ],
+                    0
+                  ],
                   [
                     "number/divide",
                     [
                       "number/multiply",
                       "DAMPING",
-                      ["??", ["index", "rank", "at"], 0]
+                      [
+                        "??",
+                        [
+                          "index",
+                          "rank",
+                          "at"
+                        ],
+                        0
+                      ]
                     ],
-                    [".", "targets", "size"]
+                    [
+                      ".",
+                      "targets",
+                      "size"
+                    ]
                   ]
                 ]
               ]
@@ -871,18 +2104,33 @@
               "reduce",
               [
                 "lambda",
-                ["total", "value", "at"],
+                [
+                  "total",
+                  "value",
+                  "at"
+                ],
                 [
                   "number/add",
                   "total",
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "abs",
                     [
                       "number/subtract",
                       "value",
-                      ["??", ["index", "rank", "at"], 0]
+                      [
+                        "??",
+                        [
+                          "index",
+                          "rank",
+                          "at"
+                        ],
+                        0
+                      ]
                     ]
                   ]
                 ]
@@ -890,11 +2138,24 @@
               0
             ]
           ],
-          ["set!", "rank", "next"],
+          [
+            "set!",
+            "rank",
+            "next"
+          ],
           [
             "if",
-            ["number/lessThan", "change", "TOLERANCE"],
-            ["begin", ["break"]]
+            [
+              "number/lessThan",
+              "change",
+              "TOLERANCE"
+            ],
+            [
+              "begin",
+              [
+                "break"
+              ]
+            ]
           ]
         ],
         [
@@ -905,11 +2166,25 @@
             "map",
             [
               "lambda",
-              ["node", "at"],
+              [
+                "node",
+                "at"
+              ],
               [
                 "array/make",
                 "node",
-                ["roundMicro", ["??", ["index", "rank", "at"], 0]]
+                [
+                  "roundMicro",
+                  [
+                    "??",
+                    [
+                      "index",
+                      "rank",
+                      "at"
+                    ],
+                    0
+                  ]
+                ]
               ]
             ]
           ]
@@ -920,17 +2195,42 @@
       "name": "sccComponents",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"], ["bothWays", "", false]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ],
+        [
+          "bothWays",
+          "",
+          false
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "define-destr",
           "{ byKey, keys, nodes }",
-          ["byKey", "keys", "nodes"],
-          ["indexedNodes", "edges"]
+          [
+            "byKey",
+            "keys",
+            "nodes"
+          ],
+          [
+            "indexedNodes",
+            "edges"
+          ]
         ],
-        ["define", "targets", ["targetSets", "edges", "bothWays"]],
+        [
+          "define",
+          "targets",
+          [
+            "targetSets",
+            "edges",
+            "bothWays"
+          ]
+        ],
         [
           "define",
           "sccs",
@@ -939,12 +2239,25 @@
             "keys",
             [
               "lambda",
-              ["key"],
+              [
+                "key"
+              ],
               [
                 "array/make",
                 [
                   "spread",
-                  ["??", [".call", "targets", "get", "key"], ["array/make"]]
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "targets",
+                      "get",
+                      "key"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -954,10 +2267,26 @@
           "return",
           [
             "object/spread",
-            ["kv", "byKey", "byKey"],
-            ["kv", "nodes", "nodes"],
-            ["kv", "sccs", "sccs"],
-            ["kv", "targets", "targets"]
+            [
+              "kv",
+              "byKey",
+              "byKey"
+            ],
+            [
+              "kv",
+              "nodes",
+              "nodes"
+            ],
+            [
+              "kv",
+              "sccs",
+              "sccs"
+            ],
+            [
+              "kv",
+              "targets",
+              "targets"
+            ]
           ]
         ]
       ]
@@ -967,20 +2296,45 @@
       "doc": "Groups nodes that reach each other, and names each group after its smallest member. With `bothWays` every edge can be followed backwards too, which makes the groups the connected components.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["bothWays", "boolean"]],
+      "params": [
+        [
+          "bothWays",
+          "boolean"
+        ]
+      ],
       "returns": "",
       "body": [
         "lambda",
-        [["edges", "readonly Edge[]"]],
+        [
+          [
+            "edges",
+            "readonly Edge[]"
+          ]
+        ],
         [
           "begin",
           [
             "define-destr",
             "{ byKey, nodes, sccs }",
-            ["byKey", "nodes", "sccs"],
-            ["sccComponents", "edges", "bothWays"]
+            [
+              "byKey",
+              "nodes",
+              "sccs"
+            ],
+            [
+              "sccComponents",
+              "edges",
+              "bothWays"
+            ]
           ],
-          ["define", "owner", ["new", "Map<string, unknown>"]],
+          [
+            "define",
+            "owner",
+            [
+              "new",
+              "Map<string, unknown>"
+            ]
+          ],
           [
             "for-of",
             "members",
@@ -996,7 +2350,18 @@
                     ".call",
                     "members",
                     "map",
-                    ["lambda", ["k"], [".call", "byKey", "get", "k"]]
+                    [
+                      "lambda",
+                      [
+                        "k"
+                      ],
+                      [
+                        ".call",
+                        "byKey",
+                        "get",
+                        "k"
+                      ]
+                    ]
                   ],
                   "sort",
                   "compareValues"
@@ -1008,7 +2373,13 @@
               "for-of",
               "member",
               "members",
-              [".call", "owner", "set", "member", "smallest"]
+              [
+                ".call",
+                "owner",
+                "set",
+                "member",
+                "smallest"
+              ]
             ]
           ],
           [
@@ -1019,11 +2390,21 @@
               "map",
               [
                 "lambda",
-                ["node"],
+                [
+                  "node"
+                ],
                 [
                   "array/make",
                   "node",
-                  [".call", "owner", "get", ["valueKey", "node"]]
+                  [
+                    ".call",
+                    "owner",
+                    "get",
+                    [
+                      "valueKey",
+                      "node"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -1037,44 +2418,137 @@
       "typeParams": "T",
       "runtimeOnly": true,
       "params": [
-        ["inDegree", "Map<string, number>"],
-        ["ready", "{ pop(): T | undefined; push(item: T): unknown }"],
-        ["keyOf", "(item: T) => string"],
-        ["neighborsOf", "(key: string) => readonly T[]"]
+        [
+          "inDegree",
+          "Map<string, number>"
+        ],
+        [
+          "ready",
+          "{ pop(): T | undefined; push(item: T): unknown }"
+        ],
+        [
+          "keyOf",
+          "(item: T) => string"
+        ],
+        [
+          "neighborsOf",
+          "(key: string) => readonly T[]"
+        ]
       ],
       "returns": "T[]",
       "body": [
         "begin",
-        ["define", "order", ["array/make"], "T[]"],
+        [
+          "define",
+          "order",
+          [
+            "array/make"
+          ],
+          "T[]"
+        ],
         [
           "for",
-          ["let", "item", [".call", "ready", "pop"]],
-          ["not", ["=", "item", ["undefined"]]],
-          ["assign", "item", "=", [".call", "ready", "pop"]],
-          [".call", "order", "push", "item"],
+          [
+            "let",
+            "item",
+            [
+              ".call",
+              "ready",
+              "pop"
+            ]
+          ],
+          [
+            "not",
+            [
+              "=",
+              "item",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "item",
+            "=",
+            [
+              ".call",
+              "ready",
+              "pop"
+            ]
+          ],
+          [
+            ".call",
+            "order",
+            "push",
+            "item"
+          ],
           [
             "for-of",
             "next",
-            ["neighborsOf", ["keyOf", "item"]],
-            ["define", "k", ["keyOf", "next"]],
+            [
+              "neighborsOf",
+              [
+                "keyOf",
+                "item"
+              ]
+            ],
+            [
+              "define",
+              "k",
+              [
+                "keyOf",
+                "next"
+              ]
+            ],
             [
               "define",
               "left",
               [
                 "number/subtract",
-                ["??", [".call", "inDegree", "get", "k"], 1],
+                [
+                  "??",
+                  [
+                    ".call",
+                    "inDegree",
+                    "get",
+                    "k"
+                  ],
+                  1
+                ],
                 1
               ]
             ],
-            [".call", "inDegree", "set", "k", "left"],
+            [
+              ".call",
+              "inDegree",
+              "set",
+              "k",
+              "left"
+            ],
             [
               "if",
-              ["=", "left", 0],
-              ["begin", [".call", "ready", "push", "next"]]
+              [
+                "=",
+                "left",
+                0
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "ready",
+                  "push",
+                  "next"
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "order"]
+        [
+          "return",
+          "order"
+        ]
       ]
     },
     {
@@ -1082,37 +2556,100 @@
       "doc": "Kahn's algorithm; among nodes that are ready, the smaller comes first.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["name", "string"], ["edges", "readonly Edge[]"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "edges",
+          "readonly Edge[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "define-destr",
           "{ keys, nodes }",
-          ["keys", "nodes"],
-          ["indexedNodes", "edges"]
+          [
+            "keys",
+            "nodes"
+          ],
+          [
+            "indexedNodes",
+            "edges"
+          ]
         ],
-        ["define", "out", ["adjacency", "edges"]],
+        [
+          "define",
+          "out",
+          [
+            "adjacency",
+            "edges"
+          ]
+        ],
         [
           "define",
           "waiting",
           [
             "new",
             "Map",
-            [".call", "keys", "map", ["lambda", ["k"], ["array/make", "k", 0]]]
+            [
+              ".call",
+              "keys",
+              "map",
+              [
+                "lambda",
+                [
+                  "k"
+                ],
+                [
+                  "array/make",
+                  "k",
+                  0
+                ]
+              ]
+            ]
           ]
         ],
         [
           "for-of",
-          ["destr", "{ to }", ["to"]],
+          [
+            "destr",
+            "{ to }",
+            [
+              "to"
+            ]
+          ],
           "edges",
-          ["define", "k", ["valueKey", "to"]],
+          [
+            "define",
+            "k",
+            [
+              "valueKey",
+              "to"
+            ]
+          ],
           [
             ".call",
             "waiting",
             "set",
             "k",
-            ["number/add", ["??", [".call", "waiting", "get", "k"], 0], 1]
+            [
+              "number/add",
+              [
+                "??",
+                [
+                  ".call",
+                  "waiting",
+                  "get",
+                  "k"
+                ],
+                0
+              ],
+              1
+            ]
           ]
         ],
         [
@@ -1123,8 +2660,19 @@
             "Heap<unknown>",
             [
               "lambda",
-              ["a", "b"],
-              ["number/lessThan", ["compareValues", "a", "b"], 0]
+              [
+                "a",
+                "b"
+              ],
+              [
+                "number/lessThan",
+                [
+                  "compareValues",
+                  "a",
+                  "b"
+                ],
+                0
+              ]
             ]
           ]
         ],
@@ -1134,8 +2682,28 @@
           "nodes",
           [
             "if",
-            ["=", [".call", "waiting", "get", ["valueKey", "node"]], 0],
-            ["begin", [".call", "ready", "push", "node"]]
+            [
+              "=",
+              [
+                ".call",
+                "waiting",
+                "get",
+                [
+                  "valueKey",
+                  "node"
+                ]
+              ],
+              0
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "ready",
+                "push",
+                "node"
+              ]
+            ]
           ]
         ],
         [
@@ -1148,12 +2716,35 @@
             "valueKey",
             [
               "lambda",
-              ["k"],
+              [
+                "k"
+              ],
               [
                 ".call",
-                ["??", [".call", "out", "get", "k"], ["array/make"]],
+                [
+                  "??",
+                  [
+                    ".call",
+                    "out",
+                    "get",
+                    "k"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
                 "map",
-                ["lambda", ["e"], [".", "e", "to"]]
+                [
+                  "lambda",
+                  [
+                    "e"
+                  ],
+                  [
+                    ".",
+                    "e",
+                    "to"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1162,8 +2753,16 @@
           "if",
           [
             "number/lessThan",
-            [".", "ordered", "length"],
-            [".", "nodes", "length"]
+            [
+              ".",
+              "ordered",
+              "length"
+            ],
+            [
+              ".",
+              "nodes",
+              "length"
+            ]
           ],
           [
             "begin",
@@ -1176,12 +2775,22 @@
                 "filter",
                 [
                   "lambda",
-                  ["node"],
+                  [
+                    "node"
+                  ],
                   [
                     "number/greaterThan",
                     [
                       "??",
-                      [".call", "waiting", "get", ["valueKey", "node"]],
+                      [
+                        ".call",
+                        "waiting",
+                        "get",
+                        [
+                          "valueKey",
+                          "node"
+                        ]
+                      ],
                       0
                     ],
                     0
@@ -1194,44 +2803,97 @@
               [
                 "template",
                 "name",
-                ["quote", " found a cycle among "],
+                [
+                  "quote",
+                  " found a cycle among "
+                ],
                 [
                   ".call",
-                  [".call", [".call", "stuck", "slice", 0, 5], "map", "show"],
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "stuck",
+                      "slice",
+                      0,
+                      5
+                    ],
+                    "map",
+                    "show"
+                  ],
                   "join",
                   ", "
                 ],
                 [
                   "cond",
-                  [["number/greaterThan", [".", "stuck", "length"], 5], ", …"],
-                  ["else", ""]
+                  [
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "stuck",
+                        "length"
+                      ],
+                      5
+                    ],
+                    ", …"
+                  ],
+                  [
+                    "else",
+                    ""
+                  ]
                 ],
-                ["quote", "."]
+                [
+                  "quote",
+                  "."
+                ]
               ]
             ]
           ]
         ],
-        ["return", "ordered"]
+        [
+          "return",
+          "ordered"
+        ]
       ]
     },
     {
       "name": "topologicalOrder",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "define",
           "ordered",
-          ["topologicalNodes", "graph/topologicalOrder", "edges"]
+          [
+            "topologicalNodes",
+            "graph/topologicalOrder",
+            "edges"
+          ]
         ],
         [
           "return",
           [
             "cond",
-            [["=", ["typeof", "ordered"], "string"], "ordered"],
+            [
+              [
+                "=",
+                [
+                  "typeof",
+                  "ordered"
+                ],
+                "string"
+              ],
+              "ordered"
+            ],
             [
               "else",
               [
@@ -1240,8 +2902,15 @@
                 "map",
                 [
                   "lambda",
-                  ["node", "position"],
-                  ["array/make", "node", "position"]
+                  [
+                    "node",
+                    "position"
+                  ],
+                  [
+                    "array/make",
+                    "node",
+                    "position"
+                  ]
                 ]
               ]
             ]
@@ -1255,15 +2924,34 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["start", "unknown"],
-        ["startKey", "string"],
-        ["members", "ReadonlySet<string>"],
-        ["out", "ReadonlyMap<string, readonly Edge[]>"]
+        [
+          "start",
+          "unknown"
+        ],
+        [
+          "startKey",
+          "string"
+        ],
+        [
+          "members",
+          "ReadonlySet<string>"
+        ],
+        [
+          "out",
+          "ReadonlyMap<string, readonly Edge[]>"
+        ]
       ],
       "returns": "readonly unknown[]",
       "body": [
         "begin",
-        ["define", "visited", ["new", "Set<string>"]],
+        [
+          "define",
+          "visited",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "define",
           "queue",
@@ -1271,8 +2959,19 @@
             "array/make",
             [
               "object/spread",
-              ["kv", "key", "startKey"],
-              ["kv", "path", ["array/make", "start"]]
+              [
+                "kv",
+                "key",
+                "startKey"
+              ],
+              [
+                "kv",
+                "path",
+                [
+                  "array/make",
+                  "start"
+                ]
+              ]
             ]
           ],
           "{ readonly key: string; readonly path: readonly unknown[] }[]"
@@ -1294,23 +2993,63 @@
                     "spread",
                     [
                       "??",
-                      [".call", "out", "get", [".", "current", "key"]],
-                      ["array/make"]
+                      [
+                        ".call",
+                        "out",
+                        "get",
+                        [
+                          ".",
+                          "current",
+                          "key"
+                        ]
+                      ],
+                      [
+                        "array/make"
+                      ]
                     ]
                   ]
                 ],
                 "filter",
                 [
                   "lambda",
-                  ["edge"],
-                  [".call", "members", "has", ["valueKey", [".", "edge", "to"]]]
+                  [
+                    "edge"
+                  ],
+                  [
+                    ".call",
+                    "members",
+                    "has",
+                    [
+                      "valueKey",
+                      [
+                        ".",
+                        "edge",
+                        "to"
+                      ]
+                    ]
+                  ]
                 ]
               ],
               "sort",
               [
                 "lambda",
-                ["a", "b"],
-                ["compareValues", [".", "a", "to"], [".", "b", "to"]]
+                [
+                  "a",
+                  "b"
+                ],
+                [
+                  "compareValues",
+                  [
+                    ".",
+                    "a",
+                    "to"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "to"
+                  ]
+                ]
               ]
             ]
           ],
@@ -1318,42 +3057,102 @@
             "for-of",
             "edge",
             "nextEdges",
-            ["define", "nextKey", ["valueKey", [".", "edge", "to"]]],
+            [
+              "define",
+              "nextKey",
+              [
+                "valueKey",
+                [
+                  ".",
+                  "edge",
+                  "to"
+                ]
+              ]
+            ],
             [
               "define",
               "nextPath",
               [
                 "array/make",
-                ["spread", [".", "current", "path"]],
-                [".", "edge", "to"]
+                [
+                  "spread",
+                  [
+                    ".",
+                    "current",
+                    "path"
+                  ]
+                ],
+                [
+                  ".",
+                  "edge",
+                  "to"
+                ]
               ]
             ],
             [
               "if",
-              ["=", "nextKey", "startKey"],
-              ["begin", ["return", "nextPath"]]
+              [
+                "=",
+                "nextKey",
+                "startKey"
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  "nextPath"
+                ]
+              ]
             ],
             [
               "if",
-              ["not", [".call", "visited", "has", "nextKey"]],
+              [
+                "not",
+                [
+                  ".call",
+                  "visited",
+                  "has",
+                  "nextKey"
+                ]
+              ],
               [
                 "begin",
-                [".call", "visited", "add", "nextKey"],
+                [
+                  ".call",
+                  "visited",
+                  "add",
+                  "nextKey"
+                ],
                 [
                   ".call",
                   "queue",
                   "push",
                   [
                     "object/spread",
-                    ["kv", "key", "nextKey"],
-                    ["kv", "path", "nextPath"]
+                    [
+                      "kv",
+                      "key",
+                      "nextKey"
+                    ],
+                    [
+                      "kv",
+                      "path",
+                      "nextPath"
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", ["array/make", "start", "start"]]
+        [
+          "return",
+          [
+            "array/make",
+            "start",
+            "start"
+          ]
+        ]
       ]
     },
     {
@@ -1361,18 +3160,44 @@
       "doc": "One canonical shortest directed cycle per cyclic strongly connected component (including self-loops), named after the component's smallest node. Returns no rows on an acyclic graph.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "define-destr",
           "{ byKey, sccs, targets }",
-          ["byKey", "sccs", "targets"],
-          ["sccComponents", "edges"]
+          [
+            "byKey",
+            "sccs",
+            "targets"
+          ],
+          [
+            "sccComponents",
+            "edges"
+          ]
         ],
-        ["define", "out", ["adjacency", "edges"]],
-        ["define", "rows", ["array/make"], "Row[]"],
+        [
+          "define",
+          "out",
+          [
+            "adjacency",
+            "edges"
+          ]
+        ],
+        [
+          "define",
+          "rows",
+          [
+            "array/make"
+          ],
+          "Row[]"
+        ],
         [
           "for-of",
           "memberKeys",
@@ -1382,30 +3207,81 @@
             "hasCycle",
             [
               "isCyclicScc",
-              [".", "memberKeys", "length"],
+              [
+                ".",
+                "memberKeys",
+                "length"
+              ],
               [
                 "and",
-                ["=", [".", "memberKeys", "length"], 1],
+                [
+                  "=",
+                  [
+                    ".",
+                    "memberKeys",
+                    "length"
+                  ],
+                  1
+                ],
                 [
                   "ts/call",
-                  ["global", "Boolean"],
+                  [
+                    "global",
+                    "Boolean"
+                  ],
                   [
                     "ts/opt-mcall",
                     [
                       ".call",
                       "targets",
                       "get",
-                      ["as", ["index", "memberKeys", 0], "string"]
+                      [
+                        "as",
+                        [
+                          "index",
+                          "memberKeys",
+                          0
+                        ],
+                        "string"
+                      ]
                     ],
                     "has",
-                    ["as", ["index", "memberKeys", 0], "string"]
+                    [
+                      "as",
+                      [
+                        "index",
+                        "memberKeys",
+                        0
+                      ],
+                      "string"
+                    ]
                   ]
                 ]
               ]
             ]
           ],
-          ["if", ["not", "hasCycle"], ["begin", ["continue"]]],
-          ["define", "members", ["new", "Set", "memberKeys"]],
+          [
+            "if",
+            [
+              "not",
+              "hasCycle"
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "members",
+            [
+              "new",
+              "Set",
+              "memberKeys"
+            ]
+          ],
           [
             "define",
             "smallest",
@@ -1417,7 +3293,18 @@
                   ".call",
                   "memberKeys",
                   "map",
-                  ["lambda", ["key"], [".call", "byKey", "get", "key"]]
+                  [
+                    "lambda",
+                    [
+                      "key"
+                    ],
+                    [
+                      ".call",
+                      "byKey",
+                      "get",
+                      "key"
+                    ]
+                  ]
                 ],
                 "sort",
                 "compareValues"
@@ -1435,7 +3322,10 @@
               [
                 "shortestCycleFrom",
                 "smallest",
-                ["valueKey", "smallest"],
+                [
+                  "valueKey",
+                  "smallest"
+                ],
                 "members",
                 "out"
               ]
@@ -1450,8 +3340,23 @@
             "sort",
             [
               "lambda",
-              ["a", "b"],
-              ["compareValues", ["index", "a", 0], ["index", "b", 0]]
+              [
+                "a",
+                "b"
+              ],
+              [
+                "compareValues",
+                [
+                  "index",
+                  "a",
+                  0
+                ],
+                [
+                  "index",
+                  "b",
+                  0
+                ]
+              ]
             ]
           ]
         ]
@@ -1463,35 +3368,128 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["ordered", "readonly unknown[]"],
-        ["uniqueOut", "ReadonlyMap<string, ReadonlySet<string>>"]
+        [
+          "ordered",
+          "readonly unknown[]"
+        ],
+        [
+          "uniqueOut",
+          "ReadonlyMap<string, ReadonlySet<string>>"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "reach", ["new", "Map<string, Set<string>>"]],
+        [
+          "define",
+          "reach",
+          [
+            "new",
+            "Map<string, Set<string>>"
+          ]
+        ],
         [
           "for",
-          ["let", "at", ["number/subtract", [".", "ordered", "length"], 1]],
-          ["number/greaterThanOrEqualTo", "at", 0],
-          ["assign", "at", "-=", 1],
-          ["define", "u", ["valueKey", ["index", "ordered", "at"]]],
-          ["define", "reached", ["new", "Set<string>"]],
+          [
+            "let",
+            "at",
+            [
+              "number/subtract",
+              [
+                ".",
+                "ordered",
+                "length"
+              ],
+              1
+            ]
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "at",
+            0
+          ],
+          [
+            "assign",
+            "at",
+            "-=",
+            1
+          ],
+          [
+            "define",
+            "u",
+            [
+              "valueKey",
+              [
+                "index",
+                "ordered",
+                "at"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "reached",
+            [
+              "new",
+              "Set<string>"
+            ]
+          ],
           [
             "for-of",
             "v",
-            ["??", [".call", "uniqueOut", "get", "u"], ["array/make"]],
-            [".call", "reached", "add", "v"],
+            [
+              "??",
+              [
+                ".call",
+                "uniqueOut",
+                "get",
+                "u"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              ".call",
+              "reached",
+              "add",
+              "v"
+            ],
             [
               "for-of",
               "w",
-              ["??", [".call", "reach", "get", "v"], ["array/make"]],
-              [".call", "reached", "add", "w"]
+              [
+                "??",
+                [
+                  ".call",
+                  "reach",
+                  "get",
+                  "v"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                ".call",
+                "reached",
+                "add",
+                "w"
+              ]
             ]
           ],
-          [".call", "reach", "set", "u", "reached"]
+          [
+            ".call",
+            "reach",
+            "set",
+            "u",
+            "reached"
+          ]
         ],
-        ["return", "reach"]
+        [
+          "return",
+          "reach"
+        ]
       ]
     },
     {
@@ -1499,9 +3497,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["neighbors", "ReadonlySet<string>"],
-        ["v", "string"],
-        ["reach", "ReadonlyMap<string, ReadonlySet<string>>"]
+        [
+          "neighbors",
+          "ReadonlySet<string>"
+        ],
+        [
+          "v",
+          "string"
+        ],
+        [
+          "reach",
+          "ReadonlyMap<string, ReadonlySet<string>>"
+        ]
       ],
       "returns": "",
       "body": [
@@ -1514,13 +3521,39 @@
             "if",
             [
               "and",
-              ["not", ["=", "w", "v"]],
-              ["ts/opt-mcall", [".call", "reach", "get", "w"], "has", "v"]
+              [
+                "not",
+                [
+                  "=",
+                  "w",
+                  "v"
+                ]
+              ],
+              [
+                "ts/opt-mcall",
+                [
+                  ".call",
+                  "reach",
+                  "get",
+                  "w"
+                ],
+                "has",
+                "v"
+              ]
             ],
-            ["begin", ["return", true]]
+            [
+              "begin",
+              [
+                "return",
+                true
+              ]
+            ]
           ]
         ],
-        ["return", false]
+        [
+          "return",
+          false
+        ]
       ]
     },
     {
@@ -1528,19 +3561,41 @@
       "doc": "The unique minimal edge set of a DAG with the same reachability: keeps each distinct edge (u, v) that has no directed path of length >= 2 from u to v.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "define",
           "ordered",
-          ["topologicalNodes", "graph/transitiveReduction", "edges"]
+          [
+            "topologicalNodes",
+            "graph/transitiveReduction",
+            "edges"
+          ]
         ],
         [
           "if",
-          ["=", ["typeof", "ordered"], "string"],
-          ["begin", ["return", "ordered"]]
+          [
+            "=",
+            [
+              "typeof",
+              "ordered"
+            ],
+            "string"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "ordered"
+            ]
+          ]
         ],
         [
           "define",
@@ -1552,16 +3607,54 @@
               ".call",
               "ordered",
               "map",
-              ["lambda", ["node"], ["array/make", ["valueKey", "node"], "node"]]
+              [
+                "lambda",
+                [
+                  "node"
+                ],
+                [
+                  "array/make",
+                  [
+                    "valueKey",
+                    "node"
+                  ],
+                  "node"
+                ]
+              ]
             ]
           ]
         ],
-        ["define", "uniqueOut", ["targetSets", "edges"]],
-        ["define", "reach", ["dagReach", "ordered", "uniqueOut"]],
-        ["define", "rows", ["array/make"], "Row[]"],
+        [
+          "define",
+          "uniqueOut",
+          [
+            "targetSets",
+            "edges"
+          ]
+        ],
+        [
+          "define",
+          "reach",
+          [
+            "dagReach",
+            "ordered",
+            "uniqueOut"
+          ]
+        ],
+        [
+          "define",
+          "rows",
+          [
+            "array/make"
+          ],
+          "Row[]"
+        ],
         [
           "for-of",
-          ["u", "neighbors"],
+          [
+            "u",
+            "neighbors"
+          ],
           "uniqueOut",
           [
             "for-of",
@@ -1569,7 +3662,15 @@
             "neighbors",
             [
               "if",
-              ["not", ["isRedundantEdge", "neighbors", "v", "reach"]],
+              [
+                "not",
+                [
+                  "isRedundantEdge",
+                  "neighbors",
+                  "v",
+                  "reach"
+                ]
+              ],
               [
                 "begin",
                 [
@@ -1578,15 +3679,33 @@
                   "push",
                   [
                     "array/make",
-                    [".call", "byKey", "get", "u"],
-                    [".call", "byKey", "get", "v"]
+                    [
+                      ".call",
+                      "byKey",
+                      "get",
+                      "u"
+                    ],
+                    [
+                      ".call",
+                      "byKey",
+                      "get",
+                      "v"
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", [".call", "rows", "sort", "compareValues"]]
+        [
+          "return",
+          [
+            ".call",
+            "rows",
+            "sort",
+            "compareValues"
+          ]
+        ]
       ]
     },
     {
@@ -1594,7 +3713,16 @@
       "doc": "Minimum-weight deduplicated edge table keyed by canonical node keys.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"], ["skipSelfLoops", "boolean"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ],
+        [
+          "skipSelfLoops",
+          "boolean"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
@@ -1608,25 +3736,91 @@
         ],
         [
           "for-of",
-          ["destr", "{ from, to, weight }", ["from", "to", "weight"]],
+          [
+            "destr",
+            "{ from, to, weight }",
+            [
+              "from",
+              "to",
+              "weight"
+            ]
+          ],
           "edges",
-          ["define", "fromKey", ["valueKey", "from"]],
-          ["define", "toKey", ["valueKey", "to"]],
+          [
+            "define",
+            "fromKey",
+            [
+              "valueKey",
+              "from"
+            ]
+          ],
+          [
+            "define",
+            "toKey",
+            [
+              "valueKey",
+              "to"
+            ]
+          ],
           [
             "if",
-            ["and", "skipSelfLoops", ["=", "fromKey", "toKey"]],
-            ["begin", ["continue"]]
+            [
+              "and",
+              "skipSelfLoops",
+              [
+                "=",
+                "fromKey",
+                "toKey"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
-          ["define", "row", ["getMapMap", "map", "fromKey"]],
-          ["define", "known", [".call", "row", "get", "toKey"]],
+          [
+            "define",
+            "row",
+            [
+              "getMapMap",
+              "map",
+              "fromKey"
+            ]
+          ],
+          [
+            "define",
+            "known",
+            [
+              ".call",
+              "row",
+              "get",
+              "toKey"
+            ]
+          ],
           [
             "if",
             [
               "or",
-              ["=", "known", ["undefined"]],
+              [
+                "=",
+                "known",
+                [
+                  "undefined"
+                ]
+              ],
               [
                 "number/lessThan",
-                ["compareNumbers", "weight", [".", "known", "weight"]],
+                [
+                  "compareNumbers",
+                  "weight",
+                  [
+                    ".",
+                    "known",
+                    "weight"
+                  ]
+                ],
                 0
               ]
             ],
@@ -1639,14 +3833,25 @@
                 "toKey",
                 [
                   "object/spread",
-                  ["kv", "to", "to"],
-                  ["kv", "weight", "weight"]
+                  [
+                    "kv",
+                    "to",
+                    "to"
+                  ],
+                  [
+                    "kv",
+                    "weight",
+                    "weight"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "map"]
+        [
+          "return",
+          "map"
+        ]
       ]
     },
     {
@@ -1655,14 +3860,31 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["keys", "readonly string[]"],
-        ["index", "ReadonlyMap<string, number>"],
-        ["edges", "readonly Edge[]"]
+        [
+          "keys",
+          "readonly string[]"
+        ],
+        [
+          "index",
+          "ReadonlyMap<string, number>"
+        ],
+        [
+          "edges",
+          "readonly Edge[]"
+        ]
       ],
       "returns": "readonly WeightedAdj[]",
       "body": [
         "begin",
-        ["define", "minEdge", ["minEdgeMap", "edges", true]],
+        [
+          "define",
+          "minEdge",
+          [
+            "minEdgeMap",
+            "edges",
+            true
+          ]
+        ],
         [
           "return",
           [
@@ -1671,7 +3893,9 @@
             "map",
             [
               "lambda",
-              ["k"],
+              [
+                "k"
+              ],
               [
                 ".call",
                 [
@@ -1684,37 +3908,68 @@
                         "??",
                         [
                           "ts/opt-mcall",
-                          [".call", "minEdge", "get", "k"],
+                          [
+                            ".call",
+                            "minEdge",
+                            "get",
+                            "k"
+                          ],
                           "entries"
                         ],
-                        ["array/make"]
+                        [
+                          "array/make"
+                        ]
                       ]
                     ]
                   ],
                   "map",
                   [
                     "lambda",
-                    ["[toKey, { weight }]"],
+                    [
+                      "[toKey, { weight }]"
+                    ],
                     [
                       "as",
                       [
                         "array/make",
-                        ["as", [".call", "index", "get", "toKey"], "number"],
+                        [
+                          "as",
+                          [
+                            ".call",
+                            "index",
+                            "get",
+                            "toKey"
+                          ],
+                          "number"
+                        ],
                         "weight"
                       ],
                       "const"
                     ],
                     "",
-                    ["toKey", "weight"]
+                    [
+                      "toKey",
+                      "weight"
+                    ]
                   ]
                 ],
                 "sort",
                 [
                   "lambda",
-                  ["[a]", "[b]"],
-                  ["number/subtract", "a", "b"],
+                  [
+                    "[a]",
+                    "[b]"
+                  ],
+                  [
+                    "number/subtract",
+                    "a",
+                    "b"
+                  ],
                   "",
-                  ["a", "b"]
+                  [
+                    "a",
+                    "b"
+                  ]
                 ]
               ]
             ]
@@ -1728,40 +3983,103 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["s", "number"],
-        ["count", "number"],
-        ["out", "readonly WeightedAdj[]"]
+        [
+          "s",
+          "number"
+        ],
+        [
+          "count",
+          "number"
+        ],
+        [
+          "out",
+          "readonly WeightedAdj[]"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "stack", ["array/make"], "number[]"],
+        [
+          "define",
+          "stack",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
         [
           "define",
           "pred",
           [
             ".call",
-            ["global", "Array"],
+            [
+              "global",
+              "Array"
+            ],
             "from",
-            ["object/spread", ["kv", "length", "count"]],
-            ["lambda", [], ["array/make"]]
+            [
+              "object/spread",
+              [
+                "kv",
+                "length",
+                "count"
+              ]
+            ],
+            [
+              "lambda",
+              [],
+              [
+                "array/make"
+              ]
+            ]
           ],
           "number[][]"
         ],
         [
           "define",
           "sigma",
-          [".call", ["new", "Array<number>", "count"], "fill", 0]
+          [
+            ".call",
+            [
+              "new",
+              "Array<number>",
+              "count"
+            ],
+            "fill",
+            0
+          ]
         ],
         [
           "define",
           "dist",
-          ["new", "Array", "count"],
+          [
+            "new",
+            "Array",
+            "count"
+          ],
           "(LionNumber | undefined)[]"
         ],
-        ["define", "settled", ["new", "Uint8Array", "count"]],
-        ["set-index!", "sigma", "s", 1],
-        ["set-index!", "dist", "s", 0],
+        [
+          "define",
+          "settled",
+          [
+            "new",
+            "Uint8Array",
+            "count"
+          ]
+        ],
+        [
+          "set-index!",
+          "sigma",
+          "s",
+          1
+        ],
+        [
+          "set-index!",
+          "dist",
+          "s",
+          0
+        ],
         [
           "define",
           "queue",
@@ -1770,11 +4088,38 @@
             "Heap<{ readonly node: number; readonly cost: LionNumber }>",
             [
               "lambda",
-              ["a", "b"],
+              [
+                "a",
+                "b"
+              ],
               [
                 "prefersRoute",
-                ["compareNumbers", [".", "a", "cost"], [".", "b", "cost"]],
-                ["number/subtract", [".", "a", "node"], [".", "b", "node"]]
+                [
+                  "compareNumbers",
+                  [
+                    ".",
+                    "a",
+                    "cost"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "cost"
+                  ]
+                ],
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "a",
+                    "node"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "node"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1783,61 +4128,245 @@
           ".call",
           "queue",
           "push",
-          ["object/spread", ["kv", "node", "s"], ["kv", "cost", 0]]
+          [
+            "object/spread",
+            [
+              "kv",
+              "node",
+              "s"
+            ],
+            [
+              "kv",
+              "cost",
+              0
+            ]
+          ]
         ],
         [
           "for",
-          ["let", "item", [".call", "queue", "pop"]],
-          ["not", ["=", "item", ["undefined"]]],
-          ["assign", "item", "=", [".call", "queue", "pop"]],
-          ["define", "v", [".", "item", "node"]],
-          ["if", ["=", ["index", "settled", "v"], 1], ["begin", ["continue"]]],
-          ["set-index!", "settled", "v", 1],
-          [".call", "stack", "push", "v"],
-          ["define", "dv", ["as", ["index", "dist", "v"], "LionNumber"]],
+          [
+            "let",
+            "item",
+            [
+              ".call",
+              "queue",
+              "pop"
+            ]
+          ],
+          [
+            "not",
+            [
+              "=",
+              "item",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "item",
+            "=",
+            [
+              ".call",
+              "queue",
+              "pop"
+            ]
+          ],
+          [
+            "define",
+            "v",
+            [
+              ".",
+              "item",
+              "node"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                "index",
+                "settled",
+                "v"
+              ],
+              1
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "set-index!",
+            "settled",
+            "v",
+            1
+          ],
+          [
+            ".call",
+            "stack",
+            "push",
+            "v"
+          ],
+          [
+            "define",
+            "dv",
+            [
+              "as",
+              [
+                "index",
+                "dist",
+                "v"
+              ],
+              "LionNumber"
+            ]
+          ],
           [
             "for-of",
-            ["w", "weight"],
-            ["??", ["index", "out", "v"], ["array/make"]],
+            [
+              "w",
+              "weight"
+            ],
+            [
+              "??",
+              [
+                "index",
+                "out",
+                "v"
+              ],
+              [
+                "array/make"
+              ]
+            ],
             [
               "if",
-              ["=", ["index", "settled", "w"], 1],
-              ["begin", ["continue"]]
+              [
+                "=",
+                [
+                  "index",
+                  "settled",
+                  "w"
+                ],
+                1
+              ],
+              [
+                "begin",
+                [
+                  "continue"
+                ]
+              ]
             ],
-            ["define", "alt", ["sum", "dv", "weight"]],
-            ["define", "known", ["index", "dist", "w"]],
+            [
+              "define",
+              "alt",
+              [
+                "sum",
+                "dv",
+                "weight"
+              ]
+            ],
+            [
+              "define",
+              "known",
+              [
+                "index",
+                "dist",
+                "w"
+              ]
+            ],
             [
               "define",
               "cmp",
               [
                 "cond",
-                [["=", "known", ["undefined"]], -1],
-                ["else", ["compareNumbers", "alt", "known"]]
+                [
+                  [
+                    "=",
+                    "known",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  -1
+                ],
+                [
+                  "else",
+                  [
+                    "compareNumbers",
+                    "alt",
+                    "known"
+                  ]
+                ]
               ]
             ],
             [
               "if",
-              ["number/lessThan", "cmp", 0],
+              [
+                "number/lessThan",
+                "cmp",
+                0
+              ],
               [
                 "begin",
-                ["set-index!", "dist", "w", "alt"],
+                [
+                  "set-index!",
+                  "dist",
+                  "w",
+                  "alt"
+                ],
                 [
                   "set-index!",
                   "sigma",
                   "w",
-                  ["as", ["index", "sigma", "v"], "number"]
+                  [
+                    "as",
+                    [
+                      "index",
+                      "sigma",
+                      "v"
+                    ],
+                    "number"
+                  ]
                 ],
-                ["set-index!", "pred", "w", ["array/make", "v"]],
+                [
+                  "set-index!",
+                  "pred",
+                  "w",
+                  [
+                    "array/make",
+                    "v"
+                  ]
+                ],
                 [
                   ".call",
                   "queue",
                   "push",
-                  ["object/spread", ["kv", "node", "w"], ["kv", "cost", "alt"]]
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "node",
+                      "w"
+                    ],
+                    [
+                      "kv",
+                      "cost",
+                      "alt"
+                    ]
+                  ]
                 ]
               ],
               [
                 "if",
-                ["=", "cmp", 0],
+                [
+                  "=",
+                  "cmp",
+                  0
+                ],
                 [
                   "begin",
                   [
@@ -1846,11 +4375,36 @@
                     "w",
                     [
                       "number/add",
-                      ["as", ["index", "sigma", "w"], "number"],
-                      ["as", ["index", "sigma", "v"], "number"]
+                      [
+                        "as",
+                        [
+                          "index",
+                          "sigma",
+                          "w"
+                        ],
+                        "number"
+                      ],
+                      [
+                        "as",
+                        [
+                          "index",
+                          "sigma",
+                          "v"
+                        ],
+                        "number"
+                      ]
                     ]
                   ],
-                  ["ts/opt-mcall", ["index", "pred", "w"], "push", "v"]
+                  [
+                    "ts/opt-mcall",
+                    [
+                      "index",
+                      "pred",
+                      "w"
+                    ],
+                    "push",
+                    "v"
+                  ]
                 ]
               ]
             ]
@@ -1860,9 +4414,21 @@
           "return",
           [
             "object/spread",
-            ["kv", "stack", "stack"],
-            ["kv", "pred", "pred"],
-            ["kv", "sigma", "sigma"]
+            [
+              "kv",
+              "stack",
+              "stack"
+            ],
+            [
+              "kv",
+              "pred",
+              "pred"
+            ],
+            [
+              "kv",
+              "sigma",
+              "sigma"
+            ]
           ]
         ]
       ]
@@ -1872,68 +4438,216 @@
       "doc": "Directed betweenness centrality by Brandes's algorithm. A third edge column is the non-negative weight; without one each edge costs 1.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "define-destr",
           "{ index, keys, nodes }",
-          ["index", "keys", "nodes"],
-          ["indexedNodes", "edges"]
+          [
+            "index",
+            "keys",
+            "nodes"
+          ],
+          [
+            "indexedNodes",
+            "edges"
+          ]
         ],
-        ["define", "count", [".", "nodes", "length"]],
-        ["define", "out", ["weightedAdjacency", "keys", "index", "edges"]],
+        [
+          "define",
+          "count",
+          [
+            ".",
+            "nodes",
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "weightedAdjacency",
+            "keys",
+            "index",
+            "edges"
+          ]
+        ],
         [
           "define",
           "centrality",
-          [".call", ["new", "Array<number>", "count"], "fill", 0]
+          [
+            ".call",
+            [
+              "new",
+              "Array<number>",
+              "count"
+            ],
+            "fill",
+            0
+          ]
         ],
         [
           "for",
-          ["let", "s", 0],
-          ["number/lessThan", "s", "count"],
-          ["assign", "s", "+=", 1],
+          [
+            "let",
+            "s",
+            0
+          ],
+          [
+            "number/lessThan",
+            "s",
+            "count"
+          ],
+          [
+            "assign",
+            "s",
+            "+=",
+            1
+          ],
           [
             "define-destr",
             "{ stack, pred, sigma }",
-            ["stack", "pred", "sigma"],
-            ["brandesSearch", "s", "count", "out"]
+            [
+              "stack",
+              "pred",
+              "sigma"
+            ],
+            [
+              "brandesSearch",
+              "s",
+              "count",
+              "out"
+            ]
           ],
           [
             "define",
             "delta",
-            [".call", ["new", "Array<number>", "count"], "fill", 0]
+            [
+              ".call",
+              [
+                "new",
+                "Array<number>",
+                "count"
+              ],
+              "fill",
+              0
+            ]
           ],
           [
             "for",
-            ["let", "at", ["number/subtract", [".", "stack", "length"], 1]],
-            ["number/greaterThanOrEqualTo", "at", 0],
-            ["assign", "at", "-=", 1],
-            ["define", "w", ["as", ["index", "stack", "at"], "number"]],
+            [
+              "let",
+              "at",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "stack",
+                  "length"
+                ],
+                1
+              ]
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "at",
+              0
+            ],
+            [
+              "assign",
+              "at",
+              "-=",
+              1
+            ],
+            [
+              "define",
+              "w",
+              [
+                "as",
+                [
+                  "index",
+                  "stack",
+                  "at"
+                ],
+                "number"
+              ]
+            ],
             [
               "define",
               "coeff",
               [
                 "number/divide",
-                ["number/add", 1, ["as", ["index", "delta", "w"], "number"]],
-                ["as", ["index", "sigma", "w"], "number"]
+                [
+                  "number/add",
+                  1,
+                  [
+                    "as",
+                    [
+                      "index",
+                      "delta",
+                      "w"
+                    ],
+                    "number"
+                  ]
+                ],
+                [
+                  "as",
+                  [
+                    "index",
+                    "sigma",
+                    "w"
+                  ],
+                  "number"
+                ]
               ]
             ],
             [
               "for-of",
               "v",
-              ["??", ["index", "pred", "w"], ["array/make"]],
+              [
+                "??",
+                [
+                  "index",
+                  "pred",
+                  "w"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
               [
                 "set-index!",
                 "delta",
                 "v",
                 [
                   "number/add",
-                  ["as", ["index", "delta", "v"], "number"],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "delta",
+                      "v"
+                    ],
+                    "number"
+                  ],
                   [
                     "number/multiply",
-                    ["as", ["index", "sigma", "v"], "number"],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "sigma",
+                        "v"
+                      ],
+                      "number"
+                    ],
                     "coeff"
                   ]
                 ]
@@ -1941,7 +4655,14 @@
             ],
             [
               "if",
-              ["not", ["=", "w", "s"]],
+              [
+                "not",
+                [
+                  "=",
+                  "w",
+                  "s"
+                ]
+              ],
               [
                 "begin",
                 [
@@ -1950,8 +4671,24 @@
                   "w",
                   [
                     "number/add",
-                    ["as", ["index", "centrality", "w"], "number"],
-                    ["as", ["index", "delta", "w"], "number"]
+                    [
+                      "as",
+                      [
+                        "index",
+                        "centrality",
+                        "w"
+                      ],
+                      "number"
+                    ],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "delta",
+                        "w"
+                      ],
+                      "number"
+                    ]
                   ]
                 ]
               ]
@@ -1966,11 +4703,25 @@
             "map",
             [
               "lambda",
-              ["node", "at"],
+              [
+                "node",
+                "at"
+              ],
               [
                 "array/make",
                 "node",
-                ["roundMicro", ["??", ["index", "centrality", "at"], 0]]
+                [
+                  "roundMicro",
+                  [
+                    "??",
+                    [
+                      "index",
+                      "centrality",
+                      "at"
+                    ],
+                    0
+                  ]
+                ]
               ]
             ]
           ]
@@ -1983,20 +4734,40 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["start", "unknown"],
-        ["out", "ReadonlyMap<string, readonly Edge[]>"]
+        [
+          "start",
+          "unknown"
+        ],
+        [
+          "out",
+          "ReadonlyMap<string, readonly Edge[]>"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "startKey", ["valueKey", "start"]],
+        [
+          "define",
+          "startKey",
+          [
+            "valueKey",
+            "start"
+          ]
+        ],
         [
           "define",
           "dist",
           [
             "new",
             "Map<string, number>",
-            ["array/make", ["array/make", "startKey", 0]]
+            [
+              "array/make",
+              [
+                "array/make",
+                "startKey",
+                0
+              ]
+            ]
           ]
         ],
         [
@@ -2005,10 +4776,25 @@
           [
             "new",
             "Map<string, unknown>",
-            ["array/make", ["array/make", "startKey", "start"]]
+            [
+              "array/make",
+              [
+                "array/make",
+                "startKey",
+                "start"
+              ]
+            ]
           ]
         ],
-        ["define", "queue", ["array/make", "startKey"], "string[]"],
+        [
+          "define",
+          "queue",
+          [
+            "array/make",
+            "startKey"
+          ],
+          "string[]"
+        ],
         [
           "for-of",
           "current",
@@ -2018,30 +4804,102 @@
             "nextDist",
             [
               "number/add",
-              ["as", [".call", "dist", "get", "current"], "number"],
+              [
+                "as",
+                [
+                  ".call",
+                  "dist",
+                  "get",
+                  "current"
+                ],
+                "number"
+              ],
               1
             ]
           ],
           [
             "for-of",
             "edge",
-            ["??", [".call", "out", "get", "current"], ["array/make"]],
-            ["define", "nextKey", ["valueKey", [".", "edge", "to"]]],
+            [
+              "??",
+              [
+                ".call",
+                "out",
+                "get",
+                "current"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "define",
+              "nextKey",
+              [
+                "valueKey",
+                [
+                  ".",
+                  "edge",
+                  "to"
+                ]
+              ]
+            ],
             [
               "if",
-              ["not", [".call", "dist", "has", "nextKey"]],
+              [
+                "not",
+                [
+                  ".call",
+                  "dist",
+                  "has",
+                  "nextKey"
+                ]
+              ],
               [
                 "begin",
-                [".call", "dist", "set", "nextKey", "nextDist"],
-                [".call", "byKey", "set", "nextKey", [".", "edge", "to"]],
-                [".call", "queue", "push", "nextKey"]
+                [
+                  ".call",
+                  "dist",
+                  "set",
+                  "nextKey",
+                  "nextDist"
+                ],
+                [
+                  ".call",
+                  "byKey",
+                  "set",
+                  "nextKey",
+                  [
+                    ".",
+                    "edge",
+                    "to"
+                  ]
+                ],
+                [
+                  ".call",
+                  "queue",
+                  "push",
+                  "nextKey"
+                ]
               ]
             ]
           ]
         ],
         [
           "return",
-          ["object/spread", ["kv", "byKey", "byKey"], ["kv", "dist", "dist"]]
+          [
+            "object/spread",
+            [
+              "kv",
+              "byKey",
+              "byKey"
+            ],
+            [
+              "kv",
+              "dist",
+              "dist"
+            ]
+          ]
         ]
       ]
     },
@@ -2051,22 +4909,75 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["edges", "readonly Edge[]"],
-        ["a", "unknown"],
-        ["b", "unknown"]
+        [
+          "edges",
+          "readonly Edge[]"
+        ],
+        [
+          "a",
+          "unknown"
+        ],
+        [
+          "b",
+          "unknown"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "ordered", ["topologicalNodes", "graph/lca", "edges"]],
+        [
+          "define",
+          "ordered",
+          [
+            "topologicalNodes",
+            "graph/lca",
+            "edges"
+          ]
+        ],
         [
           "if",
-          ["=", ["typeof", "ordered"], "string"],
-          ["begin", ["return", "ordered"]]
+          [
+            "=",
+            [
+              "typeof",
+              "ordered"
+            ],
+            "string"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "ordered"
+            ]
+          ]
         ],
-        ["define", "out", ["adjacency", "edges"]],
-        ["define", "fromA", ["bfsDistances", "a", "out"]],
-        ["define", "fromB", ["bfsDistances", "b", "out"]],
+        [
+          "define",
+          "out",
+          [
+            "adjacency",
+            "edges"
+          ]
+        ],
+        [
+          "define",
+          "fromA",
+          [
+            "bfsDistances",
+            "a",
+            "out"
+          ]
+        ],
+        [
+          "define",
+          "fromB",
+          [
+            "bfsDistances",
+            "b",
+            "out"
+          ]
+        ],
         [
           "define",
           "commonKeys",
@@ -2074,19 +4985,79 @@
             ".call",
             [
               "array/make",
-              ["spread", [".call", [".", "fromA", "dist"], "keys"]]
+              [
+                "spread",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "fromA",
+                    "dist"
+                  ],
+                  "keys"
+                ]
+              ]
             ],
             "filter",
-            ["lambda", ["key"], [".call", [".", "fromB", "dist"], "has", "key"]]
+            [
+              "lambda",
+              [
+                "key"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "fromB",
+                  "dist"
+                ],
+                "has",
+                "key"
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["=", [".", "commonKeys", "length"], 0],
-          ["begin", ["return", ["array/make"]]]
+          [
+            "=",
+            [
+              ".",
+              "commonKeys",
+              "length"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ]
         ],
-        ["define", "reach", ["dagReach", "ordered", ["targetSets", "edges"]]],
-        ["define", "rows", ["array/make"], "Row[]"],
+        [
+          "define",
+          "reach",
+          [
+            "dagReach",
+            "ordered",
+            [
+              "targetSets",
+              "edges"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rows",
+          [
+            "array/make"
+          ],
+          "Row[]"
+        ],
         [
           "for-of",
           "candidate",
@@ -2100,13 +5071,27 @@
               "some",
               [
                 "lambda",
-                ["other"],
+                [
+                  "other"
+                ],
                 [
                   "and",
-                  ["not", ["=", "other", "candidate"]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "other",
+                      "candidate"
+                    ]
+                  ],
                   [
                     "ts/opt-mcall",
-                    [".call", "reach", "get", "other"],
+                    [
+                      ".call",
+                      "reach",
+                      "get",
+                      "other"
+                    ],
                     "has",
                     "candidate"
                   ]
@@ -2116,7 +5101,10 @@
           ],
           [
             "if",
-            ["not", "dominated"],
+            [
+              "not",
+              "dominated"
+            ],
             [
               "begin",
               [
@@ -2125,9 +5113,36 @@
                 "push",
                 [
                   "array/make",
-                  [".call", [".", "fromA", "byKey"], "get", "candidate"],
-                  [".call", [".", "fromA", "dist"], "get", "candidate"],
-                  [".call", [".", "fromB", "dist"], "get", "candidate"]
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "fromA",
+                      "byKey"
+                    ],
+                    "get",
+                    "candidate"
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "fromA",
+                      "dist"
+                    ],
+                    "get",
+                    "candidate"
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "fromB",
+                      "dist"
+                    ],
+                    "get",
+                    "candidate"
+                  ]
                 ]
               ]
             ]
@@ -2141,8 +5156,23 @@
             "sort",
             [
               "lambda",
-              ["x", "y"],
-              ["compareValues", ["index", "x", 0], ["index", "y", 0]]
+              [
+                "x",
+                "y"
+              ],
+              [
+                "compareValues",
+                [
+                  "index",
+                  "x",
+                  0
+                ],
+                [
+                  "index",
+                  "y",
+                  0
+                ]
+              ]
             ]
           ]
         ]
@@ -2153,18 +5183,35 @@
       "doc": "Deduplicated outgoing edges per node with minimum weight for parallel edges, sorted canonically by target node.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "new",
         "Map",
         [
           ".call",
-          ["array/make", ["spread", ["minEdgeMap", "edges", false]]],
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                "minEdgeMap",
+                "edges",
+                false
+              ]
+            ]
+          ],
           "map",
           [
             "lambda",
-            ["[fromKey, targets]"],
+            [
+              "[fromKey, targets]"
+            ],
             [
               "array/make",
               "fromKey",
@@ -2172,26 +5219,70 @@
                 ".call",
                 [
                   ".call",
-                  ["array/make", ["spread", [".call", "targets", "entries"]]],
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        ".call",
+                        "targets",
+                        "entries"
+                      ]
+                    ]
+                  ],
                   "map",
                   [
                     "lambda",
-                    ["[key, item]"],
-                    ["object/spread", ["kv", "key", "key"], ["...", "item"]],
+                    [
+                      "[key, item]"
+                    ],
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "key",
+                        "key"
+                      ],
+                      [
+                        "...",
+                        "item"
+                      ]
+                    ],
                     "",
-                    ["key", "item"]
+                    [
+                      "key",
+                      "item"
+                    ]
                   ]
                 ],
                 "sort",
                 [
                   "lambda",
-                  ["x", "y"],
-                  ["compareValues", [".", "x", "to"], [".", "y", "to"]]
+                  [
+                    "x",
+                    "y"
+                  ],
+                  [
+                    "compareValues",
+                    [
+                      ".",
+                      "x",
+                      "to"
+                    ],
+                    [
+                      ".",
+                      "y",
+                      "to"
+                    ]
+                  ]
                 ]
               ]
             ],
             "",
-            ["fromKey", "targets"]
+            [
+              "fromKey",
+              "targets"
+            ]
           ]
         ]
       ]
@@ -2202,17 +5293,35 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["edges", "readonly Edge[]"],
-        ["start", "unknown"],
-        ["end", "unknown"],
-        ["maxHops", "unknown"]
+        [
+          "edges",
+          "readonly Edge[]"
+        ],
+        [
+          "start",
+          "unknown"
+        ],
+        [
+          "end",
+          "unknown"
+        ],
+        [
+          "maxHops",
+          "unknown"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["isNonNegativeInt", "maxHops"]],
+          [
+            "not",
+            [
+              "isNonNegativeInt",
+              "maxHops"
+            ]
+          ],
           [
             "begin",
             [
@@ -2223,90 +5332,289 @@
                   "quote",
                   "graph/simplePaths needs a whole number of at least 0 for maxHops, but found "
                 ],
-                ["show", "maxHops"],
-                ["quote", "."]
+                [
+                  "show",
+                  "maxHops"
+                ],
+                [
+                  "quote",
+                  "."
+                ]
               ]
             ]
           ]
         ],
-        ["define", "startKey", ["valueKey", "start"]],
-        ["define", "endKey", ["valueKey", "end"]],
-        ["define", "out", ["minOutgoing", "edges"]],
-        ["define", "rows", ["array/make"], "Row[]"],
+        [
+          "define",
+          "startKey",
+          [
+            "valueKey",
+            "start"
+          ]
+        ],
+        [
+          "define",
+          "endKey",
+          [
+            "valueKey",
+            "end"
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "minOutgoing",
+            "edges"
+          ]
+        ],
+        [
+          "define",
+          "rows",
+          [
+            "array/make"
+          ],
+          "Row[]"
+        ],
         [
           "define",
           "visited",
-          ["new", "Set<string>", ["array/make", "startKey"]]
+          [
+            "new",
+            "Set<string>",
+            [
+              "array/make",
+              "startKey"
+            ]
+          ]
         ],
-        ["define", "path", ["array/make", "start"], "unknown[]"],
-        ["let", "exceeded", false],
+        [
+          "define",
+          "path",
+          [
+            "array/make",
+            "start"
+          ],
+          "unknown[]"
+        ],
+        [
+          "let",
+          "exceeded",
+          false
+        ],
         [
           "define",
           "dfs",
           [
             "lambda",
             [
-              ["currentKey", "string"],
-              ["hops", "number"],
-              ["cost", "LionNumber"]
+              [
+                "currentKey",
+                "string"
+              ],
+              [
+                "hops",
+                "number"
+              ],
+              [
+                "cost",
+                "LionNumber"
+              ]
             ],
             [
               "begin",
-              ["if", "exceeded", ["begin", ["return"]]],
               [
                 "if",
-                ["=", "currentKey", "endKey"],
+                "exceeded",
+                [
+                  "begin",
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "currentKey",
+                  "endKey"
+                ],
                 [
                   "begin",
                   [
                     "if",
                     [
                       "number/greaterThanOrEqualTo",
-                      [".", "rows", "length"],
+                      [
+                        ".",
+                        "rows",
+                        "length"
+                      ],
                       "MAX_SIMPLE_PATHS"
                     ],
-                    ["begin", ["set!", "exceeded", true], ["return"]]
+                    [
+                      "begin",
+                      [
+                        "set!",
+                        "exceeded",
+                        true
+                      ],
+                      [
+                        "return"
+                      ]
+                    ]
                   ],
                   [
                     ".call",
                     "rows",
                     "push",
-                    ["array/make", "cost", ["array/make", ["spread", "path"]]]
+                    [
+                      "array/make",
+                      "cost",
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          "path"
+                        ]
+                      ]
+                    ]
                   ],
-                  ["return"]
+                  [
+                    "return"
+                  ]
                 ]
               ],
               [
                 "if",
-                ["number/greaterThanOrEqualTo", "hops", "maxHops"],
-                ["begin", ["return"]]
+                [
+                  "number/greaterThanOrEqualTo",
+                  "hops",
+                  "maxHops"
+                ],
+                [
+                  "begin",
+                  [
+                    "return"
+                  ]
+                ]
               ],
               [
                 "for-of",
                 "next",
-                ["??", [".call", "out", "get", "currentKey"], ["array/make"]],
+                [
+                  "??",
+                  [
+                    ".call",
+                    "out",
+                    "get",
+                    "currentKey"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
                 [
                   "if",
-                  [".call", "visited", "has", [".", "next", "key"]],
-                  ["begin", ["continue"]]
+                  [
+                    ".call",
+                    "visited",
+                    "has",
+                    [
+                      ".",
+                      "next",
+                      "key"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "continue"
+                    ]
+                  ]
                 ],
-                [".call", "visited", "add", [".", "next", "key"]],
-                [".call", "path", "push", [".", "next", "to"]],
+                [
+                  ".call",
+                  "visited",
+                  "add",
+                  [
+                    ".",
+                    "next",
+                    "key"
+                  ]
+                ],
+                [
+                  ".call",
+                  "path",
+                  "push",
+                  [
+                    ".",
+                    "next",
+                    "to"
+                  ]
+                ],
                 [
                   "ts/call",
-                  ["global", "dfs"],
-                  [".", "next", "key"],
-                  ["number/add", "hops", 1],
-                  ["sum", "cost", [".", "next", "weight"]]
+                  [
+                    "global",
+                    "dfs"
+                  ],
+                  [
+                    ".",
+                    "next",
+                    "key"
+                  ],
+                  [
+                    "number/add",
+                    "hops",
+                    1
+                  ],
+                  [
+                    "sum",
+                    "cost",
+                    [
+                      ".",
+                      "next",
+                      "weight"
+                    ]
+                  ]
                 ],
-                [".call", "path", "pop"],
-                [".call", "visited", "delete", [".", "next", "key"]],
-                ["if", "exceeded", ["begin", ["return"]]]
+                [
+                  ".call",
+                  "path",
+                  "pop"
+                ],
+                [
+                  ".call",
+                  "visited",
+                  "delete",
+                  [
+                    ".",
+                    "next",
+                    "key"
+                  ]
+                ],
+                [
+                  "if",
+                  "exceeded",
+                  [
+                    "begin",
+                    [
+                      "return"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["dfs", "startKey", 0, 0],
+        [
+          "dfs",
+          "startKey",
+          0,
+          0
+        ],
         [
           "if",
           "exceeded",
@@ -2316,9 +5624,15 @@
               "return",
               [
                 "template",
-                ["quote", "graph/simplePaths found more than "],
+                [
+                  "quote",
+                  "graph/simplePaths found more than "
+                ],
                 "MAX_SIMPLE_PATHS",
-                ["quote", " paths; lower maxHops to bound the search."]
+                [
+                  "quote",
+                  " paths; lower maxHops to bound the search."
+                ]
               ]
             ]
           ]
@@ -2331,7 +5645,10 @@
             "sort",
             [
               "lambda",
-              ["a", "b"],
+              [
+                "a",
+                "b"
+              ],
               [
                 "begin",
                 [
@@ -2339,8 +5656,24 @@
                   "order",
                   [
                     "compareNumbers",
-                    ["as", ["index", "a", 0], "LionNumber"],
-                    ["as", ["index", "b", 0], "LionNumber"]
+                    [
+                      "as",
+                      [
+                        "index",
+                        "a",
+                        0
+                      ],
+                      "LionNumber"
+                    ],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "b",
+                        0
+                      ],
+                      "LionNumber"
+                    ]
                   ]
                 ],
                 [
@@ -2348,10 +5681,29 @@
                   [
                     "cond",
                     [
-                      ["=", "order", 0],
-                      ["compareValues", ["index", "a", 1], ["index", "b", 1]]
+                      [
+                        "=",
+                        "order",
+                        0
+                      ],
+                      [
+                        "compareValues",
+                        [
+                          "index",
+                          "a",
+                          1
+                        ],
+                        [
+                          "index",
+                          "b",
+                          1
+                        ]
+                      ]
                     ],
-                    ["else", "order"]
+                    [
+                      "else",
+                      "order"
+                    ]
                   ]
                 ]
               ]
@@ -2366,8 +5718,14 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["startKey", "string"],
-        ["start", "unknown"],
+        [
+          "startKey",
+          "string"
+        ],
+        [
+          "start",
+          "unknown"
+        ],
         [
           "out",
           "ReadonlyMap<\n    string,\n    readonly { readonly key: string; readonly to: unknown }[]\n  >"
@@ -2382,46 +5740,145 @@
           [
             "new",
             "Map<string, unknown>",
-            ["array/make", ["array/make", "startKey", "start"]]
+            [
+              "array/make",
+              [
+                "array/make",
+                "startKey",
+                "start"
+              ]
+            ]
           ]
         ],
-        ["define", "postorder", ["array/make"], "string[]"],
-        ["define", "seen", ["new", "Set<string>", ["array/make", "startKey"]]],
-        ["define", "preds", ["new", "Map<string, Set<string>>"]],
+        [
+          "define",
+          "postorder",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Set<string>",
+            [
+              "array/make",
+              "startKey"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "preds",
+          [
+            "new",
+            "Map<string, Set<string>>"
+          ]
+        ],
         [
           "define",
           "stack",
           [
             "array/make",
-            ["object/spread", ["kv", "key", "startKey"], ["kv", "at", 0]]
+            [
+              "object/spread",
+              [
+                "kv",
+                "key",
+                "startKey"
+              ],
+              [
+                "kv",
+                "at",
+                0
+              ]
+            ]
           ],
           "{ key: string; at: number }[]"
         ],
         [
           "while",
-          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "stack",
+              "length"
+            ],
+            0
+          ],
           [
             "define",
             "top",
-            ["as", [".call", "stack", "at", -1], "{ key: string; at: number }"]
+            [
+              "as",
+              [
+                ".call",
+                "stack",
+                "at",
+                -1
+              ],
+              "{ key: string; at: number }"
+            ]
           ],
           [
             "define",
             "neighbors",
-            ["??", [".call", "out", "get", [".", "top", "key"]], ["array/make"]]
+            [
+              "??",
+              [
+                ".call",
+                "out",
+                "get",
+                [
+                  ".",
+                  "top",
+                  "key"
+                ]
+              ],
+              [
+                "array/make"
+              ]
+            ]
           ],
           [
             "if",
             [
               "number/greaterThanOrEqualTo",
-              [".", "top", "at"],
-              [".", "neighbors", "length"]
+              [
+                ".",
+                "top",
+                "at"
+              ],
+              [
+                ".",
+                "neighbors",
+                "length"
+              ]
             ],
             [
               "begin",
-              [".call", "stack", "pop"],
-              [".call", "postorder", "push", [".", "top", "key"]],
-              ["continue"]
+              [
+                ".call",
+                "stack",
+                "pop"
+              ],
+              [
+                ".call",
+                "postorder",
+                "push",
+                [
+                  ".",
+                  "top",
+                  "key"
+                ]
+              ],
+              [
+                "continue"
+              ]
             ]
           ],
           [
@@ -2429,27 +5886,104 @@
             "next",
             [
               "as",
-              ["index", "neighbors", [".", "top", "at"]],
+              [
+                "index",
+                "neighbors",
+                [
+                  ".",
+                  "top",
+                  "at"
+                ]
+              ],
               "(typeof neighbors)[number]"
             ]
           ],
-          ["assign", [".", "top", "at"], "+=", 1],
-          [".call", "byKey", "set", [".", "next", "key"], [".", "next", "to"]],
-          ["addMapSet", "preds", [".", "next", "key"], [".", "top", "key"]],
+          [
+            "assign",
+            [
+              ".",
+              "top",
+              "at"
+            ],
+            "+=",
+            1
+          ],
+          [
+            ".call",
+            "byKey",
+            "set",
+            [
+              ".",
+              "next",
+              "key"
+            ],
+            [
+              ".",
+              "next",
+              "to"
+            ]
+          ],
+          [
+            "addMapSet",
+            "preds",
+            [
+              ".",
+              "next",
+              "key"
+            ],
+            [
+              ".",
+              "top",
+              "key"
+            ]
+          ],
           [
             "if",
-            ["not", [".call", "seen", "has", [".", "next", "key"]]],
+            [
+              "not",
+              [
+                ".call",
+                "seen",
+                "has",
+                [
+                  ".",
+                  "next",
+                  "key"
+                ]
+              ]
+            ],
             [
               "begin",
-              [".call", "seen", "add", [".", "next", "key"]],
+              [
+                ".call",
+                "seen",
+                "add",
+                [
+                  ".",
+                  "next",
+                  "key"
+                ]
+              ],
               [
                 ".call",
                 "stack",
                 "push",
                 [
                   "object/spread",
-                  ["kv", "key", [".", "next", "key"]],
-                  ["kv", "at", 0]
+                  [
+                    "kv",
+                    "key",
+                    [
+                      ".",
+                      "next",
+                      "key"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "at",
+                    0
+                  ]
                 ]
               ]
             ]
@@ -2459,12 +5993,30 @@
           "return",
           [
             "object/spread",
-            ["kv", "byKey", "byKey"],
-            ["kv", "preds", "preds"],
+            [
+              "kv",
+              "byKey",
+              "byKey"
+            ],
+            [
+              "kv",
+              "preds",
+              "preds"
+            ],
             [
               "kv",
               "rpo",
-              [".call", ["array/make", ["spread", "postorder"]], "reverse"]
+              [
+                ".call",
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "postorder"
+                  ]
+                ],
+                "reverse"
+              ]
             ]
           ]
         ]
@@ -2475,30 +6027,89 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["idom", "readonly number[]"],
-        ["a", "number"],
-        ["b", "number"]
+        [
+          "idom",
+          "readonly number[]"
+        ],
+        [
+          "a",
+          "number"
+        ],
+        [
+          "b",
+          "number"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
-        ["let", "f1", "a"],
-        ["let", "f2", "b"],
+        [
+          "let",
+          "f1",
+          "a"
+        ],
+        [
+          "let",
+          "f2",
+          "b"
+        ],
         [
           "while",
-          ["not", ["=", "f1", "f2"]],
           [
-            "while",
-            ["number/greaterThan", "f1", "f2"],
-            ["set!", "f1", ["as", ["index", "idom", "f1"], "number"]]
+            "not",
+            [
+              "=",
+              "f1",
+              "f2"
+            ]
           ],
           [
             "while",
-            ["number/greaterThan", "f2", "f1"],
-            ["set!", "f2", ["as", ["index", "idom", "f2"], "number"]]
+            [
+              "number/greaterThan",
+              "f1",
+              "f2"
+            ],
+            [
+              "set!",
+              "f1",
+              [
+                "as",
+                [
+                  "index",
+                  "idom",
+                  "f1"
+                ],
+                "number"
+              ]
+            ]
+          ],
+          [
+            "while",
+            [
+              "number/greaterThan",
+              "f2",
+              "f1"
+            ],
+            [
+              "set!",
+              "f2",
+              [
+                "as",
+                [
+                  "index",
+                  "idom",
+                  "f2"
+                ],
+                "number"
+              ]
+            ]
           ]
         ],
-        ["return", "f1"]
+        [
+          "return",
+          "f1"
+        ]
       ]
     },
     {
@@ -2506,25 +6117,73 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["idom", "readonly number[]"],
-        ["rpoIndex", "ReadonlyMap<string, number>"],
-        ["predKeys", "ReadonlySet<string> | undefined"]
+        [
+          "idom",
+          "readonly number[]"
+        ],
+        [
+          "rpoIndex",
+          "ReadonlyMap<string, number>"
+        ],
+        [
+          "predKeys",
+          "ReadonlySet<string> | undefined"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
-        ["let", "nextIdom", -1],
+        [
+          "let",
+          "nextIdom",
+          -1
+        ],
         [
           "for-of",
           "predKey",
-          ["??", "predKeys", ["array/make"]],
-          ["define", "predAt", [".call", "rpoIndex", "get", "predKey"]],
+          [
+            "??",
+            "predKeys",
+            [
+              "array/make"
+            ]
+          ],
+          [
+            "define",
+            "predAt",
+            [
+              ".call",
+              "rpoIndex",
+              "get",
+              "predKey"
+            ]
+          ],
           [
             "if",
             [
               "and",
-              ["not", ["=", "predAt", ["undefined"]]],
-              ["not", ["=", ["index", "idom", "predAt"], -1]]
+              [
+                "not",
+                [
+                  "=",
+                  "predAt",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "index",
+                    "idom",
+                    "predAt"
+                  ],
+                  -1
+                ]
+              ]
             ],
             [
               "begin",
@@ -2533,14 +6192,32 @@
                 "nextIdom",
                 [
                   "cond",
-                  [["=", "nextIdom", -1], "predAt"],
-                  ["else", ["intersectDom", "idom", "predAt", "nextIdom"]]
+                  [
+                    [
+                      "=",
+                      "nextIdom",
+                      -1
+                    ],
+                    "predAt"
+                  ],
+                  [
+                    "else",
+                    [
+                      "intersectDom",
+                      "idom",
+                      "predAt",
+                      "nextIdom"
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "nextIdom"]
+        [
+          "return",
+          "nextIdom"
+        ]
       ]
     },
     {
@@ -2548,19 +6225,38 @@
       "doc": "Immediate dominator tree for every node reachable from `start` (excluding `start` itself, so the output edges form a rooted tree DAG). Uses the Cooper–Harvey–Kennedy iterative algorithm on deterministic RPO.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"], ["start", "unknown"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ],
+        [
+          "start",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "define-destr",
           "{ byKey, preds, rpo }",
-          ["byKey", "preds", "rpo"],
+          [
+            "byKey",
+            "preds",
+            "rpo"
+          ],
           [
             "reachableRpo",
-            ["valueKey", "start"],
+            [
+              "valueKey",
+              "start"
+            ],
             "start",
-            ["minOutgoing", "edges"]
+            [
+              "minOutgoing",
+              "edges"
+            ]
           ]
         ],
         [
@@ -2573,7 +6269,18 @@
               ".call",
               "rpo",
               "map",
-              ["lambda", ["key", "at"], ["array/make", "key", "at"]]
+              [
+                "lambda",
+                [
+                  "key",
+                  "at"
+                ],
+                [
+                  "array/make",
+                  "key",
+                  "at"
+                ]
+              ]
             ]
           ]
         ],
@@ -2582,22 +6289,60 @@
           "idom",
           [
             ".call",
-            ["new", "Array<number>", [".", "rpo", "length"]],
+            [
+              "new",
+              "Array<number>",
+              [
+                ".",
+                "rpo",
+                "length"
+              ]
+            ],
             "fill",
             -1
           ]
         ],
-        ["set-index!", "idom", 0, 0],
-        ["let", "changed", true],
+        [
+          "set-index!",
+          "idom",
+          0,
+          0
+        ],
+        [
+          "let",
+          "changed",
+          true
+        ],
         [
           "while",
           "changed",
-          ["set!", "changed", false],
+          [
+            "set!",
+            "changed",
+            false
+          ],
           [
             "for",
-            ["let", "at", 1],
-            ["number/lessThan", "at", [".", "rpo", "length"]],
-            ["assign", "at", "+=", 1],
+            [
+              "let",
+              "at",
+              1
+            ],
+            [
+              "number/lessThan",
+              "at",
+              [
+                ".",
+                "rpo",
+                "length"
+              ]
+            ],
+            [
+              "assign",
+              "at",
+              "+=",
+              1
+            ],
             [
               "define",
               "nextIdom",
@@ -2609,7 +6354,15 @@
                   ".call",
                   "preds",
                   "get",
-                  ["as", ["index", "rpo", "at"], "string"]
+                  [
+                    "as",
+                    [
+                      "index",
+                      "rpo",
+                      "at"
+                    ],
+                    "string"
+                  ]
                 ]
               ]
             ],
@@ -2617,23 +6370,74 @@
               "if",
               [
                 "and",
-                ["not", ["=", "nextIdom", -1]],
-                ["not", ["=", ["index", "idom", "at"], "nextIdom"]]
+                [
+                  "not",
+                  [
+                    "=",
+                    "nextIdom",
+                    -1
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "index",
+                      "idom",
+                      "at"
+                    ],
+                    "nextIdom"
+                  ]
+                ]
               ],
               [
                 "begin",
-                ["set-index!", "idom", "at", "nextIdom"],
-                ["set!", "changed", true]
+                [
+                  "set-index!",
+                  "idom",
+                  "at",
+                  "nextIdom"
+                ],
+                [
+                  "set!",
+                  "changed",
+                  true
+                ]
               ]
             ]
           ]
         ],
-        ["define", "rows", ["array/make"], "Row[]"],
+        [
+          "define",
+          "rows",
+          [
+            "array/make"
+          ],
+          "Row[]"
+        ],
         [
           "for",
-          ["let", "at", 1],
-          ["number/lessThan", "at", [".", "rpo", "length"]],
-          ["assign", "at", "+=", 1],
+          [
+            "let",
+            "at",
+            1
+          ],
+          [
+            "number/lessThan",
+            "at",
+            [
+              ".",
+              "rpo",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "at",
+            "+=",
+            1
+          ],
           [
             ".call",
             "rows",
@@ -2644,7 +6448,15 @@
                 ".call",
                 "byKey",
                 "get",
-                ["as", ["index", "rpo", "at"], "string"]
+                [
+                  "as",
+                  [
+                    "index",
+                    "rpo",
+                    "at"
+                  ],
+                  "string"
+                ]
               ],
               [
                 ".call",
@@ -2652,7 +6464,19 @@
                 "get",
                 [
                   "as",
-                  ["index", "rpo", ["as", ["index", "idom", "at"], "number"]],
+                  [
+                    "index",
+                    "rpo",
+                    [
+                      "as",
+                      [
+                        "index",
+                        "idom",
+                        "at"
+                      ],
+                      "number"
+                    ]
+                  ],
                   "string"
                 ]
               ]
@@ -2667,8 +6491,23 @@
             "sort",
             [
               "lambda",
-              ["a", "b"],
-              ["compareValues", ["index", "a", 0], ["index", "b", 0]]
+              [
+                "a",
+                "b"
+              ],
+              [
+                "compareValues",
+                [
+                  "index",
+                  "a",
+                  0
+                ],
+                [
+                  "index",
+                  "b",
+                  0
+                ]
+              ]
             ]
           ]
         ]
@@ -2679,9 +6518,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["totals", "Map<string, Rational>"],
-        ["node", "string"],
-        ["delta", "Rational"]
+        [
+          "totals",
+          "Map<string, Rational>"
+        ],
+        [
+          "node",
+          "string"
+        ],
+        [
+          "delta",
+          "Rational"
+        ]
       ],
       "returns": "void",
       "body": [
@@ -2695,7 +6543,16 @@
             "node",
             [
               "addRat",
-              ["??", [".call", "totals", "get", "node"], "ZERO_RAT"],
+              [
+                "??",
+                [
+                  ".call",
+                  "totals",
+                  "get",
+                  "node"
+                ],
+                "ZERO_RAT"
+              ],
               "delta"
             ]
           ]
@@ -2707,9 +6564,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["out", "ReadonlyMap<string, readonly Edge[]>"],
-        ["startKey", "string"],
-        ["start", "unknown"]
+        [
+          "out",
+          "ReadonlyMap<string, readonly Edge[]>"
+        ],
+        [
+          "startKey",
+          "string"
+        ],
+        [
+          "start",
+          "unknown"
+        ]
       ],
       "returns": "{\n  readonly byKey: Map<string, unknown>;\n  readonly inDegree: Map<string, number>;\n  readonly reachable: Set<string>;\n  readonly subOut: InfluenceAdj;\n}",
       "body": [
@@ -2720,13 +6586,27 @@
           [
             "new",
             "Map<string, unknown>",
-            ["array/make", ["array/make", "startKey", "start"]]
+            [
+              "array/make",
+              [
+                "array/make",
+                "startKey",
+                "start"
+              ]
+            ]
           ]
         ],
         [
           "define",
           "reachable",
-          ["new", "Set<string>", ["array/make", "startKey"]]
+          [
+            "new",
+            "Set<string>",
+            [
+              "array/make",
+              "startKey"
+            ]
+          ]
         ],
         [
           "define",
@@ -2734,7 +6614,14 @@
           [
             "new",
             "Map<string, number>",
-            ["array/make", ["array/make", "startKey", 0]]
+            [
+              "array/make",
+              [
+                "array/make",
+                "startKey",
+                0
+              ]
+            ]
           ]
         ],
         [
@@ -2743,11 +6630,28 @@
           [
             "new",
             "Map",
-            ["array/make", ["array/make", "startKey", ["array/make"]]]
+            [
+              "array/make",
+              [
+                "array/make",
+                "startKey",
+                [
+                  "array/make"
+                ]
+              ]
+            ]
           ],
           "InfluenceAdj"
         ],
-        ["define", "queue", ["array/make", "startKey"], "string[]"],
+        [
+          "define",
+          "queue",
+          [
+            "array/make",
+            "startKey"
+          ],
+          "string[]"
+        ],
         [
           "for-of",
           "u",
@@ -2757,34 +6661,112 @@
             "uOut",
             [
               "as",
-              [".call", "subOut", "get", "u"],
+              [
+                ".call",
+                "subOut",
+                "get",
+                "u"
+              ],
               "{\n      readonly to: string;\n      readonly weight: Rational;\n    }[]"
             ]
           ],
           [
             "for-of",
             "edge",
-            ["??", [".call", "out", "get", "u"], ["array/make"]],
-            ["define", "v", ["valueKey", [".", "edge", "to"]]],
-            [".call", "byKey", "set", "v", [".", "edge", "to"]],
+            [
+              "??",
+              [
+                ".call",
+                "out",
+                "get",
+                "u"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "define",
+              "v",
+              [
+                "valueKey",
+                [
+                  ".",
+                  "edge",
+                  "to"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "byKey",
+              "set",
+              "v",
+              [
+                ".",
+                "edge",
+                "to"
+              ]
+            ],
             [
               ".call",
               "uOut",
               "push",
               [
                 "object/spread",
-                ["kv", "to", "v"],
-                ["kv", "weight", ["toRational", [".", "edge", "weight"]]]
+                [
+                  "kv",
+                  "to",
+                  "v"
+                ],
+                [
+                  "kv",
+                  "weight",
+                  [
+                    "toRational",
+                    [
+                      ".",
+                      "edge",
+                      "weight"
+                    ]
+                  ]
+                ]
               ]
             ],
             [
               "if",
-              ["not", [".call", "reachable", "has", "v"]],
+              [
+                "not",
+                [
+                  ".call",
+                  "reachable",
+                  "has",
+                  "v"
+                ]
+              ],
               [
                 "begin",
-                [".call", "reachable", "add", "v"],
-                [".call", "subOut", "set", "v", ["array/make"]],
-                [".call", "queue", "push", "v"]
+                [
+                  ".call",
+                  "reachable",
+                  "add",
+                  "v"
+                ],
+                [
+                  ".call",
+                  "subOut",
+                  "set",
+                  "v",
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  ".call",
+                  "queue",
+                  "push",
+                  "v"
+                ]
               ]
             ],
             [
@@ -2792,7 +6774,20 @@
               "inDegree",
               "set",
               "v",
-              ["number/add", ["??", [".call", "inDegree", "get", "v"], 0], 1]
+              [
+                "number/add",
+                [
+                  "??",
+                  [
+                    ".call",
+                    "inDegree",
+                    "get",
+                    "v"
+                  ],
+                  0
+                ],
+                1
+              ]
             ]
           ]
         ],
@@ -2800,10 +6795,26 @@
           "return",
           [
             "object/spread",
-            ["kv", "byKey", "byKey"],
-            ["kv", "inDegree", "inDegree"],
-            ["kv", "reachable", "reachable"],
-            ["kv", "subOut", "subOut"]
+            [
+              "kv",
+              "byKey",
+              "byKey"
+            ],
+            [
+              "kv",
+              "inDegree",
+              "inDegree"
+            ],
+            [
+              "kv",
+              "reachable",
+              "reachable"
+            ],
+            [
+              "kv",
+              "subOut",
+              "subOut"
+            ]
           ]
         ]
       ]
@@ -2813,8 +6824,14 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["inDegree", "Map<string, number>"],
-        ["subOut", "InfluenceAdj"]
+        [
+          "inDegree",
+          "Map<string, number>"
+        ],
+        [
+          "subOut",
+          "InfluenceAdj"
+        ]
       ],
       "returns": "string[]",
       "body": [
@@ -2826,12 +6843,42 @@
             ".call",
             [
               ".call",
-              ["array/make", ["spread", "inDegree"]],
+              [
+                "array/make",
+                [
+                  "spread",
+                  "inDegree"
+                ]
+              ],
               "filter",
-              ["lambda", ["[, deg]"], ["=", "deg", 0], "", ["deg"]]
+              [
+                "lambda",
+                [
+                  "[, deg]"
+                ],
+                [
+                  "=",
+                  "deg",
+                  0
+                ],
+                "",
+                [
+                  "deg"
+                ]
+              ]
             ],
             "map",
-            ["lambda", ["[node]"], "node", "", ["node"]]
+            [
+              "lambda",
+              [
+                "[node]"
+              ],
+              "node",
+              "",
+              [
+                "node"
+              ]
+            ]
           ]
         ],
         [
@@ -2840,15 +6887,44 @@
             "kahnSort",
             "inDegree",
             "ready",
-            ["lambda", ["k"], "k"],
             [
               "lambda",
-              ["k"],
+              [
+                "k"
+              ],
+              "k"
+            ],
+            [
+              "lambda",
+              [
+                "k"
+              ],
               [
                 ".call",
-                ["??", [".call", "subOut", "get", "k"], ["array/make"]],
+                [
+                  "??",
+                  [
+                    ".call",
+                    "subOut",
+                    "get",
+                    "k"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
                 "map",
-                ["lambda", ["e"], [".", "e", "to"]]
+                [
+                  "lambda",
+                  [
+                    "e"
+                  ],
+                  [
+                    ".",
+                    "e",
+                    "to"
+                  ]
+                ]
               ]
             ]
           ]
@@ -2860,112 +6936,358 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["order", "readonly string[]"],
-        ["subOut", "InfluenceAdj"],
-        ["startKey", "string"]
+        [
+          "order",
+          "readonly string[]"
+        ],
+        [
+          "subOut",
+          "InfluenceAdj"
+        ],
+        [
+          "startKey",
+          "string"
+        ]
       ],
       "returns": "Map<string, Rational>",
       "body": [
         "begin",
-        ["define", "totals", ["new", "Map<string, Rational>"]],
+        [
+          "define",
+          "totals",
+          [
+            "new",
+            "Map<string, Rational>"
+          ]
+        ],
         [
           "define",
           "flow",
           [
             "new",
             "Map<string, Rational>",
-            ["array/make", ["array/make", "startKey", "ONE_RAT"]]
+            [
+              "array/make",
+              [
+                "array/make",
+                "startKey",
+                "ONE_RAT"
+              ]
+            ]
           ]
         ],
         [
           "for-of",
           "u",
           "order",
-          ["define", "fu", [".call", "flow", "get", "u"]],
-          ["if", ["=", "fu", ["undefined"]], ["begin", ["continue"]]],
+          [
+            "define",
+            "fu",
+            [
+              ".call",
+              "flow",
+              "get",
+              "u"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "fu",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
           [
             "for-of",
-            ["destr", "{ to, weight }", ["to", "weight"]],
-            ["??", [".call", "subOut", "get", "u"], ["array/make"]],
-            ["define", "contrib", ["mulRat", "fu", "weight"]],
-            ["addTotal", "totals", "to", "contrib"],
-            ["addTotal", "flow", "to", "contrib"]
+            [
+              "destr",
+              "{ to, weight }",
+              [
+                "to",
+                "weight"
+              ]
+            ],
+            [
+              "??",
+              [
+                ".call",
+                "subOut",
+                "get",
+                "u"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "define",
+              "contrib",
+              [
+                "mulRat",
+                "fu",
+                "weight"
+              ]
+            ],
+            [
+              "addTotal",
+              "totals",
+              "to",
+              "contrib"
+            ],
+            [
+              "addTotal",
+              "flow",
+              "to",
+              "contrib"
+            ]
           ]
         ],
-        ["return", "totals"]
+        [
+          "return",
+          "totals"
+        ]
       ]
     },
     {
       "name": "influenceCyclic",
       "export": false,
       "runtimeOnly": true,
-      "params": [["subOut", "InfluenceAdj"], ["startKey", "string"]],
+      "params": [
+        [
+          "subOut",
+          "InfluenceAdj"
+        ],
+        [
+          "startKey",
+          "string"
+        ]
+      ],
       "returns": "Map<string, Rational> | string",
       "body": [
         "begin",
-        ["define", "totals", ["new", "Map<string, Rational>"]],
-        ["let", "visitedPaths", 0],
+        [
+          "define",
+          "totals",
+          [
+            "new",
+            "Map<string, Rational>"
+          ]
+        ],
+        [
+          "let",
+          "visitedPaths",
+          0
+        ],
         [
           "define",
           "onPath",
-          ["new", "Set<string>", ["array/make", "startKey"]]
+          [
+            "new",
+            "Set<string>",
+            [
+              "array/make",
+              "startKey"
+            ]
+          ]
         ],
         [
           "define",
           "dfs",
           [
             "lambda",
-            [["u", "string"], ["product", "Rational"]],
+            [
+              [
+                "u",
+                "string"
+              ],
+              [
+                "product",
+                "Rational"
+              ]
+            ],
             [
               "begin",
               [
                 "for-of",
-                ["destr", "{ to, weight }", ["to", "weight"]],
-                ["??", [".call", "subOut", "get", "u"], ["array/make"]],
-                ["assign", "visitedPaths", "+=", 1],
+                [
+                  "destr",
+                  "{ to, weight }",
+                  [
+                    "to",
+                    "weight"
+                  ]
+                ],
+                [
+                  "??",
+                  [
+                    ".call",
+                    "subOut",
+                    "get",
+                    "u"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "assign",
+                  "visitedPaths",
+                  "+=",
+                  1
+                ],
                 [
                   "if",
-                  ["number/greaterThan", "visitedPaths", "MAX_INFLUENCE_PATHS"],
+                  [
+                    "number/greaterThan",
+                    "visitedPaths",
+                    "MAX_INFLUENCE_PATHS"
+                  ],
                   [
                     "begin",
                     [
                       "return",
                       [
                         "template",
-                        ["quote", "graph/influence exceeded "],
+                        [
+                          "quote",
+                          "graph/influence exceeded "
+                        ],
                         "MAX_INFLUENCE_PATHS",
-                        ["quote", " simple paths in a cyclic graph."]
+                        [
+                          "quote",
+                          " simple paths in a cyclic graph."
+                        ]
                       ]
                     ]
                   ]
                 ],
-                ["define", "next", ["mulRat", "product", "weight"]],
                 [
-                  "if",
-                  ["=", "to", "startKey"],
-                  ["begin", ["addTotal", "totals", "to", "next"], ["continue"]]
+                  "define",
+                  "next",
+                  [
+                    "mulRat",
+                    "product",
+                    "weight"
+                  ]
                 ],
                 [
                   "if",
-                  [".call", "onPath", "has", "to"],
-                  ["begin", ["continue"]]
+                  [
+                    "=",
+                    "to",
+                    "startKey"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "addTotal",
+                      "totals",
+                      "to",
+                      "next"
+                    ],
+                    [
+                      "continue"
+                    ]
+                  ]
                 ],
-                ["addTotal", "totals", "to", "next"],
-                [".call", "onPath", "add", "to"],
-                ["define", "err", ["ts/call", ["global", "dfs"], "to", "next"]],
-                [".call", "onPath", "delete", "to"],
                 [
                   "if",
-                  ["not", ["=", "err", ["undefined"]]],
-                  ["begin", ["return", "err"]]
+                  [
+                    ".call",
+                    "onPath",
+                    "has",
+                    "to"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "continue"
+                    ]
+                  ]
+                ],
+                [
+                  "addTotal",
+                  "totals",
+                  "to",
+                  "next"
+                ],
+                [
+                  ".call",
+                  "onPath",
+                  "add",
+                  "to"
+                ],
+                [
+                  "define",
+                  "err",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "dfs"
+                    ],
+                    "to",
+                    "next"
+                  ]
+                ],
+                [
+                  ".call",
+                  "onPath",
+                  "delete",
+                  "to"
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "err",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      "err"
+                    ]
+                  ]
                 ]
               ],
-              ["return", ["undefined"]]
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
             ],
             "string | undefined"
           ]
         ],
-        ["return", ["??", ["dfs", "startKey", "ONE_RAT"], "totals"]]
+        [
+          "return",
+          [
+            "??",
+            [
+              "dfs",
+              "startKey",
+              "ONE_RAT"
+            ],
+            "totals"
+          ]
+        ]
       ]
     },
     {
@@ -2973,50 +7295,169 @@
       "doc": "Exact weighted influence propagation from `start`: sums the product of edge weights over every directed simple path from `start` to each reachable node. Uses O(V + E) exact rational DP on acyclic reachable subgraphs and exact cycle-avoiding simple-path summation when cycles exist.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["edges", "readonly Edge[]"], ["start", "unknown"]],
+      "params": [
+        [
+          "edges",
+          "readonly Edge[]"
+        ],
+        [
+          "start",
+          "unknown"
+        ]
+      ],
       "returns": "Row[] | string",
       "body": [
         "begin",
-        ["define", "out", ["adjacency", "edges"]],
-        ["define", "startKey", ["valueKey", "start"]],
-        ["define", "startOut", [".call", "out", "get", "startKey"]],
+        [
+          "define",
+          "out",
+          [
+            "adjacency",
+            "edges"
+          ]
+        ],
+        [
+          "define",
+          "startKey",
+          [
+            "valueKey",
+            "start"
+          ]
+        ],
+        [
+          "define",
+          "startOut",
+          [
+            ".call",
+            "out",
+            "get",
+            "startKey"
+          ]
+        ],
         [
           "if",
           [
             "or",
-            ["=", "startOut", ["undefined"]],
-            ["=", [".", "startOut", "length"], 0]
+            [
+              "=",
+              "startOut",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "startOut",
+                "length"
+              ],
+              0
+            ]
           ],
-          ["begin", ["return", ["array/make"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ]
         ],
         [
           "define-destr",
           "{ byKey, inDegree, reachable, subOut }",
-          ["byKey", "inDegree", "reachable", "subOut"],
-          ["collectReachableSubgraph", "out", "startKey", "start"]
+          [
+            "byKey",
+            "inDegree",
+            "reachable",
+            "subOut"
+          ],
+          [
+            "collectReachableSubgraph",
+            "out",
+            "startKey",
+            "start"
+          ]
         ],
-        ["define", "order", ["kahnOrder", "inDegree", "subOut"]],
+        [
+          "define",
+          "order",
+          [
+            "kahnOrder",
+            "inDegree",
+            "subOut"
+          ]
+        ],
         [
           "define",
           "totals",
           [
             "cond",
             [
-              ["=", [".", "order", "length"], [".", "reachable", "size"]],
-              ["influenceAcyclic", "order", "subOut", "startKey"]
+              [
+                "=",
+                [
+                  ".",
+                  "order",
+                  "length"
+                ],
+                [
+                  ".",
+                  "reachable",
+                  "size"
+                ]
+              ],
+              [
+                "influenceAcyclic",
+                "order",
+                "subOut",
+                "startKey"
+              ]
             ],
-            ["else", ["influenceCyclic", "subOut", "startKey"]]
+            [
+              "else",
+              [
+                "influenceCyclic",
+                "subOut",
+                "startKey"
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["=", ["typeof", "totals"], "string"],
-          ["begin", ["return", "totals"]]
+          [
+            "=",
+            [
+              "typeof",
+              "totals"
+            ],
+            "string"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "totals"
+            ]
+          ]
         ],
-        ["define", "rows", ["array/make"], "Row[]"],
+        [
+          "define",
+          "rows",
+          [
+            "array/make"
+          ],
+          "Row[]"
+        ],
         [
           "for-of",
-          ["k", "weight"],
+          [
+            "k",
+            "weight"
+          ],
           "totals",
           [
             ".call",
@@ -3024,8 +7465,16 @@
             "push",
             [
               "array/make",
-              [".call", "byKey", "get", "k"],
-              ["fromRational", "weight"]
+              [
+                ".call",
+                "byKey",
+                "get",
+                "k"
+              ],
+              [
+                "fromRational",
+                "weight"
+              ]
             ]
           ]
         ],
@@ -3037,8 +7486,23 @@
             "sort",
             [
               "lambda",
-              ["a", "b"],
-              ["compareValues", ["index", "a", 0], ["index", "b", 0]]
+              [
+                "a",
+                "b"
+              ],
+              [
+                "compareValues",
+                [
+                  "index",
+                  "a",
+                  0
+                ],
+                [
+                  "index",
+                  "b",
+                  0
+                ]
+              ]
             ]
           ]
         ]
@@ -3049,10 +7513,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["name", "string"],
-        ["weighted", "boolean"],
-        ["extraInputs", "readonly string[]"],
-        ["columns", "readonly string[]"],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "weighted",
+          "boolean"
+        ],
+        [
+          "extraInputs",
+          "readonly string[]"
+        ],
+        [
+          "columns",
+          "readonly string[]"
+        ],
         [
           "compute",
           "(edges: readonly Edge[], ...rest: unknown[]) => Row[] | string"
@@ -3063,7 +7539,11 @@
         "defineAlgorithm",
         [
           "object/spread",
-          ["kv", "columns", "columns"],
+          [
+            "kv",
+            "columns",
+            "columns"
+          ],
           [
             "kv",
             "inputs",
@@ -3078,24 +7558,47 @@
                   "map",
                   [
                     "lambda",
-                    ["input"],
+                    [
+                      "input"
+                    ],
                     [
                       "object/spread",
-                      ["kv", "kind", ["as", ["quote", "value"], "const"]],
-                      ["kv", "name", "input"]
+                      [
+                        "kv",
+                        "kind",
+                        [
+                          "as",
+                          [
+                            "quote",
+                            "value"
+                          ],
+                          "const"
+                        ]
+                      ],
+                      [
+                        "kv",
+                        "name",
+                        "input"
+                      ]
                     ]
                   ]
                 ]
               ]
             ]
           ],
-          ["kv", "name", "name"],
+          [
+            "kv",
+            "name",
+            "name"
+          ],
           [
             "kv",
             "run",
             [
               "lambda",
-              ["[tuples, ...rest]"],
+              [
+                "[tuples, ...rest]"
+              ],
               [
                 "begin",
                 [
@@ -3104,7 +7607,11 @@
                   [
                     "readEdges",
                     "name",
-                    ["as", "tuples", "readonly Row[]"],
+                    [
+                      "as",
+                      "tuples",
+                      "readonly Row[]"
+                    ],
                     "weighted"
                   ]
                 ],
@@ -3112,13 +7619,36 @@
                   "return",
                   [
                     "cond",
-                    [["=", ["typeof", "edges"], "string"], "edges"],
-                    ["else", ["compute", "edges", ["spread", "rest"]]]
+                    [
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          "edges"
+                        ],
+                        "string"
+                      ],
+                      "edges"
+                    ],
+                    [
+                      "else",
+                      [
+                        "compute",
+                        "edges",
+                        [
+                          "spread",
+                          "rest"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ],
               "",
-              ["tuples", "rest"]
+              [
+                "tuples",
+                "rest"
+              ]
             ]
           ]
         ]
@@ -3132,15 +7662,51 @@
         "not",
         [
           "exists",
-          ["?i"],
+          [
+            "?i"
+          ],
           [
             "and",
-            ["schema/fits?", "?i", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?i", 0],
+            [
+              "schema/fits?",
+              "?i",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?i",
+              0
+            ],
             [
               "or",
-              ["not", ["=", ["heapParent", ["heapLeft", "?i"]], "?i"]],
-              ["not", ["=", ["heapParent", ["heapRight", "?i"]], "?i"]]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "heapParent",
+                    [
+                      "heapLeft",
+                      "?i"
+                    ]
+                  ],
+                  "?i"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "heapParent",
+                    [
+                      "heapRight",
+                      "?i"
+                    ]
+                  ],
+                  "?i"
+                ]
+              ]
             ]
           ]
         ]

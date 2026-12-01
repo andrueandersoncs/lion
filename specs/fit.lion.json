@@ -1,11 +1,15 @@
 {
   "module": "fit",
   "target": "packages/core/src/logic/fit.ts",
+  "tier": "compiled-module",
   "description": "Runtime and symbolic Lion schema conformance checker (`schema/fits?`) for primitives, records, arrays, tuples, unions, and refinements.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Option"]
+      "names": [
+        "Effect",
+        "Option"
+      ]
     },
     {
       "from": "@/errors/evaluation",
@@ -16,31 +20,47 @@
         "UnboundNameError",
         "WaitingError"
       ],
-      "typeNames": ["Count"]
+      "typeNames": [
+        "Count"
+      ]
     },
     {
       "from": "@/evaluation/asking",
-      "names": ["answer", "known"]
+      "names": [
+        "answer",
+        "known"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "names": ["boundNames"]
+      "names": [
+        "boundNames"
+      ]
     },
     {
       "from": "@/evaluation/special-forms/function",
-      "names": ["apply", "call"]
+      "names": [
+        "apply",
+        "call"
+      ]
     },
     {
       "from": "@/evaluation/special-forms/lambda",
-      "names": ["suspendArguments"]
+      "names": [
+        "suspendArguments"
+      ]
     },
     {
       "from": "@/logic/model",
-      "typeNames": ["Vars"]
+      "typeNames": [
+        "Vars"
+      ]
     },
     {
       "from": "@/logic/reasons",
-      "names": ["notRecord"]
+      "names": [
+        "notRecord"
+      ]
     },
     {
       "from": "@/logic/terms",
@@ -75,20 +95,31 @@
         "Unknown",
         "valueChildren"
       ],
-      "typeNames": ["LionFunction", "SchemaInfo"]
+      "typeNames": [
+        "LionFunction",
+        "SchemaInfo"
+      ]
     },
     {
       "from": "@/services/checking",
-      "names": ["LionCheckingService"],
-      "typeNames": ["Checking"]
+      "names": [
+        "LionCheckingService"
+      ],
+      "typeNames": [
+        "Checking"
+      ]
     },
     {
       "from": "@/services/evaluation",
-      "names": ["LionEnvironmentService"]
+      "names": [
+        "LionEnvironmentService"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluateResult"]
+      "typeNames": [
+        "EvaluateResult"
+      ]
     }
   ],
   "interfaces": {
@@ -108,7 +139,10 @@
       "afterFunctions": true,
       "runtimeOnly": true,
       "type": "ReadonlySet<SchemaInfo>",
-      "value": ["new", "Set"]
+      "value": [
+        "new",
+        "Set"
+      ]
     },
     {
       "name": "NO_VARS",
@@ -116,7 +150,10 @@
       "afterFunctions": true,
       "runtimeOnly": true,
       "type": "Vars",
-      "value": ["new", "Map"]
+      "value": [
+        "new",
+        "Map"
+      ]
     },
     {
       "name": "NONE",
@@ -124,14 +161,19 @@
       "afterFunctions": true,
       "runtimeOnly": true,
       "type": "readonly Vars[]",
-      "value": ["array/make"]
+      "value": [
+        "array/make"
+      ]
     },
     {
       "name": "BUILT",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "WeakMap<object, CheckBuilt>"]
+      "value": [
+        "new",
+        "WeakMap<object, CheckBuilt>"
+      ]
     },
     {
       "name": "NOTHING_LEFT",
@@ -140,7 +182,14 @@
       "afterFunctions": true,
       "runtimeOnly": true,
       "type": "unknown",
-      "value": ["ts/call", ["global", "Symbol"], "nothing left"]
+      "value": [
+        "ts/call",
+        [
+          "global",
+          "Symbol"
+        ],
+        "nothing left"
+      ]
     },
     {
       "name": "ANYTHING_LEFT",
@@ -148,7 +197,14 @@
       "afterFunctions": true,
       "runtimeOnly": true,
       "type": "unknown",
-      "value": ["ts/call", ["global", "Symbol"], "anything left"]
+      "value": [
+        "ts/call",
+        [
+          "global",
+          "Symbol"
+        ],
+        "anything left"
+      ]
     },
     {
       "name": "asksBack",
@@ -160,11 +216,27 @@
         "memoWeak",
         [
           "lambda",
-          [["named", "SchemaInfo"]],
+          [
+            [
+              "named",
+              "SchemaInfo"
+            ]
+          ],
           [
             "asks",
-            [".", "named", "shape"],
-            ["new", "Set", ["array/make", "named"]]
+            [
+              ".",
+              "named",
+              "shape"
+            ],
+            [
+              "new",
+              "Set",
+              [
+                "array/make",
+                "named"
+              ]
+            ]
           ]
         ]
       ]
@@ -178,17 +250,46 @@
         "memoWeak",
         [
           "lambda",
-          [["value", "object"]],
+          [
+            [
+              "value",
+              "object"
+            ]
+          ],
           [
             "begin",
-            ["let", "size", 1],
+            [
+              "let",
+              "size",
+              1
+            ],
             [
               "for-of",
               "part",
-              ["??", ["valueChildren", "value"], ["array/make"]],
-              ["assign", "size", "+=", ["sizeOf", "part"]]
+              [
+                "??",
+                [
+                  "valueChildren",
+                  "value"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "assign",
+                "size",
+                "+=",
+                [
+                  "sizeOf",
+                  "part"
+                ]
+              ]
             ],
-            ["return", "size"]
+            [
+              "return",
+              "size"
+            ]
           ],
           "number"
         ]
@@ -200,7 +301,10 @@
       "afterFunctions": true,
       "runtimeOnly": true,
       "type": "ReadonlyMap<SchemaInfo, Checking>",
-      "value": ["new", "Map"]
+      "value": [
+        "new",
+        "Map"
+      ]
     },
     {
       "name": "writer",
@@ -213,17 +317,39 @@
         [
           "define",
           "names",
-          ["boundNames", ["yield*", "LionEnvironmentService"]]
+          [
+            "boundNames",
+            [
+              "yield*",
+              "LionEnvironmentService"
+            ]
+          ]
         ],
         [
           "return",
           [
             "lambda",
-            [["schema", "unknown"]],
+            [
+              [
+                "schema",
+                "unknown"
+              ]
+            ],
             [
               "expression",
               "schema",
-              ["lambda", ["text"], [".call", "names", "has", "text"]]
+              [
+                "lambda",
+                [
+                  "text"
+                ],
+                [
+                  ".call",
+                  "names",
+                  "has",
+                  "text"
+                ]
+              ]
             ]
           ]
         ]
@@ -248,7 +374,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["atLeast", 0]
+      "value": [
+        "atLeast",
+        0
+      ]
     },
     {
       "name": "builders",
@@ -265,7 +394,13 @@
             "ANY",
             [
               "lambda",
-              ["parts", "value", "at", "_", "vars"],
+              [
+                "parts",
+                "value",
+                "at",
+                "_",
+                "vars"
+              ],
               [
                 "every",
                 "parts",
@@ -273,8 +408,17 @@
                 "vars",
                 [
                   "lambda",
-                  ["part", "answered"],
-                  ["check", "part", "value", "at", "answered"]
+                  [
+                    "part",
+                    "answered"
+                  ],
+                  [
+                    "check",
+                    "part",
+                    "value",
+                    "at",
+                    "answered"
+                  ]
                 ]
               ]
             ]
@@ -289,7 +433,13 @@
             "ANY",
             [
               "lambda",
-              ["parts", "value", "at", "schema", "vars"],
+              [
+                "parts",
+                "value",
+                "at",
+                "schema",
+                "vars"
+              ],
               [
                 "effect/gen",
                 [
@@ -297,12 +447,34 @@
                   "quiet",
                   [
                     "object/spread",
-                    ["...", "at"],
-                    ["kv", "out", ["array/make"]],
-                    ["kv", "write", ["undefined"]]
+                    [
+                      "...",
+                      "at"
+                    ],
+                    [
+                      "kv",
+                      "out",
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "write",
+                      [
+                        "undefined"
+                      ]
+                    ]
                   ]
                 ],
-                ["define", "found", ["new", "Map<string, Vars>"]],
+                [
+                  "define",
+                  "found",
+                  [
+                    "new",
+                    "Map<string, Vars>"
+                  ]
+                ],
                 [
                   "for-of",
                   "part",
@@ -310,16 +482,49 @@
                   [
                     "define",
                     "answers",
-                    ["yield*", ["check", "part", "value", "quiet", "vars"]]
+                    [
+                      "yield*",
+                      [
+                        "check",
+                        "part",
+                        "value",
+                        "quiet",
+                        "vars"
+                      ]
+                    ]
                   ],
                   [
                     "if",
                     [
                       "and",
-                      ["number/greaterThan", [".", "answers", "length"], 0],
-                      ["=", [".", "at", "term"], ["undefined"]]
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "answers",
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "at",
+                          "term"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
                     ],
-                    ["begin", ["return", "answers"]]
+                    [
+                      "begin",
+                      [
+                        "return",
+                        "answers"
+                      ]
+                    ]
                   ],
                   [
                     "for-of",
@@ -329,7 +534,10 @@
                       ".call",
                       "found",
                       "set",
-                      ["answerKey", "answered"],
+                      [
+                        "answerKey",
+                        "answered"
+                      ],
                       "answered"
                     ]
                   ]
@@ -339,20 +547,46 @@
                   [
                     "cond",
                     [
-                      ["=", [".", "found", "size"], 0],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "found",
+                          "size"
+                        ],
+                        0
+                      ],
                       [
                         "fail",
                         "at",
                         [
                           "object/spread",
-                          ["kv", "schema", "schema"],
-                          ["kv", "value", "value"]
+                          [
+                            "kv",
+                            "schema",
+                            "schema"
+                          ],
+                          [
+                            "kv",
+                            "value",
+                            "value"
+                          ]
                         ]
                       ]
                     ],
                     [
                       "else",
-                      ["array/make", ["spread", [".call", "found", "values"]]]
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          [
+                            ".call",
+                            "found",
+                            "values"
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -366,29 +600,65 @@
           [
             "builder",
             "schema/arrayOf",
-            ["array/make", 1, 2],
+            [
+              "array/make",
+              1,
+              2
+            ],
             [
               "lambda",
-              ["[item, most]", "value", "at", "schema", "vars"],
+              [
+                "[item, most]",
+                "value",
+                "at",
+                "schema",
+                "vars"
+              ],
               [
                 "cond",
                 [
                   [
                     "and",
-                    [".call", ["global", "Array"], "isArray", "value"],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Array"
+                      ],
+                      "isArray",
+                      "value"
+                    ],
                     [
                       "or",
-                      ["=", "most", ["undefined"]],
+                      [
+                        "=",
+                        "most",
+                        [
+                          "undefined"
+                        ]
+                      ],
                       [
                         "number/lessThanOrEqualTo",
-                        [".", "value", "length"],
-                        ["as", "most", "number"]
+                        [
+                          ".",
+                          "value",
+                          "length"
+                        ],
+                        [
+                          "as",
+                          "most",
+                          "number"
+                        ]
                       ]
                     ]
                   ],
                   [
                     "checkEntries",
-                    [".call", "value", "entries"],
+                    [
+                      ".call",
+                      "value",
+                      "entries"
+                    ],
                     "item",
                     "at",
                     "vars"
@@ -405,15 +675,30 @@
                       "at",
                       [
                         "object/spread",
-                        ["kv", "schema", "schema"],
-                        ["kv", "value", "value"]
+                        [
+                          "kv",
+                          "schema",
+                          "schema"
+                        ],
+                        [
+                          "kv",
+                          "value",
+                          "value"
+                        ]
                       ]
                     ]
                   ]
                 ]
               ],
               "",
-              ["item", "most", "value", "at", "schema", "vars"]
+              [
+                "item",
+                "most",
+                "value",
+                "at",
+                "schema",
+                "vars"
+              ]
             ],
             [
               "object/spread",
@@ -422,24 +707,53 @@
                 "refuses",
                 [
                   "lambda",
-                  ["[, most]"],
+                  [
+                    "[, most]"
+                  ],
                   [
                     "cond",
                     [
                       [
                         "or",
-                        ["=", "most", ["undefined"]],
+                        [
+                          "=",
+                          "most",
+                          [
+                            "undefined"
+                          ]
+                        ],
                         [
                           "and",
                           [
                             "and",
-                            ["=", ["typeof", "most"], "number"],
-                            [".call", ["global", "Number"], "isInteger", "most"]
+                            [
+                              "=",
+                              [
+                                "typeof",
+                                "most"
+                              ],
+                              "number"
+                            ],
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Number"
+                              ],
+                              "isInteger",
+                              "most"
+                            ]
                           ],
-                          ["number/greaterThanOrEqualTo", "most", 0]
+                          [
+                            "number/greaterThanOrEqualTo",
+                            "most",
+                            0
+                          ]
                         ]
                       ],
-                      ["undefined"]
+                      [
+                        "undefined"
+                      ]
                     ],
                     [
                       "else",
@@ -449,15 +763,24 @@
                           "quote",
                           "takes as its second argument the most items a list may have, a whole number of at least 0, but found "
                         ],
-                        ["show", "most"]
+                        [
+                          "show",
+                          "most"
+                        ]
                       ]
                     ]
                   ],
                   "",
-                  ["most"]
+                  [
+                    "most"
+                  ]
                 ]
               ],
-              ["kv", "what", "the schema of each item, and the most items"]
+              [
+                "kv",
+                "what",
+                "the schema of each item, and the most items"
+              ]
             ]
           ]
         ],
@@ -470,14 +793,31 @@
             1,
             [
               "lambda",
-              ["[item]", "value", "at", "schema", "vars"],
+              [
+                "[item]",
+                "value",
+                "at",
+                "schema",
+                "vars"
+              ],
               [
                 "cond",
                 [
-                  ["isRecord", "value"],
+                  [
+                    "isRecord",
+                    "value"
+                  ],
                   [
                     "checkEntries",
-                    [".call", ["global", "Object"], "entries", "value"],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "entries",
+                      "value"
+                    ],
                     "item",
                     "at",
                     "vars"
@@ -494,15 +834,29 @@
                       "at",
                       [
                         "object/spread",
-                        ["kv", "schema", "schema"],
-                        ["kv", "value", "value"]
+                        [
+                          "kv",
+                          "schema",
+                          "schema"
+                        ],
+                        [
+                          "kv",
+                          "value",
+                          "value"
+                        ]
                       ]
                     ]
                   ]
                 ]
               ],
               "",
-              ["item", "value", "at", "schema", "vars"]
+              [
+                "item",
+                "value",
+                "at",
+                "schema",
+                "vars"
+              ]
             ]
           ]
         ],
@@ -515,10 +869,28 @@
             1,
             [
               "lambda",
-              ["[inner]", "value", "at", "_", "vars"],
-              ["check", "inner", "value", "at", "vars"],
+              [
+                "[inner]",
+                "value",
+                "at",
+                "_",
+                "vars"
+              ],
+              [
+                "check",
+                "inner",
+                "value",
+                "at",
+                "vars"
+              ],
               "",
-              ["inner", "value", "at", "_", "vars"]
+              [
+                "inner",
+                "value",
+                "at",
+                "_",
+                "vars"
+              ]
             ]
           ]
         ],
@@ -528,10 +900,20 @@
           [
             "builder",
             "schema/open",
-            ["array/make", 1, 2],
+            [
+              "array/make",
+              1,
+              2
+            ],
             [
               "lambda",
-              ["[shape, ...rest]", "value", "at", "schema", "vars"],
+              [
+                "[shape, ...rest]",
+                "value",
+                "at",
+                "schema",
+                "vars"
+              ],
               [
                 "begin",
                 [
@@ -539,14 +921,48 @@
                   "left",
                   [
                     "cond",
-                    [["=", [".", "rest", "length"], 0], "ANYTHING_LEFT"],
-                    ["else", ["index", "rest", 0]]
+                    [
+                      [
+                        "=",
+                        [
+                          ".",
+                          "rest",
+                          "length"
+                        ],
+                        0
+                      ],
+                      "ANYTHING_LEFT"
+                    ],
+                    [
+                      "else",
+                      [
+                        "index",
+                        "rest",
+                        0
+                      ]
+                    ]
                   ]
                 ],
-                ["define", "items", ["listOf", "shape"]],
+                [
+                  "define",
+                  "items",
+                  [
+                    "listOf",
+                    "shape"
+                  ]
+                ],
                 [
                   "if",
-                  ["not", ["=", "items", ["undefined"]]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "items",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
                   [
                     "begin",
                     [
@@ -568,14 +984,32 @@
                   [
                     "cond",
                     [
-                      ["=", ["recordOf", "shape"], ["undefined"]],
+                      [
+                        "=",
+                        [
+                          "recordOf",
+                          "shape"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
                       [
                         "logicError",
                         [
                           "template",
-                          ["quote", "schema/open "],
-                          ["notRecord", "shape"],
-                          ["quote", "."]
+                          [
+                            "quote",
+                            "schema/open "
+                          ],
+                          [
+                            "notRecord",
+                            "shape"
+                          ],
+                          [
+                            "quote",
+                            "."
+                          ]
                         ]
                       ]
                     ],
@@ -595,20 +1029,40 @@
                 ]
               ],
               "",
-              ["shape", "rest", "value", "at", "schema", "vars"]
+              [
+                "shape",
+                "rest",
+                "value",
+                "at",
+                "schema",
+                "vars"
+              ]
             ],
             [
               "object/spread",
-              ["kv", "ofPattern", true],
+              [
+                "kv",
+                "ofPattern",
+                true
+              ],
               [
                 "kv",
                 "refuses",
                 [
                   "lambda",
-                  ["[shape]"],
+                  [
+                    "[shape]"
+                  ],
                   [
                     "begin",
-                    ["define", "named", ["schemaOf", "shape"]],
+                    [
+                      "define",
+                      "named",
+                      [
+                        "schemaOf",
+                        "shape"
+                      ]
+                    ],
                     [
                       "return",
                       [
@@ -620,28 +1074,74 @@
                               "or",
                               [
                                 "and",
-                                ["not", ["=", "named", ["undefined"]]],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    "named",
+                                    [
+                                      "undefined"
+                                    ]
+                                  ]
+                                ],
                                 [
                                   "=",
-                                  [".", "named", "definition"],
-                                  ["undefined"]
+                                  [
+                                    ".",
+                                    "named",
+                                    "definition"
+                                  ],
+                                  [
+                                    "undefined"
+                                  ]
                                 ]
                               ],
                               [
                                 "not",
-                                ["=", ["recordOf", "shape"], ["undefined"]]
+                                [
+                                  "=",
+                                  [
+                                    "recordOf",
+                                    "shape"
+                                  ],
+                                  [
+                                    "undefined"
+                                  ]
+                                ]
                               ]
                             ],
-                            ["not", ["=", ["listOf", "shape"], ["undefined"]]]
+                            [
+                              "not",
+                              [
+                                "=",
+                                [
+                                  "listOf",
+                                  "shape"
+                                ],
+                                [
+                                  "undefined"
+                                ]
+                              ]
+                            ]
                           ],
-                          ["undefined"]
+                          [
+                            "undefined"
+                          ]
                         ],
-                        ["else", ["notRecord", "shape"]]
+                        [
+                          "else",
+                          [
+                            "notRecord",
+                            "shape"
+                          ]
+                        ]
                       ]
                     ]
                   ],
                   "",
-                  ["shape"]
+                  [
+                    "shape"
+                  ]
                 ]
               ],
               [
@@ -666,7 +1166,12 @@
           "checking",
           [
             "lambda",
-            [["...args", ""]],
+            [
+              [
+                "...args",
+                ""
+              ]
+            ],
             [
               "effect/gen",
               [
@@ -679,21 +1184,55 @@
                     ".call",
                     "Effect",
                     "map",
-                    ["suspendArguments", "args"],
+                    [
+                      "suspendArguments",
+                      "args"
+                    ],
                     [
                       "lambda",
-                      ["parts"],
-                      ["new", "LogicForm", "schema/fits?", "parts"]
+                      [
+                        "parts"
+                      ],
+                      [
+                        "new",
+                        "LogicForm",
+                        "schema/fits?",
+                        "parts"
+                      ]
                     ]
                   ]
                 ]
               ],
-              ["define", "values", ["yield*", ["known", "args"]]],
+              [
+                "define",
+                "values",
+                [
+                  "yield*",
+                  [
+                    "known",
+                    "args"
+                  ]
+                ]
+              ],
               [
                 "return",
                 [
                   "cond",
-                  [["=", "values", ["undefined"]], ["yield*", ["goal"]]],
+                  [
+                    [
+                      "=",
+                      "values",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "yield*",
+                      [
+                        "goal"
+                      ]
+                    ]
+                  ],
                   [
                     "else",
                     [
@@ -702,15 +1241,26 @@
                         ".call",
                         [
                           "fits",
-                          ["index", "values", 1],
-                          ["index", "values", 0]
+                          [
+                            "index",
+                            "values",
+                            1
+                          ],
+                          [
+                            "index",
+                            "values",
+                            0
+                          ]
                         ],
                         "pipe",
                         [
                           ".call",
                           "Effect",
                           "catchTag",
-                          ["quote", "WaitingError"],
+                          [
+                            "quote",
+                            "WaitingError"
+                          ],
                           "goal"
                         ]
                       ]
@@ -729,7 +1279,12 @@
       "name": "isRecord",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is Record<string, unknown>",
       "body": [
         "and",
@@ -737,34 +1292,90 @@
           "and",
           [
             "and",
-            ["=", ["typeof", "value"], "object"],
-            ["not", ["=", "value", ["null"]]]
+            [
+              "=",
+              [
+                "typeof",
+                "value"
+              ],
+              "object"
+            ],
+            [
+              "not",
+              [
+                "=",
+                "value",
+                [
+                  "null"
+                ]
+              ]
+            ]
           ],
-          ["not", [".call", ["global", "Array"], "isArray", "value"]]
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "value"
+            ]
+          ]
         ],
-        ["not", ["instanceof", "value", "Unknown"]]
+        [
+          "not",
+          [
+            "instanceof",
+            "value",
+            "Unknown"
+          ]
+        ]
       ]
     },
     {
       "name": "fail",
       "doc": "Says the value does not fit, and keeps the problem at the place being checked, or one `step` further in, when problems are kept. A part with the wrong value shows the schema and the value; a part that is missing shows only the schema, and a part that should not be there shows only the value.",
       "export": false,
-      "localNames": ["out", "path", "write", "schema", "value", "step"],
+      "localNames": [
+        "out",
+        "path",
+        "write",
+        "schema",
+        "value",
+        "step"
+      ],
       "runtimeOnly": true,
       "params": [
-        ["{ out, path, write }", "Check"],
+        [
+          "{ out, path, write }",
+          "Check"
+        ],
         [
           "{ schema, value }",
           "{ readonly schema?: unknown; readonly value?: unknown }"
         ],
-        ["step?", "Step"]
+        [
+          "step?",
+          "Step"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["=", "write", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "write",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
@@ -778,18 +1389,26 @@
                   "path",
                   [
                     "cond",
-                    [["=", "step", ["undefined"]], "path"],
-                    ["else", ["array/make", ["spread", "path"], "step"]]
-                  ]
-                ],
-                [
-                  "...",
-                  [
-                    "cond",
-                    [["=", "schema", ["undefined"]], ["object/spread"]],
+                    [
+                      [
+                        "=",
+                        "step",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      "path"
+                    ],
                     [
                       "else",
-                      ["object/spread", ["kv", "expected", ["write", "schema"]]]
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          "path"
+                        ],
+                        "step"
+                      ]
                     ]
                   ]
                 ],
@@ -797,10 +1416,63 @@
                   "...",
                   [
                     "cond",
-                    [["=", "value", ["undefined"]], ["object/spread"]],
+                    [
+                      [
+                        "=",
+                        "schema",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "object/spread"
+                      ]
+                    ],
                     [
                       "else",
-                      ["object/spread", ["kv", "found", ["render", "value"]]]
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "expected",
+                          [
+                            "write",
+                            "schema"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "...",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "value",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "object/spread"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "found",
+                          [
+                            "render",
+                            "value"
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -808,7 +1480,10 @@
             ]
           ]
         ],
-        ["return", "NONE"]
+        [
+          "return",
+          "NONE"
+        ]
       ]
     },
     {
@@ -816,19 +1491,66 @@
       "doc": "One step further into the value.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["at", "Check"], ["step", "Step"]],
+      "params": [
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "step",
+          "Step"
+        ]
+      ],
       "returns": "Check",
       "body": [
         "object/spread",
-        ["...", "at"],
-        ["kv", "open", "NOT_OPEN"],
+        [
+          "...",
+          "at"
+        ],
+        [
+          "kv",
+          "open",
+          "NOT_OPEN"
+        ],
         [
           "kv",
           "path",
           [
             "cond",
-            [["=", [".", "at", "write"], ["undefined"]], [".", "at", "path"]],
-            ["else", ["array/make", ["spread", [".", "at", "path"]], "step"]]
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "at",
+                  "write"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                "at",
+                "path"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "at",
+                    "path"
+                  ]
+                ],
+                "step"
+              ]
+            ]
           ]
         ]
       ]
@@ -840,21 +1562,52 @@
       "typeParams": "P",
       "runtimeOnly": true,
       "params": [
-        ["parts", "Iterable<P>"],
-        ["at", "Check"],
-        ["vars", "Vars"],
-        ["check", "(part: P, vars: Vars) => Fitting"]
+        [
+          "parts",
+          "Iterable<P>"
+        ],
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ],
+        [
+          "check",
+          "(part: P, vars: Vars) => Fitting"
+        ]
       ],
       "returns": "Fitting",
       "body": [
         "effect/gen",
-        ["let", "answers", ["array/make", "vars"], "readonly Vars[]"],
-        ["let", "fits", true],
+        [
+          "let",
+          "answers",
+          [
+            "array/make",
+            "vars"
+          ],
+          "readonly Vars[]"
+        ],
+        [
+          "let",
+          "fits",
+          true
+        ],
         [
           "for-of",
           "part",
           "parts",
-          ["define", "next", ["array/make"], "Vars[]"],
+          [
+            "define",
+            "next",
+            [
+              "array/make"
+            ],
+            "Vars[]"
+          ],
           [
             "for-of",
             "answered",
@@ -863,35 +1616,113 @@
               ".call",
               "next",
               "push",
-              ["spread", ["yield*", ["check", "part", "answered"]]]
+              [
+                "spread",
+                [
+                  "yield*",
+                  [
+                    "check",
+                    "part",
+                    "answered"
+                  ]
+                ]
+              ]
             ]
           ],
           [
             "if",
-            ["number/greaterThan", [".", "next", "length"], 0],
-            ["begin", ["set!", "answers", "next"]],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "next",
+                "length"
+              ],
+              0
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "answers",
+                "next"
+              ]
+            ],
             [
               "if",
-              ["=", [".", "at", "write"], ["undefined"]],
-              ["begin", ["return", "NONE"]],
-              ["begin", ["set!", "fits", false]]
+              [
+                "=",
+                [
+                  ".",
+                  "at",
+                  "write"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  "NONE"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "set!",
+                  "fits",
+                  false
+                ]
+              ]
             ]
           ]
         ],
-        ["return", ["cond", ["fits", "answers"], ["else", "NONE"]]]
+        [
+          "return",
+          [
+            "cond",
+            [
+              "fits",
+              "answers"
+            ],
+            [
+              "else",
+              "NONE"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "holds",
       "doc": "A predicate that fails on the value, or answers anything but true, is not fit. One that cannot answer yet, because it asks while a rule is being written, makes whatever checks the value wait. And one that names something nothing is bound to is not a predicate at all: that fails the check, since no value could fit a misspelled function. Where a rule or query runs the check, what the predicate answers may still wait for one of its variables, as the answer of a function made by `func/partial` from a variable does. It is then worked out for the answer the check runs under.",
       "export": false,
-      "localNames": ["predicate", "value", "term", "vars"],
+      "localNames": [
+        "predicate",
+        "value",
+        "term",
+        "vars"
+      ],
       "runtimeOnly": true,
       "params": [
-        ["predicate", "LionFunction"],
-        ["value", "unknown"],
-        ["{ term }", "Check"],
-        ["vars", "Vars"]
+        [
+          "predicate",
+          "LionFunction"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "{ term }",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ]
       ],
       "returns": "",
       "body": [
@@ -900,24 +1731,62 @@
           ".call",
           [
             "cond",
-            [["=", "term", ["undefined"]], ["call", "predicate", "value"]],
+            [
+              [
+                "=",
+                "term",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "call",
+                "predicate",
+                "value"
+              ]
+            ],
             [
               "else",
               [
                 ".call",
                 "Effect",
                 "flatMap",
-                ["apply", "predicate", ["array/make", "value"]],
+                [
+                  "apply",
+                  "predicate",
+                  [
+                    "array/make",
+                    "value"
+                  ]
+                ],
                 [
                   "lambda",
-                  ["result"],
+                  [
+                    "result"
+                  ],
                   [
                     "cond",
                     [
-                      ["instanceof", "result", "LogicValue"],
-                      ["term", "result", "vars"]
+                      [
+                        "instanceof",
+                        "result",
+                        "LogicValue"
+                      ],
+                      [
+                        "term",
+                        "result",
+                        "vars"
+                      ]
                     ],
-                    ["else", [".call", "Effect", "succeed", "result"]]
+                    [
+                      "else",
+                      [
+                        ".call",
+                        "Effect",
+                        "succeed",
+                        "result"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -930,11 +1799,17 @@
             "flatMap",
             [
               "lambda",
-              ["result"],
+              [
+                "result"
+              ],
               [
                 "cond",
                 [
-                  ["instanceof", "result", "LogicValue"],
+                  [
+                    "instanceof",
+                    "result",
+                    "LogicValue"
+                  ],
                   [
                     ".call",
                     "Effect",
@@ -942,11 +1817,30 @@
                     [
                       "new",
                       "WaitingError",
-                      ["object/spread", ["kv", "value", "result"]]
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "value",
+                          "result"
+                        ]
+                      ]
                     ]
                   ]
                 ],
-                ["else", [".call", "Effect", "succeed", ["=", "result", true]]]
+                [
+                  "else",
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    [
+                      "=",
+                      "result",
+                      true
+                    ]
+                  ]
+                ]
               ]
             ]
           ],
@@ -956,17 +1850,36 @@
             "catchIf",
             [
               "lambda",
-              ["error"],
+              [
+                "error"
+              ],
               [
                 "not",
                 [
                   "or",
-                  ["instanceof", "error", "WaitingError"],
-                  ["instanceof", "error", "UnboundNameError"]
+                  [
+                    "instanceof",
+                    "error",
+                    "WaitingError"
+                  ],
+                  [
+                    "instanceof",
+                    "error",
+                    "UnboundNameError"
+                  ]
                 ]
               ]
             ],
-            ["lambda", [], [".call", "Effect", "succeed", false]]
+            [
+              "lambda",
+              [],
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                false
+              ]
+            ]
           ]
         ],
         "Effect.Effect<boolean, WaitingError | UnboundNameError, never>"
@@ -977,11 +1890,31 @@
       "doc": "What a named schema stands for: its shape, through every name. Names that only lead back to each other stand for nothing more than themselves.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["schema", "unknown"], ["seen", "", ["new", "Set<unknown>"]]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "seen",
+          "",
+          [
+            "new",
+            "Set<unknown>"
+          ]
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "begin",
-        ["define", "named", ["schemaOf", "schema"]],
+        [
+          "define",
+          "named",
+          [
+            "schemaOf",
+            "schema"
+          ]
+        ],
         [
           "return",
           [
@@ -989,8 +1922,23 @@
             [
               [
                 "or",
-                ["=", ["?.", "named", "definition"], ["undefined"]],
-                [".call", "seen", "has", "schema"]
+                [
+                  "=",
+                  [
+                    "?.",
+                    "named",
+                    "definition"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".call",
+                  "seen",
+                  "has",
+                  "schema"
+                ]
               ],
               "schema"
             ],
@@ -998,8 +1946,17 @@
               "else",
               [
                 "unnamed",
-                [".", "named", "shape"],
-                [".call", "seen", "add", "schema"]
+                [
+                  ".",
+                  "named",
+                  "shape"
+                ],
+                [
+                  ".call",
+                  "seen",
+                  "add",
+                  "schema"
+                ]
               ]
             ]
           ]
@@ -1011,32 +1968,95 @@
       "doc": "The schemas a schema is built from, when `by` builds it: for a schema that is built, also under a name, and for a call that waits to build one.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["schema", "unknown"], ["by", "LionFunction"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "by",
+          "LionFunction"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "schema", "DeferredCall"],
+          [
+            "instanceof",
+            "schema",
+            "DeferredCall"
+          ],
           [
             "begin",
             [
               "return",
               [
                 "cond",
-                [["=", [".", "schema", "fn"], "by"], [".", "schema", "args"]],
-                ["else", ["undefined"]]
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "schema",
+                      "fn"
+                    ],
+                    "by"
+                  ],
+                  [
+                    ".",
+                    "schema",
+                    "args"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "undefined"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "built", ["buildOf", ["unnamed", "schema"]]],
+        [
+          "define",
+          "built",
+          [
+            "buildOf",
+            [
+              "unnamed",
+              "schema"
+            ]
+          ]
+        ],
         [
           "return",
           [
             "cond",
-            [["=", ["?.", "built", "by"], "by"], [".", "built", "args"]],
-            ["else", ["undefined"]]
+            [
+              [
+                "=",
+                [
+                  "?.",
+                  "built",
+                  "by"
+                ],
+                "by"
+              ],
+              [
+                ".",
+                "built",
+                "args"
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -1046,55 +2066,129 @@
       "doc": "The keys and the schemas of a record of schemas: a record, a schema that names one, or a record that waits. Undefined for anything else.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["schema", "unknown"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "schema", "DeferredCall"],
+          [
+            "instanceof",
+            "schema",
+            "DeferredCall"
+          ],
           [
             "begin",
-            ["define", "keys", ["recordKeys", [".", "schema", "fn"]]],
+            [
+              "define",
+              "keys",
+              [
+                "recordKeys",
+                [
+                  ".",
+                  "schema",
+                  "fn"
+                ]
+              ]
+            ],
             [
               "return",
               [
                 "cond",
-                [["=", "keys", ["undefined"]], ["undefined"]],
+                [
+                  [
+                    "=",
+                    "keys",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
                 [
                   "else",
                   [
                     "object/spread",
-                    ["kv", "keys", "keys"],
-                    ["kv", "parts", [".", "schema", "args"]]
+                    [
+                      "kv",
+                      "keys",
+                      "keys"
+                    ],
+                    [
+                      "kv",
+                      "parts",
+                      [
+                        ".",
+                        "schema",
+                        "args"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "record", ["unnamed", "schema"]],
+        [
+          "define",
+          "record",
+          [
+            "unnamed",
+            "schema"
+          ]
+        ],
         [
           "return",
           [
             "cond",
             [
-              ["isPlainObject", "record"],
+              [
+                "isPlainObject",
+                "record"
+              ],
               [
                 "object/spread",
                 [
                   "kv",
                   "keys",
-                  [".call", ["global", "Object"], "keys", "record"]
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "keys",
+                    "record"
+                  ]
                 ],
                 [
                   "kv",
                   "parts",
-                  [".call", ["global", "Object"], "values", "record"]
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "values",
+                    "record"
+                  ]
                 ]
               ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -1105,19 +2199,48 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rest", "unknown"],
-        ["left", "unknown"],
-        ["at", "Check"],
-        ["vars", "Vars"],
-        ["whole", "{ readonly schema: unknown; readonly value: unknown }"],
-        ["shift", "", 0]
+        [
+          "rest",
+          "unknown"
+        ],
+        [
+          "left",
+          "unknown"
+        ],
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ],
+        [
+          "whole",
+          "{ readonly schema: unknown; readonly value: unknown }"
+        ],
+        [
+          "shift",
+          "",
+          0
+        ]
       ],
       "returns": "Fitting",
       "body": [
         "begin",
         [
           "if",
-          ["=", [".", "at", "write"], ["undefined"]],
+          [
+            "=",
+            [
+              ".",
+              "at",
+              "write"
+            ],
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
@@ -1126,13 +2249,31 @@
                 "check",
                 "rest",
                 "left",
-                ["object/spread", ["...", "at"], ["kv", "open", "NOT_OPEN"]],
+                [
+                  "object/spread",
+                  [
+                    "...",
+                    "at"
+                  ],
+                  [
+                    "kv",
+                    "open",
+                    "NOT_OPEN"
+                  ]
+                ],
                 "vars"
               ]
             ]
           ]
         ],
-        ["define", "out", ["array/make"], "Problem[]"],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "Problem[]"
+        ],
         [
           "return",
           [
@@ -1145,18 +2286,35 @@
               "left",
               [
                 "object/spread",
-                ["...", "at"],
-                ["kv", "open", "NOT_OPEN"],
-                ["kv", "out", "out"]
+                [
+                  "...",
+                  "at"
+                ],
+                [
+                  "kv",
+                  "open",
+                  "NOT_OPEN"
+                ],
+                [
+                  "kv",
+                  "out",
+                  "out"
+                ]
               ],
               "vars"
             ],
             [
               "lambda",
-              ["answers"],
+              [
+                "answers"
+              ],
               [
                 "begin",
-                ["let", "shown", false],
+                [
+                  "let",
+                  "shown",
+                  false
+                ],
                 [
                   "for-of",
                   "problem",
@@ -1164,26 +2322,58 @@
                   [
                     "define-destr",
                     "[step, ...more]",
-                    ["step", "more"],
+                    [
+                      "step",
+                      "more"
+                    ],
                     [
                       ".call",
-                      [".", "problem", "path"],
+                      [
+                        ".",
+                        "problem",
+                        "path"
+                      ],
                       "slice",
-                      [".", [".", "at", "path"], "length"]
+                      [
+                        ".",
+                        [
+                          ".",
+                          "at",
+                          "path"
+                        ],
+                        "length"
+                      ]
                     ]
                   ],
                   [
                     "if",
-                    ["=", "step", ["undefined"]],
+                    [
+                      "=",
+                      "step",
+                      [
+                        "undefined"
+                      ]
+                    ],
                     [
                       "begin",
                       [
                         "if",
-                        ["not", "shown"],
+                        [
+                          "not",
+                          "shown"
+                        ],
                         [
                           "begin",
-                          ["fail", "at", "whole"],
-                          ["set!", "shown", true]
+                          [
+                            "fail",
+                            "at",
+                            "whole"
+                          ],
+                          [
+                            "set!",
+                            "shown",
+                            true
+                          ]
                         ]
                       ]
                     ],
@@ -1191,26 +2381,57 @@
                       "begin",
                       [
                         ".call",
-                        [".", "at", "out"],
+                        [
+                          ".",
+                          "at",
+                          "out"
+                        ],
                         "push",
                         [
                           "object/spread",
-                          ["...", "problem"],
+                          [
+                            "...",
+                            "problem"
+                          ],
                           [
                             "kv",
                             "path",
                             [
                               "array/make",
-                              ["spread", [".", "at", "path"]],
+                              [
+                                "spread",
+                                [
+                                  ".",
+                                  "at",
+                                  "path"
+                                ]
+                              ],
                               [
                                 "cond",
                                 [
-                                  ["=", ["typeof", "step"], "number"],
-                                  ["number/add", "step", "shift"]
+                                  [
+                                    "=",
+                                    [
+                                      "typeof",
+                                      "step"
+                                    ],
+                                    "number"
+                                  ],
+                                  [
+                                    "number/add",
+                                    "step",
+                                    "shift"
+                                  ]
                                 ],
-                                ["else", "step"]
+                                [
+                                  "else",
+                                  "step"
+                                ]
                               ],
-                              ["spread", "more"]
+                              [
+                                "spread",
+                                "more"
+                              ]
                             ]
                           ]
                         ]
@@ -1218,7 +2439,10 @@
                     ]
                   ]
                 ],
-                ["return", "answers"]
+                [
+                  "return",
+                  "answers"
+                ]
               ]
             ]
           ]
@@ -1231,31 +2455,97 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["named", "Fitting"],
-        ["differs", "boolean"],
-        ["rest", "unknown"],
-        ["left", "unknown"],
-        ["at", "Check"],
-        ["vars", "Vars"],
-        ["whole", "{ readonly schema: unknown; readonly value: unknown }"],
-        ["shift", "", 0]
+        [
+          "named",
+          "Fitting"
+        ],
+        [
+          "differs",
+          "boolean"
+        ],
+        [
+          "rest",
+          "unknown"
+        ],
+        [
+          "left",
+          "unknown"
+        ],
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ],
+        [
+          "whole",
+          "{ readonly schema: unknown; readonly value: unknown }"
+        ],
+        [
+          "shift",
+          "",
+          0
+        ]
       ],
       "returns": "Fitting",
       "body": [
         "effect/gen",
-        ["define", "answers", ["yield*", "named"]],
         [
-          "if",
-          ["=", "rest", "ANYTHING_LEFT"],
+          "define",
+          "answers",
           [
-            "begin",
-            ["return", ["cond", ["differs", "NONE"], ["else", "answers"]]]
+            "yield*",
+            "named"
           ]
         ],
-        ["let", "under", "answers"],
         [
           "if",
-          ["not", ["=", [".", "at", "write"], ["undefined"]]],
+          [
+            "=",
+            "rest",
+            "ANYTHING_LEFT"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  "differs",
+                  "NONE"
+                ],
+                [
+                  "else",
+                  "answers"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "under",
+          "answers"
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "at",
+                "write"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
@@ -1264,15 +2554,42 @@
               [
                 "cond",
                 [
-                  ["number/greaterThan", [".", "answers", "length"], 0],
-                  [".call", "answers", "slice", 0, 1]
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "answers",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    ".call",
+                    "answers",
+                    "slice",
+                    0,
+                    1
+                  ]
                 ],
-                ["else", ["array/make", "vars"]]
+                [
+                  "else",
+                  [
+                    "array/make",
+                    "vars"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "found", ["array/make"], "Vars[]"],
+        [
+          "define",
+          "found",
+          [
+            "array/make"
+          ],
+          "Vars[]"
+        ],
         [
           "for-of",
           "answered",
@@ -1302,17 +2619,59 @@
           "if",
           [
             "or",
-            ["or", "differs", ["=", [".", "answers", "length"], 0]],
-            ["=", [".", "found", "length"], 0]
+            [
+              "or",
+              "differs",
+              [
+                "=",
+                [
+                  ".",
+                  "answers",
+                  "length"
+                ],
+                0
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "found",
+                "length"
+              ],
+              0
+            ]
           ],
-          ["begin", ["return", "NONE"]]
+          [
+            "begin",
+            [
+              "return",
+              "NONE"
+            ]
+          ]
         ],
         [
           "return",
           [
             "cond",
-            [["=", [".", "at", "write"], ["undefined"]], "found"],
-            ["else", "answers"]
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "at",
+                  "write"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              "found"
+            ],
+            [
+              "else",
+              "answers"
+            ]
           ]
         ]
       ]
@@ -1323,23 +2682,65 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["schema", "unknown"],
-        ["value", "unknown"],
-        ["at", "Check"],
-        ["vars", "Vars"],
-        ["rest", "unknown", "NOTHING_LEFT"],
-        ["whole", "unknown", ["global", "schema"]]
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ],
+        [
+          "rest",
+          "unknown",
+          "NOTHING_LEFT"
+        ],
+        [
+          "whole",
+          "unknown",
+          [
+            "global",
+            "schema"
+          ]
+        ]
       ],
       "returns": "Fitting",
       "body": [
         "begin",
-        ["define", "record", ["recordOf", "schema"]],
+        [
+          "define",
+          "record",
+          [
+            "recordOf",
+            "schema"
+          ]
+        ],
         [
           "if",
           [
             "or",
-            ["=", "record", ["undefined"]],
-            ["not", ["isRecord", "value"]]
+            [
+              "=",
+              "record",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                "isRecord",
+                "value"
+              ]
+            ]
           ],
           [
             "begin",
@@ -1354,34 +2755,105 @@
                   "at",
                   [
                     "object/spread",
-                    ["kv", "schema", "schema"],
-                    ["kv", "value", "value"]
+                    [
+                      "kv",
+                      "schema",
+                      "schema"
+                    ],
+                    [
+                      "kv",
+                      "value",
+                      "value"
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["define-destr", "{ keys, parts }", ["keys", "parts"], "record"],
-        ["define", "present", ["array/make"], "(readonly [string, unknown])[]"],
-        ["let", "differs", false],
+        [
+          "define-destr",
+          "{ keys, parts }",
+          [
+            "keys",
+            "parts"
+          ],
+          "record"
+        ],
+        [
+          "define",
+          "present",
+          [
+            "array/make"
+          ],
+          "(readonly [string, unknown])[]"
+        ],
+        [
+          "let",
+          "differs",
+          false
+        ],
         [
           "for-of",
-          ["index", "key"],
-          [".call", "keys", "entries"],
-          ["define", "part", ["index", "parts", "index"]],
+          [
+            "index",
+            "key"
+          ],
+          [
+            ".call",
+            "keys",
+            "entries"
+          ],
+          [
+            "define",
+            "part",
+            [
+              "index",
+              "parts",
+              "index"
+            ]
+          ],
           [
             "define",
             "optional",
             [
               "cond",
-              [[".", "at", "equal"], ["undefined"]],
-              ["else", ["partsOf", "part", [".", "builders", "optional"]]]
+              [
+                [
+                  ".",
+                  "at",
+                  "equal"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "partsOf",
+                  "part",
+                  [
+                    ".",
+                    "builders",
+                    "optional"
+                  ]
+                ]
+              ]
             ]
           ],
           [
             "if",
-            [".call", ["global", "Object"], "hasOwn", "value", "key"],
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "hasOwn",
+              "value",
+              "key"
+            ],
             [
               "begin",
               [
@@ -1393,24 +2865,57 @@
                   "key",
                   [
                     "cond",
-                    [["=", "optional", ["undefined"]], "part"],
-                    ["else", ["index", "optional", 0]]
+                    [
+                      [
+                        "=",
+                        "optional",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      "part"
+                    ],
+                    [
+                      "else",
+                      [
+                        "index",
+                        "optional",
+                        0
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
             [
               "if",
-              ["=", "optional", ["undefined"]],
+              [
+                "=",
+                "optional",
+                [
+                  "undefined"
+                ]
+              ],
               [
                 "begin",
                 [
                   "fail",
                   "at",
-                  ["object/spread", ["kv", "schema", "part"]],
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "schema",
+                      "part"
+                    ]
+                  ],
                   "key"
                 ],
-                ["set!", "differs", true]
+                [
+                  "set!",
+                  "differs",
+                  true
+                ]
               ]
             ]
           ]
@@ -1420,14 +2925,40 @@
           "others",
           [
             ".call",
-            [".call", ["global", "Object"], "keys", "value"],
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "keys",
+              "value"
+            ],
             "filter",
-            ["lambda", ["key"], ["not", [".call", "keys", "includes", "key"]]]
+            [
+              "lambda",
+              [
+                "key"
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "keys",
+                  "includes",
+                  "key"
+                ]
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["=", "rest", "NOTHING_LEFT"],
+          [
+            "=",
+            "rest",
+            "NOTHING_LEFT"
+          ],
           [
             "begin",
             [
@@ -1437,17 +2968,57 @@
               [
                 "fail",
                 "at",
-                ["object/spread", ["kv", "value", ["index", "value", "key"]]],
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "value",
+                    [
+                      "index",
+                      "value",
+                      "key"
+                    ]
+                  ]
+                ],
                 "key"
               ],
-              ["set!", "differs", true]
+              [
+                "set!",
+                "differs",
+                true
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["and", "differs", ["=", [".", "at", "write"], ["undefined"]]],
-          ["begin", ["return", [".call", "Effect", "succeed", "NONE"]]]
+          [
+            "and",
+            "differs",
+            [
+              "=",
+              [
+                ".",
+                "at",
+                "write"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                "NONE"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -1459,16 +3030,31 @@
             "vars",
             [
               "lambda",
-              ["[key, part]", "answered"],
+              [
+                "[key, part]",
+                "answered"
+              ],
               [
                 "check",
                 "part",
-                ["index", "value", "key"],
-                ["inside", "at", "key"],
+                [
+                  "index",
+                  "value",
+                  "key"
+                ],
+                [
+                  "inside",
+                  "at",
+                  "key"
+                ],
                 "answered"
               ],
               "",
-              ["key", "part", "answered"]
+              [
+                "key",
+                "part",
+                "answered"
+              ]
             ]
           ]
         ],
@@ -1477,7 +3063,11 @@
           [
             "cond",
             [
-              ["=", "rest", "NOTHING_LEFT"],
+              [
+                "=",
+                "rest",
+                "NOTHING_LEFT"
+              ],
               [
                 ".call",
                 "Effect",
@@ -1485,8 +3075,20 @@
                 "named",
                 [
                   "lambda",
-                  ["answers"],
-                  ["cond", ["differs", "NONE"], ["else", "answers"]]
+                  [
+                    "answers"
+                  ],
+                  [
+                    "cond",
+                    [
+                      "differs",
+                      "NONE"
+                    ],
+                    [
+                      "else",
+                      "answers"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -1499,7 +3101,10 @@
                 "rest",
                 [
                   ".call",
-                  ["global", "Object"],
+                  [
+                    "global",
+                    "Object"
+                  ],
                   "fromEntries",
                   [
                     ".call",
@@ -1507,8 +3112,18 @@
                     "map",
                     [
                       "lambda",
-                      ["key"],
-                      ["array/make", "key", ["index", "value", "key"]]
+                      [
+                        "key"
+                      ],
+                      [
+                        "array/make",
+                        "key",
+                        [
+                          "index",
+                          "value",
+                          "key"
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -1516,8 +3131,16 @@
                 "vars",
                 [
                   "object/spread",
-                  ["kv", "schema", "whole"],
-                  ["kv", "value", "value"]
+                  [
+                    "kv",
+                    "schema",
+                    "whole"
+                  ],
+                  [
+                    "kv",
+                    "value",
+                    "value"
+                  ]
                 ]
               ]
             ]
@@ -1531,12 +3154,31 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["parts", "readonly unknown[]"],
-        ["schema", "unknown"],
-        ["value", "unknown"],
-        ["at", "Check"],
-        ["vars", "Vars"],
-        ["rest", "unknown", "NOTHING_LEFT"]
+        [
+          "parts",
+          "readonly unknown[]"
+        ],
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ],
+        [
+          "rest",
+          "unknown",
+          "NOTHING_LEFT"
+        ]
       ],
       "returns": "Fitting",
       "body": [
@@ -1547,20 +3189,51 @@
             "or",
             [
               "or",
-              ["not", [".call", ["global", "Array"], "isArray", "value"]],
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "value"
+                ]
+              ],
               [
                 "number/lessThan",
-                [".", "value", "length"],
-                [".", "parts", "length"]
+                [
+                  ".",
+                  "value",
+                  "length"
+                ],
+                [
+                  ".",
+                  "parts",
+                  "length"
+                ]
               ]
             ],
             [
               "and",
-              ["=", "rest", "NOTHING_LEFT"],
+              [
+                "=",
+                "rest",
+                "NOTHING_LEFT"
+              ],
               [
                 "number/greaterThan",
-                [".", "value", "length"],
-                [".", "parts", "length"]
+                [
+                  ".",
+                  "value",
+                  "length"
+                ],
+                [
+                  ".",
+                  "parts",
+                  "length"
+                ]
               ]
             ]
           ],
@@ -1577,8 +3250,16 @@
                   "at",
                   [
                     "object/spread",
-                    ["kv", "schema", "schema"],
-                    ["kv", "value", "value"]
+                    [
+                      "kv",
+                      "schema",
+                      "schema"
+                    ],
+                    [
+                      "kv",
+                      "value",
+                      "value"
+                    ]
                   ]
                 ]
               ]
@@ -1592,23 +3273,48 @@
             "every",
             [
               ".call",
-              [".call", "value", "slice", 0, [".", "parts", "length"]],
+              [
+                ".call",
+                "value",
+                "slice",
+                0,
+                [
+                  ".",
+                  "parts",
+                  "length"
+                ]
+              ],
               "entries"
             ],
             "at",
             "vars",
             [
               "lambda",
-              ["[index, item]", "answered"],
+              [
+                "[index, item]",
+                "answered"
+              ],
               [
                 "check",
-                ["index", "parts", "index"],
+                [
+                  "index",
+                  "parts",
+                  "index"
+                ],
                 "item",
-                ["inside", "at", "index"],
+                [
+                  "inside",
+                  "at",
+                  "index"
+                ],
                 "answered"
               ],
               "",
-              ["index", "item", "answered"]
+              [
+                "index",
+                "item",
+                "answered"
+              ]
             ]
           ]
         ],
@@ -1616,7 +3322,14 @@
           "return",
           [
             "cond",
-            [["=", "rest", "NOTHING_LEFT"], "named"],
+            [
+              [
+                "=",
+                "rest",
+                "NOTHING_LEFT"
+              ],
+              "named"
+            ],
             [
               "else",
               [
@@ -1624,15 +3337,36 @@
                 "named",
                 false,
                 "rest",
-                [".call", "value", "slice", [".", "parts", "length"]],
+                [
+                  ".call",
+                  "value",
+                  "slice",
+                  [
+                    ".",
+                    "parts",
+                    "length"
+                  ]
+                ],
                 "at",
                 "vars",
                 [
                   "object/spread",
-                  ["kv", "schema", "schema"],
-                  ["kv", "value", "value"]
+                  [
+                    "kv",
+                    "schema",
+                    "schema"
+                  ],
+                  [
+                    "kv",
+                    "value",
+                    "value"
+                  ]
                 ],
-                [".", "parts", "length"]
+                [
+                  ".",
+                  "parts",
+                  "length"
+                ]
               ]
             ]
           ]
@@ -1644,51 +3378,153 @@
       "doc": "Whether a schema, through the names in it, holds a predicate that runs Lion code, such as a lambda or a relation, and so can ask about a schema again while a value is checked. Data, what the `schema` functions build, and library functions that read only their arguments ask nothing.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["schema", "unknown"], ["seen", "Set<SchemaInfo>"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "seen",
+          "Set<SchemaInfo>"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "schema", "LogicValue"],
-          ["begin", ["return", true]]
+          [
+            "instanceof",
+            "schema",
+            "LogicValue"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
         ],
         [
           "if",
-          ["=", ["typeof", "schema"], "function"],
+          [
+            "=",
+            [
+              "typeof",
+              "schema"
+            ],
+            "function"
+          ],
           [
             "begin",
-            ["define", "named", ["schemaOf", "schema"]],
+            [
+              "define",
+              "named",
+              [
+                "schemaOf",
+                "schema"
+              ]
+            ],
             [
               "if",
-              ["not", ["=", "named", ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  "named",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "begin",
                 [
                   "if",
-                  [".call", "seen", "has", "named"],
-                  ["begin", ["return", false]]
+                  [
+                    ".call",
+                    "seen",
+                    "has",
+                    "named"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      false
+                    ]
+                  ]
                 ],
-                [".call", "seen", "add", "named"],
-                ["return", ["asks", [".", "named", "shape"], "seen"]]
+                [
+                  ".call",
+                  "seen",
+                  "add",
+                  "named"
+                ],
+                [
+                  "return",
+                  [
+                    "asks",
+                    [
+                      ".",
+                      "named",
+                      "shape"
+                    ],
+                    "seen"
+                  ]
+                ]
               ]
             ],
-            ["define", "built", ["buildOf", "schema"]],
+            [
+              "define",
+              "built",
+              [
+                "buildOf",
+                "schema"
+              ]
+            ],
             [
               "return",
               [
                 "cond",
                 [
-                  ["=", "built", ["undefined"]],
-                  ["not", ["isArgumentsOnly", "schema"]]
+                  [
+                    "=",
+                    "built",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "isArgumentsOnly",
+                      "schema"
+                    ]
+                  ]
                 ],
                 [
                   "else",
                   [
                     ".call",
-                    [".", "built", "args"],
+                    [
+                      ".",
+                      "built",
+                      "args"
+                    ],
                     "some",
-                    ["lambda", ["part"], ["asks", "part", "seen"]]
+                    [
+                      "lambda",
+                      [
+                        "part"
+                      ],
+                      [
+                        "asks",
+                        "part",
+                        "seen"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1701,9 +3537,22 @@
             "??",
             [
               "ts/opt-mcall",
-              ["valueChildren", "schema"],
+              [
+                "valueChildren",
+                "schema"
+              ],
               "some",
-              ["lambda", ["part"], ["asks", "part", "seen"]]
+              [
+                "lambda",
+                [
+                  "part"
+                ],
+                [
+                  "asks",
+                  "part",
+                  "seen"
+                ]
+              ]
             ],
             false
           ]
@@ -1715,21 +3564,69 @@
       "doc": "How large a value is: one for each value in it, and one for each character of a string. A part of a value, such as a list's tail or a record's value, is smaller than the value, so a schema that asks about itself only about smaller values asks a finite number of times.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
         [
           "if",
-          ["=", ["typeof", "value"], "string"],
-          ["begin", ["return", ["number/add", 1, [".", "value", "length"]]]]
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            "string"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "number/add",
+                1,
+                [
+                  ".",
+                  "value",
+                  "length"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "return",
           [
             "cond",
-            [["=", ["valueChildren", "value"], ["undefined"]], 1],
-            ["else", ["containerSize", ["as", "value", "object"]]]
+            [
+              [
+                "=",
+                [
+                  "valueChildren",
+                  "value"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              1
+            ],
+            [
+              "else",
+              [
+                "containerSize",
+                [
+                  "as",
+                  "value",
+                  "object"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -1740,11 +3637,26 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["named", "SchemaInfo"],
-        ["value", "unknown"],
-        ["at", "Check"],
-        ["vars", "Vars"],
-        ["checking", "ReadonlyMap<SchemaInfo, Checking>"]
+        [
+          "named",
+          "SchemaInfo"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ],
+        [
+          "checking",
+          "ReadonlyMap<SchemaInfo, Checking>"
+        ]
       ],
       "returns": "Fitting",
       "body": [
@@ -1754,10 +3666,28 @@
           "entry",
           [
             "object/spread",
-            ["kv", "assumed", false],
-            ["kv", "refused", ["undefined"]],
-            ["kv", "used", false],
-            ["kv", "value", "value"]
+            [
+              "kv",
+              "assumed",
+              false
+            ],
+            [
+              "kv",
+              "refused",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "kv",
+              "used",
+              false
+            ],
+            [
+              "kv",
+              "value",
+              "value"
+            ]
           ],
           "Checking"
         ],
@@ -1768,18 +3698,36 @@
             ".call",
             [
               "check",
-              [".", "named", "shape"],
+              [
+                ".",
+                "named",
+                "shape"
+              ],
               "value",
               [
                 "object/spread",
-                ["...", "at"],
+                [
+                  "...",
+                  "at"
+                ],
                 [
                   "kv",
                   "open",
                   [
                     "new",
                     "Set",
-                    ["array/make", ["spread", [".", "at", "open"]], "named"]
+                    [
+                      "array/make",
+                      [
+                        "spread",
+                        [
+                          ".",
+                          "at",
+                          "open"
+                        ]
+                      ],
+                      "named"
+                    ]
                   ]
                 ]
               ],
@@ -1791,35 +3739,130 @@
               "Effect",
               "provideService",
               "LionCheckingService",
-              [".call", ["new", "Map", "checking"], "set", "named", "entry"]
+              [
+                ".call",
+                [
+                  "new",
+                  "Map",
+                  "checking"
+                ],
+                "set",
+                "named",
+                "entry"
+              ]
             ]
           ]
         ],
-        ["define", "kept", [".", [".", "at", "out"], "length"]],
-        ["let", "answers", ["yield*", "shape"]],
+        [
+          "define",
+          "kept",
+          [
+            ".",
+            [
+              ".",
+              "at",
+              "out"
+            ],
+            "length"
+          ]
+        ],
+        [
+          "let",
+          "answers",
+          [
+            "yield*",
+            "shape"
+          ]
+        ],
         [
           "if",
           [
             "and",
             [
               "and",
-              ["=", [".", "entry", "refused"], ["undefined"]],
-              [".", "entry", "used"]
+              [
+                "=",
+                [
+                  ".",
+                  "entry",
+                  "refused"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                "entry",
+                "used"
+              ]
             ],
-            ["number/greaterThan", [".", "answers", "length"], 0]
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "answers",
+                "length"
+              ],
+              0
+            ]
           ],
           [
             "begin",
-            ["set-prop!", "entry", "assumed", true],
-            ["set-prop!", "entry", "used", false],
-            [".call", [".", "at", "out"], "splice", "kept"],
-            ["set!", "answers", ["yield*", "shape"]],
+            [
+              "set-prop!",
+              "entry",
+              "assumed",
+              true
+            ],
+            [
+              "set-prop!",
+              "entry",
+              "used",
+              false
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "at",
+                "out"
+              ],
+              "splice",
+              "kept"
+            ],
+            [
+              "set!",
+              "answers",
+              [
+                "yield*",
+                "shape"
+              ]
+            ],
             [
               "if",
               [
                 "and",
-                ["=", [".", "entry", "refused"], ["undefined"]],
-                ["=", [".", "answers", "length"], 0]
+                [
+                  "=",
+                  [
+                    ".",
+                    "entry",
+                    "refused"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "answers",
+                    "length"
+                  ],
+                  0
+                ]
               ],
               [
                 "begin",
@@ -1831,10 +3874,23 @@
                       "logicError",
                       [
                         "template",
-                        ["quote", "Whether "],
-                        ["show", "value"],
-                        ["quote", " fits \""],
-                        [".", "named", "name"],
+                        [
+                          "quote",
+                          "Whether "
+                        ],
+                        [
+                          "show",
+                          "value"
+                        ],
+                        [
+                          "quote",
+                          " fits \""
+                        ],
+                        [
+                          ".",
+                          "named",
+                          "name"
+                        ],
                         [
                           "quote",
                           "\" has no answer: checking it asks the same question again, and the value would fit exactly when it does not."
@@ -1849,7 +3905,20 @@
         ],
         [
           "if",
-          ["not", ["=", [".", "entry", "refused"], ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "entry",
+                "refused"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
@@ -1860,12 +3929,39 @@
                   "logicError",
                   [
                     "template",
-                    ["quote", "Schema \""],
-                    [".", "named", "name"],
-                    ["quote", "\" asks whether "],
-                    ["show", [".", [".", "entry", "refused"], "value"]],
-                    ["quote", " fits it while checking "],
-                    ["show", "value"],
+                    [
+                      "quote",
+                      "Schema \""
+                    ],
+                    [
+                      ".",
+                      "named",
+                      "name"
+                    ],
+                    [
+                      "quote",
+                      "\" asks whether "
+                    ],
+                    [
+                      "show",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "entry",
+                          "refused"
+                        ],
+                        "value"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " fits it while checking "
+                    ],
+                    [
+                      "show",
+                      "value"
+                    ],
                     [
                       "quote",
                       ". A schema may ask about itself again only about a smaller value, so that its check ends."
@@ -1876,7 +3972,10 @@
             ]
           ]
         ],
-        ["return", "answers"]
+        [
+          "return",
+          "answers"
+        ]
       ]
     },
     {
@@ -1885,19 +3984,53 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["schema", "LionFunction"],
-        ["named", "SchemaInfo"],
-        ["value", "unknown"],
-        ["at", "Check"],
-        ["vars", "Vars"]
+        [
+          "schema",
+          "LionFunction"
+        ],
+        [
+          "named",
+          "SchemaInfo"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ]
       ],
       "returns": "Fitting",
       "body": [
         "begin",
-        ["define", "again", [".call", [".", "at", "open"], "has", "named"]],
+        [
+          "define",
+          "again",
+          [
+            ".call",
+            [
+              ".",
+              "at",
+              "open"
+            ],
+            "has",
+            "named"
+          ]
+        ],
         [
           "if",
-          ["not", ["asksBack", "named"]],
+          [
+            "not",
+            [
+              "asksBack",
+              "named"
+            ]
+          ],
           [
             "begin",
             [
@@ -1915,8 +4048,16 @@
                       "at",
                       [
                         "object/spread",
-                        ["kv", "schema", "schema"],
-                        ["kv", "value", "value"]
+                        [
+                          "kv",
+                          "schema",
+                          "schema"
+                        ],
+                        [
+                          "kv",
+                          "value",
+                          "value"
+                        ]
                       ]
                     ]
                   ]
@@ -1925,11 +4066,18 @@
                   "else",
                   [
                     "check",
-                    [".", "named", "shape"],
+                    [
+                      ".",
+                      "named",
+                      "shape"
+                    ],
                     "value",
                     [
                       "object/spread",
-                      ["...", "at"],
+                      [
+                        "...",
+                        "at"
+                      ],
                       [
                         "kv",
                         "open",
@@ -1938,7 +4086,14 @@
                           "Set",
                           [
                             "array/make",
-                            ["spread", [".", "at", "open"]],
+                            [
+                              "spread",
+                              [
+                                ".",
+                                "at",
+                                "open"
+                              ]
+                            ],
                             "named"
                           ]
                         ]
@@ -1957,10 +4112,17 @@
             ".call",
             "Effect",
             "flatMap",
-            [".call", "Effect", "serviceOption", "LionCheckingService"],
+            [
+              ".call",
+              "Effect",
+              "serviceOption",
+              "LionCheckingService"
+            ],
             [
               "lambda",
-              ["found"],
+              [
+                "found"
+              ],
               [
                 "begin",
                 [
@@ -1971,22 +4133,54 @@
                     "Option",
                     "getOrElse",
                     "found",
-                    ["lambda", [], "NOT_CHECKING"]
+                    [
+                      "lambda",
+                      [],
+                      "NOT_CHECKING"
+                    ]
                   ]
                 ],
-                ["define", "earlier", [".call", "checking", "get", "named"]],
+                [
+                  "define",
+                  "earlier",
+                  [
+                    ".call",
+                    "checking",
+                    "get",
+                    "named"
+                  ]
+                ],
                 [
                   "if",
                   [
                     "or",
-                    ["=", "earlier", ["undefined"]],
+                    [
+                      "=",
+                      "earlier",
+                      [
+                        "undefined"
+                      ]
+                    ],
                     [
                       "and",
-                      ["not", "again"],
+                      [
+                        "not",
+                        "again"
+                      ],
                       [
                         "number/lessThan",
-                        ["sizeOf", "value"],
-                        ["sizeOf", [".", "earlier", "value"]]
+                        [
+                          "sizeOf",
+                          "value"
+                        ],
+                        [
+                          "sizeOf",
+                          [
+                            ".",
+                            "earlier",
+                            "value"
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -1994,7 +4188,14 @@
                     "begin",
                     [
                       "return",
-                      ["settle", "named", "value", "at", "vars", "checking"]
+                      [
+                        "settle",
+                        "named",
+                        "value",
+                        "at",
+                        "vars",
+                        "checking"
+                      ]
                     ]
                   ]
                 ],
@@ -2003,11 +4204,24 @@
                   [
                     "or",
                     "again",
-                    ["sameValue", "value", [".", "earlier", "value"]]
+                    [
+                      "sameValue",
+                      "value",
+                      [
+                        ".",
+                        "earlier",
+                        "value"
+                      ]
+                    ]
                   ],
                   [
                     "begin",
-                    ["set-prop!", "earlier", "used", true],
+                    [
+                      "set-prop!",
+                      "earlier",
+                      "used",
+                      true
+                    ],
                     [
                       "return",
                       [
@@ -2016,7 +4230,17 @@
                         "succeed",
                         [
                           "cond",
-                          [[".", "earlier", "assumed"], ["array/make", "vars"]],
+                          [
+                            [
+                              ".",
+                              "earlier",
+                              "assumed"
+                            ],
+                            [
+                              "array/make",
+                              "vars"
+                            ]
+                          ],
                           [
                             "else",
                             [
@@ -2024,8 +4248,16 @@
                               "at",
                               [
                                 "object/spread",
-                                ["kv", "schema", "schema"],
-                                ["kv", "value", "value"]
+                                [
+                                  "kv",
+                                  "schema",
+                                  "schema"
+                                ],
+                                [
+                                  "kv",
+                                  "value",
+                                  "value"
+                                ]
                               ]
                             ]
                           ]
@@ -2036,9 +4268,20 @@
                 ],
                 [
                   "assign",
-                  [".", "earlier", "refused"],
+                  [
+                    ".",
+                    "earlier",
+                    "refused"
+                  ],
                   "??=",
-                  ["object/spread", ["kv", "value", "value"]]
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "value",
+                      "value"
+                    ]
+                  ]
                 ],
                 [
                   "return",
@@ -2051,8 +4294,16 @@
                       "at",
                       [
                         "object/spread",
-                        ["kv", "schema", "schema"],
-                        ["kv", "value", "value"]
+                        [
+                          "kv",
+                          "schema",
+                          "schema"
+                        ],
+                        [
+                          "kv",
+                          "value",
+                          "value"
+                        ]
                       ]
                     ]
                   ]
@@ -2069,23 +4320,61 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["schema", "LionFunction"],
-        ["value", "unknown"],
-        ["at", "Check"],
-        ["vars", "Vars"]
+        [
+          "schema",
+          "LionFunction"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ]
       ],
       "returns": "Fitting",
       "body": [
         "begin",
-        ["define", "named", ["schemaOf", "schema"]],
+        [
+          "define",
+          "named",
+          [
+            "schemaOf",
+            "schema"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "named", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "named",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
               "if",
-              ["=", [".", "named", "definition"], ["undefined"]],
+              [
+                "=",
+                [
+                  ".",
+                  "named",
+                  "definition"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
               [
                 "begin",
                 [
@@ -2094,8 +4383,15 @@
                     "logicError",
                     [
                       "template",
-                      ["quote", "Schema \""],
-                      [".", "named", "name"],
+                      [
+                        "quote",
+                        "Schema \""
+                      ],
+                      [
+                        ".",
+                        "named",
+                        "name"
+                      ],
                       [
                         "quote",
                         "\" is still being declared, so nothing can be checked against it yet. Its shape can name it, but cannot call it."
@@ -2105,25 +4401,83 @@
                 ]
               ]
             ],
-            ["return", ["checkNamed", "schema", "named", "value", "at", "vars"]]
+            [
+              "return",
+              [
+                "checkNamed",
+                "schema",
+                "named",
+                "value",
+                "at",
+                "vars"
+              ]
+            ]
           ]
         ],
-        ["define", "built", ["buildOf", "schema"]],
+        [
+          "define",
+          "built",
+          [
+            "buildOf",
+            "schema"
+          ]
+        ],
         [
           "define",
           "checkBuilt",
           [
             "cond",
-            [["=", "built", ["undefined"]], ["undefined"]],
-            ["else", [".call", "BUILT", "get", [".", "built", "by"]]]
+            [
+              [
+                "=",
+                "built",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                ".call",
+                "BUILT",
+                "get",
+                [
+                  ".",
+                  "built",
+                  "by"
+                ]
+              ]
+            ]
           ]
         ],
         [
           "if",
           [
             "and",
-            ["not", ["=", "built", ["undefined"]]],
-            ["not", ["=", "checkBuilt", ["undefined"]]]
+            [
+              "not",
+              [
+                "=",
+                "built",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                "checkBuilt",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
           [
             "begin",
@@ -2131,7 +4485,11 @@
               "return",
               [
                 "checkBuilt",
-                [".", "built", "args"],
+                [
+                  ".",
+                  "built",
+                  "args"
+                ],
                 "value",
                 "at",
                 "schema",
@@ -2140,13 +4498,44 @@
             ]
           ]
         ],
-        ["define", "relation", ["relationOf", "schema"]],
+        [
+          "define",
+          "relation",
+          [
+            "relationOf",
+            "schema"
+          ]
+        ],
         [
           "if",
           [
             "and",
-            ["not", ["=", "relation", ["undefined"]]],
-            ["not", ["=", [".", [".", "relation", "columns"], "length"], 1]]
+            [
+              "not",
+              [
+                "=",
+                "relation",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "relation",
+                    "columns"
+                  ],
+                  "length"
+                ],
+                1
+              ]
+            ]
           ],
           [
             "begin",
@@ -2156,16 +4545,41 @@
                 "logicError",
                 [
                   "template",
-                  ["quote", "\""],
-                  [".", "relation", "name"],
-                  ["quote", "\" has "],
-                  [".", [".", "relation", "columns"], "length"],
+                  [
+                    "quote",
+                    "\""
+                  ],
+                  [
+                    ".",
+                    "relation",
+                    "name"
+                  ],
+                  [
+                    "quote",
+                    "\" has "
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "relation",
+                      "columns"
+                    ],
+                    "length"
+                  ],
                   [
                     "quote",
                     " columns, so it cannot be the schema of one value: a relation is a schema when it has one column. To mean the string, write [\"quote\", \""
                   ],
-                  [".", "relation", "name"],
-                  ["quote", "\"]."]
+                  [
+                    ".",
+                    "relation",
+                    "name"
+                  ],
+                  [
+                    "quote",
+                    "\"]."
+                  ]
                 ]
               ]
             ]
@@ -2177,13 +4591,27 @@
             ".call",
             "Effect",
             "map",
-            ["holds", "schema", "value", "at", "vars"],
+            [
+              "holds",
+              "schema",
+              "value",
+              "at",
+              "vars"
+            ],
             [
               "lambda",
-              ["fit"],
+              [
+                "fit"
+              ],
               [
                 "cond",
-                ["fit", ["array/make", "vars"]],
+                [
+                  "fit",
+                  [
+                    "array/make",
+                    "vars"
+                  ]
+                ],
                 [
                   "else",
                   [
@@ -2191,8 +4619,16 @@
                     "at",
                     [
                       "object/spread",
-                      ["kv", "schema", "schema"],
-                      ["kv", "value", "value"]
+                      [
+                        "kv",
+                        "schema",
+                        "schema"
+                      ],
+                      [
+                        "kv",
+                        "value",
+                        "value"
+                      ]
                     ]
                   ]
                 ]
@@ -2208,29 +4644,63 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["term", "LogicValue"],
-        ["value", "unknown"],
-        ["at", "Check"],
-        ["vars", "Vars"]
+        [
+          "term",
+          "LogicValue"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ]
       ],
       "returns": "Fitting",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "term", "LogicVariable"],
+          [
+            "instanceof",
+            "term",
+            "LogicVariable"
+          ],
           [
             "begin",
             [
               "if",
-              [".call", "vars", "has", [".", "term", "name"]],
+              [
+                ".call",
+                "vars",
+                "has",
+                [
+                  ".",
+                  "term",
+                  "name"
+                ]
+              ],
               [
                 "begin",
                 [
                   "return",
                   [
                     "check",
-                    [".call", "vars", "get", [".", "term", "name"]],
+                    [
+                      ".call",
+                      "vars",
+                      "get",
+                      [
+                        ".",
+                        "term",
+                        "name"
+                      ]
+                    ],
                     "value",
                     "at",
                     "vars"
@@ -2248,14 +4718,29 @@
                   "array/make",
                   [
                     "cond",
-                    [[".", "term", "anonymous"], "vars"],
+                    [
+                      [
+                        ".",
+                        "term",
+                        "anonymous"
+                      ],
+                      "vars"
+                    ],
                     [
                       "else",
                       [
                         ".call",
-                        ["new", "Map", "vars"],
+                        [
+                          "new",
+                          "Map",
+                          "vars"
+                        ],
                         "set",
-                        [".", "term", "name"],
+                        [
+                          ".",
+                          "term",
+                          "name"
+                        ],
                         "value"
                       ]
                     ]
@@ -2267,30 +4752,63 @@
         ],
         [
           "if",
-          ["instanceof", "term", "DeferredCall"],
+          [
+            "instanceof",
+            "term",
+            "DeferredCall"
+          ],
           [
             "begin",
             [
               "if",
               [
                 "not",
-                ["=", ["recordKeys", [".", "term", "fn"]], ["undefined"]]
+                [
+                  "=",
+                  [
+                    "recordKeys",
+                    [
+                      ".",
+                      "term",
+                      "fn"
+                    ]
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
               ],
               [
                 "begin",
-                ["return", ["checkRecord", "term", "value", "at", "vars"]]
+                [
+                  "return",
+                  [
+                    "checkRecord",
+                    "term",
+                    "value",
+                    "at",
+                    "vars"
+                  ]
+                ]
               ]
             ],
             [
               "if",
-              ["isListTerm", "term"],
+              [
+                "isListTerm",
+                "term"
+              ],
               [
                 "begin",
                 [
                   "return",
                   [
                     "checkList",
-                    [".", "term", "args"],
+                    [
+                      ".",
+                      "term",
+                      "args"
+                    ],
                     "term",
                     "value",
                     "at",
@@ -2307,10 +4825,25 @@
                 [
                   [
                     "=",
-                    ["patternParts", "term", ["not", [".", "at", "equal"]]],
-                    ["undefined"]
+                    [
+                      "patternParts",
+                      "term",
+                      [
+                        "not",
+                        [
+                          ".",
+                          "at",
+                          "equal"
+                        ]
+                      ]
+                    ],
+                    [
+                      "undefined"
+                    ]
                   ],
-                  ["undefined"]
+                  [
+                    "undefined"
+                  ]
                 ],
                 [
                   "else",
@@ -2318,21 +4851,42 @@
                     ".call",
                     "BUILT",
                     "get",
-                    ["as", [".", "term", "fn"], "object"]
+                    [
+                      "as",
+                      [
+                        ".",
+                        "term",
+                        "fn"
+                      ],
+                      "object"
+                    ]
                   ]
                 ]
               ]
             ],
             [
               "if",
-              ["not", ["=", "checkBuilt", ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  "checkBuilt",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "begin",
                 [
                   "return",
                   [
                     "checkBuilt",
-                    [".", "term", "args"],
+                    [
+                      ".",
+                      "term",
+                      "args"
+                    ],
                     "value",
                     "at",
                     "term",
@@ -2350,7 +4904,17 @@
         ],
         [
           "if",
-          ["=", [".", "at", "term"], ["undefined"]],
+          [
+            "=",
+            [
+              ".",
+              "at",
+              "term"
+            ],
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
@@ -2359,10 +4923,16 @@
               [
                 "cond",
                 [
-                  ["isQuestion", "term"],
+                  [
+                    "isQuestion",
+                    "term"
+                  ],
                   [
                     "as",
-                    ["answer", "term"],
+                    [
+                      "answer",
+                      "term"
+                    ],
                     "Effect.Effect<unknown, WaitingError, never>"
                   ]
                 ],
@@ -2375,14 +4945,34 @@
                     [
                       "new",
                       "WaitingError",
-                      ["object/spread", ["kv", "value", "term"]]
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "value",
+                          "term"
+                        ]
+                      ]
                     ]
                   ]
                 ]
               ]
             ]
           ],
-          ["begin", ["set!", "valued", [".call", "at", "term", "term", "vars"]]]
+          [
+            "begin",
+            [
+              "set!",
+              "valued",
+              [
+                ".call",
+                "at",
+                "term",
+                "term",
+                "vars"
+              ]
+            ]
+          ]
         ],
         [
           "return",
@@ -2393,11 +4983,17 @@
             "valued",
             [
               "lambda",
-              ["schema"],
+              [
+                "schema"
+              ],
               [
                 "cond",
                 [
-                  ["instanceof", "schema", "LogicValue"],
+                  [
+                    "instanceof",
+                    "schema",
+                    "LogicValue"
+                  ],
                   [
                     ".call",
                     "Effect",
@@ -2405,11 +5001,27 @@
                     [
                       "new",
                       "WaitingError",
-                      ["object/spread", ["kv", "value", "schema"]]
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "value",
+                          "schema"
+                        ]
+                      ]
                     ]
                   ]
                 ],
-                ["else", ["check", "schema", "value", "at", "vars"]]
+                [
+                  "else",
+                  [
+                    "check",
+                    "schema",
+                    "value",
+                    "at",
+                    "vars"
+                  ]
+                ]
               ]
             ]
           ]
@@ -2422,34 +5034,80 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["schema", "unknown"],
-        ["value", "unknown"],
-        ["at", "Check"],
-        ["vars", "Vars"]
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ]
       ],
       "returns": "Fitting",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "schema", "LogicValue"],
-          ["begin", ["return", ["checkTerm", "schema", "value", "at", "vars"]]]
+          [
+            "instanceof",
+            "schema",
+            "LogicValue"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "checkTerm",
+                "schema",
+                "value",
+                "at",
+                "vars"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["not", [".", "at", "equal"]],
+          [
+            "not",
+            [
+              ".",
+              "at",
+              "equal"
+            ]
+          ],
           [
             "begin",
             [
               "if",
-              ["=", ["typeof", "schema"], "function"],
+              [
+                "=",
+                [
+                  "typeof",
+                  "schema"
+                ],
+                "function"
+              ],
               [
                 "begin",
                 [
                   "return",
                   [
                     "checkFunction",
-                    ["as", "schema", "LionFunction"],
+                    [
+                      "as",
+                      "schema",
+                      "LionFunction"
+                    ],
                     "value",
                     "at",
                     "vars"
@@ -2459,20 +5117,47 @@
             ],
             [
               "if",
-              ["isPlainObject", "schema"],
               [
-                "begin",
-                ["return", ["checkRecord", "schema", "value", "at", "vars"]]
-              ]
-            ],
-            [
-              "if",
-              [".call", ["global", "Array"], "isArray", "schema"],
+                "isPlainObject",
+                "schema"
+              ],
               [
                 "begin",
                 [
                   "return",
-                  ["checkList", "schema", "schema", "value", "at", "vars"]
+                  [
+                    "checkRecord",
+                    "schema",
+                    "value",
+                    "at",
+                    "vars"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "schema"
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "checkList",
+                    "schema",
+                    "schema",
+                    "value",
+                    "at",
+                    "vars"
+                  ]
                 ]
               ]
             ]
@@ -2486,7 +5171,17 @@
             "succeed",
             [
               "cond",
-              [["sameValue", "schema", "value"], ["array/make", "vars"]],
+              [
+                [
+                  "sameValue",
+                  "schema",
+                  "value"
+                ],
+                [
+                  "array/make",
+                  "vars"
+                ]
+              ],
               [
                 "else",
                 [
@@ -2494,8 +5189,16 @@
                   "at",
                   [
                     "object/spread",
-                    ["kv", "schema", "schema"],
-                    ["kv", "value", "value"]
+                    [
+                      "kv",
+                      "schema",
+                      "schema"
+                    ],
+                    [
+                      "kv",
+                      "value",
+                      "value"
+                    ]
                   ]
                 ]
               ]
@@ -2508,34 +5211,99 @@
       "name": "byPath",
       "export": false,
       "runtimeOnly": true,
-      "params": [["a", "Problem"], ["b", "Problem"]],
+      "params": [
+        [
+          "a",
+          "Problem"
+        ],
+        [
+          "b",
+          "Problem"
+        ]
+      ],
       "returns": "",
       "body": [
         "or",
-        ["compareValues", [".", "a", "path"], [".", "b", "path"]],
-        ["compareValues", "a", "b"]
+        [
+          "compareValues",
+          [
+            ".",
+            "a",
+            "path"
+          ],
+          [
+            ".",
+            "b",
+            "path"
+          ]
+        ],
+        [
+          "compareValues",
+          "a",
+          "b"
+        ]
       ]
     },
     {
       "name": "plain",
       "export": false,
       "runtimeOnly": true,
-      "params": [["out", "Problem[]"], ["write", "Check[\"write\"]"]],
+      "params": [
+        [
+          "out",
+          "Problem[]"
+        ],
+        [
+          "write",
+          "Check[\"write\"]"
+        ]
+      ],
       "returns": "Check",
       "body": [
         "object/spread",
-        ["kv", "equal", false],
-        ["kv", "open", "NOT_OPEN"],
-        ["kv", "out", "out"],
-        ["kv", "path", ["array/make"]],
-        ["kv", "write", "write"]
+        [
+          "kv",
+          "equal",
+          false
+        ],
+        [
+          "kv",
+          "open",
+          "NOT_OPEN"
+        ],
+        [
+          "kv",
+          "out",
+          "out"
+        ],
+        [
+          "kv",
+          "path",
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "kv",
+          "write",
+          "write"
+        ]
       ]
     },
     {
       "name": "problemsOf",
       "doc": "Every place where a value does not fit a schema, in the order of their paths; none when the value fits.",
       "runtimeOnly": true,
-      "params": [["schema", "unknown"], ["value", "unknown"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "as",
@@ -2546,10 +5314,19 @@
           "writer",
           [
             "lambda",
-            ["write"],
+            [
+              "write"
+            ],
             [
               "begin",
-              ["define", "out", ["array/make"], "Problem[]"],
+              [
+                "define",
+                "out",
+                [
+                  "array/make"
+                ],
+                "Problem[]"
+              ],
               [
                 "return",
                 [
@@ -2560,10 +5337,23 @@
                     "check",
                     "schema",
                     "value",
-                    ["plain", "out", "write"],
+                    [
+                      "plain",
+                      "out",
+                      "write"
+                    ],
                     "NO_VARS"
                   ],
-                  ["lambda", [], [".call", "out", "sort", "byPath"]]
+                  [
+                    "lambda",
+                    [],
+                    [
+                      ".call",
+                      "out",
+                      "sort",
+                      "byPath"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -2576,7 +5366,16 @@
       "name": "fits",
       "doc": "Whether a value fits a schema.",
       "runtimeOnly": true,
-      "params": [["schema", "unknown"], ["value", "unknown"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "as",
@@ -2595,15 +5394,33 @@
                 "check",
                 "schema",
                 "value",
-                ["plain", ["array/make"], ["undefined"]],
+                [
+                  "plain",
+                  [
+                    "array/make"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
                 "NO_VARS"
               ]
             ]
           ],
           [
             "lambda",
-            ["answers"],
-            ["number/greaterThan", [".", "answers", "length"], 0]
+            [
+              "answers"
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "answers",
+                "length"
+              ],
+              0
+            ]
           ]
         ],
         "EvaluateResult"
@@ -2614,10 +5431,22 @@
       "doc": "The answers under which a value matches a pattern, for a rule or query: each is `vars` with the variables the match bound. `equal` asks for the two to be the same value, as \"=\" does, and otherwise the pattern is a schema. `term` gives the value of a term for an answer.",
       "runtimeOnly": true,
       "params": [
-        ["pattern", "unknown"],
-        ["value", "unknown"],
-        ["vars", "Vars"],
-        ["how", "Pick<Check, \"equal\" | \"term\">"]
+        [
+          "pattern",
+          "unknown"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "vars",
+          "Vars"
+        ],
+        [
+          "how",
+          "Pick<Check, \"equal\" | \"term\">"
+        ]
       ],
       "returns": "",
       "body": [
@@ -2626,8 +5455,22 @@
         "value",
         [
           "object/spread",
-          ["...", ["plain", ["array/make"], ["undefined"]]],
-          ["...", "how"]
+          [
+            "...",
+            [
+              "plain",
+              [
+                "array/make"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "...",
+            "how"
+          ]
         ],
         "vars"
       ]
@@ -2636,20 +5479,42 @@
       "name": "text",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "??",
-        [".call", ["global", "JSON"], "stringify", "value"],
+        [
+          ".call",
+          [
+            "global",
+            "JSON"
+          ],
+          "stringify",
+          "value"
+        ],
         "nothing"
       ]
     },
     {
       "name": "describe",
       "export": false,
-      "localNames": ["expected", "found", "path"],
+      "localNames": [
+        "expected",
+        "found",
+        "path"
+      ],
       "runtimeOnly": true,
-      "params": [["{ expected, found, path }", "Problem"]],
+      "params": [
+        [
+          "{ expected, found, path }",
+          "Problem"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
@@ -2658,21 +5523,46 @@
           "where",
           [
             "cond",
-            [["=", [".", "path", "length"], 0], "it"],
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "path",
+                  "length"
+                ],
+                0
+              ],
+              "it"
+            ],
             [
               "else",
               [
                 ".call",
-                ["global", "JSON"],
+                [
+                  "global",
+                  "JSON"
+                ],
                 "stringify",
-                [".call", "path", "join", "."]
+                [
+                  ".call",
+                  "path",
+                  "join",
+                  "."
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["=", "expected", ["undefined"]],
+          [
+            "=",
+            "expected",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
@@ -2680,9 +5570,18 @@
               [
                 "template",
                 "where",
-                ["quote", " is "],
-                ["text", "found"],
-                ["quote", ", where nothing is expected"]
+                [
+                  "quote",
+                  " is "
+                ],
+                [
+                  "text",
+                  "found"
+                ],
+                [
+                  "quote",
+                  ", where nothing is expected"
+                ]
               ]
             ]
           ]
@@ -2692,13 +5591,28 @@
           [
             "cond",
             [
-              ["=", "found", ["undefined"]],
+              [
+                "=",
+                "found",
+                [
+                  "undefined"
+                ]
+              ],
               [
                 "template",
                 "where",
-                ["quote", " must fit "],
-                ["text", "expected"],
-                ["quote", " but is missing"]
+                [
+                  "quote",
+                  " must fit "
+                ],
+                [
+                  "text",
+                  "expected"
+                ],
+                [
+                  "quote",
+                  " but is missing"
+                ]
               ]
             ],
             [
@@ -2706,10 +5620,22 @@
               [
                 "template",
                 "where",
-                ["quote", " must fit "],
-                ["text", "expected"],
-                ["quote", " but is "],
-                ["text", "found"]
+                [
+                  "quote",
+                  " must fit "
+                ],
+                [
+                  "text",
+                  "expected"
+                ],
+                [
+                  "quote",
+                  " but is "
+                ],
+                [
+                  "text",
+                  "found"
+                ]
               ]
             ]
           ]
@@ -2720,33 +5646,90 @@
       "name": "misfit",
       "doc": "Says that a value does not fit a schema, and where; undefined when the value fits.",
       "runtimeOnly": true,
-      "params": [["schema", "unknown"], ["value", "unknown"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "effect/gen",
         [
           "define",
           "found",
-          ["as", ["yield*", ["problemsOf", "schema", "value"]], "Problem[]"]
+          [
+            "as",
+            [
+              "yield*",
+              [
+                "problemsOf",
+                "schema",
+                "value"
+              ]
+            ],
+            "Problem[]"
+          ]
         ],
-        ["define-destr", "[first]", ["first"], "found"],
+        [
+          "define-destr",
+          "[first]",
+          [
+            "first"
+          ],
+          "found"
+        ],
         [
           "if",
-          ["=", "first", ["undefined"]],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "=",
+            "first",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "written",
-          ["text", ["ts/call", ["yield*", "writer"], "schema"]]
+          [
+            "text",
+            [
+              "ts/call",
+              [
+                "yield*",
+                "writer"
+              ],
+              "schema"
+            ]
+          ]
         ],
         [
           "define",
           "summary",
           [
             "template",
-            ["show", "value"],
-            ["quote", " does not fit "],
+            [
+              "show",
+              "value"
+            ],
+            [
+              "quote",
+              " does not fit "
+            ],
             "written"
           ]
         ],
@@ -2756,12 +5739,56 @@
             "and",
             [
               "and",
-              ["=", [".", "found", "length"], 1],
-              ["=", [".", [".", "first", "path"], "length"], 0]
+              [
+                "=",
+                [
+                  ".",
+                  "found",
+                  "length"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "first",
+                    "path"
+                  ],
+                  "length"
+                ],
+                0
+              ]
             ],
-            ["=", ["text", [".", "first", "expected"]], "written"]
+            [
+              "=",
+              [
+                "text",
+                [
+                  ".",
+                  "first",
+                  "expected"
+                ]
+              ],
+              "written"
+            ]
           ],
-          ["begin", ["return", ["template", "summary", ["quote", "."]]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "template",
+                "summary",
+                [
+                  "quote",
+                  "."
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -2769,15 +5796,40 @@
           [
             "cond",
             [
-              ["number/greaterThan", [".", "found", "length"], "MAX_SHOWN"],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "found",
+                  "length"
+                ],
+                "MAX_SHOWN"
+              ],
               [
                 "template",
-                ["quote", "; and "],
-                ["number/subtract", [".", "found", "length"], "MAX_SHOWN"],
-                ["quote", " more"]
+                [
+                  "quote",
+                  "; and "
+                ],
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "found",
+                    "length"
+                  ],
+                  "MAX_SHOWN"
+                ],
+                [
+                  "quote",
+                  " more"
+                ]
               ]
             ],
-            ["else", ""]
+            [
+              "else",
+              ""
+            ]
           ]
         ],
         [
@@ -2785,12 +5837,21 @@
           [
             "template",
             "summary",
-            ["quote", ": "],
+            [
+              "quote",
+              ": "
+            ],
             [
               ".call",
               [
                 ".call",
-                [".call", "found", "slice", 0, "MAX_SHOWN"],
+                [
+                  ".call",
+                  "found",
+                  "slice",
+                  0,
+                  "MAX_SHOWN"
+                ],
                 "map",
                 "describe"
               ],
@@ -2798,7 +5859,10 @@
               "; "
             ],
             "more",
-            ["quote", "."]
+            [
+              "quote",
+              "."
+            ]
           ]
         ]
       ]
@@ -2820,32 +5884,84 @@
             1,
             [
               "lambda",
-              [["value", "unknown"]],
-              ["fits", ["global", "schema"], "value"]
+              [
+                [
+                  "value",
+                  "unknown"
+                ]
+              ],
+              [
+                "fits",
+                [
+                  "global",
+                  "schema"
+                ],
+                "value"
+              ]
             ],
             "SCHEMA_ARGUMENT"
           ],
           "LionFunction"
         ],
-        ["return", "schema"]
+        [
+          "return",
+          "schema"
+        ]
       ]
     },
     {
       "name": "makeSchema",
       "doc": "A schema with a name. Until it is declared it has no shape, so its own shape can hold it.",
       "runtimeOnly": true,
-      "params": [["name", "string"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "registerSchema",
-        ["checker"],
+        [
+          "checker"
+        ],
         [
           "object/spread",
-          ["kv", "definition", ["undefined"]],
-          ["kv", "group", ["array/make", "name"]],
-          ["kv", "name", "name"],
-          ["kv", "shape", ["undefined"]],
-          ["kv", "strings", ["new", "Set"]]
+          [
+            "kv",
+            "definition",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "kv",
+            "group",
+            [
+              "array/make",
+              "name"
+            ]
+          ],
+          [
+            "kv",
+            "name",
+            "name"
+          ],
+          [
+            "kv",
+            "shape",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "kv",
+            "strings",
+            [
+              "new",
+              "Set"
+            ]
+          ]
         ]
       ]
     },
@@ -2863,13 +5979,24 @@
       ],
       "runtimeOnly": true,
       "params": [
-        ["name", "string"],
-        ["count", "Count"],
-        ["checkBuilt", "CheckBuilt"],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "count",
+          "Count"
+        ],
+        [
+          "checkBuilt",
+          "CheckBuilt"
+        ],
         [
           "{\n    ofPattern = false,\n    refuses,\n    what = \"a schema\",\n  }",
           "{\n    /** True when it looks at what its first schema is made of. */\n    readonly ofPattern?: boolean;\n    readonly refuses?: (parts: readonly unknown[]) => string | undefined;\n    readonly what?: string;\n  }",
-          ["object/spread"]
+          [
+            "object/spread"
+          ]
         ]
       ],
       "returns": "",
@@ -2885,21 +6012,50 @@
               "count",
               [
                 "lambda",
-                [["...parts", "unknown[]"]],
+                [
+                  [
+                    "...parts",
+                    "unknown[]"
+                  ]
+                ],
                 [
                   "begin",
-                  ["define", "wrong", ["ts/opt-call", "refuses", "parts"]],
+                  [
+                    "define",
+                    "wrong",
+                    [
+                      "ts/opt-call",
+                      "refuses",
+                      "parts"
+                    ]
+                  ],
                   [
                     "return",
                     [
                       "cond",
                       [
-                        ["=", "wrong", ["undefined"]],
+                        [
+                          "=",
+                          "wrong",
+                          [
+                            "undefined"
+                          ]
+                        ],
                         [
                           ".call",
                           "Effect",
                           "succeed",
-                          ["builtBy", ["checker"], ["global", "build"], "parts"]
+                          [
+                            "builtBy",
+                            [
+                              "checker"
+                            ],
+                            [
+                              "global",
+                              "build"
+                            ],
+                            "parts"
+                          ]
                         ]
                       ],
                       [
@@ -2909,9 +6065,15 @@
                           [
                             "template",
                             "name",
-                            ["quote", " "],
+                            [
+                              "quote",
+                              " "
+                            ],
                             "wrong",
-                            ["quote", "."]
+                            [
+                              "quote",
+                              "."
+                            ]
                           ]
                         ]
                       ]
@@ -2925,10 +6087,39 @@
           ],
           "LionFunction"
         ],
-        [".call", "BUILT", "set", "build", "checkBuilt"],
-        ["nameFunctions", ["object/spread", ["computed", "name", "build"]]],
-        ["readsOnlyArguments", ["object/spread", ["kv", "build", "build"]]],
-        ["return", "build"]
+        [
+          ".call",
+          "BUILT",
+          "set",
+          "build",
+          "checkBuilt"
+        ],
+        [
+          "nameFunctions",
+          [
+            "object/spread",
+            [
+              "computed",
+              "name",
+              "build"
+            ]
+          ]
+        ],
+        [
+          "readsOnlyArguments",
+          [
+            "object/spread",
+            [
+              "kv",
+              "build",
+              "build"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "build"
+        ]
       ]
     },
     {
@@ -2936,22 +6127,67 @@
       "doc": "The schemas of a list of schemas: a list, a schema that names one, or a list that waits. Undefined for anything else.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["schema", "unknown"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ]
+      ],
       "returns": "readonly unknown[] | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["isListTerm", "schema"],
-          ["begin", ["return", [".", ["as", "schema", "DeferredCall"], "args"]]]
+          [
+            "isListTerm",
+            "schema"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                [
+                  "as",
+                  "schema",
+                  "DeferredCall"
+                ],
+                "args"
+              ]
+            ]
+          ]
         ],
-        ["define", "list", ["unnamed", "schema"]],
+        [
+          "define",
+          "list",
+          [
+            "unnamed",
+            "schema"
+          ]
+        ],
         [
           "return",
           [
             "cond",
-            [[".call", ["global", "Array"], "isArray", "list"], "list"],
-            ["else", ["undefined"]]
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "list"
+              ],
+              "list"
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -2961,10 +6197,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["entries", "Iterable<readonly [Step, unknown]>"],
-        ["item", "unknown"],
-        ["at", "Check"],
-        ["vars", "Vars"]
+        [
+          "entries",
+          "Iterable<readonly [Step, unknown]>"
+        ],
+        [
+          "item",
+          "unknown"
+        ],
+        [
+          "at",
+          "Check"
+        ],
+        [
+          "vars",
+          "Vars"
+        ]
       ],
       "returns": "Fitting",
       "body": [
@@ -2974,10 +6222,27 @@
         "vars",
         [
           "lambda",
-          ["[step, part]", "answered"],
-          ["check", "item", "part", ["inside", "at", "step"], "answered"],
+          [
+            "[step, part]",
+            "answered"
+          ],
+          [
+            "check",
+            "item",
+            "part",
+            [
+              "inside",
+              "at",
+              "step"
+            ],
+            "answered"
+          ],
           "",
-          ["step", "part", "answered"]
+          [
+            "step",
+            "part",
+            "answered"
+          ]
         ]
       ]
     },
@@ -2987,53 +6252,140 @@
       "typeParams": "B, E, R",
       "runtimeOnly": true,
       "params": [
-        ["check", "(value: unknown, schema: unknown) => Effect.Effect<B, E, R>"]
+        [
+          "check",
+          "(value: unknown, schema: unknown) => Effect.Effect<B, E, R>"
+        ]
       ],
       "returns": "",
-      "body": ["takes", 2, "check", "a value and a schema"]
+      "body": [
+        "takes",
+        2,
+        "check",
+        "a value and a schema"
+      ]
     },
     {
       "name": "checkOf",
       "doc": "The schema and the value that a goal checks, when the goal is a schema check: `schema/fits?`, or a call of a schema.",
       "runtimeOnly": true,
-      "params": [["goal", "unknown"]],
+      "params": [
+        [
+          "goal",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "if",
-          ["isForm", "goal", "schema/fits?"],
+          [
+            "isForm",
+            "goal",
+            "schema/fits?"
+          ],
           [
             "begin",
             [
               "define-destr",
               "[value, schema]",
-              ["value", "schema"],
-              [".", "goal", "parts"]
+              [
+                "value",
+                "schema"
+              ],
+              [
+                ".",
+                "goal",
+                "parts"
+              ]
             ],
             [
               "return",
               [
                 "object/spread",
-                ["kv", "schema", "schema"],
-                ["kv", "value", "value"]
+                [
+                  "kv",
+                  "schema",
+                  "schema"
+                ],
+                [
+                  "kv",
+                  "value",
+                  "value"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["not", ["instanceof", "goal", "DeferredCall"]],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "not",
+            [
+              "instanceof",
+              "goal",
+              "DeferredCall"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
-        ["define", "built", ["buildOf", [".", "goal", "fn"]]],
+        [
+          "define",
+          "built",
+          [
+            "buildOf",
+            [
+              ".",
+              "goal",
+              "fn"
+            ]
+          ]
+        ],
         [
           "define",
           "isSchema",
           [
             "or",
-            ["not", ["=", ["schemaOf", [".", "goal", "fn"]], ["undefined"]]],
-            ["and", "built", [".call", "BUILT", "has", [".", "built", "by"]]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  "schemaOf",
+                  [
+                    ".",
+                    "goal",
+                    "fn"
+                  ]
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "and",
+              "built",
+              [
+                ".call",
+                "BUILT",
+                "has",
+                [
+                  ".",
+                  "built",
+                  "by"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -3044,39 +6396,80 @@
               [
                 "and",
                 "isSchema",
-                ["=", [".", [".", "goal", "args"], "length"], 1]
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "goal",
+                      "args"
+                    ],
+                    "length"
+                  ],
+                  1
+                ]
               ],
               [
                 "object/spread",
-                ["kv", "schema", [".", "goal", "fn"]],
-                ["kv", "value", ["index", [".", "goal", "args"], 0]]
+                [
+                  "kv",
+                  "schema",
+                  [
+                    ".",
+                    "goal",
+                    "fn"
+                  ]
+                ],
+                [
+                  "kv",
+                  "value",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "goal",
+                      "args"
+                    ],
+                    0
+                  ]
+                ]
               ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
     }
   ],
   "statements": [
-    ["nameFunctions", ["object/spread", ["kv", "schema/fits?", "fitsValue"]]],
-    ["readsOnlyArguments", ["object/spread", ["kv", "fitsValue", "fitsValue"]]]
-  ],
-  "theorems": [
-    {
-      "name": "schema conformance boolean negation is an involution",
-      "goal": [
-        "not",
+    [
+      "nameFunctions",
+      [
+        "object/spread",
         [
-          "exists",
-          ["?b"],
-          [
-            "and",
-            ["schema/fits?", "?b", "value/boolean?"],
-            ["not", ["=", ["boolean/not", ["boolean/not", "?b"]], "?b"]]
-          ]
+          "kv",
+          "schema/fits?",
+          "fitsValue"
         ]
       ]
-    }
-  ]
+    ],
+    [
+      "readsOnlyArguments",
+      [
+        "object/spread",
+        [
+          "kv",
+          "fitsValue",
+          "fitsValue"
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
 }

@@ -13,71 +13,39 @@ import { type CalcOp, composeCalcOp, isValidCalcOp } from "@/logic/calc-ops";
 import { isPlainObject, sameValue } from "@/logic/terms";
 
 /** Verifies every step in a calc proof chain in a tail-recursive loop. */
-const checkCalcSteps = (
-  steps: readonly unknown[],
-  __init_idx: number,
-  __init_cur: unknown,
-  __init_combined: CalcOp,
-  end: unknown,
-  targetOp: CalcOp,
-  verifySubProof: (sub: unknown) => boolean
-): boolean => {
+const checkCalcSteps = (steps: readonly unknown[], __init_idx: number, __init_cur: unknown, __init_combined: CalcOp, end: unknown, targetOp: CalcOp, verifySubProof: (sub: unknown) => boolean): boolean => {
   let idx = __init_idx;
   let cur = __init_cur;
   let combined = __init_combined;
   while (true) {
-    if (idx >= steps.length) {
-      return sameValue(cur, end) && combined === targetOp;
+    if (idx >= (steps).length) {
+      return sameValue(cur, end) && (combined === targetOp);
     }
-    const raw = steps.at(idx);
-    if (
-      !(
-        isPlainObject(raw) &&
-        Object.hasOwn(raw, "from") &&
-        Object.hasOwn(raw, "to") &&
-        Object.hasOwn(raw, "proof")
-      )
-    ) {
+    const raw = (steps).at(idx);
+    if (!(isPlainObject(raw) && Object.hasOwn(raw, "from") && Object.hasOwn(raw, "to") && Object.hasOwn(raw, "proof"))) {
       return false;
     }
-    const stepOp = raw.op;
-    if (!(isValidCalcOp(stepOp) && sameValue(raw.from, cur))) {
+    const stepOp = (raw).op;
+    if (!(isValidCalcOp(stepOp) && sameValue((raw).from, cur))) {
       return false;
     }
     const nextOp = composeCalcOp(combined, stepOp);
-    if (nextOp === undefined || !verifySubProof(raw.proof)) {
+    if ((nextOp === undefined) || !(verifySubProof((raw).proof))) {
       return false;
     }
-    [idx, cur, combined] = [idx + 1, raw.to, nextOp];
+    [idx, cur, combined] = [idx + 1, (raw).to, nextOp];
   }
 };
 
 /** Small trusted kernel checker for `calc` proof certificates. */
-export const checkCalcCertificate = (
-  cert: unknown,
-  verifySubProof: (sub: unknown) => boolean
-): boolean => {
-  if (
-    !isPlainObject(cert) ||
-    cert.kind !== "calc" ||
-    !(Object.hasOwn(cert, "start") && Object.hasOwn(cert, "end"))
-  ) {
+export const checkCalcCertificate = (cert: unknown, verifySubProof: (sub: unknown) => boolean): boolean => {
+  if (!(isPlainObject(cert)) || ((cert).kind !== "calc") || !((Object.hasOwn(cert, "start") && Object.hasOwn(cert, "end")))) {
     return false;
   }
-  const certOp = cert.op;
-  const certSteps = cert.steps;
-  if (
-    !(isValidCalcOp(certOp) && Array.isArray(certSteps) && certSteps.length > 0)
-  ) {
+  const certOp = (cert).op;
+  const certSteps = (cert).steps;
+  if (!(isValidCalcOp(certOp) && Array.isArray(certSteps) && ((certSteps).length > 0))) {
     return false;
   }
-  return checkCalcSteps(
-    certSteps,
-    0,
-    cert.start,
-    "=",
-    cert.end,
-    certOp,
-    verifySubProof
-  );
+  return checkCalcSteps(certSteps, 0, (cert).start, "=", (cert).end, certOp, verifySubProof);
 };

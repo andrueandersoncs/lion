@@ -1,22 +1,44 @@
 {
   "module": "reasons",
   "target": "packages/core/src/logic/reasons.ts",
+  "tier": "compiled-module",
   "description": "Canonical explanations for why a schema cannot be listed or solved symbolically, shared across listing and the solver.",
-  "imports": [{ "from": "@/logic/terms", "names": ["show"] }],
+  "imports": [
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "show"
+      ]
+    }
+  ],
   "functions": [
     {
       "name": "prefixSchemaOpen",
       "doc": "Prefixes a schema/open diagnostic reason with the form name.",
       "export": false,
-      "params": [["detail", "string"]],
+      "params": [
+        [
+          "detail",
+          "string"
+        ]
+      ],
       "returns": "string",
-      "body": ["string/concat", "schema/open ", "detail"]
+      "body": [
+        "string/concat",
+        "schema/open ",
+        "detail"
+      ]
     },
     {
       "name": "namesItself",
       "doc": "A schema met again inside its own values.",
       "runtimeOnly": true,
-      "params": [["name", "string"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "template",
@@ -29,11 +51,19 @@
       "name": "isPredicate",
       "doc": "A predicate, such as a lambda, which says nothing a listing or the solver can use.",
       "runtimeOnly": true,
-      "params": [["schema", "unknown"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ]
+      ],
       "returns": "string",
       "body": [
         "template",
-        ["show", "schema"],
+        [
+          "show",
+          "schema"
+        ],
         " is a predicate, which says neither which values it accepts nor what kind they are"
       ]
     },
@@ -41,11 +71,19 @@
       "name": "openWithoutRest",
       "doc": "`schema/open` without the schema of its rest.",
       "runtimeOnly": true,
-      "params": [["schema", "unknown"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ]
+      ],
       "returns": "string",
       "body": [
         "template",
-        ["show", "schema"],
+        [
+          "show",
+          "schema"
+        ],
         " allows any other keys or items; give it the schema of the rest"
       ]
     },
@@ -53,13 +91,28 @@
       "name": "listWithoutMost",
       "doc": "`schema/arrayOf` without the most items a list may have.",
       "runtimeOnly": true,
-      "params": [["schema", "unknown"], ["item", "unknown"]],
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "item",
+          "unknown"
+        ]
+      ],
       "returns": "string",
       "body": [
         "template",
-        ["show", "schema"],
+        [
+          "show",
+          "schema"
+        ],
         " allows lists of any length; give it the most items a list may have, as in [\"schema/arrayOf\", ",
-        ["show", "item"],
+        [
+          "show",
+          "item"
+        ],
         ", 3]"
       ]
     },
@@ -67,21 +120,40 @@
       "name": "notRecord",
       "doc": "What `schema/open` says of a shape that is not one.",
       "runtimeOnly": true,
-      "params": [["found", "unknown"]],
+      "params": [
+        [
+          "found",
+          "unknown"
+        ]
+      ],
       "returns": "string",
       "body": [
         "template",
         "expects a record or a list of schemas, or a schema that names one, but found ",
-        ["show", "found"]
+        [
+          "show",
+          "found"
+        ]
       ]
     },
     {
       "name": "notAShape",
       "doc": "The shape `schema/open` is given, when it is not one.",
       "runtimeOnly": true,
-      "params": [["shape", "unknown"]],
+      "params": [
+        [
+          "shape",
+          "unknown"
+        ]
+      ],
       "returns": "string",
-      "body": ["prefixSchemaOpen", ["notRecord", "shape"]]
+      "body": [
+        "prefixSchemaOpen",
+        [
+          "notRecord",
+          "shape"
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -89,7 +161,10 @@
       "name": "prefixSchemaOpen prepends 'schema/open ' to any diagnostic detail",
       "goal": [
         "=",
-        ["prefixSchemaOpen", "expects a record"],
+        [
+          "prefixSchemaOpen",
+          "expects a record"
+        ],
         "schema/open expects a record"
       ]
     }

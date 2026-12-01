@@ -1,41 +1,66 @@
 {
   "module": "eval-evaluate",
   "target": "packages/core/src/evaluation/evaluate.ts",
+  "tier": "compiled-module",
   "description": "Core Lion expression evaluator entrypoint dispatching primitives, records, and S-expression forms.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "pipe"]
+      "names": [
+        "Effect",
+        "pipe"
+      ]
     },
     {
       "from": "@/evaluation/base-forms/array",
-      "names": ["compileArray"]
+      "names": [
+        "compileArray"
+      ]
     },
     {
       "from": "@/evaluation/base-forms/primitive",
-      "names": ["compilePrimitive"]
+      "names": [
+        "compilePrimitive"
+      ]
     },
     {
       "from": "@/evaluation/base-forms/record",
-      "names": ["compileRecord"]
+      "names": [
+        "compileRecord"
+      ]
     },
     {
       "from": "@/evaluation/compiled",
-      "names": ["toEffect"],
-      "typeNames": ["Compiled"]
+      "names": [
+        "toEffect"
+      ],
+      "typeNames": [
+        "Compiled"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "names": ["asWritten", "makeEnvironment", "predeclare"],
-      "typeNames": ["Scope"]
+      "names": [
+        "asWritten",
+        "makeEnvironment",
+        "predeclare"
+      ],
+      "typeNames": [
+        "Scope"
+      ]
     },
     {
       "from": "@/evaluation/hoisting",
-      "names": ["declaredIn", "definedIn"]
+      "names": [
+        "declaredIn",
+        "definedIn"
+      ]
     },
     {
       "from": "@/evaluation/sandbox",
-      "names": ["ExecutionMeter"],
+      "names": [
+        "ExecutionMeter"
+      ],
       "typeNames": [
         "DatabasePermissions",
         "ExecutionLimits",
@@ -44,7 +69,10 @@
     },
     {
       "from": "@/evaluation/special-forms/begin.ts",
-      "names": ["compileBegin", "isBegin"]
+      "names": [
+        "compileBegin",
+        "isBegin"
+      ]
     },
     {
       "from": "@/logic/database",
@@ -57,37 +85,58 @@
     },
     {
       "from": "@/logic/terms",
-      "names": ["nameFunctions"]
+      "names": [
+        "nameFunctions"
+      ]
     },
     {
       "from": "@/logic/watch",
-      "names": ["watchQuery"],
-      "typeNames": ["Watched"]
+      "names": [
+        "watchQuery"
+      ],
+      "typeNames": [
+        "Watched"
+      ]
     },
     {
       "from": "@/numbers/exact",
-      "names": ["Exact"]
+      "names": [
+        "Exact"
+      ]
     },
     {
       "from": "@/schemas/json-primitive",
-      "typeNames": ["JsonPrimitiveType"]
+      "typeNames": [
+        "JsonPrimitiveType"
+      ]
     },
     {
       "from": "@/schemas/lion-expression",
-      "names": ["decodeExpression"],
-      "typeNames": ["LionExpressionType", "LionRecordExpressionType"]
+      "names": [
+        "decodeExpression"
+      ],
+      "typeNames": [
+        "LionExpressionType",
+        "LionRecordExpressionType"
+      ]
     },
     {
       "from": "@/services/database",
-      "names": ["LionDatabaseService"]
+      "names": [
+        "LionDatabaseService"
+      ]
     },
     {
       "from": "@/services/evaluation",
-      "names": ["LionEnvironmentService"]
+      "names": [
+        "LionEnvironmentService"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluateResult"]
+      "typeNames": [
+        "EvaluateResult"
+      ]
     }
   ],
   "interfaces": {
@@ -99,16 +148,40 @@
       "doc": "Compiles an expression: JSON that `run` or `eval` has checked, written in `scope`. The scope settles what each string means: a name it declares, or data. What it compiles to holds its parts compiled, so a lambda's body is compiled once and runs compiled every time the lambda is called. Nothing else keeps it: once the code that holds it is gone, so is the compiled code.",
       "runtimeOnly": true,
       "params": [
-        ["expression", "LionExpressionType"],
-        ["scope", "Scope | undefined"]
+        [
+          "expression",
+          "LionExpressionType"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "Compiled",
       "body": [
         "begin",
         [
           "if",
-          [".call", ["global", "Array"], "isArray", "expression"],
-          ["begin", ["return", ["compileArray", "expression", "scope"]]]
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "expression"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "compileArray",
+                "expression",
+                "scope"
+              ]
+            ]
+          ]
         ],
         [
           "return",
@@ -119,14 +192,41 @@
                 "and",
                 [
                   "and",
-                  ["=", ["typeof", "expression"], "object"],
-                  ["not", ["=", "expression", ["null"]]]
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "expression"
+                    ],
+                    "object"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "expression",
+                      [
+                        "null"
+                      ]
+                    ]
+                  ]
                 ],
-                ["not", ["instanceof", "expression", "Exact"]]
+                [
+                  "not",
+                  [
+                    "instanceof",
+                    "expression",
+                    "Exact"
+                  ]
+                ]
               ],
               [
                 "compileRecord",
-                ["as", "expression", "LionRecordExpressionType"],
+                [
+                  "as",
+                  "expression",
+                  "LionRecordExpressionType"
+                ],
                 "scope"
               ]
             ],
@@ -134,7 +234,11 @@
               "else",
               [
                 "compilePrimitive",
-                ["as", "expression", "JsonPrimitiveType"],
+                [
+                  "as",
+                  "expression",
+                  "JsonPrimitiveType"
+                ],
                 "scope"
               ]
             ]
@@ -147,36 +251,71 @@
       "doc": "Compiles each expression in the same scope.",
       "runtimeOnly": true,
       "params": [
-        ["expressions", "readonly LionExpressionType[]"],
-        ["scope", "Scope | undefined"]
+        [
+          "expressions",
+          "readonly LionExpressionType[]"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "Compiled[]",
       "body": [
         ".call",
         "expressions",
         "map",
-        ["lambda", ["expression"], ["compile", "expression", "scope"]]
+        [
+          "lambda",
+          [
+            "expression"
+          ],
+          [
+            "compile",
+            "expression",
+            "scope"
+          ]
+        ]
       ]
     },
     {
       "name": "evaluate",
       "doc": "Evaluates an expression in the scope of the evaluation.",
       "runtimeOnly": true,
-      "params": [["expression", "LionExpressionType"]],
+      "params": [
+        [
+          "expression",
+          "LionExpressionType"
+        ]
+      ],
       "returns": "EvaluateResult",
       "body": [
         ".call",
         "Effect",
         "flatMap",
-        [".call", "Effect", "service", "LionEnvironmentService"],
+        [
+          ".call",
+          "Effect",
+          "service",
+          "LionEnvironmentService"
+        ],
         [
           "lambda",
-          ["environment"],
+          [
+            "environment"
+          ],
           [
             "toEffect",
             [
               "ts/call",
-              ["compile", "expression", ["asWritten", "environment"]],
+              [
+                "compile",
+                "expression",
+                [
+                  "asWritten",
+                  "environment"
+                ]
+              ],
               "environment",
               0
             ]
@@ -190,17 +329,39 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["program", "LionExpressionType"],
-        ["scope", "Scope | undefined"]
+        [
+          "program",
+          "LionExpressionType"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "",
       "body": [
         "cond",
         [
-          ["isBegin", "program", "scope"],
-          ["compileBegin", "program", "scope", true]
+          [
+            "isBegin",
+            "program",
+            "scope"
+          ],
+          [
+            "compileBegin",
+            "program",
+            "scope",
+            true
+          ]
         ],
-        ["else", ["compile", "program", "scope"]]
+        [
+          "else",
+          [
+            "compile",
+            "program",
+            "scope"
+          ]
+        ]
       ]
     },
     {
@@ -209,9 +370,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["program", "LionExpressionType"],
-        ["bindings", "Record<string, unknown>"],
-        ["meter?", "ExecutionMeter"]
+        [
+          "program",
+          "LionExpressionType"
+        ],
+        [
+          "bindings",
+          "Record<string, unknown>"
+        ],
+        [
+          "meter?",
+          "ExecutionMeter"
+        ]
       ],
       "returns": "",
       "body": [
@@ -219,27 +389,68 @@
         [
           "define",
           "top",
-          ["makeEnvironment", "bindings", ["undefined"], true, "meter"]
+          [
+            "makeEnvironment",
+            "bindings",
+            [
+              "undefined"
+            ],
+            true,
+            "meter"
+          ]
         ],
         [
           "predeclare",
-          [".", "top", "bindings"],
+          [
+            ".",
+            "top",
+            "bindings"
+          ],
           [
             "array/make",
-            ["spread", ["definedIn", "program", "top"]],
-            ["spread", ["declaredIn", "program", "top"]]
+            [
+              "spread",
+              [
+                "definedIn",
+                "program",
+                "top"
+              ]
+            ],
+            [
+              "spread",
+              [
+                "declaredIn",
+                "program",
+                "top"
+              ]
+            ]
           ]
         ],
-        ["return", "top"]
+        [
+          "return",
+          "top"
+        ]
       ]
     },
     {
       "name": "run",
       "runtimeOnly": true,
       "params": [
-        ["expression", "unknown"],
-        ["environment", "Record<string, unknown>"],
-        ["options", "RunOptions", ["object/spread"]]
+        [
+          "expression",
+          "unknown"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ],
+        [
+          "options",
+          "RunOptions",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "",
       "body": [
@@ -254,7 +465,18 @@
             [
               "define",
               "database",
-              ["??", [".", "options", "database"], ["new", "LogicDatabase"]]
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "database"
+                ],
+                [
+                  "new",
+                  "LogicDatabase"
+                ]
+              ]
             ],
             [
               "define",
@@ -266,38 +488,95 @@
                     "or",
                     [
                       "or",
-                      ["not", ["=", [".", "options", "limits"], ["undefined"]]],
                       [
                         "not",
-                        ["=", [".", "options", "permissions"], ["undefined"]]
+                        [
+                          "=",
+                          [
+                            ".",
+                            "options",
+                            "limits"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "options",
+                            "permissions"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
                       ]
                     ],
-                    ["not", ["=", [".", "options", "onMetrics"], ["undefined"]]]
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "options",
+                          "onMetrics"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "new",
                     "ExecutionMeter",
-                    [".", "options", "limits"],
-                    [".", "options", "permissions"]
+                    [
+                      ".",
+                      "options",
+                      "limits"
+                    ],
+                    [
+                      ".",
+                      "options",
+                      "permissions"
+                    ]
                   ]
                 ],
-                ["else", ["undefined"]]
+                [
+                  "else",
+                  [
+                    "undefined"
+                  ]
+                ]
               ]
             ],
-            ["nameFunctions", "environment"],
+            [
+              "nameFunctions",
+              "environment"
+            ],
             [
               "define",
               "evaluated",
               [
                 "pipe",
-                ["decodeExpression", "expression"],
+                [
+                  "decodeExpression",
+                  "expression"
+                ],
                 [
                   ".call",
                   "Effect",
                   "flatMap",
                   [
                     "lambda",
-                    ["program"],
+                    [
+                      "program"
+                    ],
                     [
                       "begin",
                       [
@@ -308,10 +587,31 @@
                           "program",
                           [
                             "object/spread",
-                            ["...", ["relationBindings", "database"]],
-                            ["...", ["schemaBindings", "database"]],
-                            ["...", ["definitionBindings", "database"]],
-                            ["...", "environment"]
+                            [
+                              "...",
+                              [
+                                "relationBindings",
+                                "database"
+                              ]
+                            ],
+                            [
+                              "...",
+                              [
+                                "schemaBindings",
+                                "database"
+                              ]
+                            ],
+                            [
+                              "...",
+                              [
+                                "definitionBindings",
+                                "database"
+                              ]
+                            ],
+                            [
+                              "...",
+                              "environment"
+                            ]
                           ],
                           "meter"
                         ]
@@ -334,7 +634,10 @@
                                   [
                                     "compileProgram",
                                     "program",
-                                    ["asWritten", "top"]
+                                    [
+                                      "asWritten",
+                                      "top"
+                                    ]
                                   ],
                                   "top",
                                   0
@@ -364,15 +667,41 @@
                 ]
               ]
             ],
-            ["define", "report", [".", "options", "onMetrics"]],
+            [
+              "define",
+              "report",
+              [
+                ".",
+                "options",
+                "onMetrics"
+              ]
+            ],
             [
               "if",
               [
                 "or",
-                ["=", "report", ["undefined"]],
-                ["=", "meter", ["undefined"]]
+                [
+                  "=",
+                  "report",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "=",
+                  "meter",
+                  [
+                    "undefined"
+                  ]
+                ]
               ],
-              ["begin", ["return", "evaluated"]]
+              [
+                "begin",
+                [
+                  "return",
+                  "evaluated"
+                ]
+              ]
             ],
             [
               "return",
@@ -394,7 +723,15 @@
                       [
                         "lambda",
                         [],
-                        ["report", [".call", "meter", "snapshot", "database"]]
+                        [
+                          "report",
+                          [
+                            ".call",
+                            "meter",
+                            "snapshot",
+                            "database"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -410,9 +747,21 @@
       "doc": "Evaluates `expression` like `run` and returns both its value and the recorded `ExecutionMetrics` (`steps`, `durationMs`, `totalFacts`).",
       "runtimeOnly": true,
       "params": [
-        ["expression", "unknown"],
-        ["environment", "Record<string, unknown>"],
-        ["options", "Omit<RunOptions, \"onMetrics\">", ["object/spread"]]
+        [
+          "expression",
+          "unknown"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ],
+        [
+          "options",
+          "Omit<RunOptions, \"onMetrics\">",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "",
       "body": [
@@ -424,7 +773,11 @@
           [],
           [
             "begin",
-            ["let-decl", "captured", "ExecutionMetrics | undefined"],
+            [
+              "let-decl",
+              "captured",
+              "ExecutionMetrics | undefined"
+            ],
             [
               "return",
               [
@@ -437,25 +790,51 @@
                   "environment",
                   [
                     "object/spread",
-                    ["...", "options"],
+                    [
+                      "...",
+                      "options"
+                    ],
                     [
                       "kv",
                       "onMetrics",
                       [
                         "lambda",
-                        ["metrics"],
-                        ["begin", ["set!", "captured", "metrics"]]
+                        [
+                          "metrics"
+                        ],
+                        [
+                          "begin",
+                          [
+                            "set!",
+                            "captured",
+                            "metrics"
+                          ]
+                        ]
                       ]
                     ]
                   ]
                 ],
                 [
                   "lambda",
-                  ["value"],
+                  [
+                    "value"
+                  ],
                   [
                     "object/spread",
-                    ["kv", "metrics", ["as", "captured", "ExecutionMetrics"]],
-                    ["kv", "value", "value"]
+                    [
+                      "kv",
+                      "metrics",
+                      [
+                        "as",
+                        "captured",
+                        "ExecutionMetrics"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "value",
+                      "value"
+                    ]
                   ]
                 ]
               ]
@@ -469,10 +848,22 @@
       "doc": "Watches a query of a database from host code: `query` is Lion code, such as a `find`, run as `run` runs it against the database. Gives the answers now and a function that stops the watching; `onChange` is called after each change a `fact`, `retract`, `rule`, or `invariant` form makes that adds or takes away an answer, with the answers that came and went.",
       "runtimeOnly": true,
       "params": [
-        ["query", "unknown"],
-        ["environment", "Record<string, unknown>"],
-        ["database", "LogicDatabase"],
-        ["onChange", "(watched: Watched) => void"]
+        [
+          "query",
+          "unknown"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ],
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "onChange",
+          "(watched: Watched) => void"
+        ]
       ],
       "returns": "",
       "body": [
@@ -485,29 +876,19 @@
             "run",
             "query",
             "environment",
-            ["object/spread", ["kv", "database", "database"]]
+            [
+              "object/spread",
+              [
+                "kv",
+                "database",
+                "database"
+              ]
+            ]
           ]
         ],
         "onChange"
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "evaluation recursion depth is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

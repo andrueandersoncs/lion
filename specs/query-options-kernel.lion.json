@@ -1,5 +1,6 @@
 {
   "target": "packages/core/src/logic/query-options-kernel.ts",
+  "tier": "verified-kernel",
   "description": "Verified option-count, assertion-mode, and relation-key validation kernel.",
   "dynamicTypes": true,
   "interfaces": {
@@ -9,26 +10,58 @@
     {
       "name": "isNonNegativeInt",
       "doc": "Whether a value is a whole number of at least 0.",
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is number",
       "body": [
         "and",
-        ["value/number?", "value"],
-        ["value/integer?", "value"],
-        ["number/greaterThanOrEqualTo", "value", 0]
+        [
+          "value/number?",
+          "value"
+        ],
+        [
+          "value/integer?",
+          "value"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "value",
+          0
+        ]
       ]
     },
     {
       "name": "isValidAssert",
       "doc": "Whether a form `assert` option is absent, `\"some\"`, or `\"none\"`.",
       "nullAsUndefined": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["value/equals?", "value", null],
-        ["value/equals?", "value", "some"],
-        ["value/equals?", "value", "none"]
+        [
+          "value/equals?",
+          "value",
+          null
+        ],
+        [
+          "value/equals?",
+          "value",
+          "some"
+        ],
+        [
+          "value/equals?",
+          "value",
+          "none"
+        ]
       ]
     },
     {
@@ -36,26 +69,73 @@
       "doc": "Tail-recursively finds the first repeated name in `names`.",
       "export": false,
       "nullAsUndefined": true,
-      "params": [["names", "readonly string[]"], ["idx", "number"]],
+      "params": [
+        [
+          "names",
+          "readonly string[]"
+        ],
+        [
+          "idx",
+          "number"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "cond",
         [
-          ["number/greaterThanOrEqualTo", "idx", ["array/length", "names"]],
+          [
+            "number/greaterThanOrEqualTo",
+            "idx",
+            [
+              "array/length",
+              "names"
+            ]
+          ],
           null
         ],
         [
           "else",
           [
             "begin",
-            ["define", "name", ["array/at", "names", "idx", ""]],
+            [
+              "define",
+              "name",
+              [
+                "array/at",
+                "names",
+                "idx",
+                ""
+              ]
+            ],
             [
               "cond",
               [
-                ["not", ["=", ["array/indexOf", "names", "name"], "idx"]],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "array/indexOf",
+                      "names",
+                      "name"
+                    ],
+                    "idx"
+                  ]
+                ],
                 "name"
               ],
-              ["else", ["repeatedInLoop", "names", ["number/add", "idx", 1]]]
+              [
+                "else",
+                [
+                  "repeatedInLoop",
+                  "names",
+                  [
+                    "number/add",
+                    "idx",
+                    1
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -65,24 +145,51 @@
       "name": "repeatedIn",
       "doc": "The first name a list repeats, or undefined if all names are distinct.",
       "nullAsUndefined": true,
-      "params": [["names", "readonly string[]"]],
+      "params": [
+        [
+          "names",
+          "readonly string[]"
+        ]
+      ],
       "returns": "string | undefined",
-      "body": ["repeatedInLoop", "names", 0]
+      "body": [
+        "repeatedInLoop",
+        "names",
+        0
+      ]
     },
     {
       "name": "validateKeyColumns",
       "doc": "Validates that a relation key is non-empty, references declared columns, and repeats none.",
       "nullAsUndefined": true,
       "params": [
-        ["columns", "readonly string[]"],
-        ["key", "readonly string[]"]
+        [
+          "columns",
+          "readonly string[]"
+        ],
+        [
+          "key",
+          "readonly string[]"
+        ]
       ],
       "returns": "KeyValidationResult",
       "body": [
         "begin",
         [
           "cond",
-          [["=", ["array/length", "key"], 0], { "kind": "empty" }],
+          [
+            [
+              "=",
+              [
+                "array/length",
+                "key"
+              ],
+              0
+            ],
+            {
+              "kind": "empty"
+            }
+          ],
           [
             "else",
             [
@@ -95,8 +202,17 @@
                   "key",
                   [
                     "lambda",
-                    ["col"],
-                    ["not", ["array/includes?", "columns", "col"]]
+                    [
+                      "col"
+                    ],
+                    [
+                      "not",
+                      [
+                        "array/includes?",
+                        "columns",
+                        "col"
+                      ]
+                    ]
                   ],
                   null
                 ]
@@ -104,21 +220,53 @@
               [
                 "cond",
                 [
-                  ["not", ["value/equals?", "unknownCol", null]],
-                  { "column": "unknownCol", "kind": "unknown" }
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      "unknownCol",
+                      null
+                    ]
+                  ],
+                  {
+                    "column": "unknownCol",
+                    "kind": "unknown"
+                  }
                 ],
                 [
                   "else",
                   [
                     "begin",
-                    ["define", "dup", ["repeatedIn", "key"]],
+                    [
+                      "define",
+                      "dup",
+                      [
+                        "repeatedIn",
+                        "key"
+                      ]
+                    ],
                     [
                       "cond",
                       [
-                        ["not", ["value/equals?", "dup", null]],
-                        { "column": "dup", "kind": "repeated" }
+                        [
+                          "not",
+                          [
+                            "value/equals?",
+                            "dup",
+                            null
+                          ]
+                        ],
+                        {
+                          "column": "dup",
+                          "kind": "repeated"
+                        }
                       ],
-                      ["else", { "kind": "ok" }]
+                      [
+                        "else",
+                        {
+                          "kind": "ok"
+                        }
+                      ]
                     ]
                   ]
                 ]
@@ -139,12 +287,28 @@
           "not",
           [
             "exists",
-            ["?n"],
+            [
+              "?n"
+            ],
             [
               "and",
-              ["schema/fits?", "?n", "value/integer?"],
-              ["number/greaterThanOrEqualTo", "?n", 0],
-              ["not", ["isNonNegativeInt", "?n"]]
+              [
+                "schema/fits?",
+                "?n",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?n",
+                0
+              ],
+              [
+                "not",
+                [
+                  "isNonNegativeInt",
+                  "?n"
+                ]
+              ]
             ]
           ]
         ],
@@ -152,12 +316,25 @@
           "not",
           [
             "exists",
-            ["?n"],
+            [
+              "?n"
+            ],
             [
               "and",
-              ["schema/fits?", "?n", "value/integer?"],
-              ["number/lessThan", "?n", 0],
-              ["isNonNegativeInt", "?n"]
+              [
+                "schema/fits?",
+                "?n",
+                "value/integer?"
+              ],
+              [
+                "number/lessThan",
+                "?n",
+                0
+              ],
+              [
+                "isNonNegativeInt",
+                "?n"
+              ]
             ]
           ]
         ]
@@ -168,11 +345,46 @@
       "kind": "prove",
       "goal": [
         "and",
-        ["=", ["isValidAssert", null], true],
-        ["=", ["isValidAssert", "some"], true],
-        ["=", ["isValidAssert", "none"], true],
-        ["=", ["isValidAssert", "all"], false],
-        ["=", ["isValidAssert", 0], false]
+        [
+          "=",
+          [
+            "isValidAssert",
+            null
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidAssert",
+            "some"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidAssert",
+            "none"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidAssert",
+            "all"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidAssert",
+            0
+          ],
+          false
+        ]
       ]
     },
     {
@@ -186,8 +398,14 @@
             "object/get",
             [
               "validateKeyColumns",
-              ["array/make", "id", "name"],
-              ["array/make"]
+              [
+                "array/make",
+                "id",
+                "name"
+              ],
+              [
+                "array/make"
+              ]
             ],
             "kind",
             ""
@@ -200,8 +418,15 @@
             "object/get",
             [
               "validateKeyColumns",
-              ["array/make", "id", "name"],
-              ["array/make", "missing"]
+              [
+                "array/make",
+                "id",
+                "name"
+              ],
+              [
+                "array/make",
+                "missing"
+              ]
             ],
             "kind",
             ""
@@ -214,8 +439,16 @@
             "object/get",
             [
               "validateKeyColumns",
-              ["array/make", "id", "name"],
-              ["array/make", "id", "id"]
+              [
+                "array/make",
+                "id",
+                "name"
+              ],
+              [
+                "array/make",
+                "id",
+                "id"
+              ]
             ],
             "kind",
             ""
@@ -228,8 +461,15 @@
             "object/get",
             [
               "validateKeyColumns",
-              ["array/make", "id", "name"],
-              ["array/make", "id"]
+              [
+                "array/make",
+                "id",
+                "name"
+              ],
+              [
+                "array/make",
+                "id"
+              ]
             ],
             "kind",
             ""

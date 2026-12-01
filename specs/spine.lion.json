@@ -1,33 +1,54 @@
 {
   "module": "spine",
   "target": "packages/core/src/logic/spine.ts",
+  "tier": "compiled-module",
   "description": "LSM-tree / Z-set storage spine with memtable flushing, sorted runs, block cache, and pushdown probes.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["errorMessage", "LogicError"]
+      "names": [
+        "errorMessage",
+        "LogicError"
+      ]
     },
     {
       "from": "@/evaluation/wire",
-      "names": ["decodeWire", "encodeWire"]
+      "names": [
+        "decodeWire",
+        "encodeWire"
+      ]
     },
     {
       "from": "@/logic/database",
-      "typeNames": ["LogicDatabase"]
+      "typeNames": [
+        "LogicDatabase"
+      ]
     },
     {
       "from": "@/logic/model",
-      "names": ["TupleSet"],
-      "typeNames": ["Tuple"]
+      "names": [
+        "TupleSet"
+      ],
+      "typeNames": [
+        "Tuple"
+      ]
     },
     {
       "from": "@/logic/object-store",
-      "names": ["ObjectStoreBlockStore", "readJsonObject", "writeJsonObject"],
-      "typeNames": ["ObjectStore"]
+      "names": [
+        "ObjectStoreBlockStore",
+        "readJsonObject",
+        "writeJsonObject"
+      ],
+      "typeNames": [
+        "ObjectStore"
+      ]
     },
     {
       "from": "@/logic/prolly",
@@ -63,7 +84,10 @@
     },
     {
       "from": "@/logic/terms",
-      "names": ["getOrSet", "valueKey"]
+      "names": [
+        "getOrSet",
+        "valueKey"
+      ]
     }
   ],
   "interfaces": {
@@ -108,18 +132,26 @@
         {
           "name": "memtable",
           "modifiers": "private readonly",
-          "init": ["new", "Map<string, MemRow>"]
+          "init": [
+            "new",
+            "Map<string, MemRow>"
+          ]
         },
         {
           "name": "runs",
           "modifiers": "private",
           "type": "ProllyRoot[]",
-          "init": ["array/make"]
+          "init": [
+            "array/make"
+          ]
         },
         {
           "name": "indexRuns",
           "modifiers": "private readonly",
-          "init": ["new", "Map<string, Map<string, ProllyRoot>>"]
+          "init": [
+            "new",
+            "Map<string, Map<string, ProllyRoot>>"
+          ]
         },
         {
           "name": "memtableLimit",
@@ -142,8 +174,21 @@
           "kind": "constructor",
           "name": "constructor",
           "params": [
-            ["backing", "BlockStore", ["new", "MemoryBlockStore"]],
-            ["options", "SpineOptions", ["object/spread"]]
+            [
+              "backing",
+              "BlockStore",
+              [
+                "new",
+                "MemoryBlockStore"
+              ]
+            ],
+            [
+              "options",
+              "SpineOptions",
+              [
+                "object/spread"
+              ]
+            ]
           ],
           "body": [
             "begin",
@@ -159,7 +204,11 @@
                   "clampMaxCachedBlocks",
                   [
                     "??",
-                    [".", "options", "maxCachedBlocks"],
+                    [
+                      ".",
+                      "options",
+                      "maxCachedBlocks"
+                    ],
                     "DEFAULT_MAX_CACHED_BLOCKS"
                   ]
                 ]
@@ -173,7 +222,11 @@
                 "clampMemtableLimit",
                 [
                   "??",
-                  [".", "options", "memtableLimit"],
+                  [
+                    ".",
+                    "options",
+                    "memtableLimit"
+                  ],
                   "DEFAULT_MEMTABLE_LIMIT"
                 ]
               ]
@@ -186,7 +239,11 @@
                 "clampCompactionThreshold",
                 [
                   "??",
-                  [".", "options", "compactionThreshold"],
+                  [
+                    ".",
+                    "options",
+                    "compactionThreshold"
+                  ],
                   "DEFAULT_COMPACTION_THRESHOLD"
                 ]
               ]
@@ -195,7 +252,17 @@
               "set-prop!",
               "this",
               "prollyOptions",
-              ["??", [".", "options", "prollyOptions"], ["object/spread"]]
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "prollyOptions"
+                ],
+                [
+                  "object/spread"
+                ]
+              ]
             ]
           ]
         },
@@ -204,9 +271,25 @@
           "modifiers": "static",
           "name": "fromTupleSet",
           "params": [
-            ["tuples", "TupleSet"],
-            ["backing", "BlockStore", ["new", "MemoryBlockStore"]],
-            ["options", "SpineOptions", ["object/spread"]]
+            [
+              "tuples",
+              "TupleSet"
+            ],
+            [
+              "backing",
+              "BlockStore",
+              [
+                "new",
+                "MemoryBlockStore"
+              ]
+            ],
+            [
+              "options",
+              "SpineOptions",
+              [
+                "object/spread"
+              ]
+            ]
           ],
           "returns": "Effect.Effect<LsmSpine, LogicError>",
           "body": [
@@ -215,26 +298,80 @@
               "return",
               [
                 "effect/gen",
-                ["define", "spine", ["new", "LsmSpine", "backing", "options"]],
-                ["define", "batch", ["array/make"], "SpineEntry[]"],
+                [
+                  "define",
+                  "spine",
+                  [
+                    "new",
+                    "LsmSpine",
+                    "backing",
+                    "options"
+                  ]
+                ],
+                [
+                  "define",
+                  "batch",
+                  [
+                    "array/make"
+                  ],
+                  "SpineEntry[]"
+                ],
                 [
                   "for-of",
-                  ["key", "tuple"],
-                  [".call", "tuples", "keyed"],
+                  [
+                    "key",
+                    "tuple"
+                  ],
+                  [
+                    ".call",
+                    "tuples",
+                    "keyed"
+                  ],
                   [
                     ".call",
                     "batch",
                     "push",
                     [
                       "object/spread",
-                      ["kv", "tuple", "tuple"],
-                      ["kv", "weight", [".call", "tuples", "weightOf", "key"]]
+                      [
+                        "kv",
+                        "tuple",
+                        "tuple"
+                      ],
+                      [
+                        "kv",
+                        "weight",
+                        [
+                          ".call",
+                          "tuples",
+                          "weightOf",
+                          "key"
+                        ]
+                      ]
                     ]
                   ]
                 ],
-                ["yield*", [".call", "spine", "applyBatch", "batch"]],
-                ["yield*", [".call", "spine", "flush"]],
-                ["return", "spine"]
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "spine",
+                    "applyBatch",
+                    "batch"
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "spine",
+                    "flush"
+                  ]
+                ],
+                [
+                  "return",
+                  "spine"
+                ]
               ]
             ]
           ]
@@ -245,26 +382,91 @@
           "returns": "SpineStats",
           "body": [
             "begin",
-            ["let", "totalRunEntries", 0],
+            [
+              "let",
+              "totalRunEntries",
+              0
+            ],
             [
               "for-of",
               "run",
-              [".", "this", "runs"],
-              ["assign", "totalRunEntries", "+=", [".", "run", "count"]]
+              [
+                ".",
+                "this",
+                "runs"
+              ],
+              [
+                "assign",
+                "totalRunEntries",
+                "+=",
+                [
+                  ".",
+                  "run",
+                  "count"
+                ]
+              ]
             ],
             [
               "return",
               [
                 "object/spread",
-                ["kv", "cache", [".call", [".", "this", "cache"], "stats"]],
-                ["kv", "indexCount", [".", [".", "this", "indexRuns"], "size"]],
+                [
+                  "kv",
+                  "cache",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "cache"
+                    ],
+                    "stats"
+                  ]
+                ],
+                [
+                  "kv",
+                  "indexCount",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "indexRuns"
+                    ],
+                    "size"
+                  ]
+                ],
                 [
                   "kv",
                   "memtableSize",
-                  [".", [".", "this", "memtable"], "size"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "memtable"
+                    ],
+                    "size"
+                  ]
                 ],
-                ["kv", "runCount", [".", [".", "this", "runs"], "length"]],
-                ["kv", "totalRunEntries", "totalRunEntries"]
+                [
+                  "kv",
+                  "runCount",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "runs"
+                    ],
+                    "length"
+                  ]
+                ],
+                [
+                  "kv",
+                  "totalRunEntries",
+                  "totalRunEntries"
+                ]
               ]
             ]
           ]
@@ -272,7 +474,17 @@
         {
           "doc": "Adds `weight` (default 1) to `tuple`, flushing/compacting when thresholds trigger.",
           "name": "add",
-          "params": [["tuple", "Tuple"], ["weight", "", 1]],
+          "params": [
+            [
+              "tuple",
+              "Tuple"
+            ],
+            [
+              "weight",
+              "",
+              1
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -280,7 +492,18 @@
               "return",
               [
                 "cond",
-                [["=", "weight", 0], [".", "Effect", "void"]],
+                [
+                  [
+                    "=",
+                    "weight",
+                    0
+                  ],
+                  [
+                    ".",
+                    "Effect",
+                    "void"
+                  ]
+                ],
                 [
                   "else",
                   [
@@ -291,8 +514,16 @@
                       "array/make",
                       [
                         "object/spread",
-                        ["kv", "tuple", "tuple"],
-                        ["kv", "weight", "weight"]
+                        [
+                          "kv",
+                          "tuple",
+                          "tuple"
+                        ],
+                        [
+                          "kv",
+                          "weight",
+                          "weight"
+                        ]
                       ]
                     ]
                   ]
@@ -304,7 +535,17 @@
         {
           "doc": "Retracts `weight` (default 1) from `tuple` by recording a negative Z-set delta.",
           "name": "remove",
-          "params": [["tuple", "Tuple"], ["weight", "", 1]],
+          "params": [
+            [
+              "tuple",
+              "Tuple"
+            ],
+            [
+              "weight",
+              "",
+              1
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -315,7 +556,10 @@
                 "this",
                 "add",
                 "tuple",
-                ["retractWeightDelta", "weight"]
+                [
+                  "retractWeightDelta",
+                  "weight"
+                ]
               ]
             ]
           ]
@@ -323,7 +567,12 @@
         {
           "doc": "Applies a batch of Z-set weighted tuple mutations to the spine.",
           "name": "applyBatch",
-          "params": [["entries", "readonly SpineEntry[]"]],
+          "params": [
+            [
+              "entries",
+              "readonly SpineEntry[]"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -334,13 +583,44 @@
                 "this",
                 [
                   "for-of",
-                  ["destr", "{ tuple, weight }", ["tuple", "weight"]],
+                  [
+                    "destr",
+                    "{ tuple, weight }",
+                    [
+                      "tuple",
+                      "weight"
+                    ]
+                  ],
                   "entries",
-                  ["if", ["=", "weight", 0], ["begin", ["continue"]]],
-                  ["define", "key", ["valueKey", "tuple"]],
+                  [
+                    "if",
+                    [
+                      "=",
+                      "weight",
+                      0
+                    ],
+                    [
+                      "begin",
+                      [
+                        "continue"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "key",
+                    [
+                      "valueKey",
+                      "tuple"
+                    ]
+                  ],
                   [
                     "mergeWeight",
-                    [".", "this", "memtable"],
+                    [
+                      ".",
+                      "this",
+                      "memtable"
+                    ],
                     "key",
                     "tuple",
                     "weight"
@@ -349,10 +629,32 @@
                     "if",
                     [
                       "shouldFlushMemtable",
-                      [".", [".", "this", "memtable"], "size"],
-                      [".", "this", "memtableLimit"]
+                      [
+                        ".",
+                        [
+                          ".",
+                          "this",
+                          "memtable"
+                        ],
+                        "size"
+                      ],
+                      [
+                        ".",
+                        "this",
+                        "memtableLimit"
+                      ]
                     ],
-                    ["begin", ["yield*", [".call", "this", "flush"]]]
+                    [
+                      "begin",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "this",
+                          "flush"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -363,20 +665,43 @@
           "modifiers": "private",
           "name": "buildRun",
           "params": [
-            ["rows", "Iterable<readonly [string, MemRow]>"],
-            ["keep", "(weight: number) => boolean"]
+            [
+              "rows",
+              "Iterable<readonly [string, MemRow]>"
+            ],
+            [
+              "keep",
+              "(weight: number) => boolean"
+            ]
           ],
           "returns": "Effect.Effect<ProllyRoot | undefined, LogicError>",
           "body": [
             "begin",
-            ["define", "entries", ["array/make"], "ProllyEntry[]"],
+            [
+              "define",
+              "entries",
+              [
+                "array/make"
+              ],
+              "ProllyEntry[]"
+            ],
             [
               "for-of",
-              ["key", "row"],
+              [
+                "key",
+                "row"
+              ],
               "rows",
               [
                 "if",
-                ["keep", [".", "row", "weight"]],
+                [
+                  "keep",
+                  [
+                    ".",
+                    "row",
+                    "weight"
+                  ]
+                ],
                 [
                   "begin",
                   [
@@ -385,15 +710,27 @@
                     "push",
                     [
                       "object/spread",
-                      ["kv", "key", "key"],
+                      [
+                        "kv",
+                        "key",
+                        "key"
+                      ],
                       [
                         "kv",
                         "value",
                         [
                           "encodeRow",
                           "key",
-                          [".", "row", "tuple"],
-                          [".", "row", "weight"]
+                          [
+                            ".",
+                            "row",
+                            "tuple"
+                          ],
+                          [
+                            ".",
+                            "row",
+                            "weight"
+                          ]
                         ]
                       ]
                     ]
@@ -406,16 +743,39 @@
               [
                 "cond",
                 [
-                  ["=", [".", "entries", "length"], 0],
-                  [".call", "Effect", "succeed", ["undefined"]]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "entries",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    [
+                      "undefined"
+                    ]
+                  ]
                 ],
                 [
                   "else",
                   [
                     "buildProllyTree",
                     "entries",
-                    [".", "this", "cache"],
-                    [".", "this", "prollyOptions"]
+                    [
+                      ".",
+                      "this",
+                      "cache"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "prollyOptions"
+                    ]
                   ]
                 ]
               ]
@@ -426,7 +786,10 @@
           "modifiers": "private",
           "name": "mergeRunsInto",
           "params": [
-            ["acc", "Map<string, MemRow>"],
+            [
+              "acc",
+              "Map<string, MemRow>"
+            ],
             [
               "entriesOf",
               "(\n      run: ProllyRoot\n    ) => Effect.Effect<readonly ProllyEntry[], LogicError>"
@@ -443,12 +806,22 @@
                 [
                   "for-of",
                   "run",
-                  [".", "this", "runs"],
+                  [
+                    ".",
+                    "this",
+                    "runs"
+                  ],
                   [
                     "yield*",
                     [
                       "mergeEncodedEntries",
-                      ["yield*", ["entriesOf", "run"]],
+                      [
+                        "yield*",
+                        [
+                          "entriesOf",
+                          "run"
+                        ]
+                      ],
                       "acc"
                     ]
                   ]
@@ -471,15 +844,53 @@
                 "this",
                 [
                   "if",
-                  ["=", [".", [".", "this", "memtable"], "size"], 0],
-                  ["begin", ["return", ["undefined"]]]
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "memtable"
+                      ],
+                      "size"
+                    ],
+                    0
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "rows",
-                  ["array/make", ["spread", [".", "this", "memtable"]]]
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "this",
+                        "memtable"
+                      ]
+                    ]
+                  ]
                 ],
-                [".call", [".", "this", "memtable"], "clear"],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "memtable"
+                  ],
+                  "clear"
+                ],
                 [
                   "define",
                   "root",
@@ -490,31 +901,94 @@
                       "this",
                       "buildRun",
                       "rows",
-                      ["lambda", ["w"], ["not", ["=", "w", 0]]]
+                      [
+                        "lambda",
+                        [
+                          "w"
+                        ],
+                        [
+                          "not",
+                          [
+                            "=",
+                            "w",
+                            0
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ],
                 [
                   "if",
-                  ["=", "root", ["undefined"]],
-                  ["begin", ["return", ["undefined"]]]
+                  [
+                    "=",
+                    "root",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "set-prop!",
                   "this",
                   "runs",
-                  ["array/make", "root", ["spread", [".", "this", "runs"]]]
+                  [
+                    "array/make",
+                    "root",
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "this",
+                        "runs"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "if",
                   [
                     "shouldCompactRuns",
-                    [".", [".", "this", "runs"], "length"],
-                    [".", "this", "compactionThreshold"]
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "runs"
+                      ],
+                      "length"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "compactionThreshold"
+                    ]
                   ],
-                  ["begin", ["yield*", [".call", "this", "compact"]]]
+                  [
+                    "begin",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "this",
+                        "compact"
+                      ]
+                    ]
+                  ]
                 ],
-                ["return", "root"]
+                [
+                  "return",
+                  "root"
+                ]
               ]
             ]
           ]
@@ -535,12 +1009,41 @@
                   "if",
                   [
                     "number/lessThanOrEqualTo",
-                    [".", [".", "this", "runs"], "length"],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "runs"
+                      ],
+                      "length"
+                    ],
                     1
                   ],
-                  ["begin", ["return", ["index", [".", "this", "runs"], 0]]]
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "index",
+                        [
+                          ".",
+                          "this",
+                          "runs"
+                        ],
+                        0
+                      ]
+                    ]
+                  ]
                 ],
-                ["define", "merged", ["new", "Map<string, MemRow>"]],
+                [
+                  "define",
+                  "merged",
+                  [
+                    "new",
+                    "Map<string, MemRow>"
+                  ]
+                ],
                 [
                   "yield*",
                   [
@@ -550,12 +1053,30 @@
                     "merged",
                     [
                       "lambda",
-                      ["run"],
-                      ["readProllyEntries", "run", [".", "this", "cache"]]
+                      [
+                        "run"
+                      ],
+                      [
+                        "readProllyEntries",
+                        "run",
+                        [
+                          ".",
+                          "this",
+                          "cache"
+                        ]
+                      ]
                     ]
                   ]
                 ],
-                [".call", [".", "this", "indexRuns"], "clear"],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "indexRuns"
+                  ],
+                  "clear"
+                ],
                 [
                   "define",
                   "compacted",
@@ -566,7 +1087,17 @@
                       "this",
                       "buildRun",
                       "merged",
-                      ["lambda", ["w"], ["number/greaterThan", "w", 0]]
+                      [
+                        "lambda",
+                        [
+                          "w"
+                        ],
+                        [
+                          "number/greaterThan",
+                          "w",
+                          0
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -576,11 +1107,31 @@
                   "runs",
                   [
                     "cond",
-                    [["=", "compacted", ["undefined"]], ["array/make"]],
-                    ["else", ["array/make", "compacted"]]
+                    [
+                      [
+                        "=",
+                        "compacted",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "array/make",
+                        "compacted"
+                      ]
+                    ]
                   ]
                 ],
-                ["return", "compacted"]
+                [
+                  "return",
+                  "compacted"
+                ]
               ]
             ]
           ]
@@ -588,11 +1139,23 @@
         {
           "doc": "Computes the net Z-set weight of `tuple` in O(runs * log N) block reads.",
           "name": "weightOf",
-          "params": [["tuple", "Tuple"]],
+          "params": [
+            [
+              "tuple",
+              "Tuple"
+            ]
+          ],
           "returns": "Effect.Effect<number, LogicError>",
           "body": [
             "begin",
-            ["define", "key", ["valueKey", "tuple"]],
+            [
+              "define",
+              "key",
+              [
+                "valueKey",
+                "tuple"
+              ]
+            ],
             [
               "return",
               [
@@ -605,7 +1168,16 @@
                     "??",
                     [
                       "?.",
-                      [".call", [".", "this", "memtable"], "get", "key"],
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "memtable"
+                        ],
+                        "get",
+                        "key"
+                      ],
                       "weight"
                     ],
                     0
@@ -614,30 +1186,76 @@
                 [
                   "for-of",
                   "run",
-                  [".", "this", "runs"],
+                  [
+                    ".",
+                    "this",
+                    "runs"
+                  ],
                   [
                     "define",
                     "raw",
                     [
                       "yield*",
-                      ["getProllyEntry", "run", "key", [".", "this", "cache"]]
+                      [
+                        "getProllyEntry",
+                        "run",
+                        "key",
+                        [
+                          ".",
+                          "this",
+                          "cache"
+                        ]
+                      ]
                     ]
                   ],
                   [
                     "if",
-                    ["not", ["=", "raw", ["undefined"]]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "raw",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     [
                       "begin",
-                      ["define", "decoded", ["yield*", ["decodeRow", "raw"]]],
+                      [
+                        "define",
+                        "decoded",
+                        [
+                          "yield*",
+                          [
+                            "decodeRow",
+                            "raw"
+                          ]
+                        ]
+                      ],
                       [
                         "set!",
                         "total",
-                        ["zsetWeightStep", "total", [".", "decoded", "weight"]]
+                        [
+                          "zsetWeightStep",
+                          "total",
+                          [
+                            ".",
+                            "decoded",
+                            "weight"
+                          ]
+                        ]
                       ]
                     ]
                   ]
                 ],
-                ["return", ["clampLiveWeight", "total"]]
+                [
+                  "return",
+                  [
+                    "clampLiveWeight",
+                    "total"
+                  ]
+                ]
               ]
             ]
           ]
@@ -645,7 +1263,12 @@
         {
           "doc": "Returns true when `tuple` has positive net weight in the spine.",
           "name": "has",
-          "params": [["tuple", "Tuple"]],
+          "params": [
+            [
+              "tuple",
+              "Tuple"
+            ]
+          ],
           "returns": "Effect.Effect<boolean, LogicError>",
           "body": [
             "begin",
@@ -655,8 +1278,23 @@
                 ".call",
                 "Effect",
                 "map",
-                [".call", "this", "weightOf", "tuple"],
-                ["lambda", ["w"], ["number/greaterThan", "w", 0]]
+                [
+                  ".call",
+                  "this",
+                  "weightOf",
+                  "tuple"
+                ],
+                [
+                  "lambda",
+                  [
+                    "w"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "w",
+                    0
+                  ]
+                ]
               ]
             ]
           ]
@@ -665,7 +1303,13 @@
           "doc": "Streams all live tuples (net weight > 0) across memtable and all runs.",
           "name": "scan",
           "params": [
-            ["options", "{ readonly limit?: number }", ["object/spread"]]
+            [
+              "options",
+              "{ readonly limit?: number }",
+              [
+                "object/spread"
+              ]
+            ]
           ],
           "returns": "Effect.Effect<readonly SpineEntry[], LogicError>",
           "body": [
@@ -675,11 +1319,25 @@
               [
                 "effect/gen-self",
                 "this",
-                ["define", "acc", ["new", "Map<string, MemRow>"]],
+                [
+                  "define",
+                  "acc",
+                  [
+                    "new",
+                    "Map<string, MemRow>"
+                  ]
+                ],
                 [
                   "for-of",
-                  ["key", "row"],
-                  [".", "this", "memtable"],
+                  [
+                    "key",
+                    "row"
+                  ],
+                  [
+                    ".",
+                    "this",
+                    "memtable"
+                  ],
                   [
                     ".call",
                     "acc",
@@ -687,8 +1345,24 @@
                     "key",
                     [
                       "object/spread",
-                      ["kv", "tuple", [".", "row", "tuple"]],
-                      ["kv", "weight", [".", "row", "weight"]]
+                      [
+                        "kv",
+                        "tuple",
+                        [
+                          ".",
+                          "row",
+                          "tuple"
+                        ]
+                      ],
+                      [
+                        "kv",
+                        "weight",
+                        [
+                          ".",
+                          "row",
+                          "weight"
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -701,12 +1375,33 @@
                     "acc",
                     [
                       "lambda",
-                      ["run"],
-                      ["readProllyEntries", "run", [".", "this", "cache"]]
+                      [
+                        "run"
+                      ],
+                      [
+                        "readProllyEntries",
+                        "run",
+                        [
+                          ".",
+                          "this",
+                          "cache"
+                        ]
+                      ]
                     ]
                   ]
                 ],
-                ["return", ["entriesToLive", "acc", [".", "options", "limit"]]]
+                [
+                  "return",
+                  [
+                    "entriesToLive",
+                    "acc",
+                    [
+                      ".",
+                      "options",
+                      "limit"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -715,9 +1410,18 @@
           "modifiers": "private",
           "name": "ensureIndexRun",
           "params": [
-            ["indexKey", "string"],
-            ["positions", "readonly number[]"],
-            ["run", "ProllyRoot"]
+            [
+              "indexKey",
+              "string"
+            ],
+            [
+              "positions",
+              "readonly number[]"
+            ],
+            [
+              "run",
+              "ProllyRoot"
+            ]
           ],
           "returns": "Effect.Effect<ProllyRoot, LogicError>",
           "body": [
@@ -732,30 +1436,80 @@
                   "byRun",
                   [
                     "getOrSet",
-                    [".", "this", "indexRuns"],
+                    [
+                      ".",
+                      "this",
+                      "indexRuns"
+                    ],
                     "indexKey",
-                    ["lambda", [], ["new", "Map"]]
+                    [
+                      "lambda",
+                      [],
+                      [
+                        "new",
+                        "Map"
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "define",
                   "existing",
-                  [".call", "byRun", "get", [".", "run", "hash"]]
+                  [
+                    ".call",
+                    "byRun",
+                    "get",
+                    [
+                      ".",
+                      "run",
+                      "hash"
+                    ]
+                  ]
                 ],
                 [
                   "if",
-                  ["not", ["=", "existing", ["undefined"]]],
-                  ["begin", ["return", "existing"]]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "existing",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      "existing"
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "rawEntries",
                   [
                     "yield*",
-                    ["readProllyEntries", "run", [".", "this", "cache"]]
+                    [
+                      "readProllyEntries",
+                      "run",
+                      [
+                        ".",
+                        "this",
+                        "cache"
+                      ]
+                    ]
                   ]
                 ],
-                ["define", "indexed", ["array/make"], "ProllyEntry[]"],
+                [
+                  "define",
+                  "indexed",
+                  [
+                    "array/make"
+                  ],
+                  "ProllyEntry[]"
+                ],
                 [
                   "for-of",
                   "entry",
@@ -763,12 +1517,30 @@
                   [
                     "define",
                     "decoded",
-                    ["yield*", ["decodeRow", [".", "entry", "value"]]]
+                    [
+                      "yield*",
+                      [
+                        "decodeRow",
+                        [
+                          ".",
+                          "entry",
+                          "value"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "define",
                     "idxPrefix",
-                    ["projectKey", "positions", [".", "decoded", "tuple"]]
+                    [
+                      "projectKey",
+                      "positions",
+                      [
+                        ".",
+                        "decoded",
+                        "tuple"
+                      ]
+                    ]
                   ],
                   [
                     ".call",
@@ -782,11 +1554,26 @@
                         [
                           "template",
                           "idxPrefix",
-                          ["quote", "\u0000"],
-                          [".", "decoded", "key"]
+                          [
+                            "quote",
+                            "\u0000"
+                          ],
+                          [
+                            ".",
+                            "decoded",
+                            "key"
+                          ]
                         ]
                       ],
-                      ["kv", "value", [".", "entry", "value"]]
+                      [
+                        "kv",
+                        "value",
+                        [
+                          ".",
+                          "entry",
+                          "value"
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -798,13 +1585,34 @@
                     [
                       "buildProllyTree",
                       "indexed",
-                      [".", "this", "cache"],
-                      [".", "this", "prollyOptions"]
+                      [
+                        ".",
+                        "this",
+                        "cache"
+                      ],
+                      [
+                        ".",
+                        "this",
+                        "prollyOptions"
+                      ]
                     ]
                   ]
                 ],
-                [".call", "byRun", "set", [".", "run", "hash"], "idxRoot"],
-                ["return", "idxRoot"]
+                [
+                  ".call",
+                  "byRun",
+                  "set",
+                  [
+                    ".",
+                    "run",
+                    "hash"
+                  ],
+                  "idxRoot"
+                ],
+                [
+                  "return",
+                  "idxRoot"
+                ]
               ]
             ]
           ]
@@ -813,15 +1621,29 @@
           "doc": "Paged index lookup matching tuples whose columns at `positions` equal `values`, reading only O(log N + K) Prolly blocks per run via prefix scan.",
           "name": "lookup",
           "params": [
-            ["positions", "readonly number[]"],
-            ["values", "readonly unknown[]"]
+            [
+              "positions",
+              "readonly number[]"
+            ],
+            [
+              "values",
+              "readonly unknown[]"
+            ]
           ],
           "returns": "Effect.Effect<readonly Tuple[], LogicError>",
           "body": [
             "begin",
             [
               "if",
-              ["=", [".", "positions", "length"], 0],
+              [
+                "=",
+                [
+                  ".",
+                  "positions",
+                  "length"
+                ],
+                0
+              ],
               [
                 "begin",
                 [
@@ -830,43 +1652,104 @@
                     ".call",
                     "Effect",
                     "map",
-                    [".call", "this", "scan"],
+                    [
+                      ".call",
+                      "this",
+                      "scan"
+                    ],
                     [
                       "lambda",
-                      ["entries"],
+                      [
+                        "entries"
+                      ],
                       [
                         ".call",
                         "entries",
                         "map",
-                        ["lambda", ["entry"], [".", "entry", "tuple"]]
+                        [
+                          "lambda",
+                          [
+                            "entry"
+                          ],
+                          [
+                            ".",
+                            "entry",
+                            "tuple"
+                          ]
+                        ]
                       ]
                     ]
                   ]
                 ]
               ]
             ],
-            ["define", "indexKey", [".call", "positions", "join", ","]],
-            ["define", "targetPrefix", ["valueKey", "values"]],
+            [
+              "define",
+              "indexKey",
+              [
+                ".call",
+                "positions",
+                "join",
+                ","
+              ]
+            ],
+            [
+              "define",
+              "targetPrefix",
+              [
+                "valueKey",
+                "values"
+              ]
+            ],
             [
               "define",
               "scanPrefix",
-              ["template", "targetPrefix", ["quote", "\u0000"]]
+              [
+                "template",
+                "targetPrefix",
+                [
+                  "quote",
+                  "\u0000"
+                ]
+              ]
             ],
             [
               "return",
               [
                 "effect/gen-self",
                 "this",
-                ["define", "acc", ["new", "Map<string, MemRow>"]],
+                [
+                  "define",
+                  "acc",
+                  [
+                    "new",
+                    "Map<string, MemRow>"
+                  ]
+                ],
                 [
                   "for-of",
-                  ["key", "row"],
-                  [".", "this", "memtable"],
+                  [
+                    "key",
+                    "row"
+                  ],
+                  [
+                    ".",
+                    "this",
+                    "memtable"
+                  ],
                   [
                     "if",
                     [
                       "=",
-                      ["projectKey", "positions", [".", "row", "tuple"]],
+                      [
+                        "projectKey",
+                        "positions",
+                        [
+                          ".",
+                          "row",
+                          "tuple"
+                        ]
+                      ],
                       "targetPrefix"
                     ],
                     [
@@ -878,8 +1761,24 @@
                         "key",
                         [
                           "object/spread",
-                          ["kv", "tuple", [".", "row", "tuple"]],
-                          ["kv", "weight", [".", "row", "weight"]]
+                          [
+                            "kv",
+                            "tuple",
+                            [
+                              ".",
+                              "row",
+                              "tuple"
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "weight",
+                            [
+                              ".",
+                              "row",
+                              "weight"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -894,7 +1793,9 @@
                     "acc",
                     [
                       "lambda",
-                      ["run"],
+                      [
+                        "run"
+                      ],
                       [
                         ".call",
                         "Effect",
@@ -909,12 +1810,25 @@
                         ],
                         [
                           "lambda",
-                          ["idxRun"],
+                          [
+                            "idxRun"
+                          ],
                           [
                             "scanProllyRange",
                             "idxRun",
-                            [".", "this", "cache"],
-                            ["object/spread", ["kv", "prefix", "scanPrefix"]]
+                            [
+                              ".",
+                              "this",
+                              "cache"
+                            ],
+                            [
+                              "object/spread",
+                              [
+                                "kv",
+                                "prefix",
+                                "scanPrefix"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -925,9 +1839,22 @@
                   "return",
                   [
                     ".call",
-                    ["entriesToLive", "acc"],
+                    [
+                      "entriesToLive",
+                      "acc"
+                    ],
                     "map",
-                    ["lambda", ["entry"], [".", "entry", "tuple"]]
+                    [
+                      "lambda",
+                      [
+                        "entry"
+                      ],
+                      [
+                        ".",
+                        "entry",
+                        "tuple"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -939,21 +1866,55 @@
           "modifiers": "static",
           "name": "loadManifest",
           "params": [
-            ["manifest", "SpineManifest"],
-            ["backing", "BlockStore"],
-            ["options", "SpineOptions", ["object/spread"]]
+            [
+              "manifest",
+              "SpineManifest"
+            ],
+            [
+              "backing",
+              "BlockStore"
+            ],
+            [
+              "options",
+              "SpineOptions",
+              [
+                "object/spread"
+              ]
+            ]
           ],
           "returns": "LsmSpine",
           "body": [
             "begin",
-            ["define", "spine", ["new", "LsmSpine", "backing", "options"]],
+            [
+              "define",
+              "spine",
+              [
+                "new",
+                "LsmSpine",
+                "backing",
+                "options"
+              ]
+            ],
             [
               "set-prop!",
               "spine",
               "runs",
-              ["array/make", ["spread", [".", "manifest", "runs"]]]
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "manifest",
+                    "runs"
+                  ]
+                ]
+              ]
             ],
-            ["return", "spine"]
+            [
+              "return",
+              "spine"
+            ]
           ]
         },
         {
@@ -969,19 +1930,49 @@
                 ".call",
                 "Effect",
                 "map",
-                [".call", "this", "flush"],
+                [
+                  ".call",
+                  "this",
+                  "flush"
+                ],
                 [
                   "lambda",
                   [],
                   [
                     "object/spread",
-                    ["kv", "kind", ["as", "lion-spine-manifest", "const"]],
+                    [
+                      "kv",
+                      "kind",
+                      [
+                        "as",
+                        "lion-spine-manifest",
+                        "const"
+                      ]
+                    ],
                     [
                       "kv",
                       "runs",
-                      ["array/make", ["spread", [".", "this", "runs"]]]
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          [
+                            ".",
+                            "this",
+                            "runs"
+                          ]
+                        ]
+                      ]
                     ],
-                    ["kv", "version", ["as", 1, "const"]]
+                    [
+                      "kv",
+                      "version",
+                      [
+                        "as",
+                        1,
+                        "const"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1001,13 +1992,26 @@
                 ".call",
                 "Effect",
                 "map",
-                [".call", "this", "scan"],
+                [
+                  ".call",
+                  "this",
+                  "scan"
+                ],
                 [
                   "lambda",
-                  ["entries"],
+                  [
+                    "entries"
+                  ],
                   [
                     "begin",
-                    ["define", "set", ["new", "TupleSet"]],
+                    [
+                      "define",
+                      "set",
+                      [
+                        "new",
+                        "TupleSet"
+                      ]
+                    ],
                     [
                       "for-of",
                       "entry",
@@ -1016,12 +2020,30 @@
                         ".call",
                         "set",
                         "weigh",
-                        ["valueKey", [".", "entry", "tuple"]],
-                        [".", "entry", "tuple"],
-                        [".", "entry", "weight"]
+                        [
+                          "valueKey",
+                          [
+                            ".",
+                            "entry",
+                            "tuple"
+                          ]
+                        ],
+                        [
+                          ".",
+                          "entry",
+                          "tuple"
+                        ],
+                        [
+                          ".",
+                          "entry",
+                          "weight"
+                        ]
                       ]
                     ],
-                    ["return", "set"]
+                    [
+                      "return",
+                      "set"
+                    ]
                   ]
                 ]
               ]
@@ -1036,17 +2058,48 @@
       "name": "encodeRow",
       "export": false,
       "runtimeOnly": true,
-      "params": [["key", "string"], ["tuple", "Tuple"], ["weight", "number"]],
+      "params": [
+        [
+          "key",
+          "string"
+        ],
+        [
+          "tuple",
+          "Tuple"
+        ],
+        [
+          "weight",
+          "number"
+        ]
+      ],
       "returns": "string",
       "body": [
         ".call",
-        ["global", "JSON"],
+        [
+          "global",
+          "JSON"
+        ],
         "stringify",
         [
           "object/spread",
-          ["kv", "k", "key"],
-          ["kv", "t", ["encodeWire", "tuple"]],
-          ["kv", "w", "weight"]
+          [
+            "kv",
+            "k",
+            "key"
+          ],
+          [
+            "kv",
+            "t",
+            [
+              "encodeWire",
+              "tuple"
+            ]
+          ],
+          [
+            "kv",
+            "w",
+            "weight"
+          ]
         ]
       ]
     },
@@ -1054,7 +2107,12 @@
       "name": "corruptSpineRow",
       "export": false,
       "runtimeOnly": true,
-      "params": [["detail", "string"]],
+      "params": [
+        [
+          "detail",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "new",
@@ -1066,9 +2124,15 @@
             "message",
             [
               "template",
-              ["quote", "Corrupt spine row: "],
+              [
+                "quote",
+                "Corrupt spine row: "
+              ],
               "detail",
-              ["quote", "."]
+              [
+                "quote",
+                "."
+              ]
             ]
           ]
         ]
@@ -1078,7 +2142,12 @@
       "name": "decodeRow",
       "export": false,
       "runtimeOnly": true,
-      "params": [["raw", "string"]],
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
       "returns": "Effect.Effect<\n  { readonly key: string; readonly tuple: Tuple; readonly weight: number },\n  LogicError\n>",
       "body": [
         "effect/gen",
@@ -1098,8 +2167,16 @@
                   "catch",
                   [
                     "lambda",
-                    ["error"],
-                    ["corruptSpineRow", ["errorMessage", "error"]]
+                    [
+                      "error"
+                    ],
+                    [
+                      "corruptSpineRow",
+                      [
+                        "errorMessage",
+                        "error"
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -1110,7 +2187,15 @@
                     [],
                     [
                       "as",
-                      [".call", ["global", "JSON"], "parse", "raw"],
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "parse",
+                        "raw"
+                      ],
                       "EncodedSpineRow"
                     ]
                   ]
@@ -1126,7 +2211,14 @@
             "yield*",
             [
               ".call",
-              ["decodeWire", [".", "parsed", "t"]],
+              [
+                "decodeWire",
+                [
+                  ".",
+                  "parsed",
+                  "t"
+                ]
+              ],
               "pipe",
               [
                 ".call",
@@ -1134,8 +2226,17 @@
                 "mapError",
                 [
                   "lambda",
-                  ["err"],
-                  ["corruptSpineRow", [".", "err", "message"]]
+                  [
+                    "err"
+                  ],
+                  [
+                    "corruptSpineRow",
+                    [
+                      ".",
+                      "err",
+                      "message"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -1145,9 +2246,33 @@
           "return",
           [
             "object/spread",
-            ["kv", "key", [".", "parsed", "k"]],
-            ["kv", "tuple", ["as", "decoded", "Tuple"]],
-            ["kv", "weight", [".", "parsed", "w"]]
+            [
+              "kv",
+              "key",
+              [
+                ".",
+                "parsed",
+                "k"
+              ]
+            ],
+            [
+              "kv",
+              "tuple",
+              [
+                "as",
+                "decoded",
+                "Tuple"
+              ]
+            ],
+            [
+              "kv",
+              "weight",
+              [
+                ".",
+                "parsed",
+                "w"
+              ]
+            ]
           ]
         ]
       ]
@@ -1156,7 +2281,16 @@
       "name": "projectKey",
       "export": false,
       "runtimeOnly": true,
-      "params": [["positions", "readonly number[]"], ["tuple", "Tuple"]],
+      "params": [
+        [
+          "positions",
+          "readonly number[]"
+        ],
+        [
+          "tuple",
+          "Tuple"
+        ]
+      ],
       "returns": "string",
       "body": [
         "valueKey",
@@ -1164,7 +2298,17 @@
           ".call",
           "positions",
           "map",
-          ["lambda", ["pos"], ["index", "tuple", "pos"]]
+          [
+            "lambda",
+            [
+              "pos"
+            ],
+            [
+              "index",
+              "tuple",
+              "pos"
+            ]
+          ]
         ]
       ]
     },
@@ -1173,18 +2317,45 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["acc", "Map<string, MemRow>"],
-        ["key", "string"],
-        ["tuple", "Tuple"],
-        ["delta", "number"]
+        [
+          "acc",
+          "Map<string, MemRow>"
+        ],
+        [
+          "key",
+          "string"
+        ],
+        [
+          "tuple",
+          "Tuple"
+        ],
+        [
+          "delta",
+          "number"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
-        ["define", "existing", [".call", "acc", "get", "key"]],
+        [
+          "define",
+          "existing",
+          [
+            ".call",
+            "acc",
+            "get",
+            "key"
+          ]
+        ],
         [
           "if",
-          ["=", "existing", ["undefined"]],
+          [
+            "=",
+            "existing",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
@@ -1194,8 +2365,16 @@
               "key",
               [
                 "object/spread",
-                ["kv", "tuple", "tuple"],
-                ["kv", "weight", "delta"]
+                [
+                  "kv",
+                  "tuple",
+                  "tuple"
+                ],
+                [
+                  "kv",
+                  "weight",
+                  "delta"
+                ]
               ]
             ]
           ],
@@ -1205,7 +2384,15 @@
               "set-prop!",
               "existing",
               "weight",
-              ["zsetWeightStep", [".", "existing", "weight"], "delta"]
+              [
+                "zsetWeightStep",
+                [
+                  ".",
+                  "existing",
+                  "weight"
+                ],
+                "delta"
+              ]
             ]
           ]
         ]
@@ -1216,8 +2403,14 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["entries", "readonly ProllyEntry[]"],
-        ["acc", "Map<string, MemRow>"]
+        [
+          "entries",
+          "readonly ProllyEntry[]"
+        ],
+        [
+          "acc",
+          "Map<string, MemRow>"
+        ]
       ],
       "returns": "Effect.Effect<void, LogicError>",
       "body": [
@@ -1229,14 +2422,36 @@
           [
             "define",
             "decoded",
-            ["yield*", ["decodeRow", [".", "entry", "value"]]]
+            [
+              "yield*",
+              [
+                "decodeRow",
+                [
+                  ".",
+                  "entry",
+                  "value"
+                ]
+              ]
+            ]
           ],
           [
             "mergeWeight",
             "acc",
-            [".", "decoded", "key"],
-            [".", "decoded", "tuple"],
-            [".", "decoded", "weight"]
+            [
+              ".",
+              "decoded",
+              "key"
+            ],
+            [
+              ".",
+              "decoded",
+              "tuple"
+            ],
+            [
+              ".",
+              "decoded",
+              "weight"
+            ]
           ]
         ]
       ]
@@ -1245,33 +2460,80 @@
       "name": "invalidateDatabaseModel",
       "export": false,
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ]
+      ],
       "returns": "void",
       "body": [
         "begin",
-        ["set-prop!", "database", "model", ["undefined"]],
-        ["stmt", [".call", [".", "database", "goals"], "clear"]]
+        [
+          "set-prop!",
+          "database",
+          "model",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "stmt",
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "goals"
+            ],
+            "clear"
+          ]
+        ]
       ]
     },
     {
       "name": "requireRelationRows",
       "export": false,
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"], ["relationName", "string"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "relationName",
+          "string"
+        ]
+      ],
       "returns": "Effect.Effect<TupleSet, LogicError>",
       "body": [
         "begin",
         [
           "define",
           "rows",
-          [".call", [".", "database", "facts"], "get", "relationName"]
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "facts"
+            ],
+            "get",
+            "relationName"
+          ]
         ],
         [
           "return",
           [
             "cond",
             [
-              ["=", "rows", ["undefined"]],
+              [
+                "=",
+                "rows",
+                [
+                  "undefined"
+                ]
+              ],
               [
                 ".call",
                 "Effect",
@@ -1286,16 +2548,30 @@
                       "message",
                       [
                         "template",
-                        ["quote", "Relation \""],
+                        [
+                          "quote",
+                          "Relation \""
+                        ],
                         "relationName",
-                        ["quote", "\" is not declared here."]
+                        [
+                          "quote",
+                          "\" is not declared here."
+                        ]
                       ]
                     ]
                   ]
                 ]
               ]
             ],
-            ["else", [".call", "Effect", "succeed", "rows"]]
+            [
+              "else",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                "rows"
+              ]
+            ]
           ]
         ]
       ]
@@ -1304,18 +2580,46 @@
       "name": "entriesToLive",
       "export": false,
       "runtimeOnly": true,
-      "params": [["acc", "ReadonlyMap<string, MemRow>"], ["limit?", "number"]],
+      "params": [
+        [
+          "acc",
+          "ReadonlyMap<string, MemRow>"
+        ],
+        [
+          "limit?",
+          "number"
+        ]
+      ],
       "returns": "SpineEntry[]",
       "body": [
         "begin",
-        ["define", "out", ["array/make"], "SpineEntry[]"],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "SpineEntry[]"
+        ],
         [
           "for-of",
           "row",
-          [".call", "acc", "values"],
+          [
+            ".call",
+            "acc",
+            "values"
+          ],
           [
             "if",
-            ["number/greaterThan", [".", "row", "weight"], 0],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "row",
+                "weight"
+              ],
+              0
+            ],
             [
               "begin",
               [
@@ -1324,27 +2628,64 @@
                 "push",
                 [
                   "object/spread",
-                  ["kv", "tuple", [".", "row", "tuple"]],
-                  ["kv", "weight", [".", "row", "weight"]]
+                  [
+                    "kv",
+                    "tuple",
+                    [
+                      ".",
+                      "row",
+                      "tuple"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "weight",
+                    [
+                      ".",
+                      "row",
+                      "weight"
+                    ]
+                  ]
                 ]
               ],
               [
                 "if",
                 [
                   "and",
-                  ["not", ["=", "limit", ["undefined"]]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "limit",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
                   [
                     "number/greaterThanOrEqualTo",
-                    [".", "out", "length"],
+                    [
+                      ".",
+                      "out",
+                      "length"
+                    ],
                     "limit"
                   ]
                 ],
-                ["begin", ["break"]]
+                [
+                  "begin",
+                  [
+                    "break"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -1352,21 +2693,53 @@
       "doc": "Spills all base facts of `relationName` in `database` out of heap into a flushed `LsmSpine` backed by `backing`.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["relationName", "string"],
-        ["backing", "BlockStore", ["new", "MemoryBlockStore"]],
-        ["options", "SpineOptions", ["object/spread"]]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "relationName",
+          "string"
+        ],
+        [
+          "backing",
+          "BlockStore",
+          [
+            "new",
+            "MemoryBlockStore"
+          ]
+        ],
+        [
+          "options",
+          "SpineOptions",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "Effect.Effect<LsmSpine, LogicError>",
       "body": [
         ".call",
         "Effect",
         "flatMap",
-        ["requireRelationRows", "database", "relationName"],
+        [
+          "requireRelationRows",
+          "database",
+          "relationName"
+        ],
         [
           "lambda",
-          ["rows"],
-          [".call", "LsmSpine", "fromTupleSet", "rows", "backing", "options"]
+          [
+            "rows"
+          ],
+          [
+            ".call",
+            "LsmSpine",
+            "fromTupleSet",
+            "rows",
+            "backing",
+            "options"
+          ]
         ]
       ]
     },
@@ -1375,10 +2748,29 @@
       "doc": "Spills `relationName` into an attached `LsmSpine` and clears its in-memory `TupleSet` so Datalog queries can run transparently over out-of-core paged storage with O(log N + K) direct indexed lookups and demand hydration.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["relationName", "string"],
-        ["backing", "BlockStore", ["new", "MemoryBlockStore"]],
-        ["options", "SpineOptions", ["object/spread"]]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "relationName",
+          "string"
+        ],
+        [
+          "backing",
+          "BlockStore",
+          [
+            "new",
+            "MemoryBlockStore"
+          ]
+        ],
+        [
+          "options",
+          "SpineOptions",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "Effect.Effect<LsmSpine, LogicError>",
       "body": [
@@ -1397,22 +2789,49 @@
             ]
           ]
         ],
-        [".call", [".", "database", "spines"], "set", "relationName", "spine"],
         [
           ".call",
-          [".", "database", "hydratedSpines"],
+          [
+            ".",
+            "database",
+            "spines"
+          ],
+          "set",
+          "relationName",
+          "spine"
+        ],
+        [
+          ".call",
+          [
+            ".",
+            "database",
+            "hydratedSpines"
+          ],
           "delete",
           "relationName"
         ],
         [
           ".call",
-          [".", "database", "facts"],
+          [
+            ".",
+            "database",
+            "facts"
+          ],
           "set",
           "relationName",
-          ["new", "TupleSet"]
+          [
+            "new",
+            "TupleSet"
+          ]
         ],
-        ["invalidateDatabaseModel", "database"],
-        ["return", "spine"]
+        [
+          "invalidateDatabaseModel",
+          "database"
+        ],
+        [
+          "return",
+          "spine"
+        ]
       ]
     },
     {
@@ -1420,8 +2839,14 @@
       "doc": "Evicts hydrated tuples of spilled relations back out of `database.facts` (and clears derived models) so resident heap returns to bounded LRU cache.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["relationNames?", "readonly string[]"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "relationNames?",
+          "readonly string[]"
+        ]
       ],
       "returns": "number",
       "body": [
@@ -1432,10 +2857,24 @@
           [
             "??",
             "relationNames",
-            ["array/make", ["spread", [".", "database", "hydratedSpines"]]]
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  ".",
+                  "database",
+                  "hydratedSpines"
+                ]
+              ]
+            ]
           ]
         ],
-        ["let", "evicted", 0],
+        [
+          "let",
+          "evicted",
+          0
+        ],
         [
           "for-of",
           "name",
@@ -1444,29 +2883,81 @@
             "if",
             [
               "and",
-              [".call", [".", "database", "spines"], "has", "name"],
-              [".call", [".", "database", "hydratedSpines"], "has", "name"]
+              [
+                ".call",
+                [
+                  ".",
+                  "database",
+                  "spines"
+                ],
+                "has",
+                "name"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "database",
+                  "hydratedSpines"
+                ],
+                "has",
+                "name"
+              ]
             ],
             [
               "begin",
               [
                 ".call",
-                [".", "database", "facts"],
+                [
+                  ".",
+                  "database",
+                  "facts"
+                ],
                 "set",
                 "name",
-                ["new", "TupleSet"]
+                [
+                  "new",
+                  "TupleSet"
+                ]
               ],
-              [".call", [".", "database", "hydratedSpines"], "delete", "name"],
-              ["assign", "evicted", "+=", 1]
+              [
+                ".call",
+                [
+                  ".",
+                  "database",
+                  "hydratedSpines"
+                ],
+                "delete",
+                "name"
+              ],
+              [
+                "assign",
+                "evicted",
+                "+=",
+                1
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["number/greaterThan", "evicted", 0],
-          ["begin", ["invalidateDatabaseModel", "database"]]
+          [
+            "number/greaterThan",
+            "evicted",
+            0
+          ],
+          [
+            "begin",
+            [
+              "invalidateDatabaseModel",
+              "database"
+            ]
+          ]
         ],
-        ["return", "evicted"]
+        [
+          "return",
+          "evicted"
+        ]
       ]
     },
     {
@@ -1474,14 +2965,27 @@
       "doc": "Hydrates a paged slice (matching `positions = values`, or all rows when omitted) from `spine` into `database`'s base facts for `relationName`.",
       "runtimeOnly": true,
       "params": [
-        ["spine", "LsmSpine"],
-        ["database", "LogicDatabase"],
-        ["relationName", "string"],
+        [
+          "spine",
+          "LsmSpine"
+        ],
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "relationName",
+          "string"
+        ],
         [
           "filter?",
           "{\n    readonly positions: readonly number[];\n    readonly values: readonly unknown[];\n  }"
         ],
-        ["replace", "", false]
+        [
+          "replace",
+          "",
+          false
+        ]
       ],
       "returns": "Effect.Effect<number, LogicError>",
       "body": [
@@ -1489,7 +2993,14 @@
         [
           "define",
           "rows",
-          ["yield*", ["requireRelationRows", "database", "relationName"]]
+          [
+            "yield*",
+            [
+              "requireRelationRows",
+              "database",
+              "relationName"
+            ]
+          ]
         ],
         [
           "define",
@@ -1497,12 +3008,35 @@
           [
             "cond",
             [
-              ["=", "filter", ["undefined"]],
+              [
+                "=",
+                "filter",
+                [
+                  "undefined"
+                ]
+              ],
               [
                 ".call",
-                ["yield*", [".call", "spine", "scan"]],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "spine",
+                    "scan"
+                  ]
+                ],
                 "map",
-                ["lambda", ["e"], [".", "e", "tuple"]]
+                [
+                  "lambda",
+                  [
+                    "e"
+                  ],
+                  [
+                    ".",
+                    "e",
+                    "tuple"
+                  ]
+                ]
               ]
             ],
             [
@@ -1513,8 +3047,16 @@
                   ".call",
                   "spine",
                   "lookup",
-                  [".", "filter", "positions"],
-                  [".", "filter", "values"]
+                  [
+                    ".",
+                    "filter",
+                    "positions"
+                  ],
+                  [
+                    ".",
+                    "filter",
+                    "values"
+                  ]
                 ]
               ]
             ]
@@ -1523,17 +3065,47 @@
         [
           "define",
           "target",
-          ["cond", ["replace", ["new", "TupleSet"]], ["else", "rows"]]
+          [
+            "cond",
+            [
+              "replace",
+              [
+                "new",
+                "TupleSet"
+              ]
+            ],
+            [
+              "else",
+              "rows"
+            ]
+          ]
         ],
-        ["let", "added", 0],
+        [
+          "let",
+          "added",
+          0
+        ],
         [
           "for-of",
           "tuple",
           "tuples",
           [
             "if",
-            [".call", "target", "add", "tuple"],
-            ["begin", ["assign", "added", "+=", 1]]
+            [
+              ".call",
+              "target",
+              "add",
+              "tuple"
+            ],
+            [
+              "begin",
+              [
+                "assign",
+                "added",
+                "+=",
+                1
+              ]
+            ]
           ]
         ],
         [
@@ -1543,7 +3115,11 @@
             "begin",
             [
               ".call",
-              [".", "database", "facts"],
+              [
+                ".",
+                "database",
+                "facts"
+              ],
               "set",
               "relationName",
               "target"
@@ -1552,38 +3128,81 @@
         ],
         [
           "if",
-          ["or", ["number/greaterThan", "added", 0], "replace"],
+          [
+            "or",
+            [
+              "number/greaterThan",
+              "added",
+              0
+            ],
+            "replace"
+          ],
           [
             "begin",
-            ["invalidateDatabaseModel", "database"],
-            ["assign", [".", "database", "revision"], "+=", 1]
+            [
+              "invalidateDatabaseModel",
+              "database"
+            ],
+            [
+              "assign",
+              [
+                ".",
+                "database",
+                "revision"
+              ],
+              "+=",
+              1
+            ]
           ]
         ],
-        ["return", "added"]
+        [
+          "return",
+          "added"
+        ]
       ]
     },
     {
       "name": "saveSpineToObjectStore",
       "runtimeOnly": true,
       "params": [
-        ["spine", "LsmSpine"],
-        ["objectStore", "ObjectStore"],
-        ["path", "string"]
+        [
+          "spine",
+          "LsmSpine"
+        ],
+        [
+          "objectStore",
+          "ObjectStore"
+        ],
+        [
+          "path",
+          "string"
+        ]
       ],
       "returns": "Effect.Effect<SpineManifest, LogicError>",
       "body": [
         ".call",
         "Effect",
         "flatMap",
-        [".call", "spine", "saveManifest"],
+        [
+          ".call",
+          "spine",
+          "saveManifest"
+        ],
         [
           "lambda",
-          ["manifest"],
+          [
+            "manifest"
+          ],
           [
             ".call",
             "Effect",
             "as",
-            ["writeJsonObject", "objectStore", "path", "manifest"],
+            [
+              "writeJsonObject",
+              "objectStore",
+              "path",
+              "manifest"
+            ],
             "manifest"
           ]
         ]
@@ -1594,9 +3213,21 @@
       "doc": "Loads an `LsmSpine` manifest from `objectStore` in O(1) backed by shared `blocks/` storage, or returns `undefined` if `path` does not exist.",
       "runtimeOnly": true,
       "params": [
-        ["objectStore", "ObjectStore"],
-        ["path", "string"],
-        ["options", "SpineOptions", ["object/spread"]]
+        [
+          "objectStore",
+          "ObjectStore"
+        ],
+        [
+          "path",
+          "string"
+        ],
+        [
+          "options",
+          "SpineOptions",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "Effect.Effect<LsmSpine | undefined, LogicError>",
       "body": [
@@ -1614,10 +3245,23 @@
         ],
         [
           "lambda",
-          ["manifest"],
+          [
+            "manifest"
+          ],
           [
             "cond",
-            [["=", "manifest", ["undefined"]], ["undefined"]],
+            [
+              [
+                "=",
+                "manifest",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
             [
               "else",
               [
@@ -1625,7 +3269,12 @@
                 "LsmSpine",
                 "loadManifest",
                 "manifest",
-                ["new", "ObjectStoreBlockStore", "objectStore", "blocks/"],
+                [
+                  "new",
+                  "ObjectStoreBlockStore",
+                  "objectStore",
+                  "blocks/"
+                ],
                 "options"
               ]
             ]
@@ -1641,19 +3290,38 @@
         "not",
         [
           "exists",
-          ["?w", "?d"],
+          [
+            "?w",
+            "?d"
+          ],
           [
             "and",
-            ["schema/fits?", "?w", "value/integer?"],
-            ["schema/fits?", "?d", "value/integer?"],
+            [
+              "schema/fits?",
+              "?w",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?d",
+              "value/integer?"
+            ],
             [
               "not",
               [
                 "=",
                 [
                   "zsetWeightStep",
-                  ["zsetWeightStep", "?w", "?d"],
-                  ["number/subtract", 0, "?d"]
+                  [
+                    "zsetWeightStep",
+                    "?w",
+                    "?d"
+                  ],
+                  [
+                    "number/subtract",
+                    0,
+                    "?d"
+                  ]
                 ],
                 "?w"
               ]

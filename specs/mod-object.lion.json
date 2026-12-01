@@ -1,11 +1,17 @@
 {
   "module": "mod-object",
   "target": "packages/core/src/modules/object.ts",
+  "tier": "compiled-module",
   "description": "Lion standard library `object/*` record manipulation, JSON parsing/stringifying, and object-store helpers.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "flow", "Record", "Schema"]
+      "names": [
+        "Effect",
+        "flow",
+        "Record",
+        "Schema"
+      ]
     },
     {
       "from": "@/errors/evaluation",
@@ -16,27 +22,41 @@
         "logicError",
         "takes"
       ],
-      "typeNames": ["LogicError"]
+      "typeNames": [
+        "LogicError"
+      ]
     },
     {
       "from": "@/evaluation/reading",
-      "names": ["readJson"]
+      "names": [
+        "readJson"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["show as written"]
+      "names": [
+        "show as written"
+      ]
     },
     {
       "from": "@/modules/lib/shared",
-      "names": ["combining", "over", "overEffect"]
+      "names": [
+        "combining",
+        "over",
+        "overEffect"
+      ]
     },
     {
       "from": "@/numbers/exact",
-      "names": ["NotJson"]
+      "names": [
+        "NotJson"
+      ]
     },
     {
       "from": "@/schemas/lion-expression",
-      "names": ["RecordKeySchema"]
+      "names": [
+        "RecordKeySchema"
+      ]
     }
   ],
   "types": {
@@ -53,8 +73,16 @@
         ".call",
         "Schema",
         "Record",
-        [".", "Schema", "String"],
-        [".", "Schema", "Unknown"]
+        [
+          ".",
+          "Schema",
+          "String"
+        ],
+        [
+          ".",
+          "Schema",
+          "Unknown"
+        ]
       ]
     },
     {
@@ -62,7 +90,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "^\\d+$"]
+      "value": [
+        "regex",
+        "^\\d+$"
+      ]
     },
     {
       "name": "module",
@@ -70,30 +101,78 @@
       "runtimeOnly": true,
       "value": [
         "object/spread",
-        ["kv", "symbol", ["ts/call", ["global", "Symbol"], "object"]],
+        [
+          "kv",
+          "symbol",
+          [
+            "ts/call",
+            [
+              "global",
+              "Symbol"
+            ],
+            "object"
+          ]
+        ],
         [
           "kv",
           "get",
           [
             "takes",
-            ["array/make", 2, 3],
+            [
+              "array/make",
+              2,
+              3
+            ],
             [
               "lambda",
               [
-                ["obj", "unknown"],
-                ["key", "string"],
-                ["...missing", "unknown[]"]
+                [
+                  "obj",
+                  "unknown"
+                ],
+                [
+                  "key",
+                  "string"
+                ],
+                [
+                  "...missing",
+                  "unknown[]"
+                ]
               ],
               [
                 "begin",
                 [
                   "if",
-                  ["not", ["isObject", "obj"]],
-                  ["begin", ["return", ["notAnObject", "obj"]]]
+                  [
+                    "not",
+                    [
+                      "isObject",
+                      "obj"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "notAnObject",
+                        "obj"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "if",
-                  [".call", ["global", "Object"], "hasOwn", "obj", "key"],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "hasOwn",
+                    "obj",
+                    "key"
+                  ],
                   [
                     "begin",
                     [
@@ -104,7 +183,11 @@
                         "succeed",
                         [
                           "index",
-                          ["as", "obj", "Record<string, unknown>"],
+                          [
+                            "as",
+                            "obj",
+                            "Record<string, unknown>"
+                          ],
                           "key"
                         ]
                       ]
@@ -116,8 +199,25 @@
                   [
                     "cond",
                     [
-                      ["number/greaterThan", [".", "missing", "length"], 0],
-                      [".call", "Effect", "succeed", ["index", "missing", 0]]
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "missing",
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        ".call",
+                        "Effect",
+                        "succeed",
+                        [
+                          "index",
+                          "missing",
+                          0
+                        ]
+                      ]
                     ],
                     [
                       "else",
@@ -130,8 +230,16 @@
                           "KeyNotFoundError",
                           [
                             "object/spread",
-                            ["kv", "key", "key"],
-                            ["kv", "record", "obj"]
+                            [
+                              "kv",
+                              "key",
+                              "key"
+                            ],
+                            [
+                              "kv",
+                              "record",
+                              "obj"
+                            ]
                           ]
                         ]
                       ]
@@ -148,8 +256,23 @@
           "has?",
           [
             "over",
-            ["array/make", "Entries", [".", "Schema", "String"]],
-            [".", ["global", "Object"], "hasOwn"]
+            [
+              "array/make",
+              "Entries",
+              [
+                ".",
+                "Schema",
+                "String"
+              ]
+            ],
+            [
+              ".",
+              [
+                "global",
+                "Object"
+              ],
+              "hasOwn"
+            ]
           ]
         ],
         [
@@ -160,27 +283,92 @@
             2,
             [
               "lambda",
-              [["obj", "unknown"], ["path", "string"]],
+              [
+                [
+                  "obj",
+                  "unknown"
+                ],
+                [
+                  "path",
+                  "string"
+                ]
+              ],
               [
                 "effect/gen",
                 [
                   "if",
-                  ["not", ["isObject", "obj"]],
-                  ["begin", ["return", ["yield*", ["notAnObject", "obj"]]]]
+                  [
+                    "not",
+                    [
+                      "isObject",
+                      "obj"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          "notAnObject",
+                          "obj"
+                        ]
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "if",
-                  ["not", ["=", ["typeof", "path"], "string"]],
-                  ["begin", ["return", ["yield*", ["invalidPath", "path"]]]]
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        "path"
+                      ],
+                      "string"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          "invalidPath",
+                          "path"
+                        ]
+                      ]
+                    ]
+                  ]
                 ],
-                ["let", "current", "obj", "unknown"],
+                [
+                  "let",
+                  "current",
+                  "obj",
+                  "unknown"
+                ],
                 [
                   "for-of",
                   "key",
-                  [".call", "path", "split", "."],
+                  [
+                    ".call",
+                    "path",
+                    "split",
+                    "."
+                  ],
                   [
                     "if",
-                    ["not", ["isObject", "current"]],
+                    [
+                      "not",
+                      [
+                        "isObject",
+                        "current"
+                      ]
+                    ],
                     [
                       "begin",
                       [
@@ -190,17 +378,42 @@
                           [
                             "pathTraversal",
                             "path",
-                            ["ts/call", ["global", "String"], "key"],
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              "key"
+                            ],
                             "current"
                           ]
                         ]
                       ]
                     ]
                   ],
-                  ["yield*", ["validateKeyExists", "current", "key"]],
-                  ["set!", "current", ["getValueAtKey", "current", "key"]]
+                  [
+                    "yield*",
+                    [
+                      "validateKeyExists",
+                      "current",
+                      "key"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "current",
+                    [
+                      "getValueAtKey",
+                      "current",
+                      "key"
+                    ]
+                  ]
                 ],
-                ["return", "current"]
+                [
+                  "return",
+                  "current"
+                ]
               ]
             ]
           ]
@@ -210,17 +423,34 @@
           "json-stringify",
           [
             "takes",
-            ["array/make", 1, 3],
+            [
+              "array/make",
+              1,
+              3
+            ],
             [
               "lambda",
               [
-                ["value", "unknown"],
-                ["replacer?", "Parameters<typeof JSON.stringify>[1]"],
-                ["space?", "number"]
+                [
+                  "value",
+                  "unknown"
+                ],
+                [
+                  "replacer?",
+                  "Parameters<typeof JSON.stringify>[1]"
+                ],
+                [
+                  "space?",
+                  "number"
+                ]
               ],
               [
                 "begin",
-                ["let-decl", "text", "unknown"],
+                [
+                  "let-decl",
+                  "text",
+                  "unknown"
+                ],
                 [
                   "try",
                   [
@@ -230,7 +460,10 @@
                       "text",
                       [
                         ".call",
-                        ["global", "JSON"],
+                        [
+                          "global",
+                          "JSON"
+                        ],
                         "stringify",
                         "value",
                         "replacer",
@@ -243,7 +476,11 @@
                     "begin",
                     [
                       "if",
-                      ["instanceof", "error", "NotJson"],
+                      [
+                        "instanceof",
+                        "error",
+                        "NotJson"
+                      ],
                       [
                         "begin",
                         [
@@ -257,14 +494,25 @@
                               "ArithmeticError",
                               [
                                 "object/spread",
-                                ["kv", "message", [".", "error", "message"]]
+                                [
+                                  "kv",
+                                  "message",
+                                  [
+                                    ".",
+                                    "error",
+                                    "message"
+                                  ]
+                                ]
                               ]
                             ]
                           ]
                         ]
                       ]
                     ],
-                    ["throw", "error"]
+                    [
+                      "throw",
+                      "error"
+                    ]
                   ]
                 ],
                 [
@@ -272,8 +520,20 @@
                   [
                     "cond",
                     [
-                      ["=", ["typeof", "text"], "string"],
-                      [".call", "Effect", "succeed", "text"]
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          "text"
+                        ],
+                        "string"
+                      ],
+                      [
+                        ".call",
+                        "Effect",
+                        "succeed",
+                        "text"
+                      ]
                     ],
                     [
                       "else",
@@ -281,8 +541,14 @@
                         "logicError",
                         [
                           "template",
-                          ["written", "value"],
-                          ["quote", " has no JSON text."]
+                          [
+                            "written",
+                            "value"
+                          ],
+                          [
+                            "quote",
+                            " has no JSON text."
+                          ]
                         ]
                       ]
                     ]
@@ -296,25 +562,68 @@
         [
           "kv",
           "json-parse",
-          ["overEffect", ["array/make", [".", "Schema", "String"]], "readJson"]
+          [
+            "overEffect",
+            [
+              "array/make",
+              [
+                ".",
+                "Schema",
+                "String"
+              ]
+            ],
+            "readJson"
+          ]
         ],
         [
           "kv",
           "keys",
-          ["over", ["array/make", "Entries"], [".", "Record", "keys"]]
+          [
+            "over",
+            [
+              "array/make",
+              "Entries"
+            ],
+            [
+              ".",
+              "Record",
+              "keys"
+            ]
+          ]
         ],
         [
           "kv",
           "values",
-          ["over", ["array/make", "Entries"], [".", "Record", "values"]]
+          [
+            "over",
+            [
+              "array/make",
+              "Entries"
+            ],
+            [
+              ".",
+              "Record",
+              "values"
+            ]
+          ]
         ],
         [
           "kv",
           "entries",
           [
             "over",
-            ["array/make", "Entries"],
-            [".", ["global", "Object"], "entries"]
+            [
+              "array/make",
+              "Entries"
+            ],
+            [
+              ".",
+              [
+                "global",
+                "Object"
+              ],
+              "entries"
+            ]
           ]
         ],
         [
@@ -332,23 +641,51 @@
                   ".call",
                   "Schema",
                   "Tuple",
-                  ["array/make", "RecordKeySchema", [".", "Schema", "Unknown"]]
+                  [
+                    "array/make",
+                    "RecordKeySchema",
+                    [
+                      ".",
+                      "Schema",
+                      "Unknown"
+                    ]
+                  ]
                 ]
               ]
             ],
             [
               "lambda",
-              ["pairs"],
+              [
+                "pairs"
+              ],
               [
                 "begin",
-                ["define", "out", ["object/spread"], "Record<string, unknown>"],
+                [
+                  "define",
+                  "out",
+                  [
+                    "object/spread"
+                  ],
+                  "Record<string, unknown>"
+                ],
                 [
                   "for-of",
-                  ["key", "value"],
+                  [
+                    "key",
+                    "value"
+                  ],
                   "pairs",
-                  ["set-index!", "out", "key", "value"]
+                  [
+                    "set-index!",
+                    "out",
+                    "key",
+                    "value"
+                  ]
                 ],
-                ["return", "out"]
+                [
+                  "return",
+                  "out"
+                ]
               ]
             ]
           ]
@@ -361,29 +698,75 @@
             "Entries",
             [
               "lambda",
-              ["records"],
+              [
+                "records"
+              ],
               [
                 "begin",
-                ["define", "out", ["object/spread"], "Record<string, unknown>"],
+                [
+                  "define",
+                  "out",
+                  [
+                    "object/spread"
+                  ],
+                  "Record<string, unknown>"
+                ],
                 [
                   "for-of",
                   "record",
                   "records",
                   [
                     "for-of",
-                    ["key", "value"],
-                    [".call", ["global", "Object"], "entries", "record"],
+                    [
+                      "key",
+                      "value"
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "entries",
+                      "record"
+                    ],
                     [
                       "if",
-                      ["not", ["=", "key", "__proto__"]],
-                      ["begin", ["set-index!", "out", "key", "value"]]
+                      [
+                        "not",
+                        [
+                          "=",
+                          "key",
+                          "__proto__"
+                        ]
+                      ],
+                      [
+                        "begin",
+                        [
+                          "set-index!",
+                          "out",
+                          "key",
+                          "value"
+                        ]
+                      ]
                     ]
                   ]
                 ],
-                ["return", [".call", "Effect", "succeed", "out"]]
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    "out"
+                  ]
+                ]
               ]
             ],
-            ["atLeast", 0]
+            [
+              "atLeast",
+              0
+            ]
           ]
         ],
         [
@@ -395,12 +778,27 @@
               "array/make",
               "Entries",
               "RecordKeySchema",
-              [".", "Schema", "Unknown"]
+              [
+                ".",
+                "Schema",
+                "Unknown"
+              ]
             ],
             [
               "lambda",
-              ["record", "key", "value"],
-              [".call", "Record", "set", "record", "key", "value"]
+              [
+                "record",
+                "key",
+                "value"
+              ],
+              [
+                ".call",
+                "Record",
+                "set",
+                "record",
+                "key",
+                "value"
+              ]
             ]
           ]
         ],
@@ -409,11 +807,24 @@
           "remove",
           [
             "over",
-            ["array/make", "Entries", "RecordKeySchema"],
+            [
+              "array/make",
+              "Entries",
+              "RecordKeySchema"
+            ],
             [
               "lambda",
-              ["record", "key"],
-              [".call", "Record", "remove", "record", "key"]
+              [
+                "record",
+                "key"
+              ],
+              [
+                ".call",
+                "Record",
+                "remove",
+                "record",
+                "key"
+              ]
             ]
           ]
         ],
@@ -422,14 +833,33 @@
           "new",
           [
             "takes",
-            ["atLeast", 1],
+            [
+              "atLeast",
+              1
+            ],
             [
               "lambda",
-              [["classRef", "unknown"], ["...args", "unknown[]"]],
+              [
+                [
+                  "classRef",
+                  "unknown"
+                ],
+                [
+                  "...args",
+                  "unknown[]"
+                ]
+              ],
               [
                 "cond",
                 [
-                  ["=", ["typeof", "classRef"], "function"],
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "classRef"
+                    ],
+                    "function"
+                  ],
                   [
                     ".call",
                     "Effect",
@@ -437,7 +867,14 @@
                     [
                       "new",
                       "(classRef as new (...args: unknown[]) => unknown)",
-                      ["spread", ["as", "args", "unknown[]"]]
+                      [
+                        "spread",
+                        [
+                          "as",
+                          "args",
+                          "unknown[]"
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -446,12 +883,28 @@
                   [
                     "failObjError",
                     "NotAConstructorError",
-                    ["object/spread", ["kv", "actual", "classRef"]],
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "actual",
+                        "classRef"
+                      ]
+                    ],
                     [
                       "template",
-                      ["quote", "Expected a class to construct, but found "],
-                      ["show", "classRef"],
-                      ["quote", "."]
+                      [
+                        "quote",
+                        "Expected a class to construct, but found "
+                      ],
+                      [
+                        "show",
+                        "classRef"
+                      ],
+                      [
+                        "quote",
+                        "."
+                      ]
                     ]
                   ]
                 ]
@@ -465,7 +918,16 @@
           [
             "takes",
             2,
-            ["flow", "methodOf", [".call", "Effect", "map", "bound"]]
+            [
+              "flow",
+              "methodOf",
+              [
+                ".call",
+                "Effect",
+                "map",
+                "bound"
+              ]
+            ]
           ]
         ],
         [
@@ -473,20 +935,39 @@
           "call-method",
           [
             "takes",
-            ["atLeast", 2],
+            [
+              "atLeast",
+              2
+            ],
             [
               "lambda",
               [
-                ["obj", "unknown"],
-                ["key", "unknown"],
-                ["...args", "unknown[]"]
+                [
+                  "obj",
+                  "unknown"
+                ],
+                [
+                  "key",
+                  "unknown"
+                ],
+                [
+                  "...args",
+                  "unknown[]"
+                ]
               ],
               [
                 ".call",
                 "Effect",
                 "map",
-                ["methodOf", "obj", "key"],
-                ["applied", "args"]
+                [
+                  "methodOf",
+                  "obj",
+                  "key"
+                ],
+                [
+                  "applied",
+                  "args"
+                ]
               ]
             ]
           ]
@@ -497,7 +978,16 @@
           [
             "takes",
             2,
-            ["flow", "methodAt", [".call", "Effect", "map", "bound"]]
+            [
+              "flow",
+              "methodAt",
+              [
+                ".call",
+                "Effect",
+                "map",
+                "bound"
+              ]
+            ]
           ]
         ],
         [
@@ -505,20 +995,39 @@
           "call-method-path",
           [
             "takes",
-            ["atLeast", 2],
+            [
+              "atLeast",
+              2
+            ],
             [
               "lambda",
               [
-                ["obj", "unknown"],
-                ["path", "unknown"],
-                ["...args", "unknown[]"]
+                [
+                  "obj",
+                  "unknown"
+                ],
+                [
+                  "path",
+                  "unknown"
+                ],
+                [
+                  "...args",
+                  "unknown[]"
+                ]
               ],
               [
                 ".call",
                 "Effect",
                 "map",
-                ["methodAt", "obj", "path"],
-                ["applied", "args"]
+                [
+                  "methodAt",
+                  "obj",
+                  "path"
+                ],
+                [
+                  "applied",
+                  "args"
+                ]
               ]
             ]
           ]
@@ -543,11 +1052,28 @@
               "return",
               [
                 "template",
-                ["quote", "Index "],
-                [".", "this", "index"],
-                ["quote", " is outside a list of length "],
-                [".", "this", "length"],
-                ["quote", "."]
+                [
+                  "quote",
+                  "Index "
+                ],
+                [
+                  ".",
+                  "this",
+                  "index"
+                ],
+                [
+                  "quote",
+                  " is outside a list of length "
+                ],
+                [
+                  ".",
+                  "this",
+                  "length"
+                ],
+                [
+                  "quote",
+                  "."
+                ]
               ]
             ]
           ]
@@ -560,7 +1086,12 @@
       "name": "show",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
@@ -572,13 +1103,41 @@
               "return",
               [
                 "??",
-                [".call", ["global", "JSON"], "stringify", "value"],
-                ["ts/call", ["global", "String"], "value"]
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  "value"
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "value"
+                ]
               ]
             ]
           ],
           "",
-          ["begin", ["return", ["ts/call", ["global", "String"], "value"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                "value"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -587,9 +1146,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["tag", "string"],
-        ["fields", "Record<string, unknown>"],
-        ["message", "string"]
+        [
+          "tag",
+          "string"
+        ],
+        [
+          "fields",
+          "Record<string, unknown>"
+        ],
+        [
+          "message",
+          "string"
+        ]
       ],
       "returns": "Effect.Effect<never, ObjectModuleError>",
       "body": [
@@ -600,14 +1168,32 @@
           "as",
           [
             ".call",
-            ["global", "Object"],
+            [
+              "global",
+              "Object"
+            ],
             "assign",
-            ["new", "Error", "message"],
+            [
+              "new",
+              "Error",
+              "message"
+            ],
             [
               "object/spread",
-              ["kv", "_tag", "tag"],
-              ["kv", "name", "tag"],
-              ["...", "fields"]
+              [
+                "kv",
+                "_tag",
+                "tag"
+              ],
+              [
+                "kv",
+                "name",
+                "tag"
+              ],
+              [
+                "...",
+                "fields"
+              ]
             ]
           ],
           "ObjectModuleError"
@@ -618,17 +1204,38 @@
       "name": "notAnObject",
       "export": false,
       "runtimeOnly": true,
-      "params": [["actual", "unknown"]],
+      "params": [
+        [
+          "actual",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "failObjError",
         "NotAnObjectError",
-        ["object/spread", ["kv", "actual", "actual"]],
+        [
+          "object/spread",
+          [
+            "kv",
+            "actual",
+            "actual"
+          ]
+        ],
         [
           "template",
-          ["quote", "Expected an object, but found "],
-          ["show", "actual"],
-          ["quote", "."]
+          [
+            "quote",
+            "Expected an object, but found "
+          ],
+          [
+            "show",
+            "actual"
+          ],
+          [
+            "quote",
+            "."
+          ]
         ]
       ]
     },
@@ -636,17 +1243,38 @@
       "name": "invalidPath",
       "export": false,
       "runtimeOnly": true,
-      "params": [["path", "unknown"]],
+      "params": [
+        [
+          "path",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "failObjError",
         "InvalidPathError",
-        ["object/spread", ["kv", "path", "path"]],
+        [
+          "object/spread",
+          [
+            "kv",
+            "path",
+            "path"
+          ]
+        ],
         [
           "template",
-          ["quote", "A path must be a string such as \"a.b.0\", but found "],
-          ["show", "path"],
-          ["quote", "."]
+          [
+            "quote",
+            "A path must be a string such as \"a.b.0\", but found "
+          ],
+          [
+            "show",
+            "path"
+          ],
+          [
+            "quote",
+            "."
+          ]
         ]
       ]
     },
@@ -654,26 +1282,66 @@
       "name": "pathTraversal",
       "export": false,
       "runtimeOnly": true,
-      "params": [["path", "string"], ["key", "string"], ["current", "unknown"]],
+      "params": [
+        [
+          "path",
+          "string"
+        ],
+        [
+          "key",
+          "string"
+        ],
+        [
+          "current",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "failObjError",
         "PathTraversalError",
         [
           "object/spread",
-          ["kv", "current", "current"],
-          ["kv", "key", "key"],
-          ["kv", "path", "path"]
+          [
+            "kv",
+            "current",
+            "current"
+          ],
+          [
+            "kv",
+            "key",
+            "key"
+          ],
+          [
+            "kv",
+            "path",
+            "path"
+          ]
         ],
         [
           "template",
-          ["quote", "Cannot follow \""],
+          [
+            "quote",
+            "Cannot follow \""
+          ],
           "path",
-          ["quote", "\" at \""],
+          [
+            "quote",
+            "\" at \""
+          ],
           "key",
-          ["quote", "\": "],
-          ["show", "current"],
-          ["quote", " has no such key."]
+          [
+            "quote",
+            "\": "
+          ],
+          [
+            "show",
+            "current"
+          ],
+          [
+            "quote",
+            " has no such key."
+          ]
         ]
       ]
     },
@@ -681,15 +1349,34 @@
       "name": "isNumericKey",
       "export": false,
       "runtimeOnly": true,
-      "params": [["key", "string"]],
+      "params": [
+        [
+          "key",
+          "string"
+        ]
+      ],
       "returns": "boolean",
-      "body": [".call", "NUMERIC_KEY_REGEX", "test", "key"]
+      "body": [
+        ".call",
+        "NUMERIC_KEY_REGEX",
+        "test",
+        "key"
+      ]
     },
     {
       "name": "getValueAtKey",
       "export": false,
       "runtimeOnly": true,
-      "params": [["current", "unknown"], ["key", "string"]],
+      "params": [
+        [
+          "current",
+          "unknown"
+        ],
+        [
+          "key",
+          "string"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "begin",
@@ -697,8 +1384,19 @@
           "if",
           [
             "and",
-            [".call", ["global", "Array"], "isArray", "current"],
-            ["isNumericKey", "key"]
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "current"
+            ],
+            [
+              "isNumericKey",
+              "key"
+            ]
           ],
           [
             "begin",
@@ -707,14 +1405,31 @@
               [
                 "index",
                 "current",
-                [".call", ["global", "Number"], "parseInt", "key", 10]
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "parseInt",
+                  "key",
+                  10
+                ]
               ]
             ]
           ]
         ],
         [
           "return",
-          ["index", ["as", "current", "Record<string, unknown>"], "key"]
+          [
+            "index",
+            [
+              "as",
+              "current",
+              "Record<string, unknown>"
+            ],
+            "key"
+          ]
         ]
       ]
     },
@@ -722,7 +1437,16 @@
       "name": "validateKeyExists",
       "export": false,
       "runtimeOnly": true,
-      "params": [["current", "unknown"], ["key", "string"]],
+      "params": [
+        [
+          "current",
+          "unknown"
+        ],
+        [
+          "key",
+          "string"
+        ]
+      ],
       "returns": "Effect.Effect<void, ObjectModuleError>",
       "body": [
         "begin",
@@ -730,8 +1454,22 @@
           "if",
           [
             "and",
-            ["not", [".call", ["global", "Array"], "isArray", "current"]],
-            ["isNumericKey", "key"]
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "current"
+              ]
+            ],
+            [
+              "isNumericKey",
+              "key"
+            ]
           ],
           [
             "begin",
@@ -740,12 +1478,28 @@
               [
                 "failObjError",
                 "NotAnArrayError",
-                ["object/spread", ["kv", "actual", "current"]],
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "actual",
+                    "current"
+                  ]
+                ],
                 [
                   "template",
-                  ["quote", "A numeric path segment needs a list, but found "],
-                  ["show", "current"],
-                  ["quote", "."]
+                  [
+                    "quote",
+                    "A numeric path segment needs a list, but found "
+                  ],
+                  [
+                    "show",
+                    "current"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ]
                 ]
               ]
             ]
@@ -757,18 +1511,45 @@
           [
             "cond",
             [
-              ["isNumericKey", "key"],
-              [".call", ["global", "Number"], "parseInt", "key", 10]
+              [
+                "isNumericKey",
+                "key"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "parseInt",
+                "key",
+                10
+              ]
             ],
-            ["else", -1]
+            [
+              "else",
+              -1
+            ]
           ]
         ],
         [
           "if",
           [
             "and",
-            [".call", ["global", "Array"], "isArray", "current"],
-            ["number/greaterThanOrEqualTo", "index", 0]
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "current"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "index",
+              0
+            ]
           ],
           [
             "begin",
@@ -780,7 +1561,11 @@
                   [
                     "number/greaterThanOrEqualTo",
                     "index",
-                    [".", "current", "length"]
+                    [
+                      ".",
+                      "current",
+                      "length"
+                    ]
                   ],
                   [
                     ".call",
@@ -791,13 +1576,32 @@
                       "IndexOutOfBoundsError",
                       [
                         "object/spread",
-                        ["kv", "index", "index"],
-                        ["kv", "length", [".", "current", "length"]]
+                        [
+                          "kv",
+                          "index",
+                          "index"
+                        ],
+                        [
+                          "kv",
+                          "length",
+                          [
+                            ".",
+                            "current",
+                            "length"
+                          ]
+                        ]
                       ]
                     ]
                   ]
                 ],
-                ["else", [".", "Effect", "void"]]
+                [
+                  "else",
+                  [
+                    ".",
+                    "Effect",
+                    "void"
+                  ]
+                ]
               ]
             ]
           ]
@@ -807,8 +1611,20 @@
           [
             "cond",
             [
-              ["in-op", "key", ["as", "current", "object"]],
-              [".", "Effect", "void"]
+              [
+                "in-op",
+                "key",
+                [
+                  "as",
+                  "current",
+                  "object"
+                ]
+              ],
+              [
+                ".",
+                "Effect",
+                "void"
+              ]
             ],
             [
               "else",
@@ -821,8 +1637,16 @@
                   "KeyNotFoundError",
                   [
                     "object/spread",
-                    ["kv", "key", "key"],
-                    ["kv", "record", "current"]
+                    [
+                      "kv",
+                      "key",
+                      "key"
+                    ],
+                    [
+                      "kv",
+                      "record",
+                      "current"
+                    ]
                   ]
                 ]
               ]
@@ -835,12 +1659,33 @@
       "name": "isObject",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is object",
       "body": [
         "and",
-        ["=", ["typeof", "value"], "object"],
-        ["not", ["=", "value", ["null"]]]
+        [
+          "=",
+          [
+            "typeof",
+            "value"
+          ],
+          "object"
+        ],
+        [
+          "not",
+          [
+            "=",
+            "value",
+            [
+              "null"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -849,29 +1694,87 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["obj", "unknown"],
-        ["path", "string"],
-        ["keys", "readonly string[]"]
+        [
+          "obj",
+          "unknown"
+        ],
+        [
+          "path",
+          "string"
+        ],
+        [
+          "keys",
+          "readonly string[]"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
-        ["let", "current", "obj", "unknown"],
+        [
+          "let",
+          "current",
+          "obj",
+          "unknown"
+        ],
         [
           "for-of",
           "key",
-          [".call", "keys", "slice", 0, -1],
+          [
+            ".call",
+            "keys",
+            "slice",
+            0,
+            -1
+          ],
           [
             "if",
             [
               "not",
-              ["and", ["isObject", "current"], ["in-op", "key", "current"]]
+              [
+                "and",
+                [
+                  "isObject",
+                  "current"
+                ],
+                [
+                  "in-op",
+                  "key",
+                  "current"
+                ]
+              ]
             ],
-            ["begin", ["return", ["pathTraversal", "path", "key", "current"]]]
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "pathTraversal",
+                  "path",
+                  "key",
+                  "current"
+                ]
+              ]
+            ]
           ],
-          ["set!", "current", ["getValueAtKey", "current", "key"]]
+          [
+            "set!",
+            "current",
+            [
+              "getValueAtKey",
+              "current",
+              "key"
+            ]
+          ]
         ],
-        ["return", [".call", "Effect", "succeed", "current"]]
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            "current"
+          ]
+        ]
       ]
     },
     {
@@ -879,36 +1782,96 @@
       "doc": "Only null and undefined have no methods.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is null | undefined",
-      "body": ["or", ["=", "value", ["null"]], ["=", "value", ["undefined"]]]
+      "body": [
+        "or",
+        [
+          "=",
+          "value",
+          [
+            "null"
+          ]
+        ],
+        [
+          "=",
+          "value",
+          [
+            "undefined"
+          ]
+        ]
+      ]
     },
     {
       "name": "methodOf",
       "doc": "The method under a key, with the value it belongs to.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["obj", "unknown"], ["key", "unknown"]],
+      "params": [
+        [
+          "obj",
+          "unknown"
+        ],
+        [
+          "key",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "if",
-          ["hasNoMethods", "obj"],
-          ["begin", ["return", ["notAnObject", "obj"]]]
+          [
+            "hasNoMethods",
+            "obj"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "notAnObject",
+                "obj"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "method",
           [
             "index",
-            ["as", "obj", "Record<string, unknown>"],
-            ["as", "key", "string"]
+            [
+              "as",
+              "obj",
+              "Record<string, unknown>"
+            ],
+            [
+              "as",
+              "key",
+              "string"
+            ]
           ]
         ],
         [
           "if",
-          ["not", ["=", ["typeof", "method"], "function"]],
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "method"
+              ],
+              "function"
+            ]
+          ],
           [
             "begin",
             [
@@ -918,16 +1881,44 @@
                 "NotAFunctionError",
                 [
                   "object/spread",
-                  ["kv", "actual", "method"],
-                  ["kv", "key", ["as", "key", "string"]]
+                  [
+                    "kv",
+                    "actual",
+                    "method"
+                  ],
+                  [
+                    "kv",
+                    "key",
+                    [
+                      "as",
+                      "key",
+                      "string"
+                    ]
+                  ]
                 ],
                 [
                   "template",
-                  ["quote", "\""],
-                  ["as", "key", "string"],
-                  ["quote", "\" is not a method; it is "],
-                  ["show", "method"],
-                  ["quote", "."]
+                  [
+                    "quote",
+                    "\""
+                  ],
+                  [
+                    "as",
+                    "key",
+                    "string"
+                  ],
+                  [
+                    "quote",
+                    "\" is not a method; it is "
+                  ],
+                  [
+                    "show",
+                    "method"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ]
                 ]
               ]
             ]
@@ -939,7 +1930,19 @@
             ".call",
             "Effect",
             "succeed",
-            ["as", ["array/make", ["as", "method", "Method"], "obj"], "const"]
+            [
+              "as",
+              [
+                "array/make",
+                [
+                  "as",
+                  "method",
+                  "Method"
+                ],
+                "obj"
+              ],
+              "const"
+            ]
           ]
         ]
       ]
@@ -949,41 +1952,110 @@
       "doc": "The method at the end of a dot path, with the value it belongs to.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["obj", "unknown"], ["path", "unknown"]],
+      "params": [
+        [
+          "obj",
+          "unknown"
+        ],
+        [
+          "path",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<readonly [Method, unknown], ObjectModuleError>",
       "body": [
         "begin",
         [
           "if",
-          ["hasNoMethods", "obj"],
-          ["begin", ["return", ["notAnObject", "obj"]]]
+          [
+            "hasNoMethods",
+            "obj"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "notAnObject",
+                "obj"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["not", ["=", ["typeof", "path"], "string"]],
-          ["begin", ["return", ["invalidPath", "path"]]]
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "path"
+              ],
+              "string"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "invalidPath",
+                "path"
+              ]
+            ]
+          ]
         ],
-        ["define", "keys", [".call", "path", "split", "."]],
+        [
+          "define",
+          "keys",
+          [
+            ".call",
+            "path",
+            "split",
+            "."
+          ]
+        ],
         [
           "return",
           [
             ".call",
             "Effect",
             "flatMap",
-            ["traversePath", "obj", "path", "keys"],
+            [
+              "traversePath",
+              "obj",
+              "path",
+              "keys"
+            ],
             [
               "lambda",
-              ["target"],
+              [
+                "target"
+              ],
               [
                 "begin",
                 [
                   "define",
                   "methodKey",
-                  ["??", [".call", "keys", "at", -1], ""]
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "keys",
+                      "at",
+                      -1
+                    ],
+                    ""
+                  ]
                 ],
                 [
                   "if",
-                  ["=", "methodKey", ""],
+                  [
+                    "=",
+                    "methodKey",
+                    ""
+                  ],
                   [
                     "begin",
                     [
@@ -991,12 +2063,25 @@
                       [
                         "failObjError",
                         "EmptyPathError",
-                        ["object/spread", ["kv", "path", "path"]],
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "path",
+                            "path"
+                          ]
+                        ],
                         [
                           "template",
-                          ["quote", "The path \""],
+                          [
+                            "quote",
+                            "The path \""
+                          ],
                           "path",
-                          ["quote", "\" does not end in a method name."]
+                          [
+                            "quote",
+                            "\" does not end in a method name."
+                          ]
                         ]
                       ]
                     ]
@@ -1004,21 +2089,47 @@
                 ],
                 [
                   "if",
-                  ["hasNoMethods", "target"],
-                  ["begin", ["return", ["notAnObject", "target"]]]
+                  [
+                    "hasNoMethods",
+                    "target"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "notAnObject",
+                        "target"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "method",
                   [
                     "index",
-                    ["as", "target", "Record<string, unknown>"],
+                    [
+                      "as",
+                      "target",
+                      "Record<string, unknown>"
+                    ],
                     "methodKey"
                   ]
                 ],
                 [
                   "if",
-                  ["not", ["=", ["typeof", "method"], "function"]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        "method"
+                      ],
+                      "function"
+                    ]
+                  ],
                   [
                     "begin",
                     [
@@ -1028,19 +2139,46 @@
                         "MethodNotFoundError",
                         [
                           "object/spread",
-                          ["kv", "actual", "method"],
-                          ["kv", "methodKey", "methodKey"],
-                          ["kv", "path", "path"]
+                          [
+                            "kv",
+                            "actual",
+                            "method"
+                          ],
+                          [
+                            "kv",
+                            "methodKey",
+                            "methodKey"
+                          ],
+                          [
+                            "kv",
+                            "path",
+                            "path"
+                          ]
                         ],
                         [
                           "template",
-                          ["quote", "\""],
+                          [
+                            "quote",
+                            "\""
+                          ],
                           "path",
-                          ["quote", "\" does not end in a method: \""],
+                          [
+                            "quote",
+                            "\" does not end in a method: \""
+                          ],
                           "methodKey",
-                          ["quote", "\" is "],
-                          ["show", "method"],
-                          ["quote", "."]
+                          [
+                            "quote",
+                            "\" is "
+                          ],
+                          [
+                            "show",
+                            "method"
+                          ],
+                          [
+                            "quote",
+                            "."
+                          ]
                         ]
                       ]
                     ]
@@ -1054,7 +2192,15 @@
                     "succeed",
                     [
                       "as",
-                      ["array/make", ["as", "method", "Method"], "target"],
+                      [
+                        "array/make",
+                        [
+                          "as",
+                          "method",
+                          "Method"
+                        ],
+                        "target"
+                      ],
                       "const"
                     ]
                   ]
@@ -1069,43 +2215,62 @@
     {
       "name": "bound",
       "export": false,
-      "localNames": ["method", "target"],
+      "localNames": [
+        "method",
+        "target"
+      ],
       "runtimeOnly": true,
-      "params": [["[method, target]", "readonly [Method, unknown]"]],
+      "params": [
+        [
+          "[method, target]",
+          "readonly [Method, unknown]"
+        ]
+      ],
       "returns": "",
-      "body": [".call", "method", "bind", "target"]
+      "body": [
+        ".call",
+        "method",
+        "bind",
+        "target"
+      ]
     },
     {
       "name": "applied",
       "export": false,
       "runtimeOnly": true,
-      "params": [["args", "readonly unknown[]"]],
+      "params": [
+        [
+          "args",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "lambda",
-        [["[method, target]", "readonly [Method, unknown]"]],
-        [".call", "method", "apply", "target", ["as", "args", "unknown[]"]],
-        "",
-        ["method", "target"]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "object key count is non-negative",
-      "goal": [
-        "not",
         [
-          "exists",
-          ["?n"],
           [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
+            "[method, target]",
+            "readonly [Method, unknown]"
           ]
+        ],
+        [
+          ".call",
+          "method",
+          "apply",
+          "target",
+          [
+            "as",
+            "args",
+            "unknown[]"
+          ]
+        ],
+        "",
+        [
+          "method",
+          "target"
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

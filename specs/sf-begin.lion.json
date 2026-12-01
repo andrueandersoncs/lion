@@ -1,41 +1,66 @@
 {
   "module": "sf-begin",
   "target": "packages/core/src/evaluation/special-forms/begin.ts",
+  "tier": "compiled-module",
   "description": "Lion `begin` special form sequencing expressions with lexical hoisting and logic-mode support.",
   "imports": [
     {
       "from": "@/evaluation/asking",
-      "names": ["resolveLogic"]
+      "names": [
+        "resolveLogic"
+      ]
     },
     {
       "from": "@/evaluation/compiled",
-      "names": ["andThen", "Pending", "runAll", "toEffect"],
-      "typeNames": ["Compiled"]
+      "names": [
+        "andThen",
+        "Pending",
+        "runAll",
+        "toEffect"
+      ],
+      "typeNames": [
+        "Compiled"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "names": ["declares"],
-      "typeNames": ["Environment", "Scope"]
+      "names": [
+        "declares"
+      ],
+      "typeNames": [
+        "Environment",
+        "Scope"
+      ]
     },
     {
       "from": "@/evaluation/evaluate",
-      "names": ["compile"]
+      "names": [
+        "compile"
+      ]
     },
     {
       "from": "@/evaluation/special-forms/lambda",
-      "names": ["suspend"]
+      "names": [
+        "suspend"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["LogicValue"]
+      "names": [
+        "LogicValue"
+      ]
     },
     {
       "from": "@/schemas/evaluation",
-      "typeNames": ["BeginFormSchema"]
+      "typeNames": [
+        "BeginFormSchema"
+      ]
     },
     {
       "from": "@/schemas/lion-expression",
-      "typeNames": ["LionExpressionType"]
+      "typeNames": [
+        "LionExpressionType"
+      ]
     }
   ],
   "types": {
@@ -47,18 +72,47 @@
       "doc": "True for an expression that is a `begin` in the scope it is written in.",
       "runtimeOnly": true,
       "params": [
-        ["expression", "LionExpressionType"],
-        ["scope", "Scope | undefined"]
+        [
+          "expression",
+          "LionExpressionType"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "expression is BeginForm",
       "body": [
         "and",
         [
           "and",
-          [".call", ["global", "Array"], "isArray", "expression"],
-          ["=", ["index", "expression", 0], "begin"]
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "expression"
+          ],
+          [
+            "=",
+            [
+              "index",
+              "expression",
+              0
+            ],
+            "begin"
+          ]
         ],
-        ["not", ["declares", "scope", "begin"]]
+        [
+          "not",
+          [
+            "declares",
+            "scope",
+            "begin"
+          ]
+        ]
       ]
     },
     {
@@ -66,14 +120,32 @@
       "doc": "Evaluates its expressions in order and gives the last one's value, or an empty list when it has none. The last runs in the place of the form, so a call there is in tail position. Every expression before the last runs first, so the form waits for one as `cond` waits for a condition: one that waits for a logic variable has not run yet, and a question, while a rule, query, or find is written, holds parts that run when it is asked. The whole form waits then, and runs every expression when it runs. A question it does not need is not asked, as in plain code. A program's own `begin` is `spliced`: its forms run one at a time, as Scheme splices a top-level `begin` into the program, and so does a `begin` among them. A definition there of a value that waits names it, and the forms after it run.",
       "runtimeOnly": true,
       "params": [
-        ["form", "BeginForm"],
-        ["scope", "Scope | undefined"],
-        ["spliced", "", false]
+        [
+          "form",
+          "BeginForm"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ],
+        [
+          "spliced",
+          "",
+          false
+        ]
       ],
       "returns": "Compiled",
       "body": [
         "begin",
-        ["define-destr", "[_, ...args]", ["_", "args"], "form"],
+        [
+          "define-destr",
+          "[_, ...args]",
+          [
+            "_",
+            "args"
+          ],
+          "form"
+        ],
         [
           "define",
           "body",
@@ -83,28 +155,90 @@
             "map",
             [
               "lambda",
-              ["arg"],
+              [
+                "arg"
+              ],
               [
                 "cond",
                 [
-                  ["and", "spliced", ["isBegin", "arg", "scope"]],
-                  ["compileBegin", "arg", "scope", true]
+                  [
+                    "and",
+                    "spliced",
+                    [
+                      "isBegin",
+                      "arg",
+                      "scope"
+                    ]
+                  ],
+                  [
+                    "compileBegin",
+                    "arg",
+                    "scope",
+                    true
+                  ]
                 ],
-                ["else", ["compile", "arg", "scope"]]
+                [
+                  "else",
+                  [
+                    "compile",
+                    "arg",
+                    "scope"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "last", [".call", "body", "pop"]],
         [
-          "if",
-          ["=", "last", ["undefined"]],
-          ["begin", ["return", ["lambda", [], ["array/make"]]]]
+          "define",
+          "last",
+          [
+            ".call",
+            "body",
+            "pop"
+          ]
         ],
         [
           "if",
-          ["=", [".", "body", "length"], 0],
-          ["begin", ["return", "last"]]
+          [
+            "=",
+            "last",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "lambda",
+                [],
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "body",
+              "length"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "last"
+            ]
+          ]
         ],
         [
           "if",
@@ -115,12 +249,31 @@
               "return",
               [
                 "lambda",
-                ["environment", "depth"],
+                [
+                  "environment",
+                  "depth"
+                ],
                 [
                   "andThen",
-                  ["runAll", "body", "environment", "depth"],
+                  [
+                    "runAll",
+                    "body",
+                    "environment",
+                    "depth"
+                  ],
                   "depth",
-                  ["lambda", ["_done", "now"], ["last", "environment", "now"]]
+                  [
+                    "lambda",
+                    [
+                      "_done",
+                      "now"
+                    ],
+                    [
+                      "last",
+                      "environment",
+                      "now"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -132,15 +285,31 @@
           [
             "lambda",
             [
-              ["made", "unknown"],
-              ["at", "number"],
-              ["environment", "Environment"],
-              ["depth", "number"]
+              [
+                "made",
+                "unknown"
+              ],
+              [
+                "at",
+                "number"
+              ],
+              [
+                "environment",
+                "Environment"
+              ],
+              [
+                "depth",
+                "number"
+              ]
             ],
             [
               "cond",
               [
-                ["instanceof", "made", "LogicValue"],
+                [
+                  "instanceof",
+                  "made",
+                  "LogicValue"
+                ],
                 [
                   "resolveLogic",
                   "made",
@@ -151,7 +320,10 @@
                       "suspend",
                       "form",
                       "environment",
-                      ["global", "self"],
+                      [
+                        "global",
+                        "self"
+                      ],
                       "scope"
                     ]
                   ],
@@ -162,8 +334,15 @@
                       "toEffect",
                       [
                         "ts/call",
-                        ["global", "from"],
-                        ["number/add", "at", 1],
+                        [
+                          "global",
+                          "from"
+                        ],
+                        [
+                          "number/add",
+                          "at",
+                          1
+                        ],
                         "environment",
                         0
                       ]
@@ -175,8 +354,15 @@
                 "else",
                 [
                   "ts/call",
-                  ["global", "from"],
-                  ["number/add", "at", 1],
+                  [
+                    "global",
+                    "from"
+                  ],
+                  [
+                    "number/add",
+                    "at",
+                    1
+                  ],
                   "environment",
                   "depth"
                 ]
@@ -191,23 +377,57 @@
           [
             "lambda",
             [
-              ["first", "number"],
-              ["environment", "Environment"],
-              ["depth", "number"]
+              [
+                "first",
+                "number"
+              ],
+              [
+                "environment",
+                "Environment"
+              ],
+              [
+                "depth",
+                "number"
+              ]
             ],
             [
               "begin",
               [
                 "for",
-                ["let", "at", "first"],
-                ["number/lessThan", "at", [".", "body", "length"]],
-                ["assign", "at", "+=", 1],
+                [
+                  "let",
+                  "at",
+                  "first"
+                ],
+                [
+                  "number/lessThan",
+                  "at",
+                  [
+                    ".",
+                    "body",
+                    "length"
+                  ]
+                ],
+                [
+                  "assign",
+                  "at",
+                  "+=",
+                  1
+                ],
                 [
                   "define",
                   "value",
                   [
                     "ts/call",
-                    ["as", ["index", "body", "at"], "Compiled"],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "body",
+                        "at"
+                      ],
+                      "Compiled"
+                    ],
                     "environment",
                     "depth"
                   ]
@@ -216,8 +436,16 @@
                   "if",
                   [
                     "or",
-                    ["instanceof", "value", "Pending"],
-                    ["instanceof", "value", "LogicValue"]
+                    [
+                      "instanceof",
+                      "value",
+                      "Pending"
+                    ],
+                    [
+                      "instanceof",
+                      "value",
+                      "LogicValue"
+                    ]
                   ],
                   [
                     "begin",
@@ -229,15 +457,31 @@
                         "depth",
                         [
                           "lambda",
-                          ["made", "now"],
-                          ["after", "made", "at", "environment", "now"]
+                          [
+                            "made",
+                            "now"
+                          ],
+                          [
+                            "after",
+                            "made",
+                            "at",
+                            "environment",
+                            "now"
+                          ]
                         ]
                       ]
                     ]
                   ]
                 ]
               ],
-              ["return", ["last", "environment", "depth"]]
+              [
+                "return",
+                [
+                  "last",
+                  "environment",
+                  "depth"
+                ]
+              ]
             ],
             "unknown"
           ]
@@ -247,31 +491,25 @@
           "self",
           [
             "lambda",
-            ["environment", "depth"],
-            ["from", 0, "environment", "depth"]
+            [
+              "environment",
+              "depth"
+            ],
+            [
+              "from",
+              0,
+              "environment",
+              "depth"
+            ]
           ],
           "Compiled"
         ],
-        ["return", "self"]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "begin body length is non-negative",
-      "goal": [
-        "not",
         [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
+          "return",
+          "self"
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

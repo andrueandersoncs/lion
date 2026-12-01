@@ -47,6 +47,30 @@ export interface HardestFunctionFact {
   readonly path: string;
 }
 
+export interface SpecModuleFact {
+  readonly fnCount: number;
+  readonly path: string;
+  readonly runtimeOnlyCount: number;
+  readonly theoremCount: number;
+  readonly tier: string;
+  readonly universalTheoremCount: number;
+  readonly verifiableCount: number;
+}
+
+export interface SpecTheoremFact {
+  readonly grounded: boolean;
+  readonly name: string;
+  readonly path: string;
+  readonly universal: boolean;
+}
+
+export interface SpecTotalsFact {
+  readonly groundedTheorems: number;
+  readonly universalTheorems: number;
+  readonly verifiableFns: number;
+  readonly verifiedKernels: number;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -61,6 +85,9 @@ export interface RepoFacts {
   readonly mcpTools?: readonly string[];
   readonly readMessages?: readonly string[];
   readonly sourceFiles: readonly SourceFileFact[];
+  readonly specModules?: readonly SpecModuleFact[];
+  readonly specTheorems?: readonly SpecTheoremFact[];
+  readonly specTotals?: SpecTotalsFact;
   readonly stdlibFns: readonly string[];
   readonly versionSources: readonly VersionSourceFact[];
   readonly workspaceDeps: readonly (readonly [string, string])[];
@@ -441,11 +468,128 @@ const collectDocsCoverageData = (repoRoot: string) => {
   };
 };
 
+interface RawSpecJson {
+  readonly functions?: readonly {
+    readonly name: string;
+    readonly runtimeOnly?: boolean;
+  }[];
+  readonly imports?: readonly {
+    readonly lionAliases?: Readonly<Record<string, string>>;
+    readonly names?: readonly unknown[];
+  }[];
+  readonly theorems?: readonly {
+    readonly goal?: unknown;
+    readonly name: string;
+    readonly spec?: unknown;
+  }[];
+  readonly tier?: unknown;
+}
+
+const referencedSpecSymbols = (spec: RawSpecJson): readonly string[] => {
+  const names: string[] = (spec.functions ?? []).map((fn) => fn.name);
+  for (const imp of spec.imports ?? []) {
+    for (const alias of Object.keys(imp.lionAliases ?? {})) {
+      names.push(alias);
+    }
+    for (const sym of imp.names ?? []) {
+      if (typeof sym === "string") {
+        names.push(sym);
+      }
+    }
+  }
+  return names;
+};
+
+const analyzeSpecFile = (specsDir: string, name: string) => {
+  const relPath = `specs/${name}`;
+  const spec = readJsonFile<RawSpecJson>(join(specsDir, name));
+  const fns = spec.functions ?? [];
+  const runtimeOnlyCount = fns.filter((fn) => fn.runtimeOnly === true).length;
+  const verifiableCount = fns.length - runtimeOnlyCount;
+  const tier = typeof spec.tier === "string" ? spec.tier : "missing";
+  const symbols = referencedSpecSymbols(spec);
+  const theorems: SpecTheoremFact[] = [];
+  let groundedCount = 0;
+  let universalCount = 0;
+
+  for (const thm of spec.theorems ?? []) {
+    const txt = JSON.stringify(thm.goal ?? thm.spec ?? "");
+    const grounded = symbols.some((sym) => txt.includes(`"${sym}"`));
+    const universal = txt.includes('"exists"') || txt.includes('"forall"');
+    theorems.push({ grounded, name: thm.name, path: relPath, universal });
+    if (grounded) {
+      groundedCount += 1;
+      if (universal) {
+        universalCount += 1;
+      }
+    }
+  }
+
+  const moduleFact: SpecModuleFact = {
+    fnCount: fns.length,
+    path: relPath,
+    runtimeOnlyCount,
+    theoremCount: theorems.length,
+    tier,
+    universalTheoremCount: universalCount,
+    verifiableCount,
+  };
+  return { groundedCount, moduleFact, theorems, universalCount };
+};
+
+const collectSpecVerificationData = (repoRoot: string) => {
+  const specsDir = join(repoRoot, "specs");
+  if (!existsSync(specsDir)) {
+    return {
+      specModules: [] as SpecModuleFact[],
+      specTheorems: [] as SpecTheoremFact[],
+      specTotals: undefined as SpecTotalsFact | undefined,
+    };
+  }
+  const files = readdirSync(specsDir)
+    .filter((name) => name.endsWith(".lion.json"))
+    .sort();
+
+  const specModules: SpecModuleFact[] = [];
+  const specTheorems: SpecTheoremFact[] = [];
+  let verifiedKernels = 0;
+  let verifiableFns = 0;
+  let groundedTheorems = 0;
+  let universalTheorems = 0;
+
+  for (const name of files) {
+    const analyzed = analyzeSpecFile(specsDir, name);
+    specModules.push(analyzed.moduleFact);
+    specTheorems.push(...analyzed.theorems);
+    if (analyzed.moduleFact.tier === "verified-kernel") {
+      verifiedKernels += 1;
+    }
+    verifiableFns += analyzed.moduleFact.verifiableCount;
+    groundedTheorems += analyzed.groundedCount;
+    universalTheorems += analyzed.universalCount;
+  }
+
+  return {
+    specModules,
+    specTheorems,
+    specTotals:
+      files.length > 0
+        ? {
+            groundedTheorems,
+            universalTheorems,
+            verifiableFns,
+            verifiedKernels,
+          }
+        : undefined,
+  };
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
   const srcData = collectCoreSourceData(repoRoot);
   const docsData = collectDocsCoverageData(repoRoot);
+  const specData = collectSpecVerificationData(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -464,6 +608,11 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     mcpTools: docsData.mcpTools,
     readMessages: collectReadMessages(repoRoot),
     sourceFiles: srcData.sourceFiles,
+    specModules: specData.specModules,
+    specTheorems: specData.specTheorems,
+    ...(specData.specTotals === undefined
+      ? {}
+      : { specTotals: specData.specTotals }),
     stdlibFns,
     versionSources: [
       ...pkgData.versionSources,
@@ -526,6 +675,36 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
   }
   pushUnary(atoms, "core_message", facts.coreMessages);
   pushUnary(atoms, "read_message", facts.readMessages);
+  for (const sm of facts.specModules ?? []) {
+    atoms.push([
+      "spec_module",
+      q(sm.path),
+      q(sm.tier),
+      sm.fnCount,
+      sm.verifiableCount,
+      sm.runtimeOnlyCount,
+      sm.theoremCount,
+      sm.universalTheoremCount,
+    ]);
+  }
+  for (const st of facts.specTheorems ?? []) {
+    atoms.push([
+      "spec_theorem",
+      q(st.path),
+      q(st.name),
+      st.grounded,
+      st.universal,
+    ]);
+  }
+  if (facts.specTotals !== undefined) {
+    atoms.push([
+      "spec_totals",
+      facts.specTotals.verifiedKernels,
+      facts.specTotals.verifiableFns,
+      facts.specTotals.groundedTheorems,
+      facts.specTotals.universalTheorems,
+    ]);
+  }
   return atoms;
 };
 

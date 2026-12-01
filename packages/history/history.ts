@@ -3,6 +3,7 @@
  *
  *   bun run history write          build the model and write every page history/outputs.json names
  *   bun run history check          build the model, and fail when a check finds something or a page is out of date
+ *   bun run history plan <topic>   evaluate a plan note's Lion assertions and probes to check completion
  *   bun run history ask <lion>     evaluate a Lion expression, or a file holding one, against the model
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -11,9 +12,11 @@ import { stdlib } from "@lionlang/core/modules";
 import { Cause, Effect, Exit } from "effect";
 import { buildModel, savedModel } from "./src/model.ts";
 import { checkModel, pagesOf, writePages } from "./src/pages.ts";
+import { checkPlan } from "./src/plan.ts";
 import { REPOSITORY } from "./src/record.ts";
 
-const USAGE = "Usage: bun run history write | check | ask <expression or file>";
+const USAGE =
+  "Usage: bun run history write | check | plan <topic or file> | ask <expression or file>";
 
 /** What a command printed, and whether it succeeded. */
 interface Outcome {
@@ -46,6 +49,10 @@ const COMMANDS: Record<
       const { ok, text } = yield* checkModel(built, REPOSITORY);
       return { ok, text };
     }),
+  plan: (argument) =>
+    argument === undefined
+      ? Effect.succeed({ ok: false, text: USAGE })
+      : checkPlan(REPOSITORY, argument),
   write: () =>
     Effect.gen(function* () {
       const built = yield* buildModel(REPOSITORY);

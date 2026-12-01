@@ -1,21 +1,58 @@
 {
   "module": "autofix",
   "target": "packages/core/src/analysis/autofix.ts",
+  "tier": "compiled-module",
   "description": "Machine-applicable RFC 6902 JSON Patch quick-fixes derived from Lion static analysis (`analyze`) and Lion-written lints (`lint`).",
   "imports": [
-    { "from": "effect", "names": ["Effect"] },
-    { "from": "@/analysis/analyze", "names": ["analyze", "flattenAnalysis"] },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "@/analysis/analyze",
+      "names": [
+        "analyze",
+        "flattenAnalysis"
+      ]
+    },
     {
       "from": "@/analysis/autofix-patch",
-      "names": ["applyJsonPatches as applyJsonPatchesKernel", "valueAtPointer"],
-      "typeNames": ["JsonPatchOp as AutofixJsonPatchOp"]
+      "names": [
+        "applyJsonPatches as applyJsonPatchesKernel",
+        "valueAtPointer"
+      ],
+      "typeNames": [
+        "JsonPatchOp as AutofixJsonPatchOp"
+      ]
     },
-    { "from": "@/analysis/lint", "names": ["lint"] },
-    { "from": "@/modules", "names": ["stdlib"] },
-    { "from": "@/schemas/lion-expression", "typeNames": ["LionExpressionType"] }
+    {
+      "from": "@/analysis/lint",
+      "names": [
+        "lint"
+      ]
+    },
+    {
+      "from": "@/modules",
+      "names": [
+        "stdlib"
+      ]
+    },
+    {
+      "from": "@/schemas/lion-expression",
+      "typeNames": [
+        "LionExpressionType"
+      ]
+    }
   ],
   "reExports": [
-    { "from": "@/analysis/autofix-patch", "typeNames": ["JsonPatchOp"] }
+    {
+      "from": "@/analysis/autofix-patch",
+      "typeNames": [
+        "JsonPatchOp"
+      ]
+    }
   ],
   "interfaces": {
     "AutoFix": "{\n  readonly at: string;\n  readonly message: string;\n  readonly patch: readonly JsonPatchOp[];\n  readonly severity: \"error\" | \"warning\";\n}",
@@ -29,13 +66,19 @@
       "name": "DID_YOU_MEAN",
       "export": false,
       "runtimeOnly": true,
-      "value": ["regex", "Did you mean \"([^\"]+)\"\\?"]
+      "value": [
+        "regex",
+        "Did you mean \"([^\"]+)\"\\?"
+      ]
     },
     {
       "name": "BARE_CALL_SUGGESTION",
       "export": false,
       "runtimeOnly": true,
-      "value": ["regex", "Did you mean \"([^\"]+)\""]
+      "value": [
+        "regex",
+        "Did you mean \"([^\"]+)\""
+      ]
     },
     {
       "name": "applyJsonPatches",
@@ -50,10 +93,23 @@
       "doc": "Builds a single RFC 6902 replace AutoFix record.",
       "export": false,
       "params": [
-        ["at", "string"],
-        ["message", "string"],
-        ["value", "unknown"],
-        ["severity", "\"error\" | \"warning\"", "warning"]
+        [
+          "at",
+          "string"
+        ],
+        [
+          "message",
+          "string"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "severity",
+          "\"error\" | \"warning\"",
+          "warning"
+        ]
       ],
       "returns": "AutoFix",
       "body": {
@@ -61,7 +117,11 @@
         "message": "message",
         "patch": [
           "array/make",
-          { "op": "replace", "path": "at", "value": "value" }
+          {
+            "op": "replace",
+            "path": "at",
+            "value": "value"
+          }
         ],
         "severity": "severity"
       }
@@ -71,27 +131,77 @@
       "doc": "Wraps multi-goal `query` or `find` forms in an explicit `[\"and\", ...]` conjunction.",
       "export": false,
       "nullAsUndefined": true,
-      "params": [["target", "readonly unknown[]"]],
+      "params": [
+        [
+          "target",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "cond",
         [
           [
             "and",
-            ["=", ["array/at", "target", 0], "query"],
-            ["number/greaterThanOrEqualTo", ["array/length", "target"], 3]
+            [
+              "=",
+              [
+                "array/at",
+                "target",
+                0
+              ],
+              "query"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "array/length",
+                "target"
+              ],
+              3
+            ]
           ],
           [
             "begin",
-            ["define", "last", ["array/at", "target", -1]],
-            ["define", "hasOptions", ["value/object?", "last"]],
+            [
+              "define",
+              "last",
+              [
+                "array/at",
+                "target",
+                -1
+              ]
+            ],
+            [
+              "define",
+              "hasOptions",
+              [
+                "value/object?",
+                "last"
+              ]
+            ],
             [
               "define",
               "goals",
               [
                 "cond",
-                ["hasOptions", ["array/slice", "target", 1, -1]],
-                ["else", ["array/slice", "target", 1]]
+                [
+                  "hasOptions",
+                  [
+                    "array/slice",
+                    "target",
+                    1,
+                    -1
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/slice",
+                    "target",
+                    1
+                  ]
+                ]
               ]
             ],
             [
@@ -101,7 +211,14 @@
                 [
                   "array/make",
                   "query",
-                  ["array/concat", ["array/make", "and"], "goals"],
+                  [
+                    "array/concat",
+                    [
+                      "array/make",
+                      "and"
+                    ],
+                    "goals"
+                  ],
                   "last"
                 ]
               ],
@@ -110,7 +227,14 @@
                 [
                   "array/make",
                   "query",
-                  ["array/concat", ["array/make", "and"], "goals"]
+                  [
+                    "array/concat",
+                    [
+                      "array/make",
+                      "and"
+                    ],
+                    "goals"
+                  ]
                 ]
               ]
             ]
@@ -119,21 +243,50 @@
         [
           [
             "and",
-            ["=", ["array/at", "target", 0], "find"],
-            ["number/greaterThanOrEqualTo", ["array/length", "target"], 4]
+            [
+              "=",
+              [
+                "array/at",
+                "target",
+                0
+              ],
+              "find"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "array/length",
+                "target"
+              ],
+              4
+            ]
           ],
           [
             "array/make",
             "find",
-            ["array/at", "target", 1],
+            [
+              "array/at",
+              "target",
+              1
+            ],
             [
               "array/concat",
-              ["array/make", "and"],
-              ["array/slice", "target", 2]
+              [
+                "array/make",
+                "and"
+              ],
+              [
+                "array/slice",
+                "target",
+                2
+              ]
             ]
           ]
         ],
-        ["else", null]
+        [
+          "else",
+          null
+        ]
       ]
     },
     {
@@ -142,33 +295,71 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["program", "unknown"],
-        ["at", "string"],
-        ["warning", "string"]
+        [
+          "program",
+          "unknown"
+        ],
+        [
+          "at",
+          "string"
+        ],
+        [
+          "warning",
+          "string"
+        ]
       ],
       "returns": "AutoFix | undefined",
       "body": [
         "begin",
-        ["define", "target", ["valueAtPointer", "program", "at"]],
+        [
+          "define",
+          "target",
+          [
+            "valueAtPointer",
+            "program",
+            "at"
+          ]
+        ],
         [
           "if",
           [
             "and",
-            ["value/array?", "target"],
-            ["number/greaterThan", ["array/length", "target"], 0]
+            [
+              "value/array?",
+              "target"
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "target"
+              ],
+              0
+            ]
           ],
           [
             "begin",
             [
               "if",
-              ["string/includes", "warning", "write [\"array/make\""],
+              [
+                "string/includes",
+                "warning",
+                "write [\"array/make\""
+              ],
               [
                 "return",
                 [
                   "replaceFix",
                   "at",
                   "warning",
-                  ["array/make", "array/make", ["spread", "target"]]
+                  [
+                    "array/make",
+                    "array/make",
+                    [
+                      "spread",
+                      "target"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -181,13 +372,39 @@
               ],
               [
                 "begin",
-                ["define", "wrapped", ["wrapMultiGoals", "target"]],
+                [
+                  "define",
+                  "wrapped",
+                  [
+                    "wrapMultiGoals",
+                    "target"
+                  ]
+                ],
                 [
                   "return",
                   [
                     "cond",
-                    [["=", "wrapped", ["undefined"]], ["undefined"]],
-                    ["else", ["replaceFix", "at", "warning", "wrapped"]]
+                    [
+                      [
+                        "=",
+                        "wrapped",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "replaceFix",
+                        "at",
+                        "warning",
+                        "wrapped"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -201,12 +418,33 @@
             [
               [
                 "and",
-                ["string/includes", "warning", "unquoted logic variable"],
-                ["value/string?", "target"]
+                [
+                  "string/includes",
+                  "warning",
+                  "unquoted logic variable"
+                ],
+                [
+                  "value/string?",
+                  "target"
+                ]
               ],
-              ["replaceFix", "at", "warning", ["array/make", "quote", "target"]]
+              [
+                "replaceFix",
+                "at",
+                "warning",
+                [
+                  "array/make",
+                  "quote",
+                  "target"
+                ]
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -216,16 +454,43 @@
       "doc": "Extracts Did-you-mean replacement fixes from a flattened static-analysis node.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["node", "ReturnType<typeof flattenAnalysis>[number]"]],
+      "params": [
+        [
+          "node",
+          "ReturnType<typeof flattenAnalysis>[number]"
+        ]
+      ],
       "returns": "readonly AutoFix[]",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["value/string?", [".", "node", "value"]]],
-          ["return", ["array/make"]]
+          [
+            "not",
+            [
+              "value/string?",
+              [
+                ".",
+                "node",
+                "value"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
         ],
-        ["define", "out", ["array/make"], "AutoFix[]"],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "AutoFix[]"
+        ],
         [
           "define",
           "checks",
@@ -235,13 +500,21 @@
               "array/make",
               [
                 "array/make",
-                [".", "node", "diagnostic"],
+                [
+                  ".",
+                  "node",
+                  "diagnostic"
+                ],
                 "DID_YOU_MEAN",
                 "error"
               ],
               [
                 "array/make",
-                [".", "node", "warning"],
+                [
+                  ".",
+                  "node",
+                  "warning"
+                ],
                 "BARE_CALL_SUGGESTION",
                 "warning"
               ]
@@ -251,38 +524,94 @@
         ],
         [
           "for-of",
-          ["text", "re", "severity"],
+          [
+            "text",
+            "re",
+            "severity"
+          ],
           "checks",
           [
             "define",
             "match",
             [
               "cond",
-              [["=", "text", ["undefined"]], ["null"]],
-              ["else", [".call", "re", "exec", "text"]]
+              [
+                [
+                  "=",
+                  "text",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "null"
+                ]
+              ],
+              [
+                "else",
+                [
+                  ".call",
+                  "re",
+                  "exec",
+                  "text"
+                ]
+              ]
             ]
           ],
           [
             "if",
             [
               "and",
-              ["not", ["=", ["?.", "match", "[1]"], ["undefined"]]],
-              ["not", ["=", "text", ["undefined"]]]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "?.",
+                    "match",
+                    "[1]"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "text",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
             [
               "array/push!",
               "out",
               [
                 "replaceFix",
-                [".", "node", "pointer"],
+                [
+                  ".",
+                  "node",
+                  "pointer"
+                ],
                 "text",
-                ["index", "match", 1],
+                [
+                  "index",
+                  "match",
+                  1
+                ],
                 "severity"
               ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -290,8 +619,15 @@
       "doc": "Analyzes and lints `program`, returning deterministic RFC 6902 JSON Patch quick-fixes for fixable errors and warnings.",
       "runtimeOnly": true,
       "params": [
-        ["program", "unknown"],
-        ["options", "SuggestFixesOptions", {}]
+        [
+          "program",
+          "unknown"
+        ],
+        [
+          "options",
+          "SuggestFixesOptions",
+          {}
+        ]
       ],
       "returns": "Effect.Effect<readonly AutoFix[]>",
       "body": [
@@ -299,21 +635,52 @@
         [
           "lint",
           "program",
-          ["??", [".", "options", "declared"], ["array/make"]]
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "declared"
+            ],
+            [
+              "array/make"
+            ]
+          ]
         ],
         [
           "lambda",
-          ["lints"],
+          [
+            "lints"
+          ],
           [
             "begin",
-            ["define", "fixes", ["array/make"], "AutoFix[]"],
-            ["define", "seen", ["set/new", "string"]],
+            [
+              "define",
+              "fixes",
+              [
+                "array/make"
+              ],
+              "AutoFix[]"
+            ],
+            [
+              "define",
+              "seen",
+              [
+                "set/new",
+                "string"
+              ]
+            ],
             [
               "define",
               "push",
               [
                 "lambda",
-                [["fix", "AutoFix"]],
+                [
+                  [
+                    "fix",
+                    "AutoFix"
+                  ]
+                ],
                 [
                   "begin",
                   [
@@ -321,18 +688,44 @@
                     "key",
                     [
                       "template",
-                      [".", "fix", "at"],
+                      [
+                        ".",
+                        "fix",
+                        "at"
+                      ],
                       ":",
-                      ["object/json-stringify", [".", "fix", "patch"]]
+                      [
+                        "object/json-stringify",
+                        [
+                          ".",
+                          "fix",
+                          "patch"
+                        ]
+                      ]
                     ]
                   ],
                   [
                     "if",
-                    ["not", ["set/has?", "seen", "key"]],
+                    [
+                      "not",
+                      [
+                        "set/has?",
+                        "seen",
+                        "key"
+                      ]
+                    ],
                     [
                       "begin",
-                      ["set/add!", "seen", "key"],
-                      ["array/push!", "fixes", "fix"]
+                      [
+                        "set/add!",
+                        "seen",
+                        "key"
+                      ],
+                      [
+                        "array/push!",
+                        "fixes",
+                        "fix"
+                      ]
                     ]
                   ]
                 ]
@@ -343,15 +736,41 @@
               "tree",
               [
                 "analyze",
-                ["as", "program", "LionExpressionType"],
-                ["??", [".", "options", "environment"], "stdlib"]
+                [
+                  "as",
+                  "program",
+                  "LionExpressionType"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "options",
+                    "environment"
+                  ],
+                  "stdlib"
+                ]
               ]
             ],
             [
               "for-of",
               "node",
-              ["flattenAnalysis", "tree"],
-              ["for-of", "fix", ["fixFromNode", "node"], ["push", "fix"]]
+              [
+                "flattenAnalysis",
+                "tree"
+              ],
+              [
+                "for-of",
+                "fix",
+                [
+                  "fixFromNode",
+                  "node"
+                ],
+                [
+                  "push",
+                  "fix"
+                ]
+              ]
             ],
             [
               "for-of",
@@ -363,11 +782,35 @@
                 [
                   "fixForLint",
                   "program",
-                  [".", "item", "at"],
-                  [".", "item", "warning"]
+                  [
+                    ".",
+                    "item",
+                    "at"
+                  ],
+                  [
+                    ".",
+                    "item",
+                    "warning"
+                  ]
                 ]
               ],
-              ["if", ["not", ["=", "fix", ["undefined"]]], ["push", "fix"]]
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "fix",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "push",
+                  "fix"
+                ]
+              ]
             ],
             [
               "return",
@@ -377,8 +820,24 @@
                 "sort",
                 [
                   "lambda",
-                  ["a", "b"],
-                  [".call", [".", "a", "at"], "localeCompare", [".", "b", "at"]]
+                  [
+                    "a",
+                    "b"
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "a",
+                      "at"
+                    ],
+                    "localeCompare",
+                    [
+                      ".",
+                      "b",
+                      "at"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -399,8 +858,16 @@
             [
               "array/make",
               "query",
-              ["array/make", "p", "v"],
-              ["array/make", "q", "v"]
+              [
+                "array/make",
+                "p",
+                "v"
+              ],
+              [
+                "array/make",
+                "q",
+                "v"
+              ]
             ]
           ],
           [
@@ -409,8 +876,16 @@
             [
               "array/make",
               "and",
-              ["array/make", "p", "v"],
-              ["array/make", "q", "v"]
+              [
+                "array/make",
+                "p",
+                "v"
+              ],
+              [
+                "array/make",
+                "q",
+                "v"
+              ]
             ]
           ]
         ],
@@ -421,9 +896,19 @@
             [
               "array/make",
               "query",
-              ["array/make", "p", "v"],
-              ["array/make", "q", "v"],
-              { "limit": 5 }
+              [
+                "array/make",
+                "p",
+                "v"
+              ],
+              [
+                "array/make",
+                "q",
+                "v"
+              ],
+              {
+                "limit": 5
+              }
             ]
           ],
           [
@@ -432,10 +917,20 @@
             [
               "array/make",
               "and",
-              ["array/make", "p", "v"],
-              ["array/make", "q", "v"]
+              [
+                "array/make",
+                "p",
+                "v"
+              ],
+              [
+                "array/make",
+                "q",
+                "v"
+              ]
             ],
-            { "limit": 5 }
+            {
+              "limit": 5
+            }
           ]
         ],
         [
@@ -446,8 +941,16 @@
               "array/make",
               "find",
               "v",
-              ["array/make", "p", "v"],
-              ["array/make", "q", "v"]
+              [
+                "array/make",
+                "p",
+                "v"
+              ],
+              [
+                "array/make",
+                "q",
+                "v"
+              ]
             ]
           ],
           [
@@ -457,8 +960,16 @@
             [
               "array/make",
               "and",
-              ["array/make", "p", "v"],
-              ["array/make", "q", "v"]
+              [
+                "array/make",
+                "p",
+                "v"
+              ],
+              [
+                "array/make",
+                "q",
+                "v"
+              ]
             ]
           ]
         ]
@@ -468,14 +979,52 @@
       "name": "replaceFix emits a single RFC 6902 replace op targeting the exact diagnostic pointer",
       "goal": [
         "begin",
-        ["define", "fx", ["replaceFix", "/0", "bad", "good", "error"]],
+        [
+          "define",
+          "fx",
+          [
+            "replaceFix",
+            "/0",
+            "bad",
+            "good",
+            "error"
+          ]
+        ],
         [
           "and",
-          ["=", ["object/get", "fx", "at", ""], "/0"],
-          ["=", ["object/get", "fx", "severity", ""], "error"],
           [
             "=",
-            ["array/length", ["object/get", "fx", "patch", ["array/make"]]],
+            [
+              "object/get",
+              "fx",
+              "at",
+              ""
+            ],
+            "/0"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "fx",
+              "severity",
+              ""
+            ],
+            "error"
+          ],
+          [
+            "=",
+            [
+              "array/length",
+              [
+                "object/get",
+                "fx",
+                "patch",
+                [
+                  "array/make"
+                ]
+              ]
+            ],
             1
           ]
         ]

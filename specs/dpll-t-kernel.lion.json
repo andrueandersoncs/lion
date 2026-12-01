@@ -1,6 +1,7 @@
 {
   "module": "dpll-t-kernel",
   "target": "packages/core/src/logic/dpll-t-kernel.ts",
+  "tier": "verified-kernel",
   "dynamicTypes": true,
   "description": "Verified DPLL(T) proof-kernel checkers: canonical clause keys, constant-false constraint guard, forall-inst axiom membership, theory atom binding, and lemma shape validation.",
   "imports": [
@@ -10,14 +11,23 @@
         "isPlainObject": "value/object?",
         "sameValue": "value/equals?"
       },
-      "names": ["isPlainObject", "ownGet", "sameValue"]
+      "names": [
+        "isPlainObject",
+        "ownGet",
+        "sameValue"
+      ]
     }
   ],
   "functions": [
     {
       "name": "clauseKey",
       "doc": "Canonical permutation-invariant string key for an integer DIMACS clause.",
-      "params": [["clause", "readonly number[]"]],
+      "params": [
+        [
+          "clause",
+          "readonly number[]"
+        ]
+      ],
       "returns": "string",
       "body": [
         "string/join",
@@ -26,9 +36,29 @@
           [
             "array/sort",
             "clause",
-            ["lambda", ["a", "b"], ["number/lessThan", "a", "b"]]
+            [
+              "lambda",
+              [
+                "a",
+                "b"
+              ],
+              [
+                "number/lessThan",
+                "a",
+                "b"
+              ]
+            ]
           ],
-          ["lambda", ["lit"], ["number/toString", "lit"]]
+          [
+            "lambda",
+            [
+              "lit"
+            ],
+            [
+              "number/toString",
+              "lit"
+            ]
+          ]
         ],
         ","
       ]
@@ -36,19 +66,54 @@
     {
       "name": "isValidDpllTLemmaShape",
       "doc": "Validates that a DPLL(T) lemma entry is a plain object carrying an integer DIMACS clause.",
-      "params": [["lemma", "unknown"]],
+      "params": [
+        [
+          "lemma",
+          "unknown"
+        ]
+      ],
       "returns": "lemma is { readonly certificate: unknown; readonly clause: readonly number[] }",
       "body": [
         "and",
-        ["isPlainObject", "lemma"],
-        ["value/array?", ["object/get", "lemma", "clause", null]],
+        [
+          "isPlainObject",
+          "lemma"
+        ],
+        [
+          "value/array?",
+          [
+            "object/get",
+            "lemma",
+            "clause",
+            null
+          ]
+        ],
         [
           "array/every?",
-          ["object/get", "lemma", "clause", ["array/make"]],
+          [
+            "object/get",
+            "lemma",
+            "clause",
+            [
+              "array/make"
+            ]
+          ],
           [
             "lambda",
-            ["lit"],
-            ["and", ["value/number?", "lit"], ["value/integer?", "lit"]]
+            [
+              "lit"
+            ],
+            [
+              "and",
+              [
+                "value/number?",
+                "lit"
+              ],
+              [
+                "value/integer?",
+                "lit"
+              ]
+            ]
           ]
         ]
       ]
@@ -57,25 +122,72 @@
       "name": "checkAxiomMembership",
       "doc": "Checks that a `forall-inst` lemma's `(vars, body)` pair belongs to the declared SMT axioms.",
       "params": [
-        ["cert", "Record<string, unknown>"],
-        ["axioms", "readonly unknown[]"]
+        [
+          "cert",
+          "Record<string, unknown>"
+        ],
+        [
+          "axioms",
+          "readonly unknown[]"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "cVars", ["object/get", "cert", "vars", null]],
-        ["define", "cBody", ["object/get", "cert", "body", null]],
+        [
+          "define",
+          "cVars",
+          [
+            "object/get",
+            "cert",
+            "vars",
+            null
+          ]
+        ],
+        [
+          "define",
+          "cBody",
+          [
+            "object/get",
+            "cert",
+            "body",
+            null
+          ]
+        ],
         [
           "array/some?",
           "axioms",
           [
             "lambda",
-            ["ax"],
+            [
+              "ax"
+            ],
             [
               "and",
-              ["isPlainObject", "ax"],
-              ["sameValue", ["object/get", "ax", "vars", null], "cVars"],
-              ["sameValue", ["object/get", "ax", "body", null], "cBody"]
+              [
+                "isPlainObject",
+                "ax"
+              ],
+              [
+                "sameValue",
+                [
+                  "object/get",
+                  "ax",
+                  "vars",
+                  null
+                ],
+                "cVars"
+              ],
+              [
+                "sameValue",
+                [
+                  "object/get",
+                  "ax",
+                  "body",
+                  null
+                ],
+                "cBody"
+              ]
             ]
           ]
         ]
@@ -84,40 +196,135 @@
     {
       "name": "isFalseConstantConstraint",
       "doc": "Checks whether a linear constraint line is a zero-variable contradiction (`0 > c` with `c <= 0`, `0 >= c` with `c < 0`, or `0 = c` with `c !== 0`).",
-      "params": [["line", "unknown"]],
+      "params": [
+        [
+          "line",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["isPlainObject", "line"]], false],
+        [
+          [
+            "not",
+            [
+              "isPlainObject",
+              "line"
+            ]
+          ],
+          false
+        ],
         [
           "else",
           [
             "begin",
-            ["define", "sumObj", ["object/get", "line", "sum", null]],
-            ["define", "cVal", ["object/get", "line", "constant", null]],
-            ["define", "rel", ["object/get", "line", "relation", null]],
+            [
+              "define",
+              "sumObj",
+              [
+                "object/get",
+                "line",
+                "sum",
+                null
+              ]
+            ],
+            [
+              "define",
+              "cVal",
+              [
+                "object/get",
+                "line",
+                "constant",
+                null
+              ]
+            ],
+            [
+              "define",
+              "rel",
+              [
+                "object/get",
+                "line",
+                "relation",
+                null
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "or",
-                  ["not", ["isPlainObject", "sumObj"]],
+                  [
+                    "not",
+                    [
+                      "isPlainObject",
+                      "sumObj"
+                    ]
+                  ],
                   [
                     "number/greaterThan",
-                    ["array/length", ["object/keys", "sumObj"]],
+                    [
+                      "array/length",
+                      [
+                        "object/keys",
+                        "sumObj"
+                      ]
+                    ],
                     0
                   ],
-                  ["not", ["value/number?", "cVal"]]
+                  [
+                    "not",
+                    [
+                      "value/number?",
+                      "cVal"
+                    ]
+                  ]
                 ],
                 false
               ],
               [
-                ["value/equals?", "rel", ">"],
-                ["number/lessThanOrEqualTo", "cVal", 0]
+                [
+                  "value/equals?",
+                  "rel",
+                  ">"
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "cVal",
+                  0
+                ]
               ],
-              [["value/equals?", "rel", ">="], ["number/lessThan", "cVal", 0]],
-              [["value/equals?", "rel", "="], ["not", ["=", "cVal", 0]]],
-              ["else", false]
+              [
+                [
+                  "value/equals?",
+                  "rel",
+                  ">="
+                ],
+                [
+                  "number/lessThan",
+                  "cVal",
+                  0
+                ]
+              ],
+              [
+                [
+                  "value/equals?",
+                  "rel",
+                  "="
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "cVal",
+                    0
+                  ]
+                ]
+              ],
+              [
+                "else",
+                false
+              ]
             ]
           ]
         ]
@@ -127,20 +334,40 @@
       "name": "checkArrayAtomBinding",
       "doc": "Verifies that an `array-axiom` lemma's `readTerm` matches an atom in its clause.",
       "params": [
-        ["clause", "readonly number[]"],
-        ["cert", "Record<string, unknown>"],
-        ["atoms", "Readonly<Record<string, unknown>>"]
+        [
+          "clause",
+          "readonly number[]"
+        ],
+        [
+          "cert",
+          "Record<string, unknown>"
+        ],
+        [
+          "atoms",
+          "Readonly<Record<string, unknown>>"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "rTerm", ["object/get", "cert", "readTerm", null]],
+        [
+          "define",
+          "rTerm",
+          [
+            "object/get",
+            "cert",
+            "readTerm",
+            null
+          ]
+        ],
         [
           "array/some?",
           "clause",
           [
             "lambda",
-            ["lit"],
+            [
+              "lit"
+            ],
             [
               "begin",
               [
@@ -149,14 +376,32 @@
                 [
                   "object/get",
                   "atoms",
-                  ["number/toString", ["number/absolute", "lit"]],
+                  [
+                    "number/toString",
+                    [
+                      "number/absolute",
+                      "lit"
+                    ]
+                  ],
                   null
                 ]
               ],
               [
                 "and",
-                ["value/array?", "atom"],
-                ["sameValue", ["array/at", "atom", 1, null], "rTerm"]
+                [
+                  "value/array?",
+                  "atom"
+                ],
+                [
+                  "sameValue",
+                  [
+                    "array/at",
+                    "atom",
+                    1,
+                    null
+                  ],
+                  "rTerm"
+                ]
               ]
             ]
           ]
@@ -167,21 +412,50 @@
       "name": "checkAdtAtomBinding",
       "doc": "Verifies that an `adt-axiom` lemma's `(lhs, rhs)` pair matches an equality atom in its clause.",
       "params": [
-        ["clause", "readonly number[]"],
-        ["cert", "Record<string, unknown>"],
-        ["atoms", "Readonly<Record<string, unknown>>"]
+        [
+          "clause",
+          "readonly number[]"
+        ],
+        [
+          "cert",
+          "Record<string, unknown>"
+        ],
+        [
+          "atoms",
+          "Readonly<Record<string, unknown>>"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "cLhs", ["object/get", "cert", "lhs", null]],
-        ["define", "cRhs", ["object/get", "cert", "rhs", null]],
+        [
+          "define",
+          "cLhs",
+          [
+            "object/get",
+            "cert",
+            "lhs",
+            null
+          ]
+        ],
+        [
+          "define",
+          "cRhs",
+          [
+            "object/get",
+            "cert",
+            "rhs",
+            null
+          ]
+        ],
         [
           "array/some?",
           "clause",
           [
             "lambda",
-            ["lit"],
+            [
+              "lit"
+            ],
             [
               "begin",
               [
@@ -190,15 +464,42 @@
                 [
                   "object/get",
                   "atoms",
-                  ["number/toString", ["number/absolute", "lit"]],
+                  [
+                    "number/toString",
+                    [
+                      "number/absolute",
+                      "lit"
+                    ]
+                  ],
                   null
                 ]
               ],
               [
                 "and",
-                ["value/array?", "atom"],
-                ["sameValue", ["array/at", "atom", 1, null], "cLhs"],
-                ["sameValue", ["array/at", "atom", 2, null], "cRhs"]
+                [
+                  "value/array?",
+                  "atom"
+                ],
+                [
+                  "sameValue",
+                  [
+                    "array/at",
+                    "atom",
+                    1,
+                    null
+                  ],
+                  "cLhs"
+                ],
+                [
+                  "sameValue",
+                  [
+                    "array/at",
+                    "atom",
+                    2,
+                    null
+                  ],
+                  "cRhs"
+                ]
               ]
             ]
           ]
@@ -213,22 +514,36 @@
         "not",
         [
           "exists",
-          ["?c"],
+          [
+            "?c"
+          ],
           [
             "and",
-            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["number/lessThanOrEqualTo", "?c", 0],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?c",
+                  0
+                ],
                 [
                   "not",
                   [
                     "=",
                     [
                       "isFalseConstantConstraint",
-                      { "constant": "?c", "relation": ">", "sum": {} }
+                      {
+                        "constant": "?c",
+                        "relation": ">",
+                        "sum": {}
+                      }
                     ],
                     true
                   ]
@@ -236,14 +551,22 @@
               ],
               [
                 "and",
-                ["number/greaterThan", "?c", 0],
+                [
+                  "number/greaterThan",
+                  "?c",
+                  0
+                ],
                 [
                   "not",
                   [
                     "=",
                     [
                       "isFalseConstantConstraint",
-                      { "constant": "?c", "relation": ">", "sum": {} }
+                      {
+                        "constant": "?c",
+                        "relation": ">",
+                        "sum": {}
+                      }
                     ],
                     false
                   ]
@@ -251,14 +574,22 @@
               ],
               [
                 "and",
-                ["number/lessThan", "?c", 0],
+                [
+                  "number/lessThan",
+                  "?c",
+                  0
+                ],
                 [
                   "not",
                   [
                     "=",
                     [
                       "isFalseConstantConstraint",
-                      { "constant": "?c", "relation": ">=", "sum": {} }
+                      {
+                        "constant": "?c",
+                        "relation": ">=",
+                        "sum": {}
+                      }
                     ],
                     true
                   ]
@@ -266,14 +597,22 @@
               ],
               [
                 "and",
-                ["number/greaterThanOrEqualTo", "?c", 0],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?c",
+                  0
+                ],
                 [
                   "not",
                   [
                     "=",
                     [
                       "isFalseConstantConstraint",
-                      { "constant": "?c", "relation": ">=", "sum": {} }
+                      {
+                        "constant": "?c",
+                        "relation": ">=",
+                        "sum": {}
+                      }
                     ],
                     false
                   ]
@@ -285,7 +624,13 @@
                   "=",
                   [
                     "isFalseConstantConstraint",
-                    { "constant": "?c", "relation": ">", "sum": { "x": 1 } }
+                    {
+                      "constant": "?c",
+                      "relation": ">",
+                      "sum": {
+                        "x": 1
+                      }
+                    }
                   ],
                   false
                 ]
@@ -301,13 +646,51 @@
         "and",
         [
           "=",
-          ["clauseKey", ["quote", [3, -1, 2]]],
-          ["clauseKey", ["quote", [-1, 2, 3]]]
+          [
+            "clauseKey",
+            [
+              "quote",
+              [
+                3,
+                -1,
+                2
+              ]
+            ]
+          ],
+          [
+            "clauseKey",
+            [
+              "quote",
+              [
+                -1,
+                2,
+                3
+              ]
+            ]
+          ]
         ],
         [
           "=",
-          ["clauseKey", ["quote", [1, -2]]],
-          ["clauseKey", ["quote", [-2, 1]]]
+          [
+            "clauseKey",
+            [
+              "quote",
+              [
+                1,
+                -2
+              ]
+            ]
+          ],
+          [
+            "clauseKey",
+            [
+              "quote",
+              [
+                -2,
+                1
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -319,10 +702,40 @@
           "=",
           [
             "checkAxiomMembership",
-            { "body": ["quote", ["=", "x", "x"]], "vars": ["quote", ["x"]] },
+            {
+              "body": [
+                "quote",
+                [
+                  "=",
+                  "x",
+                  "x"
+                ]
+              ],
+              "vars": [
+                "quote",
+                [
+                  "x"
+                ]
+              ]
+            },
             [
               "array/make",
-              { "body": ["quote", ["=", "x", "x"]], "vars": ["quote", ["x"]] }
+              {
+                "body": [
+                  "quote",
+                  [
+                    "=",
+                    "x",
+                    "x"
+                  ]
+                ],
+                "vars": [
+                  "quote",
+                  [
+                    "x"
+                  ]
+                ]
+              }
             ]
           ],
           true
@@ -331,10 +744,40 @@
           "=",
           [
             "checkAxiomMembership",
-            { "body": ["quote", ["=", "x", 0]], "vars": ["quote", ["x"]] },
+            {
+              "body": [
+                "quote",
+                [
+                  "=",
+                  "x",
+                  0
+                ]
+              ],
+              "vars": [
+                "quote",
+                [
+                  "x"
+                ]
+              ]
+            },
             [
               "array/make",
-              { "body": ["quote", ["=", "x", "x"]], "vars": ["quote", ["x"]] }
+              {
+                "body": [
+                  "quote",
+                  [
+                    "=",
+                    "x",
+                    "x"
+                  ]
+                ],
+                "vars": [
+                  "quote",
+                  [
+                    "x"
+                  ]
+                ]
+              }
             ]
           ],
           false
@@ -349,9 +792,36 @@
           "=",
           [
             "checkArrayAtomBinding",
-            ["quote", [-1]],
-            { "readTerm": ["quote", ["select", "a", "i"]] },
-            { "1": ["quote", ["=", ["select", "a", "i"], "v"]] }
+            [
+              "quote",
+              [
+                -1
+              ]
+            ],
+            {
+              "readTerm": [
+                "quote",
+                [
+                  "select",
+                  "a",
+                  "i"
+                ]
+              ]
+            },
+            {
+              "1": [
+                "quote",
+                [
+                  "=",
+                  [
+                    "select",
+                    "a",
+                    "i"
+                  ],
+                  "v"
+                ]
+              ]
+            }
           ],
           true
         ],
@@ -359,9 +829,36 @@
           "=",
           [
             "checkArrayAtomBinding",
-            ["quote", [-1]],
-            { "readTerm": ["quote", ["select", "b", "i"]] },
-            { "1": ["quote", ["=", ["select", "a", "i"], "v"]] }
+            [
+              "quote",
+              [
+                -1
+              ]
+            ],
+            {
+              "readTerm": [
+                "quote",
+                [
+                  "select",
+                  "b",
+                  "i"
+                ]
+              ]
+            },
+            {
+              "1": [
+                "quote",
+                [
+                  "=",
+                  [
+                    "select",
+                    "a",
+                    "i"
+                  ],
+                  "v"
+                ]
+              ]
+            }
           ],
           false
         ],
@@ -369,9 +866,44 @@
           "=",
           [
             "checkAdtAtomBinding",
-            ["quote", [-2]],
-            { "lhs": ["quote", ["cons", "h", "t"]], "rhs": ["quote", ["nil"]] },
-            { "2": ["quote", ["=", ["cons", "h", "t"], ["nil"]]] }
+            [
+              "quote",
+              [
+                -2
+              ]
+            ],
+            {
+              "lhs": [
+                "quote",
+                [
+                  "cons",
+                  "h",
+                  "t"
+                ]
+              ],
+              "rhs": [
+                "quote",
+                [
+                  "nil"
+                ]
+              ]
+            },
+            {
+              "2": [
+                "quote",
+                [
+                  "=",
+                  [
+                    "cons",
+                    "h",
+                    "t"
+                  ],
+                  [
+                    "nil"
+                  ]
+                ]
+              ]
+            }
           ],
           true
         ],
@@ -379,9 +911,44 @@
           "=",
           [
             "checkAdtAtomBinding",
-            ["quote", [-2]],
-            { "lhs": ["quote", ["cons", "x", "y"]], "rhs": ["quote", ["nil"]] },
-            { "2": ["quote", ["=", ["cons", "h", "t"], ["nil"]]] }
+            [
+              "quote",
+              [
+                -2
+              ]
+            ],
+            {
+              "lhs": [
+                "quote",
+                [
+                  "cons",
+                  "x",
+                  "y"
+                ]
+              ],
+              "rhs": [
+                "quote",
+                [
+                  "nil"
+                ]
+              ]
+            },
+            {
+              "2": [
+                "quote",
+                [
+                  "=",
+                  [
+                    "cons",
+                    "h",
+                    "t"
+                  ],
+                  [
+                    "nil"
+                  ]
+                ]
+              ]
+            }
           ],
           false
         ]

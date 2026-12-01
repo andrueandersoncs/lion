@@ -1,41 +1,64 @@
 {
   "module": "eval-profile",
   "target": "packages/core/src/evaluation/profile.ts",
+  "tier": "compiled-module",
   "description": "Runtime execution profiler tracking function call counts, time, and allocation hotspots.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/evaluation/evaluate",
-      "names": ["runWithMetrics"],
-      "typeNames": ["RunOptions"]
+      "names": [
+        "runWithMetrics"
+      ],
+      "typeNames": [
+        "RunOptions"
+      ]
     },
     {
       "from": "@/evaluation/sandbox",
-      "names": ["countBaseFacts"],
-      "typeNames": ["ExecutionMetrics"]
+      "names": [
+        "countBaseFacts"
+      ],
+      "typeNames": [
+        "ExecutionMetrics"
+      ]
     },
     {
       "from": "@/logic/database",
-      "names": ["LogicDatabase", "mergeOption"]
+      "names": [
+        "LogicDatabase",
+        "mergeOption"
+      ]
     },
     {
       "from": "@/logic/model",
-      "names": ["keyColumns"]
+      "names": [
+        "keyColumns"
+      ]
     },
     {
       "from": "@/logic/strata",
-      "names": ["dependencyEdges", "stronglyConnected"]
+      "names": [
+        "dependencyEdges",
+        "stronglyConnected"
+      ]
     },
     {
       "from": "@/modules/graph-kernel",
-      "names": ["isCyclicScc"]
+      "names": [
+        "isCyclicScc"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluationError"]
+      "typeNames": [
+        "EvaluationError"
+      ]
     }
   ],
   "interfaces": {
@@ -49,16 +72,40 @@
       "name": "explainPlan",
       "doc": "Inspects `database` and returns a structured execution plan summary: base facts vs. derived rows per relation, key/merge definitions, and strongly connected Datalog strata (flagging recursive cycles).",
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ]
+      ],
       "returns": "DatabasePlan",
       "body": [
         "begin",
-        ["define", "relations", ["array/make"], "RelationPlanInfo[]"],
-        ["let", "totalDerivedRows", 0],
+        [
+          "define",
+          "relations",
+          [
+            "array/make"
+          ],
+          "RelationPlanInfo[]"
+        ],
+        [
+          "let",
+          "totalDerivedRows",
+          0
+        ],
         [
           "for-of",
           "info",
-          [".call", [".", "database", "relations"], "values"],
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "relations"
+            ],
+            "values"
+          ],
           [
             "define",
             "baseFacts",
@@ -68,9 +115,17 @@
                 "?.",
                 [
                   ".call",
-                  [".", "database", "facts"],
+                  [
+                    ".",
+                    "database",
+                    "facts"
+                  ],
                   "get",
-                  [".", "info", "name"]
+                  [
+                    ".",
+                    "info",
+                    "name"
+                  ]
                 ],
                 "size"
               ],
@@ -82,9 +137,21 @@
             "derivedSet",
             [
               "ts/opt-mcall",
-              ["?.", [".", "database", "model"], "relations"],
+              [
+                "?.",
+                [
+                  ".",
+                  "database",
+                  "model"
+                ],
+                "relations"
+              ],
               "get",
-              [".", "info", "name"]
+              [
+                ".",
+                "info",
+                "name"
+              ]
             ]
           ],
           [
@@ -92,46 +159,135 @@
             "derivedRows",
             [
               "cond",
-              [["=", "derivedSet", ["undefined"]], 0],
-              ["else", [".", "derivedSet", "size"]]
+              [
+                [
+                  "=",
+                  "derivedSet",
+                  [
+                    "undefined"
+                  ]
+                ],
+                0
+              ],
+              [
+                "else",
+                [
+                  ".",
+                  "derivedSet",
+                  "size"
+                ]
+              ]
             ]
           ],
-          ["assign", "totalDerivedRows", "+=", "derivedRows"],
+          [
+            "assign",
+            "totalDerivedRows",
+            "+=",
+            "derivedRows"
+          ],
           [
             "define",
             "key",
             [
               "cond",
-              [["=", [".", "info", "key"], ["undefined"]], ["undefined"]],
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "info",
+                    "key"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "undefined"
+                ]
+              ],
               [
                 "else",
                 [
                   ".call",
-                  ["keyColumns", "info"],
+                  [
+                    "keyColumns",
+                    "info"
+                  ],
                   "filter",
                   [
                     "lambda",
-                    ["col"],
-                    ["not", ["=", "col", ["undefined"]]],
+                    [
+                      "col"
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "col",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     "col is string"
                   ]
                 ]
               ]
             ]
           ],
-          ["define", "merge", ["mergeOption", "info"]],
+          [
+            "define",
+            "merge",
+            [
+              "mergeOption",
+              "info"
+            ]
+          ],
           [
             ".call",
             "relations",
             "push",
             [
               "object/spread",
-              ["kv", "baseFacts", "baseFacts"],
-              ["kv", "columns", [".", "info", "columns"]],
-              ["kv", "derivedRows", "derivedRows"],
-              ["kv", "key", "key"],
-              ["kv", "merge", "merge"],
-              ["kv", "name", [".", "info", "name"]]
+              [
+                "kv",
+                "baseFacts",
+                "baseFacts"
+              ],
+              [
+                "kv",
+                "columns",
+                [
+                  ".",
+                  "info",
+                  "columns"
+                ]
+              ],
+              [
+                "kv",
+                "derivedRows",
+                "derivedRows"
+              ],
+              [
+                "kv",
+                "key",
+                "key"
+              ],
+              [
+                "kv",
+                "merge",
+                "merge"
+              ],
+              [
+                "kv",
+                "name",
+                [
+                  ".",
+                  "info",
+                  "name"
+                ]
+              ]
             ]
           ]
         ],
@@ -141,11 +297,38 @@
           "sort",
           [
             "lambda",
-            ["a", "b"],
-            [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]
+            [
+              "a",
+              "b"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "a",
+                "name"
+              ],
+              "localeCompare",
+              [
+                ".",
+                "b",
+                "name"
+              ]
+            ]
           ]
         ],
-        ["define", "edges", ["dependencyEdges", [".", "database", "rules"]]],
+        [
+          "define",
+          "edges",
+          [
+            "dependencyEdges",
+            [
+              ".",
+              "database",
+              "rules"
+            ]
+          ]
+        ],
         [
           "define",
           "sccs",
@@ -153,16 +336,40 @@
             "stronglyConnected",
             [
               "array/make",
-              ["spread", [".call", [".", "database", "relations"], "keys"]]
+              [
+                "spread",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "database",
+                    "relations"
+                  ],
+                  "keys"
+                ]
+              ]
             ],
             [
               "lambda",
-              ["name"],
+              [
+                "name"
+              ],
               [
                 "array/make",
                 [
                   "spread",
-                  ["??", [".call", "edges", "get", "name"], ["array/make"]]
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "edges",
+                      "get",
+                      "name"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -177,32 +384,55 @@
             "map",
             [
               "lambda",
-              ["group"],
+              [
+                "group"
+              ],
               [
                 "begin",
                 [
                   "define",
                   "names",
-                  [".call", ["array/make", ["spread", "group"]], "sort"]
+                  [
+                    ".call",
+                    [
+                      "array/make",
+                      [
+                        "spread",
+                        "group"
+                      ]
+                    ],
+                    "sort"
+                  ]
                 ],
                 [
                   "define",
                   "recursive",
                   [
                     "isCyclicScc",
-                    [".", "names", "length"],
+                    [
+                      ".",
+                      "names",
+                      "length"
+                    ],
                     [
                       ".call",
                       "names",
                       "some",
                       [
                         "lambda",
-                        ["name"],
+                        [
+                          "name"
+                        ],
                         [
                           "=",
                           [
                             "ts/opt-mcall",
-                            [".call", "edges", "get", "name"],
+                            [
+                              ".call",
+                              "edges",
+                              "get",
+                              "name"
+                            ],
                             "has",
                             "name"
                           ],
@@ -216,8 +446,16 @@
                   "return",
                   [
                     "object/spread",
-                    ["kv", "recursive", "recursive"],
-                    ["kv", "relations", "names"]
+                    [
+                      "kv",
+                      "recursive",
+                      "recursive"
+                    ],
+                    [
+                      "kv",
+                      "relations",
+                      "names"
+                    ]
                   ]
                 ]
               ]
@@ -232,11 +470,43 @@
             [
               "kv",
               "invariants",
-              [".", [".", "database", "invariants"], "length"]
+              [
+                ".",
+                [
+                  ".",
+                  "database",
+                  "invariants"
+                ],
+                "length"
+              ]
             ],
-            ["kv", "relations", "relations"],
-            ["kv", "revision", [".", "database", "revision"]],
-            ["kv", "rules", [".", [".", "database", "rules"], "length"]],
+            [
+              "kv",
+              "relations",
+              "relations"
+            ],
+            [
+              "kv",
+              "revision",
+              [
+                ".",
+                "database",
+                "revision"
+              ]
+            ],
+            [
+              "kv",
+              "rules",
+              [
+                ".",
+                [
+                  ".",
+                  "database",
+                  "rules"
+                ],
+                "length"
+              ]
+            ],
             [
               "kv",
               "schemas",
@@ -244,14 +514,40 @@
                 ".call",
                 [
                   "array/make",
-                  ["spread", [".call", [".", "database", "schemas"], "keys"]]
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "database",
+                        "schemas"
+                      ],
+                      "keys"
+                    ]
+                  ]
                 ],
                 "sort"
               ]
             ],
-            ["kv", "strata", "strata"],
-            ["kv", "totalBaseFacts", ["countBaseFacts", "database"]],
-            ["kv", "totalDerivedRows", "totalDerivedRows"]
+            [
+              "kv",
+              "strata",
+              "strata"
+            ],
+            [
+              "kv",
+              "totalBaseFacts",
+              [
+                "countBaseFacts",
+                "database"
+              ]
+            ],
+            [
+              "kv",
+              "totalDerivedRows",
+              "totalDerivedRows"
+            ]
           ]
         ]
       ]
@@ -261,9 +557,21 @@
       "doc": "Evaluates `expression` with metering enabled and returns the result, `ExecutionMetrics`, and post-run `DatabasePlan`.",
       "runtimeOnly": true,
       "params": [
-        ["expression", "unknown"],
-        ["environment", "Record<string, unknown>"],
-        ["options", "Omit<RunOptions, \"onMetrics\">", ["object/spread"]]
+        [
+          "expression",
+          "unknown"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ],
+        [
+          "options",
+          "Omit<RunOptions, \"onMetrics\">",
+          [
+            "object/spread"
+          ]
+        ]
       ],
       "returns": "Effect.Effect<RunProfile, EvaluationError>",
       "body": [
@@ -278,7 +586,18 @@
             [
               "define",
               "database",
-              ["??", [".", "options", "database"], ["new", "LogicDatabase"]]
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "database"
+                ],
+                [
+                  "new",
+                  "LogicDatabase"
+                ]
+              ]
             ],
             [
               "return",
@@ -292,21 +611,48 @@
                   "environment",
                   [
                     "object/spread",
-                    ["...", "options"],
-                    ["kv", "database", "database"]
+                    [
+                      "...",
+                      "options"
+                    ],
+                    [
+                      "kv",
+                      "database",
+                      "database"
+                    ]
                   ]
                 ],
                 [
                   "lambda",
-                  ["{ metrics, value }"],
+                  [
+                    "{ metrics, value }"
+                  ],
                   [
                     "object/spread",
-                    ["kv", "metrics", "metrics"],
-                    ["kv", "plan", ["explainPlan", "database"]],
-                    ["kv", "value", "value"]
+                    [
+                      "kv",
+                      "metrics",
+                      "metrics"
+                    ],
+                    [
+                      "kv",
+                      "plan",
+                      [
+                        "explainPlan",
+                        "database"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "value",
+                      "value"
+                    ]
                   ],
                   "",
-                  ["metrics", "value"]
+                  [
+                    "metrics",
+                    "value"
+                  ]
                 ]
               ]
             ]
@@ -315,22 +661,5 @@
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "profiled call count increment is strictly positive for non-negative counts",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

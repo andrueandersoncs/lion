@@ -24,25 +24,15 @@ export const HASH_MOD: number = 2_147_483_647;
 export const HASH_BASE: number = 48_271;
 
 /** Clamps optional chunk-sizing parameters so `target >= 2` and `1 <= minChunk < target`. */
-export const clampChunkBounds = (
-  rawTarget: number,
-  rawMin: number
-): ChunkBounds => {
+export const clampChunkBounds = (rawTarget: number, rawMin: number): ChunkBounds => {
   const target = Math.max(2, rawTarget);
-  const minChunk = Math.max(1, Math.min(target - 1, rawMin));
+  const minChunk = Math.max(1, Math.min((target - 1), rawMin));
   return { minChunk, target };
 };
 
 /** History-independent chunk-boundary decision from chunk length, bounds, and key hash. */
-export const shouldSplitChunk = (
-  chunkLen: number,
-  minChunk: number,
-  target: number,
-  keyHash: number
-): boolean =>
-  !(chunkLen < minChunk) &&
-  (chunkLen >= target * MAX_CHUNK_MULTIPLIER ||
-    keyHash < Math.floor(HASH_MOD / target));
+export const shouldSplitChunk = (chunkLen: number, minChunk: number, target: number, keyHash: number): boolean =>
+  !(chunkLen < minChunk) && ((chunkLen >= (target * MAX_CHUNK_MULTIPLIER)) || (keyHash < Math.floor((HASH_MOD / target))));
 
 /** Lexicographic total order (-1, 0, +1) on Prolly tree string keys. */
 export const compareKeys = (a: string, b: string): number => {

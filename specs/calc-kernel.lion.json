@@ -1,13 +1,19 @@
 {
   "module": "calc-kernel",
   "target": "packages/core/src/logic/calc-kernel.ts",
+  "tier": "verified-kernel",
   "description": "Verified trusted proof-kernel checker for proof/calc calculational proof chains.",
   "imports": [
     {
       "from": "@/logic/calc-ops",
       "fromSpec": "specs/calc-ops.lion.json",
-      "names": ["composeCalcOp", "isValidCalcOp"],
-      "typeNames": ["CalcOp"]
+      "names": [
+        "composeCalcOp",
+        "isValidCalcOp"
+      ],
+      "typeNames": [
+        "CalcOp"
+      ]
     },
     {
       "from": "@/logic/terms",
@@ -15,7 +21,10 @@
         "isPlainObject": "value/object?",
         "sameValue": "value/equals?"
       },
-      "names": ["isPlainObject", "sameValue"]
+      "names": [
+        "isPlainObject",
+        "sameValue"
+      ]
     }
   ],
   "functions": [
@@ -25,41 +34,106 @@
       "export": false,
       "nullAsUndefined": true,
       "params": [
-        ["steps", "readonly unknown[]"],
-        ["idx", "number"],
-        ["cur", "unknown"],
-        ["combined", "CalcOp"],
-        ["end", "unknown"],
-        ["targetOp", "CalcOp"],
-        ["verifySubProof", "(sub: unknown) => boolean"]
+        [
+          "steps",
+          "readonly unknown[]"
+        ],
+        [
+          "idx",
+          "number"
+        ],
+        [
+          "cur",
+          "unknown"
+        ],
+        [
+          "combined",
+          "CalcOp"
+        ],
+        [
+          "end",
+          "unknown"
+        ],
+        [
+          "targetOp",
+          "CalcOp"
+        ],
+        [
+          "verifySubProof",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
         [
-          ["number/greaterThanOrEqualTo", "idx", ["array/length", "steps"]],
+          [
+            "number/greaterThanOrEqualTo",
+            "idx",
+            [
+              "array/length",
+              "steps"
+            ]
+          ],
           [
             "and",
-            ["sameValue", "cur", "end"],
-            ["value/equals?", "combined", "targetOp"]
+            [
+              "sameValue",
+              "cur",
+              "end"
+            ],
+            [
+              "value/equals?",
+              "combined",
+              "targetOp"
+            ]
           ]
         ],
         [
           "else",
           [
             "begin",
-            ["define", "raw", ["array/at", "steps", "idx"]],
+            [
+              "define",
+              "raw",
+              [
+                "array/at",
+                "steps",
+                "idx"
+              ]
+            ],
             [
               "cond",
-              [["not", ["isPlainObject", "raw"]], false],
+              [
+                [
+                  "not",
+                  [
+                    "isPlainObject",
+                    "raw"
+                  ]
+                ],
+                false
+              ],
               [
                 [
                   "not",
                   [
                     "and",
-                    ["object/has?", "raw", "from"],
-                    ["object/has?", "raw", "to"],
-                    ["object/has?", "raw", "proof"]
+                    [
+                      "object/has?",
+                      "raw",
+                      "from"
+                    ],
+                    [
+                      "object/has?",
+                      "raw",
+                      "to"
+                    ],
+                    [
+                      "object/has?",
+                      "raw",
+                      "proof"
+                    ]
                   ]
                 ],
                 false
@@ -68,14 +142,39 @@
                 "else",
                 [
                   "begin",
-                  ["define", "stepOp", ["object/get", "raw", "op"]],
+                  [
+                    "define",
+                    "stepOp",
+                    [
+                      "object/get",
+                      "raw",
+                      "op"
+                    ]
+                  ],
                   [
                     "cond",
-                    [["not", ["isValidCalcOp", "stepOp"]], false],
                     [
                       [
                         "not",
-                        ["sameValue", ["object/get", "raw", "from"], "cur"]
+                        [
+                          "isValidCalcOp",
+                          "stepOp"
+                        ]
+                      ],
+                      false
+                    ],
+                    [
+                      [
+                        "not",
+                        [
+                          "sameValue",
+                          [
+                            "object/get",
+                            "raw",
+                            "from"
+                          ],
+                          "cur"
+                        ]
                       ],
                       false
                     ],
@@ -86,15 +185,33 @@
                         [
                           "define",
                           "nextOp",
-                          ["composeCalcOp", "combined", "stepOp"]
+                          [
+                            "composeCalcOp",
+                            "combined",
+                            "stepOp"
+                          ]
                         ],
                         [
                           "cond",
-                          [["value/equals?", "nextOp", null], false],
+                          [
+                            [
+                              "value/equals?",
+                              "nextOp",
+                              null
+                            ],
+                            false
+                          ],
                           [
                             [
                               "not",
-                              ["verifySubProof", ["object/get", "raw", "proof"]]
+                              [
+                                "verifySubProof",
+                                [
+                                  "object/get",
+                                  "raw",
+                                  "proof"
+                                ]
+                              ]
                             ],
                             false
                           ],
@@ -103,8 +220,16 @@
                             [
                               "checkCalcSteps",
                               "steps",
-                              ["number/add", "idx", 1],
-                              ["object/get", "raw", "to"],
+                              [
+                                "number/add",
+                                "idx",
+                                1
+                              ],
+                              [
+                                "object/get",
+                                "raw",
+                                "to"
+                              ],
                               "nextOp",
                               "end",
                               "targetOp",
@@ -126,15 +251,41 @@
       "name": "checkCalcCertificate",
       "doc": "Small trusted kernel checker for `calc` proof certificates.",
       "params": [
-        ["cert", "unknown"],
-        ["verifySubProof", "(sub: unknown) => boolean"]
+        [
+          "cert",
+          "unknown"
+        ],
+        [
+          "verifySubProof",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["isPlainObject", "cert"]], false],
         [
-          ["not", ["value/equals?", ["object/get", "cert", "kind"], "calc"]],
+          [
+            "not",
+            [
+              "isPlainObject",
+              "cert"
+            ]
+          ],
+          false
+        ],
+        [
+          [
+            "not",
+            [
+              "value/equals?",
+              [
+                "object/get",
+                "cert",
+                "kind"
+              ],
+              "calc"
+            ]
+          ],
           false
         ],
         [
@@ -142,8 +293,16 @@
             "not",
             [
               "and",
-              ["object/has?", "cert", "start"],
-              ["object/has?", "cert", "end"]
+              [
+                "object/has?",
+                "cert",
+                "start"
+              ],
+              [
+                "object/has?",
+                "cert",
+                "end"
+              ]
             ]
           ],
           false
@@ -152,18 +311,53 @@
           "else",
           [
             "begin",
-            ["define", "certOp", ["object/get", "cert", "op"]],
-            ["define", "certSteps", ["object/get", "cert", "steps"]],
+            [
+              "define",
+              "certOp",
+              [
+                "object/get",
+                "cert",
+                "op"
+              ]
+            ],
+            [
+              "define",
+              "certSteps",
+              [
+                "object/get",
+                "cert",
+                "steps"
+              ]
+            ],
             [
               "cond",
-              [["not", ["isValidCalcOp", "certOp"]], false],
+              [
+                [
+                  "not",
+                  [
+                    "isValidCalcOp",
+                    "certOp"
+                  ]
+                ],
+                false
+              ],
               [
                 [
                   "not",
                   [
                     "and",
-                    ["value/array?", "certSteps"],
-                    ["number/greaterThan", ["array/length", "certSteps"], 0]
+                    [
+                      "value/array?",
+                      "certSteps"
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        "array/length",
+                        "certSteps"
+                      ],
+                      0
+                    ]
                   ]
                 ],
                 false
@@ -174,9 +368,17 @@
                   "checkCalcSteps",
                   "certSteps",
                   0,
-                  ["object/get", "cert", "start"],
+                  [
+                    "object/get",
+                    "cert",
+                    "start"
+                  ],
                   "=",
-                  ["object/get", "cert", "end"],
+                  [
+                    "object/get",
+                    "cert",
+                    "end"
+                  ],
                   "certOp",
                   "verifySubProof"
                 ]
@@ -194,10 +396,25 @@
         "not",
         [
           "exists",
-          ["?op"],
+          [
+            "?op"
+          ],
           [
             "and",
-            ["in", "?op", ["quote", ["=", "<=", "<", ">=", ">"]]],
+            [
+              "in",
+              "?op",
+              [
+                "quote",
+                [
+                  "=",
+                  "<=",
+                  "<",
+                  ">=",
+                  ">"
+                ]
+              ]
+            ],
             [
               "not",
               [
@@ -211,10 +428,25 @@
                     "start": "a",
                     "steps": [
                       "array/make",
-                      { "from": "a", "op": "?op", "proof": "ok", "to": "b" }
+                      {
+                        "from": "a",
+                        "op": "?op",
+                        "proof": "ok",
+                        "to": "b"
+                      }
                     ]
                   },
-                  ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+                  [
+                    "lambda",
+                    [
+                      "p"
+                    ],
+                    [
+                      "value/equals?",
+                      "p",
+                      "ok"
+                    ]
+                  ]
                 ],
                 true
               ]
@@ -229,10 +461,25 @@
         "not",
         [
           "exists",
-          ["?op"],
+          [
+            "?op"
+          ],
           [
             "and",
-            ["in", "?op", ["quote", ["=", "<=", "<", ">=", ">"]]],
+            [
+              "in",
+              "?op",
+              [
+                "quote",
+                [
+                  "=",
+                  "<=",
+                  "<",
+                  ">=",
+                  ">"
+                ]
+              ]
+            ],
             [
               "=",
               [
@@ -244,10 +491,25 @@
                   "start": "a",
                   "steps": [
                     "array/make",
-                    { "from": "a", "op": "?op", "proof": "forged", "to": "b" }
+                    {
+                      "from": "a",
+                      "op": "?op",
+                      "proof": "forged",
+                      "to": "b"
+                    }
                   ]
                 },
-                ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+                [
+                  "lambda",
+                  [
+                    "p"
+                  ],
+                  [
+                    "value/equals?",
+                    "p",
+                    "ok"
+                  ]
+                ]
               ],
               true
             ]
@@ -261,11 +523,34 @@
         "not",
         [
           "exists",
-          ["?a", "?b"],
+          [
+            "?a",
+            "?b"
+          ],
           [
             "and",
-            ["in", "?a", ["quote", ["<", "<="]]],
-            ["in", "?b", ["quote", [">", ">="]]],
+            [
+              "in",
+              "?a",
+              [
+                "quote",
+                [
+                  "<",
+                  "<="
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?b",
+              [
+                "quote",
+                [
+                  ">",
+                  ">="
+                ]
+              ]
+            ],
             [
               "=",
               [
@@ -277,11 +562,31 @@
                   "start": "a",
                   "steps": [
                     "array/make",
-                    { "from": "a", "op": "?a", "proof": "ok", "to": "b" },
-                    { "from": "b", "op": "?b", "proof": "ok", "to": "c" }
+                    {
+                      "from": "a",
+                      "op": "?a",
+                      "proof": "ok",
+                      "to": "b"
+                    },
+                    {
+                      "from": "b",
+                      "op": "?b",
+                      "proof": "ok",
+                      "to": "c"
+                    }
                   ]
                 },
-                ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+                [
+                  "lambda",
+                  [
+                    "p"
+                  ],
+                  [
+                    "value/equals?",
+                    "p",
+                    "ok"
+                  ]
+                ]
               ],
               true
             ]
@@ -304,10 +609,25 @@
               "start": "a",
               "steps": [
                 "array/make",
-                { "from": "a", "op": "=", "proof": "ok", "to": "b" }
+                {
+                  "from": "a",
+                  "op": "=",
+                  "proof": "ok",
+                  "to": "b"
+                }
               ]
             },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           false
         ],
@@ -322,11 +642,31 @@
               "start": "a",
               "steps": [
                 "array/make",
-                { "from": "a", "op": "=", "proof": "ok", "to": "b" },
-                { "from": "gap", "op": "=", "proof": "ok", "to": "c" }
+                {
+                  "from": "a",
+                  "op": "=",
+                  "proof": "ok",
+                  "to": "b"
+                },
+                {
+                  "from": "gap",
+                  "op": "=",
+                  "proof": "ok",
+                  "to": "c"
+                }
               ]
             },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           false
         ],
@@ -339,9 +679,17 @@
               "kind": "calc",
               "op": "=",
               "start": "a",
-              "steps": ["array/make"]
+              "steps": [
+                "array/make"
+              ]
             },
-            ["lambda", ["p"], true]
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              true
+            ]
           ],
           false
         ]

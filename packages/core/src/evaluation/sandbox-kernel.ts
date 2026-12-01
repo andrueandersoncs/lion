@@ -9,9 +9,7 @@
 
 import { ownGet } from "@/logic/terms";
 
-const ACTION_OVERRIDE_FIELD_TABLE: Readonly<
-  Record<string, string | undefined>
-> = {
+const ACTION_OVERRIDE_FIELD_TABLE: Readonly<Record<string, string | undefined>> = {
   "declare-relation": "declareRelations",
   "declare-schema": "declareSchemas",
   "mutate-invariant": "mutateInvariants",
@@ -24,12 +22,7 @@ const actionOverrideField = (action: string): string | undefined =>
   ACTION_OVERRIDE_FIELD_TABLE[action];
 
 /** Fail-closed sandbox permission evaluator for database mutations and relation allowlists. */
-export const isPermissionAllowed = (
-  action: string,
-  permissions: Record<string, unknown>,
-  hasWritableFilter: boolean,
-  targetInWritable: boolean
-): boolean => {
+export const isPermissionAllowed = (action: string, permissions: Record<string, unknown>, hasWritableFilter: boolean, targetInWritable: boolean): boolean => {
   const defaultAllowed = ownGet(permissions, "readOnly", false) !== true;
   if (action === "write-fact") {
     if (hasWritableFilter) {
@@ -41,11 +34,7 @@ export const isPermissionAllowed = (
   if (field === undefined) {
     return false;
   }
-  const overrideVal = ownGet(
-    permissions,
-    field as unknown as string,
-    undefined
-  );
+  const overrideVal = ownGet(permissions, (field as unknown as string), undefined);
   if (overrideVal === undefined) {
     return defaultAllowed;
   }

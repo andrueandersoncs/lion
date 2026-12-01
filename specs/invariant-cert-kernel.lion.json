@@ -1,6 +1,7 @@
 {
   "module": "invariant-cert-kernel",
   "target": "packages/core/src/logic/invariant-cert-kernel.ts",
+  "tier": "verified-kernel",
   "dynamicTypes": true,
   "description": "Verified BMC, inductive-invariant, and k-induction proof-kernel certificate verifiers.",
   "imports": [
@@ -9,7 +10,10 @@
       "lionAliases": {
         "isPlainObject": "value/object?"
       },
-      "names": ["isPlainObject", "ownGet"]
+      "names": [
+        "isPlainObject",
+        "ownGet"
+      ]
     }
   ],
   "functions": [
@@ -19,19 +23,56 @@
       "export": false,
       "nullAsUndefined": true,
       "params": [
-        ["rec", "Record<string, unknown>"],
-        ["key", "string"],
-        ["required", "boolean"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "rec",
+          "Record<string, unknown>"
+        ],
+        [
+          "key",
+          "string"
+        ],
+        [
+          "required",
+          "boolean"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "val", ["object/get", "rec", "key", null]],
+        [
+          "define",
+          "val",
+          [
+            "object/get",
+            "rec",
+            "key",
+            null
+          ]
+        ],
         [
           "cond",
-          [["value/equals?", "val", null], ["not", "required"]],
-          ["else", ["verifySub", "val"]]
+          [
+            [
+              "value/equals?",
+              "val",
+              null
+            ],
+            [
+              "not",
+              "required"
+            ]
+          ],
+          [
+            "else",
+            [
+              "verifySub",
+              "val"
+            ]
+          ]
         ]
       ]
     },
@@ -41,32 +82,80 @@
       "export": false,
       "nullAsUndefined": true,
       "params": [
-        ["actionProofs", "unknown"],
-        ["claim", "unknown"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "actionProofs",
+          "unknown"
+        ],
+        [
+          "claim",
+          "unknown"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["value/equals?", "actionProofs", null], true],
-        [["not", ["isPlainObject", "actionProofs"]], false],
+        [
+          [
+            "value/equals?",
+            "actionProofs",
+            null
+          ],
+          true
+        ],
+        [
+          [
+            "not",
+            [
+              "isPlainObject",
+              "actionProofs"
+            ]
+          ],
+          false
+        ],
         [
           "else",
           [
             "begin",
-            ["define", "vals", ["object/values", "actionProofs"]],
+            [
+              "define",
+              "vals",
+              [
+                "object/values",
+                "actionProofs"
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "or",
-                  ["=", ["array/length", "vals"], 0],
+                  [
+                    "=",
+                    [
+                      "array/length",
+                      "vals"
+                    ],
+                    0
+                  ],
                   [
                     "not",
                     [
                       "array/every?",
                       "vals",
-                      ["lambda", ["p"], ["verifySub", "p"]]
+                      [
+                        "lambda",
+                        [
+                          "p"
+                        ],
+                        [
+                          "verifySub",
+                          "p"
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -75,10 +164,22 @@
               [
                 [
                   "or",
-                  ["value/equals?", "claim", null],
+                  [
+                    "value/equals?",
+                    "claim",
+                    null
+                  ],
                   [
                     "not",
-                    ["value/array?", ["object/get", "claim", "actions", null]]
+                    [
+                      "value/array?",
+                      [
+                        "object/get",
+                        "claim",
+                        "actions",
+                        null
+                      ]
+                    ]
                   ]
                 ],
                 true
@@ -87,14 +188,30 @@
                 "else",
                 [
                   "array/every?",
-                  ["object/get", "claim", "actions", ["array/make"]],
+                  [
+                    "object/get",
+                    "claim",
+                    "actions",
+                    [
+                      "array/make"
+                    ]
+                  ],
                   [
                     "lambda",
-                    ["a"],
+                    [
+                      "a"
+                    ],
                     [
                       "and",
-                      ["value/string?", "a"],
-                      ["object/has?", "actionProofs", "a"]
+                      [
+                        "value/string?",
+                        "a"
+                      ],
+                      [
+                        "object/has?",
+                        "actionProofs",
+                        "a"
+                      ]
                     ]
                   ]
                 ]
@@ -110,27 +227,67 @@
       "export": false,
       "nullAsUndefined": true,
       "params": [
-        ["cert", "Record<string, unknown>"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "cert",
+          "Record<string, unknown>"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "rawClaim", ["object/get", "cert", "claim", null]],
+        [
+          "define",
+          "rawClaim",
+          [
+            "object/get",
+            "cert",
+            "claim",
+            null
+          ]
+        ],
         [
           "define",
           "claimObj",
-          ["cond", [["isPlainObject", "rawClaim"], "rawClaim"], ["else", null]]
+          [
+            "cond",
+            [
+              [
+                "isPlainObject",
+                "rawClaim"
+              ],
+              "rawClaim"
+            ],
+            [
+              "else",
+              null
+            ]
+          ]
         ],
         [
           "define",
           "hasProp",
           [
             "and",
-            ["not", ["value/equals?", "claimObj", null]],
+            [
+              "not",
+              [
+                "value/equals?",
+                "claimObj",
+                null
+              ]
+            ],
             [
               "value/equals?",
-              ["object/get", "claimObj", "hasProperty", false],
+              [
+                "object/get",
+                "claimObj",
+                "hasProperty",
+                false
+              ],
               true
             ]
           ]
@@ -140,10 +297,22 @@
           "hasAct",
           [
             "and",
-            ["not", ["value/equals?", "claimObj", null]],
+            [
+              "not",
+              [
+                "value/equals?",
+                "claimObj",
+                null
+              ]
+            ],
             [
               "value/equals?",
-              ["object/get", "claimObj", "hasActionProperty", false],
+              [
+                "object/get",
+                "claimObj",
+                "hasActionProperty",
+                false
+              ],
               true
             ]
           ]
@@ -153,17 +322,35 @@
           "hasDead",
           [
             "and",
-            ["not", ["value/equals?", "claimObj", null]],
+            [
+              "not",
+              [
+                "value/equals?",
+                "claimObj",
+                null
+              ]
+            ],
             [
               "value/equals?",
-              ["object/get", "claimObj", "hasDeadlock", false],
+              [
+                "object/get",
+                "claimObj",
+                "hasDeadlock",
+                false
+              ],
               true
             ]
           ]
         ],
         [
           "and",
-          ["verifyOptionalField", "cert", "safety", "hasProp", "verifySub"],
+          [
+            "verifyOptionalField",
+            "cert",
+            "safety",
+            "hasProp",
+            "verifySub"
+          ],
           [
             "verifyOptionalField",
             "cert",
@@ -171,10 +358,21 @@
             "hasAct",
             "verifySub"
           ],
-          ["verifyOptionalField", "cert", "deadlock", "hasDead", "verifySub"],
+          [
+            "verifyOptionalField",
+            "cert",
+            "deadlock",
+            "hasDead",
+            "verifySub"
+          ],
           [
             "verifyActionProofsMap",
-            ["object/get", "cert", "actionProofs", null],
+            [
+              "object/get",
+              "cert",
+              "actionProofs",
+              null
+            ],
             "claimObj",
             "verifySub"
           ]
@@ -187,17 +385,67 @@
       "export": false,
       "nullAsUndefined": true,
       "params": [
-        ["step", "unknown"],
-        ["idx", "number"],
-        ["claimObj", "unknown"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "step",
+          "unknown"
+        ],
+        [
+          "idx",
+          "number"
+        ],
+        [
+          "claimObj",
+          "unknown"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["isPlainObject", "step"]], false],
-        [["not", ["=", ["object/get", "step", "depth", -1], "idx"]], false],
-        [["not", ["verifySub", ["object/get", "step", "proof", null]]], false],
+        [
+          [
+            "not",
+            [
+              "isPlainObject",
+              "step"
+            ]
+          ],
+          false
+        ],
+        [
+          [
+            "not",
+            [
+              "=",
+              [
+                "object/get",
+                "step",
+                "depth",
+                -1
+              ],
+              "idx"
+            ]
+          ],
+          false
+        ],
+        [
+          [
+            "not",
+            [
+              "verifySub",
+              [
+                "object/get",
+                "step",
+                "proof",
+                null
+              ]
+            ]
+          ],
+          false
+        ],
         [
           "else",
           [
@@ -207,13 +455,29 @@
               "reqAct",
               [
                 "and",
-                ["not", ["value/equals?", "claimObj", null]],
+                [
+                  "not",
+                  [
+                    "value/equals?",
+                    "claimObj",
+                    null
+                  ]
+                ],
                 [
                   "value/equals?",
-                  ["object/get", "claimObj", "hasActionProperty", false],
+                  [
+                    "object/get",
+                    "claimObj",
+                    "hasActionProperty",
+                    false
+                  ],
                   true
                 ],
-                ["number/greaterThan", "idx", 0]
+                [
+                  "number/greaterThan",
+                  "idx",
+                  0
+                ]
               ]
             ],
             [
@@ -221,10 +485,22 @@
               "reqTrace",
               [
                 "and",
-                ["not", ["value/equals?", "claimObj", null]],
+                [
+                  "not",
+                  [
+                    "value/equals?",
+                    "claimObj",
+                    null
+                  ]
+                ],
                 [
                   "value/equals?",
-                  ["object/get", "claimObj", "hasTraceInvariant", false],
+                  [
+                    "object/get",
+                    "claimObj",
+                    "hasTraceInvariant",
+                    false
+                  ],
                   true
                 ]
               ]
@@ -234,10 +510,22 @@
               "reqDead",
               [
                 "and",
-                ["not", ["value/equals?", "claimObj", null]],
+                [
+                  "not",
+                  [
+                    "value/equals?",
+                    "claimObj",
+                    null
+                  ]
+                ],
                 [
                   "value/equals?",
-                  ["object/get", "claimObj", "hasDeadlock", false],
+                  [
+                    "object/get",
+                    "claimObj",
+                    "hasDeadlock",
+                    false
+                  ],
                   true
                 ]
               ]
@@ -276,16 +564,35 @@
       "export": false,
       "nullAsUndefined": true,
       "params": [
-        ["steps", "unknown"],
-        ["idx", "number"],
-        ["claimObj", "unknown"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "steps",
+          "unknown"
+        ],
+        [
+          "idx",
+          "number"
+        ],
+        [
+          "claimObj",
+          "unknown"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
         [
-          ["number/greaterThanOrEqualTo", "idx", ["array/length", "steps"]],
+          [
+            "number/greaterThanOrEqualTo",
+            "idx",
+            [
+              "array/length",
+              "steps"
+            ]
+          ],
           true
         ],
         [
@@ -293,7 +600,12 @@
             "not",
             [
               "verifyBmcStepAt",
-              ["array/at", "steps", "idx", null],
+              [
+                "array/at",
+                "steps",
+                "idx",
+                null
+              ],
               "idx",
               "claimObj",
               "verifySub"
@@ -306,7 +618,11 @@
           [
             "verifyBmcStepsLoop",
             "steps",
-            ["number/add", "idx", 1],
+            [
+              "number/add",
+              "idx",
+              1
+            ],
             "claimObj",
             "verifySub"
           ]
@@ -318,14 +634,38 @@
       "doc": "Trusted kernel verifier for `kind: \"bmc\"` bounded model-checking certificates.",
       "nullAsUndefined": true,
       "params": [
-        ["cert", "Record<string, unknown>"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "cert",
+          "Record<string, unknown>"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "dVal", ["object/get", "cert", "depth", -1]],
-        ["define", "stepList", ["object/get", "cert", "steps", null]],
+        [
+          "define",
+          "dVal",
+          [
+            "object/get",
+            "cert",
+            "depth",
+            -1
+          ]
+        ],
+        [
+          "define",
+          "stepList",
+          [
+            "object/get",
+            "cert",
+            "steps",
+            null
+          ]
+        ],
         [
           "cond",
           [
@@ -333,11 +673,35 @@
               "not",
               [
                 "and",
-                ["value/number?", "dVal"],
-                ["value/integer?", "dVal"],
-                ["number/greaterThanOrEqualTo", "dVal", 0],
-                ["value/array?", "stepList"],
-                ["=", ["array/length", "stepList"], ["number/add", "dVal", 1]]
+                [
+                  "value/number?",
+                  "dVal"
+                ],
+                [
+                  "value/integer?",
+                  "dVal"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "dVal",
+                  0
+                ],
+                [
+                  "value/array?",
+                  "stepList"
+                ],
+                [
+                  "=",
+                  [
+                    "array/length",
+                    "stepList"
+                  ],
+                  [
+                    "number/add",
+                    "dVal",
+                    1
+                  ]
+                ]
               ]
             ],
             false
@@ -346,14 +710,32 @@
             "else",
             [
               "begin",
-              ["define", "rawClaim", ["object/get", "cert", "claim", null]],
+              [
+                "define",
+                "rawClaim",
+                [
+                  "object/get",
+                  "cert",
+                  "claim",
+                  null
+                ]
+              ],
               [
                 "define",
                 "claimObj",
                 [
                   "cond",
-                  [["isPlainObject", "rawClaim"], "rawClaim"],
-                  ["else", null]
+                  [
+                    [
+                      "isPlainObject",
+                      "rawClaim"
+                    ],
+                    "rawClaim"
+                  ],
+                  [
+                    "else",
+                    null
+                  ]
                 ]
               ],
               [
@@ -361,17 +743,39 @@
                 [
                   [
                     "and",
-                    ["not", ["value/equals?", "claimObj", null]],
                     [
                       "not",
-                      ["=", ["object/get", "claimObj", "depth", -1], "dVal"]
+                      [
+                        "value/equals?",
+                        "claimObj",
+                        null
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "claimObj",
+                          "depth",
+                          -1
+                        ],
+                        "dVal"
+                      ]
                     ]
                   ],
                   false
                 ],
                 [
                   "else",
-                  ["verifyBmcStepsLoop", "stepList", 0, "claimObj", "verifySub"]
+                  [
+                    "verifyBmcStepsLoop",
+                    "stepList",
+                    0,
+                    "claimObj",
+                    "verifySub"
+                  ]
                 ]
               ]
             ]
@@ -384,15 +788,41 @@
       "doc": "Trusted kernel verifier for `kind: \"inductive-invariant\"` certificates.",
       "nullAsUndefined": true,
       "params": [
-        ["cert", "Record<string, unknown>"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "cert",
+          "Record<string, unknown>"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["verifySub", ["object/get", "cert", "initiation", null]],
-        ["verifySub", ["object/get", "cert", "consecution", null]],
-        ["verifyInvariantExtras", "cert", "verifySub"]
+        [
+          "verifySub",
+          [
+            "object/get",
+            "cert",
+            "initiation",
+            null
+          ]
+        ],
+        [
+          "verifySub",
+          [
+            "object/get",
+            "cert",
+            "consecution",
+            null
+          ]
+        ],
+        [
+          "verifyInvariantExtras",
+          "cert",
+          "verifySub"
+        ]
       ]
     },
     {
@@ -401,30 +831,84 @@
       "export": false,
       "nullAsUndefined": true,
       "params": [
-        ["baseSteps", "unknown"],
-        ["idx", "number"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "baseSteps",
+          "unknown"
+        ],
+        [
+          "idx",
+          "number"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "cond",
         [
-          ["number/greaterThanOrEqualTo", "idx", ["array/length", "baseSteps"]],
+          [
+            "number/greaterThanOrEqualTo",
+            "idx",
+            [
+              "array/length",
+              "baseSteps"
+            ]
+          ],
           true
         ],
         [
           "else",
           [
             "begin",
-            ["define", "step", ["array/at", "baseSteps", "idx", null]],
+            [
+              "define",
+              "step",
+              [
+                "array/at",
+                "baseSteps",
+                "idx",
+                null
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "or",
-                  ["not", ["isPlainObject", "step"]],
-                  ["not", ["=", ["object/get", "step", "depth", -1], "idx"]],
-                  ["not", ["verifySub", ["object/get", "step", "proof", null]]]
+                  [
+                    "not",
+                    [
+                      "isPlainObject",
+                      "step"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        "object/get",
+                        "step",
+                        "depth",
+                        -1
+                      ],
+                      "idx"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "verifySub",
+                      [
+                        "object/get",
+                        "step",
+                        "proof",
+                        null
+                      ]
+                    ]
+                  ]
                 ],
                 false
               ],
@@ -433,7 +917,11 @@
                 [
                   "verifyKBaseLoop",
                   "baseSteps",
-                  ["number/add", "idx", 1],
+                  [
+                    "number/add",
+                    "idx",
+                    1
+                  ],
                   "verifySub"
                 ]
               ]
@@ -447,14 +935,38 @@
       "doc": "Trusted kernel verifier for `kind: \"k-induction\"` certificates.",
       "nullAsUndefined": true,
       "params": [
-        ["cert", "Record<string, unknown>"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "cert",
+          "Record<string, unknown>"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "kVal", ["object/get", "cert", "k", 0]],
-        ["define", "baseSteps", ["object/get", "cert", "base", null]],
+        [
+          "define",
+          "kVal",
+          [
+            "object/get",
+            "cert",
+            "k",
+            0
+          ]
+        ],
+        [
+          "define",
+          "baseSteps",
+          [
+            "object/get",
+            "cert",
+            "base",
+            null
+          ]
+        ],
         [
           "cond",
           [
@@ -462,11 +974,31 @@
               "not",
               [
                 "and",
-                ["value/number?", "kVal"],
-                ["value/integer?", "kVal"],
-                ["number/greaterThanOrEqualTo", "kVal", 1],
-                ["value/array?", "baseSteps"],
-                ["=", ["array/length", "baseSteps"], "kVal"]
+                [
+                  "value/number?",
+                  "kVal"
+                ],
+                [
+                  "value/integer?",
+                  "kVal"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "kVal",
+                  1
+                ],
+                [
+                  "value/array?",
+                  "baseSteps"
+                ],
+                [
+                  "=",
+                  [
+                    "array/length",
+                    "baseSteps"
+                  ],
+                  "kVal"
+                ]
               ]
             ],
             false
@@ -475,14 +1007,32 @@
             "else",
             [
               "begin",
-              ["define", "rawClaim", ["object/get", "cert", "claim", null]],
+              [
+                "define",
+                "rawClaim",
+                [
+                  "object/get",
+                  "cert",
+                  "claim",
+                  null
+                ]
+              ],
               [
                 "define",
                 "claimObj",
                 [
                   "cond",
-                  [["isPlainObject", "rawClaim"], "rawClaim"],
-                  ["else", null]
+                  [
+                    [
+                      "isPlainObject",
+                      "rawClaim"
+                    ],
+                    "rawClaim"
+                  ],
+                  [
+                    "else",
+                    null
+                  ]
                 ]
               ],
               [
@@ -490,8 +1040,27 @@
                 [
                   [
                     "and",
-                    ["not", ["value/equals?", "claimObj", null]],
-                    ["not", ["=", ["object/get", "claimObj", "k", 0], "kVal"]]
+                    [
+                      "not",
+                      [
+                        "value/equals?",
+                        "claimObj",
+                        null
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "claimObj",
+                          "k",
+                          0
+                        ],
+                        "kVal"
+                      ]
+                    ]
                   ],
                   false
                 ],
@@ -499,9 +1068,26 @@
                   "else",
                   [
                     "and",
-                    ["verifyKBaseLoop", "baseSteps", 0, "verifySub"],
-                    ["verifySub", ["object/get", "cert", "consecution", null]],
-                    ["verifyInvariantExtras", "cert", "verifySub"]
+                    [
+                      "verifyKBaseLoop",
+                      "baseSteps",
+                      0,
+                      "verifySub"
+                    ],
+                    [
+                      "verifySub",
+                      [
+                        "object/get",
+                        "cert",
+                        "consecution",
+                        null
+                      ]
+                    ],
+                    [
+                      "verifyInvariantExtras",
+                      "cert",
+                      "verifySub"
+                    ]
                   ]
                 ]
               ]
@@ -520,8 +1106,21 @@
           "=",
           [
             "verifyInductiveInvariantCertificate",
-            { "consecution": "ok", "initiation": "ok" },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            {
+              "consecution": "ok",
+              "initiation": "ok"
+            },
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           true
         ],
@@ -530,11 +1129,23 @@
           [
             "verifyInductiveInvariantCertificate",
             {
-              "claim": { "hasProperty": true },
+              "claim": {
+                "hasProperty": true
+              },
               "consecution": "ok",
               "initiation": "ok"
             },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           false
         ],
@@ -543,12 +1154,24 @@
           [
             "verifyInductiveInvariantCertificate",
             {
-              "claim": { "hasProperty": true },
+              "claim": {
+                "hasProperty": true
+              },
               "consecution": "ok",
               "initiation": "ok",
               "safety": "ok"
             },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           true
         ],
@@ -556,8 +1179,21 @@
           "=",
           [
             "verifyInductiveInvariantCertificate",
-            { "consecution": "bad", "initiation": "ok" },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            {
+              "consecution": "bad",
+              "initiation": "ok"
+            },
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           false
         ]
@@ -571,19 +1207,44 @@
           "not",
           [
             "exists",
-            ["?d"],
+            [
+              "?d"
+            ],
             [
               "and",
-              ["schema/fits?", "?d", "value/integer?"],
-              ["number/lessThan", "?d", 0],
+              [
+                "schema/fits?",
+                "?d",
+                "value/integer?"
+              ],
+              [
+                "number/lessThan",
+                "?d",
+                0
+              ],
               [
                 "not",
                 [
                   "=",
                   [
                     "verifyBmcCertificate",
-                    { "depth": "?d", "steps": ["array/make"] },
-                    ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+                    {
+                      "depth": "?d",
+                      "steps": [
+                        "array/make"
+                      ]
+                    },
+                    [
+                      "lambda",
+                      [
+                        "p"
+                      ],
+                      [
+                        "value/equals?",
+                        "p",
+                        "ok"
+                      ]
+                    ]
                   ],
                   false
                 ]
@@ -596,15 +1257,33 @@
           [
             "verifyBmcCertificate",
             {
-              "claim": { "depth": 1 },
+              "claim": {
+                "depth": 1
+              },
               "depth": 1,
               "steps": [
                 "array/make",
-                { "depth": 0, "proof": "ok" },
-                { "depth": 1, "proof": "ok" }
+                {
+                  "depth": 0,
+                  "proof": "ok"
+                },
+                {
+                  "depth": 1,
+                  "proof": "ok"
+                }
               ]
             },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           true
         ],
@@ -613,15 +1292,33 @@
           [
             "verifyBmcCertificate",
             {
-              "claim": { "depth": 2 },
+              "claim": {
+                "depth": 2
+              },
               "depth": 1,
               "steps": [
                 "array/make",
-                { "depth": 0, "proof": "ok" },
-                { "depth": 1, "proof": "ok" }
+                {
+                  "depth": 0,
+                  "proof": "ok"
+                },
+                {
+                  "depth": 1,
+                  "proof": "ok"
+                }
               ]
             },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           false
         ]
@@ -635,19 +1332,45 @@
           "not",
           [
             "exists",
-            ["?k"],
+            [
+              "?k"
+            ],
             [
               "and",
-              ["schema/fits?", "?k", "value/integer?"],
-              ["number/lessThan", "?k", 1],
+              [
+                "schema/fits?",
+                "?k",
+                "value/integer?"
+              ],
+              [
+                "number/lessThan",
+                "?k",
+                1
+              ],
               [
                 "not",
                 [
                   "=",
                   [
                     "verifyKInductionCertificate",
-                    { "base": ["array/make"], "consecution": "ok", "k": "?k" },
-                    ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+                    {
+                      "base": [
+                        "array/make"
+                      ],
+                      "consecution": "ok",
+                      "k": "?k"
+                    },
+                    [
+                      "lambda",
+                      [
+                        "p"
+                      ],
+                      [
+                        "value/equals?",
+                        "p",
+                        "ok"
+                      ]
+                    ]
                   ],
                   false
                 ]
@@ -662,14 +1385,32 @@
             {
               "base": [
                 "array/make",
-                { "depth": 0, "proof": "ok" },
-                { "depth": 1, "proof": "ok" }
+                {
+                  "depth": 0,
+                  "proof": "ok"
+                },
+                {
+                  "depth": 1,
+                  "proof": "ok"
+                }
               ],
-              "claim": { "k": 2 },
+              "claim": {
+                "k": 2
+              },
               "consecution": "ok",
               "k": 2
             },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           true
         ],
@@ -680,14 +1421,32 @@
             {
               "base": [
                 "array/make",
-                { "depth": 0, "proof": "ok" },
-                { "depth": 1, "proof": "ok" }
+                {
+                  "depth": 0,
+                  "proof": "ok"
+                },
+                {
+                  "depth": 1,
+                  "proof": "ok"
+                }
               ],
-              "claim": { "k": 3 },
+              "claim": {
+                "k": 3
+              },
               "consecution": "ok",
               "k": 2
             },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           false
         ]

@@ -1,5 +1,6 @@
 {
   "target": "packages/core/src/logic/journal-kernel.ts",
+  "tier": "verified-kernel",
   "description": "Verified write-ahead journal range-filtering, copy-on-write fork partition, checkpoint capping, and optimistic-concurrency conflict kernel.",
   "functions": [
     {
@@ -7,18 +8,39 @@
       "doc": "Whether a journal entry at `revision` falls within `(afterRevision, upToRevision]` (unbounded above when `upToRevision` is undefined).",
       "nullAsUndefined": true,
       "params": [
-        ["revision", "number"],
-        ["afterRevision", "number"],
-        ["upToRevision", "number | undefined"]
+        [
+          "revision",
+          "number"
+        ],
+        [
+          "afterRevision",
+          "number"
+        ],
+        [
+          "upToRevision",
+          "number | undefined"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", "revision", "afterRevision"],
+        [
+          "number/greaterThan",
+          "revision",
+          "afterRevision"
+        ],
         [
           "or",
-          ["value/equals?", "upToRevision", null],
-          ["number/lessThanOrEqualTo", "revision", "upToRevision"]
+          [
+            "value/equals?",
+            "upToRevision",
+            null
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            "revision",
+            "upToRevision"
+          ]
         ]
       ]
     },
@@ -27,14 +49,34 @@
       "doc": "Upper revision cap when falling back from a forked overlay to its parent store's checkpoints.",
       "nullAsUndefined": true,
       "params": [
-        ["baseRevision", "number"],
-        ["atOrBeforeRevision", "number | undefined"]
+        [
+          "baseRevision",
+          "number"
+        ],
+        [
+          "atOrBeforeRevision",
+          "number | undefined"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["value/equals?", "atOrBeforeRevision", null], "baseRevision"],
-        ["else", ["number/min", "atOrBeforeRevision", "baseRevision"]]
+        [
+          [
+            "value/equals?",
+            "atOrBeforeRevision",
+            null
+          ],
+          "baseRevision"
+        ],
+        [
+          "else",
+          [
+            "number/min",
+            "atOrBeforeRevision",
+            "baseRevision"
+          ]
+        ]
       ]
     },
     {
@@ -42,38 +84,95 @@
       "doc": "Upper revision bound for reading the parent store on a forked branch, or -1 when `afterRevision >= baseRevision`.",
       "nullAsUndefined": true,
       "params": [
-        ["afterRevision", "number"],
-        ["baseRevision", "number"],
-        ["upToRevision", "number | undefined"]
+        [
+          "afterRevision",
+          "number"
+        ],
+        [
+          "baseRevision",
+          "number"
+        ],
+        [
+          "upToRevision",
+          "number | undefined"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/greaterThanOrEqualTo", "afterRevision", "baseRevision"], -1],
-        [["value/equals?", "upToRevision", null], "baseRevision"],
-        ["else", ["number/min", "upToRevision", "baseRevision"]]
+        [
+          [
+            "number/greaterThanOrEqualTo",
+            "afterRevision",
+            "baseRevision"
+          ],
+          -1
+        ],
+        [
+          [
+            "value/equals?",
+            "upToRevision",
+            null
+          ],
+          "baseRevision"
+        ],
+        [
+          "else",
+          [
+            "number/min",
+            "upToRevision",
+            "baseRevision"
+          ]
+        ]
       ]
     },
     {
       "name": "forkedOverlayAfter",
       "doc": "Exclusive lower revision bound for reading a forked branch's overlay store.",
-      "params": [["afterRevision", "number"], ["baseRevision", "number"]],
+      "params": [
+        [
+          "afterRevision",
+          "number"
+        ],
+        [
+          "baseRevision",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/max", "afterRevision", "baseRevision"]
+      "body": [
+        "number/max",
+        "afterRevision",
+        "baseRevision"
+      ]
     },
     {
       "name": "shouldReadOverlay",
       "doc": "Whether a forked range read `(afterRevision, upToRevision]` can contain entries in the overlay (`> baseRevision`).",
       "nullAsUndefined": true,
       "params": [
-        ["baseRevision", "number"],
-        ["upToRevision", "number | undefined"]
+        [
+          "baseRevision",
+          "number"
+        ],
+        [
+          "upToRevision",
+          "number | undefined"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "or",
-        ["value/equals?", "upToRevision", null],
-        ["number/greaterThan", "upToRevision", "baseRevision"]
+        [
+          "value/equals?",
+          "upToRevision",
+          null
+        ],
+        [
+          "number/greaterThan",
+          "upToRevision",
+          "baseRevision"
+        ]
       ]
     },
     {
@@ -81,14 +180,34 @@
       "doc": "True when an optimistic concurrency `expectedRevision` is supplied and differs from `currentRevision`.",
       "nullAsUndefined": true,
       "params": [
-        ["expectedRevision", "number | undefined"],
-        ["currentRevision", "number"]
+        [
+          "expectedRevision",
+          "number | undefined"
+        ],
+        [
+          "currentRevision",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["not", ["value/equals?", "expectedRevision", null]],
-        ["not", ["=", "expectedRevision", "currentRevision"]]
+        [
+          "not",
+          [
+            "value/equals?",
+            "expectedRevision",
+            null
+          ]
+        ],
+        [
+          "not",
+          [
+            "=",
+            "expectedRevision",
+            "currentRevision"
+          ]
+        ]
       ]
     }
   ],
@@ -100,33 +219,87 @@
         "not",
         [
           "exists",
-          ["?after", "?base", "?upTo", "?r"],
+          [
+            "?after",
+            "?base",
+            "?upTo",
+            "?r"
+          ],
           [
             "and",
-            ["schema/fits?", "?after", "value/integer?"],
-            ["schema/fits?", "?base", "value/integer?"],
-            ["schema/fits?", "?upTo", "value/integer?"],
-            ["schema/fits?", "?r", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?after", 0],
-            ["number/greaterThanOrEqualTo", "?base", 0],
-            ["number/greaterThanOrEqualTo", "?upTo", "?after"],
-            ["number/greaterThanOrEqualTo", "?r", 0],
+            [
+              "schema/fits?",
+              "?after",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?base",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?upTo",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?r",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?after",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?base",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?upTo",
+              "?after"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?r",
+              0
+            ],
             [
               "or",
               [
                 "and",
-                ["number/lessThan", "?after", "?base"],
+                [
+                  "number/lessThan",
+                  "?after",
+                  "?base"
+                ],
                 [
                   "entryInRange",
                   "?r",
                   "?after",
-                  ["forkedParentReadCap", "?after", "?base", "?upTo"]
+                  [
+                    "forkedParentReadCap",
+                    "?after",
+                    "?base",
+                    "?upTo"
+                  ]
                 ],
-                ["shouldReadOverlay", "?base", "?upTo"],
+                [
+                  "shouldReadOverlay",
+                  "?base",
+                  "?upTo"
+                ],
                 [
                   "entryInRange",
                   "?r",
-                  ["forkedOverlayAfter", "?after", "?base"],
+                  [
+                    "forkedOverlayAfter",
+                    "?after",
+                    "?base"
+                  ],
                   "?upTo"
                 ]
               ],
@@ -134,26 +307,48 @@
                 "not",
                 [
                   "=",
-                  ["entryInRange", "?r", "?after", "?upTo"],
+                  [
+                    "entryInRange",
+                    "?r",
+                    "?after",
+                    "?upTo"
+                  ],
                   [
                     "or",
                     [
                       "and",
-                      ["number/lessThan", "?after", "?base"],
+                      [
+                        "number/lessThan",
+                        "?after",
+                        "?base"
+                      ],
                       [
                         "entryInRange",
                         "?r",
                         "?after",
-                        ["forkedParentReadCap", "?after", "?base", "?upTo"]
+                        [
+                          "forkedParentReadCap",
+                          "?after",
+                          "?base",
+                          "?upTo"
+                        ]
                       ]
                     ],
                     [
                       "and",
-                      ["shouldReadOverlay", "?base", "?upTo"],
+                      [
+                        "shouldReadOverlay",
+                        "?base",
+                        "?upTo"
+                      ],
                       [
                         "entryInRange",
                         "?r",
-                        ["forkedOverlayAfter", "?after", "?base"],
+                        [
+                          "forkedOverlayAfter",
+                          "?after",
+                          "?base"
+                        ],
                         "?upTo"
                       ]
                     ]
@@ -172,30 +367,83 @@
         "not",
         [
           "exists",
-          ["?base", "?cap"],
+          [
+            "?base",
+            "?cap"
+          ],
           [
             "and",
-            ["schema/fits?", "?base", "value/integer?"],
-            ["schema/fits?", "?cap", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?base", 0],
-            ["number/greaterThanOrEqualTo", "?cap", 0],
+            [
+              "schema/fits?",
+              "?base",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cap",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?base",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?cap",
+              0
+            ],
             [
               "or",
               [
                 "number/greaterThan",
-                ["forkedCheckpointCap", "?base", "?cap"],
+                [
+                  "forkedCheckpointCap",
+                  "?base",
+                  "?cap"
+                ],
                 "?base"
               ],
               [
                 "number/greaterThan",
-                ["forkedCheckpointCap", "?base", "?cap"],
+                [
+                  "forkedCheckpointCap",
+                  "?base",
+                  "?cap"
+                ],
                 "?cap"
               ],
-              ["not", ["=", ["forkedCheckpointCap", "?base", null], "?base"]],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "forkedCheckpointCap",
+                    "?base",
+                    null
+                  ],
+                  "?base"
+                ]
+              ],
               [
                 "and",
-                ["number/lessThanOrEqualTo", "?cap", "?base"],
-                ["not", ["=", ["forkedCheckpointCap", "?base", "?cap"], "?cap"]]
+                [
+                  "number/lessThanOrEqualTo",
+                  "?cap",
+                  "?base"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "forkedCheckpointCap",
+                      "?base",
+                      "?cap"
+                    ],
+                    "?cap"
+                  ]
+                ]
               ]
             ]
           ]
@@ -209,31 +457,85 @@
         "not",
         [
           "exists",
-          ["?a", "?b", "?c", "?r"],
+          [
+            "?a",
+            "?b",
+            "?c",
+            "?r"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?b", "value/integer?"],
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?r", "value/integer?"],
-            ["number/lessThanOrEqualTo", "?a", "?b"],
-            ["number/lessThanOrEqualTo", "?b", "?c"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?b",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?r",
+              "value/integer?"
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?a",
+              "?b"
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?b",
+              "?c"
+            ],
             [
               "or",
               [
                 "and",
-                ["entryInRange", "?r", "?a", "?b"],
-                ["entryInRange", "?r", "?b", "?c"]
+                [
+                  "entryInRange",
+                  "?r",
+                  "?a",
+                  "?b"
+                ],
+                [
+                  "entryInRange",
+                  "?r",
+                  "?b",
+                  "?c"
+                ]
               ],
               [
                 "not",
                 [
                   "=",
-                  ["entryInRange", "?r", "?a", "?c"],
+                  [
+                    "entryInRange",
+                    "?r",
+                    "?a",
+                    "?c"
+                  ],
                   [
                     "or",
-                    ["entryInRange", "?r", "?a", "?b"],
-                    ["entryInRange", "?r", "?b", "?c"]
+                    [
+                      "entryInRange",
+                      "?r",
+                      "?a",
+                      "?b"
+                    ],
+                    [
+                      "entryInRange",
+                      "?r",
+                      "?b",
+                      "?c"
+                    ]
                   ]
                 ]
               ]
@@ -249,19 +551,52 @@
         "not",
         [
           "exists",
-          ["?exp", "?cur"],
+          [
+            "?exp",
+            "?cur"
+          ],
           [
             "and",
-            ["schema/fits?", "?exp", "value/integer?"],
-            ["schema/fits?", "?cur", "value/integer?"],
+            [
+              "schema/fits?",
+              "?exp",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cur",
+              "value/integer?"
+            ],
             [
               "or",
-              ["hasRevisionConflict", null, "?cur"],
-              ["hasRevisionConflict", "?cur", "?cur"],
+              [
+                "hasRevisionConflict",
+                null,
+                "?cur"
+              ],
+              [
+                "hasRevisionConflict",
+                "?cur",
+                "?cur"
+              ],
               [
                 "and",
-                ["not", ["=", "?exp", "?cur"]],
-                ["not", ["hasRevisionConflict", "?exp", "?cur"]]
+                [
+                  "not",
+                  [
+                    "=",
+                    "?exp",
+                    "?cur"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "hasRevisionConflict",
+                    "?exp",
+                    "?cur"
+                  ]
+                ]
               ]
             ]
           ]

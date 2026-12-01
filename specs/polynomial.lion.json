@@ -1,17 +1,31 @@
 {
   "module": "polynomial",
   "target": "packages/core/src/logic/polynomial.ts",
+  "tier": "compiled-module",
   "description": "Exact multivariate polynomials over Lion's rationals, with cancellation to linear forms and exact univariate quadratic reduction over rationals and integers.",
   "imports": [
     {
       "from": "@/logic/polynomial-ops",
-      "names": ["flipOp"],
-      "typeNames": ["PolyComparison"]
+      "names": [
+        "flipOp"
+      ],
+      "typeNames": [
+        "PolyComparison"
+      ]
     },
     {
       "from": "@/logic/solver",
-      "names": ["constant", "minus", "times", "variable"],
-      "typeNames": ["Constraint", "Linear", "Sort"]
+      "names": [
+        "constant",
+        "minus",
+        "times",
+        "variable"
+      ],
+      "typeNames": [
+        "Constraint",
+        "Linear",
+        "Sort"
+      ]
     },
     {
       "from": "@/numbers/exact",
@@ -28,11 +42,18 @@
         "ratio",
         "subtract"
       ],
-      "typeNames": ["Rational"]
+      "typeNames": [
+        "Rational"
+      ]
     }
   ],
   "reExports": [
-    { "from": "@/logic/polynomial-ops", "typeNames": ["PolyComparison"] }
+    {
+      "from": "@/logic/polynomial-ops",
+      "typeNames": [
+        "PolyComparison"
+      ]
+    }
   ],
   "interfaces": {
     "NumberSym": "{\n  readonly denominator?: Linear;\n  readonly kind: \"number\";\n  readonly linear: Linear;\n  readonly nonlinear?: ReadonlyMap<string, Rational>;\n}"
@@ -56,23 +77,60 @@
       "name": "monomialKey",
       "doc": "Canonical sorted `*`-joined monomial key for a product of variable names.",
       "export": false,
-      "params": [["factors", "readonly string[]"]],
+      "params": [
+        [
+          "factors",
+          "readonly string[]"
+        ]
+      ],
       "returns": "string",
-      "body": ["string/join", ["array/sort", "factors"], "*"]
+      "body": [
+        "string/join",
+        [
+          "array/sort",
+          "factors"
+        ],
+        "*"
+      ]
     },
     {
       "name": "halfBitLength",
       "doc": "Initial Newton sqrt bit shift for an integer of `bits` binary digits.",
       "export": false,
-      "params": [["bits", "number"]],
+      "params": [
+        [
+          "bits",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/floor", ["number/divide", ["number/add", "bits", 1], 2]]
+      "body": [
+        "number/floor",
+        [
+          "number/divide",
+          [
+            "number/add",
+            "bits",
+            1
+          ],
+          2
+        ]
+      ]
     },
     {
       "name": "sameLinear",
       "doc": "True when two linear expressions have identical constants and coefficients.",
       "runtimeOnly": true,
-      "params": [["a", "Linear"], ["b", "Linear"]],
+      "params": [
+        [
+          "a",
+          "Linear"
+        ],
+        [
+          "b",
+          "Linear"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
@@ -84,7 +142,19 @@
               "not",
               [
                 "=",
-                ["compare", [".", "a", "constant"], [".", "b", "constant"]],
+                [
+                  "compare",
+                  [
+                    ".",
+                    "a",
+                    "constant"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "constant"
+                  ]
+                ],
                 0
               ]
             ],
@@ -92,29 +162,88 @@
               "not",
               [
                 "=",
-                ["map/size", [".", "a", "coefficients"]],
-                ["map/size", [".", "b", "coefficients"]]
+                [
+                  "map/size",
+                  [
+                    ".",
+                    "a",
+                    "coefficients"
+                  ]
+                ],
+                [
+                  "map/size",
+                  [
+                    ".",
+                    "b",
+                    "coefficients"
+                  ]
+                ]
               ]
             ]
           ],
-          ["return", false]
+          [
+            "return",
+            false
+          ]
         ],
         [
           "for-of",
-          ["name", "k"],
-          [".", "a", "coefficients"],
-          ["define", "other", ["map/get", [".", "b", "coefficients"], "name"]],
+          [
+            "name",
+            "k"
+          ],
+          [
+            ".",
+            "a",
+            "coefficients"
+          ],
+          [
+            "define",
+            "other",
+            [
+              "map/get",
+              [
+                ".",
+                "b",
+                "coefficients"
+              ],
+              "name"
+            ]
+          ],
           [
             "if",
             [
               "or",
-              ["=", "other", ["undefined"]],
-              ["not", ["=", ["compare", "k", "other"], 0]]
+              [
+                "=",
+                "other",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "compare",
+                    "k",
+                    "other"
+                  ],
+                  0
+                ]
+              ]
             ],
-            ["return", false]
+            [
+              "return",
+              false
+            ]
           ]
         ],
-        ["return", true]
+        [
+          "return",
+          true
+        ]
       ]
     },
     {
@@ -122,9 +251,18 @@
       "doc": "Constructs a normalized symbolic number, folding constant denominators into linear scaling.",
       "runtimeOnly": true,
       "params": [
-        ["linear", "Linear"],
-        ["nonlinear?", "ReadonlyMap<string, Rational>"],
-        ["denominator?", "Linear"]
+        [
+          "linear",
+          "Linear"
+        ],
+        [
+          "nonlinear?",
+          "ReadonlyMap<string, Rational>"
+        ],
+        [
+          "denominator?",
+          "Linear"
+        ]
       ],
       "returns": "NumberSym",
       "body": [
@@ -134,28 +272,82 @@
           "hasNl",
           [
             "and",
-            ["not", ["=", "nonlinear", ["undefined"]]],
-            ["number/greaterThan", ["map/size", "nonlinear"], 0]
+            [
+              "not",
+              [
+                "=",
+                "nonlinear",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                "map/size",
+                "nonlinear"
+              ],
+              0
+            ]
           ]
         ],
         [
           "if",
-          ["not", ["=", "denominator", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "denominator",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
               "if",
               [
                 "and",
-                ["=", ["map/size", [".", "denominator", "coefficients"]], 0],
-                ["not", ["isZero", [".", "denominator", "constant"]]]
+                [
+                  "=",
+                  [
+                    "map/size",
+                    [
+                      ".",
+                      "denominator",
+                      "coefficients"
+                    ]
+                  ],
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "isZero",
+                    [
+                      ".",
+                      "denominator",
+                      "constant"
+                    ]
+                  ]
+                ]
               ],
               [
                 "begin",
                 [
                   "define",
                   "inv",
-                  ["divide", "ONE", [".", "denominator", "constant"]]
+                  [
+                    "divide",
+                    "ONE",
+                    [
+                      ".",
+                      "denominator",
+                      "constant"
+                    ]
+                  ]
                 ],
                 [
                   "define",
@@ -170,11 +362,24 @@
                         "nonlinear": "nonlinear"
                       }
                     ],
-                    ["else", { "kind": "number", "linear": "linear" }]
+                    [
+                      "else",
+                      {
+                        "kind": "number",
+                        "linear": "linear"
+                      }
+                    ]
                   ],
                   "NumberSym"
                 ],
-                ["return", ["polyScale", "base", "inv"]]
+                [
+                  "return",
+                  [
+                    "polyScale",
+                    "base",
+                    "inv"
+                  ]
+                ]
               ]
             ],
             [
@@ -208,9 +413,19 @@
             "cond",
             [
               "hasNl",
-              { "kind": "number", "linear": "linear", "nonlinear": "nonlinear" }
+              {
+                "kind": "number",
+                "linear": "linear",
+                "nonlinear": "nonlinear"
+              }
             ],
-            ["else", { "kind": "number", "linear": "linear" }]
+            [
+              "else",
+              {
+                "kind": "number",
+                "linear": "linear"
+              }
+            ]
           ]
         ]
       ]
@@ -218,114 +433,357 @@
     {
       "name": "numeratorOf",
       "runtimeOnly": true,
-      "params": [["sym", "NumberSym"]],
+      "params": [
+        [
+          "sym",
+          "NumberSym"
+        ]
+      ],
       "returns": "NumberSym",
-      "body": ["numberSym", [".", "sym", "linear"], [".", "sym", "nonlinear"]]
+      "body": [
+        "numberSym",
+        [
+          ".",
+          "sym",
+          "linear"
+        ],
+        [
+          ".",
+          "sym",
+          "nonlinear"
+        ]
+      ]
     },
     {
       "name": "polyTerms",
       "export": false,
       "runtimeOnly": true,
-      "params": [["sym", "NumberSym"]],
+      "params": [
+        [
+          "sym",
+          "NumberSym"
+        ]
+      ],
       "returns": "[readonly string[], Rational][]",
       "body": [
         "begin",
-        ["define", "out", ["array/make"], "[readonly string[], Rational][]"],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "[readonly string[], Rational][]"
+        ],
         [
           "if",
-          ["not", ["isZero", [".", [".", "sym", "linear"], "constant"]]],
+          [
+            "not",
+            [
+              "isZero",
+              [
+                ".",
+                [
+                  ".",
+                  "sym",
+                  "linear"
+                ],
+                "constant"
+              ]
+            ]
+          ],
           [
             "array/push!",
             "out",
             [
               "array/make",
-              ["array/make"],
-              [".", [".", "sym", "linear"], "constant"]
+              [
+                "array/make"
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "sym",
+                  "linear"
+                ],
+                "constant"
+              ]
             ]
           ]
         ],
         [
           "for-of",
-          ["name", "k"],
-          [".", [".", "sym", "linear"], "coefficients"],
+          [
+            "name",
+            "k"
+          ],
+          [
+            ".",
+            [
+              ".",
+              "sym",
+              "linear"
+            ],
+            "coefficients"
+          ],
           [
             "if",
-            ["not", ["isZero", "k"]],
-            ["array/push!", "out", ["array/make", ["array/make", "name"], "k"]]
-          ]
-        ],
-        [
-          "if",
-          ["not", ["=", [".", "sym", "nonlinear"], ["undefined"]]],
-          [
-            "for-of",
-            ["key", "k"],
-            [".", "sym", "nonlinear"],
             [
-              "if",
-              ["not", ["isZero", "k"]],
+              "not",
               [
-                "array/push!",
-                "out",
-                ["array/make", ["string/split", "key", "*"], "k"]
+                "isZero",
+                "k"
+              ]
+            ],
+            [
+              "array/push!",
+              "out",
+              [
+                "array/make",
+                [
+                  "array/make",
+                  "name"
+                ],
+                "k"
               ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "sym",
+                "nonlinear"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "for-of",
+            [
+              "key",
+              "k"
+            ],
+            [
+              ".",
+              "sym",
+              "nonlinear"
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "isZero",
+                  "k"
+                ]
+              ],
+              [
+                "array/push!",
+                "out",
+                [
+                  "array/make",
+                  [
+                    "string/split",
+                    "key",
+                    "*"
+                  ],
+                  "k"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
       "name": "fromPolyTerms",
       "export": false,
       "runtimeOnly": true,
-      "params": [["terms", "Iterable<readonly [readonly string[], Rational]>"]],
+      "params": [
+        [
+          "terms",
+          "Iterable<readonly [readonly string[], Rational]>"
+        ]
+      ],
       "returns": "NumberSym",
       "body": [
         "begin",
-        ["let", "constantVal", "ZERO", "Rational"],
-        ["define", "coeffs", ["map/new", "string, Rational"]],
-        ["define", "nonlinear", ["map/new", "string, Rational"]],
+        [
+          "let",
+          "constantVal",
+          "ZERO",
+          "Rational"
+        ],
+        [
+          "define",
+          "coeffs",
+          [
+            "map/new",
+            "string, Rational"
+          ]
+        ],
+        [
+          "define",
+          "nonlinear",
+          [
+            "map/new",
+            "string, Rational"
+          ]
+        ],
         [
           "for-of",
-          ["factors", "k"],
+          [
+            "factors",
+            "k"
+          ],
           "terms",
-          ["if", ["isZero", "k"], ["continue"]],
           [
             "if",
-            ["=", ["array/length", "factors"], 0],
-            ["set!", "constantVal", ["add", "constantVal", "k"]],
+            [
+              "isZero",
+              "k"
+            ],
+            [
+              "continue"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                "array/length",
+                "factors"
+              ],
+              0
+            ],
+            [
+              "set!",
+              "constantVal",
+              [
+                "add",
+                "constantVal",
+                "k"
+              ]
+            ],
             [
               "if",
-              ["=", ["array/length", "factors"], 1],
+              [
+                "=",
+                [
+                  "array/length",
+                  "factors"
+                ],
+                1
+              ],
               [
                 "begin",
-                ["define", "name", ["as", ["index", "factors", 0], "string"]],
+                [
+                  "define",
+                  "name",
+                  [
+                    "as",
+                    [
+                      "index",
+                      "factors",
+                      0
+                    ],
+                    "string"
+                  ]
+                ],
                 [
                   "define",
                   "next",
-                  ["add", ["??", ["map/get", "coeffs", "name"], "ZERO"], "k"]
+                  [
+                    "add",
+                    [
+                      "??",
+                      [
+                        "map/get",
+                        "coeffs",
+                        "name"
+                      ],
+                      "ZERO"
+                    ],
+                    "k"
+                  ]
                 ],
                 [
                   "if",
-                  ["isZero", "next"],
-                  ["map/delete!", "coeffs", "name"],
-                  ["map/set!", "coeffs", "name", "next"]
+                  [
+                    "isZero",
+                    "next"
+                  ],
+                  [
+                    "map/delete!",
+                    "coeffs",
+                    "name"
+                  ],
+                  [
+                    "map/set!",
+                    "coeffs",
+                    "name",
+                    "next"
+                  ]
                 ]
               ],
               [
                 "begin",
-                ["define", "key", ["monomialKey", "factors"]],
+                [
+                  "define",
+                  "key",
+                  [
+                    "monomialKey",
+                    "factors"
+                  ]
+                ],
                 [
                   "define",
                   "next",
-                  ["add", ["??", ["map/get", "nonlinear", "key"], "ZERO"], "k"]
+                  [
+                    "add",
+                    [
+                      "??",
+                      [
+                        "map/get",
+                        "nonlinear",
+                        "key"
+                      ],
+                      "ZERO"
+                    ],
+                    "k"
+                  ]
                 ],
                 [
                   "if",
-                  ["isZero", "next"],
-                  ["map/delete!", "nonlinear", "key"],
-                  ["map/set!", "nonlinear", "key", "next"]
+                  [
+                    "isZero",
+                    "next"
+                  ],
+                  [
+                    "map/delete!",
+                    "nonlinear",
+                    "key"
+                  ],
+                  [
+                    "map/set!",
+                    "nonlinear",
+                    "key",
+                    "next"
+                  ]
                 ]
               ]
             ]
@@ -335,14 +793,29 @@
           "return",
           [
             "numberSym",
-            { "coefficients": "coeffs", "constant": "constantVal" },
+            {
+              "coefficients": "coeffs",
+              "constant": "constantVal"
+            },
             [
               "cond",
               [
-                ["number/greaterThan", ["map/size", "nonlinear"], 0],
+                [
+                  "number/greaterThan",
+                  [
+                    "map/size",
+                    "nonlinear"
+                  ],
+                  0
+                ],
                 "nonlinear"
               ],
-              ["else", ["undefined"]]
+              [
+                "else",
+                [
+                  "undefined"
+                ]
+              ]
             ]
           ]
         ]
@@ -351,7 +824,16 @@
     {
       "name": "polyAdd",
       "runtimeOnly": true,
-      "params": [["a", "NumberSym"], ["b", "NumberSym"]],
+      "params": [
+        [
+          "a",
+          "NumberSym"
+        ],
+        [
+          "b",
+          "NumberSym"
+        ]
+      ],
       "returns": "NumberSym",
       "body": [
         "begin",
@@ -359,30 +841,96 @@
           "if",
           [
             "and",
-            ["=", [".", "a", "nonlinear"], ["undefined"]],
-            ["=", [".", "b", "nonlinear"], ["undefined"]]
+            [
+              "=",
+              [
+                ".",
+                "a",
+                "nonlinear"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "b",
+                "nonlinear"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ],
           [
             "begin",
             [
               "define",
               "coeffs",
-              ["map/from", [".", [".", "a", "linear"], "coefficients"]]
+              [
+                "map/from",
+                [
+                  ".",
+                  [
+                    ".",
+                    "a",
+                    "linear"
+                  ],
+                  "coefficients"
+                ]
+              ]
             ],
             [
               "for-of",
-              ["name", "k"],
-              [".", [".", "b", "linear"], "coefficients"],
+              [
+                "name",
+                "k"
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "b",
+                  "linear"
+                ],
+                "coefficients"
+              ],
               [
                 "define",
                 "next",
-                ["add", ["??", ["map/get", "coeffs", "name"], "ZERO"], "k"]
+                [
+                  "add",
+                  [
+                    "??",
+                    [
+                      "map/get",
+                      "coeffs",
+                      "name"
+                    ],
+                    "ZERO"
+                  ],
+                  "k"
+                ]
               ],
               [
                 "if",
-                ["isZero", "next"],
-                ["map/delete!", "coeffs", "name"],
-                ["map/set!", "coeffs", "name", "next"]
+                [
+                  "isZero",
+                  "next"
+                ],
+                [
+                  "map/delete!",
+                  "coeffs",
+                  "name"
+                ],
+                [
+                  "map/set!",
+                  "coeffs",
+                  "name",
+                  "next"
+                ]
               ]
             ],
             [
@@ -393,8 +941,24 @@
                   "coefficients": "coeffs",
                   "constant": [
                     "add",
-                    [".", [".", "a", "linear"], "constant"],
-                    [".", [".", "b", "linear"], "constant"]
+                    [
+                      ".",
+                      [
+                        ".",
+                        "a",
+                        "linear"
+                      ],
+                      "constant"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "b",
+                        "linear"
+                      ],
+                      "constant"
+                    ]
                   ]
                 }
               ]
@@ -407,8 +971,20 @@
             "fromPolyTerms",
             [
               "array/make",
-              ["spread", ["polyTerms", "a"]],
-              ["spread", ["polyTerms", "b"]]
+              [
+                "spread",
+                [
+                  "polyTerms",
+                  "a"
+                ]
+              ],
+              [
+                "spread",
+                [
+                  "polyTerms",
+                  "b"
+                ]
+              ]
             ]
           ]
         ]
@@ -417,17 +993,61 @@
     {
       "name": "polySub",
       "runtimeOnly": true,
-      "params": [["a", "NumberSym"], ["b", "NumberSym"]],
+      "params": [
+        [
+          "a",
+          "NumberSym"
+        ],
+        [
+          "b",
+          "NumberSym"
+        ]
+      ],
       "returns": "NumberSym",
       "body": [
         "cond",
         [
           [
             "and",
-            ["=", [".", "a", "nonlinear"], ["undefined"]],
-            ["=", [".", "b", "nonlinear"], ["undefined"]]
+            [
+              "=",
+              [
+                ".",
+                "a",
+                "nonlinear"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "b",
+                "nonlinear"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ],
-          ["numberSym", ["minus", [".", "a", "linear"], [".", "b", "linear"]]]
+          [
+            "numberSym",
+            [
+              "minus",
+              [
+                ".",
+                "a",
+                "linear"
+              ],
+              [
+                ".",
+                "b",
+                "linear"
+              ]
+            ]
+          ]
         ],
         [
           "else",
@@ -435,21 +1055,43 @@
             "fromPolyTerms",
             [
               "array/make",
-              ["spread", ["polyTerms", "a"]],
+              [
+                "spread",
+                [
+                  "polyTerms",
+                  "a"
+                ]
+              ],
               [
                 "spread",
                 [
                   "array/map",
-                  ["polyTerms", "b"],
+                  [
+                    "polyTerms",
+                    "b"
+                  ],
                   [
                     "lambda",
-                    ["entry"],
+                    [
+                      "entry"
+                    ],
                     [
                       "as",
                       [
                         "array/make",
-                        ["index", "entry", 0],
-                        ["negate", ["index", "entry", 1]]
+                        [
+                          "index",
+                          "entry",
+                          0
+                        ],
+                        [
+                          "negate",
+                          [
+                            "index",
+                            "entry",
+                            1
+                          ]
+                        ]
                       ],
                       "const"
                     ]
@@ -464,47 +1106,137 @@
     {
       "name": "polyScale",
       "runtimeOnly": true,
-      "params": [["a", "NumberSym"], ["factor", "Rational"]],
+      "params": [
+        [
+          "a",
+          "NumberSym"
+        ],
+        [
+          "factor",
+          "Rational"
+        ]
+      ],
       "returns": "NumberSym",
       "body": [
         "begin",
         [
           "if",
-          ["isZero", "factor"],
-          ["return", ["numberSym", ["constant", "ZERO"]]]
-        ],
-        [
-          "if",
-          ["=", [".", "a", "nonlinear"], ["undefined"]],
+          [
+            "isZero",
+            "factor"
+          ],
           [
             "return",
             [
               "numberSym",
-              ["times", [".", "a", "linear"], "factor"],
-              ["undefined"],
-              [".", "a", "denominator"]
+              [
+                "constant",
+                "ZERO"
+              ]
             ]
           ]
         ],
-        ["define", "nonlinear", ["map/new", "string, Rational"]],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "a",
+              "nonlinear"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "numberSym",
+              [
+                "times",
+                [
+                  ".",
+                  "a",
+                  "linear"
+                ],
+                "factor"
+              ],
+              [
+                "undefined"
+              ],
+              [
+                ".",
+                "a",
+                "denominator"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nonlinear",
+          [
+            "map/new",
+            "string, Rational"
+          ]
+        ],
         [
           "for-of",
-          ["key", "k"],
-          [".", "a", "nonlinear"],
-          ["define", "next", ["multiply", "k", "factor"]],
+          [
+            "key",
+            "k"
+          ],
+          [
+            ".",
+            "a",
+            "nonlinear"
+          ],
+          [
+            "define",
+            "next",
+            [
+              "multiply",
+              "k",
+              "factor"
+            ]
+          ],
           [
             "if",
-            ["not", ["isZero", "next"]],
-            ["map/set!", "nonlinear", "key", "next"]
+            [
+              "not",
+              [
+                "isZero",
+                "next"
+              ]
+            ],
+            [
+              "map/set!",
+              "nonlinear",
+              "key",
+              "next"
+            ]
           ]
         ],
         [
           "return",
           [
             "numberSym",
-            ["times", [".", "a", "linear"], "factor"],
+            [
+              "times",
+              [
+                ".",
+                "a",
+                "linear"
+              ],
+              "factor"
+            ],
             "nonlinear",
-            [".", "a", "denominator"]
+            [
+              ".",
+              "a",
+              "denominator"
+            ]
           ]
         ]
       ]
@@ -513,7 +1245,16 @@
       "name": "polyTryAdd",
       "doc": "Ratio-aware addition: returns undefined when two distinct unknown denominators cannot stay linear.",
       "runtimeOnly": true,
-      "params": [["a", "NumberSym"], ["b", "NumberSym"]],
+      "params": [
+        [
+          "a",
+          "NumberSym"
+        ],
+        [
+          "b",
+          "NumberSym"
+        ]
+      ],
       "returns": "NumberSym | undefined",
       "body": [
         "begin",
@@ -521,17 +1262,67 @@
           "if",
           [
             "and",
-            ["=", [".", "a", "denominator"], ["undefined"]],
-            ["=", [".", "b", "denominator"], ["undefined"]]
+            [
+              "=",
+              [
+                ".",
+                "a",
+                "denominator"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "b",
+                "denominator"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ],
-          ["return", ["polyAdd", "a", "b"]]
+          [
+            "return",
+            [
+              "polyAdd",
+              "a",
+              "b"
+            ]
+          ]
         ],
         [
           "if",
           [
             "and",
-            ["not", ["=", [".", "a", "denominator"], ["undefined"]]],
-            ["=", [".", "b", "denominator"], ["undefined"]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "a",
+                  "denominator"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "b",
+                "denominator"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ],
           [
             "begin",
@@ -540,17 +1331,43 @@
               "sum",
               [
                 "polyAdd",
-                ["numeratorOf", "a"],
-                ["polyMul", "b", ["numberSym", [".", "a", "denominator"]]]
+                [
+                  "numeratorOf",
+                  "a"
+                ],
+                [
+                  "polyMul",
+                  "b",
+                  [
+                    "numberSym",
+                    [
+                      ".",
+                      "a",
+                      "denominator"
+                    ]
+                  ]
+                ]
               ]
             ],
             [
               "return",
               [
                 "numberSym",
-                [".", "sum", "linear"],
-                [".", "sum", "nonlinear"],
-                [".", "a", "denominator"]
+                [
+                  ".",
+                  "sum",
+                  "linear"
+                ],
+                [
+                  ".",
+                  "sum",
+                  "nonlinear"
+                ],
+                [
+                  ".",
+                  "a",
+                  "denominator"
+                ]
               ]
             ]
           ]
@@ -559,8 +1376,31 @@
           "if",
           [
             "and",
-            ["=", [".", "a", "denominator"], ["undefined"]],
-            ["not", ["=", [".", "b", "denominator"], ["undefined"]]]
+            [
+              "=",
+              [
+                ".",
+                "a",
+                "denominator"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "b",
+                  "denominator"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
           [
             "begin",
@@ -569,17 +1409,43 @@
               "sum",
               [
                 "polyAdd",
-                ["polyMul", "a", ["numberSym", [".", "b", "denominator"]]],
-                ["numeratorOf", "b"]
+                [
+                  "polyMul",
+                  "a",
+                  [
+                    "numberSym",
+                    [
+                      ".",
+                      "b",
+                      "denominator"
+                    ]
+                  ]
+                ],
+                [
+                  "numeratorOf",
+                  "b"
+                ]
               ]
             ],
             [
               "return",
               [
                 "numberSym",
-                [".", "sum", "linear"],
-                [".", "sum", "nonlinear"],
-                [".", "b", "denominator"]
+                [
+                  ".",
+                  "sum",
+                  "linear"
+                ],
+                [
+                  ".",
+                  "sum",
+                  "nonlinear"
+                ],
+                [
+                  ".",
+                  "b",
+                  "denominator"
+                ]
               ]
             ]
           ]
@@ -588,44 +1454,138 @@
           "if",
           [
             "and",
-            ["not", ["=", [".", "a", "denominator"], ["undefined"]]],
-            ["not", ["=", [".", "b", "denominator"], ["undefined"]]],
-            ["sameLinear", [".", "a", "denominator"], [".", "b", "denominator"]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "a",
+                  "denominator"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "b",
+                  "denominator"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "sameLinear",
+              [
+                ".",
+                "a",
+                "denominator"
+              ],
+              [
+                ".",
+                "b",
+                "denominator"
+              ]
+            ]
           ],
           [
             "begin",
             [
               "define",
               "sum",
-              ["polyAdd", ["numeratorOf", "a"], ["numeratorOf", "b"]]
+              [
+                "polyAdd",
+                [
+                  "numeratorOf",
+                  "a"
+                ],
+                [
+                  "numeratorOf",
+                  "b"
+                ]
+              ]
             ],
             [
               "return",
               [
                 "numberSym",
-                [".", "sum", "linear"],
-                [".", "sum", "nonlinear"],
-                [".", "a", "denominator"]
+                [
+                  ".",
+                  "sum",
+                  "linear"
+                ],
+                [
+                  ".",
+                  "sum",
+                  "nonlinear"
+                ],
+                [
+                  ".",
+                  "a",
+                  "denominator"
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
       "name": "polyTrySub",
       "doc": "Ratio-aware subtraction: returns undefined when two distinct unknown denominators cannot stay linear.",
       "runtimeOnly": true,
-      "params": [["a", "NumberSym"], ["b", "NumberSym"]],
+      "params": [
+        [
+          "a",
+          "NumberSym"
+        ],
+        [
+          "b",
+          "NumberSym"
+        ]
+      ],
       "returns": "NumberSym | undefined",
-      "body": ["polyTryAdd", "a", ["polyScale", "b", ["negate", "ONE"]]]
+      "body": [
+        "polyTryAdd",
+        "a",
+        [
+          "polyScale",
+          "b",
+          [
+            "negate",
+            "ONE"
+          ]
+        ]
+      ]
     },
     {
       "name": "polyTryMul",
       "doc": "Ratio-aware multiplication: returns undefined when multiplying two unknown denominators.",
       "runtimeOnly": true,
-      "params": [["a", "NumberSym"], ["b", "NumberSym"]],
+      "params": [
+        [
+          "a",
+          "NumberSym"
+        ],
+        [
+          "b",
+          "NumberSym"
+        ]
+      ],
       "returns": "NumberSym | undefined",
       "body": [
         "begin",
@@ -633,28 +1593,101 @@
           "if",
           [
             "and",
-            ["=", [".", "a", "denominator"], ["undefined"]],
-            ["=", [".", "b", "denominator"], ["undefined"]]
+            [
+              "=",
+              [
+                ".",
+                "a",
+                "denominator"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "b",
+                "denominator"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ],
-          ["return", ["polyMul", "a", "b"]]
+          [
+            "return",
+            [
+              "polyMul",
+              "a",
+              "b"
+            ]
+          ]
         ],
         [
           "if",
           [
             "and",
-            ["not", ["=", [".", "a", "denominator"], ["undefined"]]],
-            ["=", [".", "b", "denominator"], ["undefined"]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "a",
+                  "denominator"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "b",
+                "denominator"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "prod", ["polyMul", ["numeratorOf", "a"], "b"]],
+            [
+              "define",
+              "prod",
+              [
+                "polyMul",
+                [
+                  "numeratorOf",
+                  "a"
+                ],
+                "b"
+              ]
+            ],
             [
               "return",
               [
                 "numberSym",
-                [".", "prod", "linear"],
-                [".", "prod", "nonlinear"],
-                [".", "a", "denominator"]
+                [
+                  ".",
+                  "prod",
+                  "linear"
+                ],
+                [
+                  ".",
+                  "prod",
+                  "nonlinear"
+                ],
+                [
+                  ".",
+                  "a",
+                  "denominator"
+                ]
               ]
             ]
           ]
@@ -663,110 +1696,310 @@
           "if",
           [
             "and",
-            ["=", [".", "a", "denominator"], ["undefined"]],
-            ["not", ["=", [".", "b", "denominator"], ["undefined"]]]
+            [
+              "=",
+              [
+                ".",
+                "a",
+                "denominator"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "b",
+                  "denominator"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "prod", ["polyMul", "a", ["numeratorOf", "b"]]],
+            [
+              "define",
+              "prod",
+              [
+                "polyMul",
+                "a",
+                [
+                  "numeratorOf",
+                  "b"
+                ]
+              ]
+            ],
             [
               "return",
               [
                 "numberSym",
-                [".", "prod", "linear"],
-                [".", "prod", "nonlinear"],
-                [".", "b", "denominator"]
+                [
+                  ".",
+                  "prod",
+                  "linear"
+                ],
+                [
+                  ".",
+                  "prod",
+                  "nonlinear"
+                ],
+                [
+                  ".",
+                  "b",
+                  "denominator"
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
       "name": "polyMul",
       "runtimeOnly": true,
-      "params": [["a", "NumberSym"], ["b", "NumberSym"]],
+      "params": [
+        [
+          "a",
+          "NumberSym"
+        ],
+        [
+          "b",
+          "NumberSym"
+        ]
+      ],
       "returns": "NumberSym",
       "body": [
         "begin",
-        ["define", "ta", ["polyTerms", "a"]],
-        ["define", "tb", ["polyTerms", "b"]],
-        ["define", "prod", ["array/make"], "[readonly string[], Rational][]"],
+        [
+          "define",
+          "ta",
+          [
+            "polyTerms",
+            "a"
+          ]
+        ],
+        [
+          "define",
+          "tb",
+          [
+            "polyTerms",
+            "b"
+          ]
+        ],
+        [
+          "define",
+          "prod",
+          [
+            "array/make"
+          ],
+          "[readonly string[], Rational][]"
+        ],
         [
           "for-of",
-          ["fa", "ka"],
+          [
+            "fa",
+            "ka"
+          ],
           "ta",
           [
             "for-of",
-            ["fb", "kb"],
+            [
+              "fb",
+              "kb"
+            ],
             "tb",
             [
               "array/push!",
               "prod",
               [
                 "array/make",
-                ["array/make", ["spread", "fa"], ["spread", "fb"]],
-                ["multiply", "ka", "kb"]
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "fa"
+                  ],
+                  [
+                    "spread",
+                    "fb"
+                  ]
+                ],
+                [
+                  "multiply",
+                  "ka",
+                  "kb"
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["fromPolyTerms", "prod"]]
+        [
+          "return",
+          [
+            "fromPolyTerms",
+            "prod"
+          ]
+        ]
       ]
     },
     {
       "name": "polySubstitute",
       "runtimeOnly": true,
       "params": [
-        ["sym", "NumberSym"],
-        ["varName", "string"],
-        ["replacement", "NumberSym"]
+        [
+          "sym",
+          "NumberSym"
+        ],
+        [
+          "varName",
+          "string"
+        ],
+        [
+          "replacement",
+          "NumberSym"
+        ]
       ],
       "returns": "NumberSym",
       "body": [
         "begin",
-        ["let", "acc", ["numberSym", ["constant", "ZERO"]], "NumberSym"],
+        [
+          "let",
+          "acc",
+          [
+            "numberSym",
+            [
+              "constant",
+              "ZERO"
+            ]
+          ],
+          "NumberSym"
+        ],
         [
           "for-of",
-          ["factors", "k"],
-          ["polyTerms", "sym"],
-          ["let", "termVal", ["numberSym", ["constant", "k"]], "NumberSym"],
-          ["define", "kept", ["array/make"], "string[]"],
+          [
+            "factors",
+            "k"
+          ],
+          [
+            "polyTerms",
+            "sym"
+          ],
+          [
+            "let",
+            "termVal",
+            [
+              "numberSym",
+              [
+                "constant",
+                "k"
+              ]
+            ],
+            "NumberSym"
+          ],
+          [
+            "define",
+            "kept",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ],
           [
             "for-of",
             "f",
             "factors",
             [
               "if",
-              ["=", "f", "varName"],
-              ["set!", "termVal", ["polyMul", "termVal", "replacement"]],
-              ["array/push!", "kept", "f"]
+              [
+                "=",
+                "f",
+                "varName"
+              ],
+              [
+                "set!",
+                "termVal",
+                [
+                  "polyMul",
+                  "termVal",
+                  "replacement"
+                ]
+              ],
+              [
+                "array/push!",
+                "kept",
+                "f"
+              ]
             ]
           ],
           [
             "if",
-            ["number/greaterThan", ["array/length", "kept"], 0],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "kept"
+              ],
+              0
+            ],
             [
               "set!",
               "termVal",
               [
                 "polyMul",
                 "termVal",
-                ["fromPolyTerms", ["array/make", ["array/make", "kept", "ONE"]]]
+                [
+                  "fromPolyTerms",
+                  [
+                    "array/make",
+                    [
+                      "array/make",
+                      "kept",
+                      "ONE"
+                    ]
+                  ]
+                ]
               ]
             ]
           ],
-          ["set!", "acc", ["polyAdd", "acc", "termVal"]]
+          [
+            "set!",
+            "acc",
+            [
+              "polyAdd",
+              "acc",
+              "termVal"
+            ]
+          ]
         ],
-        ["return", "acc"]
+        [
+          "return",
+          "acc"
+        ]
       ]
     },
     {
       "name": "polyWithinLimits",
       "doc": "Whether a polynomial stays within the solver's degree and term bounds.",
       "runtimeOnly": true,
-      "params": [["sym", "NumberSym"]],
+      "params": [
+        [
+          "sym",
+          "NumberSym"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
@@ -775,41 +2008,114 @@
           "totalTerms",
           [
             "number/add",
-            ["map/size", [".", [".", "sym", "linear"], "coefficients"]],
-            ["??", ["?.", [".", "sym", "nonlinear"], "size"], 0]
+            [
+              "map/size",
+              [
+                ".",
+                [
+                  ".",
+                  "sym",
+                  "linear"
+                ],
+                "coefficients"
+              ]
+            ],
+            [
+              "??",
+              [
+                "?.",
+                [
+                  ".",
+                  "sym",
+                  "nonlinear"
+                ],
+                "size"
+              ],
+              0
+            ]
           ]
         ],
         [
           "if",
-          ["number/greaterThan", "totalTerms", "MAX_TERMS"],
-          ["return", false]
+          [
+            "number/greaterThan",
+            "totalTerms",
+            "MAX_TERMS"
+          ],
+          [
+            "return",
+            false
+          ]
         ],
         [
           "if",
-          ["=", [".", "sym", "nonlinear"], ["undefined"]],
-          ["return", true]
+          [
+            "=",
+            [
+              ".",
+              "sym",
+              "nonlinear"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            true
+          ]
         ],
         [
           "for-of",
           "key",
-          [".call", [".", "sym", "nonlinear"], "keys"],
+          [
+            ".call",
+            [
+              ".",
+              "sym",
+              "nonlinear"
+            ],
+            "keys"
+          ],
           [
             "if",
             [
               "number/greaterThan",
-              ["array/length", ["string/split", "key", "*"]],
+              [
+                "array/length",
+                [
+                  "string/split",
+                  "key",
+                  "*"
+                ]
+              ],
               "MAX_DEGREE"
             ],
-            ["return", false]
+            [
+              "return",
+              false
+            ]
           ]
         ],
-        ["return", true]
+        [
+          "return",
+          true
+        ]
       ]
     },
     {
       "name": "polyPow",
       "runtimeOnly": true,
-      "params": [["base", "NumberSym"], ["exponent", "number"]],
+      "params": [
+        [
+          "base",
+          "NumberSym"
+        ],
+        [
+          "exponent",
+          "number"
+        ]
+      ],
       "returns": "NumberSym | undefined",
       "body": [
         "begin",
@@ -817,98 +2123,337 @@
           "if",
           [
             "or",
-            ["not", ["value/integer?", "exponent"]],
-            ["number/lessThan", "exponent", 0],
-            ["number/greaterThan", "exponent", "MAX_DEGREE"]
+            [
+              "not",
+              [
+                "value/integer?",
+                "exponent"
+              ]
+            ],
+            [
+              "number/lessThan",
+              "exponent",
+              0
+            ],
+            [
+              "number/greaterThan",
+              "exponent",
+              "MAX_DEGREE"
+            ]
           ],
-          ["return", ["undefined"]]
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
         ],
-        ["let", "result", ["numberSym", ["constant", "ONE"]], "NumberSym"],
-        ["let", "factor", "base", "NumberSym"],
-        ["let", "e", "exponent"],
+        [
+          "let",
+          "result",
+          [
+            "numberSym",
+            [
+              "constant",
+              "ONE"
+            ]
+          ],
+          "NumberSym"
+        ],
+        [
+          "let",
+          "factor",
+          "base",
+          "NumberSym"
+        ],
+        [
+          "let",
+          "e",
+          "exponent"
+        ],
         [
           "while",
-          ["number/greaterThan", "e", 0],
+          [
+            "number/greaterThan",
+            "e",
+            0
+          ],
           [
             "if",
-            ["=", ["number/remainder", "e", 2], 1],
+            [
+              "=",
+              [
+                "number/remainder",
+                "e",
+                2
+              ],
+              1
+            ],
             [
               "begin",
-              ["set!", "result", ["polyMul", "result", "factor"]],
+              [
+                "set!",
+                "result",
+                [
+                  "polyMul",
+                  "result",
+                  "factor"
+                ]
+              ],
               [
                 "if",
-                ["not", ["polyWithinLimits", "result"]],
-                ["return", ["undefined"]]
+                [
+                  "not",
+                  [
+                    "polyWithinLimits",
+                    "result"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
               ]
             ]
           ],
-          ["set!", "e", ["number/floor", ["number/divide", "e", 2]]],
+          [
+            "set!",
+            "e",
+            [
+              "number/floor",
+              [
+                "number/divide",
+                "e",
+                2
+              ]
+            ]
+          ],
           [
             "if",
-            ["number/greaterThan", "e", 0],
+            [
+              "number/greaterThan",
+              "e",
+              0
+            ],
             [
               "begin",
-              ["set!", "factor", ["polyMul", "factor", "factor"]],
+              [
+                "set!",
+                "factor",
+                [
+                  "polyMul",
+                  "factor",
+                  "factor"
+                ]
+              ],
               [
                 "if",
-                ["not", ["polyWithinLimits", "factor"]],
-                ["return", ["undefined"]]
+                [
+                  "not",
+                  [
+                    "polyWithinLimits",
+                    "factor"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", "result"]
+        [
+          "return",
+          "result"
+        ]
       ]
     },
     {
       "name": "polyIntegral",
       "doc": "True when every variable in `sym` is an integer and every coefficient is an integer (and no unknown denominator).",
       "runtimeOnly": true,
-      "params": [["sym", "NumberSym"], ["sorts", "ReadonlyMap<string, Sort>"]],
+      "params": [
+        [
+          "sym",
+          "NumberSym"
+        ],
+        [
+          "sorts",
+          "ReadonlyMap<string, Sort>"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["=", [".", "sym", "denominator"], ["undefined"]],
         [
           "=",
-          [".", [".", [".", "sym", "linear"], "constant"], "d"],
-          [".", "ONE", "d"]
+          [
+            ".",
+            "sym",
+            "denominator"
+          ],
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "=",
+          [
+            ".",
+            [
+              ".",
+              [
+                ".",
+                "sym",
+                "linear"
+              ],
+              "constant"
+            ],
+            "d"
+          ],
+          [
+            ".",
+            "ONE",
+            "d"
+          ]
         ],
         [
           "array/every?",
           [
             "array/make",
-            ["spread", [".", [".", "sym", "linear"], "coefficients"]]
+            [
+              "spread",
+              [
+                ".",
+                [
+                  ".",
+                  "sym",
+                  "linear"
+                ],
+                "coefficients"
+              ]
+            ]
           ],
           [
             "lambda",
-            ["entry"],
+            [
+              "entry"
+            ],
             [
               "and",
-              ["=", [".", ["index", "entry", 1], "d"], [".", "ONE", "d"]],
-              ["=", ["map/get", "sorts", ["index", "entry", 0]], "integer"]
+              [
+                "=",
+                [
+                  ".",
+                  [
+                    "index",
+                    "entry",
+                    1
+                  ],
+                  "d"
+                ],
+                [
+                  ".",
+                  "ONE",
+                  "d"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "map/get",
+                  "sorts",
+                  [
+                    "index",
+                    "entry",
+                    0
+                  ]
+                ],
+                "integer"
+              ]
             ]
           ]
         ],
         [
           "or",
-          ["=", [".", "sym", "nonlinear"], ["undefined"]],
+          [
+            "=",
+            [
+              ".",
+              "sym",
+              "nonlinear"
+            ],
+            [
+              "undefined"
+            ]
+          ],
           [
             "array/every?",
-            ["array/make", ["spread", [".", "sym", "nonlinear"]]],
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  ".",
+                  "sym",
+                  "nonlinear"
+                ]
+              ]
+            ],
             [
               "lambda",
-              ["entry"],
+              [
+                "entry"
+              ],
               [
                 "and",
-                ["=", [".", ["index", "entry", 1], "d"], [".", "ONE", "d"]],
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      "index",
+                      "entry",
+                      1
+                    ],
+                    "d"
+                  ],
+                  [
+                    ".",
+                    "ONE",
+                    "d"
+                  ]
+                ],
                 [
                   "array/every?",
-                  ["string/split", ["index", "entry", 0], "*"],
+                  [
+                    "string/split",
+                    [
+                      "index",
+                      "entry",
+                      0
+                    ],
+                    "*"
+                  ],
                   [
                     "lambda",
-                    ["name"],
-                    ["=", ["map/get", "sorts", "name"], "integer"]
+                    [
+                      "name"
+                    ],
+                    [
+                      "=",
+                      [
+                        "map/get",
+                        "sorts",
+                        "name"
+                      ],
+                      "integer"
+                    ]
                   ]
                 ]
               ]
@@ -922,23 +2467,57 @@
       "doc": "Exact floor(sqrt(n)) for n >= 0n via Newton's method.",
       "numericMode": "bigint",
       "runtimeOnly": true,
-      "params": [["n", "bigint"]],
+      "params": [
+        [
+          "n",
+          "bigint"
+        ]
+      ],
       "returns": "bigint",
       "body": [
         "begin",
-        ["if", ["number/lessThan", "n", 2], ["return", "n"]],
+        [
+          "if",
+          [
+            "number/lessThan",
+            "n",
+            2
+          ],
+          [
+            "return",
+            "n"
+          ]
+        ],
         [
           "define",
           "bits",
           [
             "string/length",
-            [".call", "n", "toString", ["number/fromBigint", 2]]
+            [
+              ".call",
+              "n",
+              "toString",
+              [
+                "number/fromBigint",
+                2
+              ]
+            ]
           ]
         ],
         [
           "let",
           "x",
-          ["number/power", 2, ["bigint/from", ["halfBitLength", "bits"]]]
+          [
+            "number/power",
+            2,
+            [
+              "bigint/from",
+              [
+                "halfBitLength",
+                "bits"
+              ]
+            ]
+          ]
         ],
         [
           "while",
@@ -948,12 +2527,35 @@
             "next",
             [
               "number/divide",
-              ["number/add", "x", ["number/divide", "n", "x"]],
+              [
+                "number/add",
+                "x",
+                [
+                  "number/divide",
+                  "n",
+                  "x"
+                ]
+              ],
               2
             ]
           ],
-          ["if", ["number/greaterThanOrEqualTo", "next", "x"], ["return", "x"]],
-          ["set!", "x", "next"]
+          [
+            "if",
+            [
+              "number/greaterThanOrEqualTo",
+              "next",
+              "x"
+            ],
+            [
+              "return",
+              "x"
+            ]
+          ],
+          [
+            "set!",
+            "x",
+            "next"
+          ]
         ]
       ]
     },
@@ -962,17 +2564,57 @@
       "export": false,
       "numericMode": "bigint",
       "runtimeOnly": true,
-      "params": [["r", "Rational"]],
+      "params": [
+        [
+          "r",
+          "Rational"
+        ]
+      ],
       "returns": "Rational | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["number/lessThan", [".", "r", "n"], 0],
-          ["return", ["undefined"]]
+          [
+            "number/lessThan",
+            [
+              ".",
+              "r",
+              "n"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
         ],
-        ["define", "sn", ["isqrt", [".", "r", "n"]]],
-        ["define", "sd", ["isqrt", [".", "r", "d"]]],
+        [
+          "define",
+          "sn",
+          [
+            "isqrt",
+            [
+              ".",
+              "r",
+              "n"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sd",
+          [
+            "isqrt",
+            [
+              ".",
+              "r",
+              "d"
+            ]
+          ]
+        ],
         [
           "return",
           [
@@ -980,12 +2622,45 @@
             [
               [
                 "and",
-                ["=", ["number/multiply", "sn", "sn"], [".", "r", "n"]],
-                ["=", ["number/multiply", "sd", "sd"], [".", "r", "d"]]
+                [
+                  "=",
+                  [
+                    "number/multiply",
+                    "sn",
+                    "sn"
+                  ],
+                  [
+                    ".",
+                    "r",
+                    "n"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "number/multiply",
+                    "sd",
+                    "sd"
+                  ],
+                  [
+                    ".",
+                    "r",
+                    "d"
+                  ]
+                ]
               ],
-              ["ratio", "sn", "sd"]
+              [
+                "ratio",
+                "sn",
+                "sd"
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -995,26 +2670,87 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["x", "string"],
-        ["op", "\"=\" | \"!=\" | \">\" | \">=\" | \"<\" | \"<=\""],
-        ["value", "Rational"]
+        [
+          "x",
+          "string"
+        ],
+        [
+          "op",
+          "\"=\" | \"!=\" | \">\" | \">=\" | \"<\" | \"<=\""
+        ],
+        [
+          "value",
+          "Rational"
+        ]
       ],
       "returns": "Constraint",
       "body": [
         "begin",
-        ["define", "v", ["variable", "x"]],
-        ["define", "c", ["constant", "value"]],
         [
-          "if",
-          ["=", "op", "<"],
-          ["return", { "linear": ["minus", "c", "v"], "relation": ">" }]
+          "define",
+          "v",
+          [
+            "variable",
+            "x"
+          ]
+        ],
+        [
+          "define",
+          "c",
+          [
+            "constant",
+            "value"
+          ]
         ],
         [
           "if",
-          ["=", "op", "<="],
-          ["return", { "linear": ["minus", "c", "v"], "relation": ">=" }]
+          [
+            "=",
+            "op",
+            "<"
+          ],
+          [
+            "return",
+            {
+              "linear": [
+                "minus",
+                "c",
+                "v"
+              ],
+              "relation": ">"
+            }
+          ]
         ],
-        ["return", { "linear": ["minus", "v", "c"], "relation": "op" }]
+        [
+          "if",
+          [
+            "=",
+            "op",
+            "<="
+          ],
+          [
+            "return",
+            {
+              "linear": [
+                "minus",
+                "c",
+                "v"
+              ],
+              "relation": ">="
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "linear": [
+              "minus",
+              "v",
+              "c"
+            ],
+            "relation": "op"
+          }
+        ]
       ]
     },
     {
@@ -1022,54 +2758,154 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["x", "string"],
-        ["r1", "Rational"],
-        ["r2", "Rational"],
-        ["op", "PolyComparison"]
+        [
+          "x",
+          "string"
+        ],
+        [
+          "r1",
+          "Rational"
+        ],
+        [
+          "r2",
+          "Rational"
+        ],
+        [
+          "op",
+          "PolyComparison"
+        ]
       ],
       "returns": "readonly (readonly Constraint[])[]",
       "body": [
         "cond",
         [
-          ["=", "op", "="],
           [
-            "array/make",
-            ["array/make", ["bound", "x", "=", "r1"]],
-            ["array/make", ["bound", "x", "=", "r2"]]
-          ]
-        ],
-        [
-          ["=", "op", "<"],
-          [
-            "array/make",
-            ["array/make", ["bound", "x", ">", "r1"], ["bound", "x", "<", "r2"]]
-          ]
-        ],
-        [
-          ["=", "op", "<="],
+            "=",
+            "op",
+            "="
+          ],
           [
             "array/make",
             [
               "array/make",
-              ["bound", "x", ">=", "r1"],
-              ["bound", "x", "<=", "r2"]
+              [
+                "bound",
+                "x",
+                "=",
+                "r1"
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "bound",
+                "x",
+                "=",
+                "r2"
+              ]
             ]
           ]
         ],
         [
-          ["=", "op", ">"],
+          [
+            "=",
+            "op",
+            "<"
+          ],
           [
             "array/make",
-            ["array/make", ["bound", "x", "<", "r1"]],
-            ["array/make", ["bound", "x", ">", "r2"]]
+            [
+              "array/make",
+              [
+                "bound",
+                "x",
+                ">",
+                "r1"
+              ],
+              [
+                "bound",
+                "x",
+                "<",
+                "r2"
+              ]
+            ]
+          ]
+        ],
+        [
+          [
+            "=",
+            "op",
+            "<="
+          ],
+          [
+            "array/make",
+            [
+              "array/make",
+              [
+                "bound",
+                "x",
+                ">=",
+                "r1"
+              ],
+              [
+                "bound",
+                "x",
+                "<=",
+                "r2"
+              ]
+            ]
+          ]
+        ],
+        [
+          [
+            "=",
+            "op",
+            ">"
+          ],
+          [
+            "array/make",
+            [
+              "array/make",
+              [
+                "bound",
+                "x",
+                "<",
+                "r1"
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "bound",
+                "x",
+                ">",
+                "r2"
+              ]
+            ]
           ]
         ],
         [
           "else",
           [
             "array/make",
-            ["array/make", ["bound", "x", "<=", "r1"]],
-            ["array/make", ["bound", "x", ">=", "r2"]]
+            [
+              "array/make",
+              [
+                "bound",
+                "x",
+                "<=",
+                "r1"
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "bound",
+                "x",
+                ">=",
+                "r2"
+              ]
+            ]
           ]
         ]
       ]
@@ -1080,23 +2916,67 @@
       "numericMode": "bigint",
       "runtimeOnly": true,
       "params": [
-        ["x", "string"],
-        ["a", "Rational"],
-        ["b", "Rational"],
-        ["c", "Rational"],
-        ["op", "PolyComparison"]
+        [
+          "x",
+          "string"
+        ],
+        [
+          "a",
+          "Rational"
+        ],
+        [
+          "b",
+          "Rational"
+        ],
+        [
+          "c",
+          "Rational"
+        ],
+        [
+          "op",
+          "PolyComparison"
+        ]
       ],
       "returns": "readonly (readonly Constraint[])[]",
       "body": [
         "begin",
-        ["if", ["=", "op", "="], ["return", ["array/make"]]],
+        [
+          "if",
+          [
+            "=",
+            "op",
+            "="
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
         [
           "define",
           "scale",
           [
             "number/multiply",
-            ["number/multiply", [".", "a", "d"], [".", "b", "d"]],
-            [".", "c", "d"]
+            [
+              "number/multiply",
+              [
+                ".",
+                "a",
+                "d"
+              ],
+              [
+                ".",
+                "b",
+                "d"
+              ]
+            ],
+            [
+              ".",
+              "c",
+              "d"
+            ]
           ]
         ],
         [
@@ -1104,8 +2984,20 @@
           "A",
           [
             "number/divide",
-            ["number/multiply", [".", "a", "n"], "scale"],
-            [".", "a", "d"]
+            [
+              "number/multiply",
+              [
+                ".",
+                "a",
+                "n"
+              ],
+              "scale"
+            ],
+            [
+              ".",
+              "a",
+              "d"
+            ]
           ]
         ],
         [
@@ -1113,8 +3005,20 @@
           "B",
           [
             "number/divide",
-            ["number/multiply", [".", "b", "n"], "scale"],
-            [".", "b", "d"]
+            [
+              "number/multiply",
+              [
+                ".",
+                "b",
+                "n"
+              ],
+              "scale"
+            ],
+            [
+              ".",
+              "b",
+              "d"
+            ]
           ]
         ],
         [
@@ -1122,8 +3026,20 @@
           "C",
           [
             "number/divide",
-            ["number/multiply", [".", "c", "n"], "scale"],
-            [".", "c", "d"]
+            [
+              "number/multiply",
+              [
+                ".",
+                "c",
+                "n"
+              ],
+              "scale"
+            ],
+            [
+              ".",
+              "c",
+              "d"
+            ]
           ]
         ],
         [
@@ -1133,12 +3049,32 @@
             "isqrt",
             [
               "number/subtract",
-              ["number/multiply", "B", "B"],
-              ["number/multiply", ["number/multiply", 4, "A"], "C"]
+              [
+                "number/multiply",
+                "B",
+                "B"
+              ],
+              [
+                "number/multiply",
+                [
+                  "number/multiply",
+                  4,
+                  "A"
+                ],
+                "C"
+              ]
             ]
           ]
         ],
-        ["define", "twoA", ["number/multiply", 2, "A"]],
+        [
+          "define",
+          "twoA",
+          [
+            "number/multiply",
+            2,
+            "A"
+          ]
+        ],
         [
           "define",
           "m",
@@ -1146,7 +3082,14 @@
             "floorDiv",
             [
               "number/subtract",
-              ["number/subtract", ["number/negate", "B"], "sInt"],
+              [
+                "number/subtract",
+                [
+                  "number/negate",
+                  "B"
+                ],
+                "sInt"
+              ],
               1
             ],
             "twoA"
@@ -1155,18 +3098,51 @@
         [
           "define",
           "k",
-          ["floorDiv", ["number/add", ["number/negate", "B"], "sInt"], "twoA"]
+          [
+            "floorDiv",
+            [
+              "number/add",
+              [
+                "number/negate",
+                "B"
+              ],
+              "sInt"
+            ],
+            "twoA"
+          ]
         ],
         [
           "if",
-          ["or", ["=", "op", "<"], ["=", "op", "<="]],
+          [
+            "or",
+            [
+              "=",
+              "op",
+              "<"
+            ],
+            [
+              "=",
+              "op",
+              "<="
+            ]
+          ],
           [
             "return",
             [
               "cond",
               [
-                ["number/greaterThan", ["number/add", "m", 1], "k"],
-                ["array/make"]
+                [
+                  "number/greaterThan",
+                  [
+                    "number/add",
+                    "m",
+                    1
+                  ],
+                  "k"
+                ],
+                [
+                  "array/make"
+                ]
               ],
               [
                 "else",
@@ -1174,8 +3150,28 @@
                   "array/make",
                   [
                     "array/make",
-                    ["bound", "x", ">=", ["ratio", ["number/add", "m", 1]]],
-                    ["bound", "x", "<=", ["ratio", "k"]]
+                    [
+                      "bound",
+                      "x",
+                      ">=",
+                      [
+                        "ratio",
+                        [
+                          "number/add",
+                          "m",
+                          1
+                        ]
+                      ]
+                    ],
+                    [
+                      "bound",
+                      "x",
+                      "<=",
+                      [
+                        "ratio",
+                        "k"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1186,10 +3182,33 @@
           "return",
           [
             "array/make",
-            ["array/make", ["bound", "x", "<=", ["ratio", "m"]]],
             [
               "array/make",
-              ["bound", "x", ">=", ["ratio", ["number/add", "k", 1]]]
+              [
+                "bound",
+                "x",
+                "<=",
+                [
+                  "ratio",
+                  "m"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "bound",
+                "x",
+                ">=",
+                [
+                  "ratio",
+                  [
+                    "number/add",
+                    "k",
+                    1
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -1199,7 +3218,12 @@
       "name": "quadraticCoeffs",
       "export": false,
       "runtimeOnly": true,
-      "params": [["sym", "NumberSym"]],
+      "params": [
+        [
+          "sym",
+          "NumberSym"
+        ]
+      ],
       "returns": "{ readonly a: Rational; readonly b: Rational; readonly c: Rational; readonly x: string } | undefined",
       "body": [
         "begin",
@@ -1207,36 +3231,191 @@
           "if",
           [
             "or",
-            ["=", [".", "sym", "nonlinear"], ["undefined"]],
-            ["not", ["=", ["map/size", [".", "sym", "nonlinear"]], 1]]
+            [
+              "=",
+              [
+                ".",
+                "sym",
+                "nonlinear"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "map/size",
+                  [
+                    ".",
+                    "sym",
+                    "nonlinear"
+                  ]
+                ],
+                1
+              ]
+            ]
           ],
-          ["return", ["undefined"]]
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
         ],
         [
           "define",
           "entry",
-          ["index", ["array/make", ["spread", [".", "sym", "nonlinear"]]], 0]
+          [
+            "index",
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  ".",
+                  "sym",
+                  "nonlinear"
+                ]
+              ]
+            ],
+            0
+          ]
         ],
-        ["if", ["=", "entry", ["undefined"]], ["return", ["undefined"]]],
-        ["define", "key", ["index", "entry", 0]],
-        ["define", "a", ["index", "entry", 1]],
-        ["define", "factors", ["string/split", "key", "*"]],
+        [
+          "if",
+          [
+            "=",
+            "entry",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "key",
+          [
+            "index",
+            "entry",
+            0
+          ]
+        ],
+        [
+          "define",
+          "a",
+          [
+            "index",
+            "entry",
+            1
+          ]
+        ],
+        [
+          "define",
+          "factors",
+          [
+            "string/split",
+            "key",
+            "*"
+          ]
+        ],
         [
           "if",
           [
             "or",
-            ["not", ["=", ["array/length", "factors"], 2]],
-            ["not", ["=", ["index", "factors", 0], ["index", "factors", 1]]],
-            ["isZero", "a"]
+            [
+              "not",
+              [
+                "=",
+                [
+                  "array/length",
+                  "factors"
+                ],
+                2
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "index",
+                  "factors",
+                  0
+                ],
+                [
+                  "index",
+                  "factors",
+                  1
+                ]
+              ]
+            ],
+            [
+              "isZero",
+              "a"
+            ]
           ],
-          ["return", ["undefined"]]
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
         ],
-        ["define", "x", ["as", ["index", "factors", 0], "string"]],
+        [
+          "define",
+          "x",
+          [
+            "as",
+            [
+              "index",
+              "factors",
+              0
+            ],
+            "string"
+          ]
+        ],
         [
           "for-of",
           "name",
-          [".call", [".", [".", "sym", "linear"], "coefficients"], "keys"],
-          ["if", ["not", ["=", "name", "x"]], ["return", ["undefined"]]]
+          [
+            ".call",
+            [
+              ".",
+              [
+                ".",
+                "sym",
+                "linear"
+              ],
+              "coefficients"
+            ],
+            "keys"
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                "name",
+                "x"
+              ]
+            ],
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "return",
@@ -1244,10 +3423,30 @@
             "a": "a",
             "b": [
               "??",
-              ["map/get", [".", [".", "sym", "linear"], "coefficients"], "x"],
+              [
+                "map/get",
+                [
+                  ".",
+                  [
+                    ".",
+                    "sym",
+                    "linear"
+                  ],
+                  "coefficients"
+                ],
+                "x"
+              ],
               "ZERO"
             ],
-            "c": [".", [".", "sym", "linear"], "constant"],
+            "c": [
+              ".",
+              [
+                ".",
+                "sym",
+                "linear"
+              ],
+              "constant"
+            ],
             "x": "x"
           }
         ]
@@ -1258,26 +3457,90 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["x", "string"],
-        ["root", "Rational"],
-        ["op", "PolyComparison"]
+        [
+          "x",
+          "string"
+        ],
+        [
+          "root",
+          "Rational"
+        ],
+        [
+          "op",
+          "PolyComparison"
+        ]
       ],
       "returns": "readonly (readonly Constraint[])[]",
       "body": [
         "begin",
-        ["if", ["=", "op", ">="], ["return", ["array/make", ["array/make"]]]],
-        ["if", ["=", "op", "<"], ["return", ["array/make"]]],
+        [
+          "if",
+          [
+            "=",
+            "op",
+            ">="
+          ],
+          [
+            "return",
+            [
+              "array/make",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "op",
+            "<"
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
         [
           "return",
           [
             "cond",
             [
-              ["=", "op", ">"],
-              ["array/make", ["array/make", ["bound", "x", "!=", "root"]]]
+              [
+                "=",
+                "op",
+                ">"
+              ],
+              [
+                "array/make",
+                [
+                  "array/make",
+                  [
+                    "bound",
+                    "x",
+                    "!=",
+                    "root"
+                  ]
+                ]
+              ]
             ],
             [
               "else",
-              ["array/make", ["array/make", ["bound", "x", "=", "root"]]]
+              [
+                "array/make",
+                [
+                  "array/make",
+                  [
+                    "bound",
+                    "x",
+                    "=",
+                    "root"
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -1288,27 +3551,87 @@
       "doc": "Reduces a univariate quadratic `a*x^2 + b*x + c op 0` into equivalent linear constraints (in DNF).",
       "runtimeOnly": true,
       "params": [
-        ["sym", "NumberSym"],
-        ["rawOp", "PolyComparison"],
-        ["sorts?", "ReadonlyMap<string, Sort>"]
+        [
+          "sym",
+          "NumberSym"
+        ],
+        [
+          "rawOp",
+          "PolyComparison"
+        ],
+        [
+          "sorts?",
+          "ReadonlyMap<string, Sort>"
+        ]
       ],
       "returns": "readonly (readonly Constraint[])[] | undefined",
       "body": [
         "begin",
-        ["define", "coeffs", ["quadraticCoeffs", "sym"]],
-        ["if", ["=", "coeffs", ["undefined"]], ["return", ["undefined"]]],
+        [
+          "define",
+          "coeffs",
+          [
+            "quadraticCoeffs",
+            "sym"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "coeffs",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
         [
           "define",
           "neg",
-          ["number/lessThan", ["compare", [".", "coeffs", "a"], "ZERO"], 0]
+          [
+            "number/lessThan",
+            [
+              "compare",
+              [
+                ".",
+                "coeffs",
+                "a"
+              ],
+              "ZERO"
+            ],
+            0
+          ]
         ],
         [
           "define",
           "a",
           [
             "cond",
-            ["neg", ["negate", [".", "coeffs", "a"]]],
-            ["else", [".", "coeffs", "a"]]
+            [
+              "neg",
+              [
+                "negate",
+                [
+                  ".",
+                  "coeffs",
+                  "a"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                ".",
+                "coeffs",
+                "a"
+              ]
+            ]
           ]
         ],
         [
@@ -1316,8 +3639,25 @@
           "b",
           [
             "cond",
-            ["neg", ["negate", [".", "coeffs", "b"]]],
-            ["else", [".", "coeffs", "b"]]
+            [
+              "neg",
+              [
+                "negate",
+                [
+                  ".",
+                  "coeffs",
+                  "b"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                ".",
+                "coeffs",
+                "b"
+              ]
+            ]
           ]
         ],
         [
@@ -1325,63 +3665,234 @@
           "c",
           [
             "cond",
-            ["neg", ["negate", [".", "coeffs", "c"]]],
-            ["else", [".", "coeffs", "c"]]
+            [
+              "neg",
+              [
+                "negate",
+                [
+                  ".",
+                  "coeffs",
+                  "c"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                ".",
+                "coeffs",
+                "c"
+              ]
+            ]
           ]
         ],
         [
           "define",
           "op",
-          ["cond", ["neg", ["flipOp", "rawOp"]], ["else", "rawOp"]]
+          [
+            "cond",
+            [
+              "neg",
+              [
+                "flipOp",
+                "rawOp"
+              ]
+            ],
+            [
+              "else",
+              "rawOp"
+            ]
+          ]
         ],
-        ["define", "x", [".", "coeffs", "x"]],
+        [
+          "define",
+          "x",
+          [
+            ".",
+            "coeffs",
+            "x"
+          ]
+        ],
         [
           "define",
           "delta",
           [
             "subtract",
-            ["multiply", "b", "b"],
-            ["multiply", ["ratio", ["bigint/from", 4]], ["multiply", "a", "c"]]
+            [
+              "multiply",
+              "b",
+              "b"
+            ],
+            [
+              "multiply",
+              [
+                "ratio",
+                [
+                  "bigint/from",
+                  4
+                ]
+              ],
+              [
+                "multiply",
+                "a",
+                "c"
+              ]
+            ]
           ]
         ],
-        ["define", "deltaSign", ["compare", "delta", "ZERO"]],
+        [
+          "define",
+          "deltaSign",
+          [
+            "compare",
+            "delta",
+            "ZERO"
+          ]
+        ],
         [
           "if",
-          ["number/lessThan", "deltaSign", 0],
+          [
+            "number/lessThan",
+            "deltaSign",
+            0
+          ],
           [
             "return",
             [
               "cond",
               [
-                ["or", ["=", "op", ">"], ["=", "op", ">="]],
-                ["array/make", ["array/make"]]
+                [
+                  "or",
+                  [
+                    "=",
+                    "op",
+                    ">"
+                  ],
+                  [
+                    "=",
+                    "op",
+                    ">="
+                  ]
+                ],
+                [
+                  "array/make",
+                  [
+                    "array/make"
+                  ]
+                ]
               ],
-              ["else", ["array/make"]]
+              [
+                "else",
+                [
+                  "array/make"
+                ]
+              ]
             ]
           ]
         ],
-        ["define", "twoA", ["multiply", ["ratio", ["bigint/from", 2]], "a"]],
         [
-          "if",
-          ["=", "deltaSign", 0],
+          "define",
+          "twoA",
           [
-            "return",
-            ["doubleRootResult", "x", ["divide", ["negate", "b"], "twoA"], "op"]
+            "multiply",
+            [
+              "ratio",
+              [
+                "bigint/from",
+                2
+              ]
+            ],
+            "a"
           ]
         ],
-        ["define", "s", ["exactSqrt", "delta"]],
         [
           "if",
-          ["not", ["=", "s", ["undefined"]]],
+          [
+            "=",
+            "deltaSign",
+            0
+          ],
+          [
+            "return",
+            [
+              "doubleRootResult",
+              "x",
+              [
+                "divide",
+                [
+                  "negate",
+                  "b"
+                ],
+                "twoA"
+              ],
+              "op"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "s",
+          [
+            "exactSqrt",
+            "delta"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "s",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
               "define",
               "r1",
-              ["divide", ["subtract", ["negate", "b"], "s"], "twoA"]
+              [
+                "divide",
+                [
+                  "subtract",
+                  [
+                    "negate",
+                    "b"
+                  ],
+                  "s"
+                ],
+                "twoA"
+              ]
             ],
-            ["define", "r2", ["divide", ["add", ["negate", "b"], "s"], "twoA"]],
-            ["return", ["rationalQuadratic", "x", "r1", "r2", "op"]]
+            [
+              "define",
+              "r2",
+              [
+                "divide",
+                [
+                  "add",
+                  [
+                    "negate",
+                    "b"
+                  ],
+                  "s"
+                ],
+                "twoA"
+              ]
+            ],
+            [
+              "return",
+              [
+                "rationalQuadratic",
+                "x",
+                "r1",
+                "r2",
+                "op"
+              ]
+            ]
           ]
         ],
         [
@@ -1391,12 +3902,41 @@
             [
               [
                 "and",
-                ["not", ["=", "sorts", ["undefined"]]],
-                ["=", ["map/get", "sorts", "x"], "integer"]
+                [
+                  "not",
+                  [
+                    "=",
+                    "sorts",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "map/get",
+                    "sorts",
+                    "x"
+                  ],
+                  "integer"
+                ]
               ],
-              ["integerIrrationalQuadratic", "x", "a", "b", "c", "op"]
+              [
+                "integerIrrationalQuadratic",
+                "x",
+                "a",
+                "b",
+                "c",
+                "op"
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -1407,19 +3947,81 @@
       "name": "monomialKey is permutation-invariant over variable factor lists",
       "goal": [
         "and",
-        ["=", ["monomialKey", ["array/make", "b", "a"]], "a*b"],
-        ["=", ["monomialKey", ["array/make", "a", "b"]], "a*b"],
-        ["=", ["monomialKey", ["array/make", "z", "x", "y"]], "x*y*z"]
+        [
+          "=",
+          [
+            "monomialKey",
+            [
+              "array/make",
+              "b",
+              "a"
+            ]
+          ],
+          "a*b"
+        ],
+        [
+          "=",
+          [
+            "monomialKey",
+            [
+              "array/make",
+              "a",
+              "b"
+            ]
+          ],
+          "a*b"
+        ],
+        [
+          "=",
+          [
+            "monomialKey",
+            [
+              "array/make",
+              "z",
+              "x",
+              "y"
+            ]
+          ],
+          "x*y*z"
+        ]
       ]
     },
     {
       "name": "halfBitLength computes exact floor((bits + 1) / 2) for positive bit lengths",
       "goal": [
         "and",
-        ["=", ["halfBitLength", 1], 1],
-        ["=", ["halfBitLength", 2], 1],
-        ["=", ["halfBitLength", 3], 2],
-        ["=", ["halfBitLength", 8], 4]
+        [
+          "=",
+          [
+            "halfBitLength",
+            1
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "halfBitLength",
+            2
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "halfBitLength",
+            3
+          ],
+          2
+        ],
+        [
+          "=",
+          [
+            "halfBitLength",
+            8
+          ],
+          4
+        ]
       ]
     }
   ]

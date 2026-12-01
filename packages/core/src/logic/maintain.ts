@@ -3,46 +3,13 @@
  * Incremental Datalog view maintenance (DRed / counting) for fast fact insertion and retraction.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] incremental maintenance delta count preserves integer additivity (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
-import {
-  type CompiledRule,
-  compilable,
-  headsOf,
-  type Literal,
-  makesValues,
-  planLiterals,
-} from "@/logic/compile";
-import {
-  derive,
-  forget,
-  forgetBehind,
-  isHomeQuestion,
-  type LogicEffect,
-  type Model,
-  rowsOf,
-  sameTupleSet,
-  TupleSet,
-} from "@/logic/model";
-import {
-  dependencyEdges,
-  isOpaque,
-  mentioned,
-  reachableFrom,
-  reads,
-  type Stratum,
-} from "@/logic/strata";
-import {
-  Atom,
-  isForm,
-  LogicValue,
-  LogicVariable,
-  memoWeak,
-  ownVariables,
-  type RelationInfo,
-} from "@/logic/terms";
+import { compilable, type CompiledRule, headsOf, type Literal, makesValues, planLiterals } from "@/logic/compile";
+import { derive, forget, forgetBehind, isHomeQuestion, type LogicEffect, type Model, rowsOf, sameTupleSet, TupleSet } from "@/logic/model";
+import { dependencyEdges, isOpaque, mentioned, reachableFrom, reads, type Stratum } from "@/logic/strata";
+import { Atom, isForm, LogicValue, LogicVariable, memoWeak, ownVariables, type RelationInfo } from "@/logic/terms";
 import { followRows as followWeights, unknownsHeld } from "@/logic/weights";
 
 export interface Pass {
@@ -100,21 +67,15 @@ interface Order {
 export type Rows = Map<string, TupleSet>;
 
 const changed = ({ gained, lost }: Pass, name: string) =>
-  (gained.get(name)?.size ?? 0) > 0 || (lost.get(name)?.size ?? 0) > 0;
+  (((gained.get(name))?.size ?? 0) > 0) || (((lost.get(name))?.size ?? 0) > 0);
 
 /** True when a relation changed in a way that was not followed. */
 const untracked = (pass: Pass, { computed, name }: RelationInfo) =>
-  computed === undefined
-    ? pass.unknown.has(name)
-    : computed.dependencies.some(
-        (input) => pass.unknown.has(input) || changed(pass, input)
-      );
+  computed === undefined ? pass.unknown.has(name) : computed.dependencies.some(((input) => pass.unknown.has(input) || changed(pass, input)));
 
 /** The terms of a rule that can read relations: its body and its heads. */
-const termsOf = (rule: CompiledRule) => [
-  ...rule.body,
-  ...headsOf(rule).flatMap(({ args }) => args),
-];
+const termsOf = (rule: CompiledRule) =>
+  [...(rule.body), ...((headsOf(rule)).flatMap((({ args }) => args)))];
 
 /** A variable of its own, which fits any value. */
 const anything = () => {
@@ -122,65 +83,39 @@ const anything = () => {
   return new LogicVariable(`_any${fresh}`);
 };
 
-const asks = (term: unknown) => mentioned(term).length > 0;
+const asks = (term: unknown) =>
+  (mentioned(term)).length > 0;
 
 /** A relation goal of a rule's body as a changed row is matched against it: an argument that asks a question fits any value, since what it asks may have changed too. */
 const relaxed = (goal: Atom) =>
-  goal.args.some(asks)
-    ? new Atom(
-        goal.relation,
-        goal.args.map((arg) => (asks(arg) ? anything() : arg))
-      )
-    : goal;
+  goal.args.some(asks) ? new Atom(goal.relation, goal.args.map(((arg) => asks(arg) ? anything() : arg))) : goal;
 
 /** A relation goal that stands inside a question, as a goal of a body: its values and the variables the rule's body can bind stay, and everything else fits any value. `own` are the variables an `exists` around it keeps to itself. */
 const lifted = (goal: Atom, own: ReadonlySet<string>) =>
-  new Atom(
-    goal.relation,
-    goal.args.map((arg) => {
-      if (arg instanceof LogicVariable) {
-        return arg.anonymous || own.has(arg.name) ? anything() : arg;
-      }
-      return arg instanceof LogicValue || asks(arg) ? anything() : arg;
-    })
-  );
+  new Atom(goal.relation, goal.args.map(((arg) => {
+  if (arg instanceof LogicVariable) {
+    return arg.anonymous || own.has(arg.name) ? anything() : arg;
+  }
+  return (arg instanceof LogicValue) || asks(arg) ? anything() : arg;
+})));
 
 /** The relation goals that stand in a term, however deep, each lifted. */
-const goalsIn = (
-  term: unknown,
-  own: ReadonlySet<string> = new Set()
-): Atom[] => {
-  if (!(term instanceof LogicValue)) {
+const goalsIn = (term: unknown, own: ReadonlySet<string> = new Set()): Atom[] => {
+  if (!((term instanceof LogicValue))) {
     return [];
   }
-  const inner = isForm(term, "exists", "some")
-    ? new Set([...own, ...ownVariables(term)])
-    : own;
-  const below = term.read.flatMap((part) => goalsIn(part, inner));
-  return term instanceof Atom ? [lifted(term, own), ...below] : below;
+  const inner = isForm(term, "exists", "some") ? new Set([...(own), ...(ownVariables(term))]) : own;
+  const below = term.read.flatMap(((part) => goalsIn(part, inner)));
+  return term instanceof Atom ? [lifted(term, own), ...(below)] : below;
 };
 
 /** A goal in front of some literals, ordered so each can run. */
 const ordered = (goal: Atom, rest: readonly Literal[]) =>
-  compilable(() =>
-    goal.plain
-      ? [goal, ...planLiterals(rest, goal.variables)]
-      : planLiterals([goal, ...rest])
-  );
+  compilable((() => goal.plain ? [goal, ...(planLiterals(rest, goal.variables))] : planLiterals([goal, ...(rest)])));
 
 const use = (goal: Atom, rest: readonly Literal[], asked: boolean): Use => {
-  const body =
-    ordered(goal, rest) ??
-    ordered(
-      goal,
-      rest.filter((literal) => literal instanceof Atom)
-    );
-  return {
-    asked,
-    at: body?.indexOf(goal) ?? 0,
-    body,
-    relation: goal.relation.name,
-  };
+  const body = ordered(goal, rest) ?? ordered(goal, rest.filter(((literal) => literal instanceof Atom)));
+  return { asked, "at": body?.indexOf(goal) ?? 0, body, "relation": goal.relation.name };
 };
 
 /** True when a group's rows can be followed through a change. */
@@ -189,30 +124,20 @@ const follows = (pass: Pass, stratum: Stratum) => {
     return false;
   }
   const { members, rules } = stratum;
-  if (
-    [...members].some((name) => pass.model.possible.has(name)) ||
-    readBy(rules).some(({ name }) => pass.model.possible.has(name))
-  ) {
+  if (([...(members)]).some(((name) => pass.model.possible.has(name))) || (readBy(rules)).some((({ name }) => pass.model.possible.has(name)))) {
     return false;
   }
   const moves = (name: string) => members.has(name) || changed(pass, name);
-  return (
-    rules.every((rule) => {
-      const { loose, uses } = readingOf(rule);
-      return (
-        ![...loose].some(moves) &&
-        uses.every(
-          ({ body, relation }) => body !== undefined || !moves(relation)
-        )
-      );
-    }) && readBy(rules).every((relation) => !untracked(pass, relation))
-  );
+  return rules.every(((rule) => {
+  const { loose, uses } = readingOf(rule);
+  return !(([...(loose)]).some(moves)) && uses.every((({ body, relation }) => (body !== undefined) || !(moves(relation))));
+})) && (readBy(rules)).every(((relation) => !(untracked(pass, relation))));
 };
 
 const tupleDiff = (source: TupleSet, excluded: TupleSet): TupleSet => {
   const out = new TupleSet();
   for (const row of source.values()) {
-    if (!excluded.has(row)) {
+    if (!(excluded.has(row))) {
       out.add(row);
     }
   }
@@ -222,28 +147,23 @@ const tupleDiff = (source: TupleSet, excluded: TupleSet): TupleSet => {
 /** Derives a group again from nothing and compares it with what it was, so the groups that read it can be followed. */
 const deriveAgain = (pass: Pass, stratum: Stratum) =>
   Effect.gen(function* () {
-    const { gained, lost, model, unknown } = pass;
-    const before = [...stratum.members].map((name) => ({
-      name,
-      possible: model.possible.get(name),
-      rows: rowsOf(model, name),
-    }));
-    forget(model, stratum.members);
-    yield* derive(model, stratum);
-    for (const { name, possible, rows } of before) {
-      const now = rowsOf(model, name);
-      gained.set(name, tupleDiff(now, rows));
-      lost.set(name, tupleDiff(rows, now));
-      if (!sameTupleSet(possible, model.possible.get(name))) {
-        unknown.add(name);
-      }
+  const { gained, lost, model, unknown } = pass;
+  const before = ([...(stratum.members)]).map(((name) => ({ name, "possible": model.possible.get(name), "rows": rowsOf(model, name) })));
+  forget(model, stratum.members);
+  yield* derive(model, stratum);
+  for (const { name, possible, rows } of before) {
+    const now = rowsOf(model, name);
+    gained.set(name, tupleDiff(now, rows));
+    lost.set(name, tupleDiff(rows, now));
+    if (!(sameTupleSet(possible, model.possible.get(name)))) {
+      unknown.add(name);
     }
-  });
+  }
+});
 
 /** True for a term that asks `assuming`, `why`, `proof/prove`, `proof/bounds`, or `proof/sensitivity`, however deep. */
 const assumes = (term: unknown): boolean =>
-  isHomeQuestion(term) ||
-  (term instanceof LogicValue && term.parts.some(assumes));
+  isHomeQuestion(term) || ((term instanceof LogicValue) && term.parts.some(assumes));
 
 /** The groups in the order they depend on each other, with the blind ones, and the groups that read those, after every group that does not read a blind one: a blind group may read any of them. */
 const orderOf = (model: Model): Order => {
@@ -251,99 +171,58 @@ const orderOf = (model: Model): Order => {
   if (known !== undefined) {
     return known;
   }
-  const strata = [...new Set(model.strata.values())];
+  const strata = [...(new Set(model.strata.values()))];
   const edges = dependencyEdges(model.rules);
-  const below = new Map(
-    strata.map((stratum) => [
-      stratum,
-      reachableFrom(stratum.members, edges, false),
-    ])
-  );
-  const reads = (stratum: Stratum, other: Stratum) =>
-    [...other.members].some((name) => below.get(stratum)?.has(name));
+  const below = new Map(strata.map(((stratum) => [stratum, reachableFrom(stratum.members, edges, false)])));
+  const reads = (stratum: Stratum, other: Stratum) => ([...(other.members)]).some(((name) => (below.get(stratum))?.has(name)));
   const blind = strata.filter(isBlind);
-  const late = (stratum: Stratum) =>
-    blind.some((other) => other === stratum || reads(stratum, other));
-  const order = {
-    strata: [
-      ...strata.filter((stratum) => !late(stratum)),
-      ...strata.filter(late),
-    ],
-    sure: new Set(
-      blind.filter((stratum) =>
-        blind.every(
-          (other) =>
-            other === stratum || reads(stratum, other) || reads(other, stratum)
-        )
-      )
-    ),
-  };
+  const late = (stratum: Stratum) => blind.some(((other) => (other === stratum) || reads(stratum, other)));
+  const order = { "strata": [...(strata.filter(((stratum) => !(late(stratum))))), ...(strata.filter(late))], "sure": new Set(blind.filter(((stratum) => blind.every(((other) => ((other === stratum) || reads(stratum, other)) || reads(other, stratum)))))) };
   ORDERS.set(model.strata, order);
   return order;
 };
 
 /** True when a change reaches a group: something it reads is not as it was. */
 const reaches = (pass: Pass, stratum: Stratum) =>
-  isBlind(stratum) ||
-  (pass.regiven.size > 0 && stratum.rules.some(makesValues)) ||
-  [...stratum.members].some(
-    (name) => pass.stale.has(name) || changed(pass, name)
-  ) ||
-  readBy(stratum.rules).some(
-    (relation) => untracked(pass, relation) || changed(pass, relation.name)
-  );
+  ((isBlind(stratum) || ((pass.regiven.size > 0) && stratum.rules.some(makesValues))) || ([...(stratum.members)]).some(((name) => pass.stale.has(name) || changed(pass, name)))) || (readBy(stratum.rules)).some(((relation) => untracked(pass, relation) || changed(pass, relation.name)));
 
 /** What to do with a group a change reaches: follow the change through its rows, derive them again and compare, or forget them. Without the rows it had there is nothing to compare, and when nobody has read it, nobody to compare it for. */
 const wayFor = (pass: Pass, stratum: Stratum) => {
   const { model, stale } = pass;
-  const names = [...stratum.members];
+  const names = [...(stratum.members)];
   const blind = isBlind(stratum);
-  const done = names.every((name) => model.state.get(name) === "done");
-  const renewed = names.some((name) => stale.has(name));
-  const kept = names.every((name) => model.support.has(name));
-  if (done && kept && !blind && !renewed && follows(pass, stratum)) {
+  const done = names.every(((name) => model.state.get(name) === "done"));
+  const renewed = names.some(((name) => stale.has(name)));
+  const kept = names.every(((name) => model.support.has(name)));
+  if ((((done && kept) && !(blind)) && !(renewed)) && follows(pass, stratum)) {
     return "followed";
   }
-  const adrift = !done || (blind && !orderOf(model).sure.has(stratum));
-  return !adrift && names.some((name) => model.read.has(name))
-    ? "derived"
-    : "forgotten";
+  const adrift = !(done) || (blind && !(((orderOf(model)).sure).has(stratum)));
+  return !(adrift) && names.some(((name) => model.read.has(name))) ? "derived" : "forgotten";
 };
 
 /** Follows a change through a group, by what its rules do. */
 const followed = (pass: Pass, stratum: Stratum) =>
-  Effect.map(
-    followWeights(pass.model, stratum, pass.gained, pass.lost, pass.regiven),
-    ({ gained, lost }) => {
-      for (const name of stratum.members) {
-        pass.gained.set(name, gained.get(name) ?? new TupleSet());
-        pass.lost.set(name, lost.get(name) ?? new TupleSet());
-      }
-    }
-  );
+  Effect.map(followWeights(pass.model, stratum, pass.gained, pass.lost, pass.regiven), (({ gained, lost }) => {
+  for (const name of stratum.members) {
+    pass.gained.set(name, (gained.get(name) ?? new TupleSet()));
+    pass.lost.set(name, (lost.get(name) ?? new TupleSet()));
+  }
+}));
 
 /** True for a relation whose rows break a key. */
 const breaks = (model: Model, name: string) =>
-  model.support.get(name)?.problem !== undefined;
+  (model.support.get(name))?.problem !== undefined;
 
 /** True when a group's rules read a relation of another group a test holds for. */
-const readsOther = (
-  { members, rules }: Stratum,
-  test: (name: string) => boolean
-) => readBy(rules).some(({ name }) => !members.has(name) && test(name));
+const readsOther = ({ members, rules }: Stratum, test: (name: string) => boolean) =>
+  (readBy(rules)).some((({ name }) => !(members.has(name)) && test(name)));
 
 /** Sets a group aside when what it reads cannot be read as the change leaves it: rows set aside, or, when the change reaches it, rows that break a key. Its rows stay as they were before the change, which is what they are if the change is refused, and nobody reads them, as nobody could derive them now. `unread` are the relations set aside so far. Returns true when it set the group aside. */
-const setAside = (
-  pass: Pass,
-  stratum: Stratum,
-  unread: Set<string>,
-  reached: boolean
-) => {
+const setAside = (pass: Pass, stratum: Stratum, unread: Set<string>, reached: boolean) => {
   const { model } = pass;
-  const aside =
-    (unread.size > 0 && readsOther(stratum, (name) => unread.has(name))) ||
-    (reached && readsOther(stratum, (name) => breaks(model, name)));
-  if (!aside) {
+  const aside = ((unread.size > 0) && readsOther(stratum, ((name) => unread.has(name)))) || (reached && readsOther(stratum, ((name) => breaks(model, name))));
+  if (!(aside)) {
     return false;
   }
   for (const name of stratum.members) {
@@ -357,12 +236,8 @@ const setAside = (
   return true;
 };
 
-const invalidateComputed = (
-  pass: Pass,
-  name: string,
-  inputs: readonly string[]
-) => {
-  if (inputs.some((input) => pass.unknown.has(input) || changed(pass, input))) {
+const invalidateComputed = (pass: Pass, name: string, inputs: readonly string[]) => {
+  if (inputs.some(((input) => pass.unknown.has(input) || changed(pass, input)))) {
     pass.model.computed.delete(name);
     pass.model.relations.delete(name);
   }
@@ -381,13 +256,11 @@ const upkeep = (pass: Pass, stratum: Stratum) => {
     model.last.set(name, way);
   }
   if (way === "followed") {
-    return Effect.tap(followed(pass, stratum), () =>
-      Effect.sync(() => {
-        for (const name of stratum.members) {
-          model.told.delete(name);
-        }
-      })
-    );
+    return Effect.tap(followed(pass, stratum), (() => Effect.sync((() => {
+  for (const name of stratum.members) {
+    model.told.delete(name);
+  }
+}))));
   }
   if (way === "derived") {
     return deriveAgain(pass, stratum);
@@ -401,7 +274,7 @@ const upkeep = (pass: Pass, stratum: Stratum) => {
 
 /** The groups set aside while a change was checked: when the change is followed back, they are what they were before it, so the pass leaves them as they are; any other pass forgets them. */
 const behindOf = (model: Model, back: boolean) => {
-  const behind = new Set(back ? model.behind : []);
+  const behind = new Set((back ? model.behind : []));
   if (back) {
     model.behind.clear();
   } else {
@@ -411,108 +284,84 @@ const behindOf = (model: Model, back: boolean) => {
 };
 
 /** Brings what a model has derived up to date with a change: the rows each relation `gained` and `lost`, the relations whose rules are `stale`, and the relations another model changed in a way that is `unknown`. Returns what every relation gained and lost. Fails when a rule fails on the new rows; the model is then not to be used again. A group whose rows break a key keeps them, and says why when it is read. The pass goes on past it: a group that reads it is set aside, as it was before the change, and every other group is brought up to date. The pass names the first such group as `broken`. The pass that follows a refused change `back` leaves the groups set aside as they are, since they are as they were before the change. */
-export const maintain = (
-  model: Model,
-  gained: Rows,
-  lost: Rows,
-  stale: ReadonlySet<string> = new Set(),
-  unknown: Iterable<string> = [],
-  back = false
-): LogicEffect<Pass> =>
+export const maintain = (model: Model, gained: Rows, lost: Rows, stale: ReadonlySet<string> = new Set(), unknown: Iterable<string> = [], back = false): LogicEffect<Pass> =>
   Effect.gen(function* () {
-    const regiven = unknownsHeld([...gained.values(), ...lost.values()]);
-    if (regiven.size > 0) {
-      (model.base ?? model).given = undefined;
+  const regiven = unknownsHeld([...(gained.values()), ...(lost.values())]);
+  if (regiven.size > 0) {
+    ((model.base ?? model)).given = undefined;
+  }
+  const pass: Pass = { "broken": undefined, gained, lost, model, regiven, stale, "unknown": new Set(unknown) };
+  model.last.clear();
+  const behind = behindOf(model, back);
+  const unread = new Set<string>();
+  for (const stratum of (orderOf(model)).strata) {
+    const [first = ""] = stratum.members;
+    if (behind.has(first)) {
+      continue;
     }
-    const pass: Pass = {
-      broken: undefined,
-      gained,
-      lost,
-      model,
-      regiven,
-      stale,
-      unknown: new Set(unknown),
-    };
-    model.last.clear();
-    const behind = behindOf(model, back);
-    const unread = new Set<string>();
-    for (const stratum of orderOf(model).strata) {
-      const [first = ""] = stratum.members;
-      if (behind.has(first)) {
-        continue;
-      }
-      const reached = reaches(pass, stratum);
-      if (setAside(pass, stratum, unread, reached) || !reached) {
-        continue;
-      }
-      yield* upkeep(pass, stratum);
-      if (breaks(model, first)) {
-        pass.broken ??= stratum;
-      }
+    const reached = reaches(pass, stratum);
+    if (setAside(pass, stratum, unread, reached) || !(reached)) {
+      continue;
     }
-    for (const [name, inputs] of model.computed) {
-      invalidateComputed(pass, name, inputs);
+    yield* upkeep(pass, stratum);
+    if (breaks(model, first)) {
+      pass.broken ??= stratum;
     }
-    model.read.clear();
-    return pass;
-  });
+  }
+  for (const [name, inputs] of model.computed) {
+    invalidateComputed(pass, name, inputs);
+  }
+  model.read.clear();
+  return pass;
+});
 
 /** The relations a group's rules read, worked out once for the group. */
-const readBy = memoWeak((rules: readonly CompiledRule[]) =>
-  rules.flatMap((rule) => reads(termsOf(rule) as Literal[]))
-);
+const readBy = memoWeak(((rules: readonly CompiledRule[]) => rules.flatMap(((rule) => reads((termsOf(rule) as Literal[]))))));
 
 let fresh = 0;
 
-export const readingOf: (rule: CompiledRule) => Reading = memoWeak((rule) => {
+export const readingOf: (rule: CompiledRule) => Reading = memoWeak(((rule) => {
   const plain = new Map<Literal, Literal>();
   for (const literal of rule.body) {
     if (literal instanceof Atom) {
       plain.set(literal, relaxed(literal));
-    } else if (!asks(literal)) {
+    } else if (!(asks(literal))) {
       plain.set(literal, literal);
     }
   }
-  const skeleton = [...plain.values()];
+  const skeleton = [...(plain.values())];
   const uses: Use[] = [];
   const goals = new Map<string, number>();
-  const count = (goal: Atom) =>
-    goals.set(goal.relation.name, (goals.get(goal.relation.name) ?? 0) + 1);
+  const count = (goal: Atom) => goals.set(goal.relation.name, ((goals.get(goal.relation.name) ?? 0) + 1));
   const questions = (term: unknown) => {
-    for (const goal of goalsIn(term)) {
-      count(goal);
-      uses.push(use(goal, skeleton, true));
-    }
-  };
+  for (const goal of goalsIn(term)) {
+    count(goal);
+    uses.push(use(goal, skeleton, true));
+  }
+};
   for (const literal of rule.body) {
     const goal = literal instanceof Atom ? plain.get(literal) : undefined;
     if (goal instanceof Atom) {
       count(goal);
-      const rest = skeleton.filter((other) => other !== goal);
+      const rest = skeleton.filter(((other) => other !== goal));
       uses.push(use(goal, rest, false));
-      (literal as Atom).args.map(questions);
+      (((literal as Atom)).args).map(questions);
     } else {
       questions(literal);
     }
   }
-  headsOf(rule)
-    .flatMap(({ args }) => args)
-    .map(questions);
+  ((headsOf(rule)).flatMap((({ args }) => args))).map(questions);
   const loose = new Set<string>();
-  for (const { name } of termsOf(rule).flatMap(mentioned)) {
-    goals.set(name, (goals.get(name) ?? 0) - 1);
+  for (const { name } of (termsOf(rule)).flatMap(mentioned)) {
+    goals.set(name, ((goals.get(name) ?? 0) - 1));
     if ((goals.get(name) ?? 0) < 0) {
       loose.add(name);
     }
   }
   return { loose, uses };
-});
+}));
 
 /** True for a group with a rule that holds a function from the host, whose reads are not known, so the rule may read anything that changed, or that asks `assuming`, which asks a copy of the database as it is now. Neither can be asked what it gave before the change. */
-const isBlind = memoWeak((stratum: Stratum) =>
-  stratum.rules.some((rule) =>
-    termsOf(rule).some((term) => isOpaque(term) || assumes(term))
-  )
-);
+const isBlind = memoWeak(((stratum: Stratum) => stratum.rules.some(((rule) => (termsOf(rule)).some(((term) => isOpaque(term) || assumes(term)))))));
 
 const ORDERS = new WeakMap<object, Order>();

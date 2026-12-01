@@ -3,28 +3,11 @@
  * Static analyzer building lexical scope graphs, binding references, and diagnostics for Lion programs.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] analyzed AST node count is non-negative (proved: true, proof/valid?: true)
  */
 
 import { Effect, Exit, Option } from "effect";
-import {
-  childByRole,
-  collectRelationColumns,
-  formDiagnostic,
-  nodeBinding,
-  partAt,
-  suggestBareCallHead,
-  warnDuplicateParams,
-  warnUnreachableCond,
-  withWarning,
-} from "@/analysis/checks";
-import {
-  countOf,
-  MalformedFormError,
-  unboundSet,
-  whatOf,
-  wrongCount,
-} from "@/errors/evaluation";
+import { childByRole, collectRelationColumns, formDiagnostic, nodeBinding, partAt, suggestBareCallHead, warnDuplicateParams, warnUnreachableCond, withWarning } from "@/analysis/checks";
+import { countOf, MalformedFormError, unboundSet, whatOf, wrongCount } from "@/errors/evaluation";
 import { nameOrString } from "@/evaluation/base-forms/primitive";
 import { declares, type Scope, scopeWith } from "@/evaluation/environment";
 import { run } from "@/evaluation/evaluate";
@@ -32,14 +15,7 @@ import { bodyNames, declaredIn, definedIn } from "@/evaluation/hoisting";
 import { SCHEMA_ARGUMENT } from "@/logic/fit";
 import { isLogicVariableName, isNamespacedName } from "@/logic/terms";
 import { Exact, type LionNumber, toNearest } from "@/numbers/exact";
-import {
-  fitsForm,
-  isMatchCase,
-  isSpecialFormName,
-  parameterNames,
-  type SpecialFormName,
-  USAGE,
-} from "@/schemas/evaluation";
+import { fitsForm, isMatchCase, isSpecialFormName, parameterNames, type SpecialFormName, USAGE } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 
 export interface SemanticBinding {
@@ -106,8 +82,7 @@ interface StaticArity {
 
 export type StructuralPath = readonly (number | string)[];
 
-export type SemanticKind =
-  | "primitive"
+export type SemanticKind = | "primitive"
   | "record"
   | "array"
   | "empty-array"
@@ -115,15 +90,13 @@ export type SemanticKind =
   | "special-form"
   | "invalid-call";
 
-export type BindingKind =
-  | "parameter"
+export type BindingKind = | "parameter"
   | "define"
   | "relation"
   | "schema"
   | "environment";
 
-export type StringMeaning =
-  | { readonly kind: "name"; readonly binding: SemanticBinding }
+export type StringMeaning = | { readonly kind: "name"; readonly binding: SemanticBinding }
   | { readonly kind: "binding"; readonly binding: SemanticBinding }
   | {
       readonly kind: "logic-variable" | "data" | "unbound" | "form" | "keyword";
@@ -131,45 +104,25 @@ export type StringMeaning =
 
 type Role = (index: number, length: number, part?: unknown) => string;
 
-const roleByIndex =
-  (roles: readonly string[], fallback: string): Role =>
-  (index) =>
-    roles[index] ?? fallback;
+const roleByIndex = (roles: readonly string[], fallback: string): Role =>
+  (index) => roles[index] ?? fallback;
 
 const escapePointerSegment = (segment: number | string) =>
-  String(segment).replaceAll("~", "~0").replaceAll("/", "~1");
+  ((String(segment)).replaceAll("~", "~0")).replaceAll("/", "~1");
 
 export const pathToPointer = (path: StructuralPath): string =>
   path.length === 0 ? "" : `/${(path.map(escapePointerSegment)).join("/")}`;
 
 const primitiveLabel = (value: boolean | null | LionNumber | string) => {
-  if (typeof value === "string") {
+  if ((typeof value) === "string") {
     return JSON.stringify(value);
   }
   return String(value);
 };
 
 /** A scope declaring `names`, written at `owner`: the run's top scope, a lambda's body, or a schema's shape. */
-const frame = (
-  names: Iterable<string>,
-  kindOf: (name: string) => BindingKind,
-  owner: string | undefined,
-  parent: Frame | undefined
-): Frame => ({
-  bindings: new Map(
-    [...names].map((name) => [
-      name,
-      {
-        at: [],
-        id: `${owner ?? ""}#${name}`,
-        kind: kindOf(name),
-        name,
-        top: owner === undefined,
-      },
-    ])
-  ),
-  parent,
-});
+const frame = (names: Iterable<string>, kindOf: (name: string) => BindingKind, owner: string | undefined, parent: Frame | undefined): Frame =>
+  ({ "bindings": new Map(([...(names)]).map(((name) => [name, { "at": [], "id": `${owner ?? ""}#${name}`, "kind": kindOf(name), name, "top": owner === undefined }]))), parent });
 
 /** The binding of the nearest scope that declares a name. */
 const bindingOf = (scope: Frame | undefined, name: string) => {
@@ -183,393 +136,161 @@ const bindingOf = (scope: Frame | undefined, name: string) => {
 };
 
 /** What a string evaluates to in a scope, as `compileReference` reads it: the binding a scope declares, a logic variable, a misspelled name, or itself. */
-const evaluated = (
-  name: string,
-  scope: Frame
-): readonly [StringMeaning, string?] => {
+const evaluated = (name: string, scope: Frame): readonly [StringMeaning, string?] => {
   const binding = bindingOf(scope, name);
   if (binding !== undefined) {
-    return [{ kind: "name", binding }];
+    return [{ "kind": "name", binding }];
   }
   if (isLogicVariableName(name)) {
-    return [{ kind: "logic-variable" }];
+    return [{ "kind": "logic-variable" }];
   }
-  const misspelled = isNamespacedName(name)
-    ? Option.getOrUndefined(Exit.findErrorOption(nameOrString(scope, name)))
-    : undefined;
-  return misspelled === undefined
-    ? [DATA]
-    : [{ kind: "unbound" }, misspelled.message];
+  const misspelled = isNamespacedName(name) ? Option.getOrUndefined(Exit.findErrorOption(nameOrString(scope, name))) : undefined;
+  return misspelled === undefined ? [DATA] : [{ "kind": "unbound" }, misspelled.message];
 };
 
-const stringNode = (
-  value: string,
-  path: StructuralPath,
-  quoted: boolean,
-  [meaning, diagnostic]: readonly [StringMeaning, string?]
-): SemanticNode => ({
-  path,
-  pointer: pathToPointer(path),
-  quoted,
-  kind: "primitive",
-  label: primitiveLabel(value),
-  value,
-  children: [],
-  meaning,
-  ...(diagnostic === undefined ? {} : { diagnostic }),
-});
+const stringNode = (value: string, path: StructuralPath, quoted: boolean, [meaning, diagnostic]: readonly [StringMeaning, string?]): SemanticNode =>
+  ({ path, "pointer": pathToPointer(path), quoted, "kind": "primitive", "label": primitiveLabel(value), value, "children": [], meaning, ...((diagnostic === undefined ? {  } : { diagnostic })) });
 
-const arrayNode = (
-  expression: readonly LionExpressionType[],
-  path: StructuralPath,
-  quoted: boolean,
-  part: (value: LionExpressionType, order: number) => SemanticChild
-): SemanticNode => ({
-  path,
-  pointer: pathToPointer(path),
-  quoted,
-  kind: expression.length === 0 ? "empty-array" : "array",
-  label:
-    expression.length === 0 ? "empty array" : `array · ${expression.length}`,
-  children: expression.map(part),
-});
+const arrayNode = (expression: readonly LionExpressionType[], path: StructuralPath, quoted: boolean, part: (value: LionExpressionType, order: number) => SemanticChild): SemanticNode =>
+  ({ path, "pointer": pathToPointer(path), quoted, "kind": expression.length === 0 ? "empty-array" : "array", "label": expression.length === 0 ? "empty array" : `array · ${expression.length}`, "children": expression.map(part) });
 
 /** A string that binds a name: a parameter, or the name of a define, a relation, or a schema. A binding no scope declares, as when the form that makes it is found where the scope's own names were not looked for, binds the name only when it runs: no string written before means it. */
-const site = (
-  name: string,
-  path: StructuralPath,
-  binding: Binding | undefined,
-  kind: BindingKind = "define"
-): SemanticNode => {
+const site = (name: string, path: StructuralPath, binding: Binding | undefined, kind: BindingKind = "define"): SemanticNode => {
   const pointer = pathToPointer(path);
-  const bound = binding ?? {
-    at: [],
-    id: pointer,
-    kind,
-    name,
-    top: kind !== "define",
-  };
+  const bound = binding ?? { "at": [], "id": pointer, kind, name, "top": kind !== "define" };
   bound.at.push(pointer);
-  return stringNode(name, path, false, [{ kind: "binding", binding: bound }]);
+  return stringNode(name, path, false, [{ "kind": "binding", "binding": bound }]);
 };
 
-const headNode = (
-  value: string,
-  path: StructuralPath,
-  context: Context
-): SemanticNode => {
+const headNode = (value: string, path: StructuralPath, context: Context): SemanticNode => {
   const found = evaluated(value, context.scope);
-  const result: readonly [StringMeaning, string?] =
-    found[0].kind === "data" ? [{ kind: "unbound" }] : found;
+  const result: readonly [StringMeaning, string?] = found[0].kind === "data" ? [{ "kind": "unbound" }] : found;
   const [meaning, diagnostic] = result;
-  const warning =
-    meaning.kind === "unbound" && diagnostic === undefined
-      ? suggestBareCallHead(value, context.scope)
-      : undefined;
-  return {
-    ...stringNode(value, path, false, result),
-    ...(warning === undefined ? {} : { warning }),
-  };
+  const warning = (meaning.kind === "unbound") && (diagnostic === undefined) ? suggestBareCallHead(value, context.scope) : undefined;
+  return { ...(stringNode(value, path, false, result)), ...((warning === undefined ? {  } : { warning })) };
 };
 
-const analyzeRecord = (
-  expression: Record<string, LionExpressionType>,
-  path: StructuralPath,
-  base: {
+const analyzeRecord = (expression: Record<string, LionExpressionType>, path: StructuralPath, base: {
     readonly path: StructuralPath;
     readonly pointer: string;
     readonly quoted: boolean;
-  },
-  context: Context
-): SemanticNode => {
+  }, context: Context): SemanticNode => {
   const entries = Object.entries(expression);
-  return {
-    ...base,
-    kind: "record",
-    label: entries.length === 0 ? "empty record" : `record · ${entries.length}`,
-    children: entries.map(([key, value], order) => ({
-      role: key,
-      order,
-      node: analyzeNode(value, [...path, key], context),
-    })),
-  };
+  return { ...(base), "kind": "record", "label": entries.length === 0 ? "empty record" : `record · ${entries.length}`, "children": entries.map((([key, value], order) => ({ "role": key, order, "node": analyzeNode(value, [...(path), key], context) }))) };
 };
 
-const analyzeArray = (
-  expression: readonly LionExpressionType[],
-  path: StructuralPath,
-  base: {
+const analyzeArray = (expression: readonly LionExpressionType[], path: StructuralPath, base: {
     readonly path: StructuralPath;
     readonly pointer: string;
     readonly quoted: boolean;
-  },
-  context: Context
-): SemanticNode => {
+  }, context: Context): SemanticNode => {
   const { quoted } = context;
   const head = expression[0];
-  if (quoted || expression.length === 0) {
-    return arrayNode(expression, path, quoted, (value, order) => ({
-      role: "item",
-      order,
-      node: analyzeNode(value, [...path, order], context),
-    }));
+  if (quoted || (expression.length === 0)) {
+    return arrayNode(expression, path, quoted, ((value, order) => ({ "role": "item", order, "node": analyzeNode(value, [...(path), order], context) })));
   }
-  if (!isSpecialFormName(head) || declares(context.scope, head)) {
-    return {
-      ...base,
-      kind: "call",
-      label: typeof head === "string" ? head : "call",
-      children: expression.map((value, order) => ({
-        role: CALL_ROLE(order, expression.length),
-        order,
-        node:
-          order === 0 && typeof value === "string"
-            ? headNode(value, [...path, 0], context)
-            : analyzeNode(value, [...path, order], context),
-      })),
-    };
+  if (!(isSpecialFormName(head)) || declares(context.scope, head)) {
+    return { ...(base), "kind": "call", "label": (typeof head) === "string" ? head : "call", "children": expression.map(((value, order) => ({ "role": CALL_ROLE(order, expression.length), order, "node": (order === 0) && ((typeof value) === "string") ? headNode(value, [...(path), 0], context) : analyzeNode(value, [...(path), order], context) }))) };
   }
-  if (!fitsForm(head, expression)) {
-    const error = new MalformedFormError({
-      expression,
-      form: head,
-      usage: USAGE[head],
-    });
-    return {
-      ...base,
-      kind: "invalid-call",
-      label: `invalid ${head}`,
-      specialForm: head,
-      diagnostic: error.message,
-      children: expression.map((value, order) => ({
-        role: order === 0 ? "operator" : "argument",
-        order,
-        node:
-          order === 0
-            ? stringNode(head, [...path, order], false, [{ kind: "form" }])
-            : analyzeNode(value, [...path, order], context),
-      })),
-    };
+  if (!(fitsForm(head, expression))) {
+    const error = new MalformedFormError({ expression, "form": head, "usage": USAGE[head] });
+    return { ...(base), "kind": "invalid-call", "label": `invalid ${head}`, "specialForm": head, "diagnostic": error.message, "children": expression.map(((value, order) => ({ "role": order === 0 ? "operator" : "argument", order, "node": order === 0 ? stringNode(head, [...(path), order], false, [{ "kind": "form" }]) : analyzeNode(value, [...(path), order], context) }))) };
   }
   return formNode(head, expression, path, context);
 };
 
-const analyzeNode = (
-  expression: LionExpressionType,
-  path: StructuralPath,
-  context: Context
-): SemanticNode => {
+const analyzeNode = (expression: LionExpressionType, path: StructuralPath, context: Context): SemanticNode => {
   const { quoted } = context;
-  if (typeof expression === "string") {
-    return stringNode(
-      expression,
-      path,
-      quoted,
-      quoted ? [DATA] : evaluated(expression, context.scope)
-    );
+  if ((typeof expression) === "string") {
+    return stringNode(expression, path, quoted, (quoted ? [DATA] : evaluated(expression, context.scope)));
   }
-  const base = { path, pointer: pathToPointer(path), quoted };
-  if (
-    expression === null ||
-    typeof expression !== "object" ||
-    expression instanceof Exact
-  ) {
-    return {
-      ...base,
-      kind: "primitive",
-      label: primitiveLabel(expression),
-      value: expression instanceof Exact ? toNearest(expression) : expression,
-      children: [],
-    };
+  const base = { path, "pointer": pathToPointer(path), quoted };
+  if (((expression === null) || ((typeof expression) !== "object")) || (expression instanceof Exact)) {
+    return { ...(base), "kind": "primitive", "label": primitiveLabel(expression), "value": expression instanceof Exact ? toNearest(expression) : expression, "children": [] };
   }
-  return Array.isArray(expression)
-    ? analyzeArray(expression, path, base, context)
-    : analyzeRecord(
-        expression as Record<string, LionExpressionType>,
-        path,
-        base,
-        context
-      );
+  return Array.isArray(expression) ? analyzeArray(expression, path, base, context) : analyzeRecord((expression as Record<string, LionExpressionType>), path, base, context);
 };
 
 /** A well-formed special form, each part read as the form reads it. */
-const formNode = (
-  form: SpecialFormName,
-  expression: readonly LionExpressionType[],
-  path: StructuralPath,
-  context: Context
-): SemanticNode => ({
-  path,
-  pointer: pathToPointer(path),
-  quoted: false,
-  kind: "special-form",
-  label: form,
-  specialForm: form,
-  children: formParts(form, expression, path, context),
-});
+const formNode = (form: SpecialFormName, expression: readonly LionExpressionType[], path: StructuralPath, context: Context): SemanticNode =>
+  ({ path, "pointer": pathToPointer(path), "quoted": false, "kind": "special-form", "label": form, "specialForm": form, "children": formParts(form, expression, path, context) });
 
 /** The scope of a lambda's body, as `compileLambda` makes it: its parameters and the names its body defines. */
-const lambdaContext = (
-  [, parameters, body]: readonly LionExpressionType[],
-  path: StructuralPath,
-  context: Context
-): Context => {
-  const names = parameterNames(parameters as readonly unknown[]);
-  const scope = frame(
-    bodyNames(names, body, context.scope),
-    (name) => (names.includes(name) ? "parameter" : "define"),
-    pathToPointer(path),
-    context.scope
-  );
-  return { ...context, around: context, body: scope, scope };
+const lambdaContext = ([, parameters, body]: readonly LionExpressionType[], path: StructuralPath, context: Context): Context => {
+  const names = parameterNames((parameters as readonly unknown[]));
+  const scope = frame(bodyNames(names, body, context.scope), ((name) => names.includes(name) ? "parameter" : "define"), pathToPointer(path), context.scope);
+  return { ...(context), "around": context, "body": scope, scope };
 };
 
 /** The scope of a schema's shape, as `evaluateSchema` makes it: the schemas of its form, inside the scope the form is written in. A shape runs as a lambda of its own, so what it defines it defines for itself. */
-const shapeContext = (
-  form: readonly LionExpressionType[],
-  shape: LionExpressionType,
-  path: StructuralPath,
-  context: Context
-): Context => {
-  const schemas: Frame = {
-    bindings: new Map(
-      form.flatMap((name, at) => {
-        const binding =
-          at % 2 === 1 && typeof name === "string"
-            ? context.top.bindings.get(name)
-            : undefined;
-        return binding === undefined ? [] : [[name as string, binding]];
-      })
-    ),
-    parent: context.scope,
-  };
-  const scope = frame(
-    definedIn(shape, schemas),
-    () => "define",
-    pathToPointer(path),
-    schemas
-  );
-  return { ...context, body: scope, scope };
+const shapeContext = (form: readonly LionExpressionType[], shape: LionExpressionType, path: StructuralPath, context: Context): Context => {
+  const schemas: Frame = { "bindings": new Map(form.flatMap(((name, at) => {
+  const binding = ((at % 2) === 1) && ((typeof name) === "string") ? context.top.bindings.get(name) : undefined;
+  return binding === undefined ? [] : [[(name as string), binding]];
+}))), "parent": context.scope };
+  const scope = frame(definedIn(shape, schemas), (() => "define"), pathToPointer(path), schemas);
+  return { ...(context), "body": scope, scope };
 };
 
 /** Reads the part at `order` of a well-formed special form. */
-const formPart = (
-  form: SpecialFormName,
-  expression: readonly LionExpressionType[],
-  order: number,
-  path: StructuralPath,
-  context: Context
-): SemanticNode => {
+const formPart = (form: SpecialFormName, expression: readonly LionExpressionType[], order: number, path: StructuralPath, context: Context): SemanticNode => {
   const value = expression[order] as LionExpressionType;
-  const at = [...path, order];
+  const at = [...(path), order];
   const role = ROLES[form](order, expression.length, value);
   if (role === "operator") {
-    return stringNode(value as string, at, false, [{ kind: "form" }]);
+    return stringNode((value as string), at, false, [{ "kind": "form" }]);
   }
   if (WRITTEN.has(role)) {
-    return analyzeNode(value, at, { ...context, quoted: true });
+    return analyzeNode(value, at, { ...(context), "quoted": true });
   }
   if (role === "binding") {
-    return binding(form, value as string, at, context);
+    return binding(form, (value as string), at, context);
   }
-  if (role === "parameters" && typeof value === "string") {
+  if ((role === "parameters") && ((typeof value) === "string")) {
     return site(value, at, context.scope.bindings.get(value));
   }
-  if (role === "parameters" || role === "variables") {
-    const parameter = (name: string, place: StructuralPath) =>
-      site(name, place, context.scope.bindings.get(name));
-    return arrayNode(
-      value as string[],
-      at,
-      role === "variables",
-      (name, n) => ({
-        role: role === "parameters" ? "parameter" : "variable",
-        order: n,
-        node:
-          role === "parameters"
-            ? contracted(name, [...at, n], parameter, context.around ?? context)
-            : variable(name as string, [...at, n]),
-      })
-    );
+  if ((role === "parameters") || (role === "variables")) {
+    const parameter = (name: string, place: StructuralPath) => site(name, place, context.scope.bindings.get(name));
+    return arrayNode((value as string[]), at, (role === "variables"), ((name, n) => ({ "role": role === "parameters" ? "parameter" : "variable", "order": n, "node": role === "parameters" ? contracted(name, [...(at), n], parameter, (context.around ?? context)) : variable((name as string), [...(at), n]) })));
   }
   if (role === "variable") {
-    return variable(value as string, at);
+    return variable((value as string), at);
   }
-  if (role === "branch" || role === "pattern") {
-    return casePart(role, value as LionExpressionType[], at, context);
+  if ((role === "branch") || (role === "pattern")) {
+    return casePart(role, (value as LionExpressionType[]), at, context);
   }
   if (role === "shape") {
     return analyzeNode(value, at, shapeContext(expression, value, at, context));
   }
   if (role === "change") {
     const parts = value as LionExpressionType[];
-    return formNode(parts[0] as "fact" | "retract", parts, at, context);
+    return formNode((parts[0] as "fact" | "retract"), parts, at, context);
   }
   return analyzeNode(value, at, context);
 };
 
 /** A lambda's parameter: a name it binds, or a name and the schema of its contract, which is read where the lambda is written. */
-const contracted = (
-  written: LionExpressionType,
-  at: StructuralPath,
-  parameter: (name: string, place: StructuralPath) => SemanticNode,
-  around: Context
-): SemanticNode =>
-  typeof written === "string"
-    ? parameter(written, at)
-    : arrayNode(written as LionExpressionType[], at, false, (part, k) => ({
-        role: k === 0 ? "parameter" : "contract",
-        order: k,
-        node:
-          k === 0
-            ? parameter(part as string, [...at, k])
-            : analyzeNode(part, [...at, k], around),
-      }));
+const contracted = (written: LionExpressionType, at: StructuralPath, parameter: (name: string, place: StructuralPath) => SemanticNode, around: Context): SemanticNode =>
+  (typeof written) === "string" ? parameter(written, at) : arrayNode((written as LionExpressionType[]), at, false, ((part, k) => ({ "role": k === 0 ? "parameter" : "contract", "order": k, "node": k === 0 ? parameter((part as string), [...(at), k]) : analyzeNode(part, [...(at), k], around) })));
 
 /** The parts of a well-formed special form, each read as the form reads it. */
-const formParts = (
-  form: SpecialFormName,
-  expression: readonly LionExpressionType[],
-  path: StructuralPath,
-  context: Context
-): SemanticChild[] => {
-  const inner =
-    form === "lambda" ? lambdaContext(expression, path, context) : context;
-  return expression.map((_, order) => ({
-    role: ROLES[form](order, expression.length, expression[order]),
-    order,
-    node: formPart(
-      form,
-      expression,
-      order,
-      path,
-      order === 0 || (form === "lambda" && order === 3) ? context : inner
-    ),
-  }));
+const formParts = (form: SpecialFormName, expression: readonly LionExpressionType[], path: StructuralPath, context: Context): SemanticChild[] => {
+  const inner = form === "lambda" ? lambdaContext(expression, path, context) : context;
+  return expression.map(((_, order) => ({ "role": ROLES[form](order, expression.length, expression[order]), order, "node": formPart(form, expression, order, path, ((order === 0) || ((form === "lambda") && (order === 3)) ? context : inner)) })));
 };
 
 /** The name a `define`, `set!`, `relation`, or `schema` form binds: a define binds in its body, a relation or schema in the run's top scope, and a `set!` changes the nearest binding, or fails when no scope declares one. */
-const binding = (
-  form: SpecialFormName,
-  name: string,
-  path: StructuralPath,
-  context: Context
-): SemanticNode => {
+const binding = (form: SpecialFormName, name: string, path: StructuralPath, context: Context): SemanticNode => {
   if (form === "set!") {
     const changed = bindingOf(context.scope, name);
-    return changed === undefined
-      ? stringNode(name, path, false, [
-          { kind: "unbound" },
-          unboundSet(name).message,
-        ])
-      : stringNode(name, path, false, [{ kind: "name", binding: changed }]);
+    return changed === undefined ? stringNode(name, path, false, [{ "kind": "unbound" }, (unboundSet(name)).message]) : stringNode(name, path, false, [{ "kind": "name", "binding": changed }]);
   }
   if (form === "define") {
     return site(name, path, context.body.bindings.get(name));
   }
   const kind = form === "schema" ? "schema" : "relation";
   const declared = context.top.bindings.get(name);
-  if (declared !== undefined && declared.kind !== "define") {
+  if ((declared !== undefined) && (declared.kind !== "define")) {
     declared.kind = kind;
   }
   return site(name, path, declared, kind);
@@ -577,69 +298,38 @@ const binding = (
 
 /** A variable `exists` or `some` lists, read as written. */
 const variable = (name: string, path: StructuralPath) =>
-  stringNode(name, path, true, [
-    isLogicVariableName(name) ? { kind: "logic-variable" } : DATA,
-  ]);
+  stringNode(name, path, true, [(isLogicVariableName(name) ? { "kind": "logic-variable" } : DATA)]);
 
 /** A case of `cond` or `match`: two expressions, and `else` for a condition. */
-const casePart = (
-  role: string,
-  parts: readonly LionExpressionType[],
-  path: StructuralPath,
-  context: Context
-) =>
-  arrayNode(parts, path, false, (value, order) => {
-    const at = [...path, order];
-    const isElse =
-      role === "branch" &&
-      order === 0 &&
-      value === "else" &&
-      !declares(context.scope, "else");
-    return {
-      role: CASE_ROLES[role]?.[order] ?? "part",
-      order,
-      node: isElse
-        ? stringNode("else", at, false, [{ kind: "keyword" }])
-        : analyzeNode(value, at, context),
-    };
-  });
+const casePart = (role: string, parts: readonly LionExpressionType[], path: StructuralPath, context: Context) =>
+  arrayNode(parts, path, false, ((value, order) => {
+  const at = [...(path), order];
+  const isElse = (((role === "branch") && (order === 0)) && (value === "else")) && !(declares(context.scope, "else"));
+  return { "role": CASE_ROLES[role]?.[order] ?? "part", order, "node": isElse ? stringNode("else", at, false, [{ "kind": "keyword" }]) : analyzeNode(value, at, context) };
+}));
 
 /** Reads a program as a run with `environment` reads it: its top scope declares the names the environment binds, the names the program defines at its top, and the relations and schemas it declares, and each lambda's body declares its parameters and what it defines. */
-export const analyze = (
-  expression: LionExpressionType,
-  environment: Readonly<Record<string, unknown>> = {}
-): SemanticNode => {
+export const analyze = (expression: LionExpressionType, environment: Readonly<Record<string, unknown>> = {  }): SemanticNode => {
   const host = scopeWith(Object.keys(environment), undefined);
   const defined = new Set(definedIn(expression, host));
   const declared = new Set(declaredIn(expression, host));
-  const top = frame(
-    new Set([...host.bindings.keys(), ...defined, ...declared]),
-    (name) => {
-      if (defined.has(name)) {
-        return "define";
-      }
-      return declared.has(name) ? "relation" : "environment";
-    },
-    undefined,
-    undefined
-  );
-  return withCaseWarnings(
-    analyzeNode(expression, [], { body: top, quoted: false, scope: top, top }),
-    expression,
-    environment
-  );
+  const top = frame(new Set([...(host.bindings.keys()), ...(defined), ...(declared)]), ((name) => {
+  if (defined.has(name)) {
+    return "define";
+  }
+  return declared.has(name) ? "relation" : "environment";
+}), undefined, undefined);
+  return withCaseWarnings(analyzeNode(expression, [], { "body": top, "quoted": false, "scope": top, top }), expression, environment);
 };
 
-export const flattenAnalysis = (
-  root: SemanticNode
-): readonly SemanticNode[] => {
+export const flattenAnalysis = (root: SemanticNode): readonly SemanticNode[] => {
   const nodes: SemanticNode[] = [];
   const visit = (node: SemanticNode) => {
-    nodes.push(node);
-    for (const child of node.children) {
-      visit(child.node);
-    }
-  };
+  nodes.push(node);
+  for (const child of node.children) {
+    visit(child.node);
+  }
+};
   visit(root);
   return nodes;
 };
@@ -647,172 +337,102 @@ export const flattenAnalysis = (
 /** Whether a part has the same value wherever it runs: each name in it is the host's, or bound inside the part itself, as a lambda's parameter is, and it has no logic variable. */
 const closed = (node: SemanticNode, inside: string): boolean => {
   const { meaning } = node;
-  if (meaning?.kind === "logic-variable" || meaning?.kind === "unbound") {
+  if ((meaning?.kind === "logic-variable") || (meaning?.kind === "unbound")) {
     return false;
   }
-  if (
-    meaning?.kind === "name" &&
-    meaning.binding.kind !== "environment" &&
-    !meaning.binding.at.every((at) => at.startsWith(inside))
-  ) {
+  if (((meaning?.kind === "name") && (meaning.binding.kind !== "environment")) && !(meaning.binding.at.every(((at) => at.startsWith(inside))))) {
     return false;
   }
-  return node.children.every((child) => closed(child.node, inside));
+  return node.children.every(((child) => closed(child.node, inside)));
 };
 
 /** Whether every value `later` allows fits `earlier`, as `schema/includes?` says it, run on the host's environment; undefined when it cannot say. */
-const included = (
-  later: unknown,
-  earlier: unknown,
-  environment: Readonly<Record<string, unknown>>
-) => {
-  const exit = Effect.runSyncExit(
-    run(["schema/includes?", later, earlier], environment)
-  );
-  return Exit.isSuccess(exit) ? exit.value === true : undefined;
+const included = (later: unknown, earlier: unknown, environment: Readonly<Record<string, unknown>>) => {
+  const exit = Effect.runSyncExit(run(["schema/includes?", later, earlier], environment));
+  return Exit.isSuccess(exit) ? (exit.value === true) : undefined;
 };
 
 /** The schema of the contract of the parameter a match's subject names, when it is one: the second part of the pair that binds it. */
-const contractOf = (
-  subject: SemanticNode | undefined,
-  expression: LionExpressionType,
-  nodes: ReadonlyMap<string, SemanticNode>
-): SemanticNode | undefined => {
+const contractOf = (subject: SemanticNode | undefined, expression: LionExpressionType, nodes: ReadonlyMap<string, SemanticNode>): SemanticNode | undefined => {
   const binding = nodeBinding(subject, "name");
   const [site] = binding?.kind === "parameter" ? binding.at : [];
-  if (site === undefined || !site.endsWith("/0")) {
+  if ((site === undefined) || !(site.endsWith("/0"))) {
     return undefined;
   }
-  const node = nodes.get(`${(site).slice(0, -2)}/1`);
-  return node !== undefined && partAt(expression, node.path) !== undefined
-    ? node
-    : undefined;
+  const node = nodes.get(`${site.slice(0, -2)}/1`);
+  return (node !== undefined) && (partAt(expression, node.path) !== undefined) ? node : undefined;
 };
 
 /** The warning of a match with no fallback whose subject is a parameter with a contract, when its cases leave out values the contract allows. */
-const uncovered = (
-  node: SemanticNode,
-  schemas: readonly unknown[],
-  expression: LionExpressionType,
-  nodes: ReadonlyMap<string, SemanticNode>,
-  environment: Readonly<Record<string, unknown>>
-) => {
+const uncovered = (node: SemanticNode, schemas: readonly unknown[], expression: LionExpressionType, nodes: ReadonlyMap<string, SemanticNode>, environment: Readonly<Record<string, unknown>>) => {
   if (childByRole(node, "fallback") !== undefined) {
     return undefined;
   }
   const subject = childByRole(node, "subject");
   const contract = contractOf(subject, expression, nodes);
-  if (contract === undefined || !closed(contract, contract.pointer)) {
+  if ((contract === undefined) || !(closed(contract, contract.pointer))) {
     return undefined;
   }
   const schema = partAt(expression, contract.path);
-  const covered = included(schema, ["schema/anyOf", ...schemas], environment);
-  return covered === false
-    ? `The cases leave out values "${subject?.value}" can have: some value of its contract, ${(JSON).stringify(schema)}, fits no case, and the match has no fallback.`
-    : undefined;
+  const covered = included(schema, ["schema/anyOf", ...(schemas)], environment);
+  return covered === false ? `The cases leave out values "${subject?.value}" can have: some value of its contract, ${JSON.stringify(schema)}, fits no case, and the match has no fallback.` : undefined;
 };
 
-const fixedLambdaArity = (
-  node: SemanticNode | undefined
-): number | undefined => {
-  const params =
-    node?.specialForm === "lambda"
-      ? childByRole(node, "parameters")
-      : undefined;
-  return params?.kind === "array" || params?.kind === "empty-array"
-    ? params.children.length
-    : undefined;
+const fixedLambdaArity = (node: SemanticNode | undefined): number | undefined => {
+  const params = node?.specialForm === "lambda" ? childByRole(node, "parameters") : undefined;
+  return (params?.kind === "array") || (params?.kind === "empty-array") ? params.children.length : undefined;
 };
 
-const nodeArities = (
-  node: SemanticNode,
-  mutated: ReadonlySet<string>
-): readonly (readonly [string, StaticArity])[] => {
+const nodeArities = (node: SemanticNode, mutated: ReadonlySet<string>): readonly (readonly [string, StaticArity])[] => {
   if (node.specialForm === "schema") {
-    return node.children.flatMap((child) => {
-      const binding =
-        child.role === "binding"
-          ? nodeBinding(child.node, "binding")
-          : undefined;
-      return binding?.kind === "schema"
-        ? [[binding.id, { range: [1, 1], what: SCHEMA_ARGUMENT }] as const]
-        : [];
-    });
+    return node.children.flatMap(((child) => {
+  const binding = child.role === "binding" ? nodeBinding(child.node, "binding") : undefined;
+  return binding?.kind === "schema" ? [([binding.id, { "range": [1, 1], "what": SCHEMA_ARGUMENT }] as const)] : [];
+}));
   }
   if (node.specialForm === "define") {
     const binding = nodeBinding(childByRole(node, "binding"), "binding");
     const count = fixedLambdaArity(childByRole(node, "value"));
-    return binding?.kind === "define" &&
-      binding.at.length === 1 &&
-      !mutated.has(binding.id) &&
-      count !== undefined
-      ? [[binding.id, { range: [count, count] }]]
-      : [];
+    return (((binding?.kind === "define") && (binding.at.length === 1)) && !(mutated.has(binding.id))) && (count !== undefined) ? [[binding.id, { "range": [count, count] }]] : [];
   }
   return [];
 };
 
 /** Collects the fixed arity of bindings declared in the program: relations (by their columns), schemas (1 argument), and unmutated single-site `define`s whose value is a fixed-parameter lambda. */
-const collectArities = (
-  nodes: readonly SemanticNode[],
-  relationColumns: ReadonlyMap<string, readonly string[]>
-): ReadonlyMap<string, StaticArity> => {
-  const mutated = new Set(
-    nodes.flatMap((node) => {
-      if (node.specialForm !== "set!") {
-        return [];
-      }
-      const binding = nodeBinding(childByRole(node, "binding"), "name");
-      return binding === undefined ? [] : [binding.id];
-    })
-  );
+const collectArities = (nodes: readonly SemanticNode[], relationColumns: ReadonlyMap<string, readonly string[]>): ReadonlyMap<string, StaticArity> => {
+  const mutated = new Set(nodes.flatMap(((node) => {
+  if (node.specialForm !== "set!") {
+    return [];
+  }
+  const binding = nodeBinding(childByRole(node, "binding"), "name");
+  return binding === undefined ? [] : [binding.id];
+})));
   const found = new Map<string, StaticArity | null>();
   const record = (id: string, arity: StaticArity) => {
-    const prev = found.get(id);
-    if (prev === undefined) {
-      found.set(id, arity);
-    } else if (
-      prev !== null &&
-      (prev.range[0] !== arity.range[0] ||
-        prev.range[1] !== arity.range[1] ||
-        prev.what !== arity.what)
-    ) {
-      found.set(id, null);
-    }
-  };
+  const prev = found.get(id);
+  if (prev === undefined) {
+    found.set(id, arity);
+  } else if ((prev !== null) && (((prev.range[0] !== arity.range[0]) || (prev.range[1] !== arity.range[1])) || (prev.what !== arity.what))) {
+    found.set(id, null);
+  }
+};
   for (const [id, cols] of relationColumns) {
-    record(id, { range: [cols.length, cols.length], what: cols.join(", ") });
+    record(id, { "range": [cols.length, cols.length], "what": cols.join(", ") });
   }
   for (const node of nodes) {
     for (const [id, arity] of nodeArities(node, mutated)) {
       record(id, arity);
     }
   }
-  return new Map(
-    [...found].flatMap(([id, arity]) =>
-      arity === null ? [] : ([[id, arity]] as const)
-    )
-  );
+  return new Map(([...(found)]).flatMap((([id, arity]) => arity === null ? [] : ([[id, arity]] as const))));
 };
 
-const checkCount = (
-  label: string,
-  range: readonly [number, number],
-  got: number,
-  what?: string
-): string | undefined =>
-  got < range[0] || got > range[1]
-    ? wrongCount(label, range, got, what).message
-    : undefined;
+const checkCount = (label: string, range: readonly [number, number], got: number, what?: string): string | undefined =>
+  (got < range[0]) || (got > range[1]) ? (wrongCount(label, range, got, what)).message : undefined;
 
 /** The arity diagnostic of a call whose callee takes a known number of arguments and whose call gives another number; undefined otherwise. */
-const arityDiagnostic = (
-  node: SemanticNode,
-  expression: LionExpressionType,
-  environment: Readonly<Record<string, unknown>>,
-  arities: ReadonlyMap<string, StaticArity>
-): string | undefined => {
-  if (node.kind !== "call" || node.quoted || node.diagnostic !== undefined) {
+const arityDiagnostic = (node: SemanticNode, expression: LionExpressionType, environment: Readonly<Record<string, unknown>>, arities: ReadonlyMap<string, StaticArity>): string | undefined => {
+  if (((node.kind !== "call") || node.quoted) || (node.diagnostic !== undefined)) {
     return undefined;
   }
   const callee = node.children[0]?.node;
@@ -822,188 +442,80 @@ const arityDiagnostic = (
     if (binding.kind === "environment") {
       const fn = environment[binding.name];
       const range = countOf(fn);
-      return range === undefined
-        ? undefined
-        : checkCount(JSON.stringify(binding.name), range, got, whatOf(fn));
+      return range === undefined ? undefined : checkCount(JSON.stringify(binding.name), range, got, whatOf(fn));
     }
     const known = arities.get(binding.id);
-    return known === undefined
-      ? undefined
-      : checkCount(JSON.stringify(binding.name), known.range, got, known.what);
+    return known === undefined ? undefined : checkCount(JSON.stringify(binding.name), known.range, got, known.what);
   }
   const count = fixedLambdaArity(callee);
-  return count === undefined || callee === undefined
-    ? undefined
-    : checkCount(
-        JSON.stringify(partAt(expression, callee.path)),
-        [count, count],
-        got
-      );
+  return (count === undefined) || (callee === undefined) ? undefined : checkCount(JSON.stringify(partAt(expression, callee.path)), [count, count], got);
 };
 
-const withCaseWarnings = (
-  root: SemanticNode,
-  expression: LionExpressionType,
-  environment: Readonly<Record<string, unknown>>
-): SemanticNode => {
+const withCaseWarnings = (root: SemanticNode, expression: LionExpressionType, environment: Readonly<Record<string, unknown>>): SemanticNode => {
   const flat = flattenAnalysis(root);
-  const nodes = new Map(flat.map((node) => [node.pointer, node] as const));
+  const nodes = new Map(flat.map(((node) => [node.pointer, node] as const)));
   const relationColumns = collectRelationColumns(flat, expression);
   const arities = collectArities(flat, relationColumns);
-  const warn = (
-    node: SemanticNode,
-    inScope: boolean,
-    inAssuming: boolean
-  ): SemanticNode => {
-    const nextScope =
-      inScope ||
-      (node.specialForm !== undefined && ENCLOSING_SCOPE.has(node.specialForm));
-    let children = node.children.map((child) => ({
-      ...child,
-      node: warn(
-        child.node,
-        nextScope,
-        node.specialForm === "assuming" && child.role === "change"
-      ),
-    }));
-    if (node.specialForm === "lambda" && !node.quoted) {
-      children = warnDuplicateParams(children);
-    } else if (node.specialForm === "cond" && !node.quoted) {
-      children = warnUnreachableCond(children);
-    }
-    const diagnostic =
-      arityDiagnostic(node, expression, environment, arities) ??
-      formDiagnostic(node, expression, {
-        environment,
-        inAssuming,
-        inScope,
-        relationColumns,
-      });
-    if (node.specialForm !== "match") {
-      return {
-        ...node,
-        children,
-        ...(diagnostic === undefined ? {} : { diagnostic }),
-      };
-    }
-    const cases = children.filter(
-      (child) => child.role === "pattern" && child.node.children[0]
-    );
-    const schemaOf = (child: SemanticChild) =>
-      child.node.children[0]?.node as SemanticNode;
-    const checked =
-      cases.length <= MOST_CASES &&
-      cases.every((child) => closed(schemaOf(child), schemaOf(child).pointer));
-    if (!checked) {
-      return { ...node, children };
-    }
-    const leftOut = uncovered(
-      node,
-      cases.map((child) => partAt(expression, schemaOf(child).path)),
-      expression,
-      nodes,
-      environment
-    );
-    const warned = children.map((child) => {
-      const at = cases.indexOf(child);
-      const later = partAt(expression, schemaOf(child)?.path ?? []);
-      const earlier = cases
-        .slice(0, Math.max(at, 0))
-        .findIndex(
-          (each) =>
-            included(
-              later,
-              partAt(expression, schemaOf(each).path),
-              environment
-            ) === true
-        );
-      return at <= 0 || earlier < 0
-        ? child
-        : withWarning(
-            child,
-            `This case can never be reached: every value its schema allows fits the schema of case ${earlier + 1}, which comes first.`
-          );
-    });
-    return {
-      ...node,
-      children: warned,
-      ...(leftOut === undefined ? {} : { warning: leftOut }),
-    };
-  };
+  const warn = (node: SemanticNode, inScope: boolean, inAssuming: boolean): SemanticNode => {
+  const nextScope = inScope || ((node.specialForm !== undefined) && ENCLOSING_SCOPE.has(node.specialForm));
+  let children = node.children.map(((child) => ({ ...(child), "node": warn(child.node, nextScope, ((node.specialForm === "assuming") && (child.role === "change"))) })));
+  if ((node.specialForm === "lambda") && !(node.quoted)) {
+    children = warnDuplicateParams(children);
+  } else if ((node.specialForm === "cond") && !(node.quoted)) {
+    children = warnUnreachableCond(children);
+  }
+  const diagnostic = arityDiagnostic(node, expression, environment, arities) ?? formDiagnostic(node, expression, { environment, inAssuming, inScope, relationColumns });
+  if (node.specialForm !== "match") {
+    return { ...(node), children, ...((diagnostic === undefined ? {  } : { diagnostic })) };
+  }
+  const cases = children.filter(((child) => (child.role === "pattern") && child.node.children[0]));
+  const schemaOf = (child: SemanticChild) => child.node.children[0]?.node as SemanticNode;
+  const checked = (cases.length <= MOST_CASES) && cases.every(((child) => closed(schemaOf(child), (schemaOf(child)).pointer)));
+  if (!(checked)) {
+    return { ...(node), children };
+  }
+  const leftOut = uncovered(node, cases.map(((child) => partAt(expression, (schemaOf(child)).path))), expression, nodes, environment);
+  const warned = children.map(((child) => {
+  const at = cases.indexOf(child);
+  const later = partAt(expression, ((schemaOf(child))?.path ?? []));
+  const earlier = (cases.slice(0, Math.max(at, 0))).findIndex(((each) => included(later, partAt(expression, (schemaOf(each)).path), environment) === true));
+  return (at <= 0) || (earlier < 0) ? child : withWarning(child, `This case can never be reached: every value its schema allows fits the schema of case ${earlier + 1}, which comes first.`);
+}));
+  return { ...(node), "children": warned, ...((leftOut === undefined ? {  } : { "warning": leftOut })) };
+};
   return warn(root, false, false);
 };
 
 /** What each element of a special form is, by position. */
-const ROLES: Record<SpecialFormName, Role> = {
-  eval: roleByIndex(["operator", "expression"], "argument"),
-  quote: roleByIndex(["operator", "quoted-value"], "quoted-value"),
-  delay: roleByIndex(["operator", "expression"], "expression"),
-  begin: roleByIndex(["operator"], "sequence-item"),
-  define: roleByIndex(["operator", "binding", "value", "options"], "options"),
-  "set!": roleByIndex(["operator", "binding", "value"], "value"),
-  lambda: roleByIndex(["operator", "parameters", "body", "returns"], "returns"),
-  cond: roleByIndex(["operator"], "branch"),
-  match: (index, length, part) => {
-    if (index < 2) {
-      return index === 0 ? "operator" : "subject";
-    }
-    return index === length - 1 && !isMatchCase(part) ? "fallback" : "pattern";
-  },
-  relation: roleByIndex(
-    ["operator", "binding", "columns", "options"],
-    "options"
-  ),
-  schema: (index) => {
-    if (index === 0) {
-      return "operator";
-    }
-    return index % 2 === 1 ? "binding" : "shape";
-  },
-  rule: roleByIndex(["operator", "head"], "goal"),
-  fact: roleByIndex(["operator"], "fact"),
-  retract: roleByIndex(["operator"], "fact"),
-  query: roleByIndex(["operator", "goal", "options"], "options"),
-  find: roleByIndex(["operator", "template", "goal"], "goal"),
-  assuming: (index, length) => {
-    if (index === 0) {
-      return "operator";
-    }
-    return index === length - 1 ? "expression" : "change";
-  },
-  exists: roleByIndex(["operator", "variables", "goal"], "goal"),
-  some: roleByIndex(["operator", "variable", "goal"], "goal"),
-  why: roleByIndex(["operator", "fact"], "fact"),
-  was: roleByIndex(["operator", "goal"], "goal"),
-  not: roleByIndex(["operator", "goal"], "goal"),
-  and: roleByIndex(["operator"], "goal"),
-  or: roleByIndex(["operator"], "goal"),
-  "=": roleByIndex(["operator", "left", "right"], "right"),
-  in: roleByIndex(["operator", "element", "list"], "list"),
-  snapshot: roleByIndex(["operator"], "argument"),
-  invariant: roleByIndex(["operator", "goal", "options"], "options"),
-};
+const ROLES: Record<SpecialFormName, Role> = { "eval": roleByIndex(["operator", "expression"], "argument"), "quote": roleByIndex(["operator", "quoted-value"], "quoted-value"), "delay": roleByIndex(["operator", "expression"], "expression"), "begin": roleByIndex(["operator"], "sequence-item"), "define": roleByIndex(["operator", "binding", "value", "options"], "options"), "set!": roleByIndex(["operator", "binding", "value"], "value"), "lambda": roleByIndex(["operator", "parameters", "body", "returns"], "returns"), "cond": roleByIndex(["operator"], "branch"), "match": (index, length, part) => {
+  if (index < 2) {
+    return index === 0 ? "operator" : "subject";
+  }
+  return (index === (length - 1)) && !(isMatchCase(part)) ? "fallback" : "pattern";
+}, "relation": roleByIndex(["operator", "binding", "columns", "options"], "options"), "schema": (index) => {
+  if (index === 0) {
+    return "operator";
+  }
+  return (index % 2) === 1 ? "binding" : "shape";
+}, "rule": roleByIndex(["operator", "head"], "goal"), "fact": roleByIndex(["operator"], "fact"), "retract": roleByIndex(["operator"], "fact"), "query": roleByIndex(["operator", "goal", "options"], "options"), "find": roleByIndex(["operator", "template", "goal"], "goal"), "assuming": (index, length) => {
+  if (index === 0) {
+    return "operator";
+  }
+  return index === (length - 1) ? "expression" : "change";
+}, "exists": roleByIndex(["operator", "variables", "goal"], "goal"), "some": roleByIndex(["operator", "variable", "goal"], "goal"), "why": roleByIndex(["operator", "fact"], "fact"), "was": roleByIndex(["operator", "goal"], "goal"), "not": roleByIndex(["operator", "goal"], "goal"), "and": roleByIndex(["operator"], "goal"), "or": roleByIndex(["operator"], "goal"), "=": roleByIndex(["operator", "left", "right"], "right"), "in": roleByIndex(["operator", "element", "list"], "list"), "snapshot": roleByIndex(["operator"], "argument"), "invariant": roleByIndex(["operator", "goal", "options"], "options") };
 
 const CALL_ROLE = roleByIndex(["callee"], "argument");
 
 /** The parts of a `cond` case and of a `match` case, by position. */
-const CASE_ROLES: Record<string, readonly [string, string]> = {
-  branch: ["condition", "result"],
-  pattern: ["schema", "function"],
-};
+const CASE_ROLES: Record<string, readonly [string, string]> = { "branch": ["condition", "result"], "pattern": ["schema", "function"] };
 
 /** The parts a form reads as written, never evaluated. */
 const WRITTEN = new Set(["quoted-value", "columns", "options"]);
 
-const DATA: StringMeaning = { kind: "data" };
+const DATA: StringMeaning = { "kind": "data" };
 
 /** The most cases of a match whose reach is checked, as pairs are many. */
 const MOST_CASES = 12;
 
 /** The match cases no value can reach, each warned of: a case whose schema includes no value an earlier case's schema leaves, as `schema/includes?` decides, so the earlier case takes every value that fits it. Only cases whose schemas have one value wherever the match runs are checked. Also flags calls that pass the wrong number of arguments to a statically known function, relation, schema, or lambda. */
-const ENCLOSING_SCOPE = new Set([
-  "lambda",
-  "rule",
-  "query",
-  "find",
-  "invariant",
-]);
+const ENCLOSING_SCOPE = new Set(["lambda", "rule", "query", "find", "invariant"]);

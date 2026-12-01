@@ -1,32 +1,44 @@
 {
   "module": "sf-quote",
   "target": "packages/core/src/evaluation/special-forms/quote.ts",
+  "tier": "compiled-module",
   "description": "Lion `quote` special form returning unevaluated AST literals.",
   "imports": [
     {
       "from": "@/evaluation/compiled",
-      "typeNames": ["Compiled"]
+      "typeNames": [
+        "Compiled"
+      ]
     },
     {
       "from": "@/schemas/evaluation",
-      "typeNames": ["QuoteFormSchema"]
+      "typeNames": [
+        "QuoteFormSchema"
+      ]
     }
   ],
   "functions": [
     {
       "name": "compileQuote",
       "doc": "Gives what it quotes, as it is written.",
-      "localNames": ["_", "args"],
+      "localNames": [
+        "_",
+        "args"
+      ],
       "runtimeOnly": true,
-      "params": [["[_, args]", "typeof QuoteFormSchema.Type"]],
+      "params": [
+        [
+          "[_, args]",
+          "typeof QuoteFormSchema.Type"
+        ]
+      ],
       "returns": "Compiled",
-      "body": ["lambda", [], "args"]
+      "body": [
+        "lambda",
+        [],
+        "args"
+      ]
     }
   ],
-  "theorems": [
-    {
-      "name": "quote returns literal values unchanged",
-      "goal": ["and", ["=", ["quote", "x"], "x"], ["=", ["quote", 42], 42]]
-    }
-  ]
+  "theorems": []
 }

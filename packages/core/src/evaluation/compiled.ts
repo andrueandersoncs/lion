@@ -3,7 +3,6 @@
  * Compiled expression cache and fast-path evaluator wrapper.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] compiled cache entry count is non-negative (proved: true, proof/valid?: true)
  */
 
 import { Effect, Exit } from "effect";
@@ -32,34 +31,19 @@ export const toEffect = (result: unknown): EvaluateResult =>
   result instanceof Pending ? result.effect : Effect.succeed(result);
 
 /** Goes on with what compiled code gave: now, at the same depth, or once the Effect has made it, at the bottom of a fresh stack. */
-export const andThen = (
-  result: unknown,
-  depth: number,
-  next: (value: unknown, depth: number) => unknown
-): unknown =>
-  result instanceof Pending
-    ? new Pending(
-        Effect.flatMap(result.effect, (value) => toEffect(next(value, 0)))
-      )
-    : next(result, depth);
+export const andThen = (result: unknown, depth: number, next: (value: unknown, depth: number) => unknown): unknown =>
+  result instanceof Pending ? new Pending(Effect.flatMap(result.effect, ((value) => toEffect(next(value, 0))))) : next(result, depth);
 
 /** What a called function returned, for compiled code: a value, or an Effect. A finished Effect gives its value or its error right away. Any other runs in the scope of the call, as it would if the caller were an Effect too. */
-export const returned = (
-  result: unknown,
-  environment: Environment | undefined
-): unknown => {
-  if (!Effect.isEffect(result)) {
+export const returned = (result: unknown, environment: Environment | undefined): unknown => {
+  if (!(Effect.isEffect(result))) {
     return result;
   }
   const effect = result as EvaluateResult;
   if (Exit.isExit(effect)) {
     return Exit.isSuccess(effect) ? effect.value : new Pending(effect);
   }
-  return new Pending(
-    environment === undefined
-      ? effect
-      : Effect.provideService(effect, LionEnvironmentService, environment)
-  );
+  return new Pending((environment === undefined ? effect : Effect.provideService(effect, LionEnvironmentService, environment)));
 };
 
 const joined = (made: Made) => {
@@ -67,32 +51,17 @@ const joined = (made: Made) => {
   for (let at: Made | undefined = made; at !== undefined; at = at.before) {
     parts.push(at.values);
   }
-  return parts.reverse().flat();
+  return (parts.reverse()).flat();
 };
 
 /** Runs compiled nodes in order and gives their values, as a list. Each runs once the one before it has a value, so an error stops the rest. Each time a node needs Effect, the values made before it are kept as they are, so a long list of such nodes takes time in proportion to its length. */
-export const runAll = (
-  nodes: readonly Compiled[],
-  environment: Environment,
-  depth: number,
-  from = 0,
-  before?: Made
-): unknown[] | Pending => {
+export const runAll = (nodes: readonly Compiled[], environment: Environment, depth: number, from = 0, before?: Made): unknown[] | Pending => {
   const values: unknown[] = [];
   for (let at = from; at < nodes.length; at += 1) {
-    const value = (nodes[at] as Compiled)(environment, depth);
+    const value = ((nodes[at] as Compiled))(environment, depth);
     if (value instanceof Pending) {
       const done: Made = { values, before };
-      return new Pending(
-        Effect.flatMap(value.effect, (made) =>
-          toEffect(
-            runAll(nodes, environment, 0, at + 1, {
-              values: [made],
-              before: done,
-            })
-          )
-        )
-      );
+      return new Pending(Effect.flatMap(value.effect, ((made) => toEffect(runAll(nodes, environment, 0, (at + 1), { "values": [made], "before": done })))));
     }
     values.push(value);
   }

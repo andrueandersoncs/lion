@@ -1,37 +1,64 @@
 {
   "module": "sf-set",
   "target": "packages/core/src/evaluation/special-forms/set.ts",
+  "tier": "compiled-module",
   "description": "Lion `set!` special form updating lexical bindings.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Context", "Effect", "Fiber", "Option"]
+      "names": [
+        "Context",
+        "Effect",
+        "Fiber",
+        "Option"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["LogicError", "unboundSet"]
+      "names": [
+        "LogicError",
+        "unboundSet"
+      ]
     },
     {
       "from": "@/evaluation/compiled",
-      "names": ["andThen", "Pending"],
-      "typeNames": ["Compiled"]
+      "names": [
+        "andThen",
+        "Pending"
+      ],
+      "typeNames": [
+        "Compiled"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "names": ["assign", "declares", "scopeOf"],
-      "typeNames": ["Environment", "Scope"]
+      "names": [
+        "assign",
+        "declares",
+        "scopeOf"
+      ],
+      "typeNames": [
+        "Environment",
+        "Scope"
+      ]
     },
     {
       "from": "@/evaluation/evaluate",
-      "names": ["compile"]
+      "names": [
+        "compile"
+      ]
     },
     {
       "from": "@/schemas/evaluation",
-      "typeNames": ["SetFormSchema"]
+      "typeNames": [
+        "SetFormSchema"
+      ]
     },
     {
       "from": "@/services/asker",
-      "names": ["LionAskerService"]
+      "names": [
+        "LionAskerService"
+      ]
     }
   ],
   "functions": [
@@ -44,20 +71,45 @@
       "returns": "",
       "body": [
         "begin",
-        ["define", "fiber", [".call", "Fiber", "getCurrent"]],
+        [
+          "define",
+          "fiber",
+          [
+            ".call",
+            "Fiber",
+            "getCurrent"
+          ]
+        ],
         [
           "define",
           "asker",
           [
             "cond",
-            [["=", "fiber", ["undefined"]], [".call", "Option", "none"]],
+            [
+              [
+                "=",
+                "fiber",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                "Option",
+                "none"
+              ]
+            ],
             [
               "else",
               [
                 ".call",
                 "Context",
                 "getOption",
-                [".", "fiber", "context"],
+                [
+                  ".",
+                  "fiber",
+                  "context"
+                ],
                 "LionAskerService"
               ]
             ]
@@ -68,10 +120,28 @@
           [
             "cond",
             [
-              [".call", "Option", "isSome", "asker"],
-              [".", [".", "asker", "value"], "since"]
+              [
+                ".call",
+                "Option",
+                "isSome",
+                "asker"
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "asker",
+                  "value"
+                ],
+                "since"
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -80,18 +150,51 @@
       "name": "refusedSet",
       "doc": "Why `set!` cannot change a name here, if it cannot: a rule, query, or find runs its parts in the order the engine chooses, as often as it chooses, so a change to a binding made outside it would not happen once for each answer, as a rule body runs once when it is written. A binding the evaluation made for itself, such as a counter in a helper it calls, is its own to change.",
       "runtimeOnly": true,
-      "params": [["environment", "Environment"], ["id", "string"]],
+      "params": [
+        [
+          "environment",
+          "Environment"
+        ],
+        [
+          "id",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "since", ["orderedSince"]],
+        [
+          "define",
+          "since",
+          [
+            "orderedSince"
+          ]
+        ],
         [
           "define",
           "scope",
           [
             "cond",
-            [["=", "since", ["undefined"]], ["undefined"]],
-            ["else", ["scopeOf", "environment", "id"]]
+            [
+              [
+                "=",
+                "since",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "scopeOf",
+                "environment",
+                "id"
+              ]
+            ]
           ]
         ],
         [
@@ -103,16 +206,38 @@
                 "or",
                 [
                   "or",
-                  ["=", "scope", ["undefined"]],
-                  ["=", "since", ["undefined"]]
+                  [
+                    "=",
+                    "scope",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "since",
+                    [
+                      "undefined"
+                    ]
+                  ]
                 ],
                 [
                   "number/greaterThan",
-                  ["??", [".", "scope", "made"], 0],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "scope",
+                      "made"
+                    ],
+                    0
+                  ],
                   "since"
                 ]
               ],
-              ["undefined"]
+              [
+                "undefined"
+              ]
             ],
             [
               "else",
@@ -126,7 +251,10 @@
                     "message",
                     [
                       "template",
-                      ["quote", "set! cannot change \""],
+                      [
+                        "quote",
+                        "set! cannot change \""
+                      ],
                       "id",
                       [
                         "quote",
@@ -144,50 +272,118 @@
     {
       "name": "compileSet",
       "doc": "Changes the value of the nearest binding of a name, in the scopes the form is written in, and gives the value, as `set!` does in Scheme. A name no scope declares has no binding to change, so the form fails, and so does a change where the engine chooses the order, to a binding made before.",
-      "localNames": ["_", "id", "expression", "scope"],
+      "localNames": [
+        "_",
+        "id",
+        "expression",
+        "scope"
+      ],
       "runtimeOnly": true,
       "params": [
-        ["[_, id, expression]", "typeof SetFormSchema.Type"],
-        ["scope", "Scope | undefined"]
+        [
+          "[_, id, expression]",
+          "typeof SetFormSchema.Type"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "Compiled",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["declares", "scope", "id"]],
+          [
+            "not",
+            [
+              "declares",
+              "scope",
+              "id"
+            ]
+          ],
           [
             "begin",
-            ["define", "error", ["unboundSet", "id"]],
+            [
+              "define",
+              "error",
+              [
+                "unboundSet",
+                "id"
+              ]
+            ],
             [
               "return",
               [
                 "lambda",
                 [],
-                ["new", "Pending", [".call", "Effect", "fail", "error"]]
+                [
+                  "new",
+                  "Pending",
+                  [
+                    ".call",
+                    "Effect",
+                    "fail",
+                    "error"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "value", ["compile", "expression", "scope"]],
+        [
+          "define",
+          "value",
+          [
+            "compile",
+            "expression",
+            "scope"
+          ]
+        ],
         [
           "return",
           [
             "lambda",
-            ["environment", "depth"],
+            [
+              "environment",
+              "depth"
+            ],
             [
               "andThen",
-              ["value", "environment", "depth"],
+              [
+                "value",
+                "environment",
+                "depth"
+              ],
               "depth",
               [
                 "lambda",
-                ["made"],
+                [
+                  "made"
+                ],
                 [
                   "begin",
-                  ["define", "refused", ["refusedSet", "environment", "id"]],
+                  [
+                    "define",
+                    "refused",
+                    [
+                      "refusedSet",
+                      "environment",
+                      "id"
+                    ]
+                  ],
                   [
                     "if",
-                    ["not", ["=", "refused", ["undefined"]]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "refused",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     [
                       "begin",
                       [
@@ -195,13 +391,27 @@
                         [
                           "new",
                           "Pending",
-                          [".call", "Effect", "fail", "refused"]
+                          [
+                            ".call",
+                            "Effect",
+                            "fail",
+                            "refused"
+                          ]
                         ]
                       ]
                     ]
                   ],
-                  ["ts/call", "assign", "environment", "id", "made"],
-                  ["return", "made"]
+                  [
+                    "ts/call",
+                    "assign",
+                    "environment",
+                    "id",
+                    "made"
+                  ],
+                  [
+                    "return",
+                    "made"
+                  ]
                 ]
               ]
             ]
@@ -210,21 +420,5 @@
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "mutation success flag double negation is identity",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?b"],
-          [
-            "and",
-            ["schema/fits?", "?b", "value/boolean?"],
-            ["not", ["=", ["boolean/not", ["boolean/not", "?b"]], "?b"]]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

@@ -1,23 +1,33 @@
 {
   "module": "simp",
   "target": "packages/core/src/logic/simp.ts",
+  "tier": "compiled-module",
   "description": "Term rewriting simplifier with certified congruence steps, rewrite-rule instantiation, and path-addressed term substitution.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["logicError"]
+      "names": [
+        "logicError"
+      ]
     },
     {
       "from": "@/logic/bmc",
-      "names": ["optionsObjectError", "readBoundedInt"]
+      "names": [
+        "optionsObjectError",
+        "readBoundedInt"
+      ]
     },
     {
       "from": "@/logic/query-options-kernel",
-      "names": ["isNonNegativeInt"]
+      "names": [
+        "isNonNegativeInt"
+      ]
     },
     {
       "from": "@/logic/simp-kernel",
@@ -31,15 +41,24 @@
     },
     {
       "from": "@/logic/smt",
-      "names": ["checkDpllTCertificate", "solveSmt"]
+      "names": [
+        "checkDpllTCertificate",
+        "solveSmt"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["isPlainObject", "sameValue", "show"]
+      "names": [
+        "isPlainObject",
+        "sameValue",
+        "show"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluationError"]
+      "typeNames": [
+        "EvaluationError"
+      ]
     }
   ],
   "interfaces": {
@@ -79,9 +98,18 @@
             "array/make",
             [
               "array/make",
-              ["quote", "from"],
-              ["quote", "to"],
-              ["quote", "steps"]
+              [
+                "quote",
+                "from"
+              ],
+              [
+                "quote",
+                "to"
+              ],
+              [
+                "quote",
+                "steps"
+              ]
             ]
           ]
         ],
@@ -92,15 +120,33 @@
             "array/make",
             [
               "array/make",
-              ["quote", "left"],
-              ["quote", "normalForm"],
-              ["quote", "leftSteps"]
+              [
+                "quote",
+                "left"
+              ],
+              [
+                "quote",
+                "normalForm"
+              ],
+              [
+                "quote",
+                "leftSteps"
+              ]
             ],
             [
               "array/make",
-              ["quote", "right"],
-              ["quote", "normalForm"],
-              ["quote", "rightSteps"]
+              [
+                "quote",
+                "right"
+              ],
+              [
+                "quote",
+                "normalForm"
+              ],
+              [
+                "quote",
+                "rightSteps"
+              ]
             ]
           ]
         ]
@@ -113,49 +159,123 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["pattern", "unknown"],
-        ["term", "unknown"],
-        ["bindings", "Record<string, unknown>"]
+        [
+          "pattern",
+          "unknown"
+        ],
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "bindings",
+          "Record<string, unknown>"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["isPatternVar", "pattern"],
+          [
+            "isPatternVar",
+            "pattern"
+          ],
           [
             "begin",
             [
               "if",
-              [".call", ["global", "Object"], "hasOwn", "bindings", "pattern"],
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "hasOwn",
+                "bindings",
+                "pattern"
+              ],
               [
                 "begin",
                 [
                   "return",
-                  ["sameValue", ["index", "bindings", "pattern"], "term"]
+                  [
+                    "sameValue",
+                    [
+                      "index",
+                      "bindings",
+                      "pattern"
+                    ],
+                    "term"
+                  ]
                 ]
               ]
             ],
-            ["set-index!", "bindings", "pattern", "term"],
-            ["return", true]
+            [
+              "set-index!",
+              "bindings",
+              "pattern",
+              "term"
+            ],
+            [
+              "return",
+              true
+            ]
           ]
         ],
         [
           "if",
-          [".call", ["global", "Array"], "isArray", "pattern"],
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "pattern"
+          ],
           [
             "begin",
             [
               "if",
               [
                 "or",
-                ["not", [".call", ["global", "Array"], "isArray", "term"]],
                 [
                   "not",
-                  ["=", [".", "pattern", "length"], [".", "term", "length"]]
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "term"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "pattern",
+                      "length"
+                    ],
+                    [
+                      ".",
+                      "term",
+                      "length"
+                    ]
+                  ]
                 ]
               ],
-              ["begin", ["return", false]]
+              [
+                "begin",
+                [
+                  "return",
+                  false
+                ]
+              ]
             ],
             [
               "return",
@@ -165,8 +285,20 @@
                 "every",
                 [
                   "lambda",
-                  ["p", "i"],
-                  ["matchPattern", "p", ["index", "term", "i"], "bindings"]
+                  [
+                    "p",
+                    "i"
+                  ],
+                  [
+                    "matchPattern",
+                    "p",
+                    [
+                      "index",
+                      "term",
+                      "i"
+                    ],
+                    "bindings"
+                  ]
                 ]
               ]
             ]
@@ -174,18 +306,41 @@
         ],
         [
           "if",
-          ["isPlainObject", "pattern"],
+          [
+            "isPlainObject",
+            "pattern"
+          ],
           [
             "begin",
             [
               "if",
-              ["not", ["isPlainObject", "term"]],
-              ["begin", ["return", false]]
+              [
+                "not",
+                [
+                  "isPlainObject",
+                  "term"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  false
+                ]
+              ]
             ],
             [
               "define",
               "pKeys",
-              [".call", ["global", "Object"], "keys", "pattern"]
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "keys",
+                "pattern"
+              ]
             ],
             [
               "if",
@@ -193,15 +348,33 @@
                 "not",
                 [
                   "=",
-                  [".", "pKeys", "length"],
                   [
                     ".",
-                    [".call", ["global", "Object"], "keys", "term"],
+                    "pKeys",
+                    "length"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "keys",
+                      "term"
+                    ],
                     "length"
                   ]
                 ]
               ],
-              ["begin", ["return", false]]
+              [
+                "begin",
+                [
+                  "return",
+                  false
+                ]
+              ]
             ],
             [
               "return",
@@ -211,14 +384,33 @@
                 "every",
                 [
                   "lambda",
-                  ["k"],
+                  [
+                    "k"
+                  ],
                   [
                     "and",
-                    [".call", ["global", "Object"], "hasOwn", "term", "k"],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "hasOwn",
+                      "term",
+                      "k"
+                    ],
                     [
                       "matchPattern",
-                      ["index", "pattern", "k"],
-                      ["index", "term", "k"],
+                      [
+                        "index",
+                        "pattern",
+                        "k"
+                      ],
+                      [
+                        "index",
+                        "term",
+                        "k"
+                      ],
                       "bindings"
                     ]
                   ]
@@ -227,34 +419,66 @@
             ]
           ]
         ],
-        ["return", ["sameValue", "pattern", "term"]]
+        [
+          "return",
+          [
+            "sameValue",
+            "pattern",
+            "term"
+          ]
+        ]
       ]
     },
     {
       "name": "dischargeCondition",
       "export": false,
       "runtimeOnly": true,
-      "params": [["cond", "unknown"], ["assumptions", "readonly unknown[]"]],
+      "params": [
+        [
+          "cond",
+          "unknown"
+        ],
+        [
+          "assumptions",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "Effect.Effect<\n  { readonly ok: boolean; readonly proof?: unknown },\n  EvaluationError\n>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["=", "cond", true],
+          [
+            "=",
+            "cond",
+            true
+          ],
           [
             "begin",
             [
               "return",
               [
                 "object/spread",
-                ["kv", "ok", true],
+                [
+                  "kv",
+                  "ok",
+                  true
+                ],
                 [
                   "kv",
                   "proof",
                   [
                     "object/spread",
-                    ["kv", "kind", "trivial"],
-                    ["kv", "value", true]
+                    [
+                      "kv",
+                      "kind",
+                      "trivial"
+                    ],
+                    [
+                      "kv",
+                      "value",
+                      true
+                    ]
                   ]
                 ]
               ]
@@ -267,7 +491,17 @@
             ".call",
             "assumptions",
             "some",
-            ["lambda", ["a"], ["sameValue", "a", "cond"]]
+            [
+              "lambda",
+              [
+                "a"
+              ],
+              [
+                "sameValue",
+                "a",
+                "cond"
+              ]
+            ]
           ],
           [
             "begin",
@@ -275,31 +509,70 @@
               "return",
               [
                 "object/spread",
-                ["kv", "ok", true],
+                [
+                  "kv",
+                  "ok",
+                  true
+                ],
                 [
                   "kv",
                   "proof",
                   [
                     "object/spread",
-                    ["kv", "kind", "trivial"],
-                    ["kv", "value", true]
+                    [
+                      "kv",
+                      "kind",
+                      "trivial"
+                    ],
+                    [
+                      "kv",
+                      "value",
+                      true
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "negated", ["array/make", "not", "cond"]],
+        [
+          "define",
+          "negated",
+          [
+            "array/make",
+            "not",
+            "cond"
+          ]
+        ],
         [
           "define",
           "formula",
           [
             "cond",
             [
-              ["number/greaterThan", [".", "assumptions", "length"], 0],
-              ["array/make", "and", ["spread", "assumptions"], "negated"]
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "assumptions",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "array/make",
+                "and",
+                [
+                  "spread",
+                  "assumptions"
+                ],
+                "negated"
+              ]
             ],
-            ["else", "negated"]
+            [
+              "else",
+              "negated"
+            ]
           ]
         ],
         [
@@ -309,13 +582,27 @@
             "yield*",
             [
               ".call",
-              ["solveSmt", "formula"],
+              [
+                "solveSmt",
+                "formula"
+              ],
               "pipe",
               [
                 ".call",
                 "Effect",
                 "catch",
-                ["lambda", [], [".call", "Effect", "succeed", ["undefined"]]]
+                [
+                  "lambda",
+                  [],
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -326,10 +613,39 @@
             "and",
             [
               "and",
-              ["not", ["=", "smtRes", ["undefined"]]],
-              ["not", [".", "smtRes", "satisfiable"]]
+              [
+                "not",
+                [
+                  "=",
+                  "smtRes",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  ".",
+                  "smtRes",
+                  "satisfiable"
+                ]
+              ]
             ],
-            ["not", ["=", [".", "smtRes", "proof"], ["undefined"]]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "smtRes",
+                  "proof"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
           [
             "begin",
@@ -337,13 +653,35 @@
               "return",
               [
                 "object/spread",
-                ["kv", "ok", true],
-                ["kv", "proof", [".", "smtRes", "proof"]]
+                [
+                  "kv",
+                  "ok",
+                  true
+                ],
+                [
+                  "kv",
+                  "proof",
+                  [
+                    ".",
+                    "smtRes",
+                    "proof"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["object/spread", ["kv", "ok", false]]]
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "ok",
+              false
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -351,67 +689,240 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["term", "unknown"],
-        ["rules", "readonly SimpRule[]"],
-        ["assumptions", "readonly unknown[]"],
-        ["path", "readonly (number | string)[]"]
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "rules",
+          "readonly SimpRule[]"
+        ],
+        [
+          "assumptions",
+          "readonly unknown[]"
+        ],
+        [
+          "path",
+          "readonly (number | string)[]"
+        ]
       ],
       "returns": "Effect.Effect<\n  { readonly next: unknown; readonly step: RewriteStep } | undefined,\n  EvaluationError\n>",
       "body": [
         "effect/gen",
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", [".", "rules", "length"]],
-          ["assign", "i", "+=", 1],
-          ["define", "rule", ["index", "rules", "i"]],
-          ["if", ["=", "rule", ["undefined"]], ["begin", ["continue"]]],
-          ["define", "bindings", ["object/spread"], "Record<string, unknown>"],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "rules",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "rule",
+            [
+              "index",
+              "rules",
+              "i"
+            ]
+          ],
           [
             "if",
-            ["not", ["matchPattern", ["index", "rule", 0], "term", "bindings"]],
-            ["begin", ["continue"]]
+            [
+              "=",
+              "rule",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "bindings",
+            [
+              "object/spread"
+            ],
+            "Record<string, unknown>"
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "matchPattern",
+                [
+                  "index",
+                  "rule",
+                  0
+                ],
+                "term",
+                "bindings"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "define",
             "next",
-            ["instantiatePattern", ["index", "rule", 1], "bindings"]
+            [
+              "instantiatePattern",
+              [
+                "index",
+                "rule",
+                1
+              ],
+              "bindings"
+            ]
           ],
-          ["if", ["sameValue", "next", "term"], ["begin", ["continue"]]],
+          [
+            "if",
+            [
+              "sameValue",
+              "next",
+              "term"
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
           [
             "if",
             [
               "and",
-              ["=", [".", "rule", "length"], 3],
-              ["not", ["=", ["index", "rule", 2], ["undefined"]]]
+              [
+                "=",
+                [
+                  ".",
+                  "rule",
+                  "length"
+                ],
+                3
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "index",
+                    "rule",
+                    2
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
             [
               "begin",
               [
                 "define",
                 "guard",
-                ["instantiatePattern", ["index", "rule", 2], "bindings"]
+                [
+                  "instantiatePattern",
+                  [
+                    "index",
+                    "rule",
+                    2
+                  ],
+                  "bindings"
+                ]
               ],
               [
                 "define",
                 "check",
-                ["yield*", ["dischargeCondition", "guard", "assumptions"]]
+                [
+                  "yield*",
+                  [
+                    "dischargeCondition",
+                    "guard",
+                    "assumptions"
+                  ]
+                ]
               ],
-              ["if", ["not", [".", "check", "ok"]], ["begin", ["continue"]]],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".",
+                    "check",
+                    "ok"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "continue"
+                  ]
+                ]
+              ],
               [
                 "return",
                 [
                   "object/spread",
-                  ["kv", "next", "next"],
+                  [
+                    "kv",
+                    "next",
+                    "next"
+                  ],
                   [
                     "kv",
                     "step",
                     [
                       "object/spread",
-                      ["kv", "bindings", "bindings"],
-                      ["kv", "conditionProof", [".", "check", "proof"]],
-                      ["kv", "path", "path"],
-                      ["kv", "rule", "i"]
+                      [
+                        "kv",
+                        "bindings",
+                        "bindings"
+                      ],
+                      [
+                        "kv",
+                        "conditionProof",
+                        [
+                          ".",
+                          "check",
+                          "proof"
+                        ]
+                      ],
+                      [
+                        "kv",
+                        "path",
+                        "path"
+                      ],
+                      [
+                        "kv",
+                        "rule",
+                        "i"
+                      ]
                     ]
                   ]
                 ]
@@ -422,21 +933,42 @@
             "return",
             [
               "object/spread",
-              ["kv", "next", "next"],
+              [
+                "kv",
+                "next",
+                "next"
+              ],
               [
                 "kv",
                 "step",
                 [
                   "object/spread",
-                  ["kv", "bindings", "bindings"],
-                  ["kv", "path", "path"],
-                  ["kv", "rule", "i"]
+                  [
+                    "kv",
+                    "bindings",
+                    "bindings"
+                  ],
+                  [
+                    "kv",
+                    "path",
+                    "path"
+                  ],
+                  [
+                    "kv",
+                    "rule",
+                    "i"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -444,24 +976,64 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["term", "unknown"],
-        ["rules", "readonly SimpRule[]"],
-        ["assumptions", "readonly unknown[]"],
-        ["path", "readonly (number | string)[]", ["array/make"]]
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "rules",
+          "readonly SimpRule[]"
+        ],
+        [
+          "assumptions",
+          "readonly unknown[]"
+        ],
+        [
+          "path",
+          "readonly (number | string)[]",
+          [
+            "array/make"
+          ]
+        ]
       ],
       "returns": "Effect.Effect<\n  { readonly next: unknown; readonly step: RewriteStep } | undefined,\n  EvaluationError\n>",
       "body": [
         "effect/gen",
         [
           "if",
-          [".call", ["global", "Array"], "isArray", "term"],
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "term"
+          ],
           [
             "begin",
             [
               "for",
-              ["let", "i", 0],
-              ["number/lessThan", "i", [".", "term", "length"]],
-              ["assign", "i", "+=", 1],
+              [
+                "let",
+                "i",
+                0
+              ],
+              [
+                "number/lessThan",
+                "i",
+                [
+                  ".",
+                  "term",
+                  "length"
+                ]
+              ],
+              [
+                "assign",
+                "i",
+                "+=",
+                1
+              ],
               [
                 "define",
                 "child",
@@ -469,16 +1041,36 @@
                   "yield*",
                   [
                     "stepInnermost",
-                    ["index", "term", "i"],
+                    [
+                      "index",
+                      "term",
+                      "i"
+                    ],
                     "rules",
                     "assumptions",
-                    ["array/make", ["spread", "path"], "i"]
+                    [
+                      "array/make",
+                      [
+                        "spread",
+                        "path"
+                      ],
+                      "i"
+                    ]
                   ]
                 ]
               ],
               [
                 "if",
-                ["not", ["=", "child", ["undefined"]]],
+                [
+                  "not",
+                  [
+                    "=",
+                    "child",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
                 [
                   "begin",
                   [
@@ -490,11 +1082,28 @@
                       "map",
                       [
                         "lambda",
-                        ["item", "idx"],
+                        [
+                          "item",
+                          "idx"
+                        ],
                         [
                           "cond",
-                          [["=", "idx", "i"], [".", "child", "next"]],
-                          ["else", "item"]
+                          [
+                            [
+                              "=",
+                              "idx",
+                              "i"
+                            ],
+                            [
+                              ".",
+                              "child",
+                              "next"
+                            ]
+                          ],
+                          [
+                            "else",
+                            "item"
+                          ]
                         ]
                       ]
                     ]
@@ -503,8 +1112,20 @@
                     "return",
                     [
                       "object/spread",
-                      ["kv", "next", "next"],
-                      ["kv", "step", [".", "child", "step"]]
+                      [
+                        "kv",
+                        "next",
+                        "next"
+                      ],
+                      [
+                        "kv",
+                        "step",
+                        [
+                          ".",
+                          "child",
+                          "step"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -513,13 +1134,27 @@
           ],
           [
             "if",
-            ["isPlainObject", "term"],
+            [
+              "isPlainObject",
+              "term"
+            ],
             [
               "begin",
               [
                 "for-of",
-                ["k", "v"],
-                [".call", ["global", "Object"], "entries", "term"],
+                [
+                  "k",
+                  "v"
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "entries",
+                  "term"
+                ],
                 [
                   "define",
                   "child",
@@ -530,13 +1165,29 @@
                       "v",
                       "rules",
                       "assumptions",
-                      ["array/make", ["spread", "path"], "k"]
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          "path"
+                        ],
+                        "k"
+                      ]
                     ]
                   ]
                 ],
                 [
                   "if",
-                  ["not", ["=", "child", ["undefined"]]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "child",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
                   [
                     "begin",
                     [
@@ -548,11 +1199,30 @@
                           "next",
                           [
                             "object/spread",
-                            ["...", "term"],
-                            ["computed", "k", [".", "child", "next"]]
+                            [
+                              "...",
+                              "term"
+                            ],
+                            [
+                              "computed",
+                              "k",
+                              [
+                                ".",
+                                "child",
+                                "next"
+                              ]
+                            ]
                           ]
                         ],
-                        ["kv", "step", [".", "child", "step"]]
+                        [
+                          "kv",
+                          "step",
+                          [
+                            ".",
+                            "child",
+                            "step"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -563,7 +1233,16 @@
         ],
         [
           "return",
-          ["yield*", ["tryRulesAtRoot", "term", "rules", "assumptions", "path"]]
+          [
+            "yield*",
+            [
+              "tryRulesAtRoot",
+              "term",
+              "rules",
+              "assumptions",
+              "path"
+            ]
+          ]
         ]
       ]
     },
@@ -572,36 +1251,120 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["term", "unknown"],
-        ["rules", "readonly SimpRule[]"],
-        ["assumptions", "readonly unknown[]"],
-        ["maxSteps", "number"]
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "rules",
+          "readonly SimpRule[]"
+        ],
+        [
+          "assumptions",
+          "readonly unknown[]"
+        ],
+        [
+          "maxSteps",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<\n  { readonly normalForm: unknown; readonly steps: readonly RewriteStep[] },\n  EvaluationError\n>",
       "body": [
         "effect/gen",
-        ["let", "current", "term"],
-        ["define", "steps", ["array/make"], "RewriteStep[]"],
+        [
+          "let",
+          "current",
+          "term"
+        ],
+        [
+          "define",
+          "steps",
+          [
+            "array/make"
+          ],
+          "RewriteStep[]"
+        ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", "maxSteps"],
-          ["assign", "i", "+=", 1],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            "maxSteps"
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
           [
             "define",
             "applied",
-            ["yield*", ["stepInnermost", "current", "rules", "assumptions"]]
+            [
+              "yield*",
+              [
+                "stepInnermost",
+                "current",
+                "rules",
+                "assumptions"
+              ]
+            ]
           ],
-          ["if", ["=", "applied", ["undefined"]], ["begin", ["break"]]],
-          ["set!", "current", [".", "applied", "next"]],
-          [".call", "steps", "push", [".", "applied", "step"]]
+          [
+            "if",
+            [
+              "=",
+              "applied",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "break"
+              ]
+            ]
+          ],
+          [
+            "set!",
+            "current",
+            [
+              ".",
+              "applied",
+              "next"
+            ]
+          ],
+          [
+            ".call",
+            "steps",
+            "push",
+            [
+              ".",
+              "applied",
+              "step"
+            ]
+          ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "normalForm", "current"],
-            ["kv", "steps", "steps"]
+            [
+              "kv",
+              "normalForm",
+              "current"
+            ],
+            [
+              "kv",
+              "steps",
+              "steps"
+            ]
           ]
         ]
       ]
@@ -610,7 +1373,12 @@
       "name": "parseSingleRule",
       "export": false,
       "runtimeOnly": true,
-      "params": [["item", "unknown"]],
+      "params": [
+        [
+          "item",
+          "unknown"
+        ]
+      ],
       "returns": "SimpRule | undefined",
       "body": [
         "begin",
@@ -618,11 +1386,35 @@
           "if",
           [
             "and",
-            [".call", ["global", "Array"], "isArray", "item"],
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "item"
+            ],
             [
               "or",
-              ["=", [".", "item", "length"], 2],
-              ["=", [".", "item", "length"], 3]
+              [
+                "=",
+                [
+                  ".",
+                  "item",
+                  "length"
+                ],
+                2
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "item",
+                  "length"
+                ],
+                3
+              ]
             ]
           ],
           [
@@ -632,16 +1424,48 @@
               [
                 "cond",
                 [
-                  ["=", [".", "item", "length"], 2],
-                  ["array/make", ["index", "item", 0], ["index", "item", 1]]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "item",
+                      "length"
+                    ],
+                    2
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "index",
+                      "item",
+                      0
+                    ],
+                    [
+                      "index",
+                      "item",
+                      1
+                    ]
+                  ]
                 ],
                 [
                   "else",
                   [
                     "array/make",
-                    ["index", "item", 0],
-                    ["index", "item", 1],
-                    ["index", "item", 2]
+                    [
+                      "index",
+                      "item",
+                      0
+                    ],
+                    [
+                      "index",
+                      "item",
+                      1
+                    ],
+                    [
+                      "index",
+                      "item",
+                      2
+                    ]
                   ]
                 ]
               ]
@@ -654,10 +1478,27 @@
             "and",
             [
               "and",
-              ["isPlainObject", "item"],
-              ["in-op", ["quote", "lhs"], "item"]
+              [
+                "isPlainObject",
+                "item"
+              ],
+              [
+                "in-op",
+                [
+                  "quote",
+                  "lhs"
+                ],
+                "item"
+              ]
             ],
-            ["in-op", ["quote", "rhs"], "item"]
+            [
+              "in-op",
+              [
+                "quote",
+                "rhs"
+              ],
+              "item"
+            ]
           ],
           [
             "begin",
@@ -668,41 +1509,121 @@
                 [
                   [
                     "and",
-                    ["in-op", ["quote", "when"], "item"],
-                    ["not", ["=", [".", "item", "when"], ["undefined"]]]
+                    [
+                      "in-op",
+                      [
+                        "quote",
+                        "when"
+                      ],
+                      "item"
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "item",
+                          "when"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "array/make",
-                    [".", "item", "lhs"],
-                    [".", "item", "rhs"],
-                    [".", "item", "when"]
+                    [
+                      ".",
+                      "item",
+                      "lhs"
+                    ],
+                    [
+                      ".",
+                      "item",
+                      "rhs"
+                    ],
+                    [
+                      ".",
+                      "item",
+                      "when"
+                    ]
                   ]
                 ],
                 [
                   "else",
-                  ["array/make", [".", "item", "lhs"], [".", "item", "rhs"]]
+                  [
+                    "array/make",
+                    [
+                      ".",
+                      "item",
+                      "lhs"
+                    ],
+                    [
+                      ".",
+                      "item",
+                      "rhs"
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
       "name": "extractCertifiedRules",
       "export": false,
       "runtimeOnly": true,
-      "params": [["rawUsing", "unknown"]],
+      "params": [
+        [
+          "rawUsing",
+          "unknown"
+        ]
+      ],
       "returns": "readonly SimpRule[]",
       "body": [
         "begin",
         [
           "if",
-          ["not", [".call", ["global", "Array"], "isArray", "rawUsing"]],
-          ["begin", ["return", ["array/make"]]]
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "rawUsing"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ]
         ],
-        ["define", "out", ["array/make"], "SimpRule[]"],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "SimpRule[]"
+        ],
         [
           "for-of",
           "entry",
@@ -711,10 +1632,32 @@
             "if",
             [
               "or",
-              ["not", ["isPlainObject", "entry"]],
-              ["not", ["=", [".", "entry", "proved"], true]]
+              [
+                "not",
+                [
+                  "isPlainObject",
+                  "entry"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "entry",
+                    "proved"
+                  ],
+                  true
+                ]
+              ]
             ],
-            ["begin", ["continue"]]
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "define",
@@ -722,10 +1665,24 @@
             [
               "cond",
               [
-                ["isPlainObject", [".", "entry", "proof"]],
-                [".", "entry", "proof"]
+                [
+                  "isPlainObject",
+                  [
+                    ".",
+                    "entry",
+                    "proof"
+                  ]
+                ],
+                [
+                  ".",
+                  "entry",
+                  "proof"
+                ]
               ],
-              ["else", "entry"]
+              [
+                "else",
+                "entry"
+              ]
             ]
           ],
           [
@@ -734,10 +1691,32 @@
               "and",
               [
                 "and",
-                ["=", [".", "cert", "kind"], "rewrite-eq"],
-                ["in-op", ["quote", "left"], "cert"]
+                [
+                  "=",
+                  [
+                    ".",
+                    "cert",
+                    "kind"
+                  ],
+                  "rewrite-eq"
+                ],
+                [
+                  "in-op",
+                  [
+                    "quote",
+                    "left"
+                  ],
+                  "cert"
+                ]
               ],
-              ["in-op", ["quote", "right"], "cert"]
+              [
+                "in-op",
+                [
+                  "quote",
+                  "right"
+                ],
+                "cert"
+              ]
             ],
             [
               "begin",
@@ -745,7 +1724,19 @@
                 ".call",
                 "out",
                 "push",
-                ["array/make", [".", "cert", "left"], [".", "cert", "right"]]
+                [
+                  "array/make",
+                  [
+                    ".",
+                    "cert",
+                    "left"
+                  ],
+                  [
+                    ".",
+                    "cert",
+                    "right"
+                  ]
+                ]
               ]
             ],
             [
@@ -756,12 +1747,42 @@
                   "and",
                   [
                     "and",
-                    ["=", [".", "cert", "kind"], "calc"],
-                    ["=", [".", "cert", "op"], "="]
+                    [
+                      "=",
+                      [
+                        ".",
+                        "cert",
+                        "kind"
+                      ],
+                      "calc"
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "cert",
+                        "op"
+                      ],
+                      "="
+                    ]
                   ],
-                  ["in-op", ["quote", "start"], "cert"]
+                  [
+                    "in-op",
+                    [
+                      "quote",
+                      "start"
+                    ],
+                    "cert"
+                  ]
                 ],
-                ["in-op", ["quote", "end"], "cert"]
+                [
+                  "in-op",
+                  [
+                    "quote",
+                    "end"
+                  ],
+                  "cert"
+                ]
               ],
               [
                 "begin",
@@ -769,66 +1790,195 @@
                   ".call",
                   "out",
                   "push",
-                  ["array/make", [".", "cert", "start"], [".", "cert", "end"]]
+                  [
+                    "array/make",
+                    [
+                      ".",
+                      "cert",
+                      "start"
+                    ],
+                    [
+                      ".",
+                      "cert",
+                      "end"
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
       "name": "parseRuleList",
       "export": false,
       "runtimeOnly": true,
-      "params": [["raw", "unknown"]],
+      "params": [
+        [
+          "raw",
+          "unknown"
+        ]
+      ],
       "returns": "readonly SimpRule[] | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["not", [".call", ["global", "Array"], "isArray", "raw"]],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "raw"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
-        ["define", "parsed", ["array/make"], "SimpRule[]"],
+        [
+          "define",
+          "parsed",
+          [
+            "array/make"
+          ],
+          "SimpRule[]"
+        ],
         [
           "for-of",
           "item",
           "raw",
-          ["define", "rule", ["parseSingleRule", "item"]],
+          [
+            "define",
+            "rule",
+            [
+              "parseSingleRule",
+              "item"
+            ]
+          ],
           [
             "if",
-            ["=", "rule", ["undefined"]],
-            ["begin", ["return", ["undefined"]]]
+            [
+              "=",
+              "rule",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
-          [".call", "parsed", "push", "rule"]
+          [
+            ".call",
+            "parsed",
+            "push",
+            "rule"
+          ]
         ],
-        ["return", "parsed"]
+        [
+          "return",
+          "parsed"
+        ]
       ]
     },
     {
       "name": "parseRules",
       "export": false,
       "runtimeOnly": true,
-      "params": [["raw", "unknown"], ["rawUsing", "unknown"]],
+      "params": [
+        [
+          "raw",
+          "unknown"
+        ],
+        [
+          "rawUsing",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<readonly SimpRule[], EvaluationError>",
       "body": [
         "begin",
-        ["define", "certified", ["extractCertifiedRules", "rawUsing"]],
+        [
+          "define",
+          "certified",
+          [
+            "extractCertifiedRules",
+            "rawUsing"
+          ]
+        ],
         [
           "if",
           [
             "and",
-            ["=", "raw", ["undefined"]],
-            ["number/greaterThan", [".", "certified", "length"], 0]
+            [
+              "=",
+              "raw",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "certified",
+                "length"
+              ],
+              0
+            ]
           ],
-          ["begin", ["return", [".call", "Effect", "succeed", "certified"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                "certified"
+              ]
+            ]
+          ]
         ],
-        ["define", "parsed", ["parseRuleList", "raw"]],
+        [
+          "define",
+          "parsed",
+          [
+            "parseRuleList",
+            "raw"
+          ]
+        ],
         [
           "if",
-          ["=", "parsed", ["undefined"]],
+          [
+            "=",
+            "parsed",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
@@ -841,8 +1991,14 @@
                     "quote",
                     "proof/simp expects \"rules\" to be an array of [lhs, rhs] pairs, but found "
                   ],
-                  ["show", "raw"],
-                  ["quote", "."]
+                  [
+                    "show",
+                    "raw"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ]
                 ]
               ]
             ]
@@ -854,7 +2010,17 @@
             ".call",
             "Effect",
             "succeed",
-            ["array/make", ["spread", "parsed"], ["spread", "certified"]]
+            [
+              "array/make",
+              [
+                "spread",
+                "parsed"
+              ],
+              [
+                "spread",
+                "certified"
+              ]
+            ]
           ]
         ]
       ]
@@ -863,21 +2029,52 @@
       "name": "runSimplifier",
       "doc": "Simplifies `term` (and optionally checks equality against `target`) under directed, conditional, or certified rewrite `rules`, returning a kernel-verifiable rewrite certificate.",
       "runtimeOnly": true,
-      "params": [["spec", "unknown"]],
+      "params": [
+        [
+          "spec",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<SimpResult, EvaluationError>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["not", ["isPlainObject", "spec"]],
+          [
+            "not",
+            [
+              "isPlainObject",
+              "spec"
+            ]
+          ],
           [
             "begin",
-            ["return", ["yield*", ["optionsObjectError", "proof/simp", "spec"]]]
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "optionsObjectError",
+                  "proof/simp",
+                  "spec"
+                ]
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["not", ["in-op", ["quote", "term"], "spec"]],
+          [
+            "not",
+            [
+              "in-op",
+              [
+                "quote",
+                "term"
+              ],
+              "spec"
+            ]
+          ],
           [
             "begin",
             [
@@ -897,7 +2094,19 @@
           "rules",
           [
             "yield*",
-            ["parseRules", [".", "spec", "rules"], [".", "spec", "using"]]
+            [
+              "parseRules",
+              [
+                ".",
+                "spec",
+                "rules"
+              ],
+              [
+                ".",
+                "spec",
+                "using"
+              ]
+            ]
           ]
         ],
         [
@@ -908,7 +2117,10 @@
             [
               "readBoundedInt",
               "spec",
-              ["quote", "maxSteps"],
+              [
+                "quote",
+                "maxSteps"
+              ],
               "proof/simp",
               1,
               "MAX_ALLOWED_STEPS",
@@ -924,13 +2136,29 @@
             [
               [
                 ".call",
-                ["global", "Array"],
+                [
+                  "global",
+                  "Array"
+                ],
                 "isArray",
-                [".", "spec", "assumptions"]
+                [
+                  ".",
+                  "spec",
+                  "assumptions"
+                ]
               ],
-              [".", "spec", "assumptions"]
+              [
+                ".",
+                "spec",
+                "assumptions"
+              ]
             ],
-            ["else", ["array/make"]]
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
           ]
         ],
         [
@@ -940,7 +2168,11 @@
             "yield*",
             [
               "normalizeTerm",
-              [".", "spec", "term"],
+              [
+                ".",
+                "spec",
+                "term"
+              ],
               "rules",
               "assumptions",
               "maxSteps"
@@ -953,18 +2185,58 @@
           [
             "cond",
             [
-              ["number/greaterThan", [".", "assumptions", "length"], 0],
-              ["object/spread", ["kv", "assumptions", "assumptions"]]
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "assumptions",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "assumptions",
+                  "assumptions"
+                ]
+              ]
             ],
-            ["else", ["object/spread"]]
+            [
+              "else",
+              [
+                "object/spread"
+              ]
+            ]
           ]
         ],
         [
           "if",
           [
             "or",
-            ["not", ["in-op", ["quote", "target"], "spec"]],
-            ["=", [".", "spec", "target"], ["undefined"]]
+            [
+              "not",
+              [
+                "in-op",
+                [
+                  "quote",
+                  "target"
+                ],
+                "spec"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "spec",
+                "target"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ],
           [
             "begin",
@@ -972,22 +2244,88 @@
               "return",
               [
                 "object/spread",
-                ["kv", "normalForm", [".", "left", "normalForm"]],
+                [
+                  "kv",
+                  "normalForm",
+                  [
+                    ".",
+                    "left",
+                    "normalForm"
+                  ]
+                ],
                 [
                   "kv",
                   "proof",
                   [
                     "object/spread",
-                    ["...", "assumField"],
-                    ["kv", "from", [".", "spec", "term"]],
-                    ["kv", "kind", ["as", ["quote", "rewrite"], "const"]],
-                    ["kv", "rules", "rules"],
-                    ["kv", "steps", [".", "left", "steps"]],
-                    ["kv", "to", [".", "left", "normalForm"]]
+                    [
+                      "...",
+                      "assumField"
+                    ],
+                    [
+                      "kv",
+                      "from",
+                      [
+                        ".",
+                        "spec",
+                        "term"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "kind",
+                      [
+                        "as",
+                        [
+                          "quote",
+                          "rewrite"
+                        ],
+                        "const"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "rules",
+                      "rules"
+                    ],
+                    [
+                      "kv",
+                      "steps",
+                      [
+                        ".",
+                        "left",
+                        "steps"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "to",
+                      [
+                        ".",
+                        "left",
+                        "normalForm"
+                      ]
+                    ]
                   ]
                 ],
-                ["kv", "proved", true],
-                ["kv", "steps", [".", [".", "left", "steps"], "length"]]
+                [
+                  "kv",
+                  "proved",
+                  true
+                ],
+                [
+                  "kv",
+                  "steps",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "left",
+                      "steps"
+                    ],
+                    "length"
+                  ]
+                ]
               ]
             ]
           ]
@@ -999,7 +2337,11 @@
             "yield*",
             [
               "normalizeTerm",
-              [".", "spec", "target"],
+              [
+                ".",
+                "spec",
+                "target"
+              ],
               "rules",
               "assumptions",
               "maxSteps"
@@ -1011,30 +2353,81 @@
           "equal",
           [
             "sameValue",
-            [".", "left", "normalForm"],
-            [".", "right", "normalForm"]
+            [
+              ".",
+              "left",
+              "normalForm"
+            ],
+            [
+              ".",
+              "right",
+              "normalForm"
+            ]
           ]
         ],
         [
           "if",
-          ["not", "equal"],
+          [
+            "not",
+            "equal"
+          ],
           [
             "begin",
             [
               "return",
               [
                 "object/spread",
-                ["kv", "equal", false],
-                ["kv", "leftNormalForm", [".", "left", "normalForm"]],
-                ["kv", "proved", false],
-                ["kv", "rightNormalForm", [".", "right", "normalForm"]],
+                [
+                  "kv",
+                  "equal",
+                  false
+                ],
+                [
+                  "kv",
+                  "leftNormalForm",
+                  [
+                    ".",
+                    "left",
+                    "normalForm"
+                  ]
+                ],
+                [
+                  "kv",
+                  "proved",
+                  false
+                ],
+                [
+                  "kv",
+                  "rightNormalForm",
+                  [
+                    ".",
+                    "right",
+                    "normalForm"
+                  ]
+                ],
                 [
                   "kv",
                   "steps",
                   [
                     "number/add",
-                    [".", [".", "left", "steps"], "length"],
-                    [".", [".", "right", "steps"], "length"]
+                    [
+                      ".",
+                      [
+                        ".",
+                        "left",
+                        "steps"
+                      ],
+                      "length"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "right",
+                        "steps"
+                      ],
+                      "length"
+                    ]
                   ]
                 ]
               ]
@@ -1045,31 +2438,118 @@
           "return",
           [
             "object/spread",
-            ["kv", "equal", true],
-            ["kv", "normalForm", [".", "left", "normalForm"]],
+            [
+              "kv",
+              "equal",
+              true
+            ],
+            [
+              "kv",
+              "normalForm",
+              [
+                ".",
+                "left",
+                "normalForm"
+              ]
+            ],
             [
               "kv",
               "proof",
               [
                 "object/spread",
-                ["...", "assumField"],
-                ["kv", "kind", ["as", "rewrite-eq", "const"]],
-                ["kv", "left", [".", "spec", "term"]],
-                ["kv", "leftSteps", [".", "left", "steps"]],
-                ["kv", "normalForm", [".", "left", "normalForm"]],
-                ["kv", "right", [".", "spec", "target"]],
-                ["kv", "rightSteps", [".", "right", "steps"]],
-                ["kv", "rules", "rules"]
+                [
+                  "...",
+                  "assumField"
+                ],
+                [
+                  "kv",
+                  "kind",
+                  [
+                    "as",
+                    "rewrite-eq",
+                    "const"
+                  ]
+                ],
+                [
+                  "kv",
+                  "left",
+                  [
+                    ".",
+                    "spec",
+                    "term"
+                  ]
+                ],
+                [
+                  "kv",
+                  "leftSteps",
+                  [
+                    ".",
+                    "left",
+                    "steps"
+                  ]
+                ],
+                [
+                  "kv",
+                  "normalForm",
+                  [
+                    ".",
+                    "left",
+                    "normalForm"
+                  ]
+                ],
+                [
+                  "kv",
+                  "right",
+                  [
+                    ".",
+                    "spec",
+                    "target"
+                  ]
+                ],
+                [
+                  "kv",
+                  "rightSteps",
+                  [
+                    ".",
+                    "right",
+                    "steps"
+                  ]
+                ],
+                [
+                  "kv",
+                  "rules",
+                  "rules"
+                ]
               ]
             ],
-            ["kv", "proved", true],
+            [
+              "kv",
+              "proved",
+              true
+            ],
             [
               "kv",
               "steps",
               [
                 "number/add",
-                [".", [".", "left", "steps"], "length"],
-                [".", [".", "right", "steps"], "length"]
+                [
+                  ".",
+                  [
+                    ".",
+                    "left",
+                    "steps"
+                  ],
+                  "length"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "right",
+                    "steps"
+                  ],
+                  "length"
+                ]
               ]
             ]
           ]
@@ -1081,24 +2561,61 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["guard", "unknown"],
-        ["condProof", "unknown"],
-        ["assumptions", "readonly unknown[]"]
+        [
+          "guard",
+          "unknown"
+        ],
+        [
+          "condProof",
+          "unknown"
+        ],
+        [
+          "assumptions",
+          "readonly unknown[]"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["isPlainObject", "condProof"]],
-          ["begin", ["return", false]]
+          [
+            "not",
+            [
+              "isPlainObject",
+              "condProof"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
         [
           "if",
           [
             "and",
-            ["=", [".", "condProof", "kind"], "trivial"],
-            ["=", [".", "condProof", "value"], true]
+            [
+              "=",
+              [
+                ".",
+                "condProof",
+                "kind"
+              ],
+              "trivial"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "condProof",
+                "value"
+              ],
+              true
+            ]
           ],
           [
             "begin",
@@ -1106,37 +2623,85 @@
               "return",
               [
                 "or",
-                ["=", "guard", true],
+                [
+                  "=",
+                  "guard",
+                  true
+                ],
                 [
                   ".call",
                   "assumptions",
                   "some",
-                  ["lambda", ["a"], ["sameValue", "a", "guard"]]
+                  [
+                    "lambda",
+                    [
+                      "a"
+                    ],
+                    [
+                      "sameValue",
+                      "a",
+                      "guard"
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", ["checkDpllTCertificate", "condProof"]]
+        [
+          "return",
+          [
+            "checkDpllTCertificate",
+            "condProof"
+          ]
+        ]
       ]
     },
     {
       "name": "parseStepRecord",
       "export": false,
       "runtimeOnly": true,
-      "params": [["rawStep", "unknown"], ["ruleCount", "number"]],
+      "params": [
+        [
+          "rawStep",
+          "unknown"
+        ],
+        [
+          "ruleCount",
+          "number"
+        ]
+      ],
       "returns": "| {\n      readonly bindings: Readonly<Record<string, unknown>>;\n      readonly conditionProof: unknown;\n      readonly path: readonly (number | string)[];\n      readonly ruleIdx: number;\n    }\n  | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["isPlainObject", "rawStep"]],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "not",
+            [
+              "isPlainObject",
+              "rawStep"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define-destr",
           "{ bindings, conditionProof, path, rule: ruleIdx }",
-          ["bindings", "conditionProof", "path", "ruleIdx"],
+          [
+            "bindings",
+            "conditionProof",
+            "path",
+            "ruleIdx"
+          ],
           "rawStep"
         ],
         [
@@ -1149,10 +2714,31 @@
                 "or",
                 [
                   "or",
-                  ["not", ["isNonNegativeInt", "ruleIdx"]],
-                  ["number/greaterThanOrEqualTo", "ruleIdx", "ruleCount"]
+                  [
+                    "not",
+                    [
+                      "isNonNegativeInt",
+                      "ruleIdx"
+                    ]
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "ruleIdx",
+                    "ruleCount"
+                  ]
                 ],
-                ["not", [".call", ["global", "Array"], "isArray", "path"]]
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "path"
+                  ]
+                ]
               ],
               [
                 "not",
@@ -1162,28 +2748,74 @@
                   "every",
                   [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "or",
-                      ["=", ["typeof", "s"], "number"],
-                      ["=", ["typeof", "s"], "string"]
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          "s"
+                        ],
+                        "number"
+                      ],
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          "s"
+                        ],
+                        "string"
+                      ]
                     ]
                   ]
                 ]
               ]
             ],
-            ["not", ["isPlainObject", "bindings"]]
+            [
+              "not",
+              [
+                "isPlainObject",
+                "bindings"
+              ]
+            ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "bindings", "bindings"],
-            ["kv", "conditionProof", "conditionProof"],
-            ["kv", "path", "path"],
-            ["kv", "ruleIdx", "ruleIdx"]
+            [
+              "kv",
+              "bindings",
+              "bindings"
+            ],
+            [
+              "kv",
+              "conditionProof",
+              "conditionProof"
+            ],
+            [
+              "kv",
+              "path",
+              "path"
+            ],
+            [
+              "kv",
+              "ruleIdx",
+              "ruleIdx"
+            ]
           ]
         ]
       ]
@@ -1193,16 +2825,35 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["start", "unknown"],
-        ["expectedEnd", "unknown"],
-        ["rules", "readonly SimpRule[]"],
-        ["steps", "readonly unknown[]"],
-        ["assumptions", "readonly unknown[]"]
+        [
+          "start",
+          "unknown"
+        ],
+        [
+          "expectedEnd",
+          "unknown"
+        ],
+        [
+          "rules",
+          "readonly SimpRule[]"
+        ],
+        [
+          "steps",
+          "readonly unknown[]"
+        ],
+        [
+          "assumptions",
+          "readonly unknown[]"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["let", "current", "start"],
+        [
+          "let",
+          "current",
+          "start"
+        ],
         [
           "for-of",
           "rawStep",
@@ -1210,44 +2861,147 @@
           [
             "define",
             "parsed",
-            ["parseStepRecord", "rawStep", [".", "rules", "length"]]
+            [
+              "parseStepRecord",
+              "rawStep",
+              [
+                ".",
+                "rules",
+                "length"
+              ]
+            ]
           ],
-          ["if", ["=", "parsed", ["undefined"]], ["begin", ["return", false]]],
+          [
+            "if",
+            [
+              "=",
+              "parsed",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
+          ],
           [
             "define",
             "rule",
-            ["as", ["index", "rules", [".", "parsed", "ruleIdx"]], "SimpRule"]
+            [
+              "as",
+              [
+                "index",
+                "rules",
+                [
+                  ".",
+                  "parsed",
+                  "ruleIdx"
+                ]
+              ],
+              "SimpRule"
+            ]
           ],
           [
             "define",
             "target",
-            ["getAtPath", "current", [".", "parsed", "path"]]
+            [
+              "getAtPath",
+              "current",
+              [
+                ".",
+                "parsed",
+                "path"
+              ]
+            ]
           ],
           [
             "if",
-            ["not", [".", "target", "found"]],
-            ["begin", ["return", false]]
+            [
+              "not",
+              [
+                ".",
+                "target",
+                "found"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
           ],
           [
             "define",
             "expectedLhs",
             [
               "instantiatePattern",
-              ["index", "rule", 0],
-              [".", "parsed", "bindings"]
+              [
+                "index",
+                "rule",
+                0
+              ],
+              [
+                ".",
+                "parsed",
+                "bindings"
+              ]
             ]
           ],
           [
             "if",
-            ["not", ["sameValue", [".", "target", "value"], "expectedLhs"]],
-            ["begin", ["return", false]]
+            [
+              "not",
+              [
+                "sameValue",
+                [
+                  ".",
+                  "target",
+                  "value"
+                ],
+                "expectedLhs"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
           ],
           [
             "if",
             [
               "and",
-              ["=", [".", "rule", "length"], 3],
-              ["not", ["=", ["index", "rule", 2], ["undefined"]]]
+              [
+                "=",
+                [
+                  ".",
+                  "rule",
+                  "length"
+                ],
+                3
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "index",
+                    "rule",
+                    2
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
             [
               "begin",
@@ -1256,8 +3010,16 @@
                 "guard",
                 [
                   "instantiatePattern",
-                  ["index", "rule", 2],
-                  [".", "parsed", "bindings"]
+                  [
+                    "index",
+                    "rule",
+                    2
+                  ],
+                  [
+                    ".",
+                    "parsed",
+                    "bindings"
+                  ]
                 ]
               ],
               [
@@ -1267,11 +3029,21 @@
                   [
                     "checkConditionProof",
                     "guard",
-                    [".", "parsed", "conditionProof"],
+                    [
+                      ".",
+                      "parsed",
+                      "conditionProof"
+                    ],
                     "assumptions"
                   ]
                 ],
-                ["begin", ["return", false]]
+                [
+                  "begin",
+                  [
+                    "return",
+                    false
+                  ]
+                ]
               ]
             ]
           ],
@@ -1280,34 +3052,102 @@
             "nextSubterm",
             [
               "instantiatePattern",
-              ["index", "rule", 1],
-              [".", "parsed", "bindings"]
+              [
+                "index",
+                "rule",
+                1
+              ],
+              [
+                ".",
+                "parsed",
+                "bindings"
+              ]
             ]
           ],
           [
             "set!",
             "current",
-            ["replaceAtPath", "current", [".", "parsed", "path"], "nextSubterm"]
+            [
+              "replaceAtPath",
+              "current",
+              [
+                ".",
+                "parsed",
+                "path"
+              ],
+              "nextSubterm"
+            ]
           ]
         ],
-        ["return", ["sameValue", "current", "expectedEnd"]]
+        [
+          "return",
+          [
+            "sameValue",
+            "current",
+            "expectedEnd"
+          ]
+        ]
       ]
     },
     {
       "name": "checkRewriteCertificate",
       "doc": "Small trusted kernel checker for `rewrite` and `rewrite-eq` certificates.",
       "runtimeOnly": true,
-      "params": [["proof", "unknown"]],
+      "params": [
+        [
+          "proof",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["isPlainObject", "proof"]],
-          ["begin", ["return", false]]
+          [
+            "not",
+            [
+              "isPlainObject",
+              "proof"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
-        ["define", "rules", ["parseRuleList", [".", "proof", "rules"]]],
-        ["if", ["=", "rules", ["undefined"]], ["begin", ["return", false]]],
+        [
+          "define",
+          "rules",
+          [
+            "parseRuleList",
+            [
+              ".",
+              "proof",
+              "rules"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "rules",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
         [
           "define",
           "assumptions",
@@ -1316,13 +3156,29 @@
             [
               [
                 ".call",
-                ["global", "Array"],
+                [
+                  "global",
+                  "Array"
+                ],
                 "isArray",
-                [".", "proof", "assumptions"]
+                [
+                  ".",
+                  "proof",
+                  "assumptions"
+                ]
               ],
-              [".", "proof", "assumptions"]
+              [
+                ".",
+                "proof",
+                "assumptions"
+              ]
             ],
-            ["else", ["array/make"]]
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
           ]
         ],
         [
@@ -1331,10 +3187,34 @@
           [
             "cond",
             [
-              ["=", ["typeof", [".", "proof", "kind"]], "string"],
-              ["index", "REWRITE_CHAINS", [".", "proof", "kind"]]
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "proof",
+                    "kind"
+                  ]
+                ],
+                "string"
+              ],
+              [
+                "index",
+                "REWRITE_CHAINS",
+                [
+                  ".",
+                  "proof",
+                  "kind"
+                ]
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
@@ -1347,38 +3227,71 @@
               "every",
               [
                 "lambda",
-                ["[fromKey, toKey, stepsKey]"],
+                [
+                  "[fromKey, toKey, stepsKey]"
+                ],
                 [
                   "and",
                   [
                     "and",
                     [
                       "and",
-                      ["in-op", "fromKey", "proof"],
-                      ["in-op", "toKey", "proof"]
+                      [
+                        "in-op",
+                        "fromKey",
+                        "proof"
+                      ],
+                      [
+                        "in-op",
+                        "toKey",
+                        "proof"
+                      ]
                     ],
                     [
                       ".call",
-                      ["global", "Array"],
+                      [
+                        "global",
+                        "Array"
+                      ],
                       "isArray",
-                      ["index", "proof", "stepsKey"]
+                      [
+                        "index",
+                        "proof",
+                        "stepsKey"
+                      ]
                     ]
                   ],
                   [
                     "replayRewriteChain",
-                    ["index", "proof", "fromKey"],
-                    ["index", "proof", "toKey"],
+                    [
+                      "index",
+                      "proof",
+                      "fromKey"
+                    ],
+                    [
+                      "index",
+                      "proof",
+                      "toKey"
+                    ],
                     "rules",
                     [
                       "as",
-                      ["index", "proof", "stepsKey"],
+                      [
+                        "index",
+                        "proof",
+                        "stepsKey"
+                      ],
                       "readonly unknown[]"
                     ],
                     "assumptions"
                   ]
                 ],
                 "",
-                ["fromKey", "toKey", "stepsKey"]
+                [
+                  "fromKey",
+                  "toKey",
+                  "stepsKey"
+                ]
               ]
             ],
             false
@@ -1396,20 +3309,59 @@
           "not",
           [
             "exists",
-            ["?a", "?b"],
+            [
+              "?a",
+              "?b"
+            ],
             [
               "and",
-              ["schema/fits?", "?a", "value/integer?"],
-              ["schema/fits?", "?b", "value/integer?"],
+              [
+                "schema/fits?",
+                "?a",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?b",
+                "value/integer?"
+              ],
               [
                 "not",
-                ["=", ["replaceAtPath", "?a", ["array/make"], "?b"], "?b"]
+                [
+                  "=",
+                  [
+                    "replaceAtPath",
+                    "?a",
+                    [
+                      "array/make"
+                    ],
+                    "?b"
+                  ],
+                  "?b"
+                ]
               ]
             ]
           ]
         ],
-        ["=", ["isPatternVar", ["quote", "?x"]], true],
-        ["=", ["isPatternVar", "x"], false]
+        [
+          "=",
+          [
+            "isPatternVar",
+            [
+              "quote",
+              "?x"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isPatternVar",
+            "x"
+          ],
+          false
+        ]
       ]
     }
   ]

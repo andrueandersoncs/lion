@@ -10,11 +10,11 @@
 
 /** The invention stage containing `level` (`Math.floor(level / 2**32)`). */
 export const stageOf = (level: number): number =>
-  Math.floor(level / 4_294_967_296);
+  Math.floor((level / 4_294_967_296));
 
 /** The last level of `stage`, where rules that invent values are evaluated. */
 export const endOf = (stage: number): number =>
-  stage * 4_294_967_296 + 4_294_967_296 - 1;
+  ((stage * 4_294_967_296) + 4_294_967_296) - 1;
 
 /** The first level of the stage strictly following the stage of `level`. */
 export const nextStageStart = (level: number): number =>
@@ -29,18 +29,13 @@ export const intersectUntil = (before: number, until: number): number =>
   Math.min(before, until);
 
 /** Whether half-open validity interval `[from, until)` holds at `level`. */
-export const intervalHoldsAt = (
-  from: number,
-  until: number,
-  level: number
-): boolean => from <= level && level < until;
+export const intervalHoldsAt = (from: number, until: number, level: number): boolean =>
+  (from <= level) && (level < until);
 
 /** Derivation level of a candidate answer (`0` when no group row was read, else `from + 1`). */
 export const candidateLevel = (from: number | undefined): number =>
-  from === undefined ? 0 : from + 1;
+  from === undefined ? 0 : (from + 1);
 
 /** True for internal maintenance relations (`\u0000edge`, `\u0000trigger^...`, `\u0000match^...`). */
 export const isHiddenRelation = (relation: string): boolean =>
-  relation === "\u0000edge" ||
-  relation.startsWith("\u0000trigger^") ||
-  relation.startsWith("\u0000match^");
+  (relation === "\u0000edge") || (relation).startsWith("\u0000trigger^") || (relation).startsWith("\u0000match^");

@@ -1,6 +1,7 @@
 {
   "module": "simp-kernel",
   "target": "packages/core/src/logic/simp-kernel.ts",
+  "tier": "verified-kernel",
   "dynamicTypes": true,
   "description": "Verified term-rewriting pattern instantiation and structural path navigation/replacement kernel for proof/simp.",
   "imports": [
@@ -9,125 +10,280 @@
       "lionAliases": {
         "isPlainObject": "value/object?"
       },
-      "names": ["isPlainObject", "ownGet"]
+      "names": [
+        "isPlainObject",
+        "ownGet"
+      ]
     }
   ],
   "functions": [
     {
       "name": "isPatternVar",
       "doc": "Whether a term is a rewrite pattern variable (`?x` with length > 1).",
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is string",
       "body": [
         "and",
-        ["value/string?", "value"],
-        ["string/startsWith", "value", "?"],
-        ["number/greaterThan", ["string/length", "value"], 1]
+        [
+          "value/string?",
+          "value"
+        ],
+        [
+          "string/startsWith",
+          "value",
+          "?"
+        ],
+        [
+          "number/greaterThan",
+          [
+            "string/length",
+            "value"
+          ],
+          1
+        ]
       ]
     },
     {
       "name": "instantiatePattern",
       "doc": "Substitutes pattern variables in a rewrite template according to `bindings`.",
       "params": [
-        ["template", "unknown"],
-        ["bindings", "Readonly<Record<string, unknown>>"]
+        [
+          "template",
+          "unknown"
+        ],
+        [
+          "bindings",
+          "Readonly<Record<string, unknown>>"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "cond",
         [
-          ["isPatternVar", "template"],
+          [
+            "isPatternVar",
+            "template"
+          ],
           [
             "cond",
             [
-              ["object/has?", "bindings", "template"],
-              ["object/get", "bindings", "template", null]
+              [
+                "object/has?",
+                "bindings",
+                "template"
+              ],
+              [
+                "object/get",
+                "bindings",
+                "template",
+                null
+              ]
             ],
-            ["else", "template"]
+            [
+              "else",
+              "template"
+            ]
           ]
         ],
         [
-          ["value/array?", "template"],
+          [
+            "value/array?",
+            "template"
+          ],
           [
             "array/map",
             "template",
-            ["lambda", ["item"], ["instantiatePattern", "item", "bindings"]]
+            [
+              "lambda",
+              [
+                "item"
+              ],
+              [
+                "instantiatePattern",
+                "item",
+                "bindings"
+              ]
+            ]
           ]
         ],
         [
-          ["isPlainObject", "template"],
+          [
+            "isPlainObject",
+            "template"
+          ],
           [
             "array/reduce",
-            ["object/keys", "template"],
+            [
+              "object/keys",
+              "template"
+            ],
             {},
             [
               "lambda",
-              ["acc", "k"],
+              [
+                "acc",
+                "k"
+              ],
               [
                 "object/set",
                 "acc",
                 "k",
                 [
                   "instantiatePattern",
-                  ["object/get", "template", "k", null],
+                  [
+                    "object/get",
+                    "template",
+                    "k",
+                    null
+                  ],
                   "bindings"
                 ]
               ]
             ]
           ]
         ],
-        ["else", "template"]
+        [
+          "else",
+          "template"
+        ]
       ]
     },
     {
       "name": "getAtPathLoop",
       "doc": "Tail-recursive structural path lookup returning `{ found: true, value }` or `{ found: false }`.",
       "export": false,
-      "params": [["cur", "unknown"], ["path", "unknown"], ["idx", "unknown"]],
+      "params": [
+        [
+          "cur",
+          "unknown"
+        ],
+        [
+          "path",
+          "unknown"
+        ],
+        [
+          "idx",
+          "unknown"
+        ]
+      ],
       "returns": "{ readonly found: boolean; readonly value?: unknown }",
       "body": [
         "cond",
         [
-          ["number/greaterThanOrEqualTo", "idx", ["array/length", "path"]],
-          { "found": true, "value": "cur" }
+          [
+            "number/greaterThanOrEqualTo",
+            "idx",
+            [
+              "array/length",
+              "path"
+            ]
+          ],
+          {
+            "found": true,
+            "value": "cur"
+          }
         ],
         [
           "else",
           [
             "begin",
-            ["define", "seg", ["array/at", "path", "idx", null]],
+            [
+              "define",
+              "seg",
+              [
+                "array/at",
+                "path",
+                "idx",
+                null
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "and",
-                  ["value/number?", "seg"],
-                  ["value/array?", "cur"],
-                  ["number/greaterThanOrEqualTo", "seg", 0],
-                  ["number/lessThan", "seg", ["array/length", "cur"]]
+                  [
+                    "value/number?",
+                    "seg"
+                  ],
+                  [
+                    "value/array?",
+                    "cur"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "seg",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "seg",
+                    [
+                      "array/length",
+                      "cur"
+                    ]
+                  ]
                 ],
                 [
                   "getAtPathLoop",
-                  ["array/at", "cur", "seg", null],
+                  [
+                    "array/at",
+                    "cur",
+                    "seg",
+                    null
+                  ],
                   "path",
-                  ["number/add", "idx", 1]
+                  [
+                    "number/add",
+                    "idx",
+                    1
+                  ]
                 ]
               ],
               [
                 [
                   "and",
-                  ["value/string?", "seg"],
-                  ["isPlainObject", "cur"],
-                  ["object/has?", "cur", "seg"]
+                  [
+                    "value/string?",
+                    "seg"
+                  ],
+                  [
+                    "isPlainObject",
+                    "cur"
+                  ],
+                  [
+                    "object/has?",
+                    "cur",
+                    "seg"
+                  ]
                 ],
                 [
                   "getAtPathLoop",
-                  ["object/get", "cur", "seg", null],
+                  [
+                    "object/get",
+                    "cur",
+                    "seg",
+                    null
+                  ],
                   "path",
-                  ["number/add", "idx", 1]
+                  [
+                    "number/add",
+                    "idx",
+                    1
+                  ]
                 ]
               ],
-              ["else", { "found": false }]
+              [
+                "else",
+                {
+                  "found": false
+                }
+              ]
             ]
           ]
         ]
@@ -136,69 +292,172 @@
     {
       "name": "getAtPath",
       "doc": "Reads the subterm at a structural rewrite path (array indices & object keys).",
-      "params": [["term", "unknown"], ["path", "readonly (number | string)[]"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "path",
+          "readonly (number | string)[]"
+        ]
+      ],
       "returns": "{ readonly found: boolean; readonly value?: unknown }",
-      "body": ["getAtPathLoop", "term", "path", 0]
+      "body": [
+        "getAtPathLoop",
+        "term",
+        "path",
+        0
+      ]
     },
     {
       "name": "replaceAtPathLoop",
       "doc": "Recursively replaces the subterm at a dynamic structural rewrite path.",
       "export": false,
       "params": [
-        ["term", "unknown"],
-        ["path", "unknown"],
-        ["replacement", "unknown"]
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "path",
+          "unknown"
+        ],
+        [
+          "replacement",
+          "unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "cond",
-        [["=", ["array/length", "path"], 0], "replacement"],
+        [
+          [
+            "=",
+            [
+              "array/length",
+              "path"
+            ],
+            0
+          ],
+          "replacement"
+        ],
         [
           "else",
           [
             "begin",
-            ["define", "seg", ["array/at", "path", 0, null]],
-            ["define", "rest", ["array/slice", "path", 1]],
+            [
+              "define",
+              "seg",
+              [
+                "array/at",
+                "path",
+                0,
+                null
+              ]
+            ],
+            [
+              "define",
+              "rest",
+              [
+                "array/slice",
+                "path",
+                1
+              ]
+            ],
             [
               "cond",
               [
                 [
                   "and",
-                  ["value/number?", "seg"],
-                  ["value/array?", "term"],
-                  ["number/greaterThanOrEqualTo", "seg", 0],
-                  ["number/lessThan", "seg", ["array/length", "term"]]
+                  [
+                    "value/number?",
+                    "seg"
+                  ],
+                  [
+                    "value/array?",
+                    "term"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "seg",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "seg",
+                    [
+                      "array/length",
+                      "term"
+                    ]
+                  ]
                 ],
                 [
                   "array/concat",
-                  ["array/slice", "term", 0, "seg"],
+                  [
+                    "array/slice",
+                    "term",
+                    0,
+                    "seg"
+                  ],
                   [
                     "array/make",
                     [
                       "replaceAtPathLoop",
-                      ["array/at", "term", "seg", null],
+                      [
+                        "array/at",
+                        "term",
+                        "seg",
+                        null
+                      ],
                       "rest",
                       "replacement"
                     ]
                   ],
-                  ["array/slice", "term", ["number/add", "seg", 1]]
+                  [
+                    "array/slice",
+                    "term",
+                    [
+                      "number/add",
+                      "seg",
+                      1
+                    ]
+                  ]
                 ]
               ],
               [
-                ["and", ["value/string?", "seg"], ["isPlainObject", "term"]],
+                [
+                  "and",
+                  [
+                    "value/string?",
+                    "seg"
+                  ],
+                  [
+                    "isPlainObject",
+                    "term"
+                  ]
+                ],
                 [
                   "object/set",
                   "term",
                   "seg",
                   [
                     "replaceAtPathLoop",
-                    ["object/get", "term", "seg", null],
+                    [
+                      "object/get",
+                      "term",
+                      "seg",
+                      null
+                    ],
                     "rest",
                     "replacement"
                   ]
                 ]
               ],
-              ["else", "term"]
+              [
+                "else",
+                "term"
+              ]
             ]
           ]
         ]
@@ -208,12 +467,26 @@
       "name": "replaceAtPath",
       "doc": "Immutably replaces the subterm at a structural rewrite path.",
       "params": [
-        ["term", "unknown"],
-        ["path", "readonly (number | string)[]"],
-        ["replacement", "unknown"]
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "path",
+          "readonly (number | string)[]"
+        ],
+        [
+          "replacement",
+          "unknown"
+        ]
       ],
       "returns": "unknown",
-      "body": ["replaceAtPathLoop", "term", "path", "replacement"]
+      "body": [
+        "replaceAtPathLoop",
+        "term",
+        "path",
+        "replacement"
+      ]
     }
   ],
   "theorems": [
@@ -221,10 +494,44 @@
       "name": "isPatternVar accepts ?x and rejects bare ? or non-? strings",
       "goal": [
         "and",
-        ["=", ["isPatternVar", ["quote", "?x"]], true],
-        ["=", ["isPatternVar", ["quote", "?"]], false],
-        ["=", ["isPatternVar", "x"], false],
-        ["=", ["isPatternVar", 42], false]
+        [
+          "=",
+          [
+            "isPatternVar",
+            [
+              "quote",
+              "?x"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isPatternVar",
+            [
+              "quote",
+              "?"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isPatternVar",
+            "x"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isPatternVar",
+            42
+          ],
+          false
+        ]
       ]
     },
     {
@@ -233,11 +540,22 @@
         "not",
         [
           "exists",
-          ["?a", "?b"],
+          [
+            "?a",
+            "?b"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?b",
+              "value/integer?"
+            ],
             [
               "not",
               [
@@ -246,13 +564,37 @@
                   "instantiatePattern",
                   [
                     "array/make",
-                    ["quote", "number/add"],
-                    ["quote", "?x"],
-                    { "v": ["quote", "?y"] }
+                    [
+                      "quote",
+                      "number/add"
+                    ],
+                    [
+                      "quote",
+                      "?x"
+                    ],
+                    {
+                      "v": [
+                        "quote",
+                        "?y"
+                      ]
+                    }
                   ],
-                  { "?x": "?a", "?y": "?b" }
+                  {
+                    "?x": "?a",
+                    "?y": "?b"
+                  }
                 ],
-                ["array/make", ["quote", "number/add"], "?a", { "v": "?b" }]
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "number/add"
+                  ],
+                  "?a",
+                  {
+                    "v": "?b"
+                  }
+                ]
               ]
             ]
           ]
@@ -265,11 +607,22 @@
         "not",
         [
           "exists",
-          ["?a", "?b"],
+          [
+            "?a",
+            "?b"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?b",
+              "value/integer?"
+            ],
             [
               "not",
               [
@@ -278,13 +631,30 @@
                   "getAtPath",
                   [
                     "replaceAtPath",
-                    ["array/make", "f", { "k": "?a" }],
-                    ["array/make", 1, "k"],
+                    [
+                      "array/make",
+                      "f",
+                      {
+                        "k": "?a"
+                      }
+                    ],
+                    [
+                      "array/make",
+                      1,
+                      "k"
+                    ],
                     "?b"
                   ],
-                  ["array/make", 1, "k"]
+                  [
+                    "array/make",
+                    1,
+                    "k"
+                  ]
                 ],
-                { "found": true, "value": "?b" }
+                {
+                  "found": true,
+                  "value": "?b"
+                }
               ]
             ]
           ]
@@ -297,12 +667,37 @@
         "not",
         [
           "exists",
-          ["?a", "?b"],
+          [
+            "?a",
+            "?b"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?b", "value/integer?"],
-            ["not", ["=", ["replaceAtPath", "?a", ["array/make"], "?b"], "?b"]]
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?b",
+              "value/integer?"
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "replaceAtPath",
+                  "?a",
+                  [
+                    "array/make"
+                  ],
+                  "?b"
+                ],
+                "?b"
+              ]
+            ]
           ]
         ]
       ]

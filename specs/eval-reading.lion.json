@@ -1,19 +1,30 @@
 {
   "module": "eval-reading",
   "target": "packages/core/src/evaluation/reading.ts",
+  "tier": "compiled-module",
   "description": "Read-only program reader and AST traversal utilities for Lion expressions.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["ArithmeticError", "errorMessage", "LogicError"]
+      "names": [
+        "ArithmeticError",
+        "errorMessage",
+        "LogicError"
+      ]
     },
     {
       "from": "@/numbers/exact",
-      "names": ["DIGITS", "NotJson", "readNumberText"]
+      "names": [
+        "DIGITS",
+        "NotJson",
+        "readNumberText"
+      ]
     }
   ],
   "types": {
@@ -36,25 +47,38 @@
       "doc": "Whether a number token reads exactly as the double `JSON.parse` makes of it: a decimal of at most 15 significant digits, as every double holds, that is neither too large nor too small for one.",
       "export": false,
       "runtimeOnly": true,
-      "value": ["regex", "[eE].*$"]
+      "value": [
+        "regex",
+        "[eE].*$"
+      ]
     },
     {
       "name": "SIGN_AND_POINT",
       "export": false,
       "runtimeOnly": true,
-      "value": ["regex", "[-.]", "g"]
+      "value": [
+        "regex",
+        "[-.]",
+        "g"
+      ]
     },
     {
       "name": "LEADING_ZEROS",
       "export": false,
       "runtimeOnly": true,
-      "value": ["regex", "^0+"]
+      "value": [
+        "regex",
+        "^0+"
+      ]
     },
     {
       "name": "TRAILING_ZEROS",
       "export": false,
       "runtimeOnly": true,
-      "value": ["regex", "0+$"]
+      "value": [
+        "regex",
+        "0+$"
+      ]
     },
     {
       "name": "exactly",
@@ -64,25 +88,89 @@
       "type": "Reviver",
       "value": [
         "lambda",
-        ["_key", "value", "context"],
+        [
+          "_key",
+          "value",
+          "context"
+        ],
         [
           "begin",
           [
             "if",
             [
               "or",
-              ["not", ["=", ["typeof", "value"], "number"]],
-              ["=", ["?.", "context", "source"], ["undefined"]]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "value"
+                  ],
+                  "number"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "?.",
+                  "context",
+                  "source"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
             ],
-            ["begin", ["return", "value"]]
+            [
+              "begin",
+              [
+                "return",
+                "value"
+              ]
+            ]
           ],
-          ["define", "read", ["readNumberText", [".", "context", "source"]]],
+          [
+            "define",
+            "read",
+            [
+              "readNumberText",
+              [
+                ".",
+                "context",
+                "source"
+              ]
+            ]
+          ],
           [
             "if",
-            ["=", "read", ["undefined"]],
-            ["begin", ["throw", ["new", "TooLong", [".", "context", "source"]]]]
+            [
+              "=",
+              "read",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "throw",
+                [
+                  "new",
+                  "TooLong",
+                  [
+                    ".",
+                    "context",
+                    "source"
+                  ]
+                ]
+              ]
+            ]
           ],
-          ["return", "read"]
+          [
+            "return",
+            "read"
+          ]
         ]
       ]
     }
@@ -101,7 +189,12 @@
       "name": "readsAsDouble",
       "export": false,
       "runtimeOnly": true,
-      "params": [["token", "string"]],
+      "params": [
+        [
+          "token",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
@@ -110,7 +203,13 @@
           "mantissa",
           [
             ".call",
-            [".call", "token", "replace", "EXPONENT", ""],
+            [
+              ".call",
+              "token",
+              "replace",
+              "EXPONENT",
+              ""
+            ],
             "replace",
             "SIGN_AND_POINT",
             ""
@@ -121,23 +220,71 @@
           "significant",
           [
             ".call",
-            [".call", "mantissa", "replace", "LEADING_ZEROS", ""],
+            [
+              ".call",
+              "mantissa",
+              "replace",
+              "LEADING_ZEROS",
+              ""
+            ],
             "replace",
             "TRAILING_ZEROS",
             ""
           ]
         ],
-        ["define", "value", ["ts/call", ["global", "Number"], "token"]],
+        [
+          "define",
+          "value",
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            "token"
+          ]
+        ],
         [
           "return",
           [
             "and",
             [
               "and",
-              ["number/lessThanOrEqualTo", [".", "significant", "length"], 15],
-              [".call", ["global", "Number"], "isFinite", "value"]
+              [
+                "number/lessThanOrEqualTo",
+                [
+                  ".",
+                  "significant",
+                  "length"
+                ],
+                15
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "value"
+              ]
             ],
-            ["or", ["not", ["=", "value", 0]], ["=", "significant", ""]]
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  "value",
+                  0
+                ]
+              ],
+              [
+                "=",
+                "significant",
+                ""
+              ]
+            ]
           ]
         ]
       ]
@@ -147,28 +294,57 @@
       "doc": "Whether some number in the text needs its digits to be read exactly.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "for-of",
-          ["token"],
-          [".call", "text", "matchAll", "TOKEN"],
+          [
+            "token"
+          ],
+          [
+            ".call",
+            "text",
+            "matchAll",
+            "TOKEN"
+          ],
           [
             "if",
             [
               "not",
               [
                 "or",
-                [".call", "token", "startsWith", "\""],
-                ["readsAsDouble", "token"]
+                [
+                  ".call",
+                  "token",
+                  "startsWith",
+                  "\""
+                ],
+                [
+                  "readsAsDouble",
+                  "token"
+                ]
               ]
             ],
-            ["begin", ["return", true]]
+            [
+              "begin",
+              [
+                "return",
+                true
+              ]
+            ]
           ]
         ],
-        ["return", false]
+        [
+          "return",
+          false
+        ]
       ]
     },
     {
@@ -176,25 +352,68 @@
       "doc": "The line and column of a place in the text, counted from 1.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["text", "string"], ["at", "number"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ],
+        [
+          "at",
+          "number"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "define",
           "before",
-          [".call", [".call", "text", "slice", 0, "at"], "split", "\n"]
+          [
+            ".call",
+            [
+              ".call",
+              "text",
+              "slice",
+              0,
+              "at"
+            ],
+            "split",
+            "\n"
+          ]
         ],
         [
           "return",
           [
             "template",
-            ["quote", "line "],
-            [".", "before", "length"],
-            ["quote", ", column "],
+            [
+              "quote",
+              "line "
+            ],
+            [
+              ".",
+              "before",
+              "length"
+            ],
+            [
+              "quote",
+              ", column "
+            ],
             [
               "number/add",
-              ["??", ["?.", [".call", "before", "at", -1], "length"], 0],
+              [
+                "??",
+                [
+                  "?.",
+                  [
+                    ".call",
+                    "before",
+                    "at",
+                    -1
+                  ],
+                  "length"
+                ],
+                0
+              ],
               1
             ]
           ]
@@ -205,7 +424,12 @@
       "name": "readJson",
       "doc": "The value JSON text writes, each number exactly as its digits write it, or a failure when the text is not JSON or writes a number with more digits than a number read from text may have.",
       "runtimeOnly": true,
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "Effect.Effect<unknown, LogicError>",
       "body": [
         ".call",
@@ -229,16 +453,37 @@
                     [
                       "cond",
                       [
-                        ["needsDigits", "text"],
+                        [
+                          "needsDigits",
+                          "text"
+                        ],
                         [
                           ".call",
-                          ["global", "JSON"],
+                          [
+                            "global",
+                            "JSON"
+                          ],
                           "parse",
                           "text",
-                          ["as", "exactly", "Parameters<typeof JSON.parse>[1]"]
+                          [
+                            "as",
+                            "exactly",
+                            "Parameters<typeof JSON.parse>[1]"
+                          ]
                         ]
                       ],
-                      ["else", [".call", ["global", "JSON"], "parse", "text"]]
+                      [
+                        "else",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "JSON"
+                          ],
+                          "parse",
+                          "text"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -248,13 +493,26 @@
                 "begin",
                 [
                   "if",
-                  ["instanceof", "error", "TooLong"],
+                  [
+                    "instanceof",
+                    "error",
+                    "TooLong"
+                  ],
                   [
                     "begin",
                     [
                       "define",
                       "at",
-                      [".call", "text", "indexOf", [".", "error", "message"]]
+                      [
+                        ".call",
+                        "text",
+                        "indexOf",
+                        [
+                          ".",
+                          "error",
+                          "message"
+                        ]
+                      ]
                     ],
                     [
                       "return",
@@ -272,9 +530,19 @@
                               "message",
                               [
                                 "template",
-                                ["quote", "The number at "],
-                                ["placeOf", "text", "at"],
-                                ["quote", " has more than "],
+                                [
+                                  "quote",
+                                  "The number at "
+                                ],
+                                [
+                                  "placeOf",
+                                  "text",
+                                  "at"
+                                ],
+                                [
+                                  "quote",
+                                  " has more than "
+                                ],
                                 "DIGITS",
                                 [
                                   "quote",
@@ -304,8 +572,14 @@
                           "message",
                           [
                             "template",
-                            ["quote", "The text is not JSON: "],
-                            ["errorMessage", "error"]
+                            [
+                              "quote",
+                              "The text is not JSON: "
+                            ],
+                            [
+                              "errorMessage",
+                              "error"
+                            ]
                           ]
                         ]
                       ]
@@ -322,7 +596,16 @@
       "name": "writeJson",
       "doc": "A value as JSON text, each number with its digits, or a failure when it holds a fraction no decimal writes, such as 1/3.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"], ["space?", "number | string"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "space?",
+          "number | string"
+        ]
+      ],
       "returns": "Effect.Effect<string, ArithmeticError>",
       "body": [
         ".call",
@@ -345,14 +628,33 @@
                     "succeed",
                     [
                       ".call",
-                      ["global", "JSON"],
+                      [
+                        "global",
+                        "JSON"
+                      ],
                       "stringify",
                       [
                         "cond",
-                        [["=", "value", ["undefined"]], ["null"]],
-                        ["else", "value"]
+                        [
+                          [
+                            "=",
+                            "value",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "null"
+                          ]
+                        ],
+                        [
+                          "else",
+                          "value"
+                        ]
                       ],
-                      ["null"],
+                      [
+                        "null"
+                      ],
                       "space"
                     ]
                   ]
@@ -363,7 +665,11 @@
                 "begin",
                 [
                   "if",
-                  ["instanceof", "error", "NotJson"],
+                  [
+                    "instanceof",
+                    "error",
+                    "NotJson"
+                  ],
                   [
                     "begin",
                     [
@@ -377,14 +683,25 @@
                           "ArithmeticError",
                           [
                             "object/spread",
-                            ["kv", "message", [".", "error", "message"]]
+                            [
+                              "kv",
+                              "message",
+                              [
+                                ".",
+                                "error",
+                                "message"
+                              ]
+                            ]
                           ]
                         ]
                       ]
                     ]
                   ]
                 ],
-                ["throw", "error"]
+                [
+                  "throw",
+                  "error"
+                ]
               ]
             ]
           ]
@@ -392,22 +709,5 @@
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "read AST depth is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

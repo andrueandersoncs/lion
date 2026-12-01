@@ -1,16 +1,27 @@
 {
   "module": "maintain",
   "target": "packages/core/src/logic/maintain.ts",
+  "tier": "compiled-module",
   "description": "Incremental Datalog view maintenance (DRed / counting) for fast fact insertion and retraction.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/logic/compile",
-      "names": ["compilable", "headsOf", "makesValues", "planLiterals"],
-      "typeNames": ["CompiledRule", "Literal"]
+      "names": [
+        "compilable",
+        "headsOf",
+        "makesValues",
+        "planLiterals"
+      ],
+      "typeNames": [
+        "CompiledRule",
+        "Literal"
+      ]
     },
     {
       "from": "@/logic/model",
@@ -23,7 +34,10 @@
         "sameTupleSet",
         "TupleSet"
       ],
-      "typeNames": ["LogicEffect", "Model"]
+      "typeNames": [
+        "LogicEffect",
+        "Model"
+      ]
     },
     {
       "from": "@/logic/strata",
@@ -34,7 +48,9 @@
         "reachableFrom",
         "reads"
       ],
-      "typeNames": ["Stratum"]
+      "typeNames": [
+        "Stratum"
+      ]
     },
     {
       "from": "@/logic/terms",
@@ -46,11 +62,16 @@
         "memoWeak",
         "ownVariables"
       ],
-      "typeNames": ["RelationInfo"]
+      "typeNames": [
+        "RelationInfo"
+      ]
     },
     {
       "from": "@/logic/weights",
-      "names": ["followRows as followWeights", "unknownsHeld"]
+      "names": [
+        "followRows as followWeights",
+        "unknownsHeld"
+      ]
     }
   ],
   "interfaces": {
@@ -73,15 +94,32 @@
         "memoWeak",
         [
           "lambda",
-          [["rules", "readonly CompiledRule[]"]],
+          [
+            [
+              "rules",
+              "readonly CompiledRule[]"
+            ]
+          ],
           [
             ".call",
             "rules",
             "flatMap",
             [
               "lambda",
-              ["rule"],
-              ["reads", ["as", ["termsOf", "rule"], "Literal[]"]]
+              [
+                "rule"
+              ],
+              [
+                "reads",
+                [
+                  "as",
+                  [
+                    "termsOf",
+                    "rule"
+                  ],
+                  "Literal[]"
+                ]
+              ]
             ]
           ]
         ]
@@ -104,46 +142,124 @@
         "memoWeak",
         [
           "lambda",
-          ["rule"],
+          [
+            "rule"
+          ],
           [
             "begin",
-            ["define", "plain", ["new", "Map<Literal, Literal>"]],
+            [
+              "define",
+              "plain",
+              [
+                "new",
+                "Map<Literal, Literal>"
+              ]
+            ],
             [
               "for-of",
               "literal",
-              [".", "rule", "body"],
+              [
+                ".",
+                "rule",
+                "body"
+              ],
               [
                 "if",
-                ["instanceof", "literal", "Atom"],
+                [
+                  "instanceof",
+                  "literal",
+                  "Atom"
+                ],
                 [
                   "begin",
-                  [".call", "plain", "set", "literal", ["relaxed", "literal"]]
+                  [
+                    ".call",
+                    "plain",
+                    "set",
+                    "literal",
+                    [
+                      "relaxed",
+                      "literal"
+                    ]
+                  ]
                 ],
                 [
                   "if",
-                  ["not", ["asks", "literal"]],
-                  ["begin", [".call", "plain", "set", "literal", "literal"]]
+                  [
+                    "not",
+                    [
+                      "asks",
+                      "literal"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      ".call",
+                      "plain",
+                      "set",
+                      "literal",
+                      "literal"
+                    ]
+                  ]
                 ]
               ]
             ],
             [
               "define",
               "skeleton",
-              ["array/make", ["spread", [".call", "plain", "values"]]]
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".call",
+                    "plain",
+                    "values"
+                  ]
+                ]
+              ]
             ],
-            ["define", "uses", ["array/make"], "Use[]"],
-            ["define", "goals", ["new", "Map<string, number>"]],
+            [
+              "define",
+              "uses",
+              [
+                "array/make"
+              ],
+              "Use[]"
+            ],
+            [
+              "define",
+              "goals",
+              [
+                "new",
+                "Map<string, number>"
+              ]
+            ],
             [
               "define",
               "count",
               [
                 "lambda",
-                [["goal", "Atom"]],
+                [
+                  [
+                    "goal",
+                    "Atom"
+                  ]
+                ],
                 [
                   ".call",
                   "goals",
                   "set",
-                  [".", [".", "goal", "relation"], "name"],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "goal",
+                      "relation"
+                    ],
+                    "name"
+                  ],
                   [
                     "number/add",
                     [
@@ -152,7 +268,15 @@
                         ".call",
                         "goals",
                         "get",
-                        [".", [".", "goal", "relation"], "name"]
+                        [
+                          ".",
+                          [
+                            ".",
+                            "goal",
+                            "relation"
+                          ],
+                          "name"
+                        ]
                       ],
                       0
                     ],
@@ -166,15 +290,36 @@
               "questions",
               [
                 "lambda",
-                [["term", "unknown"]],
+                [
+                  [
+                    "term",
+                    "unknown"
+                  ]
+                ],
                 [
                   "begin",
                   [
                     "for-of",
                     "goal",
-                    ["goalsIn", "term"],
-                    ["count", "goal"],
-                    [".call", "uses", "push", ["use", "goal", "skeleton", true]]
+                    [
+                      "goalsIn",
+                      "term"
+                    ],
+                    [
+                      "count",
+                      "goal"
+                    ],
+                    [
+                      ".call",
+                      "uses",
+                      "push",
+                      [
+                        "use",
+                        "goal",
+                        "skeleton",
+                        true
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -182,25 +327,50 @@
             [
               "for-of",
               "literal",
-              [".", "rule", "body"],
+              [
+                ".",
+                "rule",
+                "body"
+              ],
               [
                 "define",
                 "goal",
                 [
                   "cond",
                   [
-                    ["instanceof", "literal", "Atom"],
-                    [".call", "plain", "get", "literal"]
+                    [
+                      "instanceof",
+                      "literal",
+                      "Atom"
+                    ],
+                    [
+                      ".call",
+                      "plain",
+                      "get",
+                      "literal"
+                    ]
                   ],
-                  ["else", ["undefined"]]
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
                 ]
               ],
               [
                 "if",
-                ["instanceof", "goal", "Atom"],
+                [
+                  "instanceof",
+                  "goal",
+                  "Atom"
+                ],
                 [
                   "begin",
-                  ["count", "goal"],
+                  [
+                    "count",
+                    "goal"
+                  ],
                   [
                     "define",
                     "rest",
@@ -208,36 +378,107 @@
                       ".call",
                       "skeleton",
                       "filter",
-                      ["lambda", ["other"], ["not", ["=", "other", "goal"]]]
+                      [
+                        "lambda",
+                        [
+                          "other"
+                        ],
+                        [
+                          "not",
+                          [
+                            "=",
+                            "other",
+                            "goal"
+                          ]
+                        ]
+                      ]
                     ]
                   ],
-                  [".call", "uses", "push", ["use", "goal", "rest", false]],
                   [
                     ".call",
-                    [".", ["as", "literal", "Atom"], "args"],
+                    "uses",
+                    "push",
+                    [
+                      "use",
+                      "goal",
+                      "rest",
+                      false
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "as",
+                        "literal",
+                        "Atom"
+                      ],
+                      "args"
+                    ],
                     "map",
                     "questions"
                   ]
                 ],
-                ["begin", ["questions", "literal"]]
+                [
+                  "begin",
+                  [
+                    "questions",
+                    "literal"
+                  ]
+                ]
               ]
             ],
             [
               ".call",
               [
                 ".call",
-                ["headsOf", "rule"],
+                [
+                  "headsOf",
+                  "rule"
+                ],
                 "flatMap",
-                ["lambda", ["{ args }"], "args", "", ["args"]]
+                [
+                  "lambda",
+                  [
+                    "{ args }"
+                  ],
+                  "args",
+                  "",
+                  [
+                    "args"
+                  ]
+                ]
               ],
               "map",
               "questions"
             ],
-            ["define", "loose", ["new", "Set<string>"]],
+            [
+              "define",
+              "loose",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
             [
               "for-of",
-              ["destr", "{ name }", ["name"]],
-              [".call", ["termsOf", "rule"], "flatMap", "mentioned"],
+              [
+                "destr",
+                "{ name }",
+                [
+                  "name"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "termsOf",
+                  "rule"
+                ],
+                "flatMap",
+                "mentioned"
+              ],
               [
                 ".call",
                 "goals",
@@ -245,7 +486,16 @@
                 "name",
                 [
                   "number/subtract",
-                  ["??", [".call", "goals", "get", "name"], 0],
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "goals",
+                      "get",
+                      "name"
+                    ],
+                    0
+                  ],
                   1
                 ]
               ],
@@ -253,18 +503,43 @@
                 "if",
                 [
                   "number/lessThan",
-                  ["??", [".call", "goals", "get", "name"], 0],
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "goals",
+                      "get",
+                      "name"
+                    ],
+                    0
+                  ],
                   0
                 ],
-                ["begin", [".call", "loose", "add", "name"]]
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "loose",
+                    "add",
+                    "name"
+                  ]
+                ]
               ]
             ],
             [
               "return",
               [
                 "object/spread",
-                ["kv", "loose", "loose"],
-                ["kv", "uses", "uses"]
+                [
+                  "kv",
+                  "loose",
+                  "loose"
+                ],
+                [
+                  "kv",
+                  "uses",
+                  "uses"
+                ]
               ]
             ]
           ]
@@ -281,22 +556,48 @@
         "memoWeak",
         [
           "lambda",
-          [["stratum", "Stratum"]],
+          [
+            [
+              "stratum",
+              "Stratum"
+            ]
+          ],
           [
             ".call",
-            [".", "stratum", "rules"],
+            [
+              ".",
+              "stratum",
+              "rules"
+            ],
             "some",
             [
               "lambda",
-              ["rule"],
+              [
+                "rule"
+              ],
               [
                 ".call",
-                ["termsOf", "rule"],
+                [
+                  "termsOf",
+                  "rule"
+                ],
                 "some",
                 [
                   "lambda",
-                  ["term"],
-                  ["or", ["isOpaque", "term"], ["assumes", "term"]]
+                  [
+                    "term"
+                  ],
+                  [
+                    "or",
+                    [
+                      "isOpaque",
+                      "term"
+                    ],
+                    [
+                      "assumes",
+                      "term"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -309,27 +610,69 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "WeakMap<object, Order>"]
+      "value": [
+        "new",
+        "WeakMap<object, Order>"
+      ]
     }
   ],
   "functions": [
     {
       "name": "changed",
       "export": false,
-      "localNames": ["gained", "lost", "name"],
+      "localNames": [
+        "gained",
+        "lost",
+        "name"
+      ],
       "runtimeOnly": true,
-      "params": [["{ gained, lost }", "Pass"], ["name", "string"]],
+      "params": [
+        [
+          "{ gained, lost }",
+          "Pass"
+        ],
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "or",
         [
           "number/greaterThan",
-          ["??", ["?.", [".call", "gained", "get", "name"], "size"], 0],
+          [
+            "??",
+            [
+              "?.",
+              [
+                ".call",
+                "gained",
+                "get",
+                "name"
+              ],
+              "size"
+            ],
+            0
+          ],
           0
         ],
         [
           "number/greaterThan",
-          ["??", ["?.", [".call", "lost", "get", "name"], "size"], 0],
+          [
+            "??",
+            [
+              "?.",
+              [
+                ".call",
+                "lost",
+                "get",
+                "name"
+              ],
+              "size"
+            ],
+            0
+          ],
           0
         ]
       ]
@@ -338,29 +681,76 @@
       "name": "untracked",
       "doc": "True when a relation changed in a way that was not followed.",
       "export": false,
-      "localNames": ["pass", "computed", "name"],
+      "localNames": [
+        "pass",
+        "computed",
+        "name"
+      ],
       "runtimeOnly": true,
-      "params": [["pass", "Pass"], ["{ computed, name }", "RelationInfo"]],
+      "params": [
+        [
+          "pass",
+          "Pass"
+        ],
+        [
+          "{ computed, name }",
+          "RelationInfo"
+        ]
+      ],
       "returns": "",
       "body": [
         "cond",
         [
-          ["=", "computed", ["undefined"]],
-          [".call", [".", "pass", "unknown"], "has", "name"]
+          [
+            "=",
+            "computed",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "pass",
+              "unknown"
+            ],
+            "has",
+            "name"
+          ]
         ],
         [
           "else",
           [
             ".call",
-            [".", "computed", "dependencies"],
+            [
+              ".",
+              "computed",
+              "dependencies"
+            ],
             "some",
             [
               "lambda",
-              ["input"],
+              [
+                "input"
+              ],
               [
                 "or",
-                [".call", [".", "pass", "unknown"], "has", "input"],
-                ["changed", "pass", "input"]
+                [
+                  ".call",
+                  [
+                    ".",
+                    "pass",
+                    "unknown"
+                  ],
+                  "has",
+                  "input"
+                ],
+                [
+                  "changed",
+                  "pass",
+                  "input"
+                ]
               ]
             ]
           ]
@@ -372,18 +762,43 @@
       "doc": "The terms of a rule that can read relations: its body and its heads.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["rule", "CompiledRule"]],
+      "params": [
+        [
+          "rule",
+          "CompiledRule"
+        ]
+      ],
       "returns": "",
       "body": [
         "array/make",
-        ["spread", [".", "rule", "body"]],
+        [
+          "spread",
+          [
+            ".",
+            "rule",
+            "body"
+          ]
+        ],
         [
           "spread",
           [
             ".call",
-            ["headsOf", "rule"],
+            [
+              "headsOf",
+              "rule"
+            ],
             "flatMap",
-            ["lambda", ["{ args }"], "args", "", ["args"]]
+            [
+              "lambda",
+              [
+                "{ args }"
+              ],
+              "args",
+              "",
+              [
+                "args"
+              ]
+            ]
           ]
         ]
       ]
@@ -397,10 +812,26 @@
       "returns": "",
       "body": [
         "begin",
-        ["assign", "fresh", "+=", 1],
+        [
+          "assign",
+          "fresh",
+          "+=",
+          1
+        ],
         [
           "return",
-          ["new", "LogicVariable", ["template", ["quote", "_any"], "fresh"]]
+          [
+            "new",
+            "LogicVariable",
+            [
+              "template",
+              [
+                "quote",
+                "_any"
+              ],
+              "fresh"
+            ]
+          ]
         ]
       ]
     },
@@ -408,38 +839,96 @@
       "name": "asks",
       "export": false,
       "runtimeOnly": true,
-      "params": [["term", "unknown"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
       "returns": "",
-      "body": ["number/greaterThan", [".", ["mentioned", "term"], "length"], 0]
+      "body": [
+        "number/greaterThan",
+        [
+          ".",
+          [
+            "mentioned",
+            "term"
+          ],
+          "length"
+        ],
+        0
+      ]
     },
     {
       "name": "relaxed",
       "doc": "A relation goal of a rule's body as a changed row is matched against it: an argument that asks a question fits any value, since what it asks may have changed too.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["goal", "Atom"]],
+      "params": [
+        [
+          "goal",
+          "Atom"
+        ]
+      ],
       "returns": "",
       "body": [
         "cond",
         [
-          [".call", [".", "goal", "args"], "some", "asks"],
+          [
+            ".call",
+            [
+              ".",
+              "goal",
+              "args"
+            ],
+            "some",
+            "asks"
+          ],
           [
             "new",
             "Atom",
-            [".", "goal", "relation"],
+            [
+              ".",
+              "goal",
+              "relation"
+            ],
             [
               ".call",
-              [".", "goal", "args"],
+              [
+                ".",
+                "goal",
+                "args"
+              ],
               "map",
               [
                 "lambda",
-                ["arg"],
-                ["cond", [["asks", "arg"], ["anything"]], ["else", "arg"]]
+                [
+                  "arg"
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "asks",
+                      "arg"
+                    ],
+                    [
+                      "anything"
+                    ]
+                  ],
+                  [
+                    "else",
+                    "arg"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["else", "goal"]
+        [
+          "else",
+          "goal"
+        ]
       ]
     },
     {
@@ -447,24 +936,47 @@
       "doc": "A relation goal that stands inside a question, as a goal of a body: its values and the variables the rule's body can bind stay, and everything else fits any value. `own` are the variables an `exists` around it keeps to itself.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["goal", "Atom"], ["own", "ReadonlySet<string>"]],
+      "params": [
+        [
+          "goal",
+          "Atom"
+        ],
+        [
+          "own",
+          "ReadonlySet<string>"
+        ]
+      ],
       "returns": "",
       "body": [
         "new",
         "Atom",
-        [".", "goal", "relation"],
+        [
+          ".",
+          "goal",
+          "relation"
+        ],
         [
           ".call",
-          [".", "goal", "args"],
+          [
+            ".",
+            "goal",
+            "args"
+          ],
           "map",
           [
             "lambda",
-            ["arg"],
+            [
+              "arg"
+            ],
             [
               "begin",
               [
                 "if",
-                ["instanceof", "arg", "LogicVariable"],
+                [
+                  "instanceof",
+                  "arg",
+                  "LogicVariable"
+                ],
                 [
                   "begin",
                   [
@@ -474,12 +986,30 @@
                       [
                         [
                           "or",
-                          [".", "arg", "anonymous"],
-                          [".call", "own", "has", [".", "arg", "name"]]
+                          [
+                            ".",
+                            "arg",
+                            "anonymous"
+                          ],
+                          [
+                            ".call",
+                            "own",
+                            "has",
+                            [
+                              ".",
+                              "arg",
+                              "name"
+                            ]
+                          ]
                         ],
-                        ["anything"]
+                        [
+                          "anything"
+                        ]
                       ],
-                      ["else", "arg"]
+                      [
+                        "else",
+                        "arg"
+                      ]
                     ]
                   ]
                 ]
@@ -491,12 +1021,24 @@
                   [
                     [
                       "or",
-                      ["instanceof", "arg", "LogicValue"],
-                      ["asks", "arg"]
+                      [
+                        "instanceof",
+                        "arg",
+                        "LogicValue"
+                      ],
+                      [
+                        "asks",
+                        "arg"
+                      ]
                     ],
-                    ["anything"]
+                    [
+                      "anything"
+                    ]
                   ],
-                  ["else", "arg"]
+                  [
+                    "else",
+                    "arg"
+                  ]
                 ]
               ]
             ]
@@ -510,16 +1052,41 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["term", "unknown"],
-        ["own", "ReadonlySet<string>", ["new", "Set"]]
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "own",
+          "ReadonlySet<string>",
+          [
+            "new",
+            "Set"
+          ]
+        ]
       ],
       "returns": "Atom[]",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["instanceof", "term", "LogicValue"]],
-          ["begin", ["return", ["array/make"]]]
+          [
+            "not",
+            [
+              "instanceof",
+              "term",
+              "LogicValue"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -527,18 +1094,38 @@
           [
             "cond",
             [
-              ["isForm", "term", "exists", ["quote", "some"]],
+              [
+                "isForm",
+                "term",
+                "exists",
+                [
+                  "quote",
+                  "some"
+                ]
+              ],
               [
                 "new",
                 "Set",
                 [
                   "array/make",
-                  ["spread", "own"],
-                  ["spread", ["ownVariables", "term"]]
+                  [
+                    "spread",
+                    "own"
+                  ],
+                  [
+                    "spread",
+                    [
+                      "ownVariables",
+                      "term"
+                    ]
+                  ]
                 ]
               ]
             ],
-            ["else", "own"]
+            [
+              "else",
+              "own"
+            ]
           ]
         ],
         [
@@ -546,9 +1133,23 @@
           "below",
           [
             ".call",
-            [".", "term", "read"],
+            [
+              ".",
+              "term",
+              "read"
+            ],
             "flatMap",
-            ["lambda", ["part"], ["goalsIn", "part", "inner"]]
+            [
+              "lambda",
+              [
+                "part"
+              ],
+              [
+                "goalsIn",
+                "part",
+                "inner"
+              ]
+            ]
           ]
         ],
         [
@@ -556,10 +1157,28 @@
           [
             "cond",
             [
-              ["instanceof", "term", "Atom"],
-              ["array/make", ["lifted", "term", "own"], ["spread", "below"]]
+              [
+                "instanceof",
+                "term",
+                "Atom"
+              ],
+              [
+                "array/make",
+                [
+                  "lifted",
+                  "term",
+                  "own"
+                ],
+                [
+                  "spread",
+                  "below"
+                ]
+              ]
             ],
-            ["else", "below"]
+            [
+              "else",
+              "below"
+            ]
           ]
         ]
       ]
@@ -569,7 +1188,16 @@
       "doc": "A goal in front of some literals, ordered so each can run.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["goal", "Atom"], ["rest", "readonly Literal[]"]],
+      "params": [
+        [
+          "goal",
+          "Atom"
+        ],
+        [
+          "rest",
+          "readonly Literal[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "compilable",
@@ -579,16 +1207,41 @@
           [
             "cond",
             [
-              [".", "goal", "plain"],
+              [
+                ".",
+                "goal",
+                "plain"
+              ],
               [
                 "array/make",
                 "goal",
-                ["spread", ["planLiterals", "rest", [".", "goal", "variables"]]]
+                [
+                  "spread",
+                  [
+                    "planLiterals",
+                    "rest",
+                    [
+                      ".",
+                      "goal",
+                      "variables"
+                    ]
+                  ]
+                ]
               ]
             ],
             [
               "else",
-              ["planLiterals", ["array/make", "goal", ["spread", "rest"]]]
+              [
+                "planLiterals",
+                [
+                  "array/make",
+                  "goal",
+                  [
+                    "spread",
+                    "rest"
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -599,9 +1252,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["goal", "Atom"],
-        ["rest", "readonly Literal[]"],
-        ["asked", "boolean"]
+        [
+          "goal",
+          "Atom"
+        ],
+        [
+          "rest",
+          "readonly Literal[]"
+        ],
+        [
+          "asked",
+          "boolean"
+        ]
       ],
       "returns": "Use",
       "body": [
@@ -611,7 +1273,11 @@
           "body",
           [
             "??",
-            ["ordered", "goal", "rest"],
+            [
+              "ordered",
+              "goal",
+              "rest"
+            ],
             [
               "ordered",
               "goal",
@@ -619,7 +1285,17 @@
                 ".call",
                 "rest",
                 "filter",
-                ["lambda", ["literal"], ["instanceof", "literal", "Atom"]]
+                [
+                  "lambda",
+                  [
+                    "literal"
+                  ],
+                  [
+                    "instanceof",
+                    "literal",
+                    "Atom"
+                  ]
+                ]
               ]
             ]
           ]
@@ -628,14 +1304,43 @@
           "return",
           [
             "object/spread",
-            ["kv", "asked", "asked"],
+            [
+              "kv",
+              "asked",
+              "asked"
+            ],
             [
               "kv",
               "at",
-              ["??", ["ts/opt-mcall", "body", "indexOf", "goal"], 0]
+              [
+                "??",
+                [
+                  "ts/opt-mcall",
+                  "body",
+                  "indexOf",
+                  "goal"
+                ],
+                0
+              ]
             ],
-            ["kv", "body", "body"],
-            ["kv", "relation", [".", [".", "goal", "relation"], "name"]]
+            [
+              "kv",
+              "body",
+              "body"
+            ],
+            [
+              "kv",
+              "relation",
+              [
+                ".",
+                [
+                  ".",
+                  "goal",
+                  "relation"
+                ],
+                "name"
+              ]
+            ]
           ]
         ]
       ]
@@ -645,26 +1350,73 @@
       "doc": "True when a group's rows can be followed through a change.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["pass", "Pass"], ["stratum", "Stratum"]],
+      "params": [
+        [
+          "pass",
+          "Pass"
+        ],
+        [
+          "stratum",
+          "Stratum"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["if", [".", "stratum", "wellFounded"], ["begin", ["return", false]]],
-        ["define-destr", "{ members, rules }", ["members", "rules"], "stratum"],
+        [
+          "if",
+          [
+            ".",
+            "stratum",
+            "wellFounded"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "define-destr",
+          "{ members, rules }",
+          [
+            "members",
+            "rules"
+          ],
+          "stratum"
+        ],
         [
           "if",
           [
             "or",
             [
               ".call",
-              ["array/make", ["spread", "members"]],
+              [
+                "array/make",
+                [
+                  "spread",
+                  "members"
+                ]
+              ],
               "some",
               [
                 "lambda",
-                ["name"],
+                [
+                  "name"
+                ],
                 [
                   ".call",
-                  [".", [".", "pass", "model"], "possible"],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "pass",
+                      "model"
+                    ],
+                    "possible"
+                  ],
                   "has",
                   "name"
                 ]
@@ -672,34 +1424,69 @@
             ],
             [
               ".call",
-              ["readBy", "rules"],
+              [
+                "readBy",
+                "rules"
+              ],
               "some",
               [
                 "lambda",
-                ["{ name }"],
+                [
+                  "{ name }"
+                ],
                 [
                   ".call",
-                  [".", [".", "pass", "model"], "possible"],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "pass",
+                      "model"
+                    ],
+                    "possible"
+                  ],
                   "has",
                   "name"
                 ],
                 "",
-                ["name"]
+                [
+                  "name"
+                ]
               ]
             ]
           ],
-          ["begin", ["return", false]]
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
         [
           "define",
           "moves",
           [
             "lambda",
-            [["name", "string"]],
+            [
+              [
+                "name",
+                "string"
+              ]
+            ],
             [
               "or",
-              [".call", "members", "has", "name"],
-              ["changed", "pass", "name"]
+              [
+                ".call",
+                "members",
+                "has",
+                "name"
+              ],
+              [
+                "changed",
+                "pass",
+                "name"
+              ]
             ]
           ]
         ],
@@ -713,14 +1500,22 @@
               "every",
               [
                 "lambda",
-                ["rule"],
+                [
+                  "rule"
+                ],
                 [
                   "begin",
                   [
                     "define-destr",
                     "{ loose, uses }",
-                    ["loose", "uses"],
-                    ["readingOf", "rule"]
+                    [
+                      "loose",
+                      "uses"
+                    ],
+                    [
+                      "readingOf",
+                      "rule"
+                    ]
                   ],
                   [
                     "return",
@@ -730,7 +1525,13 @@
                         "not",
                         [
                           ".call",
-                          ["array/make", ["spread", "loose"]],
+                          [
+                            "array/make",
+                            [
+                              "spread",
+                              "loose"
+                            ]
+                          ],
                           "some",
                           "moves"
                         ]
@@ -741,14 +1542,34 @@
                         "every",
                         [
                           "lambda",
-                          ["{ body, relation }"],
+                          [
+                            "{ body, relation }"
+                          ],
                           [
                             "or",
-                            ["not", ["=", "body", ["undefined"]]],
-                            ["not", ["moves", "relation"]]
+                            [
+                              "not",
+                              [
+                                "=",
+                                "body",
+                                [
+                                  "undefined"
+                                ]
+                              ]
+                            ],
+                            [
+                              "not",
+                              [
+                                "moves",
+                                "relation"
+                              ]
+                            ]
                           ],
                           "",
-                          ["body", "relation"]
+                          [
+                            "body",
+                            "relation"
+                          ]
                         ]
                       ]
                     ]
@@ -758,12 +1579,24 @@
             ],
             [
               ".call",
-              ["readBy", "rules"],
+              [
+                "readBy",
+                "rules"
+              ],
               "every",
               [
                 "lambda",
-                ["relation"],
-                ["not", ["untracked", "pass", "relation"]]
+                [
+                  "relation"
+                ],
+                [
+                  "not",
+                  [
+                    "untracked",
+                    "pass",
+                    "relation"
+                  ]
+                ]
               ]
             ]
           ]
@@ -774,22 +1607,61 @@
       "name": "tupleDiff",
       "export": false,
       "runtimeOnly": true,
-      "params": [["source", "TupleSet"], ["excluded", "TupleSet"]],
+      "params": [
+        [
+          "source",
+          "TupleSet"
+        ],
+        [
+          "excluded",
+          "TupleSet"
+        ]
+      ],
       "returns": "TupleSet",
       "body": [
         "begin",
-        ["define", "out", ["new", "TupleSet"]],
+        [
+          "define",
+          "out",
+          [
+            "new",
+            "TupleSet"
+          ]
+        ],
         [
           "for-of",
           "row",
-          [".call", "source", "values"],
+          [
+            ".call",
+            "source",
+            "values"
+          ],
           [
             "if",
-            ["not", [".call", "excluded", "has", "row"]],
-            ["begin", [".call", "out", "add", "row"]]
+            [
+              "not",
+              [
+                ".call",
+                "excluded",
+                "has",
+                "row"
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "out",
+                "add",
+                "row"
+              ]
+            ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -797,14 +1669,28 @@
       "doc": "Derives a group again from nothing and compares it with what it was, so the groups that read it can be followed.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["pass", "Pass"], ["stratum", "Stratum"]],
+      "params": [
+        [
+          "pass",
+          "Pass"
+        ],
+        [
+          "stratum",
+          "Stratum"
+        ]
+      ],
       "returns": "",
       "body": [
         "effect/gen",
         [
           "define-destr",
           "{ gained, lost, model, unknown }",
-          ["gained", "lost", "model", "unknown"],
+          [
+            "gained",
+            "lost",
+            "model",
+            "unknown"
+          ],
           "pass"
         ],
         [
@@ -812,33 +1698,117 @@
           "before",
           [
             ".call",
-            ["array/make", ["spread", [".", "stratum", "members"]]],
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  ".",
+                  "stratum",
+                  "members"
+                ]
+              ]
+            ],
             "map",
             [
               "lambda",
-              ["name"],
+              [
+                "name"
+              ],
               [
                 "object/spread",
-                ["kv", "name", "name"],
+                [
+                  "kv",
+                  "name",
+                  "name"
+                ],
                 [
                   "kv",
                   "possible",
-                  [".call", [".", "model", "possible"], "get", "name"]
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "model",
+                      "possible"
+                    ],
+                    "get",
+                    "name"
+                  ]
                 ],
-                ["kv", "rows", ["rowsOf", "model", "name"]]
+                [
+                  "kv",
+                  "rows",
+                  [
+                    "rowsOf",
+                    "model",
+                    "name"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["forget", "model", [".", "stratum", "members"]],
-        ["yield*", ["derive", "model", "stratum"]],
+        [
+          "forget",
+          "model",
+          [
+            ".",
+            "stratum",
+            "members"
+          ]
+        ],
+        [
+          "yield*",
+          [
+            "derive",
+            "model",
+            "stratum"
+          ]
+        ],
         [
           "for-of",
-          ["destr", "{ name, possible, rows }", ["name", "possible", "rows"]],
+          [
+            "destr",
+            "{ name, possible, rows }",
+            [
+              "name",
+              "possible",
+              "rows"
+            ]
+          ],
           "before",
-          ["define", "now", ["rowsOf", "model", "name"]],
-          [".call", "gained", "set", "name", ["tupleDiff", "now", "rows"]],
-          [".call", "lost", "set", "name", ["tupleDiff", "rows", "now"]],
+          [
+            "define",
+            "now",
+            [
+              "rowsOf",
+              "model",
+              "name"
+            ]
+          ],
+          [
+            ".call",
+            "gained",
+            "set",
+            "name",
+            [
+              "tupleDiff",
+              "now",
+              "rows"
+            ]
+          ],
+          [
+            ".call",
+            "lost",
+            "set",
+            "name",
+            [
+              "tupleDiff",
+              "rows",
+              "now"
+            ]
+          ],
           [
             "if",
             [
@@ -846,10 +1816,27 @@
               [
                 "sameTupleSet",
                 "possible",
-                [".call", [".", "model", "possible"], "get", "name"]
+                [
+                  ".call",
+                  [
+                    ".",
+                    "model",
+                    "possible"
+                  ],
+                  "get",
+                  "name"
+                ]
               ]
             ],
-            ["begin", [".call", "unknown", "add", "name"]]
+            [
+              "begin",
+              [
+                ".call",
+                "unknown",
+                "add",
+                "name"
+              ]
+            ]
           ]
         ]
       ]
@@ -859,15 +1846,36 @@
       "doc": "True for a term that asks `assuming`, `why`, `proof/prove`, `proof/bounds`, or `proof/sensitivity`, however deep.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["term", "unknown"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["isHomeQuestion", "term"],
+        [
+          "isHomeQuestion",
+          "term"
+        ],
         [
           "and",
-          ["instanceof", "term", "LogicValue"],
-          [".call", [".", "term", "parts"], "some", "assumes"]
+          [
+            "instanceof",
+            "term",
+            "LogicValue"
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "term",
+              "parts"
+            ],
+            "some",
+            "assumes"
+          ]
         ]
       ]
     },
@@ -876,19 +1884,48 @@
       "doc": "The groups in the order they depend on each other, with the blind ones, and the groups that read those, after every group that does not read a blind one: a blind group may read any of them.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["model", "Model"]],
+      "params": [
+        [
+          "model",
+          "Model"
+        ]
+      ],
       "returns": "Order",
       "body": [
         "begin",
         [
           "define",
           "known",
-          [".call", "ORDERS", "get", [".", "model", "strata"]]
+          [
+            ".call",
+            "ORDERS",
+            "get",
+            [
+              ".",
+              "model",
+              "strata"
+            ]
+          ]
         ],
         [
           "if",
-          ["not", ["=", "known", ["undefined"]]],
-          ["begin", ["return", "known"]]
+          [
+            "not",
+            [
+              "=",
+              "known",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "known"
+            ]
+          ]
         ],
         [
           "define",
@@ -897,11 +1934,34 @@
             "array/make",
             [
               "spread",
-              ["new", "Set", [".call", [".", "model", "strata"], "values"]]
+              [
+                "new",
+                "Set",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "model",
+                    "strata"
+                  ],
+                  "values"
+                ]
+              ]
             ]
           ]
         ],
-        ["define", "edges", ["dependencyEdges", [".", "model", "rules"]]],
+        [
+          "define",
+          "edges",
+          [
+            "dependencyEdges",
+            [
+              ".",
+              "model",
+              "rules"
+            ]
+          ]
+        ],
         [
           "define",
           "below",
@@ -914,11 +1974,22 @@
               "map",
               [
                 "lambda",
-                ["stratum"],
+                [
+                  "stratum"
+                ],
                 [
                   "array/make",
                   "stratum",
-                  ["reachableFrom", [".", "stratum", "members"], "edges", false]
+                  [
+                    "reachableFrom",
+                    [
+                      ".",
+                      "stratum",
+                      "members"
+                    ],
+                    "edges",
+                    false
+                  ]
                 ]
               ]
             ]
@@ -929,17 +2000,43 @@
           "reads",
           [
             "lambda",
-            [["stratum", "Stratum"], ["other", "Stratum"]],
+            [
+              [
+                "stratum",
+                "Stratum"
+              ],
+              [
+                "other",
+                "Stratum"
+              ]
+            ],
             [
               ".call",
-              ["array/make", ["spread", [".", "other", "members"]]],
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "other",
+                    "members"
+                  ]
+                ]
+              ],
               "some",
               [
                 "lambda",
-                ["name"],
+                [
+                  "name"
+                ],
                 [
                   "ts/opt-mcall",
-                  [".call", "below", "get", "stratum"],
+                  [
+                    ".call",
+                    "below",
+                    "get",
+                    "stratum"
+                  ],
                   "has",
                   "name"
                 ]
@@ -947,21 +2044,49 @@
             ]
           ]
         ],
-        ["define", "blind", [".call", "strata", "filter", "isBlind"]],
+        [
+          "define",
+          "blind",
+          [
+            ".call",
+            "strata",
+            "filter",
+            "isBlind"
+          ]
+        ],
         [
           "define",
           "late",
           [
             "lambda",
-            [["stratum", "Stratum"]],
+            [
+              [
+                "stratum",
+                "Stratum"
+              ]
+            ],
             [
               ".call",
               "blind",
               "some",
               [
                 "lambda",
-                ["other"],
-                ["or", ["=", "other", "stratum"], ["reads", "stratum", "other"]]
+                [
+                  "other"
+                ],
+                [
+                  "or",
+                  [
+                    "=",
+                    "other",
+                    "stratum"
+                  ],
+                  [
+                    "reads",
+                    "stratum",
+                    "other"
+                  ]
+                ]
               ]
             ]
           ]
@@ -982,10 +2107,30 @@
                     ".call",
                     "strata",
                     "filter",
-                    ["lambda", ["stratum"], ["not", ["late", "stratum"]]]
+                    [
+                      "lambda",
+                      [
+                        "stratum"
+                      ],
+                      [
+                        "not",
+                        [
+                          "late",
+                          "stratum"
+                        ]
+                      ]
+                    ]
                   ]
                 ],
-                ["spread", [".call", "strata", "filter", "late"]]
+                [
+                  "spread",
+                  [
+                    ".call",
+                    "strata",
+                    "filter",
+                    "late"
+                  ]
+                ]
               ]
             ],
             [
@@ -1000,22 +2145,38 @@
                   "filter",
                   [
                     "lambda",
-                    ["stratum"],
+                    [
+                      "stratum"
+                    ],
                     [
                       ".call",
                       "blind",
                       "every",
                       [
                         "lambda",
-                        ["other"],
+                        [
+                          "other"
+                        ],
                         [
                           "or",
                           [
                             "or",
-                            ["=", "other", "stratum"],
-                            ["reads", "stratum", "other"]
+                            [
+                              "=",
+                              "other",
+                              "stratum"
+                            ],
+                            [
+                              "reads",
+                              "stratum",
+                              "other"
+                            ]
                           ],
-                          ["reads", "other", "stratum"]
+                          [
+                            "reads",
+                            "other",
+                            "stratum"
+                          ]
                         ]
                       ]
                     ]
@@ -1025,8 +2186,21 @@
             ]
           ]
         ],
-        [".call", "ORDERS", "set", [".", "model", "strata"], "order"],
-        ["return", "order"]
+        [
+          ".call",
+          "ORDERS",
+          "set",
+          [
+            ".",
+            "model",
+            "strata"
+          ],
+          "order"
+        ],
+        [
+          "return",
+          "order"
+        ]
       ]
     },
     {
@@ -1034,7 +2208,16 @@
       "doc": "True when a change reaches a group: something it reads is not as it was.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["pass", "Pass"], ["stratum", "Stratum"]],
+      "params": [
+        [
+          "pass",
+          "Pass"
+        ],
+        [
+          "stratum",
+          "Stratum"
+        ]
+      ],
       "returns": "",
       "body": [
         "or",
@@ -1042,43 +2225,109 @@
           "or",
           [
             "or",
-            ["isBlind", "stratum"],
+            [
+              "isBlind",
+              "stratum"
+            ],
             [
               "and",
               [
                 "number/greaterThan",
-                [".", [".", "pass", "regiven"], "size"],
+                [
+                  ".",
+                  [
+                    ".",
+                    "pass",
+                    "regiven"
+                  ],
+                  "size"
+                ],
                 0
               ],
-              [".call", [".", "stratum", "rules"], "some", "makesValues"]
+              [
+                ".call",
+                [
+                  ".",
+                  "stratum",
+                  "rules"
+                ],
+                "some",
+                "makesValues"
+              ]
             ]
           ],
           [
             ".call",
-            ["array/make", ["spread", [".", "stratum", "members"]]],
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  ".",
+                  "stratum",
+                  "members"
+                ]
+              ]
+            ],
             "some",
             [
               "lambda",
-              ["name"],
+              [
+                "name"
+              ],
               [
                 "or",
-                [".call", [".", "pass", "stale"], "has", "name"],
-                ["changed", "pass", "name"]
+                [
+                  ".call",
+                  [
+                    ".",
+                    "pass",
+                    "stale"
+                  ],
+                  "has",
+                  "name"
+                ],
+                [
+                  "changed",
+                  "pass",
+                  "name"
+                ]
               ]
             ]
           ]
         ],
         [
           ".call",
-          ["readBy", [".", "stratum", "rules"]],
+          [
+            "readBy",
+            [
+              ".",
+              "stratum",
+              "rules"
+            ]
+          ],
           "some",
           [
             "lambda",
-            ["relation"],
+            [
+              "relation"
+            ],
             [
               "or",
-              ["untracked", "pass", "relation"],
-              ["changed", "pass", [".", "relation", "name"]]
+              [
+                "untracked",
+                "pass",
+                "relation"
+              ],
+              [
+                "changed",
+                "pass",
+                [
+                  ".",
+                  "relation",
+                  "name"
+                ]
+              ]
             ]
           ]
         ]
@@ -1089,17 +2338,51 @@
       "doc": "What to do with a group a change reaches: follow the change through its rows, derive them again and compare, or forget them. Without the rows it had there is nothing to compare, and when nobody has read it, nobody to compare it for.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["pass", "Pass"], ["stratum", "Stratum"]],
+      "params": [
+        [
+          "pass",
+          "Pass"
+        ],
+        [
+          "stratum",
+          "Stratum"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define-destr", "{ model, stale }", ["model", "stale"], "pass"],
+        [
+          "define-destr",
+          "{ model, stale }",
+          [
+            "model",
+            "stale"
+          ],
+          "pass"
+        ],
         [
           "define",
           "names",
-          ["array/make", ["spread", [".", "stratum", "members"]]]
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                ".",
+                "stratum",
+                "members"
+              ]
+            ]
+          ]
         ],
-        ["define", "blind", ["isBlind", "stratum"]],
+        [
+          "define",
+          "blind",
+          [
+            "isBlind",
+            "stratum"
+          ]
+        ],
         [
           "define",
           "done",
@@ -1109,11 +2392,25 @@
             "every",
             [
               "lambda",
-              ["name"],
+              [
+                "name"
+              ],
               [
                 "=",
-                [".call", [".", "model", "state"], "get", "name"],
-                ["quote", "done"]
+                [
+                  ".call",
+                  [
+                    ".",
+                    "model",
+                    "state"
+                  ],
+                  "get",
+                  "name"
+                ],
+                [
+                  "quote",
+                  "done"
+                ]
               ]
             ]
           ]
@@ -1125,7 +2422,18 @@
             ".call",
             "names",
             "some",
-            ["lambda", ["name"], [".call", "stale", "has", "name"]]
+            [
+              "lambda",
+              [
+                "name"
+              ],
+              [
+                ".call",
+                "stale",
+                "has",
+                "name"
+              ]
+            ]
           ]
         ],
         [
@@ -1137,8 +2445,19 @@
             "every",
             [
               "lambda",
-              ["name"],
-              [".call", [".", "model", "support"], "has", "name"]
+              [
+                "name"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "model",
+                  "support"
+                ],
+                "has",
+                "name"
+              ]
             ]
           ]
         ],
@@ -1148,25 +2467,67 @@
             "and",
             [
               "and",
-              ["and", ["and", "done", "kept"], ["not", "blind"]],
-              ["not", "renewed"]
+              [
+                "and",
+                [
+                  "and",
+                  "done",
+                  "kept"
+                ],
+                [
+                  "not",
+                  "blind"
+                ]
+              ],
+              [
+                "not",
+                "renewed"
+              ]
             ],
-            ["follows", "pass", "stratum"]
+            [
+              "follows",
+              "pass",
+              "stratum"
+            ]
           ],
-          ["begin", ["return", ["quote", "followed"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "quote",
+                "followed"
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "adrift",
           [
             "or",
-            ["not", "done"],
+            [
+              "not",
+              "done"
+            ],
             [
               "and",
               "blind",
               [
                 "not",
-                [".call", [".", ["orderOf", "model"], "sure"], "has", "stratum"]
+                [
+                  ".call",
+                  [
+                    ".",
+                    [
+                      "orderOf",
+                      "model"
+                    ],
+                    "sure"
+                  ],
+                  "has",
+                  "stratum"
+                ]
               ]
             ]
           ]
@@ -1178,21 +2539,38 @@
             [
               [
                 "and",
-                ["not", "adrift"],
+                [
+                  "not",
+                  "adrift"
+                ],
                 [
                   ".call",
                   "names",
                   "some",
                   [
                     "lambda",
-                    ["name"],
-                    [".call", [".", "model", "read"], "has", "name"]
+                    [
+                      "name"
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "model",
+                        "read"
+                      ],
+                      "has",
+                      "name"
+                    ]
                   ]
                 ]
               ],
               "derived"
             ],
-            ["else", "forgotten"]
+            [
+              "else",
+              "forgotten"
+            ]
           ]
         ]
       ]
@@ -1202,7 +2580,16 @@
       "doc": "Follows a change through a group, by what its rules do.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["pass", "Pass"], ["stratum", "Stratum"]],
+      "params": [
+        [
+          "pass",
+          "Pass"
+        ],
+        [
+          "stratum",
+          "Stratum"
+        ]
+      ],
       "returns": "",
       "body": [
         ".call",
@@ -1210,39 +2597,96 @@
         "map",
         [
           "followWeights",
-          [".", "pass", "model"],
+          [
+            ".",
+            "pass",
+            "model"
+          ],
           "stratum",
-          [".", "pass", "gained"],
-          [".", "pass", "lost"],
-          [".", "pass", "regiven"]
+          [
+            ".",
+            "pass",
+            "gained"
+          ],
+          [
+            ".",
+            "pass",
+            "lost"
+          ],
+          [
+            ".",
+            "pass",
+            "regiven"
+          ]
         ],
         [
           "lambda",
-          ["{ gained, lost }"],
+          [
+            "{ gained, lost }"
+          ],
           [
             "begin",
             [
               "for-of",
               "name",
-              [".", "stratum", "members"],
               [
-                ".call",
-                [".", "pass", "gained"],
-                "set",
-                "name",
-                ["??", [".call", "gained", "get", "name"], ["new", "TupleSet"]]
+                ".",
+                "stratum",
+                "members"
               ],
               [
                 ".call",
-                [".", "pass", "lost"],
+                [
+                  ".",
+                  "pass",
+                  "gained"
+                ],
                 "set",
                 "name",
-                ["??", [".call", "lost", "get", "name"], ["new", "TupleSet"]]
+                [
+                  "??",
+                  [
+                    ".call",
+                    "gained",
+                    "get",
+                    "name"
+                  ],
+                  [
+                    "new",
+                    "TupleSet"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "pass",
+                  "lost"
+                ],
+                "set",
+                "name",
+                [
+                  "??",
+                  [
+                    ".call",
+                    "lost",
+                    "get",
+                    "name"
+                  ],
+                  [
+                    "new",
+                    "TupleSet"
+                  ]
+                ]
               ]
             ]
           ],
           "",
-          ["gained", "lost"]
+          [
+            "gained",
+            "lost"
+          ]
         ]
       ]
     },
@@ -1251,7 +2695,16 @@
       "doc": "True for a relation whose rows break a key.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["model", "Model"], ["name", "string"]],
+      "params": [
+        [
+          "model",
+          "Model"
+        ],
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "not",
@@ -1259,10 +2712,21 @@
           "=",
           [
             "?.",
-            [".call", [".", "model", "support"], "get", "name"],
+            [
+              ".call",
+              [
+                ".",
+                "model",
+                "support"
+              ],
+              "get",
+              "name"
+            ],
             "problem"
           ],
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ]
       ]
     },
@@ -1270,27 +2734,55 @@
       "name": "readsOther",
       "doc": "True when a group's rules read a relation of another group a test holds for.",
       "export": false,
-      "localNames": ["members", "rules", "test"],
+      "localNames": [
+        "members",
+        "rules",
+        "test"
+      ],
       "runtimeOnly": true,
       "params": [
-        ["{ members, rules }", "Stratum"],
-        ["test", "(name: string) => boolean"]
+        [
+          "{ members, rules }",
+          "Stratum"
+        ],
+        [
+          "test",
+          "(name: string) => boolean"
+        ]
       ],
       "returns": "",
       "body": [
         ".call",
-        ["readBy", "rules"],
+        [
+          "readBy",
+          "rules"
+        ],
         "some",
         [
           "lambda",
-          ["{ name }"],
+          [
+            "{ name }"
+          ],
           [
             "and",
-            ["not", [".call", "members", "has", "name"]],
-            ["test", "name"]
+            [
+              "not",
+              [
+                ".call",
+                "members",
+                "has",
+                "name"
+              ]
+            ],
+            [
+              "test",
+              "name"
+            ]
           ],
           "",
-          ["name"]
+          [
+            "name"
+          ]
         ]
       ]
     },
@@ -1300,15 +2792,34 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["pass", "Pass"],
-        ["stratum", "Stratum"],
-        ["unread", "Set<string>"],
-        ["reached", "boolean"]
+        [
+          "pass",
+          "Pass"
+        ],
+        [
+          "stratum",
+          "Stratum"
+        ],
+        [
+          "unread",
+          "Set<string>"
+        ],
+        [
+          "reached",
+          "boolean"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
-        ["define-destr", "{ model }", ["model"], "pass"],
+        [
+          "define-destr",
+          "{ model }",
+          [
+            "model"
+          ],
+          "pass"
+        ],
         [
           "define",
           "aside",
@@ -1316,11 +2827,30 @@
             "or",
             [
               "and",
-              ["number/greaterThan", [".", "unread", "size"], 0],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "unread",
+                  "size"
+                ],
+                0
+              ],
               [
                 "readsOther",
                 "stratum",
-                ["lambda", ["name"], [".call", "unread", "has", "name"]]
+                [
+                  "lambda",
+                  [
+                    "name"
+                  ],
+                  [
+                    ".call",
+                    "unread",
+                    "has",
+                    "name"
+                  ]
+                ]
               ]
             ],
             [
@@ -1329,30 +2859,108 @@
               [
                 "readsOther",
                 "stratum",
-                ["lambda", ["name"], ["breaks", "model", "name"]]
+                [
+                  "lambda",
+                  [
+                    "name"
+                  ],
+                  [
+                    "breaks",
+                    "model",
+                    "name"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["if", ["not", "aside"], ["begin", ["return", false]]],
+        [
+          "if",
+          [
+            "not",
+            "aside"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
         [
           "for-of",
           "name",
-          [".", "stratum", "members"],
-          [".call", "unread", "add", "name"],
-          [".call", [".", "model", "last"], "set", "name", "forgotten"],
+          [
+            ".",
+            "stratum",
+            "members"
+          ],
+          [
+            ".call",
+            "unread",
+            "add",
+            "name"
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "model",
+              "last"
+            ],
+            "set",
+            "name",
+            "forgotten"
+          ],
           [
             "if",
             [
               "=",
-              [".call", [".", "model", "state"], "get", "name"],
-              ["quote", "done"]
+              [
+                ".call",
+                [
+                  ".",
+                  "model",
+                  "state"
+                ],
+                "get",
+                "name"
+              ],
+              [
+                "quote",
+                "done"
+              ]
             ],
-            ["begin", [".call", [".", "model", "behind"], "add", "name"]]
+            [
+              "begin",
+              [
+                ".call",
+                [
+                  ".",
+                  "model",
+                  "behind"
+                ],
+                "add",
+                "name"
+              ]
+            ]
           ]
         ],
-        ["assign", [".", "pass", "broken"], "??=", "stratum"],
-        ["return", true]
+        [
+          "assign",
+          [
+            ".",
+            "pass",
+            "broken"
+          ],
+          "??=",
+          "stratum"
+        ],
+        [
+          "return",
+          true
+        ]
       ]
     },
     {
@@ -1360,9 +2968,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["pass", "Pass"],
-        ["name", "string"],
-        ["inputs", "readonly string[]"]
+        [
+          "pass",
+          "Pass"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "inputs",
+          "readonly string[]"
+        ]
       ],
       "returns": "",
       "body": [
@@ -1375,11 +2992,26 @@
             "some",
             [
               "lambda",
-              ["input"],
+              [
+                "input"
+              ],
               [
                 "or",
-                [".call", [".", "pass", "unknown"], "has", "input"],
-                ["changed", "pass", "input"]
+                [
+                  ".call",
+                  [
+                    ".",
+                    "pass",
+                    "unknown"
+                  ],
+                  "has",
+                  "input"
+                ],
+                [
+                  "changed",
+                  "pass",
+                  "input"
+                ]
               ]
             ]
           ],
@@ -1387,13 +3019,29 @@
             "begin",
             [
               ".call",
-              [".", [".", "pass", "model"], "computed"],
+              [
+                ".",
+                [
+                  ".",
+                  "pass",
+                  "model"
+                ],
+                "computed"
+              ],
               "delete",
               "name"
             ],
             [
               ".call",
-              [".", [".", "pass", "model"], "relations"],
+              [
+                ".",
+                [
+                  ".",
+                  "pass",
+                  "model"
+                ],
+                "relations"
+              ],
               "delete",
               "name"
             ]
@@ -1406,39 +3054,117 @@
       "doc": "Brings a group a change reaches up to date, or forgets what it derived.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["pass", "Pass"], ["stratum", "Stratum"]],
+      "params": [
+        [
+          "pass",
+          "Pass"
+        ],
+        [
+          "stratum",
+          "Stratum"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define-destr", "{ model, unknown }", ["model", "unknown"], "pass"],
+        [
+          "define-destr",
+          "{ model, unknown }",
+          [
+            "model",
+            "unknown"
+          ],
+          "pass"
+        ],
         [
           "for-of",
           "relation",
-          ["readBy", [".", "stratum", "rules"]],
+          [
+            "readBy",
+            [
+              ".",
+              "stratum",
+              "rules"
+            ]
+          ],
           [
             "if",
-            ["not", ["=", [".", "relation", "computed"], ["undefined"]]],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "relation",
+                  "computed"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             [
               "begin",
               [
                 "invalidateComputed",
                 "pass",
-                [".", "relation", "name"],
-                [".", [".", "relation", "computed"], "dependencies"]
+                [
+                  ".",
+                  "relation",
+                  "name"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "relation",
+                    "computed"
+                  ],
+                  "dependencies"
+                ]
               ]
             ]
           ]
         ],
-        ["define", "way", ["wayFor", "pass", "stratum"]],
+        [
+          "define",
+          "way",
+          [
+            "wayFor",
+            "pass",
+            "stratum"
+          ]
+        ],
         [
           "for-of",
           "name",
-          [".", "stratum", "members"],
-          [".call", [".", "model", "last"], "set", "name", "way"]
+          [
+            ".",
+            "stratum",
+            "members"
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "model",
+              "last"
+            ],
+            "set",
+            "name",
+            "way"
+          ]
         ],
         [
           "if",
-          ["=", "way", ["quote", "followed"]],
+          [
+            "=",
+            "way",
+            [
+              "quote",
+              "followed"
+            ]
+          ],
           [
             "begin",
             [
@@ -1447,7 +3173,11 @@
                 ".call",
                 "Effect",
                 "tap",
-                ["followed", "pass", "stratum"],
+                [
+                  "followed",
+                  "pass",
+                  "stratum"
+                ],
                 [
                   "lambda",
                   [],
@@ -1463,8 +3193,21 @@
                         [
                           "for-of",
                           "name",
-                          [".", "stratum", "members"],
-                          [".call", [".", "model", "told"], "delete", "name"]
+                          [
+                            ".",
+                            "stratum",
+                            "members"
+                          ],
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "model",
+                              "told"
+                            ],
+                            "delete",
+                            "name"
+                          ]
                         ]
                       ]
                     ]
@@ -1476,17 +3219,55 @@
         ],
         [
           "if",
-          ["=", "way", "derived"],
-          ["begin", ["return", ["deriveAgain", "pass", "stratum"]]]
+          [
+            "=",
+            "way",
+            "derived"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "deriveAgain",
+                "pass",
+                "stratum"
+              ]
+            ]
+          ]
         ],
-        ["forget", "model", [".", "stratum", "members"]],
+        [
+          "forget",
+          "model",
+          [
+            ".",
+            "stratum",
+            "members"
+          ]
+        ],
         [
           "for-of",
           "name",
-          [".", "stratum", "members"],
-          [".call", "unknown", "add", "name"]
+          [
+            ".",
+            "stratum",
+            "members"
+          ],
+          [
+            ".call",
+            "unknown",
+            "add",
+            "name"
+          ]
         ],
-        ["return", [".", "Effect", "void"]]
+        [
+          "return",
+          [
+            ".",
+            "Effect",
+            "void"
+          ]
+        ]
       ]
     },
     {
@@ -1494,7 +3275,16 @@
       "doc": "The groups set aside while a change was checked: when the change is followed back, they are what they were before it, so the pass leaves them as they are; any other pass forgets them.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["model", "Model"], ["back", "boolean"]],
+      "params": [
+        [
+          "model",
+          "Model"
+        ],
+        [
+          "back",
+          "boolean"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
@@ -1506,18 +3296,50 @@
             "Set",
             [
               "cond",
-              ["back", [".", "model", "behind"]],
-              ["else", ["array/make"]]
+              [
+                "back",
+                [
+                  ".",
+                  "model",
+                  "behind"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "array/make"
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
           "back",
-          ["begin", [".call", [".", "model", "behind"], "clear"]],
-          ["begin", ["forgetBehind", "model"]]
+          [
+            "begin",
+            [
+              ".call",
+              [
+                ".",
+                "model",
+                "behind"
+              ],
+              "clear"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "forgetBehind",
+              "model"
+            ]
+          ]
         ],
-        ["return", "behind"]
+        [
+          "return",
+          "behind"
+        ]
       ]
     },
     {
@@ -1525,12 +3347,38 @@
       "doc": "Brings what a model has derived up to date with a change: the rows each relation `gained` and `lost`, the relations whose rules are `stale`, and the relations another model changed in a way that is `unknown`. Returns what every relation gained and lost. Fails when a rule fails on the new rows; the model is then not to be used again. A group whose rows break a key keeps them, and says why when it is read. The pass goes on past it: a group that reads it is set aside, as it was before the change, and every other group is brought up to date. The pass names the first such group as `broken`. The pass that follows a refused change `back` leaves the groups set aside as they are, since they are as they were before the change.",
       "runtimeOnly": true,
       "params": [
-        ["model", "Model"],
-        ["gained", "Rows"],
-        ["lost", "Rows"],
-        ["stale", "ReadonlySet<string>", ["new", "Set"]],
-        ["unknown", "Iterable<string>", ["array/make"]],
-        ["back", "", false]
+        [
+          "model",
+          "Model"
+        ],
+        [
+          "gained",
+          "Rows"
+        ],
+        [
+          "lost",
+          "Rows"
+        ],
+        [
+          "stale",
+          "ReadonlySet<string>",
+          [
+            "new",
+            "Set"
+          ]
+        ],
+        [
+          "unknown",
+          "Iterable<string>",
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "back",
+          "",
+          false
+        ]
       ],
       "returns": "LogicEffect<Pass>",
       "body": [
@@ -1542,21 +3390,53 @@
             "unknownsHeld",
             [
               "array/make",
-              ["spread", [".call", "gained", "values"]],
-              ["spread", [".call", "lost", "values"]]
+              [
+                "spread",
+                [
+                  ".call",
+                  "gained",
+                  "values"
+                ]
+              ],
+              [
+                "spread",
+                [
+                  ".call",
+                  "lost",
+                  "values"
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["number/greaterThan", [".", "regiven", "size"], 0],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "regiven",
+              "size"
+            ],
+            0
+          ],
           [
             "begin",
             [
               "set-prop!",
-              ["??", [".", "model", "base"], "model"],
+              [
+                "??",
+                [
+                  ".",
+                  "model",
+                  "base"
+                ],
+                "model"
+              ],
               "given",
-              ["undefined"]
+              [
+                "undefined"
+              ]
             ]
           ]
         ],
@@ -1565,77 +3445,209 @@
           "pass",
           [
             "object/spread",
-            ["kv", "broken", ["undefined"]],
-            ["kv", "gained", "gained"],
-            ["kv", "lost", "lost"],
-            ["kv", "model", "model"],
-            ["kv", "regiven", "regiven"],
-            ["kv", "stale", "stale"],
-            ["kv", "unknown", ["new", "Set", "unknown"]]
+            [
+              "kv",
+              "broken",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "kv",
+              "gained",
+              "gained"
+            ],
+            [
+              "kv",
+              "lost",
+              "lost"
+            ],
+            [
+              "kv",
+              "model",
+              "model"
+            ],
+            [
+              "kv",
+              "regiven",
+              "regiven"
+            ],
+            [
+              "kv",
+              "stale",
+              "stale"
+            ],
+            [
+              "kv",
+              "unknown",
+              [
+                "new",
+                "Set",
+                "unknown"
+              ]
+            ]
           ],
           "Pass"
         ],
-        [".call", [".", "model", "last"], "clear"],
-        ["define", "behind", ["behindOf", "model", "back"]],
-        ["define", "unread", ["new", "Set<string>"]],
+        [
+          ".call",
+          [
+            ".",
+            "model",
+            "last"
+          ],
+          "clear"
+        ],
+        [
+          "define",
+          "behind",
+          [
+            "behindOf",
+            "model",
+            "back"
+          ]
+        ],
+        [
+          "define",
+          "unread",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "stratum",
-          [".", ["orderOf", "model"], "strata"],
+          [
+            ".",
+            [
+              "orderOf",
+              "model"
+            ],
+            "strata"
+          ],
           [
             "define-destr",
             "[first = \"\"]",
-            ["first"],
-            [".", "stratum", "members"]
+            [
+              "first"
+            ],
+            [
+              ".",
+              "stratum",
+              "members"
+            ]
           ],
-          ["if", [".call", "behind", "has", "first"], ["begin", ["continue"]]],
-          ["define", "reached", ["reaches", "pass", "stratum"]],
+          [
+            "if",
+            [
+              ".call",
+              "behind",
+              "has",
+              "first"
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "reached",
+            [
+              "reaches",
+              "pass",
+              "stratum"
+            ]
+          ],
           [
             "if",
             [
               "or",
-              ["setAside", "pass", "stratum", "unread", "reached"],
-              ["not", "reached"]
+              [
+                "setAside",
+                "pass",
+                "stratum",
+                "unread",
+                "reached"
+              ],
+              [
+                "not",
+                "reached"
+              ]
             ],
-            ["begin", ["continue"]]
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
-          ["yield*", ["upkeep", "pass", "stratum"]],
+          [
+            "yield*",
+            [
+              "upkeep",
+              "pass",
+              "stratum"
+            ]
+          ],
           [
             "if",
-            ["breaks", "model", "first"],
-            ["begin", ["assign", [".", "pass", "broken"], "??=", "stratum"]]
+            [
+              "breaks",
+              "model",
+              "first"
+            ],
+            [
+              "begin",
+              [
+                "assign",
+                [
+                  ".",
+                  "pass",
+                  "broken"
+                ],
+                "??=",
+                "stratum"
+              ]
+            ]
           ]
         ],
         [
           "for-of",
-          ["name", "inputs"],
-          [".", "model", "computed"],
-          ["invalidateComputed", "pass", "name", "inputs"]
-        ],
-        [".call", [".", "model", "read"], "clear"],
-        ["return", "pass"]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "incremental maintenance delta count preserves integer additivity",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?a", "?b"],
           [
-            "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?b", "value/integer?"],
-            [
-              "not",
-              ["=", ["number/add", "?a", "?b"], ["number/add", "?b", "?a"]]
-            ]
+            "name",
+            "inputs"
+          ],
+          [
+            ".",
+            "model",
+            "computed"
+          ],
+          [
+            "invalidateComputed",
+            "pass",
+            "name",
+            "inputs"
           ]
+        ],
+        [
+          ".call",
+          [
+            ".",
+            "model",
+            "read"
+          ],
+          "clear"
+        ],
+        [
+          "return",
+          "pass"
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

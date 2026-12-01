@@ -19,10 +19,10 @@ export interface Rational {
 }
 
 /** Additive identity 0/1. */
-export const ZERO: Rational = { d: 1n, n: 0n };
+export const ZERO: Rational = { "d": 1n, "n": 0n };
 
 /** Multiplicative identity 1/1. */
-export const ONE: Rational = { d: 1n, n: 1n };
+export const ONE: Rational = { "d": 1n, "n": 1n };
 
 /** Non-negative greatest common divisor of two integers via Euclidean loop. */
 export const gcd = (__init_a: bigint, __init_b: bigint): bigint => {
@@ -41,17 +41,16 @@ export const ratioNormalized = (n: bigint, d: bigint): Rational => {
   const g = gcd(n, d);
   const div = g === 0n ? 1n : g;
   const sign = d < 0n ? -1n : 1n;
-  return { d: (sign * d) / div, n: (sign * n) / div };
+  return { "d": ((sign * d) / div), "n": ((sign * n) / div) };
 };
 
 /** Exact additive inverse of a rational. */
-export const negate = (a: Rational): Rational => ({ d: a.d, n: 0n - a.n });
+export const negate = (a: Rational): Rational =>
+  ({ "d": (a).d, "n": (0n - (a).n) });
 
 /** Exact sum of two rationals in lowest terms. */
 export const add = (a: Rational, b: Rational): Rational =>
-  a.d === 1n && b.d === 1n
-    ? { d: 1n, n: a.n + b.n }
-    : ratioNormalized(a.n * b.d + b.n * a.d, a.d * b.d);
+  ((a).d === 1n) && ((b).d === 1n) ? { "d": 1n, "n": ((a).n + (b).n) } : ratioNormalized((((a).n * (b).d) + ((b).n * (a).d)), ((a).d * (b).d));
 
 /** Exact difference of two rationals. */
 export const subtract = (a: Rational, b: Rational): Rational =>
@@ -59,13 +58,11 @@ export const subtract = (a: Rational, b: Rational): Rational =>
 
 /** Exact product of two rationals in lowest terms. */
 export const multiply = (a: Rational, b: Rational): Rational =>
-  a.d === 1n && b.d === 1n
-    ? { d: 1n, n: a.n * b.n }
-    : ratioNormalized(a.n * b.n, a.d * b.d);
+  ((a).d === 1n) && ((b).d === 1n) ? { "d": 1n, "n": ((a).n * (b).n) } : ratioNormalized(((a).n * (b).n), ((a).d * (b).d));
 
 /** Total order comparison (-1, 0, or 1) on exact rationals. */
 export const compare = (a: Rational, b: Rational): number => {
-  const difference = a.n * b.d - b.n * a.d;
+  const difference = ((a).n * (b).d) - ((b).n * (a).d);
   if (difference === 0n) {
     return 0;
   }
@@ -76,29 +73,31 @@ export const compare = (a: Rational, b: Rational): number => {
 };
 
 /** Whether a rational equals zero. */
-export const isZero = (a: Rational): boolean => a.n === 0n;
+export const isZero = (a: Rational): boolean =>
+  (a).n === 0n;
 
 /** Whether a normalized rational is an integer. */
-export const isWhole = (a: Rational): boolean => a.d === 1n;
+export const isWhole = (a: Rational): boolean =>
+  (a).d === 1n;
 
 /** Exact floor division of integers (towards -infinity) for any nonzero b. */
 export const floorDiv = (a: bigint, b: bigint): bigint => {
   const r = a % b;
   const q = (a - r) / b;
-  if (r !== 0n && a < 0n !== b < 0n) {
+  if ((r !== 0n) && ((a < 0n) !== (b < 0n))) {
     return q - 1n;
   }
   return q;
 };
 
 /** The greatest integer at most `a`. */
-export const floor = (a: Rational): bigint => floorDiv(a.n, a.d);
+export const floor = (a: Rational): bigint =>
+  floorDiv((a).n, (a).d);
 
 /** The least integer at least `a`. */
-export const ceiling = (a: Rational): bigint => 0n - floor(negate(a));
+export const ceiling = (a: Rational): bigint =>
+  0n - floor(negate(a));
 
 /** Non-negative least common multiple of two integers (0 if either is 0). */
 export const lcm = (a: bigint, b: bigint): bigint =>
-  a === 0n || b === 0n
-    ? 0n
-    : ((a < 0n ? -a : a) / gcd(a, b)) * (b < 0n ? -b : b);
+  (a === 0n) || (b === 0n) ? 0n : (((a < 0n ? -a : a) / gcd(a, b)) * (b < 0n ? -b : b));

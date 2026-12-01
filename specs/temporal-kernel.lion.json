@@ -1,6 +1,7 @@
 {
   "module": "temporal-kernel",
   "target": "packages/core/src/logic/temporal-kernel.ts",
+  "tier": "verified-kernel",
   "description": "Verified TLA+ symbolic liveness and refinement accounting proof-kernel checkers.",
   "functions": [
     {
@@ -8,13 +9,28 @@
       "doc": "Checks that a symbolic liveness certificate has a positive integer rank arity.",
       "export": false,
       "nullAsUndefined": true,
-      "params": [["arity", "unknown"]],
+      "params": [
+        [
+          "arity",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["value/number?", "arity"],
-        ["value/integer?", "arity"],
-        ["number/greaterThanOrEqualTo", "arity", 1]
+        [
+          "value/number?",
+          "arity"
+        ],
+        [
+          "value/integer?",
+          "arity"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "arity",
+          1
+        ]
       ]
     },
     {
@@ -23,22 +39,68 @@
       "export": false,
       "nullAsUndefined": true,
       "params": [
-        ["cert", "Record<string, unknown>"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "cert",
+          "Record<string, unknown>"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "enabledProof", ["object/get", "cert", "enabled", null]],
+        [
+          "define",
+          "enabledProof",
+          [
+            "object/get",
+            "cert",
+            "enabled",
+            null
+          ]
+        ],
         [
           "and",
-          ["verifySub", ["object/get", "cert", "nonNeg", null]],
-          ["verifySub", ["object/get", "cert", "nonIncrease", null]],
-          ["verifySub", ["object/get", "cert", "decrease", null]],
+          [
+            "verifySub",
+            [
+              "object/get",
+              "cert",
+              "nonNeg",
+              null
+            ]
+          ],
+          [
+            "verifySub",
+            [
+              "object/get",
+              "cert",
+              "nonIncrease",
+              null
+            ]
+          ],
+          [
+            "verifySub",
+            [
+              "object/get",
+              "cert",
+              "decrease",
+              null
+            ]
+          ],
           [
             "or",
-            ["value/equals?", "enabledProof", null],
-            ["verifySub", "enabledProof"]
+            [
+              "value/equals?",
+              "enabledProof",
+              null
+            ],
+            [
+              "verifySub",
+              "enabledProof"
+            ]
           ]
         ]
       ]
@@ -48,44 +110,119 @@
       "doc": "Trusted kernel verifier for `kind: \"symbolic-liveness\"` ranking-function certificates.",
       "nullAsUndefined": true,
       "params": [
-        ["cert", "Record<string, unknown>"],
-        ["verifySub", "(sub: unknown) => boolean"]
+        [
+          "cert",
+          "Record<string, unknown>"
+        ],
+        [
+          "verifySub",
+          "(sub: unknown) => boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         [
           "value/equals?",
-          ["object/get", "cert", "kind", null],
+          [
+            "object/get",
+            "cert",
+            "kind",
+            null
+          ],
           "symbolic-liveness"
         ],
-        ["value/equals?", ["object/get", "cert", "proved", null], true],
-        ["hasValidRankArity", ["object/get", "cert", "rankArity", 0]],
-        ["verifyLivenessSubproofs", "cert", "verifySub"]
+        [
+          "value/equals?",
+          [
+            "object/get",
+            "cert",
+            "proved",
+            null
+          ],
+          true
+        ],
+        [
+          "hasValidRankArity",
+          [
+            "object/get",
+            "cert",
+            "rankArity",
+            0
+          ]
+        ],
+        [
+          "verifyLivenessSubproofs",
+          "cert",
+          "verifySub"
+        ]
       ]
     },
     {
       "name": "refinementCountsValid",
       "doc": "Unbounded accounting invariant for finite TLA+ refinement certificates.",
       "params": [
-        ["checkedStates", "number"],
-        ["initialChecked", "number"],
-        ["checkedTransitions", "number"],
-        ["abstractSteps", "number"],
-        ["stutteringSteps", "number"]
+        [
+          "checkedStates",
+          "number"
+        ],
+        [
+          "initialChecked",
+          "number"
+        ],
+        [
+          "checkedTransitions",
+          "number"
+        ],
+        [
+          "abstractSteps",
+          "number"
+        ],
+        [
+          "stutteringSteps",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThanOrEqualTo", "checkedStates", 0],
-        ["number/greaterThanOrEqualTo", "initialChecked", 0],
-        ["number/greaterThanOrEqualTo", "checkedTransitions", 0],
-        ["number/greaterThanOrEqualTo", "abstractSteps", 0],
-        ["number/greaterThanOrEqualTo", "stutteringSteps", 0],
-        ["number/greaterThanOrEqualTo", "checkedStates", "initialChecked"],
+        [
+          "number/greaterThanOrEqualTo",
+          "checkedStates",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "initialChecked",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "checkedTransitions",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "abstractSteps",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "stutteringSteps",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "checkedStates",
+          "initialChecked"
+        ],
         [
           "=",
-          ["number/add", "abstractSteps", "stutteringSteps"],
+          [
+            "number/add",
+            "abstractSteps",
+            "stutteringSteps"
+          ],
           "checkedTransitions"
         ]
       ]
@@ -98,15 +235,25 @@
         "not",
         [
           "exists",
-          ["?k"],
+          [
+            "?k"
+          ],
           [
             "and",
-            ["schema/fits?", "?k", "value/integer?"],
+            [
+              "schema/fits?",
+              "?k",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["number/greaterThanOrEqualTo", "?k", 1],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?k",
+                  1
+                ],
                 [
                   "not",
                   [
@@ -121,7 +268,17 @@
                         "proved": true,
                         "rankArity": "?k"
                       },
-                      ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+                      [
+                        "lambda",
+                        [
+                          "p"
+                        ],
+                        [
+                          "value/equals?",
+                          "p",
+                          "ok"
+                        ]
+                      ]
                     ],
                     true
                   ]
@@ -129,7 +286,11 @@
               ],
               [
                 "and",
-                ["number/lessThan", "?k", 1],
+                [
+                  "number/lessThan",
+                  "?k",
+                  1
+                ],
                 [
                   "=",
                   [
@@ -142,7 +303,17 @@
                       "proved": true,
                       "rankArity": "?k"
                     },
-                    ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+                    [
+                      "lambda",
+                      [
+                        "p"
+                      ],
+                      [
+                        "value/equals?",
+                        "p",
+                        "ok"
+                      ]
+                    ]
                   ],
                   true
                 ]
@@ -168,7 +339,17 @@
               "proved": true,
               "rankArity": 1
             },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           false
         ],
@@ -185,7 +366,17 @@
               "proved": true,
               "rankArity": 1
             },
-            ["lambda", ["p"], ["value/equals?", "p", "ok"]]
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "value/equals?",
+                "p",
+                "ok"
+              ]
+            ]
           ],
           false
         ]
@@ -197,26 +388,86 @@
         "not",
         [
           "exists",
-          ["?s", "?i", "?t", "?a", "?st"],
+          [
+            "?s",
+            "?i",
+            "?t",
+            "?a",
+            "?st"
+          ],
           [
             "and",
-            ["schema/fits?", "?s", "value/integer?"],
-            ["schema/fits?", "?i", "value/integer?"],
-            ["schema/fits?", "?t", "value/integer?"],
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?st", "value/integer?"],
+            [
+              "schema/fits?",
+              "?s",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?i",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?t",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?st",
+              "value/integer?"
+            ],
             [
               "=",
-              ["refinementCountsValid", "?s", "?i", "?t", "?a", "?st"],
+              [
+                "refinementCountsValid",
+                "?s",
+                "?i",
+                "?t",
+                "?a",
+                "?st"
+              ],
               true
             ],
             [
               "or",
-              ["number/lessThan", "?s", "?i"],
-              ["number/lessThan", "?i", 0],
-              ["number/lessThan", "?a", 0],
-              ["number/lessThan", "?st", 0],
-              ["not", ["=", ["number/add", "?a", "?st"], "?t"]]
+              [
+                "number/lessThan",
+                "?s",
+                "?i"
+              ],
+              [
+                "number/lessThan",
+                "?i",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?a",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?st",
+                0
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "number/add",
+                    "?a",
+                    "?st"
+                  ],
+                  "?t"
+                ]
+              ]
             ]
           ]
         ]

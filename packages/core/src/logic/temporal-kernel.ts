@@ -10,52 +10,18 @@
 
 /** Checks that a symbolic liveness certificate has a positive integer rank arity. */
 const hasValidRankArity = (arity: unknown): boolean =>
-  typeof arity === "number" &&
-  Number.isFinite(arity) &&
-  Number.isInteger(arity) &&
-  arity >= 1;
+  (typeof (arity) === "number" && Number.isFinite(arity)) && Number.isInteger(arity) && (arity >= 1);
 
 /** Verifies nonNeg, nonIncrease, decrease, and optional enabled subproofs. */
-const verifyLivenessSubproofs = (
-  cert: Record<string, unknown>,
-  verifySub: (sub: unknown) => boolean
-): boolean => {
-  const enabledProof = Object.hasOwn(cert, "enabled")
-    ? cert.enabled
-    : undefined;
-  return (
-    verifySub(Object.hasOwn(cert, "nonNeg") ? cert.nonNeg : undefined) &&
-    verifySub(
-      Object.hasOwn(cert, "nonIncrease") ? cert.nonIncrease : undefined
-    ) &&
-    verifySub(Object.hasOwn(cert, "decrease") ? cert.decrease : undefined) &&
-    (enabledProof === undefined || verifySub(enabledProof))
-  );
+const verifyLivenessSubproofs = (cert: Record<string, unknown>, verifySub: (sub: unknown) => boolean): boolean => {
+  const enabledProof = Object.hasOwn(cert, "enabled") ? (cert).enabled : undefined;
+  return verifySub((Object.hasOwn(cert, "nonNeg") ? (cert).nonNeg : undefined)) && verifySub((Object.hasOwn(cert, "nonIncrease") ? (cert).nonIncrease : undefined)) && verifySub((Object.hasOwn(cert, "decrease") ? (cert).decrease : undefined)) && ((enabledProof === undefined) || verifySub(enabledProof));
 };
 
 /** Trusted kernel verifier for `kind: "symbolic-liveness"` ranking-function certificates. */
-export const checkSymbolicLivenessCertificate = (
-  cert: Record<string, unknown>,
-  verifySub: (sub: unknown) => boolean
-): boolean =>
-  (Object.hasOwn(cert, "kind") ? cert.kind : undefined) ===
-    "symbolic-liveness" &&
-  (Object.hasOwn(cert, "proved") ? cert.proved : undefined) === true &&
-  hasValidRankArity(Object.hasOwn(cert, "rankArity") ? cert.rankArity : 0) &&
-  verifyLivenessSubproofs(cert, verifySub);
+export const checkSymbolicLivenessCertificate = (cert: Record<string, unknown>, verifySub: (sub: unknown) => boolean): boolean =>
+  ((Object.hasOwn(cert, "kind") ? (cert).kind : undefined) === "symbolic-liveness") && ((Object.hasOwn(cert, "proved") ? (cert).proved : undefined) === true) && hasValidRankArity((Object.hasOwn(cert, "rankArity") ? (cert).rankArity : 0)) && verifyLivenessSubproofs(cert, verifySub);
 
 /** Unbounded accounting invariant for finite TLA+ refinement certificates. */
-export const refinementCountsValid = (
-  checkedStates: number,
-  initialChecked: number,
-  checkedTransitions: number,
-  abstractSteps: number,
-  stutteringSteps: number
-): boolean =>
-  checkedStates >= 0 &&
-  initialChecked >= 0 &&
-  checkedTransitions >= 0 &&
-  abstractSteps >= 0 &&
-  stutteringSteps >= 0 &&
-  checkedStates >= initialChecked &&
-  abstractSteps + stutteringSteps === checkedTransitions;
+export const refinementCountsValid = (checkedStates: number, initialChecked: number, checkedTransitions: number, abstractSteps: number, stutteringSteps: number): boolean =>
+  (checkedStates >= 0) && (initialChecked >= 0) && (checkedTransitions >= 0) && (abstractSteps >= 0) && (stutteringSteps >= 0) && (checkedStates >= initialChecked) && ((abstractSteps + stutteringSteps) === checkedTransitions);
